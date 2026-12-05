@@ -34,11 +34,31 @@ export const HELP_LINE_STRETCH_MS = 3 * 60 * 60_000;
 /**
  * Whether a message that earns the help line shows it now. `lastAt` is when
  * the last one earned it (shown or not), or null. Each one keeps the stretch
- * going, so the caller records `now` either way.
+ * going, so the caller records `now` either way. A `lastAt` after `now` (a
+ * clock set back) never holds it back.
  */
 export function helpLineDue(lastAt: number | null, now: number): boolean {
-  return lastAt === null || now - lastAt >= HELP_LINE_STRETCH_MS;
+  return (
+    lastAt === null || lastAt > now || now - lastAt >= HELP_LINE_STRETCH_MS
+  );
 }
+
+/**
+ * The line's words (the owner's brief, 2026-12-05), in pieces so the two
+ * names can be links. Plain, kind and specific: what to do and who answers,
+ * with no question, icon or exclamation, and a promise that it's private.
+ */
+export const HELP_LINE_WORDS = {
+  before:
+    "If you're going through something hard, in the US you can call or text 988, the ",
+  lifeline: "Suicide & Crisis Lifeline",
+  middle: ", any time, or reach out to ",
+  counseling: "UMD's Counseling Center",
+  after: ". Only you see this.",
+} as const;
+
+/** The whole line as one sentence, for screen readers. */
+export const HELP_LINE_TEXT = Object.values(HELP_LINE_WORDS).join("");
 
 /** Where the help line points: checked against each site on 2026-12-05. */
 export const HELP_LINE_LINKS = {

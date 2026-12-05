@@ -18,6 +18,7 @@ import {
   chatErrorWords,
   chatMessageRef,
   dayWords,
+  HELP_LINE_TEXT,
   type JoinGroup,
   joinGroups,
   joinWords,
@@ -54,6 +55,7 @@ import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { useChatHome } from "./chat-home";
 import { Composer } from "./composer";
+import { announceHelpLineOnce } from "./help-line";
 import type { MessageActions } from "./message-row";
 import { MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
@@ -215,19 +217,23 @@ export function RoomView({
   // You've posted: the moment an answer is worth hearing about (V2 §6.7).
   // It asks once a message of yours is actually up, never after one that
   // wasn't posted (nobody can answer that), and once however many you send.
-  // Never under the help line either: that moment isn't about notifications.
+  // Never under a message that earned the help line either, shown or not:
+  // that moment isn't about notifications. The cue lands with the decision.
   const [askWhenUp, setAskWhenUp] = useState<ChatMessageId | null>(null);
   const askFor = askWhenUp ? conversation?.byId[askWhenUp] : undefined;
   const helpFor = conversation?.helpFor ?? null;
+  const helpCued = askWhenUp
+    ? (conversation?.helpCued.has(askWhenUp) ?? false)
+    : false;
   useEffect(() => {
     if (!askWhenUp || !askFor) return;
     const m = askFor.moderation;
     if (m.state === "visible") {
       setAskWhenUp(null);
-      if (helpFor !== askWhenUp) void askForPush("chat-post");
+      if (!helpCued) void askForPush("chat-post");
     } else if (m.state === "removed" || m.reason !== "checking")
       setAskWhenUp(null);
-  }, [askWhenUp, askFor, helpFor]);
+  }, [askWhenUp, askFor, helpCued]);
 
   const disabledReason = !welcomed
     ? null
@@ -546,6 +552,9 @@ function Messages({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const spoken = useHelpLineAnnouncement(
+    helpFor !== null && items.some((i) => i.id === helpFor) ? helpFor : null,
+  );
   const atBottom = useRef(true);
   const nowIso = new Date(now).toISOString();
   // Reading further up: a way back to the newest, which says when something
@@ -636,6 +645,10 @@ function Messages({
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* The help line, read out once and politely; focus stays put. */}
+      <p role="status" className="sr-only">
+        {spoken}
+      </p>
       <div
         ref={scroller}
         role="log"
@@ -775,6 +788,36 @@ function Messages({
       ) : null}
     </div>
   );
+}
+
+/** How long the help line's words stay in the status line after it's read. */
+const HELP_LINE_SPOKEN_MS = 10_000;
+
+/**
+ * The help line's words for the room's status line (a polite live region),
+ * once per message, when it first shows here: a screen reader hears it
+ * without anything moving focus, and not again on a re-render or a room
+ * switch. They're cleared after a while so nobody comes on them twice.
+ */
+function useHelpLineAnnouncement(id: ChatMessageId | null): string {
+  const [spoken, setSpoken] = useState("");
+  // This list's own claim, so a second run of the effect (React's strict
+  // mode, in dev) still speaks the line it claimed.
+  const claimed = useRef<ChatMessageId | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    if (claimed.current !== id) {
+      if (!announceHelpLineOnce(id)) return;
+      claimed.current = id;
+    }
+    setSpoken(HELP_LINE_TEXT);
+    const timer = setTimeout(() => setSpoken(""), HELP_LINE_SPOKEN_MS);
+    return () => {
+      clearTimeout(timer);
+      setSpoken("");
+    };
+  }, [id]);
+  return spoken;
 }
 
 /**

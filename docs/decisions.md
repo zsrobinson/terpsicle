@@ -704,8 +704,8 @@ Llama Guard's self-harm category only flags chat. It isn't on the owner's list, 
 Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say). (changed 2026-12-05: he does; see "The help line, for the writer alone".)
 
 ### The help line, for the writer alone
-2026-12-05 · owner · one feature
-When a chat message Llama Guard reads as self-harm (S11) goes up, its writer, and nobody else, sees one quiet line under it: call or text 988, the Suicide & Crisis Lifeline, or reach out to UMD's Counseling Center. Not a block or a warning: the message is posted as any other. No model call of its own, nothing stored, and once per stretch of conversation (3 hours without another such message), so someone who keeps talking about how they feel hears it once. The rules have no self-harm list: only a model tells "this exam is killing me" from someone struggling.
+2026-12-05 · owner (the line, its words, for the writer only, once per stretch, no model call of its own), agent (3 hours, Guard's read only, kept in the page's memory) · one feature
+When a chat message touching on self-harm goes up, its writer, and nobody else, sees one quiet line under it: in the US, call or text 988, the Suicide & Crisis Lifeline, or reach out to UMD's Counseling Center. Not a block or a warning: the message is posted as any other. Once per stretch of conversation, so someone who keeps talking about how they feel hears it once. Agent defaults inside it: a stretch ends after 3 hours without another such message; only Llama Guard's self-harm read (S11) earns it, since the rules have no self-harm list and a word list would show it on "this exam is killing me"; the stretch lives in the page's memory per account, so nothing new is stored anywhere. A screen reader hears it once, politely, from the room's status line, and focus never moves (the owner: accessibility goes with the design work).
 Revisit if: writers find it intrusive, Guard shows it on ordinary venting often, or the 988 Lifeline or the Counseling Center's address changes.
 
 ### Mentions come from the text

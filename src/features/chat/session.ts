@@ -218,10 +218,28 @@ export class CourseChatSession {
           conversation.you?.directoryId ?? null,
         );
     }
-    this.#dispatch({ type: "frame", frame, now: this.#now() });
-    // Only ever sent to a message's author (the server's help-line cue).
-    if (frame.type === "moderation" && frame.help && claimHelpLine(this.#now()))
-      this.#dispatch({ type: "help", id: frame.id });
+    this.#dispatch({
+      type: "frame",
+      frame,
+      now: this.#now(),
+      ...this.#helpLine(frame),
+    });
+  }
+
+  /**
+   * The server's help-line cue (only ever sent to a message's author): shown
+   * if this stretch hasn't had its line yet. Only for a message of yours
+   * this session holds, so a session that can't show it (another course's,
+   * for the list) never uses up the stretch.
+   */
+  #helpLine(frame: ChatServerFrame): { help?: "show" | "cue" } {
+    if (frame.type !== "moderation" || !frame.help) return {};
+    const { you, byId } = this.#snapshot.conversation;
+    const message = byId[frame.id];
+    if (!you || message?.author.directoryId !== you.directoryId) return {};
+    return {
+      help: claimHelpLine(you.directoryId, this.#now()) ? "show" : "cue",
+    };
   }
 
   /** After every welcome: send what's unanswered again, and catch loaded lists up. */

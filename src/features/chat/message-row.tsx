@@ -33,6 +33,7 @@ import {
   clockWords,
   DELETED_MESSAGE_WORDS,
   HELP_LINE_LINKS,
+  HELP_LINE_WORDS,
   heldWords,
   linkPieces,
   REACTION_WORDS,
@@ -501,33 +502,41 @@ const HELP_LINK =
  * one quiet line saying where to get help, the owner's words (2026-12-05).
  * Only you see it, and it isn't a warning: the message is posted, so it's
  * muted like a message's other notes, with no tint, icon or button.
+ * `data-private`: a feedback screenshot paints over it, as it does your
+ * words. `aria-live="off"`: the log doesn't read it out as it arrives; the
+ * room's own status line does, once (room-view.tsx), and focus stays put.
  */
 function HelpLine() {
   return (
-    <p data-testid="help-line" className="mt-1 max-w-[72ch] text-muted text-sm">
-      If you're going through something hard, you can call or text 988, the{" "}
+    <p
+      data-testid="help-line"
+      data-private=""
+      aria-live="off"
+      className="mt-1 max-w-[72ch] text-muted text-sm"
+    >
+      {HELP_LINE_WORDS.before}
       <WithTooltip label="Open 988lifeline.org in a new tab">
         <a
           href={HELP_LINE_LINKS.lifeline}
           {...OUTSIDE_TAB}
           className={HELP_LINK}
         >
-          Suicide &amp; Crisis Lifeline
+          {HELP_LINE_WORDS.lifeline}
           <OutsideArrow className="ml-0.5 inline-block align-[-0.1em]" />
         </a>
       </WithTooltip>
-      , any time, or reach out to{" "}
+      {HELP_LINE_WORDS.middle}
       <WithTooltip label="Open counseling.umd.edu in a new tab">
         <a
           href={HELP_LINE_LINKS.counseling}
           {...OUTSIDE_TAB}
           className={HELP_LINK}
         >
-          UMD's Counseling Center
+          {HELP_LINE_WORDS.counseling}
           <OutsideArrow className="ml-0.5 inline-block align-[-0.1em]" />
         </a>
       </WithTooltip>
-      . Only you see this.
+      {HELP_LINE_WORDS.after}
     </p>
   );
 }

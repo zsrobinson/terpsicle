@@ -678,8 +678,9 @@ export class CourseChat extends DurableObject<Env> {
   /**
    * A later decision from moderation (a re-read of a message posted while
    * the models were down, or the owner's own tools), through its handler.
-   * Idempotent: the same decision twice changes nothing, and a message
-   * deleted since is ignored.
+   * The same decision twice changes nothing for the room, and a message
+   * deleted since is ignored; a re-read with the help line's cue tells its
+   * author again, and the app shows the line once a stretch anyway.
    */
   async applyDecision(target: {
     termId: string;
@@ -1259,6 +1260,7 @@ export class CourseChat extends DurableObject<Env> {
             row.id,
             chatModeration(latest.decision, latest.reasons),
             row.body,
+            { help: offersHelpLine(latest.decision, latest.reasons) },
           );
         else await this.#screen(row);
       } catch (error) {

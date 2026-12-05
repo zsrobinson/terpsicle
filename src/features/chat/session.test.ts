@@ -181,9 +181,45 @@ describe("CourseChatSession", () => {
     vi.advanceTimersByTime(2.5 * 60 * 60_000);
     await post("message03", "can't focus");
     expect(session.getSnapshot().conversation.helpFor).toBe("message01");
+    // Each one is noted all the same: nothing asks for notifications under them.
+    expect([...session.getSnapshot().conversation.helpCued]).toEqual([
+      "message01",
+      "message02",
+      "message03",
+    ]);
     vi.advanceTimersByTime(3 * 60 * 60_000);
     await post("message04", "tomorrow's another day i guess");
     expect(session.getSnapshot().conversation.helpFor).toBe("message04");
+  });
+
+  it("never uses up the stretch on a cue about a message it doesn't hold", async () => {
+    const socket = start();
+    // Another course's session, or a message this one never loaded.
+    socket.serve({
+      type: "moderation",
+      room,
+      id: "message09",
+      moderation: { state: "visible" },
+      help: true,
+    });
+    expect(session.getSnapshot().conversation.helpFor).toBeNull();
+    // So the next one that can show still does.
+    socket.serve({
+      type: "page",
+      req: "r0",
+      room,
+      thread: null,
+      messages: [aChatMessage({ id: "message01", author: me })],
+      more: false,
+    });
+    socket.serve({
+      type: "moderation",
+      room,
+      id: "message01",
+      moderation: { state: "visible" },
+      help: true,
+    });
+    expect(session.getSnapshot().conversation.helpFor).toBe("message01");
   });
 
   it("shows no help line for a decision without the cue", async () => {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ModerationReason } from "../schema";
-import { HELP_LINE_STRETCH_MS, helpLineDue, offersHelpLine } from "./help-line";
+import {
+  HELP_LINE_STRETCH_MS,
+  HELP_LINE_TEXT,
+  helpLineDue,
+  offersHelpLine,
+} from "./help-line";
 
 const selfHarm: ModerationReason = {
   code: "self-harm",
@@ -57,8 +62,20 @@ describe("helpLineDue", () => {
     expect(helpLineDue(now - HELP_LINE_STRETCH_MS + 1, now)).toBe(false);
   });
 
+  it("never holds it back for a time that hasn't come (a clock set back)", () => {
+    expect(helpLineDue(now + 60_000, now)).toBe(true);
+  });
+
   it("shows again once a stretch has ended", () => {
     expect(helpLineDue(now - HELP_LINE_STRETCH_MS, now)).toBe(true);
     expect(helpLineDue(now - 24 * 60 * 60_000, now)).toBe(true);
+  });
+});
+
+describe("HELP_LINE_TEXT", () => {
+  it("says where to get help, in the US, and that only you see it", () => {
+    expect(HELP_LINE_TEXT).toBe(
+      "If you're going through something hard, in the US you can call or text 988, the Suicide & Crisis Lifeline, any time, or reach out to UMD's Counseling Center. Only you see this.",
+    );
   });
 });

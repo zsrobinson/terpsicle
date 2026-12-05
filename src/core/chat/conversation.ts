@@ -63,6 +63,8 @@ export type Conversation = {
   readonly hidden: ReadonlySet<ChatMessageId>;
   /** Your message the help line shows under (./help-line), if any. Never kept. */
   readonly helpFor: ChatMessageId | null;
+  /** Your messages that earned the help line, shown or not: nothing asks for notifications under them. */
+  readonly helpCued: ReadonlySet<ChatMessageId>;
 };
 
 export type ConversationAction =
@@ -70,6 +72,13 @@ export type ConversationAction =
       readonly type: "frame";
       readonly frame: ChatServerFrame;
       readonly now: number;
+      /**
+       * A `moderation` frame's help-line cue about a message of yours that
+       * the session decided on (./help-line): `show` puts the line under it,
+       * `cue` only notes it (the stretch already had its line). In the same
+       * action, so no state ever has the decision without the cue.
+       */
+      readonly help?: "show" | "cue";
     }
   /** A page you asked for; `older` when it came from "Load older". */
   | {
@@ -103,9 +112,7 @@ export type ConversationAction =
   | { readonly type: "discard"; readonly req: ChatRequestId }
   | { readonly type: "hide"; readonly id: ChatMessageId }
   | { readonly type: "unhide"; readonly id: ChatMessageId }
-  | { readonly type: "remove"; readonly id: ChatMessageId }
-  /** The help line goes under this message of yours (the session decides when). */
-  | { readonly type: "help"; readonly id: ChatMessageId };
+  | { readonly type: "remove"; readonly id: ChatMessageId };
 
 export function emptyConversation(): Conversation {
   return {
@@ -117,6 +124,7 @@ export function emptyConversation(): Conversation {
     firstUnread: {},
     hidden: new Set(),
     helpFor: null,
+    helpCued: new Set(),
   };
 }
 
@@ -311,8 +319,18 @@ export function conversationReducer(
   action: ConversationAction,
 ): Conversation {
   switch (action.type) {
-    case "frame":
-      return applyFrame(state, action.frame, action.now);
+    case "frame": {
+      const next = applyFrame(state, action.frame, action.now);
+      if (!action.help || action.frame.type !== "moderation") return next;
+      const id = action.frame.id;
+      const message = next.byId[id];
+      if (!message || !isYours(next, message)) return next;
+      return {
+        ...next,
+        helpCued: new Set([...next.helpCued, id]),
+        helpFor: action.help === "show" ? id : next.helpFor,
+      };
+    }
     case "page":
       return applyPage(state, action.frame, action.older);
     case "upsert":
@@ -369,12 +387,6 @@ export function conversationReducer(
       const hidden = new Set(state.hidden);
       hidden.delete(action.id);
       return { ...remove(state, action.id), hidden };
-    }
-    case "help": {
-      const message = state.byId[action.id];
-      return message && isYours(state, message)
-        ? { ...state, helpFor: action.id }
-        : state;
     }
   }
 }

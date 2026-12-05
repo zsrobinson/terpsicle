@@ -1049,6 +1049,30 @@ describe("sending", () => {
     await b.client.next("message", (f) => f.message.id === id);
   });
 
+  it("gives the help line's cue from moderation's decision when the alarm takes it", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "can't do this [throw]");
+    const id = ack.message?.id ?? "";
+    await runInDurableObject(stub(), (_i, state) => {
+      state.storage.sql.exec("UPDATE messages SET check_after = 1");
+    });
+    vi.spyOn(chatScreening, "latestDecision").mockResolvedValue({
+      decision: "publish",
+      reasons: [
+        { code: "self-harm", source: "guard", action: "flag", category: "S11" },
+      ],
+      decidedAt: new Date().toISOString(),
+    });
+    await runDurableObjectAlarm(stub());
+    expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
+      { moderation: { state: "visible" }, help: true },
+    );
+    const seen = await b.client.next("message", (f) => f.message.id === id);
+    expect(seen).not.toHaveProperty("help");
+  });
+
   it("is idempotent per request id", async () => {
     const { student } = await twoPeople();
     const a = await student.join([courseRoom]);
