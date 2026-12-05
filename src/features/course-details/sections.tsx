@@ -119,7 +119,7 @@ function GradesJump({ onJump }: { onJump: () => void }) {
         type="button"
         onClick={onJump}
         // A 24px target (WCAG 2.5.8) in the bar's line height.
-        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-sm hover:text-fg"
+        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-sm hover:text-fg max-md:my-0 max-md:h-11"
       >
         Grades ↓
       </button>

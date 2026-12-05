@@ -147,7 +147,8 @@ export function DetailsHeader({
               type="button"
               aria-expanded={aboutOpen}
               onClick={() => onAbout(!aboutOpen)}
-              className="text-sm text-muted underline underline-offset-2 hover:text-fg"
+              // A thumb's height on a phone, its line's elsewhere.
+              className="text-sm text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
             >
               {aboutOpen ? "Less about this course" : "More about this course"}
             </button>
@@ -158,7 +159,7 @@ export function DetailsHeader({
           >
             <OutsideLink
               href={testudoCourseUrl(termId, course.code)}
-              className="text-sm text-muted underline underline-offset-2 hover:text-fg"
+              className="text-sm text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
             >
               On Testudo
             </OutsideLink>
