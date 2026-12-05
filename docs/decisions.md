@@ -701,7 +701,12 @@ Revisit if: abuse shows up in the hours a cap or an outage leaves chat on its ru
 ### Talk of self-harm goes through in chat
 2026-12-05 · agent · one feature
 Llama Guard's self-harm category only flags chat. It isn't on the owner's list, students vent that way ("this exam is going to kill me"), and with nobody to read it, taking down someone's message about how they feel helps nobody. Telling someone else to hurt themselves still isn't posted.
-Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say).
+Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say). (changed 2026-12-05: he does; see "The help line, for the writer alone".)
+
+### The help line, for the writer alone
+2026-12-05 · owner · one feature
+When a chat message Llama Guard reads as self-harm (S11) goes up, its writer, and nobody else, sees one quiet line under it: call or text 988, the Suicide & Crisis Lifeline, or reach out to UMD's Counseling Center. Not a block or a warning: the message is posted as any other. No model call of its own, nothing stored, and once per stretch of conversation (3 hours without another such message), so someone who keeps talking about how they feel hears it once. The rules have no self-harm list: only a model tells "this exam is killing me" from someone struggling.
+Revisit if: writers find it intrusive, Guard shows it on ordinary venting often, or the 988 Lifeline or the Counseling Center's address changes.
 
 ### Mentions come from the text
 2026-09-27 · agent · one feature

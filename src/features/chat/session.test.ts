@@ -7,6 +7,7 @@ import {
   courseRoomId,
 } from "~/core/schema";
 import { aChatAuthor, aChatMessage, fixtureTermId } from "~/fixtures";
+import { forgetHelpLine } from "./help-line";
 import { CourseChatSession } from "./session";
 import type { SocketLike } from "./socket";
 
@@ -82,6 +83,7 @@ function start() {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  forgetHelpLine();
 });
 
 afterEach(() => {
@@ -139,6 +141,68 @@ describe("CourseChatSession", () => {
     expect(
       listed(session.getSnapshot().conversation, room).map((m) => m.id),
     ).toEqual(["message01"]);
+  });
+
+  it("shows the help line under your message once per stretch, when the server says so", async () => {
+    const socket = start();
+    const post = async (id: string, text: string) => {
+      const sent = session.send(room, text);
+      socket.serve({
+        type: "ack",
+        req: socket.last("send")?.req ?? "",
+        message: aChatMessage({
+          id,
+          author: me,
+          text,
+          moderation: { state: "held", reason: "checking" },
+        }),
+      });
+      await sent;
+      socket.serve({
+        type: "moderation",
+        room,
+        id,
+        moderation: { state: "visible" },
+        help: true,
+      });
+    };
+    await post("message01", "rough week");
+    expect(session.getSnapshot().conversation.helpFor).toBe("message01");
+    expect(
+      session.getSnapshot().conversation.byId.message01?.moderation,
+    ).toEqual({ state: "visible" });
+
+    // Still talking an hour later: the line stays where it was.
+    vi.advanceTimersByTime(60 * 60_000);
+    await post("message02", "still rough");
+    expect(session.getSnapshot().conversation.helpFor).toBe("message01");
+
+    // That kept the stretch going; a quiet spell ends it, and the next one shows it.
+    vi.advanceTimersByTime(2.5 * 60 * 60_000);
+    await post("message03", "can't focus");
+    expect(session.getSnapshot().conversation.helpFor).toBe("message01");
+    vi.advanceTimersByTime(3 * 60 * 60_000);
+    await post("message04", "tomorrow's another day i guess");
+    expect(session.getSnapshot().conversation.helpFor).toBe("message04");
+  });
+
+  it("shows no help line for a decision without the cue", async () => {
+    const socket = start();
+    socket.serve({
+      type: "page",
+      req: "r0",
+      room,
+      thread: null,
+      messages: [aChatMessage({ id: "message01", author: me })],
+      more: false,
+    });
+    socket.serve({
+      type: "moderation",
+      room,
+      id: "message01",
+      moderation: { state: "visible" },
+    });
+    expect(session.getSnapshot().conversation.helpFor).toBeNull();
   });
 
   it("sends unanswered requests again after a reconnect, with the same request id", async () => {

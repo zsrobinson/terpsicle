@@ -23,6 +23,7 @@ import {
   chatPreview,
   chatRetention,
   isListedRoom,
+  offersHelpLine,
   roomMemberCount,
   roomSectionCodes,
 } from "~/core/chat";
@@ -663,6 +664,7 @@ export class CourseChat extends DurableObject<Env> {
         row.id,
         chatModeration(result.decision, result.reasons),
         row.body,
+        { help: offersHelpLine(result.decision, result.reasons) },
       );
     } catch (error) {
       console.warn({ chat: "screening failed", error: String(error) });
@@ -702,7 +704,9 @@ export class CourseChat extends DurableObject<Env> {
       });
     const row = this.#store.message(target.messageId);
     if (row?.status !== "visible" && row?.status !== "checking") return;
-    await this.#apply(target.messageId, moderation, target.retriedText);
+    await this.#apply(target.messageId, moderation, target.retriedText, {
+      help: offersHelpLine(target.decision, target.reasons ?? []),
+    });
   }
 
   /** Drops a re-read waiting in moderation for this message: it's moot now. */
@@ -945,13 +949,16 @@ export class CourseChat extends DurableObject<Env> {
   /**
    * Moves a message to a moderation state and tells whoever may see the
    * change. `screenedText`: the text the decision was about; if the author
-   * edited it since, the edit's own screening decides instead.
+   * edited it since, the edit's own screening decides instead. `help`: the
+   * screening read self-harm in a message that's up, so its author's app may
+   * show the help line (~/core/chat help-line); only they are told, even when
+   * nothing else changed (a re-read of a message that was already up).
    */
   async #apply(
     id: string,
     moderation: Moderation,
     screenedText?: string,
-    options: { lift?: boolean } = {},
+    options: { lift?: boolean; help?: boolean } = {},
   ): Promise<void> {
     const row = this.#store.message(id);
     if (!row || (screenedText !== undefined && row.body !== screenedText))
@@ -970,7 +977,9 @@ export class CourseChat extends DurableObject<Env> {
     const { status, heldReason } = statusOf(moderation);
     // Still checking means moderation's cron retries it and calls back.
     this.#store.setModeration(id, status, heldReason, null);
-    if (row.status === status && row.held_reason === heldReason) return;
+    const changed = row.status !== status || row.held_reason !== heldReason;
+    const help = options.help === true && status === "visible";
+    if (!changed && !help) return;
     const after: MessageRow = {
       ...row,
       status,
@@ -982,9 +991,11 @@ export class CourseChat extends DurableObject<Env> {
       room: row.room_id,
       id,
       moderation,
+      ...(help ? { help: true } : {}),
     };
     for (const ws of this.ctx.getWebSockets(row.author_id))
       this.#sendFrame(ws, frame);
+    if (!changed) return;
     if (status === "visible") await this.#published(after);
     else if (row.status === "visible") await this.#withdrawn(row);
   }

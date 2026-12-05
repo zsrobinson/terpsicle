@@ -32,6 +32,7 @@ import {
   chatErrorWords,
   clockWords,
   DELETED_MESSAGE_WORDS,
+  HELP_LINE_LINKS,
   heldWords,
   linkPieces,
   REACTION_WORDS,
@@ -71,6 +72,8 @@ import { showNote } from "./undo";
 // right click, or a long press on a phone, opens them as the kit's context
 // menu (the owner, 2026-09-29). Report is a submenu of reasons: one choice
 // hides the message for you, with Undo (nobody reads reports, 2026-12-05).
+// Under your own message that touched on self-harm, the help line: one
+// quiet line saying where to get help, for you alone (the owner, 2026-12-05).
 
 export const REACTION_ICONS: Readonly<Record<Reaction, LucideIcon>> = {
   thumbs: ThumbsUp,
@@ -98,6 +101,7 @@ export const MessageRow = memo(function MessageRow({
   showHeader,
   inThread,
   writable,
+  help = false,
   actions,
 }: {
   item: ChatItem;
@@ -108,6 +112,8 @@ export const MessageRow = memo(function MessageRow({
   /** In a thread view: replies have no thread of their own. */
   inThread: boolean;
   writable: boolean;
+  /** The help line goes under it (yours, and up). */
+  help?: boolean;
   actions: MessageActions;
 }) {
   const [selected, setSelected] = useState(false);
@@ -205,6 +211,9 @@ export const MessageRow = memo(function MessageRow({
           </p>
         )}
         <LocalState item={item} held={held} actions={actions} />
+        {help && mine && visible && !item.deleted && mode === "read" ? (
+          <HelpLine />
+        ) : null}
         {Object.keys(item.reactions).length > 0 ? (
           <Reactions
             item={item}
@@ -482,6 +491,45 @@ function LocalState({
       </p>
     );
   return null;
+}
+
+const HELP_LINK =
+  "underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg";
+
+/**
+ * Under your own message that touched on self-harm (~/core/chat help-line):
+ * one quiet line saying where to get help, the owner's words (2026-12-05).
+ * Only you see it, and it isn't a warning: the message is posted, so it's
+ * muted like a message's other notes, with no tint, icon or button.
+ */
+function HelpLine() {
+  return (
+    <p data-testid="help-line" className="mt-1 max-w-[72ch] text-muted text-sm">
+      If you're going through something hard, you can call or text 988, the{" "}
+      <WithTooltip label="Open 988lifeline.org in a new tab">
+        <a
+          href={HELP_LINE_LINKS.lifeline}
+          {...OUTSIDE_TAB}
+          className={HELP_LINK}
+        >
+          Suicide &amp; Crisis Lifeline
+          <OutsideArrow className="ml-0.5 inline-block align-[-0.1em]" />
+        </a>
+      </WithTooltip>
+      , any time, or reach out to{" "}
+      <WithTooltip label="Open counseling.umd.edu in a new tab">
+        <a
+          href={HELP_LINE_LINKS.counseling}
+          {...OUTSIDE_TAB}
+          className={HELP_LINK}
+        >
+          UMD's Counseling Center
+          <OutsideArrow className="ml-0.5 inline-block align-[-0.1em]" />
+        </a>
+      </WithTooltip>
+      . Only you see this.
+    </p>
+  );
 }
 
 function reactedWords(

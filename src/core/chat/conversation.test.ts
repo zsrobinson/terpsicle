@@ -190,6 +190,28 @@ describe("conversationReducer", () => {
     expect(listed(mine, room)[0]?.moderation).toEqual({ state: "removed" });
   });
 
+  it("puts the help line under your own message, one at a time", () => {
+    const state = run(
+      welcome(),
+      page([msg("m1", 1, { author: me }), msg("m2", 2, { author: me })]),
+      { type: "help", id: "m1" },
+    );
+    expect(state.helpFor).toBe("m1");
+    // A later one moves it: there's only ever one.
+    expect(conversationReducer(state, { type: "help", id: "m2" }).helpFor).toBe(
+      "m2",
+    );
+    // Never under a classmate's message, or one the app hasn't got.
+    const theirs = run(welcome(), page([msg("m1", 1)]), {
+      type: "help",
+      id: "m1",
+    });
+    expect(theirs.helpFor).toBeNull();
+    expect(conversationReducer(state, { type: "help", id: "m9" }).helpFor).toBe(
+      "m1",
+    );
+  });
+
   it("brings a message back when it's visible again", () => {
     const state = run(
       welcome(),

@@ -19,6 +19,7 @@ import type {
   RoomId,
   TermId,
 } from "~/core/schema";
+import { claimHelpLine } from "./help-line";
 import { ChatSocket, type SocketLike, type SocketStatus } from "./socket";
 
 // A course's live conversation (V2.md §8.4): one socket for every room of
@@ -218,6 +219,9 @@ export class CourseChatSession {
         );
     }
     this.#dispatch({ type: "frame", frame, now: this.#now() });
+    // Only ever sent to a message's author (the server's help-line cue).
+    if (frame.type === "moderation" && frame.help && claimHelpLine(this.#now()))
+      this.#dispatch({ type: "help", id: frame.id });
   }
 
   /** After every welcome: send what's unanswered again, and catch loaded lists up. */

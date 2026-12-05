@@ -437,6 +437,25 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   ).toBeVisible({ timeout: 15_000 });
   await expect(message(classmate.page, later)).toHaveCount(0);
 
+  // Talk of self-harm is posted like anything else, and its writer alone
+  // sees one quiet line saying where to get help, once per stretch.
+  const hard = `honestly thinking about ending it after finals ${tag}`;
+  await send(page, hard);
+  await expect(message(classmate.page, hard)).toBeVisible();
+  await expect(
+    message(classmate.page, hard).getByTestId("help-line"),
+  ).toHaveCount(0);
+  const help = message(page, hard).getByTestId("help-line");
+  await expect(help).toContainText("call or text 988");
+  await expect(
+    help.getByRole("link", { name: "UMD's Counseling Center" }),
+  ).toHaveAttribute("href", "https://counseling.umd.edu");
+  await expect(message(page, hard)).not.toHaveAttribute("data-held", "");
+  const again = `still thinking about ending it ${tag}`;
+  await send(page, again);
+  await expect(message(classmate.page, again)).toBeVisible();
+  await expect(page.getByTestId("help-line")).toHaveCount(1);
+
   await classmate.context.close();
 });
 

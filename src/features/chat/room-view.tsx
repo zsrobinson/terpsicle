@@ -215,17 +215,19 @@ export function RoomView({
   // You've posted: the moment an answer is worth hearing about (V2 §6.7).
   // It asks once a message of yours is actually up, never after one that
   // wasn't posted (nobody can answer that), and once however many you send.
+  // Never under the help line either: that moment isn't about notifications.
   const [askWhenUp, setAskWhenUp] = useState<ChatMessageId | null>(null);
   const askFor = askWhenUp ? conversation?.byId[askWhenUp] : undefined;
+  const helpFor = conversation?.helpFor ?? null;
   useEffect(() => {
     if (!askWhenUp || !askFor) return;
     const m = askFor.moderation;
     if (m.state === "visible") {
       setAskWhenUp(null);
-      void askForPush("chat-post");
+      if (helpFor !== askWhenUp) void askForPush("chat-post");
     } else if (m.state === "removed" || m.reason !== "checking")
       setAskWhenUp(null);
-  }, [askWhenUp, askFor]);
+  }, [askWhenUp, askFor, helpFor]);
 
   const disabledReason = !welcomed
     ? null
@@ -323,6 +325,7 @@ export function RoomView({
           more={list?.more ?? false}
           firstUnread={firstUnread}
           you={conversation?.you ?? null}
+          helpFor={helpFor}
           now={now}
           joins={thread ? [] : (joins.data ?? [])}
           writable={roomState.writable}
@@ -516,6 +519,7 @@ function Messages({
   more,
   firstUnread,
   you,
+  helpFor,
   now,
   joins,
   writable,
@@ -530,6 +534,8 @@ function Messages({
   more: boolean;
   firstUnread: ChatMessageId | null;
   you: SessionSnapshot["conversation"]["you"];
+  /** Your message the help line shows under, if any. */
+  helpFor: ChatMessageId | null;
   now: number;
   /** Who joined the room, placed between its messages. */
   joins: Parameters<typeof joinGroups>[0];
@@ -736,6 +742,7 @@ function Messages({
                     showHeader={!run}
                     inThread={thread !== null}
                     writable={writable}
+                    help={item.id === helpFor}
                     actions={actions}
                   />
                   {isRoot && items.length > 0 ? (

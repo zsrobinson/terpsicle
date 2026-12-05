@@ -61,6 +61,8 @@ export type Conversation = {
   readonly firstUnread: Readonly<Record<RoomId, ChatMessageId>>;
   /** Messages you deleted that can still be undone: hidden, not yet sent. */
   readonly hidden: ReadonlySet<ChatMessageId>;
+  /** Your message the help line shows under (./help-line), if any. Never kept. */
+  readonly helpFor: ChatMessageId | null;
 };
 
 export type ConversationAction =
@@ -101,7 +103,9 @@ export type ConversationAction =
   | { readonly type: "discard"; readonly req: ChatRequestId }
   | { readonly type: "hide"; readonly id: ChatMessageId }
   | { readonly type: "unhide"; readonly id: ChatMessageId }
-  | { readonly type: "remove"; readonly id: ChatMessageId };
+  | { readonly type: "remove"; readonly id: ChatMessageId }
+  /** The help line goes under this message of yours (the session decides when). */
+  | { readonly type: "help"; readonly id: ChatMessageId };
 
 export function emptyConversation(): Conversation {
   return {
@@ -112,6 +116,7 @@ export function emptyConversation(): Conversation {
     typing: {},
     firstUnread: {},
     hidden: new Set(),
+    helpFor: null,
   };
 }
 
@@ -364,6 +369,12 @@ export function conversationReducer(
       const hidden = new Set(state.hidden);
       hidden.delete(action.id);
       return { ...remove(state, action.id), hidden };
+    }
+    case "help": {
+      const message = state.byId[action.id];
+      return message && isYours(state, message)
+        ? { ...state, helpFor: action.id }
+        : state;
     }
   }
 }
