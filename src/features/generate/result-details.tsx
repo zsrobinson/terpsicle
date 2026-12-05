@@ -341,7 +341,9 @@ export function ResultDetails() {
                 <div className="line-clamp-2" title={course.title}>
                   {course.title}
                 </div>
-                <div className="tnum truncate text-muted text-sm">
+                {/* Wraps rather than truncating: its end is the rating
+                    and GPA, numbers a cut-off "3…" made useless. */}
+                <div className="tnum text-muted text-sm">
                   <span className="ident text-fg">{section.code}</span>
                   {change ? (
                     <span className="ml-1.5 rounded-sm bg-accent-soft px-1 text-muted text-xs">
