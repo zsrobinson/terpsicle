@@ -324,7 +324,7 @@ Making new plans from the courses you need, filters and preferences. It creates 
 _Avoid_: AI (it's an algorithm)
 
 **Generate from four-year plan**:
-Generate's full-width button, under "Plan A's courses" and "Pick N of these", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
+Generate's full-width button, under "Plan A's courses" and "Pick one of several", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
 
 **Generate result**:
 One ranked candidate plan from Generate, with a mini week, plain stats and a mark for each preference that's on. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.

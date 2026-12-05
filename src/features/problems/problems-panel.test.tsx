@@ -90,6 +90,13 @@ describe("Problems tab", () => {
     const overlap = await screen.findByTestId("problem-overlap");
     const fix = within(overlap).getByRole("button", { name: /^Switch / });
     const label = fix.textContent ?? "";
+    // Its tooltip says when the section it switches to meets.
+    await user.hover(fix);
+    expect(
+      await screen.findByRole("tooltip", {
+        name: new RegExp(`^${label}: .+\\. You can undo this\\.$`),
+      }),
+    ).toBeInTheDocument();
     await user.click(fix);
     const switched = openPlanNow()?.courses.find(
       (c) => c.courseCode === "ENGL393",
