@@ -57,27 +57,42 @@ export function Story() {
   const wide = useMediaQuery("(min-width: 1024px)");
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  // The step in the middle of the window (on a phone, the middle of what
-  // the screen leaves uncovered) is the stage.
+  // The stage is the last step whose words have reached the middle of the
+  // window (on a phone, the middle of what the screen leaves uncovered).
+  // The words, not the step: a desktop's step is taller than its words, so
+  // its edge reached the middle well before its heading did and the screen
+  // ran ahead of what you were reading. Measured on each frame that
+  // scrolls, so a fling, Page Down or a link to #plan lands on the right
+  // stage too: crossing events can miss a step that jumps straight past.
   useEffect(() => {
     const el = root.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (performance.now() < sentUntil.current) return;
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const next = toStage((entry.target as HTMLElement).dataset.step);
-          if (next !== null) setStage(next);
-        }
-      },
-      {
-        rootMargin: wide ? "-45% 0px -45% 0px" : "-55% 0px -35% 0px",
-      },
-    );
-    for (const step of el.querySelectorAll("[data-step]"))
-      observer.observe(step);
-    return () => observer.disconnect();
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      if (performance.now() < sentUntil.current) return;
+      // Nothing laid out yet (or a test's DOM): nothing to measure.
+      if (el.getBoundingClientRect().height === 0) return;
+      const line = window.innerHeight * (wide ? 0.5 : 0.6);
+      let next: Stage = 0;
+      for (const step of el.querySelectorAll<HTMLElement>("[data-step]")) {
+        const words = step.querySelector("[data-step-words]") ?? step;
+        const n = toStage(step.dataset.step);
+        if (n !== null && words.getBoundingClientRect().top <= line) next = n;
+      }
+      setStage(next);
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [wide]);
 
   // The pieces' code loads once the steps are near, never before the page
@@ -199,39 +214,41 @@ function Step({
       className="mk-step"
       onFocus={() => onFocus(n)}
     >
-      {/* The product's name is the heading; the sentence under it says
+      <div data-step-words="" className="mk-step-words">
+        {/* The product's name is the heading; the sentence under it says
           what it does. */}
-      <h2
-        id={`${product}-title`}
-        className={`mk-display mk-h2 flex items-center gap-3 ${paint.text}`}
-      >
-        <Mark id={product} size={30} />
-        <Misprint className={paint.text}>{NAME[product]}</Misprint>
-      </h2>
-      <p className="mk-lead">{step.one}</p>
-      <ul className="mk-facts-list flex flex-col gap-3">
-        {step.facts.map((fact) => (
-          <li key={fact} className="flex items-start gap-2">
-            <Check
-              aria-hidden="true"
-              className={`mk-check shrink-0 ${paint.text}`}
-            />
-            <span>{fact}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mk-try text-muted text-base">{step.tryIt}</p>
-      <div>
-        <LazyTooltip label={view.tooltip}>
-          <a
-            href={view.to}
-            {...(view.outside ? OUTSIDE_TAB : {})}
-            className={`mk-link inline-flex items-center gap-0.5 font-semibold text-lg ${paint.text}`}
-          >
-            {view.label}
-            {view.outside ? <OutsideArrow /> : null}
-          </a>
-        </LazyTooltip>
+        <h2
+          id={`${product}-title`}
+          className={`mk-display mk-h2 flex items-center gap-3 ${paint.text}`}
+        >
+          <Mark id={product} size={30} />
+          <Misprint className={paint.text}>{NAME[product]}</Misprint>
+        </h2>
+        <p className="mk-lead">{step.one}</p>
+        <ul className="mk-facts-list flex flex-col gap-3">
+          {step.facts.map((fact) => (
+            <li key={fact} className="flex items-start gap-2">
+              <Check
+                aria-hidden="true"
+                className={`mk-check shrink-0 ${paint.text}`}
+              />
+              <span>{fact}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mk-try text-muted text-base">{step.tryIt}</p>
+        <div>
+          <LazyTooltip label={view.tooltip}>
+            <a
+              href={view.to}
+              {...(view.outside ? OUTSIDE_TAB : {})}
+              className={`mk-link inline-flex items-center gap-0.5 font-semibold text-lg ${paint.text}`}
+            >
+              {view.label}
+              {view.outside ? <OutsideArrow /> : null}
+            </a>
+          </LazyTooltip>
+        </div>
       </div>
     </section>
   );
