@@ -316,6 +316,7 @@ export function Allowed({
   onOpenChange?: (open: boolean) => void;
 }) {
   const policy = MODERATION_POLICY.chat;
+  const titleId = useId();
   return (
     <Popover
       {...(open === undefined ? {} : { open })}
@@ -334,7 +335,14 @@ export function Allowed({
           {policy.title}
         </PopoverTrigger>
       </WithTooltip>
-      <PopoverContent align="start" className="w-80 text-sm">
+      <PopoverContent
+        align="start"
+        className="w-80 text-sm"
+        aria-labelledby={titleId}
+      >
+        <h2 id={titleId} className="emph-title mb-1 text-base">
+          {policy.title}
+        </h2>
         <p className="mb-2">{policy.intro}</p>
         {policy.sections.map((section) => (
           <div key={section.heading} className="mb-2">
