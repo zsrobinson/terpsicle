@@ -1,6 +1,13 @@
 import { cn } from "cn";
 import { ArrowRightLeft, Bell, Check, Minus, Plus } from "lucide-react";
-import { memo, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   GroupHeader,
   ListRow,
@@ -60,6 +67,7 @@ import {
   fitWords,
   meetingKindWords,
   meetingWords,
+  saysMeetingKinds,
   sectionMeetingWords,
 } from "./words";
 
@@ -363,7 +371,14 @@ function useWatchable(
 }
 
 /** One meeting on its own line: "Lec  MWF 10–10:50am  IRB 0324". */
-function MeetingLine({ meeting }: { meeting: Meeting }) {
+function MeetingLine({
+  meeting,
+  kind,
+}: {
+  meeting: Meeting;
+  /** Say "Lec", "Dis", "Lab" before the time (see `saysMeetingKinds`). */
+  kind: boolean;
+}) {
   const when = meetingWords(meeting, { kind: false, place: false });
   const place = meeting.online
     ? meeting.timed
@@ -372,9 +387,11 @@ function MeetingLine({ meeting }: { meeting: Meeting }) {
     : [meeting.building, meeting.room].filter(Boolean).join(" ");
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className="w-7 shrink-0 text-muted text-xs">
-        {meetingKindWords(meeting.kind).short}
-      </span>
+      {kind ? (
+        <span className="w-7 shrink-0 text-muted text-xs">
+          {meetingKindWords(meeting.kind).short}
+        </span>
+      ) : null}
       <span className="tnum shrink-0">{when}</span>
       {place ? <span className="truncate text-muted">{place}</span> : null}
     </span>
@@ -406,6 +423,7 @@ const SectionRow = memo(function SectionRow({
   const status = seatStatus(counts);
   const { bell, watching } = useWatchable(termId, key, readOnly, counts);
   const delivery = deliveryWords(section.delivery);
+  const kinds = useMemo(() => saysMeetingKinds(course), [course]);
   const dates = section.dates ? formatDateSpan(section.dates) : null;
   const full = [
     sectionMeetingWords(section),
@@ -483,7 +501,7 @@ const SectionRow = memo(function SectionRow({
           ) : (
             section.meetings.map((m, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
-              <MeetingLine key={i} meeting={m} />
+              <MeetingLine key={i} meeting={m} kind={kinds} />
             ))
           )}
           <div className="truncate text-xs leading-4">

@@ -146,3 +146,25 @@ describe("permissionWords", () => {
     expect(permissionWords("Dept Consent")).toBe("Dept Consent");
   });
 });
+
+describe("saysMeetingKinds", () => {
+  it("says Lec, Dis and Lab only when a course has more than lectures", async () => {
+    const { saysMeetingKinds } = await import("./words");
+    const { aCourse, aMeeting, aSection } = await import("~/fixtures");
+    const lectures = aCourse({
+      sections: [aSection({ meetings: [aMeeting({ kind: "lecture" })] })],
+    });
+    expect(saysMeetingKinds(lectures)).toBe(false);
+    const withDiscussion = aCourse({
+      sections: [
+        aSection({
+          meetings: [
+            aMeeting({ kind: "lecture" }),
+            aMeeting({ kind: "discussion" }),
+          ],
+        }),
+      ],
+    });
+    expect(saysMeetingKinds(withDiscussion)).toBe(true);
+  });
+});

@@ -23,6 +23,7 @@ import { planConnections, verdictMessage } from "~/core/travel";
 import {
   meetingKindWords,
   meetingWords,
+  saysMeetingKinds,
 } from "~/features/course-details/words";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
@@ -85,7 +86,14 @@ function Code({ code }: { code: string }) {
 }
 
 /** One meeting on its own line: "Lec  MWF 10–10:50am  IRB 0324". */
-function MeetingLine({ meeting }: { meeting: Meeting }) {
+function MeetingLine({
+  meeting,
+  kind,
+}: {
+  meeting: Meeting;
+  /** Say the kind first, as course details does (`saysMeetingKinds`). */
+  kind: boolean;
+}) {
   const when = meetingWords(meeting, { kind: false, place: false });
   const place = meeting.online
     ? meeting.timed
@@ -94,9 +102,11 @@ function MeetingLine({ meeting }: { meeting: Meeting }) {
     : [meeting.building, meeting.room].filter(Boolean).join(" ");
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className="w-7 shrink-0 text-muted text-xs">
-        {meetingKindWords(meeting.kind).short}
-      </span>
+      {kind ? (
+        <span className="w-7 shrink-0 text-muted text-xs">
+          {meetingKindWords(meeting.kind).short}
+        </span>
+      ) : null}
       <span className="tnum shrink-0">{when}</span>
       {place ? <span className="truncate text-muted">{place}</span> : null}
     </span>
@@ -315,6 +325,7 @@ export function ResultDetails() {
                 ?.sectionCodes.filter(
                   (code) => !chosen.has(`${course.code}-${code}`),
                 ) ?? [];
+            const kinds = saysMeetingKinds(course);
             return (
               <ListRow
                 as="li"
@@ -324,18 +335,19 @@ export function ResultDetails() {
                 className="text-base"
                 lead={<Code code={course.code} />}
               >
-                <div className="flex min-w-0 items-baseline gap-2">
-                  <span className="min-w-0 truncate" title={course.title}>
-                    {course.title}
-                  </span>
-                  {change ? (
-                    <span className="shrink-0 rounded-sm bg-accent-soft px-1 text-muted text-xs">
-                      {change}
-                    </span>
-                  ) : null}
+                {/* The title has the row's width; what changed sits by the
+                    section it's about ("0303 Was 0103"), where beside the
+                    title it cut "Organization of Programmin…" short. */}
+                <div className="line-clamp-2" title={course.title}>
+                  {course.title}
                 </div>
                 <div className="tnum truncate text-muted text-sm">
                   <span className="ident text-fg">{section.code}</span>
+                  {change ? (
+                    <span className="ml-1.5 rounded-sm bg-accent-soft px-1 text-muted text-xs">
+                      {change}
+                    </span>
+                  ) : null}
                   {" · "}
                   {section.instructors.length > 0
                     ? section.instructors.join(", ")
@@ -347,7 +359,7 @@ export function ResultDetails() {
                   {section.meetings.length > 0 ? (
                     section.meetings.map((m, i) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: meetings are positional and never reorder
-                      <MeetingLine key={i} meeting={m} />
+                      <MeetingLine key={i} meeting={m} kind={kinds} />
                     ))
                   ) : (
                     <span className="text-muted">

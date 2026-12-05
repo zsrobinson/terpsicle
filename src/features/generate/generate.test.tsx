@@ -556,7 +556,7 @@ describe("Generate", () => {
       within(filters).getByRole("button", {
         name: "Days off: No Thursdays",
       }),
-    ).toHaveTextContent(`No Thursdays−${count?.removed.toLocaleString()}`);
+    ).toHaveTextContent(`No Thursdays${count?.removed.toLocaleString()} out`);
     // No plan left has a Thursday class.
     for (const result of status.result.results)
       for (const key of result.sections) {

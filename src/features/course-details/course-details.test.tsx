@@ -374,7 +374,8 @@ describe("Course details", () => {
       expect(within(one).queryByRole("button", { expanded: true })).toBeNull();
       expect(one).toHaveTextContent("Xavier Beaumont");
       expect(rowCodes()).toEqual(["0101"]);
-      expect(row("0101")).toHaveTextContent(/LecTuTh 12:30–1:45pmESJ 1309/);
+      // Lectures alone: no "Lec" before every time.
+      expect(row("0101")).toHaveTextContent(/^0101TuTh 12:30–1:45pmESJ 1309/);
       expect(row("0101")).toHaveTextContent("Fits");
       expect(row("0101")).toHaveTextContent("29 of 33 open");
       expect(
@@ -472,9 +473,7 @@ describe("Course details", () => {
           expanded: true,
         }),
       ).toBeNull();
-      expect(row("0101")).toHaveTextContent(
-        /^0101Lec\S+ [\d:–]+[ap]m[A-Z]+ \d+/,
-      );
+      expect(row("0101")).toHaveTextContent(/^0101\S+ [\d:–]+[ap]m[A-Z]+ \d+/);
       expect(row("0101")).toHaveTextContent("Fits");
       expect(rowCodes()).toEqual([...rowCodes()].sort());
       expect(screen.queryByTestId("your-section")).toBeNull();
@@ -482,7 +481,7 @@ describe("Course details", () => {
 
     it("pins your section at the top", async () => {
       const { user } = await renderDetails("ENGL101");
-      const when = row("0101").textContent?.match(/^0101Lec(\S+ \S+)/)?.[1];
+      const when = row("0101").textContent?.match(/^0101(\S+ \S+)/)?.[1];
       await user.click(
         within(row("0101")).getByRole("button", { name: "Add 0101" }),
       );
@@ -873,8 +872,8 @@ describe("Course details", () => {
     // The mock history (fixtures/mock/history.ts): CMSC351 every fall and
     // spring, CMSC452 spring only, CMSC498A twice, CMSC498E only now.
     // The strip only where it shows a pattern: filled squares alone would
-    // repeat "Fall and spring". CMSC498E's shows it's new: this term, filled,
-    // after hollow ones.
+    // repeat "Fall and spring", and under "Not enough history to tell"
+    // squares only look like one.
     const cases: [string, string, boolean][] = [
       ["CMSC351", "Usually offered Fall and spring", false],
       [
@@ -883,7 +882,7 @@ describe("Course details", () => {
         true,
       ],
       ["CMSC498A", "Usually offered Rarely", true],
-      ["CMSC498E", "Usually offered Not enough history to tell", true],
+      ["CMSC498E", "Usually offered Not enough history to tell", false],
     ];
     await renderPlanTab([searchPanels, panels], "search");
     for (const [code, words, strip] of cases) {

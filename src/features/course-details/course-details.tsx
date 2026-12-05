@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { groupSectionsByInstructor } from "~/core/catalog";
-import { defaultCourseColor } from "~/core/color";
+import { defaultCourseColor, resolveCourseColors } from "~/core/color";
 import { gradesSourceWords } from "~/core/grades";
 import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import type {
@@ -108,8 +108,15 @@ function Details({
   const seats = catalog?.seats?.seats ?? null;
   const entry = current?.plan.courses.find((c) => c.courseCode === course.code);
   const readOnly = current?.readOnly ?? true;
+  // As the calendar picks it for the course's ghosts: away from the plan's
+  // own colors, so the dot here and the sections there agree.
   const color =
-    current?.colors[course.code] ?? defaultCourseColor(course.code, []);
+    (current
+      ? resolveCourseColors(
+          [...current.plan.courses.map((c) => c.courseCode), course.code],
+          current.colors,
+        )[course.code]
+      : undefined) ?? defaultCourseColor(course.code, []);
   const ptLoading =
     planetTerp.state === "loading" || planetTerp.state === "idle";
   const gradesRef = useRef<HTMLElement>(null);

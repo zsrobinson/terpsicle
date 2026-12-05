@@ -1,4 +1,5 @@
 import type {
+  Course,
   Delivery,
   FitLabel,
   GenEdGroup,
@@ -149,4 +150,14 @@ const PERMISSION_WORDS: Record<string, string> = {
 
 export function permissionWords(permission: string): string {
   return PERMISSION_WORDS[permission.trim().toLowerCase()] ?? permission;
+}
+
+/**
+ * Whether a course's rows say each meeting's kind: only when it has more
+ * than lectures. "Lec" on every row of CMSC351 or ENGL101 told nothing.
+ */
+export function saysMeetingKinds(course: Course): boolean {
+  return course.sections.some((s) =>
+    s.meetings.some((m) => m.kind !== "lecture"),
+  );
 }

@@ -194,10 +194,14 @@ const ANY = "any";
 
 type Counts = ReadonlyMap<Relaxable, FilterCount> | null;
 
-/** "−38", "−38+": how many plans a filter took out; nothing when none. */
+/**
+ * "38 out", "38+ out": how many plans a filter took out; nothing when none.
+ * Words, not "−38", which read as a score, or a sum the band's "Best of
+ * 620" didn't add up to.
+ */
 function countText(count: FilterCount | undefined): string | null {
   if (!count || count.removed === 0) return null;
-  return `−${count.removed.toLocaleString()}${count.atLeast ? "+" : ""}`;
+  return `${count.removed.toLocaleString()}${count.atLeast ? "+" : ""} out`;
 }
 
 /** The tooltip's first words for a filter that's on. */
