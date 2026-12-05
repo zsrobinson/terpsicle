@@ -147,6 +147,13 @@ test("phone: one column, Now first, then Next", async ({ page, isMobile }) => {
   expect(Math.round(next.x)).toBe(Math.round(now.x));
   expect(Math.round(next.width)).toBe(Math.round(now.width));
   expect(next.y).toBeGreaterThanOrEqual(now.y + now.height);
+  // What you've set up comes first: the sign-in callout waits at the end,
+  // after Spring 2027's plan.
+  await expect(callout(page, "sign-in")).toBeVisible();
+  const suggestion = await callout(page, "sign-in").boundingBox();
+  const spring = await section(page, "Spring 2027 Next").boundingBox();
+  if (!suggestion || !spring) throw new Error("expected both");
+  expect(suggestion.y).toBeGreaterThan(spring.y + spring.height);
   // No sideways scroll.
   expect(
     await page.evaluate(
