@@ -109,8 +109,8 @@ function Connection() {
         </>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <WithTooltip label="Back to your calendar">
-          <Button render={<Link to={TODO_PATH} />}>See your calendar</Button>
+        <WithTooltip label="Back to this week in Todo">
+          <Button render={<Link to={TODO_PATH} />}>Back to your week</Button>
         </WithTooltip>
         <WithTooltip label="Stop reading ELMS and delete the link and its deadlines">
           <Button variant="ghost" onClick={onDisconnect}>
@@ -163,9 +163,9 @@ function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
       </PageSection>
       <PageSection title="Add a calendar file">
         <p className="text-muted">
-          Have deadlines that aren't in ELMS? Export them as an .ics file and
-          add it here. It's read on this device; only the deadlines in it are
-          saved. Files don't update. Drop a new one when your deadlines change.
+          Deadlines that aren't in ELMS? Add an .ics file you exported. It's
+          read on this device, and only its deadlines are saved. A file doesn't
+          update, so add a new one when your deadlines change.
         </p>
         <FileDrop />
       </PageSection>
@@ -205,8 +205,11 @@ export function ConnectPage() {
         ) : status === "signed-out" ? (
           <div className="flex flex-col gap-3">
             <p className="text-fg">
-              Sign in to connect ELMS. Your deadlines stay with your account.
+              Sign in to connect ELMS. It takes a minute: you copy your
+              calendar's link from ELMS and paste it here, and your deadlines
+              stay with your account.
             </p>
+            <p className="text-muted">{WHAT_COMES_THROUGH}</p>
             <GoogleButton
               returnTo={TODO_CONNECT_PATH}
               from="todo"

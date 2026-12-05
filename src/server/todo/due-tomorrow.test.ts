@@ -269,6 +269,22 @@ describe("the 6pm send", () => {
     expect(phone.received).toHaveLength(1);
   });
 
+  it("never reminds about what ELMS took down or moved before the run", async () => {
+    clock = Date.parse("2026-09-28T20:00:00Z");
+    await connected(TWO_DUE_TUESDAY);
+    // Before 6pm ELMS drops Lab 4 and moves Project 2 to Thursday: the run
+    // reads ELMS first, then sends from what it says now.
+    elms.serve(
+      feedOf([
+        { id: "1", title: "Project 2", due: "2026-10-02T03:59:00Z" },
+        { id: "3", title: "Quiz 3", due: "2026-10-01T03:59:00Z" },
+      ]),
+    );
+    await runAt("2026-09-28T22:03:00Z");
+    expect(phone.received).toEqual([]);
+    expect(await storedInbox()).toEqual([]);
+  });
+
   it("leaves out what's done, and says nothing when all of it is", async () => {
     clock = Date.parse("2026-09-28T20:00:00Z");
     const device = await connected(TWO_DUE_TUESDAY);

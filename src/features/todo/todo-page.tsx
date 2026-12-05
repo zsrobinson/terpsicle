@@ -405,7 +405,8 @@ function useTodoWeek(
     finishes,
     taskCourses,
     onDeleteTask,
-    loaded: phase === "ready",
+    // Nothing to know it from yet (no ELMS, no tasks): no "Nothing due".
+    knowsDue: phase === "ready" && (feed !== null || items.length > 0),
   };
 
   // "View schedule": the week's classes, on its term's main plan.
@@ -439,15 +440,26 @@ function useTodoWeek(
 }
 
 /** The first visit, over the empty week: what lands here, and the two ways in. */
-function FirstVisitHint() {
+/**
+ * A hint's words and buttons side by side when the week is a grid, one
+ * under the other when it's a list (a phone, or beside the sidebar on a
+ * narrow window, where side by side squeezes the words to four lines).
+ */
+const HINT_BODY = (stacked: boolean) =>
+  cn(
+    "flex w-full flex-col gap-2",
+    !stacked && "md:flex-row md:items-center md:gap-4",
+  );
+
+function FirstVisitHint({ stacked }: { stacked: boolean }) {
   return (
     <CanvasHint className="py-2 max-md:w-full">
-      <div className="flex w-full flex-col gap-2 md:flex-row md:items-center md:gap-4">
+      <div className={HINT_BODY(stacked)}>
         <p className="min-w-0 flex-1">
-          <span className="emph-heading">Nothing's due yet. </span>
+          <span className="emph-heading">Connect ELMS to see what's due. </span>
           <span className="emph-secondary">
-            Connect ELMS and your assignments and quizzes show up on their due
-            dates. Or add your own tasks.
+            Your assignments and quizzes show up on their due dates. Or add your
+            own tasks.
           </span>
         </p>
         <span className="flex shrink-0 gap-2">
@@ -490,10 +502,10 @@ function OfflineHint() {
  * phone too, with the one thing that fixes it. What came from ELMS stays
  * on the week meanwhile.
  */
-function BrokenFeedHint() {
+function BrokenFeedHint({ stacked }: { stacked: boolean }) {
   return (
     <CanvasHint className="py-2 max-md:w-full">
-      <div className="flex w-full flex-col gap-2 md:flex-row md:items-center md:gap-4">
+      <div className={HINT_BODY(stacked)}>
         <p className="min-w-0 flex-1">
           <span className="emph-heading">
             ELMS stopped sharing your calendar.{" "}
@@ -568,11 +580,11 @@ function TodoCanvas({
     );
   // While it loads, the week's days are already there, empty.
   const hint = week.firstVisit ? (
-    <FirstVisitHint />
+    <FirstVisitHint stacked={agenda} />
   ) : !online && week.phase === "loading" ? (
     <OfflineHint />
   ) : feed?.status === "broken" ? (
-    <BrokenFeedHint />
+    <BrokenFeedHint stacked={agenda} />
   ) : null;
   if (agenda)
     return (
@@ -592,10 +604,18 @@ function TodoCanvas({
       aria-busy={week.phase !== "ready" || undefined}
     >
       <WeekGrid anchor={anchor} props={week.props} />
-      {hint ? (
-        // Floats under the day names, as Schedule's hints do.
+      {hint && week.firstVisit ? (
+        // Floats under the day names, as Schedule's hints do: the week is
+        // empty, so it covers nothing.
         <div className="pointer-events-none absolute inset-x-4 top-12 z-20 flex justify-center">
           {hint}
+        </div>
+      ) : hint ? (
+        // Over a week with deadlines on it, it floats at the bottom of what
+        // you can see instead, where it covers none of them: a height-less
+        // line pinned to the canvas's bottom edge, the card standing on it.
+        <div className="pointer-events-none sticky bottom-0 z-20 flex h-0 items-end justify-center px-4">
+          <div className="mb-4 flex w-full justify-center">{hint}</div>
         </div>
       ) : null}
     </div>

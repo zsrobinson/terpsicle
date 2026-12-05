@@ -25,7 +25,7 @@ export function TodoDrawer(props: ComponentProps<typeof TodoSidebar>) {
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="emph-heading">{title}</span>
             {total.total === 0 ? (
-              props.props.loaded ? (
+              props.props.knowsDue ? (
                 <span className="emph-meta">Nothing due</span>
               ) : null
             ) : (

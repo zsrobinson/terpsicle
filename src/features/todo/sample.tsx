@@ -31,9 +31,7 @@ const DAYS: readonly { name: string; items: readonly SampleItem[] }[] = [
   },
   {
     name: "Thu",
-    items: [
-      { title: "Reading response 3", course: "ENGL101", time: "11:59pm" },
-    ],
+    items: [{ title: "Discussion 3", course: "ENGL101", time: "11:59pm" }],
   },
   {
     name: "Fri",
@@ -94,8 +92,8 @@ function Card({ item }: { item: SampleItem }) {
             !item.done && (color ? "opacity-80" : "text-muted"),
           )}
         >
-          <span className="whitespace-nowrap">{item.time}</span>
           {item.course ? <span className="ident">{item.course}</span> : null}
+          <span className="whitespace-nowrap">{item.time}</span>
         </span>
       </span>
     </li>
@@ -106,8 +104,7 @@ export function SamplePreview() {
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="emph-secondary text-sm">
-        A week in Todo: your deadlines and your own tasks, in each course's
-        color
+        An example week
       </figcaption>
       <div
         aria-hidden="true"
