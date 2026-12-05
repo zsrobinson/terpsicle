@@ -6,6 +6,13 @@
 // A group's rows that are unread, or were read together (they share
 // `read_at`), are one inbox item: its newest row gives the item's id and
 // words, and its rows' counts add up.
+//
+// A row's words (title, body, label, url) are sealed with the person's
+// account key, bound to the row's id and the column, and a seat row's
+// course is that account's index of it (docs/DATA.md §7.1). Rows written
+// before that read as they are until the daily job seals them. Chat rows
+// keep their course and room plain: the digest and the course's object
+// find them by those, and they hold no words.
 import { z } from "zod";
 import {
   type GroupedEvent,
@@ -21,6 +28,68 @@ import {
   InboxTypeSchema,
   type NotificationsReadInput,
 } from "~/core/schema/notifications";
+import { isSealed } from "../security/seal";
+import {
+  type AccountKey,
+  INDEX_PREFIX,
+  indexForAccount,
+  openForAccount,
+  sealForAccount,
+  type UserData,
+} from "../security/user-keys";
+
+/** The sealed columns, in the order a row is sealed. */
+const WORDS = ["title", "body", "label", "url"] as const;
+type WordColumn = (typeof WORDS)[number];
+const wordsWhere = (id: string, column: WordColumn) => ["inbox", id, column];
+
+/** A seat row's course as stored: the account's index of it, per term. */
+export function inboxCourseIndex(
+  account: AccountKey,
+  termId: string,
+  courseCode: string,
+): Promise<string> {
+  return indexForAccount(account, ["inbox-course", termId], courseCode);
+}
+
+/**
+ * A stored word as text: opened when sealed, as it is when written before
+ * sealing (null stays null). Throws when sealed and it doesn't open.
+ */
+async function openWord(
+  account: AccountKey | null,
+  id: string,
+  column: WordColumn,
+  value: string | null,
+): Promise<string | null> {
+  if (value === null || !isSealed(value)) return value;
+  if (!account) throw new Error("sealed inbox row and no account key");
+  return openForAccount(account, wordsWhere(id, column), value);
+}
+
+/** The words as stored for one row: sealed, and a seat row's course indexed. */
+async function sealedWords(
+  account: AccountKey,
+  type: InboxType,
+  row: Pick<InboxRow, "id" | WordColumn | "termId" | "courseCode">,
+): Promise<Record<WordColumn, string | null> & { courseCode: string | null }> {
+  const seal = (column: WordColumn) => {
+    const value = row[column];
+    return value === undefined
+      ? Promise.resolve(null)
+      : sealForAccount(account, wordsWhere(row.id, column), value);
+  };
+  const [title, body, label, url, courseCode] = await Promise.all([
+    seal("title"),
+    seal("body"),
+    seal("label"),
+    seal("url"),
+    type === "seat-open" && row.termId && row.courseCode
+      ? inboxCourseIndex(account, row.termId, row.courseCode)
+      : Promise.resolve(row.courseCode ?? null),
+  ]);
+  return { title, body, label, url, courseCode };
+}
 
 /** One row a notification writes. */
 export interface InboxRow {
@@ -50,18 +119,28 @@ export interface InboxRow {
   };
 }
 
-/** Writes a notification's rows. Returns the ids that are new (none: it was written before). */
+/**
+ * Writes a notification's rows, their words sealed with the account's key
+ * (made on the first). Returns the ids that are new (none: it was written
+ * before).
+ */
 export async function writeInboxRows(
-  db: D1Database,
+  data: UserData,
   userId: string,
   type: InboxType,
   rows: readonly InboxRow[],
   now: Date,
 ): Promise<string[]> {
   if (rows.length === 0) return [];
+  const { db } = data;
+  const account = await data.accountKey(userId, { create: true });
+  if (!account) throw new Error("no account key for the inbox");
   const at = now.toISOString();
+  const sealed = await Promise.all(
+    rows.map((row) => sealedWords(account, type, row)),
+  );
   const results = await db.batch<{ id: string }>(
-    rows.map((row) =>
+    rows.map((row, i) =>
       db
         .prepare(
           `INSERT INTO notifications
@@ -78,12 +157,12 @@ export async function writeInboxRows(
           INBOX_PRODUCT[type],
           row.groupKey,
           row.count ?? 1,
-          row.title ?? null,
-          row.body ?? null,
-          row.label ?? null,
-          row.url ?? null,
+          sealed[i]?.title ?? null,
+          sealed[i]?.body ?? null,
+          sealed[i]?.label ?? null,
+          sealed[i]?.url ?? null,
           row.termId ?? null,
-          row.courseCode ?? null,
+          sealed[i]?.courseCode ?? null,
           row.chat?.roomId ?? null,
           row.chat?.threadId ?? null,
           row.chat?.seq ?? null,
@@ -112,7 +191,7 @@ const GROUP_ROWS_MAX = 500;
  * its sections (newest first), and its events other than `newIds`.
  */
 export async function groupState(
-  db: D1Database,
+  data: UserData,
   userId: string,
   groupKey: string,
   newIds: readonly string[],
@@ -122,7 +201,7 @@ export async function groupState(
   events: GroupedEvent[];
   others: GroupedEvent[];
 }> {
-  const { results } = await db
+  const { results } = await data.db
     .prepare(
       `SELECT id, count, label, actor_id, created_at FROM notifications
        WHERE user_id = ?1 AND group_key = ?2 AND read_at IS NULL
@@ -131,6 +210,15 @@ export async function groupState(
     .bind(userId, groupKey, GROUP_ROWS_MAX)
     .all();
   const rows = results.map((r) => GroupRowSchema.parse(r));
+  const account = rows.some((r) => r.label !== null && isSealed(r.label))
+    ? await data.accountKey(userId)
+    : null;
+  // A label that doesn't open is left out of the list, not fatal.
+  const labels = await Promise.all(
+    rows.map((r) =>
+      openWord(account, r.id, "label", r.label).catch(() => null),
+    ),
+  );
   const fresh = new Set(newIds);
   const event = (r: z.infer<typeof GroupRowSchema>): GroupedEvent => ({
     actorId: r.actor_id,
@@ -138,7 +226,7 @@ export async function groupState(
   });
   return {
     count: rows.reduce((n, r) => n + r.count, 0),
-    labels: rows.flatMap((r) => (r.label === null ? [] : [r.label])),
+    labels: labels.flatMap((label) => (label === null ? [] : [label])),
     events: rows.filter((r) => fresh.has(r.id)).map(event),
     others: rows.filter((r) => !fresh.has(r.id)).map(event),
   };
@@ -199,11 +287,47 @@ export type InboxItemRow = Omit<z.infer<typeof ItemRowSchema>, "labels"> & {
   labels: string[];
 };
 
-function itemRow(r: unknown): InboxItemRow | null {
+/** Each row's id and label, as the item's query lists them. */
+const LabelsSchema = z.array(z.tuple([z.string(), z.string()]));
+
+/**
+ * The item as stored, opened: null when it doesn't read or its words
+ * don't open (left out, not fatal; the log has its id only).
+ */
+async function itemRow(
+  data: UserData,
+  userId: string,
+  r: unknown,
+): Promise<InboxItemRow | null> {
   const row = ItemRowSchema.safeParse(r);
   if (!row.success) return null;
-  const labels = z.array(z.string()).safeParse(JSON.parse(row.data.labels));
-  return { ...row.data, labels: labels.success ? labels.data : [] };
+  const listed = LabelsSchema.safeParse(JSON.parse(row.data.labels));
+  const pairs = listed.success ? listed.data : [];
+  const { id, title, body, url } = row.data;
+  const sealed = [title, body, url, ...pairs.map(([, l]) => l)].some(
+    (v) => v !== null && isSealed(v),
+  );
+  try {
+    const account = sealed ? await data.accountKey(userId) : null;
+    const [t, b, u, ...labels] = await Promise.all([
+      openWord(account, id, "title", title),
+      openWord(account, id, "body", body),
+      openWord(account, id, "url", url),
+      ...pairs.map(([rowId, label]) =>
+        openWord(account, rowId, "label", label),
+      ),
+    ]);
+    return {
+      ...row.data,
+      title: t ?? null,
+      body: b ?? null,
+      url: u ?? null,
+      labels: labels.flatMap((l) => (l === null || l === undefined ? [] : [l])),
+    };
+  } catch {
+    console.warn({ inbox: "row didn't open", id });
+    return null;
+  }
 }
 
 /**
@@ -212,11 +336,12 @@ function itemRow(r: unknown): InboxItemRow | null {
  * page's cursor. One more than a page is read, to know there's a next.
  */
 export async function inboxPage(
-  db: D1Database,
+  data: UserData,
   userId: string,
   before: string | undefined,
 ): Promise<{ rows: InboxItemRow[]; next: string | null }> {
   const cursor = before === undefined ? null : readInboxCursor(before);
+  const { db } = data;
   // A single max() makes SQLite take the other bare columns from the
   // newest row of each group (https://sqlite.org/lang_select.html#bareagg).
   const { results } = await db
@@ -225,7 +350,7 @@ export async function inboxPage(
          SELECT id, type, product, group_key, title, body, url, term_id,
                 course_code, room_id, thread_id, message_id, actor_id,
                 MAX(created_at) AS created_at, read_at, SUM(count) AS n,
-                json_group_array(label) FILTER (WHERE label IS NOT NULL) AS labels
+                json_group_array(json_array(id, label)) FILTER (WHERE label IS NOT NULL) AS labels
          FROM (SELECT * FROM notifications WHERE user_id = ?1
                ORDER BY created_at DESC, id DESC)
          GROUP BY group_key, COALESCE(read_at, '')
@@ -244,14 +369,20 @@ export async function inboxPage(
     )
     .all();
   // A row that doesn't read is left out, not fatal: the rest still show.
-  const rows = results.flatMap((r) => itemRow(r) ?? []);
-  const page = rows.slice(0, INBOX_PAGE_SIZE);
-  const last = page.at(-1);
+  // The cursor and whether there's a next go by what was read, so an item
+  // left out never ends the list early.
+  const page = results.slice(0, INBOX_PAGE_SIZE);
+  const last = ItemRowSchema.pick({ id: true, created_at: true }).safeParse(
+    page.at(-1),
+  );
+  const rows = (
+    await Promise.all(page.map((r) => itemRow(data, userId, r)))
+  ).flatMap((r) => r ?? []);
   return {
-    rows: page,
+    rows,
     next:
-      rows.length > INBOX_PAGE_SIZE && last
-        ? inboxCursor({ createdAt: last.created_at, id: last.id })
+      results.length > INBOX_PAGE_SIZE && last.success
+        ? inboxCursor({ createdAt: last.data.created_at, id: last.data.id })
         : null,
   };
 }
@@ -262,11 +393,12 @@ export async function inboxPage(
  * newest the id names (not one that arrived since). Returns unread after.
  */
 export async function markRead(
-  db: D1Database,
+  data: UserData,
   userId: string,
   input: NotificationsReadInput,
   now: Date,
 ): Promise<number> {
+  const { db } = data;
   const at = now.toISOString();
   const statements: D1PreparedStatement[] = [];
   const update = (where: string, ...args: unknown[]) =>
@@ -287,12 +419,20 @@ export async function markRead(
                  AND r.created_at >= notifications.created_at)`,
       JSON.stringify(input.ids),
     );
-  if (input.course)
+  if (input.course) {
+    // Its rows hold the account's index of the course; older ones, the code.
+    const account = await data.accountKey(userId);
+    const { termId, courseCode } = input.course;
+    const index = account
+      ? await inboxCourseIndex(account, termId, courseCode)
+      : courseCode;
     update(
-      "type = 'seat-open' AND term_id = ?3 AND course_code = ?4",
-      input.course.termId,
-      input.course.courseCode,
+      "type = 'seat-open' AND term_id = ?3 AND course_code IN (?4, ?5)",
+      termId,
+      courseCode,
+      index,
     );
+  }
   if (input.day) update("group_key = ?3", todoDueTag(input.day));
   if (statements.length > 0) await db.batch(statements);
   return unreadCount(db, userId);
@@ -365,17 +505,17 @@ export async function takeHeldGroup(
 
 /** A group's unread rows as one inbox item (as `inboxPage` makes it), or null. */
 export async function unreadGroupItem(
-  db: D1Database,
+  data: UserData,
   userId: string,
   groupKey: string,
 ): Promise<InboxItemRow | null> {
-  const row = await db
+  const row = await data.db
     .prepare(
       `WITH items AS (
          SELECT id, type, product, group_key, title, body, url, term_id,
                 course_code, room_id, thread_id, message_id, actor_id,
                 MAX(created_at) AS created_at, read_at, SUM(count) AS n,
-                json_group_array(label) FILTER (WHERE label IS NOT NULL) AS labels
+                json_group_array(json_array(id, label)) FILTER (WHERE label IS NOT NULL) AS labels
          FROM (SELECT * FROM notifications
                WHERE user_id = ?1 AND group_key = ?2 AND read_at IS NULL
                ORDER BY created_at DESC, id DESC)
@@ -386,5 +526,95 @@ export async function unreadGroupItem(
     )
     .bind(userId, groupKey)
     .first();
-  return row ? itemRow(row) : null;
+  return row ? itemRow(data, userId, row) : null;
+}
+
+// ---------- Sealing rows written before sealing ----------
+
+/** SQL for a row the daily job still has to seal. */
+const LEGACY_ROW = `(${WORDS.map((c) => `${c} NOT GLOB 'v1.*'`).join(" OR ")}
+  OR (type = 'seat-open' AND course_code NOT GLOB 'i1.*'))`;
+
+const LegacyRowSchema = z.object({
+  id: z.string(),
+  user_id: z.string(),
+  type: InboxTypeSchema,
+  title: z.string().nullable(),
+  body: z.string().nullable(),
+  label: z.string().nullable(),
+  url: z.string().nullable(),
+  term_id: z.string().nullable(),
+  course_code: z.string().nullable(),
+});
+
+/**
+ * Seals up to `limit` rows written before sealing, in place: their words,
+ * and a seat row's course as the account's index. A row changed since it
+ * was read (read, or sealed by another run) is left for the next run.
+ * Returns how many were sealed and how many are still plain.
+ */
+export async function sealLegacyInbox(
+  data: UserData,
+  limit = 500,
+): Promise<{ sealed: number; left: number }> {
+  const { db } = data;
+  const { results } = await db
+    .prepare(
+      `SELECT id, user_id, type, title, body, label, url, term_id, course_code
+       FROM notifications WHERE ${LEGACY_ROW} ORDER BY id LIMIT ?1`,
+    )
+    .bind(limit)
+    .all();
+  const statements: D1PreparedStatement[] = [];
+  for (const raw of results) {
+    const row = LegacyRowSchema.safeParse(raw);
+    if (!row.success) continue;
+    const r = row.data;
+    const account = await data.accountKey(r.user_id, { create: true });
+    if (!account) continue;
+    const plain = (v: string | null) =>
+      v === null || isSealed(v) ? undefined : v;
+    const next = await sealedWords(account, r.type, {
+      id: r.id,
+      title: plain(r.title),
+      body: plain(r.body),
+      label: plain(r.label),
+      url: plain(r.url),
+      termId: r.term_id ?? undefined,
+      courseCode:
+        r.course_code !== null && !r.course_code.startsWith(INDEX_PREFIX)
+          ? r.course_code
+          : undefined,
+    });
+    const keep = (column: WordColumn) => next[column] ?? r[column];
+    statements.push(
+      db
+        .prepare(
+          `UPDATE notifications
+           SET title = ?3, body = ?4, label = ?5, url = ?6, course_code = ?7
+           WHERE id = ?1 AND user_id = ?2 AND title IS ?8 AND body IS ?9
+             AND label IS ?10 AND url IS ?11 AND course_code IS ?12`,
+        )
+        .bind(
+          r.id,
+          r.user_id,
+          keep("title"),
+          keep("body"),
+          keep("label"),
+          keep("url"),
+          next.courseCode ?? r.course_code,
+          r.title,
+          r.body,
+          r.label,
+          r.url,
+          r.course_code,
+        ),
+    );
+  }
+  const done = statements.length === 0 ? [] : await db.batch(statements);
+  const sealed = done.reduce((n, d) => n + (d.meta.changes ?? 0), 0);
+  const left = await db
+    .prepare(`SELECT COUNT(*) AS n FROM notifications WHERE ${LEGACY_ROW}`)
+    .first<{ n: number }>();
+  return { sealed, left: left?.n ?? 0 };
 }

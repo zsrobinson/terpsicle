@@ -171,7 +171,7 @@ export async function inbox(
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
   const [page, unread] = await Promise.all([
-    inboxPage(env.DB, userId, input.before),
+    inboxPage(userDataForRequest(env, ctx.request), userId, input.before),
     unreadCount(env.DB, userId),
   ]);
   return {
@@ -188,7 +188,14 @@ export async function readInbox(
 ): Promise<NotificationsUnreadResult | Response> {
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
-  return { unread: await markRead(env.DB, userId, input, ctx.now) };
+  return {
+    unread: await markRead(
+      userDataForRequest(env, ctx.request),
+      userId,
+      input,
+      ctx.now,
+    ),
+  };
 }
 
 export async function unreadInbox(
