@@ -190,7 +190,8 @@ export async function withdrawReport(
   if (!target) return { status: "not-found" };
   const removed = await deleteReport(env.DB, "chat", input.ref, user.id);
   const result = await target.withdrawn(env.DB, input.ref, user.id);
-  if (!removed && !result) return { status: "not-found" };
+  // Only a report of yours can be taken back.
+  if (!removed || !result) return { status: "not-found" };
   if (result?.restored)
     await logDecision(env, {
       kind: "chat",

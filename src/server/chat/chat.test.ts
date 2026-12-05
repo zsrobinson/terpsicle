@@ -760,9 +760,12 @@ describe("sending", () => {
     await moderationHandlers(env).chat?.(
       chatTargetId(TERM, COURSE, id),
       "remove",
-      decided([
-        { code: "violence", source: "guard", action: "hold", category: "S1" },
-      ]),
+      {
+        ...decided([
+          { code: "violence", source: "guard", action: "hold", category: "S1" },
+        ]),
+        retriedText: "is the exam curved [retry]",
+      },
     );
     expect(
       await a.client.next(
@@ -911,7 +914,7 @@ describe("sending", () => {
     await moderationHandlers(env).chat?.(
       chatTargetId(TERM, COURSE, id),
       "publish",
-      decided(),
+      { ...decided(), retriedText: "is the exam curved [retry]" },
     );
     await a.client.flush();
     expect(a.client.pending("moderation")).toEqual([]);
@@ -1908,9 +1911,9 @@ describe("reports", () => {
     expect(
       await env.DB.prepare("SELECT COUNT(*) AS n FROM reports").first("n"),
     ).toBe(0);
-    // Nothing to take back now.
+    // Nothing of theirs to take back now.
     expect(await (await withdraw(classmate, ref)).json()).toEqual({
-      status: "withdrawn",
+      status: "not-found",
     });
 
     // The third report hid it; taking that one back shows it again.
@@ -1942,6 +1945,95 @@ describe("reports", () => {
         await withdraw(classmate, chatTargetId(TERM, COURSE, "nosuchmessage1"))
       ).json(),
     ).toEqual({ status: "not-found" });
+  });
+
+  it("lets only a reporter take a report back, and screens a restored message again", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "see you at the review");
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const ref = chatTargetId(TERM, COURSE, id);
+    const second = await reader("e2ereader1");
+    const third = await reader("e2ereader2");
+    const outsider = await reader("e2ereader3");
+    for (const who of [classmate, second, third]) await report(who, ref);
+    await a.client.next(
+      "moderation",
+      (f) => f.id === id && f.moderation.state === "held",
+    );
+    // Someone who never reported it can't bring it back.
+    expect(await (await withdraw(outsider, ref)).json()).toEqual({
+      status: "not-found",
+    });
+    // Its author changes its words while it's hidden; they stay hidden.
+    await a.client.editText(courseRoom, id, "you're all pathetic [hold]");
+    // One reporter takes theirs back: under 3, so it's screened again, and
+    // its new words aren't posted.
+    expect(await (await withdraw(third, ref)).json()).toEqual({
+      status: "withdrawn",
+    });
+    expect(
+      await a.client.next(
+        "moderation",
+        (f) =>
+          f.id === id &&
+          f.moderation.state === "held" &&
+          f.moderation.reason === "flagged",
+      ),
+    ).toBeTruthy();
+    const watcher = await outsider.join([courseRoom]);
+    expect((await watcher.client.history(courseRoom)).messages).toEqual([]);
+  });
+
+  it("never lets a later re-read undo what reports or the spam guard kept out", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    // Posted on the rules alone while the models were down.
+    const text = "is the curve out yet [retry]";
+    const ack = await a.client.sendText(courseRoom, text);
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const ref = chatTargetId(TERM, COURSE, id);
+    const second = await reader("e2ereader1");
+    const third = await reader("e2ereader2");
+    for (const who of [classmate, second, third]) await report(who, ref);
+    await a.client.next(
+      "moderation",
+      (f) => f.id === id && f.moderation.state === "held",
+    );
+    // The cron's re-read passes the words it read: nothing changes.
+    await moderationHandlers(env).chat?.(ref, "publish", {
+      ...decided(),
+      retriedText: text,
+    });
+    await a.client.flush();
+    expect(a.client.pending("moderation")).toEqual([]);
+    expect(
+      (await a.client.history(courseRoom)).messages[0]?.moderation,
+    ).toEqual({ state: "held", reason: "reported" });
+
+    // A re-read of older words never lands on an edit.
+    const other = await a.client.sendText(courseRoom, "hello all [retry]");
+    const otherId = other.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === otherId);
+    await a.client.editText(courseRoom, otherId, "hello everyone");
+    await a.client.next(
+      "moderation",
+      (f) => f.id === otherId && f.moderation.state === "visible",
+    );
+    await moderationHandlers(env).chat?.(
+      chatTargetId(TERM, COURSE, otherId),
+      "remove",
+      {
+        ...decided([
+          { code: "violence", source: "guard", action: "hold", category: "S1" },
+        ]),
+        retriedText: "hello all [retry]",
+      },
+    );
+    await a.client.flush();
+    expect(a.client.pending("moderation")).toEqual([]);
   });
 
   it("finds only messages the reporter could be reading", async () => {

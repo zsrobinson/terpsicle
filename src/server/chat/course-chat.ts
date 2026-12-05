@@ -449,9 +449,12 @@ export class CourseChat extends DurableObject<Env> {
       now + RECHECK_MS,
     );
     this.#store.logSend(att.user, now, now - DAY_MS);
-    // Reports hid it from the room for good: new words don't bring it back.
-    if (row.status === "held" && row.held_reason === "reported")
+    // Reports hid it from the room for good: new words don't bring it back,
+    // and a re-read of the old ones waiting in moderation no longer applies.
+    if (row.status === "held" && row.held_reason === "reported") {
       this.#store.setModeration(row.id, "held", "reported", null);
+      await this.#forgetReread(row.id);
+    }
     const edited = this.#store.message(row.id);
     if (!edited) return;
     if (edited.status === "held") {
@@ -612,6 +615,8 @@ export class CourseChat extends DurableObject<Env> {
     }
     if (!rule) return false;
     await this.#apply(row.id, { state: "held", reason: rule }, row.body);
+    // An earlier version may wait for a re-read; it no longer applies.
+    await this.#forgetReread(row.id);
     try {
       await logDecision(this.env, {
         kind: "chat",
@@ -681,21 +686,47 @@ export class CourseChat extends DurableObject<Env> {
     decision: "publish" | "hold" | "remove";
     /** Why, when moderation says (a retry's reasons); none from the owner's approve. */
     reasons?: readonly ModerationReason[];
+    /**
+     * A re-read's: the words it read. It applies only while the message
+     * still says them and is up or being checked, so it never lands on an
+     * edit or lifts what the spam guard or reports kept out.
+     */
+    retriedText?: string;
   }): Promise<void> {
     this.#bind(target.termId, target.courseCode);
-    await this.#apply(
-      target.messageId,
-      chatModeration(target.decision, target.reasons ?? []),
-    );
+    const moderation = chatModeration(target.decision, target.reasons ?? []);
+    if (target.retriedText === undefined)
+      // The owner's own tools: what they say goes.
+      return this.#apply(target.messageId, moderation, undefined, {
+        lift: true,
+      });
+    const row = this.#store.message(target.messageId);
+    if (row?.status !== "visible" && row?.status !== "checking") return;
+    await this.#apply(target.messageId, moderation, target.retriedText);
+  }
+
+  /** Drops a re-read waiting in moderation for this message: it's moot now. */
+  async #forgetReread(messageId: string): Promise<void> {
+    if (!this.#termId || !this.#courseCode) return;
+    try {
+      await withdrawFromQueue(
+        this.env.DB,
+        "chat",
+        chatTargetId(this.#termId, this.#courseCode, messageId),
+      );
+    } catch (error) {
+      // A stale re-read is harmless now (applyDecision checks the words).
+      console.warn({ chat: "dropping a re-read failed", error: String(error) });
+    }
   }
 
   /**
    * What reports/create needs about a message (docs/MODERATION.md §6), for
    * someone reporting it: whether they wrote it, whether classmates see it
-   * now, and its text for the owner's queue (never its author). Null when
-   * the reporter couldn't be looking at it: no such message, a room they
-   * can't read, or one held from everyone but its author. One taken down by
-   * reports may still be on someone's screen, so it's still found.
+   * now, and its text (never its author). Null when the reporter couldn't be
+   * looking at it: no such message, a room they can't read, or one kept from
+   * everyone but its author. One hidden by reports may still be on
+   * someone's screen, so it's still found.
    */
   async reportTarget(target: {
     termId: string;
@@ -762,8 +793,9 @@ export class CourseChat extends DurableObject<Env> {
 
   /**
    * A report taken back (its Undo): the message is back for its reporter,
-   * and back in the room if that report was what hid it. Null when the
-   * message is gone.
+   * and, if that report was what hid it from the room, it's screened again
+   * (its author may have changed its words since) and goes back up if it
+   * passes. Null when this person had no report on it, or it's gone.
    */
   async withdrawReport(target: {
     termId: string;
@@ -775,18 +807,30 @@ export class CourseChat extends DurableObject<Env> {
     const row = this.#store.message(target.messageId);
     if (!row || row.author_id === target.reporterId) return null;
     const reporters = this.#store.unhide(row.id, target.reporterId);
-    const restored =
+    if (reporters === null) return null;
+    if (
       row.status === "held" &&
       row.held_reason === "reported" &&
-      !chatReportsHide(reporters);
-    if (restored) await this.#apply(row.id, { state: "visible" }, row.body);
-    else if (row.status === "visible") {
-      const [message] = await this.#render([row]);
-      if (message)
-        for (const ws of this.ctx.getWebSockets(target.reporterId))
-          this.#sendFrame(ws, { type: "message", message });
+      !chatReportsHide(reporters)
+    ) {
+      const now = Date.now();
+      this.#store.setModeration(row.id, "checking", null, now + RECHECK_MS);
+      await this.#scheduleAlarm(now);
+      const checking = this.#store.message(row.id);
+      if (checking) await this.#screen(checking);
+      return { restored: this.#store.message(row.id)?.status === "visible" };
     }
-    return { restored };
+    if (row.status === "visible") {
+      const course = await this.#course();
+      const [message] = await this.#render([row]);
+      if (course && message)
+        for (const ws of this.ctx.getWebSockets(target.reporterId)) {
+          const att = this.#attachment(ws);
+          if (att?.hello && canReadRoom(course.tree, row.room_id, att.sections))
+            this.#sendFrame(ws, { type: "message", message });
+        }
+    }
+    return { restored: false };
   }
 
   /**
@@ -907,9 +951,21 @@ export class CourseChat extends DurableObject<Env> {
     id: string,
     moderation: Moderation,
     screenedText?: string,
+    options: { lift?: boolean } = {},
   ): Promise<void> {
     const row = this.#store.message(id);
     if (!row || (screenedText !== undefined && row.body !== screenedText))
+      return;
+    // What the spam guard or reports kept out stays out, whatever a
+    // screening says; only the owner's own tools (`lift`) bring it back.
+    if (
+      moderation.state === "visible" &&
+      !options.lift &&
+      row.status === "held" &&
+      (row.held_reason === "reported" ||
+        row.held_reason === "repeat" ||
+        row.held_reason === "flood")
+    )
       return;
     const { status, heldReason } = statusOf(moderation);
     // Still checking means moderation's cron retries it and calls back.
@@ -967,6 +1023,7 @@ export class CourseChat extends DurableObject<Env> {
         actorName: actor?.author.name ?? row.author_name,
         threadAuthor: root && root.status !== "removed" ? root.author_id : null,
         connected: this.#looking(row.room_id, course),
+        hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
       });
     } catch (error) {

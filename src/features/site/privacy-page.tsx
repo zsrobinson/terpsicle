@@ -61,6 +61,11 @@ const KEPT: readonly [what: string, howLong: string][] = [
   ["A record of each notification we sent, without its words", "90 days"],
   ["Chat messages", "Until the room is deleted, 70 days after classes end"],
   ["A message's fingerprint, against spam", "1 hour"],
+  ["A copy of a message waiting to be checked again", "About 10 minutes"],
+  [
+    "Who reported a message, so it stays hidden for them",
+    "Until the room is deleted",
+  ],
   [
     "The moderator's copy of a held or reported message",
     "30 days after it's decided",
@@ -247,12 +252,14 @@ export function PrivacyPage() {
         <LegalSection title="Moderation and AI">
           <p>
             To keep Chat free of threats, hate and spam, an automated model
-            (Meta's Llama models, run by Cloudflare) checks each message. If it
-            isn't sure, it holds the message for our moderator, who reads it
-            without seeing who wrote it. Reports go to the moderator too, and
-            nobody sees who sent them. To catch one message posted across many
-            courses, we keep a fingerprint of each message (which can't be
-            turned back into its words) with its course and time, for an hour.
+            (Meta's Llama models, run by Cloudflare) checks each message, and
+            one that breaks the rules isn't posted. No person reviews them. If
+            the check can't run, a message goes out on our simpler rules and is
+            checked again within minutes. Reporting a message hides it for you,
+            and enough reports hide it from the room; nobody sees who reported
+            it. To catch one message posted across many courses, we keep a
+            fingerprint of each message (which can't be turned back into its
+            words) with its course and time, for an hour.
           </p>
           <p>
             To sort similar feedback together, we send its words (never the

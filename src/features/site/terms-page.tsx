@@ -110,9 +110,10 @@ export function TermsPage() {
 
         <LegalSection title="Reporting">
           <p>
-            To report a chat message, use its … menu: a person reads every
-            report, and nobody sees who sent it. For anything else, like a
-            takedown request or something posted about you, email us:
+            To report a chat message, use its … menu: it's hidden for you right
+            away, and from the room once several people report it. Nobody sees
+            who reported it. For anything else, like a takedown request or
+            something posted about you, email us:
           </p>
           <ContactEmail Tooltip={WithTooltip} />
         </LegalSection>

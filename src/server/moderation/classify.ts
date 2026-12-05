@@ -249,7 +249,8 @@ export async function classify(
 
   // Chat's second look (models.ts): when targeting a person is all that
   // would keep a message out, a focused question decides. If it can't
-  // answer, the first read stands.
+  // answer in time, the first read stands: the model did say harassment,
+  // and its author can reword it.
   const blocking = reasons.filter((r) => r.action !== "flag");
   const [only] = blocking;
   if (
@@ -259,11 +260,13 @@ export async function classify(
     only?.code === "targets-person" &&
     only.source === "policy"
   ) {
-    const look = await runSecondLook(
-      deps.ai,
-      text,
-      options("policy", config.policyModels.chat),
-    );
+    // Inside chat's wait, not on top of it: what's left of it, at least a
+    // half second.
+    const left = config.timeoutMs.chat - (performance.now() - started);
+    const look = await runSecondLook(deps.ai, text, {
+      ...options("policy", config.policyModels.chat),
+      timeoutMs: Math.max(500, Math.round(left)),
+    });
     if (look.ok && !look.value)
       reasons[reasons.indexOf(only)] = { ...only, action: "flag" };
   }
