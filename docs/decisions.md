@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Kept out of search until it's ready
+2026-12-05 · owner · app-wide
+Every response carries `X-Robots-Tag: noindex` (`SEARCH_INDEXING` in `src/core/seo/origin.ts`), because Terpsicle isn't polished for the public yet. Page titles, canonicals and the sitemap stay in place for when it is. Don't submit it to Search Console meanwhile.
+Revisit if: the owner says it's ready to advertise.
+
 ### Academic planning tools, nothing else
 2026-09-26 · owner · app-wide
 Terpsicle is really good academic planning tools. Earshot and Orgs are dropped, not shelved, and degree audit is out of scope (UMD has one).

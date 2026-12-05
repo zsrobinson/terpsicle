@@ -1,6 +1,11 @@
 import { INLINE_SCRIPT_HASHES } from "virtual:terpsicle/inline-script-hashes";
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, cspNonce } from "./headers";
+import { SEARCH_INDEXING } from "~/core/seo/origin";
+import {
+  contentSecurityPolicy,
+  cspNonce,
+  withSecurityHeaders,
+} from "./headers";
 
 const directives = (policy: string) =>
   new Map(
@@ -79,5 +84,30 @@ describe("cspNonce", () => {
     const a = cspNonce();
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     expect(cspNonce()).not.toBe(a);
+  });
+});
+
+describe("search indexing", () => {
+  const request = new Request("https://terpsicle.com/schedule");
+
+  it("is off until the owner says the site is ready", () => {
+    expect(SEARCH_INDEXING).toBe(false);
+  });
+
+  it("marks pages and other responses noindex", () => {
+    const page = withSecurityHeaders(
+      new Response("<!doctype html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+      request,
+    );
+    const file = withSecurityHeaders(
+      new Response("User-agent: *", {
+        headers: { "Content-Type": "text/plain" },
+      }),
+      new Request("https://terpsicle.com/robots.txt"),
+    );
+    expect(page.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(file.headers.get("X-Robots-Tag")).toBe("noindex");
   });
 });
