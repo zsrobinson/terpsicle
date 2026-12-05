@@ -233,7 +233,7 @@ describe("ChatPage", () => {
     await page();
     expect(
       screen.getByRole("heading", {
-        name: "A chat room for every class",
+        name: "Chat rooms for your classes",
         level: 1,
       }),
     ).toBeInTheDocument();
@@ -483,8 +483,9 @@ describe("ChatPage", () => {
       },
     ]);
     const { go, user } = await page();
+    // It says why this room: what you haven't read there.
     const open = await screen.findByRole("button", {
-      name: "Open CMSC351 · Section 0101",
+      name: "Open CMSC351 · Section 0101 · 3 new",
     });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(

@@ -191,7 +191,8 @@ export const MessageRow = memo(function MessageRow({
             // A classmate's words: boxed out of feedback screenshots.
             data-private=""
             className={cn(
-              "whitespace-pre-wrap break-words",
+              // A readable measure on a wide screen.
+              "max-w-[72ch] whitespace-pre-wrap break-words",
               item.local?.state === "failed" && "text-muted",
             )}
           >

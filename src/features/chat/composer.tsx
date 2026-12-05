@@ -234,8 +234,9 @@ export function Composer({
             aria-activedescendant={
               mentions.open ? optionId(mentions.active) : undefined
             }
-            // A phone's line sits in the middle of the 44px field, beside Send.
-            className="min-h-8 flex-1 resize-none max-md:min-h-11 max-md:py-2 max-md:leading-6"
+            // One line is Send's height: 32px beside it on a desktop, 44px
+            // on a phone, the line in the middle.
+            className="min-h-8 flex-1 resize-none py-[5px] max-md:min-h-11 max-md:py-2 max-md:leading-6"
           />
         </WithTooltip>
         <WithTooltip label="Send" shortcut="↵">

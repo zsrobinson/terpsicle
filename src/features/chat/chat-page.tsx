@@ -224,12 +224,8 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
       <NoClasses onFind={findCourse} className="px-4 py-4" />
     )
   ) : (
-    <>
-      <PanelNote className="pb-0">
-        Rooms for the classes in your Schedule plans show up here.
-      </PanelNote>
-      <CourseFinder go={go} focus={finding} />
-    </>
+    // The pane beside it says what Chat is; the list holds the finder.
+    <CourseFinder go={go} focus={finding} />
   );
 
   // On a phone the open room covers the list, which stays mounted (hidden)
@@ -351,10 +347,14 @@ function PickARoom({
   return (
     <EmptyState
       mark={<Mark id="chat" size={40} />}
-      title="Pick a room to start talking"
+      title="Pick a room"
       line="Each of your classes has a room for the course, one for your professor's sections and one for your section."
       primary={{
-        label: `Open ${target.room.label}`,
+        // Why this one: it has the most you haven't read.
+        label:
+          target.unread > 0 && !target.muted
+            ? `Open ${target.room.label} · ${target.unread} new`
+            : `Open ${target.room.label}`,
         hint:
           target.unread > 0 && !target.muted
             ? unreadWords(target.unread)

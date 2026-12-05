@@ -143,7 +143,7 @@ test("signed out, Chat says what it keeps and what classmates see", async ({
   await page.goto("/chat");
   await expect(
     page.getByRole("heading", {
-      name: "A chat room for every class",
+      name: "Chat rooms for your classes",
       level: 1,
     }),
   ).toBeVisible();

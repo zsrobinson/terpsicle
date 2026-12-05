@@ -56,22 +56,19 @@ function RoomIcon({ room }: { room: Room }) {
 /**
  * "Alex: anyone get 3b?", "You: on it", "Alex: Message deleted by author".
  * A room with messages whose newest hasn't arrived yet shows a bar in its
- * place, never "No messages yet" beside an unread count.
+ * place. A room nobody's written in has no second line at all: a list of
+ * "No messages yet" is noise.
  */
 function LatestLine({
   latest,
   you,
-  hasMessages,
 }: {
   latest: ChatLatestMessage | undefined;
   you: string | null;
-  hasMessages: boolean;
 }) {
   if (!latest)
-    return hasMessages ? (
+    return (
       <Skeleton data-latest-loading="" className="mt-1 h-2.5 w-40 max-w-full" />
-    ) : (
-      <span className="text-faint">No messages yet</span>
     );
   const who =
     latest.author.directoryId === you
@@ -126,24 +123,28 @@ export function RoomRow({
       {...rest}
       state={current ? "current" : undefined}
       data-room-row={room.id}
+      // The name, its time and the icon share the first line's top, read or
+      // unread.
+      align="start"
       lead={
-        <span className="flex w-4 justify-center">
+        <span className="flex h-5 w-4 items-center justify-center">
           <RoomIcon room={room} />
         </span>
       }
       secondary={
-        <LatestLine
-          latest={latest}
-          you={you}
-          hasMessages={lastMessageAt !== null}
-        />
+        latest || lastMessageAt !== null ? (
+          <LatestLine latest={latest} you={you} />
+        ) : undefined
       }
       trail={
         <span className="flex flex-col items-end gap-1">
           {at ? (
             <time
               dateTime={at}
-              className={cn("tnum text-xs", bold ? "text-fg" : "text-faint")}
+              className={cn(
+                "tnum text-xs leading-5",
+                bold ? "text-fg" : "text-faint",
+              )}
             >
               {listTimeWords(at, now)}
             </time>

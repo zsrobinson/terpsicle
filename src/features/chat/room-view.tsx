@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { ArrowDown, UserPlus, WifiOff } from "lucide-react";
 import {
   Fragment,
@@ -264,6 +265,8 @@ export function RoomView({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
+        // As tall as the list's header beside it: one hairline across.
+        className="md:min-h-14"
         back={thread ? back.room : compact ? back.list : undefined}
         title={thread ? "Thread" : room.name}
         status={
@@ -447,6 +450,7 @@ export function RoomSkeleton({ back }: { back?: BackTo }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
+        className="md:min-h-14"
         back={back}
         title={<Skeleton className="my-0.5 h-4 w-40" />}
         status={<Skeleton className="my-0.5 h-3 w-24" />}
@@ -643,7 +647,15 @@ function Messages({
           setFar(below > el.clientHeight);
         }}
       >
-        <div ref={content} className="flex min-h-full flex-col justify-end">
+        <div
+          ref={content}
+          className={cn(
+            "flex min-h-full flex-col",
+            // A thread reads from its first message down; a room sits on
+            // its newest, by the composer.
+            thread ? "justify-start" : "justify-end",
+          )}
+        >
           {more ? (
             <div className="flex justify-center py-2">
               <WithTooltip label="Show earlier messages">
@@ -681,17 +693,39 @@ function Messages({
                 item.id !== firstUnread;
               return (
                 <Fragment key={item.id}>
-                  {(joinsBefore.get(item.id) ?? []).map((g) => (
-                    <JoinLine
-                      key={g.at}
-                      group={g}
-                      you={youId}
-                      nowIso={nowIso}
-                    />
-                  ))}
+                  {/* Joins from an earlier day, the day's divider, then
+                      that day's own joins. */}
+                  {(joinsBefore.get(item.id) ?? [])
+                    .filter(
+                      (g) =>
+                        !newDay ||
+                        campusDay(g.at) !== campusDay(item.createdAt),
+                    )
+                    .map((g) => (
+                      <JoinLine
+                        key={g.at}
+                        group={g}
+                        you={youId}
+                        nowIso={nowIso}
+                      />
+                    ))}
                   {newDay ? (
                     <DayDivider label={dayWords(item.createdAt, nowIso)} />
                   ) : null}
+                  {newDay
+                    ? (joinsBefore.get(item.id) ?? [])
+                        .filter(
+                          (g) => campusDay(g.at) === campusDay(item.createdAt),
+                        )
+                        .map((g) => (
+                          <JoinLine
+                            key={g.at}
+                            group={g}
+                            you={youId}
+                            nowIso={nowIso}
+                          />
+                        ))
+                    : null}
                   {item.id === firstUnread ? <NewDivider /> : null}
                   <MessageRow
                     item={item}

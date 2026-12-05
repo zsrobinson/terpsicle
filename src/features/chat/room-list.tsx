@@ -86,7 +86,13 @@ export function RoomList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader size="panel" title="Your classes" status={<RoomsFrom />} />
+      <PageHeader
+        size="panel"
+        title="Your classes"
+        status={<RoomsFrom />}
+        // The room's header beside it is as tall: one hairline across.
+        className="md:min-h-14"
+      />
       <PanelBody>
         {status === "loading" || status === "idle" ? (
           <RowSkeleton label="Loading your classes" />
