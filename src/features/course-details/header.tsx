@@ -220,14 +220,20 @@ function Actions({
     );
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <WithTooltip label="You can undo this" shortcut="⌘Z">
+      <WithTooltip
+        label={`Remove ${course.code} from ${name}. You can undo this`}
+        shortcut="⌘Z"
+      >
+        {/* "Remove" on screen, so it and "Bookmark instead" share a line
+            in the sidebar; the plan is in its name and tooltip. */}
         <Button
           variant="outline"
           size="sm"
+          aria-label={`Remove from ${name}`}
           onClick={() => removeCourse(course.code, "details")}
         >
           <Trash2 aria-hidden="true" />
-          Remove from {name}
+          Remove
         </Button>
       </WithTooltip>
       <WithTooltip

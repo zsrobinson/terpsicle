@@ -3,6 +3,7 @@ import { PanelBody, SectionHeader } from "~/components/panel";
 import { groupSectionsByInstructor } from "~/core/catalog";
 import { defaultCourseColor } from "~/core/color";
 import { gradesSourceWords } from "~/core/grades";
+import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import type {
   Course,
   CourseCode,
@@ -242,6 +243,13 @@ function NotOffered({
 }) {
   const offering = useCourseOffering([code], termId, false);
   const next = offering?.listedNext ?? null;
+  // No title and no term on record: most likely a mistyped code or an old
+  // link, not a course that's resting. "Not enough history to tell" over a
+  // row of empty squares would suggest it might come back.
+  const unknown =
+    offering !== null &&
+    offering.title === null &&
+    offering.summary.pattern.kind === "no-history";
   return (
     <PanelBody className="px-4 py-4">
       {offering?.title ? (
@@ -253,7 +261,12 @@ function NotOffered({
         <span className="ident font-semibold">{code}</span> isn't offered in{" "}
         {termName}.
       </p>
-      {offering ? (
+      {unknown ? (
+        <p className="mt-1 text-muted text-sm" data-testid="unknown-course">
+          No term in the last {OFFERING_YEARS} years had it either. Check the
+          code, or search for the course by its name.
+        </p>
+      ) : offering ? (
         <div className="mt-2 text-sm leading-4">
           <UsuallyOffered offering={offering} />
         </div>
