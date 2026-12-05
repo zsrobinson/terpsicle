@@ -293,17 +293,19 @@ function DayWords({
   date,
   today,
   count,
+  loaded,
 }: {
   date: IsoDate;
   today: IsoDate;
   count: number;
+  loaded: boolean;
 }) {
   const label = dayLabel(date, today);
   return (
     <span className="sr-only">
       {label}
-      {label.includes(",") ? "" : `, ${shortDayLabel(date)}`}:{" "}
-      {count === 0 ? "nothing due" : `${count} due`}
+      {label.includes(",") ? "" : `, ${shortDayLabel(date)}`}
+      {loaded ? `: ${count === 0 ? "nothing due" : `${count} due`}` : null}
     </span>
   );
 }
@@ -316,10 +318,12 @@ function DayHead({
   date,
   today,
   count,
+  loaded,
 }: {
   date: IsoDate;
   today: IsoDate;
   count: number;
+  loaded: boolean;
 }) {
   const isToday = date === today;
   return (
@@ -337,7 +341,7 @@ function DayHead({
       <span aria-hidden="true" className={cn("tnum", isToday && TODAY_MARK)}>
         {Number(date.slice(8))}
       </span>
-      <DayWords date={date} today={today} count={count} />
+      <DayWords date={date} today={today} count={count} loaded={loaded} />
     </h2>
   );
 }
@@ -371,7 +375,12 @@ export function WeekGrid({
               shade.body.className,
             )}
           >
-            <DayHead date={date} today={props.today} count={items.length} />
+            <DayHead
+              date={date}
+              today={props.today}
+              count={items.length}
+              loaded={props.loaded}
+            />
             {items.length > 0 ? (
               <ul className="space-y-1 p-1">
                 {items.map((item) => (
@@ -442,7 +451,7 @@ export function WeekAgenda({
               </h2>
               {/* An empty day says so in its band: a row of its own for
                   each would push today off a phone's first screen. */}
-              {items.length === 0 ? (
+              {items.length === 0 && props.loaded ? (
                 <span className="emph-meta shrink-0 pr-1 text-sm">
                   Nothing due
                 </span>

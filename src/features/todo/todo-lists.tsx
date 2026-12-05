@@ -38,6 +38,11 @@ export interface ViewProps {
   taskCourses: readonly CourseCode[];
   /** Deletes an own task, with Undo. */
   onDeleteTask: (item: TodoItem) => void;
+  /**
+   * The week on screen has come from our server. Until then an empty day
+   * says nothing: "Nothing due" would be a guess (offline, it'd be wrong).
+   */
+  loaded: boolean;
 }
 
 /** An own task's ⋯: Edit and Delete. */

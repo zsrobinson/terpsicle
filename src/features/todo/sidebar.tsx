@@ -307,8 +307,11 @@ function WeekSection({
   schedule,
   onHide,
   inDrawer,
+  loaded,
 }: {
   inDrawer: boolean;
+  /** The week has come from our server: until then, no "nothing's due". */
+  loaded: boolean;
   rows: readonly CourseRow[];
   weekFirst: IsoDate;
   thisWeek: boolean;
@@ -338,10 +341,12 @@ function WeekSection({
         }
       />
       {rows.length === 0 ? (
-        <p className="emph-secondary px-4 py-3 text-sm">
-          Each course shows here once something's due, with a bar that fills as
-          you check things off.
-        </p>
+        loaded ? (
+          <p className="emph-secondary px-4 py-3 text-sm">
+            Each course shows here once something's due, with a bar that fills
+            as you check things off.
+          </p>
+        ) : null
       ) : (
         <>
           {/* A phone's drawer has the week's bar in its strip. */}
@@ -463,6 +468,7 @@ export function TodoSidebar({
           schedule={schedule}
           onHide={onHide}
           inDrawer={inDrawer}
+          loaded={props.loaded}
         />
         <ReminderSection />
       </PanelBody>

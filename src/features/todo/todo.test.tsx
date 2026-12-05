@@ -1,5 +1,9 @@
 import "fake-indexeddb/auto";
-import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  type QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -1056,6 +1060,28 @@ describe("the week in a narrow window", () => {
       width.mockRestore();
       scroll.mockRestore();
     }
+  });
+});
+
+describe("offline", () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it("says so, and claims nothing's due on a week it hasn't loaded", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    onlineManager.setOnline(false);
+    signedIn();
+    renderTodo();
+    const bar = await screen.findByRole("banner");
+    expect(await within(bar).findByText("Offline")).toBeVisible();
+    expect(
+      await screen.findByText(/^This week shows once you're connected again/),
+    ).toBeVisible();
+    expect(screen.queryByText("Nothing due")).toBeNull();
+    expect(screen.queryByText(/nothing due/)).toBeNull();
+    // Back online, the week loads by itself.
+    act(() => onlineManager.setOnline(true));
+    expect(await screen.findByText("Project 2")).toBeVisible();
+    expect(screen.queryByText("You're offline.")).toBeNull();
   });
 });
 

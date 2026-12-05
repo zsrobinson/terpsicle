@@ -75,6 +75,7 @@ import {
   useAskElms,
   useElmsSync,
   useForgetTodoOnSignOut,
+  useOnline,
   useTodoList,
   weekPhase,
 } from "./use-todo";
@@ -404,6 +405,7 @@ function useTodoWeek(
     finishes,
     taskCourses,
     onDeleteTask,
+    loaded: phase === "ready",
   };
 
   // "View schedule": the week's classes, on its term's main plan.
@@ -461,6 +463,24 @@ function FirstVisitHint() {
           </WithTooltip>
         </span>
       </div>
+    </CanvasHint>
+  );
+}
+
+/**
+ * Offline with this week not loaded: said over its days, which stay empty
+ * rather than claim nothing's due. It loads by itself once you're back.
+ */
+function OfflineHint() {
+  return (
+    <CanvasHint className="py-2 max-md:w-full">
+      <p className="min-w-0 flex-1">
+        <span className="emph-heading">You're offline. </span>
+        <span className="emph-secondary">
+          This week shows once you're connected again. Weeks you've opened are
+          still here.
+        </span>
+      </p>
     </CanvasHint>
   );
 }
@@ -536,6 +556,7 @@ function TodoCanvas({
   week: ReturnType<typeof useTodoWeek>;
 }) {
   const { feed } = useElmsSync();
+  const online = useOnline();
   if (week.phase === "failed")
     return (
       <div className="p-4">
@@ -548,6 +569,8 @@ function TodoCanvas({
   // While it loads, the week's days are already there, empty.
   const hint = week.firstVisit ? (
     <FirstVisitHint />
+  ) : !online && week.phase === "loading" ? (
+    <OfflineHint />
   ) : feed?.status === "broken" ? (
     <BrokenFeedHint />
   ) : null;

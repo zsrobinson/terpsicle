@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { SYNC_SLOT_CLASS, SyncSlotFace } from "~/components/workbench/status";
+import type { TodoFeedState } from "~/core/schema";
 import { feedWords } from "~/core/todo";
 import { relativeWords } from "~/core/words";
 import { useIsMobile } from "~/hooks/use-media-query";
@@ -21,7 +22,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { ConnectForm, ConnectSteps } from "./connect-form";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { syncTodoNow } from "./todo-mutations";
-import { useElmsSync, useTodoList } from "./use-todo";
+import { useElmsSync, useOnline, useTodoList } from "./use-todo";
 import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 
 // Todo's sync, in the family bar (the owner, 2026-09-29): "ELMS synced 3
@@ -53,7 +54,22 @@ function useSyncState(
   now: number,
   ready: boolean,
 ): { state: SyncState; line: string } {
-  const { feed, busy } = useElmsSync();
+  const online = useOnline();
+  const state = syncState(now, ready, useElmsSync());
+  // Offline is said first, quietly, as Schedule's bar says it: what's on
+  // screen is what was read last, and nothing new comes until it's back.
+  if (online) return state;
+  return {
+    state: state.state === "loading" ? "loading" : "stale",
+    line: ready ? `Offline · ${state.line}` : "Offline",
+  };
+}
+
+function syncState(
+  now: number,
+  ready: boolean,
+  { feed, busy }: { feed: TodoFeedState | null; busy: boolean },
+): { state: SyncState; line: string } {
   const words = feedWords(feed, now);
   if (!ready) return { state: "loading", line: "Loading your deadlines…" };
   if (busy) return { state: "syncing", line: "Syncing ELMS…" };
