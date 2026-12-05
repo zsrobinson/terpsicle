@@ -1,21 +1,16 @@
-// What `/` says to search engines and link previews (Messages, Slack,
-// Discord). The preview image is drawn from the page's own sample week by
-// scripts/build-og-image.ts and committed under public/.
+import { SITE_ORIGIN } from "~/core/seo/origin";
 
-export const SITE_ORIGIN = "https://terpsicle.com";
+// What `/` says to search engines and link previews (Messages, Slack,
+// Discord). The origin and the preview image (drawn from the page's own
+// sample week) are the site's: ~/core/seo/origin.
+
+export { OG_IMAGE, SITE_ORIGIN } from "~/core/seo/origin";
 
 export const MARKETING_TITLE =
   "Terpsicle: the UMD class scheduler, with reviews, chats and more";
 
 export const MARKETING_DESCRIPTION =
   "Build your UMD class schedule with walking times and seat watches, read instructor reviews, chat with your sections, plan four years and see what's due. Free.";
-
-export const OG_IMAGE = {
-  path: "/og.png",
-  width: 1200,
-  height: 630,
-  alt: "A week of UMD classes in Terpsicle's scheduler, beside the marks of its five parts: Schedule, Reviews, Chat, Plan and Todo.",
-} as const;
 
 /**
  * Structured data for `/`: the site, who makes it, and the app itself. Only

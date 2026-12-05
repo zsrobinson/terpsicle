@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
 import { IsoDateSchema } from "~/core/schema";
+import { todoHead } from "~/core/seo/products";
 import { useReadDayNotifications } from "~/features/notifications/read-here";
 import { TodoPage } from "~/features/todo";
 import { initAnalytics } from "~/lib/analytics";
+import { routeHead } from "~/lib/route-head";
 
 // Terpsicle Todo (docs/V3.md §1.1, §3.9): the week of what's due. `?date`
 // is a day in the week shown (today's when it's missing), which Back, Ahead
@@ -20,15 +22,8 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/todo/")({
   ssr: false,
   validateSearch: searchSchema,
-  head: () => ({
-    meta: [
-      { title: "Todo · Terpsicle" },
-      {
-        name: "description",
-        content: "Your deadlines from ELMS and your own tasks, on your week.",
-      },
-    ],
-  }),
+  // Rendered on the server though the page isn't; every week is /todo.
+  head: () => routeHead(todoHead()),
   component: TodoRoute,
 });
 

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pageHead } from "~/core/seo";
 import { MyReviewsPage } from "~/features/reviews/mine-page";
-import { routeHead } from "~/features/reviews/route-head";
+import { routeHead } from "~/lib/route-head";
 
 // Your reviews and where each stands (V2.md §1.1). Signed in only; nothing
 // here is worth rendering on the server, and search engines leave it out.

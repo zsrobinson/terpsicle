@@ -7,14 +7,19 @@ import {
   DESCRIPTION_MAX,
   editDistance,
   instructorHead,
+  OG_IMAGE,
   type PageHead,
+  PERSONAL_SCHEDULE_ROUTES,
   pageHead,
+  planHead,
   SITE_ORIGIN,
   SITEMAP_MAX_URLS,
+  scheduleHead,
   sitemapXml,
   suggestCourses,
   suggestInstructors,
   taughtOnlyHead,
+  todoHead,
 } from "./index";
 
 const course: CoursePageData = {
@@ -102,6 +107,9 @@ describe("pageHead", () => {
     ]);
     expect(content(meta(head, "og:url"))).toBe("https://terpsicle.com/reviews");
     expect(content(meta(head, "twitter:title"))).toBe("T");
+    // No picture asked for, so the root's small card stands.
+    expect(meta(head, "og:image")).toBeUndefined();
+    expect(meta(head, "twitter:card")).toBeUndefined();
   });
 
   it("keeps private pages out of search results, with no canonical", () => {
@@ -113,6 +121,93 @@ describe("pageHead", () => {
     });
     expect(content(meta(head, "robots"))).toBe("noindex");
     expect(head.links).toEqual([]);
+  });
+});
+
+describe("the products' heads", () => {
+  const canonical = (head: PageHead) =>
+    head.links.find((l) => l.rel === "canonical")?.href;
+
+  it("gives the scheduler one canonical page, with words a search shows", () => {
+    for (const routeId of [
+      "/schedule",
+      "/schedule/",
+      "/schedule/search",
+      "/schedule/courses",
+      "/schedule/generate",
+      "/schedule/course/$code",
+      undefined,
+    ]) {
+      const head = scheduleHead({ routeId, shared: false });
+      expect(canonical(head)).toBe("https://terpsicle.com/schedule");
+      expect(meta(head, "robots")).toBeUndefined();
+      expect(head.links).toHaveLength(1);
+    }
+    const head = scheduleHead({ routeId: "/schedule/", shared: false });
+    expect(title(head)).toBe(
+      "UMD class scheduler with walking times and seat watches · Terpsicle",
+    );
+    expect(content(meta(head, "description"))).toContain("Testudo");
+  });
+
+  it("keeps a URL carrying someone's plan or results out of search, with no canonical", () => {
+    expect(PERSONAL_SCHEDULE_ROUTES).toEqual([
+      "/schedule/result/$resultId",
+      "/schedule/connection/$connectionId",
+      "/schedule/export",
+      "/schedule/register",
+    ]);
+    for (const routeId of PERSONAL_SCHEDULE_ROUTES) {
+      const head = scheduleHead({ routeId, shared: false });
+      expect(content(meta(head, "robots"))).toBe("noindex");
+      expect(head.links).toEqual([]);
+    }
+    const shared = scheduleHead({ routeId: "/schedule/", shared: true });
+    expect(content(meta(shared, "robots"))).toBe("noindex");
+    expect(shared.links).toEqual([]);
+    expect(content(meta(shared, "description"))).toMatch(/^A class schedule/);
+  });
+
+  it("gives Plan and Todo their own canonical pages", () => {
+    expect(canonical(planHead())).toBe("https://terpsicle.com/plan");
+    expect(canonical(todoHead())).toBe("https://terpsicle.com/todo");
+    expect(title(planHead())).toContain("four-year plan");
+    expect(title(todoHead())).toContain("ELMS");
+  });
+
+  it("keeps the scheduler's title on every URL, so it never writes over the tab's", () => {
+    const titles = new Set(
+      [...PERSONAL_SCHEDULE_ROUTES, "/schedule/", "/schedule/search"].flatMap(
+        (routeId) =>
+          [true, false].map((shared) =>
+            title(scheduleHead({ routeId, shared })),
+          ),
+      ),
+    );
+    expect(titles.size).toBe(1);
+  });
+
+  it("keeps every product's title and description to what a search shows", () => {
+    for (const head of [
+      scheduleHead({ routeId: "/schedule/", shared: false }),
+      scheduleHead({ routeId: "/schedule/", shared: true }),
+      planHead(),
+      todoHead(),
+    ]) {
+      expect(title(head)?.length).toBeLessThanOrEqual(70);
+      expect(content(meta(head, "description"))?.length).toBeLessThanOrEqual(
+        DESCRIPTION_MAX,
+      );
+      // The site's preview picture, large, as `/` has it.
+      expect(content(meta(head, "og:image"))).toBe(
+        `https://terpsicle.com${OG_IMAGE.path}`,
+      );
+      expect(content(meta(head, "twitter:card"))).toBe("summary_large_image");
+      expect(content(meta(head, "twitter:image"))).toBe(
+        "https://terpsicle.com/og.png",
+      );
+      expect(content(meta(head, "og:image:alt"))).toBe(OG_IMAGE.alt);
+    }
   });
 });
 

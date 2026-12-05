@@ -3,83 +3,14 @@ import { combineRatings, formatStars } from "../reviews/combine";
 import type { CoursePageData, InstructorPageData } from "../reviews/pages";
 import type { TaughtOnlyPageData } from "../reviews/taught-only";
 import { countWords, listWords } from "../words";
-import {
-  breadcrumbJsonLd,
-  courseJsonLd,
-  type JsonLd,
-  personJsonLd,
-} from "./json-ld";
-import {
-  coursePath,
-  instructorPath,
-  reviewsHomePath,
-  SITE_NAME,
-  siteUrl,
-} from "./site";
-
-// Each public page's <head>: title, description, canonical URL, link previews
-// (Open Graph, Twitter) and JSON-LD, in the shape a TanStack route's `head()`
-// returns. Pure, so the words are tested once and the server and the browser
-// agree.
-
-export type HeadMeta =
-  | { title: string }
-  | { name: string; content: string }
-  | { property: string; content: string }
-  | { "script:ld+json": JsonLd };
-
-export interface PageHead {
-  meta: HeadMeta[];
-  links: { rel: string; href: string }[];
-}
-
-/** Search engines cut descriptions at about this many characters. */
-export const DESCRIPTION_MAX = 160;
-
-/** The sentences that fit in `max` characters, in order; the first always. */
-export function clipSentences(
-  sentences: readonly (string | null)[],
-  max = DESCRIPTION_MAX,
-): string {
-  let out = "";
-  for (const s of sentences) {
-    if (!s) continue;
-    const next = out ? `${out} ${s}` : s;
-    if (out && next.length > max) continue;
-    out = next;
-  }
-  return out;
-}
-
-export interface HeadInput {
-  title: string;
-  description: string;
-  /** The canonical path: what this page is, without view-only params. */
-  path: string;
-  jsonLd?: readonly JsonLd[];
-  /** Pages only one person can see: search engines leave them out. */
-  noindex?: boolean;
-}
-
-export function pageHead(input: HeadInput): PageHead {
-  const url = siteUrl(input.path);
-  return {
-    meta: [
-      { title: input.title },
-      { name: "description", content: input.description },
-      ...(input.noindex ? [{ name: "robots", content: "noindex" }] : []),
-      { property: "og:title", content: input.title },
-      { property: "og:description", content: input.description },
-      { property: "og:url", content: url },
-      { name: "twitter:title", content: input.title },
-      { name: "twitter:description", content: input.description },
-      ...(input.jsonLd ?? []).map((json) => ({ "script:ld+json": json })),
-    ],
-    links: input.noindex ? [] : [{ rel: "canonical", href: url }],
-  };
-}
+import { breadcrumbJsonLd, courseJsonLd, personJsonLd } from "./json-ld";
+import { clipSentences, type PageHead, pageHead } from "./page-head";
+import { coursePath, instructorPath, reviewsHomePath, SITE_NAME } from "./site";
 
 const suffix = ` · ${SITE_NAME}`;
+
+// Reviews' pages' heads (pageHead, page-head.ts): titles and descriptions
+// from what's published about a course or an instructor.
 
 // ---------- /reviews ----------
 

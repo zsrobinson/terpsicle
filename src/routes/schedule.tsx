@@ -2,9 +2,11 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 // Not the barrel: the route tree carries this schema to every page.
 import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
+import { scheduleHead } from "~/core/seo/products";
 import { App } from "~/features/schedule/app";
 import { initAnalytics, track } from "~/lib/analytics";
 import { clientConfig } from "~/lib/config";
+import { routeHead } from "~/lib/route-head";
 
 // The scheduler (`SCHEDULE_PATH` in ~/core/routing). Each rail tab and each
 // drill-in is a child route (schedule.<tab>.tsx, schedule.course.$code.tsx,
@@ -16,6 +18,17 @@ export const Route = createFileRoute("/schedule")({
   // Everything lives in the browser (IndexedDB, web worker); the Worker only
   // serves the shell (BUILD.md §4).
   ssr: false,
+  // Still rendered on the server, as the first `ssr: false` route's head is:
+  // what crawlers and link previews read. The children have none of their
+  // own (it wouldn't reach the server), so this one decides for them: one
+  // canonical page, and noindex wherever the URL carries someone's plan.
+  head: ({ match, matches }) =>
+    routeHead(
+      scheduleHead({
+        routeId: matches.at(-1)?.routeId,
+        shared: match.search.plan !== undefined,
+      }),
+    ),
   // While it loads, the scheduler's own bar, not the family bar's other shape.
   staticData: { pending: "schedule" },
   validateSearch: ScheduleSearchSchema,

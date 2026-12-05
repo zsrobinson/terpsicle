@@ -3,7 +3,7 @@ import { ReviewsHomeSearchSchema } from "~/core/schema";
 import { reviewsHomeHead } from "~/core/seo";
 import { ReviewsHomePage } from "~/features/reviews/home-page";
 import { loadReviewsHome } from "~/features/reviews/page-data";
-import { routeHead } from "~/features/reviews/route-head";
+import { routeHead } from "~/lib/route-head";
 
 // Terpsicle Reviews (V2.md §1.1): find a course, or one of your classes.
 // `?q=` is the search's text, so a department's link is a search; every
