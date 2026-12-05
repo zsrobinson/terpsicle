@@ -189,7 +189,10 @@ function scrollToDay(date: IsoDate): void {
   const edges = [...canvas.querySelectorAll('[id^="day-"]')]
     .map(topOf)
     .filter((top) => top <= reach + 1);
-  canvas.scrollTop = Math.max(0, ...edges);
+  const edge = Math.max(0, ...edges);
+  // One pixel past the edge: the band's top hairline tucks under the bar's
+  // own, rather than doubling it.
+  canvas.scrollTop = edge > 0 ? edge + 1 : 0;
 }
 
 /** One toast for checks: each check's Undo replaces the last one's. */

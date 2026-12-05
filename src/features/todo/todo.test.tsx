@@ -1150,10 +1150,11 @@ describe("the week in a narrow window", () => {
   });
 
   it.each([
-    // Room below: Saturday's heading at the top.
-    [300, 500],
+    // Room below: Saturday's heading at the top (its hairline under the
+    // bar's).
+    [300, 501],
     // Not enough below Saturday: Friday's edge, never part of a row.
-    [600, 400],
+    [600, 401],
   ])(
     "opens later in the week at today (a %ipx-tall list scrolls to %i)",
     async (height, scrolled) => {
