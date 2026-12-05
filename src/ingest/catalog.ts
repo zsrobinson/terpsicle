@@ -25,7 +25,7 @@ import {
   writeHashed,
   writeJson,
 } from "./publish";
-import { buildDeptChunk } from "./soc/chunk";
+import { buildDeptChunk, sectionCourseIds } from "./soc/chunk";
 import {
   fetchDepartmentPage,
   fetchDepartments,
@@ -244,9 +244,7 @@ async function crawlDepartment(
   const { http, store, now } = options;
   const page = await fetchDepartmentPage(http, termId, dept.code);
   if (page.courses.length === 0) return null;
-  const withSections = page.courses
-    .filter((c) => !c.individualInstruction)
-    .map((c) => c.code);
+  const withSections = sectionCourseIds(dept.code, page);
   const sections: RawCourseSections[] = [];
   if (withSections.length > 0) {
     await fetchSections(http, termId, withSections, (c) => sections.push(c));

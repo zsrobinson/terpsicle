@@ -20,6 +20,28 @@ export interface BuiltDepartment {
 }
 
 /**
+ * The courses on a department page to ask the sections endpoint about: the
+ * ones the chunk will publish (real `dept` course codes, each once) that
+ * Testudo lists sections for. Testudo sometimes lists a stray id ("GEOL110`"
+ * in Summer 2027), and one such id in a request answers 400 for the whole
+ * batch, which kept the department unpublished on every crawl.
+ */
+export function sectionCourseIds(
+  dept: string,
+  page: RawDepartmentPage,
+): string[] {
+  const ids = new Set<string>();
+  for (const raw of page.courses) {
+    const code = raw.code.toUpperCase();
+    if (raw.individualInstruction) continue;
+    if (!CourseCodeSchema.safeParse(code).success || !code.startsWith(dept))
+      continue;
+    ids.add(code);
+  }
+  return [...ids];
+}
+
+/**
  * A department page plus its sections → a validated chunk. Throws a specific
  * error if the result doesn't match the schema; the caller keeps the old chunk.
  */
