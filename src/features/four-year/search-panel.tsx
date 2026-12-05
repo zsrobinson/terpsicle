@@ -10,7 +10,11 @@ import {
 } from "~/core/four-year/search";
 import { fourYearTermLabel } from "~/core/four-year/terms";
 import { parsePlaceholder } from "~/core/four-year/wildcards";
-import type { CourseSearchRow, Wildcard } from "~/core/schema";
+import {
+  CourseCodeSchema,
+  type CourseSearchRow,
+  type Wildcard,
+} from "~/core/schema";
 import { type FourYearTerm, WILDCARD_CREDITS } from "~/core/schema/four-year";
 import {
   isFiltering,
@@ -228,6 +232,11 @@ export function SearchPanel() {
     [rows, engine, query, filters, resolving],
   );
   const offer = resolving ? null : placeholderOffer(query, filters);
+  // A code Testudo's list doesn't have (an honors seminar that isn't
+  // offered now, a course since dropped): it can still go in the plan, and
+  // its course info answers what Testudo can't (V3 §2.8).
+  const unlisted =
+    resolving || offer || !rows ? null : unlistedCode(query, rows);
   const targetName = fourYearTermLabel(target);
   const inTarget = useMemo(
     () =>
@@ -241,7 +250,7 @@ export function SearchPanel() {
 
   // The keyboard's row: the placeholder offer, then the courses.
   const [active, setActive] = useState(-1);
-  const first = offer ? 1 : 0;
+  const first = offer || unlisted ? 1 : 0;
   const count = first + (result?.rows.length ?? 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
   useEffect(() => setActive(-1), [query, filters, resolving]);
@@ -270,18 +279,22 @@ export function SearchPanel() {
   /** Enter: what the row's button does. */
   const actOn = (index: number) => {
     if (offer && index === 0) return addOffer(offer);
+    if (unlisted && index === 0) return add(unlisted);
     const code = result?.rows[index - first]?.[0];
     if (!code) return;
     if (resolving) return pick(code);
     add(code);
   };
   const enterRow = active >= 0 ? active : 0;
-  const activeWords = describeRow(
-    active,
-    offer,
-    result?.rows[active - first],
-    resolving ? "picks it" : `adds it to ${targetName}`,
-  );
+  const activeWords =
+    unlisted && active === 0
+      ? `${unlisted}, not in Testudo's course list. Enter adds it to ${targetName}.`
+      : describeRow(
+          active,
+          offer,
+          result?.rows[active - first],
+          resolving ? "picks it" : `adds it to ${targetName}`,
+        );
 
   return (
     <div className="flex flex-col">
@@ -385,6 +398,39 @@ export function SearchPanel() {
         </ListRow>
       ) : null}
 
+      {unlisted ? (
+        <ListRow
+          id={rowId(0)}
+          className="border-b"
+          state={active === 0 ? "previewed" : undefined}
+          action={
+            inTarget.has(unlisted) ? (
+              <span className="flex items-center gap-1 text-muted text-sm">
+                <Check size={13} aria-hidden="true" />
+                Added
+              </span>
+            ) : (
+              <WithTooltip
+                label={`Add ${unlisted} to ${targetName}`}
+                shortcut={enterRow === 0 ? ENTER : undefined}
+              >
+                <Button
+                  variant="outline"
+                  size="row"
+                  aria-label={`Add ${unlisted} to ${targetName}`}
+                  onClick={() => add(unlisted)}
+                >
+                  Add
+                </Button>
+              </WithTooltip>
+            )
+          }
+          secondary="Not in Testudo's course list. You can give it a title, credits and GenEds."
+        >
+          <span className="ident font-semibold">{unlisted}</span>
+        </ListRow>
+      ) : null}
+
       {searchStale ? (
         <InlineError
           className="px-4"
@@ -406,7 +452,7 @@ export function SearchPanel() {
             ? "Type a course code or words from its title. CMSC4XX lists a department's 400-levels, and a GenEd like DSHS, a level like 400s or credits like 3cr turns into its filter."
             : resolving
               ? `Nothing in Testudo matches ${entryName(resolving)}${query.trim() ? ` and "${query.trim()}"` : ""}.`
-              : offer
+              : offer || unlisted
                 ? null
                 : query.trim()
                   ? `Nothing matches "${query.trim()}".`
@@ -493,6 +539,19 @@ function placeholderOffer(
   )
     return { kind: "gen-ed", code: only };
   return null;
+}
+
+/**
+ * What's typed, when it's a whole course code ("hist 299") that Testudo's
+ * list doesn't have; null otherwise.
+ */
+function unlistedCode(
+  query: string,
+  rows: readonly CourseSearchRow[],
+): string | null {
+  const code = query.replace(/\s+/g, "").toUpperCase();
+  if (!CourseCodeSchema.safeParse(code).success) return null;
+  return rows.some((row) => row[0] === code) ? null : code;
 }
 
 /** What the arrow keys landed on, said aloud: rows here aren't options. */

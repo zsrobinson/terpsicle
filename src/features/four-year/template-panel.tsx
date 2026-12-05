@@ -2,7 +2,6 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ExternalLink } from "lucide-react";
 import { useId } from "react";
-import { wildcardLabel } from "~/core/catalog/wildcard";
 import {
   templateCredits,
   templateFit,
@@ -36,13 +35,17 @@ function Chip({ entry }: { entry: FourYearTemplateEntry }) {
         {entry.code}
       </li>
     );
-  const words =
-    entry.wildcard.kind === "pattern"
-      ? entry.wildcard.pattern
-      : wildcardLabel(entry.wildcard);
+  // As the board writes it: a pattern's code, or "Any DSHU course" in
+  // words with the GenEd's code in mono (a sentence never is).
   return (
-    <li className="ident border border-hairline-strong border-dashed px-1 text-muted text-xs">
-      {words}
+    <li className="border border-hairline-strong border-dashed px-1 text-muted text-xs">
+      {entry.wildcard.kind === "pattern" ? (
+        <span className="ident">{entry.wildcard.pattern}</span>
+      ) : (
+        <span>
+          Any <span className="ident">{entry.wildcard.code}</span> course
+        </span>
+      )}
     </li>
   );
 }
@@ -86,31 +89,8 @@ function TemplateCard({ template }: { template: FourYearTemplate }) {
         </p>
       </div>
       <p className="text-sm">{template.summary}</p>
-      <ol aria-label={`${template.name} by semester`} className="space-y-2">
-        {template.semesters.map((semester) => {
-          const term = terms[semester.index];
-          if (term === undefined) return null;
-          const has = kept.has(term);
-          return (
-            <li key={semester.index} className={cn(has && "opacity-60")}>
-              <p className="tnum flex justify-between gap-2 text-muted text-xs">
-                <span className="font-medium text-fg">
-                  {fourYearTermLabel(term)}
-                </span>
-                <span>
-                  {has ? "Has courses, stays as is" : `${semester.credits} cr`}
-                </span>
-              </p>
-              <ul className="mt-1 flex flex-wrap gap-1">
-                {semester.entries.map((entry, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a semester can list the same placeholder twice
-                  <Chip key={i} entry={entry} />
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
+      {/* What it does and the button first: the semesters under them run
+          past a laptop's screen. */}
       <p role="status" className="text-muted text-sm">
         {templateFitSentence(fit)}
       </p>
@@ -148,6 +128,34 @@ function TemplateCard({ template }: { template: FourYearTemplate }) {
           </WithTooltip>
         ) : null}
       </div>
+      <ol
+        aria-label={`${template.name} by semester`}
+        className="space-y-2 border-hairline border-t pt-3"
+      >
+        {template.semesters.map((semester) => {
+          const term = terms[semester.index];
+          if (term === undefined) return null;
+          const has = kept.has(term);
+          return (
+            <li key={semester.index} className={cn(has && "opacity-60")}>
+              <p className="tnum flex justify-between gap-2 text-muted text-xs">
+                <span className="font-medium text-fg">
+                  {fourYearTermLabel(term)}
+                </span>
+                <span>
+                  {has ? "Has courses, stays as is" : `${semester.credits} cr`}
+                </span>
+              </p>
+              <ul className="mt-1 flex flex-wrap gap-1">
+                {semester.entries.map((entry, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a semester can list the same placeholder twice
+                  <Chip key={i} entry={entry} />
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
       <p className="text-muted text-xs">
         {template.credit}{" "}
         <WithTooltip label={`The ${template.department}'s page, in a new tab`}>
