@@ -555,7 +555,9 @@ function PlanPiece() {
         ))}
       </ul>
       <div className="border-hairline border-t px-3 py-2">
-        <WithTooltip label="Hands this semester to the scheduler">
+        {/* A sample: the link opens Schedule, and only your own plan has
+            courses to hand over (Plan's "View schedule", V3 §2.12). */}
+        <WithTooltip label="Opens Schedule. From your own plan, it brings the semester's courses along.">
           <a href={SCHEDULE_PATH} className="mk-link font-semibold text-sm">
             View schedule
           </a>
