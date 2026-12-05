@@ -501,6 +501,11 @@ Revisit if: a pref needs merging inside its own key, or a pref must be read on t
 Each account's data key, sealed under the Worker secret `USER_DATA_KEY`, is one object, `keys/<userId>`, in the private R2 bucket `terpsicle-user-keys` (binding `USER_KEYS`; DATA.md §7.7). D1's Time Travel can put the whole database back as it was at any minute of the last 30 days, but R2 keeps no earlier version of an object, so once the purge deletes the key, the rows it sealed stay unreadable even if a restore brings them back. The cost is one R2 read per request that opens synced data. "if that makes sense, go for it, it'd be good for privacy." (changed 2026-10-05, owner: the keys were `user_keys` rows in D1, which a Time Travel restore would bring back with the data for 30 days.)
 Revisit if: R2 gains versioning or point-in-time restore that we'd turn on, or the read on each request shows up in latency.
 
+### Logs keep no addresses
+2026-12-05 · owner · app-wide
+From the owner's privacy review ("go ahead with phase 1 and 2"): Workers Logs keep only what Terpsicle logs itself. Invocation logs, one entry per request with its full URL, are off, and `redact_query_string` drops the query from any URL that still reaches a log, since an address can hold a share link's plan, a calendar feed's token (`/cal/<token>.ics`) or an email-off key. Tracing stays off as before (`scripts/no-request-tracing.test.ts` checks all three). The privacy page says Cloudflare keeps error logs, not addresses.
+Revisit if: debugging needs per-request logs; turn them on for a preview, never production.
+
 ## Reviews
 
 ### Reviews link out to PlanetTerp
