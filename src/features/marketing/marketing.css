@@ -63,11 +63,15 @@
   line-height: 25px;
   text-wrap: pretty;
 }
-/* The hero's button, a size up from the app's. */
+/* The hero's button, a size up from the app's, and the link beside it. */
 .mk-cta {
   height: 44px;
   padding-inline: 18px;
   font-size: 16px;
+}
+.mk-cta-link {
+  font-size: 16px;
+  line-height: 24px;
 }
 /* A text link: a hairline underline that darkens on hover. */
 .mk-link {
@@ -80,7 +84,29 @@
   text-decoration-color: currentColor;
 }
 
-/* ---------- Sections after the story ---------- */
+/* A step's facts: a step under its lead, each after a check. */
+.mk-facts-list {
+  max-width: 52ch;
+  font-size: 16px;
+  line-height: 24px;
+  text-wrap: pretty;
+}
+.mk-check {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+}
+@media (max-width: 767px) {
+  .mk-facts-list {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .mk-check {
+    margin-top: 3px;
+  }
+}
+
+/* ---------- After the story ---------- */
 
 .mk-section {
   padding-block: 56px;
@@ -90,17 +116,23 @@
     padding-block: 80px;
   }
 }
-.mk-connect-grid {
+/* What's good to know: one column, two from a tablet, four on a desktop.
+   Each title is a step over its sentence, as a heading is over its text. */
+.mk-facts dt {
+  font-size: 18px;
+  line-height: 24px;
+}
+.mk-facts {
   display: grid;
-  gap: 16px;
+  gap: 28px 48px;
 }
 @media (min-width: 768px) {
-  .mk-connect-grid {
+  .mk-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 1280px) {
-  .mk-connect-grid {
+  .mk-facts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -213,7 +245,7 @@
 .mk-step {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   padding-block: 40px;
   border-top: 1px solid var(--hairline);
   /* A step sent into view clears the sticky screen above it. */
@@ -221,6 +253,13 @@
 }
 .mk-step:first-child {
   border-top: 0;
+}
+/* The name and what it does read as one block; so do "Try it" and its link. */
+.mk-step > h2 + p {
+  margin-top: -8px;
+}
+.mk-step > .mk-try + div {
+  margin-top: -12px;
 }
 
 @media (min-width: 1024px) {
@@ -312,7 +351,9 @@
     --mk-rail: 62px;
     top: 72px;
     margin-inline: 0;
-    padding: 0 0 32px;
+    /* Room for the cards that hang off the screen's foot, so the last
+       stage's never cross out of the story's tint. */
+    padding: 0 0 72px;
     background-color: transparent;
     border-bottom: 0;
   }
@@ -387,6 +428,25 @@
 .mk-pill {
   border-radius: 9999px;
 }
+/* Below a desktop the blocks are a line tall: the walk's pill sits at their
+   right edge, so it never covers the next class's code, and on a phone it's
+   its glyph alone. */
+@media (max-width: 1023px) {
+  .mk-pill {
+    left: auto;
+    right: 1px;
+    translate: 0 -50%;
+  }
+}
+@media (max-width: 639px) {
+  .mk-pill {
+    height: 14px;
+    padding-inline: 1px;
+  }
+  .mk-pill-words {
+    display: none;
+  }
+}
 /* A phone's week is small: codes only, as the scheduler's phone week, and
    stacked where two classes share a day. */
 .mk-code {
@@ -420,15 +480,20 @@
   .mk-block-line {
     display: block;
   }
-  .mk-block[data-lanes="2"] .mk-code {
-    flex-direction: row;
-  }
   .mk-piece-problems > * {
     border-top: 0;
   }
   .mk-block[data-size="s"] .mk-block-line,
   .mk-block[data-size="m"] .mk-block-place {
     display: none;
+  }
+}
+
+/* Two classes side by side fit their codes on one line only once the week
+   is wide; until then, as on a phone, the number goes under the letters. */
+@media (min-width: 1280px) {
+  .mk-block[data-lanes="2"] .mk-code {
+    flex-direction: row;
   }
 }
 

@@ -1,10 +1,11 @@
 // "Due tomorrow" (docs/V3.md §4, V2.md §6.7): the Todo cron's runs from 6pm
-// to midnight in New York tell each person with a feed that's working
-// (active, and fetched in the last 26 hours: stale data mustn't remind) and
-// something not done that's due the next day, once: an inbox row for
-// everyone, and a push for those with the reminder on. The first run after
-// 6pm sends; later ones catch up anyone it missed, and the key
-// `todo-due:<user>:<New York date>` keeps it to one a day.
+// to 9pm in New York tell each person with something not done that's due
+// the next day, once: an inbox row for everyone, and a push for those with
+// the reminder on. ELMS's items count from a feed that's working (active,
+// and fetched in the last 26 hours: stale data mustn't remind); your own
+// tasks always count, so the reminder works without ELMS too. The first run
+// after 6pm sends; later ones catch up anyone it missed (`dueTomorrowRun`),
+// and the key `todo-due:<user>:<New York date>` keeps it to one a day.
 
 import { todoDueTag, withChannel } from "~/core/notifications";
 import {
@@ -20,6 +21,7 @@ import { readSettings, writeSettings } from "../notifications/store";
 import { userDataForJob } from "../security/user-keys";
 import {
   doneAmong,
+  getFeed,
   hiddenCourses,
   IN_HIDDEN_COURSE,
   listItems,
@@ -42,7 +44,12 @@ export interface DueTomorrowResult {
   errors: string[];
 }
 
-/** Who to remind this run (see the top of this file). */
+/**
+ * Who to remind this run (see the top of this file): anyone with something
+ * not done, in a course they haven't hidden, due tomorrow, that we trust. An
+ * own task is always trusted; ELMS's items only from a feed that's active
+ * and fetched in the last 26 hours.
+ */
 async function candidates(
   db: D1Database,
   now: Date,
@@ -52,34 +59,37 @@ async function candidates(
 ): Promise<string[]> {
   const { results } = await db
     .prepare(
-      `SELECT f.user_id FROM todo_feeds f
-       JOIN users u ON u.id = f.user_id AND u.status = 'active'
-       LEFT JOIN notification_settings s ON s.user_id = f.user_id
-       WHERE f.status = 'active' AND f.last_success_at >= ?1
-         -- Told today: the inbox row (a delivery row alone is from before the inbox).
-         AND NOT EXISTS (SELECT 1 FROM notifications n
-                         WHERE n.id = 'todo-due:' || f.user_id || ':' || ?2)
-         AND NOT EXISTS (SELECT 1 FROM notification_deliveries d
-                         WHERE d.dedupe_key = 'todo-due:' || f.user_id || ':' || ?2 || ':push')
+      `WITH due (user_id, own) AS (
+         SELECT i.user_id, 0 FROM todo_items i
+         WHERE i.due_date = ?3
+           AND NOT EXISTS (SELECT 1 FROM todo_done d
+                           WHERE d.user_id = i.user_id AND d.uid = i.uid)
+           AND NOT ${IN_HIDDEN_COURSE("i")}
+         UNION
          -- Own tasks count like the feed's items (V3.md §3.10); a hidden
          -- course never reminds (§3.11). A task is in a course by its code.
-         AND (EXISTS (SELECT 1 FROM todo_items i
-                      WHERE i.user_id = f.user_id AND i.due_date = ?3
-                        AND NOT EXISTS (SELECT 1 FROM todo_done d
-                                        WHERE d.user_id = i.user_id AND d.uid = i.uid)
-                        AND NOT ${IN_HIDDEN_COURSE("i")})
-              OR EXISTS (SELECT 1 FROM todo_tasks t
-                         WHERE t.user_id = f.user_id AND t.due_date = ?3
-                           AND NOT EXISTS (SELECT 1 FROM todo_done d
-                                           WHERE d.user_id = t.user_id AND d.uid = t.uid)
-                           AND NOT EXISTS (SELECT 1 FROM todo_hidden h
-                                           WHERE h.user_id = t.user_id
-                                             AND h.course_key = t.course_code)))
+         SELECT t.user_id, 1 FROM todo_tasks t
+         WHERE t.due_date = ?3
+           AND NOT EXISTS (SELECT 1 FROM todo_done d
+                           WHERE d.user_id = t.user_id AND d.uid = t.uid)
+           AND NOT EXISTS (SELECT 1 FROM todo_hidden h
+                           WHERE h.user_id = t.user_id
+                             AND h.course_key = t.course_code))
+       SELECT DISTINCT due.user_id FROM due
+       JOIN users u ON u.id = due.user_id AND u.status = 'active'
+       LEFT JOIN todo_feeds f ON f.user_id = due.user_id AND f.source = 'elms'
+       LEFT JOIN notification_settings s ON s.user_id = due.user_id
+       WHERE (due.own = 1 OR (f.status = 'active' AND f.last_success_at >= ?1))
+         -- Told today: the inbox row (a delivery row alone is from before the inbox).
+         AND NOT EXISTS (SELECT 1 FROM notifications n
+                         WHERE n.id = 'todo-due:' || due.user_id || ':' || ?2)
+         AND NOT EXISTS (SELECT 1 FROM notification_deliveries d
+                         WHERE d.dedupe_key = 'todo-due:' || due.user_id || ':' || ?2 || ':push')
        -- The people a push reaches first, so an inbox-only row never
        -- crowds out a push in a full batch (the next run takes the rest).
        ORDER BY (COALESCE(json_extract(s.settings, '$.todoDue.push'), 0) = 1
-                 AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = f.user_id)) DESC,
-                f.user_id
+                 AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = due.user_id)) DESC,
+                due.user_id
        LIMIT ?4`,
     )
     .bind(
@@ -126,10 +136,18 @@ export async function sendDueTomorrow(
   );
   // A cron has no host to check: the keys follow userDataForJob's guard.
   const data = userDataForJob(env);
+  const fresh = options.now.getTime() - TODO_DUE_FRESH_MS;
   const one = async (userId: string) => {
     const day = { from: tomorrow, to: tomorrow };
+    // ELMS's items only from a feed that's working: stale data mustn't
+    // remind. Your own tasks always count, with ELMS or without it.
+    const feed = await getFeed(env.DB, userId);
+    const trusted =
+      feed?.status === "active" &&
+      feed.last_success_at !== null &&
+      Date.parse(feed.last_success_at) >= fresh;
     const items = [
-      ...(await listItems(env.DB, userId, day)),
+      ...(trusted ? await listItems(env.DB, userId, day) : []),
       ...(await listTasks(data, userId, day, { undated: false })),
     ];
     const done = new Set(

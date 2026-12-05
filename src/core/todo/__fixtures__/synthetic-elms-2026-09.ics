@@ -216,4 +216,39 @@ SEQUENCE:0
 SUMMARY:Broken date [ENGL101-0501: Academic Writing]
 UID:event-assignment-4410014
 END:VEVENT
+BEGIN:VEVENT
+DTSTAMP:20260926T160000Z
+DTSTART;VALUE=DATE;VALUE=DATE:20261009
+CLASS:PUBLIC
+DESCRIPTION:Draft due by the end of the day.
+SEQUENCE:0
+SUMMARY:Essay 2 draft (Section 0501) (1 student) [ENGL101-0501: Academic W
+ riting]
+URL;VALUE=URI:https://umd.instructure.com/calendar?include_contexts=course_1
+ 300003&month=10&year=2026#assignment_4410015
+UID:event-assignment-override-770001
+X-ALT-DESC;FMTTYPE=text/html:<html><body><p>Draft due by the end of the da
+ y.</p><p><strong>Peer review</strong> follows.</p></body></html>
+END:VEVENT
+BEGIN:VEVENT
+DTSTAMP:20260926T160000Z
+DTSTART;VALUE=DATE;VALUE=DATE:20261012
+CLASS:PUBLIC
+SEQUENCE:0
+SUMMARY:No class: Fall break [CMSC216-0103: Introduction to Computer Syste
+ ms]
+UID:event-calendar-event-880004
+END:VEVENT
+BEGIN:VEVENT
+DTEND:20261008T163000Z
+DTSTAMP:20260926T160000Z
+DTSTART:20261008T163000Z
+CLASS:PUBLIC
+SEQUENCE:0
+SUMMARY:Résumé review — café edition ✓ [ENGL101-0501: Academic Writing]
+URL;VALUE=URI:https://umd.instructure.com/calendar?include_contexts=course_1
+ 300003&month=10&year=2026#assignment_4410016
+UID:event-assignment-4410016
+X-ALT-DESC;FMTTYPE=text/html:<p>Bring <em>two</em> copies &amp; a pen.</p>
+END:VEVENT
 END:VCALENDAR

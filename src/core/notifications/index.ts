@@ -71,7 +71,9 @@ export const PUSH_DELIVERY: Record<
   "chat-mention": { ttl: 86_400, urgency: "normal" },
   "chat-reply": { ttl: 86_400, urgency: "normal" },
   "admin-urgent": { ttl: 86_400, urgency: "high" },
-  "todo-due": { ttl: 21_600, urgency: "normal" },
+  // Sent by 9pm (TODO_DUE_LAST_MINUTES): kept until midnight at most, after
+  // which "due tomorrow" would be wrong.
+  "todo-due": { ttl: 10_800, urgency: "normal" },
   test: { ttl: 300, urgency: "high" },
 };
 

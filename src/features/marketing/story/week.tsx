@@ -177,7 +177,7 @@ export function Week({
                   style={{ top: y(w.at) }}
                 >
                   <TriangleAlert size={10} aria-hidden="true" />
-                  {w.minutes} min
+                  <span className="mk-pill-words">{w.minutes} min</span>
                 </span>
               ))}
           </div>

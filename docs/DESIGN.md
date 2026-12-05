@@ -218,7 +218,7 @@ Six pixel marks, drawn by the owner (2026-09-28), each a 9×9 tile (`src/lib/bra
 
 ### 7.6 The product menu
 
-Every page has the family bar (docs/COHESION.md §4): from 1100px, the five products are labeled tabs beside the wordmark. Narrower, the umbrella and the product you're in open the product menu (`src/components/product-menu.tsx`, docs/V2.md §1.1): each product with its mark and a one-line description. Below `md` the phone's tab bar takes its place (`src/components/tab-bar.tsx`): Home and the five products, labeled, marks always in color, the current one in its soft color.
+Every page has the family bar (docs/COHESION.md §4): from 1100px, the five products are labeled tabs beside the wordmark. Narrower, the umbrella and the product you're in open the product menu (`src/components/product-menu.tsx`, docs/V2.md §1.1): Home, then each product, with its mark and a one-line description. Below `md` the phone's tab bar takes its place (`src/components/tab-bar.tsx`): Home and the five products, labeled, marks always in color, the current one in its soft color.
 - The product you're in wears its soft color and a check. There are no paths, counts or badges: nothing here pulls you into another product.
 - Links between products say what you'll see: "View schedule", "View reviews", "View chat".
 
@@ -296,14 +296,15 @@ After four prototype rounds the owner picked round 4's version B, "Guide", with 
 - **The story** (`story/story.tsx`): the hero's words, then one step per product in color order, beside **the screen** (`story/screen.tsx`), a sample of Schedule with Plan A: the family bar's plan tabs, credits and problems, the rail, and the week drawn the way the calendar draws it (`story/week.tsx`). On a desktop the screen is `position: sticky` in the right column; on a phone it sticks to the top and the steps scroll under it. The page scrolls at the browser's own speed: sticky, never pinned.
 - **Stages:** 0 is the hero, the plain week. Each step's words reaching the middle of the window (on a phone, the middle of what the screen leaves uncovered) stage its product: the Problems tab slides out of the rail (a tab: it closes when you move on), then a rating card, the section's room, a semester of Plan and a few of Todo's cards land and stay. On a phone only the current piece shows. The steps above the screen, the problems chip and Tab (focus inside a step) reach every stage without scrolling.
 - **The section's fill** eases to the current product's soft color, with the grain.
-- **After the story:** "They're one product, not five tabs." (four handoffs, each a View link), then "Step one is free and takes a minute." and the footer.
+- **After the story:** "Good to know": what it costs, what needs an account, where the data comes from and that the code is public, then View schedule once more and the footer.
+- **Words** (owner, 2026-12-05): headings are plain and informative, never slogans. The headline says what Terpsicle is ("Free planning tools for UMD students"); each step is headed by its product's name, with one sentence under it saying what it does.
 
 **The demos** (`story/pieces.tsx`, `story/plan-a.ts`) are small, obviously samples (the caption says so), keyboard-first, and local: nothing is saved or sent. Each change says what happened in the app's own toast, with Undo.
 - Problems: "Switch STAT400 to 0201" fixes the walking conflict (the pill leaves the week and the block moves), "Switch ENGL393 to 0205" the overlap, and "Watch for a seat" turns into "Watching" with the filled bell, on the calendar too. "Start over" puts Plan A back.
 - Reviews: the rating's tooltip shows where the number comes from. Chat: send a message; a classmate answers. Todo: check a due date off.
 - Plan A is the mock app's demo plan, with the mock catalog's sections, rooms and instructors (a test holds them together). Two things differ on purpose: CMSC351 0301 is full, so there's a seat to watch, and ENGL393's fix is 0205, which lands inside the hours on screen.
 
-**Signed in**, nothing asks for a sign-in again: the header offers "Open Terpsicle" and the account, the hero drops "Sign in with UMD" and says the plans sync, and the closing line changes. Until `/api/me` answers, the sign-in link holds its place unseen.
+**Signed in**, nothing asks for a sign-in again: the header offers "Open Terpsicle" and the account, the hero drops "Sign in with UMD" and says the plans sync, and "Good to know" says what's on. Until `/api/me` answers, the sign-in link holds its place unseen.
 
 **Speed and search:** everything but the demos is server-rendered at its final size, so nothing shifts; the pieces only move with transforms and their code loads in its own chunk once the steps come near. The headline's font and the week's mono face are preloaded. The head carries the title, description, canonical URL, Open Graph and Twitter cards, and JSON-LD (WebSite, Organization, WebApplication: free, runs in a browser, no rating). `public/og.png` is drawn from Plan A's week by `scripts/build-og-image.ts`.
 

@@ -1,5 +1,5 @@
 import { ChevronsUpDown } from "lucide-react";
-import { STAY_PARAM } from "~/core/routing";
+import { HOME_PATH, STAY_PARAM } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import {
   listedProducts,
@@ -24,13 +24,18 @@ import { LegalMenuItems } from "./legal-menu-items";
 // from `md` to 1100px, the umbrella and the product you're in open the
 // products with their marks; below `md` the phone's tab bar takes its place
 // (~/components/tab-bar), except on pages without one (sign-in, admin,
-// `/privacy`), where it's the kit's action menu as a sheet. The one you're
-// in wears its soft color and a check. No paths, counts or badges: nothing
+// `/privacy`), where it's the kit's action menu as a sheet. Home leads the
+// list, as it leads the phone's tab bar: at these widths the wordmark opens
+// this menu instead of going Home. The one you're in wears its soft color
+// and a check. No paths, counts or badges: nothing
 // here pulls you into another product. Then the marketing page at `/?stay`,
 // which returning visitors would otherwise skip, and the "Early access"
 // note (the bar's chip, which narrower bars don't show). Plain links: the
 // shell also renders outside a router (tests), and `/`'s head script needs a
 // full load to see ?stay.
+
+/** What Home holds, as each product's line says what it's for. */
+const HOME_HINT = "Today's classes and what's due";
 
 const CURRENT: Record<ProductId, string> = {
   schedule:
@@ -44,10 +49,13 @@ const CURRENT: Record<ProductId, string> = {
 export function ProductMenu({
   compact = false,
   current,
+  home = false,
 }: {
   compact?: boolean;
   /** The product you're in; null on Settings and the site's own pages. */
   current: ProductId | null;
+  /** You're on Home. */
+  home?: boolean;
 }) {
   const flags = useAccount((s) => s.flags);
   const here = PRODUCTS.find((p) => p.id === current) ?? null;
@@ -55,7 +63,7 @@ export function ProductMenu({
     <ActionMenu
       title="Products"
       tooltip="Switch product"
-      className="w-[248px]"
+      className="w-[288px]"
       trigger={
         <button
           type="button"
@@ -78,6 +86,16 @@ export function ProductMenu({
         </button>
       }
     >
+      <ActionMenuLinkItem
+        href={HOME_PATH}
+        current={home}
+        // The tab bar's Home tab wears the selected gray: it has no color.
+        currentClassName="bg-accent-soft data-highlighted:bg-accent-soft"
+        hint={HOME_HINT}
+        icon={<Mark id="umbrella" size={30} className="size-7.5" />}
+      >
+        <span className="font-semibold">Home</span>
+      </ActionMenuLinkItem>
       {listedProducts(flags, current).map((product) => {
         const link = productLink(product, flags, current);
         return (

@@ -124,6 +124,8 @@ export async function connect(
   const parsed = parseIcs(fetched.text, "elms");
   if (!parsed.recognized)
     return { status: "not-a-calendar", reason: "not-recognized" };
+  // Cut off on the way: nothing we'd want to store.
+  if (!parsed.complete) return connectFailure("network");
 
   const { now } = ctx;
   const owner: FeedOwner = { userId, source: "elms" };

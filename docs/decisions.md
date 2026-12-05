@@ -433,7 +433,7 @@ Revisit if: the marketing page gets something returning people need.
 
 ### The marketing page: a week that gathers the products
 2026-09-28 · owner · one feature
-`/` is the round-4 "Guide" (version B) with its copy: the hero shows the plain week, then one step per product beside one sticky screen of the scheduler, where each step's piece lands on the week as it scrolls by. Schedule's step shows the Problems tab. The demos are small and local: fix a problem by switching sections (the walking conflict first), watch a full section for a seat, send a message into a sample room, check off a due date. Words and structure: docs/DESIGN.md §8.
+`/` is the round-4 "Guide" (version B): the hero shows the plain week, then one step per product beside one sticky screen of the scheduler, where each step's piece lands on the week as it scrolls by. Schedule's step shows the Problems tab. The demos are small and local: fix a problem by switching sections (the walking conflict first), watch a full section for a seat, send a message into a sample room, check off a due date. Words and structure: docs/DESIGN.md §8. (changed 2026-12-05, owner: plain, informative headings instead of the Guide's slogans; each step is headed by its product's name, and "Good to know" replaces the hand-offs and the closing line.)
 Revisit if: the owner asks for another round, or a product's own UI moves far from its piece.
 
 ### No atom, no tangle on the marketing page
@@ -784,6 +784,16 @@ Revisit if: people type forms it misses often enough to show in feedback.
 2026-09-27 · owner · one feature
 Todo takes tasks you type ("Add a task…"), kept in D1 per person and never sent to ELMS, beside the feed's items. This changes V3 §3.1, which left own todos out of the first release. The owner, after Better Canvas and Tasks for Canvas: "i kind of want you to just go off and implement anything that seems like it would be obviously really good for us to have based on that ... we don't want to make an extension ourselves, just have cool stuff that they have."
 Revisit if: never on its own; the owner decides.
+
+### An all-day ELMS assignment is due at 11:59pm
+2026-12-05 · agent · one feature
+Canvas writes an assignment due at 23:59 (the time it fills in when an instructor gives only a date) as an all-day date, and only then (`all_day_interpretation` in canvas-lms), so Todo reads an all-day `event-assignment-…` as due at 11:59pm New York: the card, "Due in 3 hours" and "Due tomorrow" say the deadline students actually have. In a real UMD feed, 22 of 30 items were these. All-day calendar events stay all day. An override (a section's date, an extension) is read as its assignment, so a check stays through it.
+Revisit if: Canvas changes its all-day rule, or UMD instructors set deadlines in another time zone.
+
+### "Due tomorrow" goes from 6 to 9pm, with or without ELMS
+2026-12-05 · agent · one feature
+The 6pm reminder catches up missed runs until 9pm, not midnight: from 11pm quiet hours held it until 8am, when "due tomorrow" meant today, and its push expires by midnight (TTL 3 hours). Your own tasks remind too, without ELMS or while its feed is stale (ELMS's items still need a feed fetched in the last 26 hours), so the switch in Settings no longer waits for ELMS. Todo's front door already promised a reminder "the evening before something's due" to people who only type tasks.
+Revisit if: the owner wants a later reminder time, or people with own tasks only find it noisy.
 
 ### ELMS feeds come from umd.instructure.com
 2026-09-27 · agent · one feature

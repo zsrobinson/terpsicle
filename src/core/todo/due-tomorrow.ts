@@ -12,6 +12,15 @@ import { compareItems, dueTimeLabel, newYorkClock } from "./list";
 /** When the reminder goes: 18:00 New York time, in minutes after midnight. */
 export const TODO_DUE_SEND_MINUTES = 18 * 60;
 
+/**
+ * The last runs that catch up a reminder a run missed end at 21:00. Later,
+ * a reminder would come late in the evening for something you'd already
+ * seen, and from 23:00 quiet hours would hold it until 8am, when "due
+ * tomorrow" means today. The push's TTL (3 hours, `PUSH_DELIVERY`) keeps a
+ * device that was offline from getting it after midnight.
+ */
+export const TODO_DUE_LAST_MINUTES = 21 * 60;
+
 /** A feed that hasn't fetched in this long doesn't remind: stale data mustn't. */
 export const TODO_DUE_FRESH_MS = 26 * 3_600_000;
 
@@ -21,14 +30,16 @@ const TITLE_CHARS = 60;
 /**
  * The New York dates a Todo cron run at `nowMs` sends for: `today` (the
  * reminder's day, in its dedupe key) and `tomorrow` (the due date it's
- * about). Null before 6pm. Every run from 6pm to midnight answers, so a
- * failed run is caught up by the next; the dedupe key keeps it to one a day.
+ * about). Null before 6pm and from 9pm. Every run from 6pm to 9pm answers,
+ * so a failed run is caught up by the next; the dedupe key keeps it to one
+ * a day.
  */
 export function dueTomorrowRun(
   nowMs: number,
 ): { today: IsoDate; tomorrow: IsoDate } | null {
   const { date, minutes } = newYorkClock(nowMs);
-  if (minutes < TODO_DUE_SEND_MINUTES) return null;
+  if (minutes < TODO_DUE_SEND_MINUTES || minutes >= TODO_DUE_LAST_MINUTES)
+    return null;
   return { today: date, tomorrow: addDays(date, 1) };
 }
 

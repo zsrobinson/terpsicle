@@ -1,5 +1,6 @@
 import { addDays, easternToUtc } from "../ics/dates";
 import type { IsoDate } from "../schema";
+import { CANVAS_ALL_DAY_DUE_MINUTES } from "./ics";
 
 // Test mode's stand-in for ELMS (previews, `pnpm dev:mock`, e2e; docs/V3.md
 // §3.3): feed links with these tokens are answered by the Worker itself,
@@ -84,10 +85,16 @@ export function testFeedIcs(today: IsoDate): string {
   ];
   for (const event of EVENTS) {
     const date = addDays(today, event.day);
-    const start =
-      event.minutes === null
-        ? `DTSTART;VALUE=DATE:${date.replace(/-/g, "")}`
-        : `DTSTART:${stamp(easternToUtc(date, event.minutes))}`;
+    // As Canvas writes them: an assignment due at 11:59pm is an all-day
+    // date (with VALUE=DATE twice, as icalendar-ruby puts it), anything
+    // else a UTC time.
+    const allDay =
+      event.minutes === null ||
+      (event.minutes === CANVAS_ALL_DAY_DUE_MINUTES &&
+        event.uid.startsWith("event-assignment-"));
+    const start = allDay
+      ? `DTSTART;VALUE=DATE;VALUE=DATE:${date.replace(/-/g, "")}`
+      : `DTSTART:${stamp(easternToUtc(date, event.minutes ?? 0))}`;
     const course = /(\d+)$/.exec(event.uid)?.[1] ?? "0";
     lines.push(
       "BEGIN:VEVENT",

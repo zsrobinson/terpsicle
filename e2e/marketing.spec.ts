@@ -7,7 +7,7 @@ import { scan } from "./axe";
 // and link previews read, robots and the sitemap, and axe in both themes.
 // Routing for returning visitors is in landing.spec.ts.
 
-const HEADLINE = "Plan the semester in five steps, in one place.";
+const HEADLINE = "Free planning tools for UMD students";
 const TITLE =
   "Terpsicle: the UMD class scheduler, with reviews, chats and more";
 const PRODUCTS = ["Schedule", "Reviews", "Chat", "Plan", "Todo"];
@@ -213,7 +213,9 @@ test("what search engines and link previews read", async ({
   expect(html).toContain(HEADLINE);
   for (const id of ["schedule", "reviews", "chat", "plan", "todo"])
     expect(html).toContain(`id="${id}"`);
-  expect(html).toContain("Build the week, and let it check itself.");
+  expect(html).toContain(
+    "Build next semester's week from every section on Testudo",
+  );
   expect(html).toContain("Plan A's week: CMSC351 0301");
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   // The contact address never appears whole.

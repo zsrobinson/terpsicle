@@ -16,7 +16,7 @@ test.afterEach(() => {
 
 const marketingHeading = (page: Page) =>
   page.getByRole("heading", {
-    name: "Plan the semester in five steps, in one place.",
+    name: "Free planning tools for UMD students",
     level: 1,
   });
 /** The scheduler's calendar: on screen on desktop and phones alike. */
@@ -68,7 +68,7 @@ test("a first visit sees the marketing page; after that, / opens the scheduler",
   await expect(page.locator("html")).not.toHaveAttribute("data-landing");
   await expect(marketingHeading(page)).toBeVisible();
 
-  // The hero's button (the closing section repeats it).
+  // The hero's button (the facts section repeats it).
   await page.getByRole("link", { name: "View schedule" }).first().click();
   await expect(page).toHaveURL(/\/schedule$/);
   await expect(scheduler(page)).toBeVisible();
@@ -168,7 +168,15 @@ test("the bar names every product, and narrower, the menu does", async ({
       .click();
   }
   const menu = page.getByRole("menu");
-  for (const name of [/^Schedule/, /^Reviews/, /^Chat/, /^About Terpsicle/])
+  // Home leads it, as it leads the phone's tab bar: the wordmark opens this
+  // menu here instead of going Home.
+  for (const name of [
+    /^Home/,
+    /^Schedule/,
+    /^Reviews/,
+    /^Chat/,
+    /^About Terpsicle/,
+  ])
     await expect(menu.getByRole("menuitem", { name })).toBeVisible();
   await menu.getByRole("menuitem", { name: /^Reviews/ }).click();
   await expect(

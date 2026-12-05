@@ -1,4 +1,5 @@
 recognized: true
+complete: true
 skipped: 1
 
 {"uid":"export-2700101@export.invalid","source":"file","title":"Homework 6","courseLabel":"MATH240","courseCodes":["MATH240"],"sectionCode":null,"kind":"assignment","kindFrom":"title","dueAt":"2026-11-05T04:59:00.000Z","dueDate":"2026-11-04","endAt":null,"link":null}

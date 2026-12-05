@@ -118,7 +118,10 @@ export async function refreshFeed(
   }
 
   const parsed = parseIcs(result.text, "elms");
+  // A page (ELMS's sign-in, or an error) isn't a calendar; a calendar cut
+  // off on the way never replaces the items we have.
   if (!parsed.recognized) return fail("not-a-calendar");
+  if (!parsed.complete) return fail("network");
   const { kept } = keepInWindow(
     parsed.items,
     newYorkDateOf(now.getTime()),

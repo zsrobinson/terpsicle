@@ -4,6 +4,9 @@ import { aFeedItem } from "~/fixtures";
 import { type FeedItem, type IcsParse, IcsParseSchema } from "../schema";
 import { FEEDS } from "./__fixtures__/feeds";
 import {
+  canvasAssignmentId,
+  canvasOverride,
+  IcsSlimmer,
   parseContentLine,
   parseIcs,
   readWhen,
@@ -29,6 +32,7 @@ const item = (parse: IcsParse, uid: string): FeedItem => {
 function outline(parse: IcsParse): string {
   return [
     `recognized: ${parse.recognized}`,
+    `complete: ${parse.complete}`,
     `skipped: ${parse.skipped}`,
     "",
     ...parse.items.map((i) => JSON.stringify(i)),
@@ -99,12 +103,41 @@ describe("parseIcs: an ELMS feed", () => {
     });
   });
 
-  it("reads an all-day item as its date, with no time", () => {
+  it("reads an all-day assignment as due at 11:59pm in New York", () => {
+    // Canvas writes an assignment due at 23:59 as an all-day date.
     expect(item(elms, "event-assignment-4410006")).toMatchObject({
-      dueAt: null,
+      dueAt: "2026-10-06T03:59:00.000Z",
       dueDate: "2026-10-05",
       endAt: null,
     });
+  });
+
+  it("keeps an all-day calendar event all day", () => {
+    expect(item(elms, "event-calendar-event-880004")).toMatchObject({
+      title: "No class: Fall break",
+      kind: "event",
+      dueAt: null,
+      dueDate: "2026-10-12",
+    });
+  });
+
+  it("reads an assignment's override as the assignment, without the override's name", () => {
+    expect(
+      elms.items.some((i) => i.uid.startsWith("event-assignment-override-")),
+    ).toBe(false);
+    expect(item(elms, "event-assignment-4410015")).toMatchObject({
+      title: "Essay 2 draft (Section 0501)",
+      courseCodes: ["ENGL101"],
+      kind: "assignment",
+      dueAt: "2026-10-10T03:59:00.000Z",
+      dueDate: "2026-10-09",
+    });
+  });
+
+  it("reads unicode titles as they are", () => {
+    expect(item(elms, "event-assignment-4410016").title).toBe(
+      "Résumé review — café edition ✓",
+    );
   });
 
   it("unfolds long lines and unescapes text", () => {
@@ -150,11 +183,116 @@ describe("parseIcs: an ELMS feed", () => {
     expect(elms.items.map((i) => i.uid)).not.toContain(
       "event-assignment-4410013",
     );
-    expect(elms.items).toHaveLength(15);
+    expect(elms.items).toHaveLength(18);
   });
 
   it("never keeps a description", () => {
     expect(JSON.stringify(elms)).not.toContain("tiny shell");
+  });
+});
+
+describe("parseIcs: Canvas's assignments", () => {
+  const assignment = (
+    uid: string,
+    start: string,
+    summary: string,
+    url?: string,
+  ) =>
+    vevent(
+      `UID:${uid}`,
+      start,
+      `SUMMARY:${summary} [CMSC216-0103: Introduction to Computer Systems]`,
+      ...(url ? [`URL;VALUE=URI:${url}`] : []),
+    );
+  const link = (id: string) =>
+    `https://umd.instructure.com/calendar?include_contexts=course_1&month=12&year=2026#assignment_${id}`;
+
+  it("dates 11:59pm in standard time too, and only for an assignment", () => {
+    const parse = parseIcs(
+      vcalendar(
+        ...assignment(
+          "event-assignment-1",
+          "DTSTART;VALUE=DATE;VALUE=DATE:20261207",
+          "Lab 9",
+        ),
+        ...vevent(
+          "UID:event-calendar-event-2",
+          "DTSTART;VALUE=DATE:20261207",
+          "SUMMARY:Reading day",
+        ),
+        ...vevent(
+          "UID:my-own-thing@example.com",
+          "DTSTART;VALUE=DATE:20261207",
+          "SUMMARY:Homework, all day",
+        ),
+      ),
+    );
+    expect(parse.items.map((i) => [i.uid, i.dueAt, i.dueDate])).toEqual([
+      ["event-assignment-1", "2026-12-08T04:59:00.000Z", "2026-12-07"],
+      ["event-calendar-event-2", null, "2026-12-07"],
+      ["my-own-thing@example.com", null, "2026-12-07"],
+    ]);
+  });
+
+  it("takes the override's date over the assignment's, in either order", () => {
+    const base = assignment(
+      "event-assignment-55",
+      "DTSTART:20261205T045900Z",
+      "Project 5",
+      link("55"),
+    );
+    const extension = assignment(
+      "event-assignment-override-66",
+      "DTSTART:20261208T045900Z",
+      "Project 5 (1 student)",
+      link("55"),
+    );
+    for (const events of [
+      [...base, ...extension],
+      [...extension, ...base],
+    ]) {
+      const parse = parseIcs(vcalendar(...events));
+      expect(parse.items).toHaveLength(1);
+      expect(parse.items[0]).toMatchObject({
+        uid: "event-assignment-55",
+        title: "Project 5",
+        dueDate: "2026-12-07",
+      });
+    }
+  });
+
+  it("keeps an override it can't place, and a title that's only the name", () => {
+    const parse = parseIcs(
+      vcalendar(
+        ...assignment(
+          "event-assignment-override-7",
+          "DTSTART:20261205T045900Z",
+          "Quiz (Section 0101)",
+        ),
+        ...assignment(
+          "event-assignment-override-8",
+          "DTSTART:20261205T045900Z",
+          "(Section 0101)",
+          link("80"),
+        ),
+      ),
+    );
+    expect(parse.items.map((i) => [i.uid, i.title])).toEqual([
+      ["event-assignment-override-7", "Quiz (Section 0101)"],
+      ["event-assignment-80", "(Section 0101)"],
+    ]);
+  });
+
+  it("finds the assignment an override or a link names", () => {
+    expect(canvasOverride("event-assignment-override-9", link("12"))).toEqual({
+      uid: "event-assignment-12",
+    });
+    expect(canvasOverride("event-assignment-12", link("12"))).toBeNull();
+    expect(canvasOverride("event-assignment-override-9", null)).toBeNull();
+    expect(canvasAssignmentId(link("12"))).toBe("12");
+    expect(canvasAssignmentId("https://umd.instructure.com/courses/1")).toBe(
+      null,
+    );
   });
 });
 
@@ -279,14 +417,32 @@ describe("parseIcs: edges", () => {
     for (const text of ["", "hello", vevent("UID:a").join("\r\n")])
       expect(parseIcs(text)).toEqual({
         recognized: false,
+        complete: false,
         items: [],
         skipped: 0,
       });
   });
 
+  it("isn't complete when the calendar is cut off", () => {
+    const whole = vcalendar(
+      ...vevent("UID:a", "DTSTART:20261001T120000Z", "SUMMARY:A"),
+    );
+    expect(parseIcs(whole)).toMatchObject({ recognized: true, complete: true });
+    const cut = whole.slice(0, whole.indexOf("END:VCALENDAR"));
+    expect(parseIcs(cut)).toMatchObject({
+      recognized: true,
+      complete: false,
+    });
+    expect(parseIcs("BEGIN:VEVENT\r\nEND:VEVENT")).toMatchObject({
+      recognized: false,
+      complete: false,
+    });
+  });
+
   it("reads an empty calendar as recognized with no items", () => {
     expect(parseIcs(vcalendar())).toEqual({
       recognized: true,
+      complete: true,
       items: [],
       skipped: 0,
     });
@@ -452,6 +608,54 @@ describe("robustness", () => {
       ),
       { numRuns: 300 },
     );
+  });
+});
+
+describe("IcsSlimmer", () => {
+  const slim = (pieces: readonly string[]) => {
+    const slimmer = new IcsSlimmer();
+    for (const piece of pieces) slimmer.push(piece);
+    return slimmer.end();
+  };
+  const elmsText = FEEDS["synthetic-elms-2026-09"]?.text ?? "";
+
+  it("keeps only the lines parseIcs reads, folded ones whole", () => {
+    const text = slim([elmsText]);
+    expect(text).not.toMatch(/DESCRIPTION|X-ALT-DESC|DTSTAMP|CLASS|LOCATION/);
+    expect(text).toContain(
+      "SUMMARY:Essay 2 draft (Section 0501) (1 student) [ENGL101-0501: Academic W\r\n riting]",
+    );
+    expect(text.length).toBeLessThan(elmsText.length);
+    expect(parseIcs(text)).toEqual(parseIcs(elmsText));
+  });
+
+  it("reads a feed the same however it arrives in pieces", () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.integer({ min: 1, max: elmsText.length - 1 }), {
+          maxLength: 40,
+        }),
+        (cuts) => {
+          const at = [0, ...[...cuts].sort((a, b) => a - b), elmsText.length];
+          const pieces = at
+            .slice(1)
+            .map((end, i) => elmsText.slice(at[i], end));
+          expect(slim(pieces)).toBe(slim([elmsText]));
+        },
+      ),
+    );
+  });
+
+  it("holds a CR whose LF comes in the next piece", () => {
+    const text = slim(["SUMMARY:Long ti\r", "\n tle\r\nUID:x\r", "\n"]);
+    expect(text).toBe("SUMMARY:Long ti\r\n tle\r\nUID:x");
+    expect(unfoldLines(text)).toEqual(["SUMMARY:Long title", "UID:x"]);
+  });
+
+  it("counts what it keeps", () => {
+    const slimmer = new IcsSlimmer();
+    slimmer.push("DESCRIPTION:a very long description\r\nUID:abc\r\n");
+    expect(slimmer.size).toBe("UID:abc".length + 2);
   });
 });
 

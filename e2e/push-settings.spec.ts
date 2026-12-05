@@ -154,13 +154,16 @@ test("turn on notifications, send a test, see it, remove the device", {
     await expect(
       section.getByRole("heading", { name: "Schedule" }),
     ).toBeVisible();
-    // Seat openings send; types whose features don't yet stay quiet.
+    // Seat openings are on by default; Due tomorrow is off until ELMS
+    // connects or the person turns it on, and doesn't wait for ELMS.
     await expect(
       section.getByRole("switch", { name: "Seat openings: Notification" }),
     ).toHaveAttribute("aria-checked", "true");
-    await expect(
-      section.getByRole("switch", { name: "Due tomorrow: Notification" }),
-    ).toHaveAttribute("aria-disabled", "true");
+    const due = section.getByRole("switch", {
+      name: "Due tomorrow: Notification",
+    });
+    await expect(due).toHaveAttribute("aria-checked", "false");
+    await expect(due).not.toHaveAttribute("aria-disabled", "true");
     await expect(
       section.getByText("Notifications are off here."),
     ).toBeVisible();
