@@ -26,9 +26,8 @@ export function LegalSection({
 }) {
   return (
     <PageSection title={title} className="text-fg">
-      <div className="flex flex-col gap-3 text-muted leading-relaxed">
-        {children}
-      </div>
+      {/* The prose is what these pages are for: ink, not muted. */}
+      <div className="flex flex-col gap-3 leading-relaxed">{children}</div>
     </PageSection>
   );
 }

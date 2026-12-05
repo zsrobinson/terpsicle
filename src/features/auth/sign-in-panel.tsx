@@ -71,12 +71,18 @@ export function GoogleButton({
   returnTo,
   from,
   onStart,
+  quiet = false,
   className,
 }: {
   returnTo: string;
   from: SignInFrom;
   /** Runs as the sign-in starts, before the page leaves. */
   onStart?: () => void;
+  /**
+   * An outline button at the usual size, where sign-in is one suggestion
+   * among others (Home's callouts), not the page's one action.
+   */
+  quiet?: boolean;
   /** Its width: the whole column unless the page says otherwise ("w-fit"). */
   className?: string;
 }) {
@@ -95,7 +101,8 @@ export function GoogleButton({
       }
     >
       <Button
-        size="lg"
+        variant={quiet ? "outline" : "default"}
+        size={quiet ? "default" : "lg"}
         className={cn("w-full", className)}
         render={<a href={href} onClick={onClick} />}
       >

@@ -74,3 +74,6 @@ export function pushHeaders(options: {
     Authorization: options.authorization,
   };
 }
+
+/** What a send did to a subscription (V2 §6.4, "Results"): its store keeps, drops or counts it. */
+export type SendEffect = "success" | "gone" | "failure";

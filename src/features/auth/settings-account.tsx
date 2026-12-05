@@ -203,9 +203,11 @@ function AccountActions() {
             {working === "sign-out" ? "Signing out…" : "Sign out"}
           </Button>
         </WithTooltip>
+        {/* Sign out is the action; clearing this device too is its quieter
+            variant, for a shared computer. */}
         <WithTooltip label={REMOVE_TOOLTIP}>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={working !== null}
             onClick={() => void run("remove")}

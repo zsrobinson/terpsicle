@@ -245,7 +245,6 @@
 .mk-step {
   display: flex;
   flex-direction: column;
-  gap: 20px;
   padding-block: 40px;
   border-top: 1px solid var(--hairline);
   /* A step sent into view clears the sticky screen above it. */
@@ -254,12 +253,21 @@
 .mk-step:first-child {
   border-top: 0;
 }
-/* The name and what it does read as one block; so do "Try it" and its link. */
-.mk-step > h2 + p {
+/* A step's words, which stage it when they reach the middle (story.tsx).
+   The name and what it does read as one block; so do "Try it" and its link. */
+.mk-step-words {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.mk-step-words > h2 + p {
   margin-top: -8px;
 }
-.mk-step > .mk-try + div {
+.mk-step-words > .mk-try + div {
   margin-top: -12px;
+}
+.mk-try {
+  text-wrap: pretty;
 }
 
 @media (min-width: 1024px) {

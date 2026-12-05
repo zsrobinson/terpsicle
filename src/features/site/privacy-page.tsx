@@ -81,10 +81,12 @@ const KEPT: readonly [what: string, howLong: string][] = [
 ];
 
 export function PrivacyPage() {
+  // The note width: about 85 characters a line, for prose read start to
+  // finish.
   return (
-    <SitePage layout="reading">
+    <SitePage layout="note">
       <PageHeader title="Privacy" status={`Updated ${LEGAL_UPDATED}`} />
-      <article className="flex flex-col gap-6 text-muted leading-relaxed">
+      <article className="flex flex-col gap-6 leading-relaxed">
         <div className="flex flex-col gap-4">
           <p className="text-base text-fg">
             What Terpsicle keeps about you, why, who else handles it, how long
@@ -289,7 +291,7 @@ export function PrivacyPage() {
                   >
                     {what}
                   </th>
-                  <td className="py-2 align-top">{howLong}</td>
+                  <td className="py-2 align-top text-muted">{howLong}</td>
                 </tr>
               ))}
             </tbody>

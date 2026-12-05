@@ -73,6 +73,7 @@ export function AccountCluster({
       <AccountButton
         compact={compact}
         fallback={<ThemeToggle side="bottom" />}
+        signInPage={isSignInPath(pathname)}
         items={
           <MenuItems
             feedback={inMenu}
@@ -84,6 +85,11 @@ export function AccountCluster({
       />
     </div>
   );
+}
+
+/** Sign-in's own pages: `/signin`, and test mode's `/auth/test`. */
+function isSignInPath(pathname: string): boolean {
+  return pathname === "/signin" || pathname.startsWith("/auth/");
 }
 
 /** What a phone's bar moves into the account menu. */
@@ -115,7 +121,7 @@ function MenuItems({
       {about ? (
         <>
           <ActionMenuSeparator />
-          <AboutItems />
+          <AboutItems icons />
         </>
       ) : null}
     </>

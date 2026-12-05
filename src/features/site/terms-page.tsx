@@ -18,10 +18,12 @@ import { SitePage } from "./site-page";
 // substance.
 
 export function TermsPage() {
+  // The note width: about 85 characters a line, for prose read start to
+  // finish.
   return (
-    <SitePage layout="reading">
+    <SitePage layout="note">
       <PageHeader title="Terms" status={`Updated ${LEGAL_UPDATED}`} />
-      <article className="flex flex-col gap-6 text-muted leading-relaxed">
+      <article className="flex flex-col gap-6 leading-relaxed">
         <p className="text-base text-fg">
           How Terpsicle works and what to expect from it, in plain words.
           There's nothing to sign or accept.

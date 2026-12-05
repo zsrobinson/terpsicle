@@ -337,6 +337,14 @@ describe("the top bar's account button", () => {
     ).toBeInTheDocument();
   });
 
+  it("doesn't offer Sign in again on the sign-in page itself", async () => {
+    await loaded({ status: "signed-out", flags: flags({ signIn: true }) });
+    const toggle = <button type="button">Theme</button>;
+    wrap(<AccountButton signInPage fallback={toggle} />);
+    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Theme" })).toBeInTheDocument();
+  });
+
   it("draws what this browser last saw while /api/me answers, never Sign in first", async () => {
     // Signed in last time: the page opens on the avatar's place.
     await loaded(signedIn());
