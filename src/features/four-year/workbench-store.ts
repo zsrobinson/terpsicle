@@ -61,9 +61,29 @@ export const PLAN_BOARD_ID = "plan-board";
  * goes with it, which then leaves the drawer down.
  */
 export function showBoard(): void {
+  // Focus goes with it: the button that did it is gone.
+  focusOnceShown(PLAN_BOARD_ID);
   if (!window.matchMedia(MOBILE_QUERY).matches) return;
   usePlanWorkbench.setState({ drawerSnap: "peek", keepDrawer: true });
   document.getElementById(PLAN_BOARD_ID)?.scrollTo({ top: 0 });
+}
+
+/** The sidebar's panel: skip links and focus land there. */
+export const PLAN_SIDEBAR_ID = "plan-sidebar-panel";
+
+/**
+ * Moves focus to `id` once it's on the page (the workbench may still be
+ * loading), for a control that just went away with what it did: the first
+ * visit's buttons, a sample's "Add to My plan". Without it, focus falls to
+ * the page and the keyboard starts over at the top.
+ */
+export function focusOnceShown(id: string, frames = 60): void {
+  const target = document.getElementById(id);
+  if (target) {
+    target.focus({ preventScroll: true });
+    return;
+  }
+  if (frames > 0) requestAnimationFrame(() => focusOnceShown(id, frames - 1));
 }
 
 /**

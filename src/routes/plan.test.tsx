@@ -23,6 +23,7 @@ import {
   validDocs,
   whenSaved,
 } from "~/features/four-year/store";
+import { PLAN_BOARD_ID } from "~/features/four-year/workbench-store";
 import {
   aFourYear,
   aFourYearEntry,
@@ -206,6 +207,10 @@ describe("the first visit", () => {
     );
 
     expect(await screen.findByText("My plan")).toBeVisible();
+    // The button went away with the first visit: focus lands on the semesters.
+    await waitFor(() =>
+      expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
+    );
     for (const term of ["Before UMD", "Fall 2025", "Spring 2029"])
       expect(screen.getByRole("heading", { name: term })).toBeVisible();
     // A past semester with nothing in it isn't "Done": its name is enough.
@@ -219,6 +224,24 @@ describe("the first visit", () => {
 
     const [doc] = await saved();
     expect(doc).toMatchObject({ name: "My plan", firstTermId: "202508" });
+  });
+});
+
+describe("the first visit's ways in", () => {
+  it("lands focus on the view they open, and Add to My plan on the semesters", async () => {
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Start from a sample plan" }),
+    );
+    await waitFor(() =>
+      expect(document.getElementById(PLAN_SIDEBAR_ID)).toHaveFocus(),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Add to My plan" }),
+    );
+    await waitFor(() =>
+      expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
+    );
   });
 });
 

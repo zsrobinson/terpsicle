@@ -12,6 +12,11 @@ import {
 } from "./actions";
 import { FirstTermSelect } from "./first-term-select";
 import type { PlanNav } from "./model";
+import {
+  focusOnceShown,
+  PLAN_BOARD_ID,
+  PLAN_SIDEBAR_ID,
+} from "./workbench-store";
 
 // The first visit (V3 §2.13): the kit's first-visit template, with the
 // owner's two equal ways in, as the scheduler's (docs/COHESION.md §1.6).
@@ -48,6 +53,7 @@ export function PlanFirstVisit({
         onClick: () => {
           createDocForImport(first);
           nav.go({ tab: "import" });
+          focusOnceShown(PLAN_SIDEBAR_ID);
         },
       }}
       secondary={{
@@ -57,12 +63,16 @@ export function PlanFirstVisit({
         onClick: () => {
           createDocForTemplates(first);
           nav.go({ tab: "templates" });
+          focusOnceShown(PLAN_SIDEBAR_ID);
         },
       }}
       quiet={{
         label: "or add courses yourself",
         hint: "Lay out eight semesters from there, with placeholders like CMSC4XX until you know which course",
-        onClick: () => createDoc(first),
+        onClick: () => {
+          createDoc(first);
+          focusOnceShown(PLAN_BOARD_ID);
+        },
       }}
     >
       <FirstTermSelect

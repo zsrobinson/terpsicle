@@ -12,6 +12,7 @@ import { CoursePanel } from "./course-panel";
 import { CreditPanel } from "./credit-panel";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { planView } from "./views";
+import { PLAN_SIDEBAR_ID } from "./workbench-store";
 
 // Plan's sidebar (V3 §2.13), on the workbench: the open view's panel (its
 // route), starting with its panel header as the scheduler's tabs do, then a
@@ -25,8 +26,12 @@ export const UACHIEVE_URL = "https://uachieve.umd.edu/";
 /** The desktop sidebar, which its resize handle controls. */
 export const PLAN_SIDEBAR_FRAME_ID = "plan-sidebar";
 
-/** The sidebar's content, which the rail's open view controls. */
-export const PLAN_SIDEBAR_ID = "plan-sidebar-panel";
+/**
+ * The sidebar's content, which the rail's open view controls. Defined
+ * beside the board's, so the first visit can focus it without loading the
+ * sidebar.
+ */
+export { PLAN_SIDEBAR_ID };
 
 /**
  * The plan's credits: a headline, a bar and what's earned, in progress and
