@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { anOwnTask, aTodoItem } from "~/fixtures";
+import { PUSH_DELIVERY } from "../notifications";
 import type { TodoItem } from "../schema";
 import {
   dueTomorrowInbox,
   dueTomorrowKey,
   dueTomorrowPush,
   dueTomorrowRun,
+  TODO_DUE_LAST_MINUTES,
 } from "./due-tomorrow";
 
 const at = (iso: string) => Date.parse(iso);
@@ -47,13 +49,26 @@ describe("dueTomorrowRun", () => {
   });
 
   it("keeps New York's date after 8pm, when UTC is already on the next day", () => {
-    // 11:43pm EDT on Sep 28 is 03:43 UTC on Sep 29: still Sep 28's reminder.
-    expect(dueTomorrowRun(at("2026-09-29T03:43:00Z"))).toEqual({
+    // 8:43pm EDT on Sep 28 is 00:43 UTC on Sep 29: still Sep 28's reminder.
+    expect(dueTomorrowRun(at("2026-09-29T00:43:00Z"))).toEqual({
       today: "2026-09-28",
       tomorrow: "2026-09-29",
     });
     // Just after midnight in New York: before 6pm again.
     expect(dueTomorrowRun(at("2026-09-29T04:03:00Z"))).toBeNull();
+  });
+
+  it("stops catching up at 9pm, so quiet hours never hold one until morning", () => {
+    // 8:59pm EDT sends; 9pm, 11:03pm and 11:43pm don't.
+    expect(dueTomorrowRun(at("2026-09-29T00:59:00Z"))).not.toBeNull();
+    expect(dueTomorrowRun(at("2026-09-29T01:00:00Z"))).toBeNull();
+    expect(dueTomorrowRun(at("2026-09-29T03:03:00Z"))).toBeNull();
+    expect(dueTomorrowRun(at("2026-09-29T03:43:00Z"))).toBeNull();
+    // A push sent at the last run (8:43pm) can't arrive after midnight.
+    const lastRunMinutes = TODO_DUE_LAST_MINUTES - 17;
+    expect(
+      lastRunMinutes * 60 + PUSH_DELIVERY["todo-due"].ttl,
+    ).toBeLessThanOrEqual(24 * 3600);
   });
 
   it("keys the day in New York", () => {

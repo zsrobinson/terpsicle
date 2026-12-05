@@ -177,7 +177,7 @@ export function NotificationSettingsSection() {
       <RowSkeleton rows={4} inset={false} label="Loading your notifications" />
     );
 
-  const { settings, todoConnected } = answer;
+  const { settings } = answer;
   const shown = devices.filter((d) => !removing.has(d.id));
   const refreshDevices = () =>
     client.invalidateQueries({ queryKey: settingsKeys.devices });
@@ -191,7 +191,6 @@ export function NotificationSettingsSection() {
           columns={i === 0}
           settings={settings}
           pushOn={pushOn}
-          todoConnected={todoConnected}
         />
       ))}
       <WhenAndHow settings={settings} pushOn={pushOn} />
@@ -294,15 +293,12 @@ function ProductRows({
   columns,
   settings,
   pushOn,
-  todoConnected,
 }: {
   product: { id: Product; name: string };
   /** The first group carries the columns' names. */
   columns: boolean;
   settings: NotificationSettings;
   pushOn: boolean;
-  /** "Due tomorrow" needs an ELMS feed in Todo (V3.md §4). */
-  todoConnected: boolean;
 }) {
   const { error, save } = useSave();
   const rows = TYPE_ROWS.filter((row) => row.product === product.id);
@@ -315,19 +311,13 @@ function ProductRows({
     >
       <ul>
         {rows.map((row) => {
-          const needsTodo = row.type === "todo-due" && !todoConnected;
           const cell = (channel: Channel) =>
             NOTIFICATION_CHANNELS[row.type].includes(channel) ? (
               <ChannelSwitch
                 row={row}
                 channel={channel}
-                on={!needsTodo && channelOn(settings, row.type, channel)}
-                available={
-                  row.sending && !needsTodo && (channel !== "push" || pushOn)
-                }
-                unavailableWords={
-                  needsTodo ? "Connect ELMS in Todo first" : undefined
-                }
+                on={channelOn(settings, row.type, channel)}
+                available={row.sending && (channel !== "push" || pushOn)}
                 onToggle={(on) =>
                   save(withChannel(settings, row.type, channel, on))
                 }
@@ -349,22 +339,7 @@ function ProductRows({
                 <>
                   {row.detail}
                   {row.type === "seat-open" ? seatQuietWords(settings) : null}
-                  {!row.sending ? (
-                    <span> Coming soon.</span>
-                  ) : needsTodo ? (
-                    <span>
-                      {" "}
-                      <WithTooltip label="Open Todo's connect page">
-                        <a
-                          href="/todo/connect"
-                          className="underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
-                        >
-                          Connect ELMS in Todo
-                        </a>
-                      </WithTooltip>{" "}
-                      to get this.
-                    </span>
-                  ) : null}
+                  {!row.sending ? <span> Coming soon.</span> : null}
                 </>
               }
               push={cell("push")}

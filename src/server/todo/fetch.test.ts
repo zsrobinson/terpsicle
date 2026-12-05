@@ -1,8 +1,46 @@
 // The fetcher (docs/V3.md §3.5): redirects only on ELMS, a size cap, a
 // timeout, conditional GETs, and error codes instead of messages.
 import { describe, expect, it } from "vitest";
-import { FEED_USER_AGENT, fetchFeed } from "./fetch";
+import { IcsSlimmer, parseIcs } from "~/core/todo";
+import { FEED_MAX_KEPT, FEED_USER_AGENT, fetchFeed } from "./fetch";
 import { ELMS_FEED, FEED_URL } from "./testing";
+
+const slim = (text: string) => {
+  const slimmer = new IcsSlimmer();
+  slimmer.push(text);
+  return slimmer.end();
+};
+
+/** A body that arrives in pieces of `size` bytes, as a network sends it. */
+function streamed(text: string, size: number): ReadableStream<Uint8Array> {
+  const bytes = new TextEncoder().encode(text);
+  let at = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (at >= bytes.length) return controller.close();
+      controller.enqueue(bytes.slice(at, at + size));
+      at += size;
+    },
+  });
+}
+
+/** A Canvas-shaped feed of `n` assignments, each with a 7 KB HTML description. */
+function bigFeed(n: number): string {
+  const page = `<p>${"Read the handout carefully. ".repeat(250)}</p>`;
+  const fold = (line: string) => line.match(/.{1,74}/g)?.join("\r\n ") ?? line;
+  const events = Array.from({ length: n }, (_, i) =>
+    [
+      "BEGIN:VEVENT",
+      "DTSTART;VALUE=DATE;VALUE=DATE:20261015",
+      fold(`DESCRIPTION:${page.replace(/<[^>]+>/g, "")}`),
+      `SUMMARY:Homework ${i + 1} [CMSC216-0103: Introduction to Computer Systems]`,
+      `UID:event-assignment-${5_000_000 + i}`,
+      fold(`X-ALT-DESC;FMTTYPE=text/html:${page}`),
+      "END:VEVENT",
+    ].join("\r\n"),
+  );
+  return ["BEGIN:VCALENDAR", ...events, "END:VCALENDAR", ""].join("\r\n");
+}
 
 type Handler = (
   url: string,
@@ -45,7 +83,8 @@ describe("fetchFeed", () => {
     expect(result).toMatchObject({
       ok: true,
       notModified: false,
-      text: ELMS_FEED,
+      // Only the lines parseIcs reads.
+      text: slim(ELMS_FEED),
       etag: '"abc"',
       lastModified: "Sat, 26 Sep 2026 12:00:00 GMT",
     });
@@ -146,6 +185,40 @@ describe("fetchFeed", () => {
     });
   });
 
+  it("reads a feed far bigger than what it keeps, in any pieces", async () => {
+    // 1,500 items of 15 KB: 22 MB from ELMS, a few hundred KB kept.
+    const body = bigFeed(1_500);
+    expect(body.length).toBeGreaterThan(20 * 1_048_576);
+    const { fetch } = fake(
+      () => new Response(streamed(body, 65_521), { status: 200 }),
+    );
+    const result = await fetchFeed(FEED_URL, { fetch });
+    if (!result.ok || result.notModified) throw new Error("not read");
+    expect(result.text.length).toBeLessThan(FEED_MAX_KEPT);
+    expect(result.text).not.toContain("handout");
+    const parsed = parseIcs(result.text);
+    expect(parsed).toMatchObject({ recognized: true, complete: true });
+    expect(parsed.items).toHaveLength(1_500);
+  });
+
+  it("hashes what it keeps, so a new description alone isn't a change", async () => {
+    const hashOf = async (body: string) => {
+      const result = await fetchFeed(FEED_URL, {
+        fetch: fake(() => new Response(body)).fetch,
+      });
+      return result.ok && !result.notModified ? result.hash : null;
+    };
+    const edited = ELMS_FEED.replace(
+      "DESCRIPTION:Implement the tiny shell",
+      "DESCRIPTION:Implement the small shell",
+    );
+    expect(edited).not.toBe(ELMS_FEED);
+    expect(await hashOf(edited)).toBe(await hashOf(ELMS_FEED));
+    expect(
+      await hashOf(ELMS_FEED.replace("Project 2 [", "Project 2b [")),
+    ).not.toBe(await hashOf(ELMS_FEED));
+  });
+
   it("cuts off a body over the limit", async () => {
     const big = fake(() => new Response("x".repeat(2_000)));
     expect(
@@ -162,6 +235,16 @@ describe("fetchFeed", () => {
       ok: false,
       code: "too-large",
     });
+    // More lines we'd keep than we keep, however little ELMS sent.
+    const many = fake(
+      () =>
+        new Response(
+          `BEGIN:VCALENDAR\r\n${"SUMMARY:x\r\n".repeat(2_000)}END:VCALENDAR`,
+        ),
+    );
+    expect(
+      await fetchFeed(FEED_URL, { fetch: many.fetch, maxKept: 1_000 }),
+    ).toEqual({ ok: false, code: "too-large" });
   });
 
   it("times out, and keeps nothing of a thrown error", async () => {

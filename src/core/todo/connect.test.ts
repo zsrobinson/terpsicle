@@ -113,8 +113,9 @@ describe("connectWords", () => {
       "ELMS is having trouble right now. Try again in a few minutes.",
     ],
     [
+      // Canvas's "Invalid Feed": the link was reset or never was one.
       "http-400",
-      "ELMS answered with error 400. Copy it again from Calendar Feed, and if it happens again, tell us with Feedback.",
+      "ELMS doesn't know that link anymore; it changes if you reset it. Copy it again from Calendar Feed.",
     ],
     [
       "http-304",
@@ -126,7 +127,7 @@ describe("connectWords", () => {
     ],
     [
       "too-large",
-      "Your ELMS calendar is bigger than we can read (over 5 MB). Tell us with Feedback and we'll look into it.",
+      "Your ELMS calendar is bigger than we can read. Tell us with Feedback and we'll look into it.",
     ],
     [
       "not-recognized",

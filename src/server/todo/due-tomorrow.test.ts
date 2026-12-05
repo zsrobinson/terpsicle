@@ -72,9 +72,12 @@ async function aPhone() {
   const authSecret = crypto.getRandomValues(new Uint8Array(16));
   const endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`;
   const received: PushPayload[] = [];
+  /** Each push's TTL header: how long the push service may hold it. */
+  const ttls: string[] = [];
   const fetch: typeof globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     if (request.url !== endpoint) return elms.fetch(input, init);
+    ttls.push(request.headers.get("TTL") ?? "");
     const plain = await decryptPushPayload({
       body: new Uint8Array(await request.arrayBuffer()),
       uaPrivate: pair.privateKey,
@@ -89,6 +92,7 @@ async function aPhone() {
     endpoint,
     keys: { p256dh: toBase64url(uaPublic), auth: toBase64url(authSecret) },
     received,
+    ttls,
     fetch,
   };
 }
@@ -232,6 +236,30 @@ describe("the 6pm send", () => {
     expect(phone.received).toHaveLength(1);
     await runAt("2026-12-01T23:03:00Z");
     expect(phone.received[1]?.title).toBe("Homework 9 is due tomorrow");
+  });
+
+  it("stops at 9pm, so nothing is held overnight to say 'tomorrow' about today", async () => {
+    clock = Date.parse("2026-09-28T20:00:00Z");
+    await connected(TWO_DUE_TUESDAY);
+    await runAt("2026-09-29T01:03:00Z"); // 9:03pm
+    await runAt("2026-09-29T03:23:00Z"); // 11:23pm, in quiet hours
+    expect(phone.received).toEqual([]);
+    expect(await storedInbox()).toEqual([]);
+    // Nothing waited for the morning either.
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM notifications WHERE push_held_at IS NOT NULL",
+      ).first("n"),
+    ).toBe(0);
+  });
+
+  it("lets the push service hold it only until midnight", async () => {
+    clock = Date.parse("2026-09-28T20:00:00Z");
+    await connected(TWO_DUE_TUESDAY);
+    await runAt("2026-09-29T00:43:00Z"); // 8:43pm, the last catch-up
+    expect(phone.received).toHaveLength(1);
+    // 8:43pm plus the TTL is before midnight.
+    expect(phone.ttls).toEqual(["10800"]);
   });
 
   it("catches up at the next run when the one after 6pm didn't send", async () => {
@@ -400,6 +428,54 @@ describe("the 6pm send", () => {
       .run();
     await runAt("2026-09-28T22:23:00Z");
     expect(phone.received).toEqual([]);
+  });
+});
+
+describe("your own tasks", () => {
+  const officeHours = (device: Device) =>
+    device.call("/api/todo/save-task", {
+      uid: "own-office-hours-01",
+      title: "Office hours",
+      courseCode: null,
+      dueDate: "2026-09-29",
+      dueTime: 14 * 60,
+    });
+
+  it("remind without ELMS", async () => {
+    clock = Date.parse("2026-09-28T20:00:00Z");
+    const device = await signIn("tstudent", { now, env: testEnv, elms });
+    await device.call("/api/push/subscribe", {
+      endpoint: phone.endpoint,
+      keys: phone.keys,
+    });
+    await device.call("/api/notifications/settings/set", {
+      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: true } },
+    });
+    await officeHours(device);
+    await runAt("2026-09-28T22:03:00Z");
+    expect(phone.received.map((p) => [p.title, p.body])).toEqual([
+      ["Office hours is due tomorrow", "2pm"],
+    ]);
+    await runAt("2026-09-28T22:23:00Z");
+    expect(phone.received).toHaveLength(1);
+  });
+
+  it("remind alone when ELMS has gone stale, and ELMS's items don't", async () => {
+    clock = Date.parse("2026-09-28T20:00:00Z");
+    const device = await connected(
+      feedOf([{ id: "1", title: "Project 2", due: "2026-09-30T03:59:00Z" }]),
+    );
+    await officeHours(device);
+    elms.fail(503);
+    await env.DB.prepare("UPDATE todo_feeds SET last_success_at = ?1")
+      .bind(
+        new Date(Date.parse("2026-09-28T22:03:00Z") - 27 * HOUR).toISOString(),
+      )
+      .run();
+    await runAt("2026-09-28T22:03:00Z");
+    expect(phone.received.map((p) => [p.title, p.body])).toEqual([
+      ["Office hours is due tomorrow", "2pm"],
+    ]);
   });
 });
 

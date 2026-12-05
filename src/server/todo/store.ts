@@ -321,12 +321,22 @@ const CHANGED = [
   "link",
 ];
 
+/** SQL for the `#assignment_<id>` end of an ELMS link (`link`), or '' without one. */
+const ASSIGNMENT_OF = (link: string) =>
+  `CASE WHEN instr(${link}, '#assignment_') > 0
+     THEN substr(${link}, instr(${link}, '#assignment_')) ELSE '' END`;
+
 /**
- * Makes a source's items exactly `items`, in two statements whatever their
- * number: an upsert that writes only rows that changed, and a delete of the
- * ones that are gone. Done marks aren't touched (pruning takes them later).
- * Feed items replace a file item with the same UID; file items never
- * replace a feed item.
+ * Makes a source's items exactly `items`, in three statements whatever
+ * their number: done marks carried to a new UID, an upsert that writes only
+ * rows that changed, and a delete of the ones that are gone. Done marks
+ * aren't deleted (pruning takes them later). Feed items replace a file item
+ * with the same UID; file items never replace a feed item.
+ *
+ * A Canvas assignment whose UID changed (it was stored under an override's
+ * UID before `parseIcs` read overrides as their assignment) keeps its done
+ * mark: an item that comes in under a new UID takes the mark of the item
+ * it replaces, matched by the assignment its ELMS link points at.
  */
 export function replaceItemsStatements(
   db: D1Database,
@@ -338,6 +348,19 @@ export function replaceItemsStatements(
   const json = JSON.stringify(items.map(ITEM_JSON));
   const col = (name: string) => `json_extract(value, '$.${name}')`;
   const fromFile = source === "file";
+  const carry = db
+    .prepare(
+      `INSERT OR IGNORE INTO todo_done (user_id, uid, done_at)
+       SELECT ?1, ${col("uid")}, MIN(d.done_at)
+       FROM json_each(?3)
+       JOIN todo_items o ON o.user_id = ?1 AND o.source = ?2
+         AND o.uid <> ${col("uid")}
+         AND ${ASSIGNMENT_OF("o.link")} = ${ASSIGNMENT_OF(col("link"))}
+       JOIN todo_done d ON d.user_id = ?1 AND d.uid = o.uid
+       WHERE ${ASSIGNMENT_OF(col("link"))} <> ''
+       GROUP BY ${col("uid")}`,
+    )
+    .bind(userId, source, json);
   const upsert = db
     .prepare(
       `INSERT INTO todo_items (user_id, uid, source, ${CHANGED.join(", ")}, first_seen_at, updated_at)
@@ -363,7 +386,7 @@ export function replaceItemsStatements(
        AND uid NOT IN (SELECT ${col("uid")} FROM json_each(?3))`,
     )
     .bind(userId, source, json);
-  return [upsert, prune];
+  return [carry, upsert, prune];
 }
 
 /** The UIDs of a person's feed items. */

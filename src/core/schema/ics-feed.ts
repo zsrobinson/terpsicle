@@ -33,7 +33,10 @@ export const FeedItemSchema = z.object({
    * `title` is a guess from words in the title, for files that don't.
    */
   kindFrom: z.enum(["uid", "title"]),
-  /** When it's due (DTSTART); null for an all-day item. */
+  /**
+   * When it's due (DTSTART); null for an all-day item. An all-day Canvas
+   * assignment is due at 11:59pm New York (`CANVAS_ALL_DAY_DUE_MINUTES`).
+   */
   dueAt: IsoDateTimeSchema.nullable(),
   /** The America/New_York date of `dueAt`, or the all-day date. */
   dueDate: IsoDateSchema,
@@ -47,6 +50,11 @@ export type FeedItem = z.infer<typeof FeedItemSchema>;
 export const IcsParseSchema = z.object({
   /** False when the text has no `BEGIN:VCALENDAR`. */
   recognized: z.boolean(),
+  /**
+   * The calendar's `END:VCALENDAR` came too. A feed cut off on the way is
+   * recognized but not complete, and isn't trusted over what we had.
+   */
+  complete: z.boolean(),
   /** One per UID, in feed order. */
   items: z.array(FeedItemSchema),
   /** Events we couldn't read (no UID, no title, or a date we can't place). */
