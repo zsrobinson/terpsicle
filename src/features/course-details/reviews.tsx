@@ -85,9 +85,10 @@ export function InstructorMeta({
   // under Grades too.
   return (
     <span className="tnum flex h-5 min-w-0 flex-wrap items-center gap-x-1 overflow-hidden text-muted">
-      {/* Nothing, first: so the rating, too, wraps out of sight whole when
-          a long name leaves it no room, instead of reading "★4.8(8". */}
-      <span aria-hidden="true" className="-mr-1 w-0" />
+      {/* Nothing, a line tall, first: so the rating, too, wraps out of
+          sight whole when a long name leaves it no room, instead of reading
+          "★4.8(8". (A 0px-tall line would let the wrapped rating show.) */}
+      <span aria-hidden="true" className="-mr-1 h-5 w-0" />
       {rating?.rating && parts ? (
         <WithTooltip label={parts}>
           <span className="inline-flex h-5 shrink-0 items-center gap-0.5">
