@@ -27,6 +27,7 @@ import type {
   SectionKey,
 } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { CHIP_ROWS, chipClass } from "~/ui/chip";
@@ -150,9 +151,12 @@ export function Results({
   const visible =
     filter === null ? rows : rows.filter((r) => r.choiceKey === filter);
   const more = visible.length - shown;
+  const start = useResultsInView();
 
   return (
     <>
+      {/* Where the list starts, for a phone's drawer to scroll to. */}
+      <div ref={start} aria-hidden="true" />
       <SectionHeader
         sticky
         title={results.length === 1 ? "1 plan" : `${results.length} plans`}
@@ -553,4 +557,37 @@ function usePreview(
   // biome-ignore lint/correctness/useExhaustiveDependencies: unmount only
   useEffect(() => hide, []);
   return { show, hide };
+}
+
+/**
+ * On a phone, brings the list to the top of the drawer when the results
+ * first arrive: at half height, the chips over them filled the drawer and a
+ * finished run looked like nothing happened. Once only: a chip's re-run
+ * leaves the scroll where the person put it.
+ */
+function useResultsInView() {
+  const ref = useRef<HTMLDivElement>(null);
+  const phone = useIsMobile();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
+  useEffect(() => {
+    const start = ref.current;
+    if (!phone || !start) return;
+    // The drawer's own scroller, by the exact offset: scrollIntoView stopped
+    // short of it there.
+    let scroller = start.parentElement;
+    while (
+      scroller &&
+      !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)
+    )
+      scroller = scroller.parentElement;
+    if (!scroller) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollBy({
+      top:
+        start.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top,
+      behavior: still ? "auto" : "smooth",
+    });
+  }, []);
+  return ref;
 }
