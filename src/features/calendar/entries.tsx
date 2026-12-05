@@ -53,10 +53,29 @@ export interface NavProps {
 }
 
 const KIND_WORDS = { discussion: "discussion", lab: "lab" } as const;
+/** Course details' own short word ("Dis"), for a lane too narrow for the whole one. */
+const KIND_SHORT = { discussion: "dis", lab: "lab" } as const;
 
 /** The width in px a course code needs on one line (10px mono, padding and border). */
 function fitsCode(code: string): number {
   return code.length * 6.1 + 14;
+}
+
+/**
+ * "discussion" beside the code when it fits, else "dis", else nothing: a
+ * word cut to "d…" reads as a typo.
+ */
+export function kindWord(
+  kind: keyof typeof KIND_WORDS,
+  code: string,
+  width: number | null,
+): string | null {
+  if (width === null) return KIND_WORDS[kind];
+  // 10px text, about 5.4px a letter, after the code and its 4px gap.
+  const room = width - fitsCode(code) - 4;
+  if (KIND_WORDS[kind].length * 5.4 <= room) return KIND_WORDS[kind];
+  if (KIND_SHORT[kind].length * 5.4 <= room) return KIND_SHORT[kind];
+  return null;
 }
 
 export function ClassBlock({
@@ -97,7 +116,7 @@ export function ClassBlock({
 }) {
   const kind =
     entry.meetingKind === "discussion" || entry.meetingKind === "lab"
-      ? KIND_WORDS[entry.meetingKind]
+      ? kindWord(entry.meetingKind, entry.courseCode, width)
       : null;
   const place = entry.online
     ? "Online"

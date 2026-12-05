@@ -77,7 +77,7 @@ export const ROW_HEIGHT = 72;
 const OVERSCAN = 6;
 
 export function SearchPanel() {
-  const { termId, term } = useActiveTerm();
+  const { termId } = useActiveTerm();
   useSearchFromUrl(termId);
   const { query, filters, sort } = useTermSearch(termId);
   const setQuery = typeQuery;
@@ -205,10 +205,11 @@ export function SearchPanel() {
         <>
           {/* Always there with results, so the list never jumps when a filter goes on. */}
           <div className="flex h-7 shrink-0 items-center gap-2 border-hairline border-b px-4 text-muted text-xs">
-            <span className="tnum mr-auto">
+            {/* One line: each such row names the term, so this needn't. */}
+            <span className="tnum mr-auto min-w-0 truncate">
               {courses.length} {courses.length === 1 ? "course" : "courses"}
               {notOffered.length > 0
-                ? ` · ${notOffered.length} not offered in ${term?.name ?? "this term"}`
+                ? ` · ${notOffered.length} not offered this term`
                 : null}
             </span>
             {isFiltering(filters) ? (
@@ -304,7 +305,7 @@ function SortMenu({
         <button
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
-          className="-mr-1.5 flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className="-mr-1.5 flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
         >
           Sort: {SORT_NAMES[sort]}
           <ChevronDown size={10} aria-hidden="true" />

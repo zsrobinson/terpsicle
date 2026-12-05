@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   fitHourHeight,
   hourLabel,
@@ -55,5 +55,28 @@ describe("WeekFrame", () => {
     expect(screen.getByText("8am")).toBeInTheDocument();
     expect(screen.getByText("5pm")).toBeInTheDocument();
     expect(screen.queryByText("6pm")).toBeNull();
+  });
+
+  it("starts the grid below a floating hint, so it never covers the first hour", () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(30);
+    const { rerender } = render(
+      <WeekFrame
+        days={["M"]}
+        startMinute={8 * 60}
+        endMinute={17 * 60}
+        overlay={<div>Hover a result to see its sections here.</div>}
+      />,
+    );
+    // The card's 30px and 8px above and below it.
+    expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
+      height: "46px",
+    });
+    rerender(
+      <WeekFrame days={["M"]} startMinute={8 * 60} endMinute={17 * 60} />,
+    );
+    expect(document.querySelector("[data-overlay-room]")).toBeNull();
+    height.mockRestore();
   });
 });

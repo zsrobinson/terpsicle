@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 // What the canvas is saying right now (Schedule's "Showing every section of
 // CMSC351…"), as a small card floating over the top of the canvas, just
 // under the calendar's day names: never a second bar under the family bar
-// (docs/decisions.md, "One bar at the top"). It floats, so it coming and
-// going never moves the canvas; the calendar scrolls what it shows clear of
-// it (`data-canvas-hint`). Its width is set, not its content's, so a hint's
-// container queries (`@xl:` and up) see the room it has.
+// (docs/decisions.md, "One bar at the top"). It floats; the calendar keeps
+// its room at the top of the grid, so it never covers the first classes,
+// and scrolls what it shows clear of it (`data-canvas-hint`). Its width is
+// set, not its content's, so a hint's container queries (`@xl:` and up) see
+// the room it has.
 
 export function CanvasHint({
   children,

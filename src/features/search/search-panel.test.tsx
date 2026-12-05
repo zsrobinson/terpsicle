@@ -91,9 +91,7 @@ describe("Search tab", () => {
     // And how many more it knows that the term doesn't have.
     expect(
       await screen.findByText(
-        new RegExp(
-          `^${matchCount()} courses · \\d not offered in Spring 2027$`,
-        ),
+        new RegExp(`^${matchCount()} courses · \\d not offered this term$`),
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
