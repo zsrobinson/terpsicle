@@ -81,7 +81,7 @@ function Connection() {
         <p className="text-muted">{WHAT_COMES_THROUGH}</p>
         <ConnectSteps />
         <ConnectForm onConnected={() => setConnected(true)} />
-        <p className="text-muted">{LINK_IS_SECRET}</p>
+        <p className="text-pretty text-muted">{LINK_IS_SECRET}</p>
       </div>
     );
 
@@ -106,17 +106,22 @@ function Connection() {
           <PushAskCard moment="todo-connected" />
         </>
       )}
+      <p className="text-pretty text-muted">{LINK_IS_SECRET}</p>
+      {/* "‹ Todo" goes back; the way back is the next step only just
+          after connecting here, and the new link's form is the step
+          when ELMS stopped sharing. */}
       <div className="flex flex-wrap items-center gap-2">
-        <WithTooltip label="Back to this week in Todo">
-          <Button render={<Link to={TODO_PATH} />}>Back to your week</Button>
-        </WithTooltip>
+        {connected ? (
+          <WithTooltip label="Back to this week in Todo">
+            <Button render={<Link to={TODO_PATH} />}>Back to your week</Button>
+          </WithTooltip>
+        ) : null}
         <WithTooltip label="Stop reading ELMS and delete the link and its deadlines">
-          <Button variant="ghost" onClick={onDisconnect}>
+          <Button variant="outline" onClick={onDisconnect}>
             Disconnect
           </Button>
         </WithTooltip>
       </div>
-      <p className="text-muted">{LINK_IS_SECRET}</p>
     </div>
   );
 }
