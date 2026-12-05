@@ -9,6 +9,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
 import { api } from "~/server/fns/api";
 import { createTestQueryClient } from "~/state/query/testing";
@@ -477,7 +478,11 @@ describe("/settings", () => {
       flags: flags({ signIn: true }),
     });
     await settings();
-    expect(screen.getByText("You're not signed in.")).toBeInTheDocument();
+    // The pitch says what signing in adds, then the way in.
+    expect(screen.getByText(SIGN_IN_PITCH)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /^Sign in with Google$/ }),
+    ).toBeInTheDocument();
   });
 
   it("sits in the site's frame: every product, and your account, one click away", async () => {
