@@ -2,7 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ExternalLink } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
-import { type ConnectAnswer, connectWords, parseFeedLink } from "~/core/todo";
+import {
+  type ConnectAnswer,
+  connectWords,
+  feedLinkProblem,
+  parseFeedLink,
+} from "~/core/todo";
 import { askForPush } from "~/features/notifications/push-ask";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
@@ -58,11 +63,14 @@ export function ConnectForm({
   onConnected,
   submitLabel = "Connect ELMS",
   stacked = false,
+  autoFocus = false,
 }: {
   onConnected?: () => void;
   submitLabel?: string;
   /** The button under the field at every width (Todo's side panel). */
   stacked?: boolean;
+  /** Focus the field as it appears (it was asked for). */
+  autoFocus?: boolean;
 }) {
   const client = useQueryClient();
   const [value, setValue] = useState("");
@@ -74,14 +82,16 @@ export function ConnectForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const pasted = value;
-    // Cleared at once: the link lives only in this call now.
-    setValue("");
     setAnswer(null);
+    // Not the feed link: it never leaves the browser, so it stays in the
+    // field to fix, and the answer says what it is instead (never echoing it).
     if (parseFeedLink(pasted) === null) {
-      setAnswer({ status: "invalid-link" });
+      setAnswer({ status: "invalid-link", problem: feedLinkProblem(pasted) });
       track("todo_connect_result", { outcome: "invalid-link" });
       return;
     }
+    // Cleared at once: the link lives only in this call now.
+    setValue("");
     setBusy(true);
     const result = await connectElms(client, pasted);
     setBusy(false);
@@ -140,6 +150,7 @@ export function ConnectForm({
             value={value}
             onChange={(e) => setValue(e.target.value)}
             disabled={busy}
+            autoFocus={autoFocus}
             // Grow only in the row: in the phone's column, flex-1 would
             // shrink the field to nothing.
             className={cn("ph-no-capture", !stacked && "sm:flex-1")}

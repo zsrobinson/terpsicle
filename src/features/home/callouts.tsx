@@ -20,12 +20,11 @@ import {
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
-import { Card } from "~/ui/card";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 
 // Home's setup callouts (docs/V3.md §1.5): for a product you haven't set
-// up, one quiet card where its part of Home would be, saying what you'd
+// up, one quiet box where its part of Home would be, saying what you'd
 // see there and linking to the one step that sets it up. Closing one keeps
 // it closed (a synced pref, so every device agrees once you're signed in),
 // with Undo. `chooseCallouts` (~/core/home) picks which, two at most.
@@ -200,11 +199,16 @@ export function HomeCallout({
   const words = wordsFor(id, { today, next, now });
   if (!words) return null;
   return (
-    <Card
+    // A hairline, not a Card's keyline and offset: the box isn't what you
+    // press, its one button is, and a suggestion stays quieter than what
+    // Home shows of what you've set up (UX-PRINCIPLES §2, the weakest
+    // grouping that works).
+    // biome-ignore lint/a11y/useSemanticElements: a <section> would take SplitLayout's first-section rule, made for PageSections.
+    <div
       role="region"
       aria-labelledby={titleId}
       data-home-callout={id}
-      className="flex-row items-start gap-3 p-4"
+      className="flex items-start gap-3 border border-hairline-strong p-4"
     >
       <IntegrationLabel product={words.mark} iconOnly className="mt-px" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -230,6 +234,6 @@ export function HomeCallout({
           <X aria-hidden="true" />
         </Button>
       </WithTooltip>
-    </Card>
+    </div>
   );
 }

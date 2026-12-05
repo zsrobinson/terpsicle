@@ -15,6 +15,9 @@ export const ELMS_HOSTS: readonly string[] = [
  */
 export const ELMS_FEED_HOST = "umd.instructure.com";
 
+/** A feed link's path: `/feeds/calendars/user_<token>.ics`. */
+const FEED_PATH = /^\/feeds\/calendars\/user_[A-Za-z0-9]{20,80}\.ics$/;
+
 /**
  * The feed link in its one accepted form,
  * `https://umd.instructure.com/feeds/calendars/user_<token>.ics`, or null.
@@ -28,10 +31,42 @@ export function parseFeedLink(input: string): string | null {
   const match = /^(?:https|webcal):\/\/([^/]*)(\/.*)$/i.exec(input.trim());
   const host = match?.[1]?.toLowerCase() ?? "";
   if (!ELMS_HOSTS.includes(host)) return null;
-  const path = /^\/feeds\/calendars\/user_[A-Za-z0-9]{20,80}\.ics$/.exec(
-    match?.[2] ?? "",
-  );
+  const path = FEED_PATH.exec(match?.[2] ?? "");
   return path ? `https://${ELMS_FEED_HOST}${path[0]}` : null;
+}
+
+/**
+ * Why a pasted link isn't the feed link, so the form can say what to do
+ * instead (never echoing the link): `not-a-link`; `course-feed`, one
+ * course's calendar instead of the person's; `elms-page`, a page in ELMS;
+ * `cut-off`, the feed link with part of it missing; `other-site`. Null when
+ * `parseFeedLink` takes it.
+ */
+export type FeedLinkProblem =
+  | "not-a-link"
+  | "course-feed"
+  | "elms-page"
+  | "cut-off"
+  | "other-site"
+  /** A feed link with something else about it (a query, a port, http). */
+  | "altered";
+
+export function feedLinkProblem(input: string): FeedLinkProblem | null {
+  if (parseFeedLink(input) !== null) return null;
+  // Read loosely, only to say what it is: a scheme or not, any host.
+  const link = /^(?:[a-z]+:\/\/)?([^/\s]+)(\/\S*)?$/i.exec(input.trim());
+  const host = link?.[1]?.toLowerCase() ?? "";
+  const rest = link?.[2] ?? "";
+  if (!link || !/^[a-z0-9.-]+\.[a-z]{2,}(:\d+)?$/.test(host))
+    return "not-a-link";
+  if (!ELMS_HOSTS.includes(host.replace(/:\d+$/, ""))) return "other-site";
+  if (/^\/feeds\/calendars\/(course|group|section)_/i.test(rest))
+    return "course-feed";
+  const user = /^\/feeds\/calendars\/user_([A-Za-z0-9]*)(\.ics)?$/i.exec(rest);
+  if (user && (user[2] === undefined || (user[1] ?? "").length < 20))
+    return "cut-off";
+  if (/^\/feeds\//i.test(rest)) return "altered";
+  return "elms-page";
 }
 
 /** Whether a URL is plain https on an ELMS host (no port or credentials): a redirect we'll follow, or an item link we'll show. */

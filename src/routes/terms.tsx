@@ -1,16 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TermsPage } from "~/features/site/terms-page";
 
-// The rules for using Terpsicle. Google's OAuth consent screen links here
-// too, beside `/privacy`.
+// How Terpsicle works and what to expect from it, with nothing to accept.
+// Google's OAuth consent screen links here too, beside `/privacy`.
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of use · Terpsicle" },
+      { title: "Terms · Terpsicle" },
       {
         name: "description",
         content:
-          "The rules for using Terpsicle, in plain words: who we are, what you can post, and what we can't promise.",
+          "How Terpsicle works, in plain words: who runs it, where its data comes from, what it can't promise, Chat's rules and how to delete your data.",
       },
     ],
   }),

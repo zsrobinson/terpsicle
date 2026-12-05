@@ -98,9 +98,9 @@ export function MarketingFooter() {
             Privacy
           </a>
         </LazyTooltip>
-        <LazyTooltip label="The rules for using Terpsicle">
+        <LazyTooltip label="How Terpsicle works, in plain words">
           <a href="/terms" className="mk-link hover:text-fg">
-            Terms of use
+            Terms
           </a>
         </LazyTooltip>
         <span>

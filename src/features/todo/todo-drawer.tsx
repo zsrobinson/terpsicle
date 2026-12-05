@@ -25,7 +25,9 @@ export function TodoDrawer(props: ComponentProps<typeof TodoSidebar>) {
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="emph-heading">{title}</span>
             {total.total === 0 ? (
-              <span className="emph-meta">Nothing due</span>
+              props.props.loaded ? (
+                <span className="emph-meta">Nothing due</span>
+              ) : null
             ) : (
               // The strip's one line, as tall as its title: the drawer's
               // peek has no room to spare.

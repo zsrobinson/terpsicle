@@ -6,11 +6,11 @@ import { WithTooltip } from "~/ui/tooltip";
 
 // The pieces `/privacy` and `/terms` share: a section of prose, links in
 // it, and the date both pages were last changed. Both are reading pages
-// on the kit (docs/COHESION.md), in plain words (docs/decisions.md,
-// "Privacy and terms in plain words; open source is the proof").
+// on the kit (docs/COHESION.md), in plain words, with nothing to accept
+// (docs/decisions.md, "Privacy and terms: plain words, nothing to accept").
 
 /** When either page last changed in substance. Change it with the words. */
-export const LEGAL_UPDATED = "October 6, 2026";
+export const LEGAL_UPDATED = "December 5, 2026";
 
 /** A link inside a paragraph: underlined, in the paragraph's ink. */
 export const PROSE_LINK =

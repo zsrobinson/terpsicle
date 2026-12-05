@@ -25,7 +25,7 @@ describe("ProductPage", () => {
       "href",
       "/privacy",
     );
-    expect(screen.getByRole("link", { name: "Terms of use" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute(
       "href",
       "/terms",
     );

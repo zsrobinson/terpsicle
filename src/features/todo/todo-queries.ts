@@ -36,7 +36,12 @@ export function todoClient(): TodoClient {
 export type TodoPhase = "idle" | "loading" | "ready" | "failed";
 
 /** What ELMS said to the last ask, when it wasn't "fetched". */
-export type RefreshNote = "too-soon" | "failed" | null;
+/**
+ * What the last ask for ELMS said when it brought nothing new: `too-soon`
+ * (read in the last 5 minutes), `failed` (ELMS didn't give it; the feed's
+ * `lastError` says why), `no-server` (our own server didn't answer).
+ */
+export type RefreshNote = "too-soon" | "failed" | "no-server" | null;
 
 export const todoKeys = {
   /** Everything here: what signing out forgets. */
@@ -136,7 +141,7 @@ export function todoElmsQuery() {
           note: result.status === "fetched" ? null : result.status,
         };
       } catch {
-        return { feed: cachedFeed(client), note: "failed" };
+        return { feed: cachedFeed(client), note: "no-server" };
       }
     },
     staleTime: TODO_OPEN_REFRESH_MS,
