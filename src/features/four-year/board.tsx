@@ -97,6 +97,7 @@ function AddButton({
         variant="ghost"
         size="sm"
         aria-label={label}
+        data-add-course=""
         onClick={() => {
           nav.go({
             tab: "search",
@@ -284,7 +285,9 @@ function yearLayout(terms: number): { year?: string; terms: string } {
 
 /** Desktop: every semester at once. */
 export function Board() {
-  const { columns } = useModel();
+  const { columns, doc } = useModel();
+  const readOnly = usePlanReadOnly();
+  const hasBefore = doc.entries.some((e) => e.term === "before");
   const years = new Map<number, FourYearTerm[]>();
   for (const term of columns) {
     if (term === "before") continue;
@@ -294,7 +297,8 @@ export function Board() {
   const ordered = [...years.entries()].sort(([a], [b]) => a - b);
   return (
     <div className="@container space-y-3">
-      <BeforeRow />
+      {/* A shared plan with no credit before UMD doesn't say "None". */}
+      {readOnly && !hasBefore ? null : <BeforeRow />}
       <div className="grid gap-x-3 gap-y-4 @4xl:grid-cols-2">
         {ordered.map(([year, terms], i) => {
           const layout = yearLayout(terms.length);

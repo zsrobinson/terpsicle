@@ -43,7 +43,7 @@ const wrap = (node: ReactNode) =>
     </TooltipProvider>,
   );
 
-function row(item: ChatItem, a = actions(), writable = true) {
+function row(item: ChatItem, a = actions(), writable = true, help = false) {
   wrap(
     <MessageRow
       item={item}
@@ -52,6 +52,7 @@ function row(item: ChatItem, a = actions(), writable = true) {
       showHeader
       inThread={false}
       writable={writable}
+      help={help}
       actions={a}
     />,
   );
@@ -176,6 +177,57 @@ describe("MessageRow", () => {
     expect(article.querySelector("[data-message-body]")).not.toHaveClass(
       "text-muted",
     );
+  });
+
+  it("shows its writer the help line under a message that touched on self-harm: quiet, posted, with where to get help", () => {
+    row(
+      aChatMessage({ author: me, text: "honestly not doing great" }),
+      actions(),
+      true,
+      true,
+    );
+    const line = screen.getByTestId("help-line");
+    expect(line).toHaveTextContent(
+      "If you're going through something hard, in the US you can call or text 988, the Suicide & Crisis Lifeline, any time, or reach out to UMD's Counseling Center. Only you see this.",
+    );
+    // Painted over in feedback screenshots, like your words; the room's
+    // status line reads it out, so the log doesn't as well.
+    expect(line).toHaveAttribute("data-private");
+    expect(line).toHaveAttribute("aria-live", "off");
+    const lifeline = within(line).getByRole("link", {
+      name: "Suicide & Crisis Lifeline",
+    });
+    expect(lifeline).toHaveAttribute("href", "https://988lifeline.org");
+    expect(lifeline).toHaveAttribute("target", "_blank");
+    expect(
+      within(line).getByRole("link", { name: "UMD's Counseling Center" }),
+    ).toHaveAttribute("href", "https://counseling.umd.edu");
+    // Both are in the tab order, and say where they go when focused.
+    for (const link of within(line).getAllByRole("link"))
+      expect(link).not.toHaveAttribute("tabindex", "-1");
+    // Not a warning: the message is posted, untinted, with no "not posted" line.
+    const article = screen.getByRole("article");
+    expect(article).not.toHaveAttribute("data-held");
+    expect(screen.queryByTestId("held-note")).toBeNull();
+  });
+
+  it("never shows the help line under someone else's message", () => {
+    row(aChatMessage({ text: "rough week" }), actions(), true, true);
+    expect(screen.queryByTestId("help-line")).toBeNull();
+  });
+
+  it("shows no help line under a message of yours that wasn't posted", () => {
+    row(
+      aChatMessage({
+        author: me,
+        moderation: { state: "held", reason: "flagged" },
+      }),
+      actions(),
+      true,
+      true,
+    );
+    expect(screen.queryByTestId("help-line")).toBeNull();
+    expect(screen.getByTestId("held-note")).toBeInTheDocument();
   });
 
   it("marks nobody else's message as held, and none that's visible", () => {

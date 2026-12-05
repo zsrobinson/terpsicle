@@ -101,22 +101,35 @@ function Row({ p }: { p: GenEdProgress }) {
   );
 }
 
-export function GenEdPanel() {
+/**
+ * `columns`: a wide page (the shared plan) sets the four groups two by two,
+ * Fundamental beside Distributive, rather than one long list whose rows
+ * fill a fifth of their width.
+ */
+export function GenEdPanel({ columns = false }: { columns?: boolean }) {
   const { genEds } = useModel();
   return (
     <div className="pb-2">
-      {GROUPS.map((group) => (
-        <section key={group} aria-label={group}>
-          <GroupHeader title={group} headingLevel={3} />
-          <ul>
-            {genEds.progress
-              .filter((p) => p.requirement.group === group)
-              .map((p) => (
-                <Row key={p.requirement.id} p={p} />
-              ))}
-          </ul>
-        </section>
-      ))}
+      <div className={cn(columns && "md:grid md:grid-cols-2")}>
+        {GROUPS.map((group, i) => (
+          <section
+            key={group}
+            aria-label={group}
+            className={cn(
+              columns && i % 2 === 1 && "md:border-hairline md:border-l",
+            )}
+          >
+            <GroupHeader title={group} headingLevel={3} />
+            <ul>
+              {genEds.progress
+                .filter((p) => p.requirement.group === group)
+                .map((p) => (
+                  <Row key={p.requirement.id} p={p} />
+                ))}
+            </ul>
+          </section>
+        ))}
+      </div>
       {/* The sidebar's foot already says the degree audit is the check. */}
       <PanelNote className="text-xs">
         Counted from the GenEd codes Testudo gives each course.

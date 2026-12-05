@@ -68,8 +68,13 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await expect(
     page.getByRole("heading", { name: "Check what we read" }),
   ).toBeVisible();
-  const importButton = page.getByRole("button", { name: "Import 21 courses" });
-  await expect(importButton).toBeDisabled();
+  // Until Testudo's "or"s are picked, the button goes to them, not importing.
+  await expect(
+    page.getByRole("button", { name: "Pick a GenEd for 2 courses" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Import 21 courses" }),
+  ).toHaveCount(0);
   await axe(page, "the check step");
 
   // The "or" chooser, then the button is ready.

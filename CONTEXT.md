@@ -324,7 +324,7 @@ Making new plans from the courses you need, filters and preferences. It creates 
 _Avoid_: AI (it's an algorithm)
 
 **Generate from four-year plan**:
-Generate's full-width button, under "Plan A's courses" and "Pick N of these", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
+Generate's full-width button, under "Plan A's courses" and "Pick one of several", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
 
 **Generate result**:
 One ranked candidate plan from Generate, with a mini week, plain stats and a mark for each preference that's on. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
@@ -499,6 +499,10 @@ A review waiting for a person. Chat has nothing held: see **Not posted**.
 **Not posted**:
 A chat message the rules, the models or the spam guard kept from the room. Only its author sees it, tinted yellow with one plain line ("Not posted: it looks like it isn't allowed in Chat.", or the spam guard's own), never red, and they can edit or delete it. Nobody reviews it. Code says `held` with reason `flagged`, `repeat` or `flood`.
 _Avoid_: held for review, blocked, rejected (in UI)
+
+**Help line**:
+One quiet line under a chat message of yours that talks about self-harm: call or text 988, or reach out to UMD's Counseling Center. Only you see it, and the message is posted as usual.
+_Avoid_: crisis banner, warning, resources popup
 
 **Removed**:
 Taken down after review: a review moderation or the owner removed, or a chat message the owner took down with the admin tools. Nobody sees the text; its author is told.

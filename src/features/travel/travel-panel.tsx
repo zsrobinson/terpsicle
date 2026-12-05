@@ -15,7 +15,7 @@ import {
   parseSectionKey,
   type TravelSettings,
 } from "~/core/schema";
-import { DAY_SHORT_NAMES, formatDuration } from "~/core/time";
+import { formatDays, formatDuration } from "~/core/time";
 import { verdictMessage } from "~/core/travel";
 import { useScheduleView } from "~/features/schedule/schedule-view";
 import { TEXT } from "~/lib/emphasis";
@@ -207,7 +207,9 @@ export function ConnectionRow({
   const from = courseOf(c.from.sectionKey);
   const to = courseOf(c.to.sectionKey);
   const sentence = messageToText(verdictMessage(c));
-  const days = group.days.map((d) => DAY_SHORT_NAMES[d]).join(", ");
+  // "MWF", as the section rows and Courses say days; the row's name says
+  // them in words.
+  const days = formatDays(group.days);
   return (
     // The status sits at the end of the first line rather than in ListRow's
     // trail column, so the facts line gets the row's full width: the gap is

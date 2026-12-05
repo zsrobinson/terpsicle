@@ -395,11 +395,15 @@ describe("genEdProgressLabel", () => {
 
   it("says when it's covered, and by what", () => {
     expect(
-      genEdProgressLabel({ ...base, ...none, done: 2, planned: 1, short: 0 }),
-    ).toBe("Covered: 2 done, 1 planned");
+      genEdProgressLabel({ ...base, ...none, done: 1, planned: 1, short: 0 }),
+    ).toBe("1 done, 1 planned");
     expect(genEdProgressLabel({ ...base, ...none, planned: 2, short: 0 })).toBe(
-      "Covered: 2 planned",
+      "2 planned",
     );
+    // Done already: what's planned for it is more than it needs.
+    expect(
+      genEdProgressLabel({ ...base, ...none, done: 2, planned: 1, short: 0 }),
+    ).toBe("Done · 1 more planned");
     expect(genEdProgressLabel({ ...base, ...none, done: 2, short: 0 })).toBe(
       "Done",
     );
@@ -421,6 +425,6 @@ describe("genEdProgressLabel", () => {
         planned: 2,
         short: 0,
       }),
-    ).toBe("Covered: 2 planned");
+    ).toBe("2 planned");
   });
 });

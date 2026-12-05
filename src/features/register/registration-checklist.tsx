@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
+import { MessageText } from "~/components/message-text";
 import { MetaSep } from "~/components/panel";
 import type { SectionRef } from "~/core/catalog";
 import type { FitContext } from "~/core/fit";
@@ -13,8 +14,10 @@ import {
 } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { SeatBell } from "~/features/course-details/seat-bell";
+import { problemWords } from "~/features/courses/problem-words";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { instructorsLabel } from "~/features/courses/section-words";
+import { usePlanProblems } from "~/state/hooks";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyCode, setRegistered } from "./actions";
@@ -92,6 +95,20 @@ function Row({
   // bell, so "Watching" stays where it was set.
   const bell = !readOnly && !done && (canWatchSeats(counts) || watching);
   const name = `${ref.course.code} ${ref.section.code}`;
+  const problems = usePlanProblems();
+  const overlaps = problems.flatMap((p) => {
+    if (p.kind !== "overlap") return [];
+    // With another course, not a block: Testudo doesn't know your blocks.
+    if (p.subjects.some((s) => s.kind === "block")) return [];
+    const mine = p.subjects.some(
+      (s) =>
+        (s.kind === "section" && s.sectionKey === ref.key) ||
+        (s.kind === "course" && s.courseCode === ref.course.code),
+    );
+    if (!mine) return [];
+    const words = problemWords(p, ref.course.code);
+    return words ? [words] : [];
+  });
   return (
     <ListRow
       as="li"
@@ -160,6 +177,18 @@ function Row({
           )}
         </span>
       </span>
+      {/* Testudo refuses a class that overlaps one you have: said here,
+          where the order is, as Courses says it on the course's row. */}
+      {overlaps.length > 0 && !done ? (
+        <div className="text-sm text-warn" data-testid={`overlap-${ref.key}`}>
+          {overlaps.map((words, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list per render
+            <span key={i} className="block">
+              <MessageText message={words} />
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div className="truncate text-muted text-sm">
         {ref.course.sections.length === 1 ? (
           // "No backup fits" would read as a scheduling problem.

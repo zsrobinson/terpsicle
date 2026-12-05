@@ -62,13 +62,14 @@ async function releaseGroup(
   groupKey: string,
   options: NotifyOptions,
 ): Promise<boolean> {
-  const row = await unreadGroupItem(env.DB, userId, groupKey);
+  const keys = deviceKeys(env, options);
+  const row = await unreadGroupItem(keys, userId, groupKey);
   if (!row) return false;
   const type = InboxTypeSchema.parse(row.type);
   const settings = await readSettings(env.DB, userId);
   if (type !== "admin-urgent" && !channelOn(settings, type, "push"))
     return false;
-  const devices = await subscriptionsOf(deviceKeys(env, options), userId);
+  const devices = await subscriptionsOf(keys, userId);
   if (devices.length === 0) return false;
   // A chat message deleted or held in the night drops out, as in the inbox.
   const [item] = await inboxItems(env.COURSE_CHAT, userId, [row], {

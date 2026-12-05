@@ -1,11 +1,12 @@
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelHeader } from "~/components/panel";
 import {
-  ProblemFixButton,
+  ProblemAction,
   ProblemList,
   ProblemRow,
   ProblemsClear,
 } from "~/components/problem-list";
+import type { CatalogIndex } from "~/core/catalog";
 import { countBySeverity, problemCountWords } from "~/core/problems";
 import {
   type Problem,
@@ -15,8 +16,13 @@ import {
   type TermId,
 } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
+import { sectionMeetingWords } from "~/features/course-details/words";
 import { planLabel } from "~/features/schedule/plan-label";
-import { useCurrentPlan, usePlanProblemsState } from "~/state/hooks";
+import {
+  useCurrentPlan,
+  usePlanProblemsState,
+  useTermCatalog,
+} from "~/state/hooks";
 import { Skeleton } from "~/ui/skeleton";
 import { applyFix, openProblem } from "./actions";
 import { LinkedMessage } from "./linked-message";
@@ -132,16 +138,27 @@ function FixButton({
   fix: ProblemFix;
   termId: TermId | null;
 }) {
+  const index = useTermCatalog(termId)?.index;
   if (fix.kind === "watch")
     return termId ? (
       <SeatBell termId={termId} sectionKey={fix.sectionKey} variant="button" />
     ) : null;
   return (
-    <ProblemFixButton
-      label={fix.label}
-      onApply={() => applyFix(problem, fix)}
-    />
+    <ProblemAction
+      // When it meets, so "Switch ENGL393 to FC01" says what FC01 is.
+      tooltip={`${fix.label}${switchWhen(index, fix)}. You can undo this.`}
+      onClick={() => applyFix(problem, fix)}
+    >
+      {fix.label}
+    </ProblemAction>
   );
+}
+
+/** ": MWF 10–10:50am · KEY 0125" for a switch's section, or "". */
+function switchWhen(index: CatalogIndex | undefined, fix: ProblemFix): string {
+  if (fix.kind !== "switch") return "";
+  const section = index?.sections.get(fix.sectionKey)?.section;
+  return section ? `: ${sectionMeetingWords(section)}` : "";
 }
 
 function Checking() {

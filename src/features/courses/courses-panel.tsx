@@ -91,8 +91,11 @@ export function CoursesPanel() {
         // term it's for is said here (the bar says it on a computer).
         sub={[
           current.source === "shared" && phone ? term?.name : null,
-          count,
-          credits,
+          // Home's words for an empty plan: "0 courses · 0 credits" over
+          // the first visit's two ways to start read as a score.
+          ...(plan.courses.length === 0
+            ? ["No courses yet"]
+            : [count, credits]),
         ]
           .filter(Boolean)
           .join(" · ")}
