@@ -98,14 +98,13 @@ function Connection() {
         <>
           <p className="text-fg" role="status">
             {connected ? "Connected. " : "ELMS is connected. "}
-            {words.synced ? `${words.synced}.` : "We haven't read it yet."}
+            {words.synced
+              ? `${words.synced.replace(/^ELMS (\w)/, (_, first: string) => first.toUpperCase())}; we check it about every 20 minutes.`
+              : "We haven't read it yet."}
           </p>
           {words.problem ? (
             <p className="text-muted text-sm">{words.problem}</p>
           ) : null}
-          <p className="text-muted text-sm">
-            We check it about every 20 minutes.
-          </p>
           <PushAskCard moment="todo-connected" />
         </>
       )}
@@ -137,6 +136,7 @@ function useConnection(on: boolean) {
 }
 
 function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
+  const { feed } = useElmsSync();
   // Leaving the page ends Undo's window: send the disconnect now.
   useEffect(() => {
     window.addEventListener("pagehide", flushDisconnect);
@@ -145,7 +145,7 @@ function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
 
   return (
     <>
-      <PageSection title="ELMS">
+      <PageSection title={feed ? "Your link" : "Paste your link"}>
         {phase === "ready" ? (
           <Connection />
         ) : phase === "failed" ? (

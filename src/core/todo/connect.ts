@@ -3,6 +3,7 @@ import type {
   TodoFetchFailure,
   TodoHttpError,
 } from "../schema";
+import type { FeedLinkProblem } from "./link";
 
 // Why connecting ELMS didn't work (docs/V3.md §3.2), from the server's code
 // to the form's one sentence. Each says what happened and what to do next,
@@ -33,16 +34,39 @@ export function connectFailure(code: TodoFetchFailure): ConnectFailure {
  * hourly limit, `failed` for anything else).
  */
 export type ConnectAnswer =
-  | Exclude<TodoConnectResult, { status: "connected" }>
+  | Exclude<TodoConnectResult, { status: "connected" | "invalid-link" }>
+  /** The form's own check says why, when it can (`feedLinkProblem`). */
+  | { status: "invalid-link"; problem?: FeedLinkProblem | null }
   | { status: "failed" | "signed-out" | "rate-limited" };
 
 const COPY_AGAIN = "Copy it again from Calendar Feed";
+
+const WHERE_THE_LINK_IS =
+  "In ELMS, open Calendar, click Calendar Feed at the bottom right, and copy the link there.";
+
+/** Why a pasted link isn't the feed link, and where the right one is. */
+function linkProblemWords(problem: FeedLinkProblem | null | undefined): string {
+  switch (problem) {
+    case "course-feed":
+      return `That's one course's calendar. Use the feed from your own Calendar so every course comes through. ${WHERE_THE_LINK_IS}`;
+    case "elms-page":
+      return `That's a page in ELMS, not your calendar feed. ${WHERE_THE_LINK_IS}`;
+    case "cut-off":
+      return "That link looks cut off. Copy the whole link from Calendar Feed and paste it again.";
+    case "other-site":
+      return `That link isn't from ELMS. ${WHERE_THE_LINK_IS}`;
+    case "not-a-link":
+      return `That isn't a link. ${WHERE_THE_LINK_IS}`;
+    default:
+      return "That isn't an ELMS calendar link. In ELMS, open Calendar, click Calendar Feed, and copy the link.";
+  }
+}
 
 /** The form's sentence for an answer. */
 export function connectWords(answer: ConnectAnswer): string {
   switch (answer.status) {
     case "invalid-link":
-      return "That isn't an ELMS calendar link. In ELMS, open Calendar, click Calendar Feed, and copy the link.";
+      return linkProblemWords(answer.problem);
     case "failed":
       return "That didn't go through. Check your connection and try again.";
     case "signed-out":

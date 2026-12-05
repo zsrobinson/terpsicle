@@ -6,6 +6,7 @@ import {
   type TodoFetchFailure,
 } from "../schema";
 import { type ConnectAnswer, connectFailure, connectWords } from "./connect";
+import type { FeedLinkProblem } from "./link";
 
 describe("connectFailure", () => {
   it.each<[TodoFetchFailure, "unreachable" | "not-a-calendar"]>([
@@ -139,6 +140,39 @@ describe("connectWords", () => {
       expect(connectWords(failed(reason))).toBe(words);
     },
   );
+
+  it.each<[FeedLinkProblem | null, string]>([
+    [
+      "course-feed",
+      "That's one course's calendar. Use the feed from your own Calendar so every course comes through. In ELMS, open Calendar, click Calendar Feed at the bottom right, and copy the link there.",
+    ],
+    [
+      "elms-page",
+      "That's a page in ELMS, not your calendar feed. In ELMS, open Calendar, click Calendar Feed at the bottom right, and copy the link there.",
+    ],
+    [
+      "cut-off",
+      "That link looks cut off. Copy the whole link from Calendar Feed and paste it again.",
+    ],
+    [
+      "other-site",
+      "That link isn't from ELMS. In ELMS, open Calendar, click Calendar Feed at the bottom right, and copy the link there.",
+    ],
+    [
+      "not-a-link",
+      "That isn't a link. In ELMS, open Calendar, click Calendar Feed at the bottom right, and copy the link there.",
+    ],
+    [
+      "altered",
+      "That isn't an ELMS calendar link. In ELMS, open Calendar, click Calendar Feed, and copy the link.",
+    ],
+    [
+      null,
+      "That isn't an ELMS calendar link. In ELMS, open Calendar, click Calendar Feed, and copy the link.",
+    ],
+  ])("says a pasted %s for what it is", (problem, words) => {
+    expect(connectWords({ status: "invalid-link", problem })).toBe(words);
+  });
 
   it.each<[ConnectAnswer["status"], string]>([
     [

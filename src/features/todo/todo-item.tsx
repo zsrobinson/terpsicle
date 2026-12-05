@@ -25,6 +25,12 @@ export const SOURCE_WORDS: Record<TodoItemSource, string> = {
   own: "Yours",
 };
 
+/**
+ * A row's action at the end of its column, reaching into the list's gutter
+ * as the day band's + does (its band's `pr-1`), so the two line up.
+ */
+const ACTION_END = "-mr-3 ml-auto flex";
+
 /** A 44px target on phones, a compact one with a pointer. */
 const TARGET = "flex size-11 shrink-0 items-center justify-center md:size-8";
 
@@ -172,12 +178,15 @@ export function TodoItemRow({
           ) : time ? (
             <span className="tnum">{time}</span>
           ) : null}
-          <span>{SOURCE_WORDS[item.source]}</span>
+          {/* ELMS is where most come from: only the others say so. */}
+          {item.source === "elms" ? null : (
+            <span>{SOURCE_WORDS[item.source]}</span>
+          )}
         </span>
       }
       action={
         menu && !preview ? (
-          menu
+          <span className={ACTION_END}>{menu}</span>
         ) : link && !preview ? (
           <WithTooltip label="Open in ELMS">
             <a
@@ -186,7 +195,9 @@ export function TodoItemRow({
               rel="noopener noreferrer"
               aria-label={`Open ${item.title} in ELMS`}
               className={cn(
-                TARGET,
+                // 28px with a pointer, as the day band's + is.
+                "flex size-11 shrink-0 items-center justify-center md:size-7",
+                ACTION_END,
                 "-my-3 text-muted transition-colors hover:bg-hover hover:text-fg md:-my-1.5",
               )}
             >
