@@ -22,8 +22,8 @@ import { publishedFile, publishedPointer } from "./published";
 // through `~/features/four-year/data`; the scheduler never loads this
 // module (scripts/check-bundle.ts).
 
-/** The index changes at most every 6 hours: a checked manifest is fresh that long. */
-export const COURSE_INDEX_STALE_MS = 6 * 60 * 60 * 1000;
+/** The index changes at most every catalog crawl (2 hours): a checked manifest is fresh that long. */
+export const COURSE_INDEX_STALE_MS = 2 * 60 * 60 * 1000;
 
 /** `courses/manifest.json`: the search file's hash and each department's. */
 export function courseIndexManifestQuery(source: DataSource | null) {

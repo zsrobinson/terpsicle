@@ -68,11 +68,11 @@ describe("Travel tab", () => {
     });
     expect(tight).toHaveLength(1);
     expect(tight[0]).toHaveTextContent(
-      "Mon, Wed, Fri · ESJ → CSI · 8 min walk · 10 min gap",
+      "MWF · ESJ → CSI · 8 min walk · 10 min gap",
     );
     // The tight one comes first, with its status on the right.
     const rows = within(back).getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent(/^STAT400 → CMSC351\s*Tight\s*Mon/);
+    expect(rows[0]).toHaveTextContent(/^STAT400 → CMSC351\s*Tight\s*MWF/);
     // The settings are one line until opened.
     expect(
       screen.getByRole("button", {

@@ -19,7 +19,7 @@ export const CRON_JOBS: Readonly<Record<string, { name: JobName; run: Job }>> =
       name: "seats",
       run: allOf(runSeatsJob, runModerationJob, runNotificationsJob),
     },
-    "0 */6 * * *": { name: "catalog", run: runCatalogJob },
+    "0 */2 * * *": { name: "catalog", run: runCatalogJob },
     "41 */6 * * *": { name: "history", run: runHistoryJob },
     "17 5 * * *": { name: "planetterp", run: runPlanetTerpJob },
     "23 6 * * 1": { name: "calendar-buildings", run: runCalendarBuildingsJob },

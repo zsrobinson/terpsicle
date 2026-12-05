@@ -190,6 +190,70 @@ describe("conversationReducer", () => {
     expect(listed(mine, room)[0]?.moderation).toEqual({ state: "removed" });
   });
 
+  it("puts the help line under your own message with its cue, one at a time", () => {
+    const cue = (id: string, help: "show" | "cue") =>
+      ({
+        type: "frame",
+        frame: {
+          type: "moderation",
+          room,
+          id,
+          moderation: { state: "visible" },
+          help: true,
+        },
+        now: NOW,
+        help,
+      }) as const;
+    const mine = page([
+      msg("m1", 1, {
+        author: me,
+        moderation: { state: "held", reason: "checking" },
+      }),
+      msg("m2", 2, { author: me }),
+    ]);
+    const state = run(welcome(), mine, cue("m1", "show"));
+    expect(state.helpFor).toBe("m1");
+    expect([...state.helpCued]).toEqual(["m1"]);
+    // The decision and the cue land together.
+    expect(state.byId.m1?.moderation).toEqual({ state: "visible" });
+    // Later in the stretch: noted, and the line stays where it was.
+    const later = conversationReducer(state, cue("m2", "cue"));
+    expect(later.helpFor).toBe("m1");
+    expect([...later.helpCued]).toEqual(["m1", "m2"]);
+    // A new stretch moves it: there's only ever one.
+    expect(conversationReducer(later, cue("m2", "show")).helpFor).toBe("m2");
+  });
+
+  it("never puts the help line under a classmate's message, or one it hasn't got", () => {
+    const theirs = run(welcome(), page([msg("m1", 1)]), {
+      type: "frame",
+      frame: {
+        type: "moderation",
+        room,
+        id: "m1",
+        moderation: { state: "visible" },
+        help: true,
+      },
+      now: NOW,
+      help: "show",
+    });
+    expect(theirs.helpFor).toBeNull();
+    expect(theirs.helpCued.size).toBe(0);
+    const unknown = run(welcome(), {
+      type: "frame",
+      frame: {
+        type: "moderation",
+        room,
+        id: "m9",
+        moderation: { state: "visible" },
+        help: true,
+      },
+      now: NOW,
+      help: "show",
+    });
+    expect(unknown.helpFor).toBeNull();
+  });
+
   it("brings a message back when it's visible again", () => {
     const state = run(
       welcome(),

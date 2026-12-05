@@ -424,6 +424,34 @@ describe("a saved plan", () => {
     ).toBeNull();
   });
 
+  it("says when the semester you're adding to comes before what a course needs", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          aFourYearEntry({ id: "entry_351", term: "202701", code: "CMSC351" }),
+          aFourYearEntry({ id: "entry_330", term: "202708", code: "CMSC330" }),
+        ],
+      }),
+    );
+    const user = renderPlan("/plan?semester=202608&course=CMSC420");
+    expect(
+      await screen.findByText(
+        "Fall 2026 is before CMSC351 and CMSC330 in your plan.",
+      ),
+    ).toBeVisible();
+    // Add still adds where you asked; the other way is one click.
+    expect(
+      screen.getByRole("button", { name: "Add to Fall 2026" }),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Add to Spring 2028" }),
+    );
+    expect(
+      await screen.findByText("Added CMSC420 to Spring 2028"),
+    ).toBeVisible();
+  });
+
   it("offers no second copy in the semester a course is already in", async () => {
     await seed(PLAN);
     renderPlan("/plan?semester=202701&course=CMSC351");
@@ -497,6 +525,14 @@ describe("a saved plan", () => {
     await user.keyboard("{Enter}");
     expect(within(column("Fall 2027")).getByText("CMSC351")).toBeVisible();
     expect(within(column("Spring 2027")).queryByText("CMSC351")).toBeNull();
+    // Focus goes with it, so the keyboard carries on from there.
+    await waitFor(() =>
+      expect(
+        within(column("Fall 2027")).getByRole("button", {
+          name: "CMSC351 options",
+        }),
+      ).toHaveFocus(),
+    );
 
     await user.keyboard(isApple ? "{Meta>}z{/Meta}" : "{Control>}z{/Control}");
     await waitFor(() =>
@@ -517,6 +553,12 @@ describe("a saved plan", () => {
     expect(
       await screen.findByText("Removed CMSC351 from Spring 2027"),
     ).toBeVisible();
+    // Its semester is empty now: focus is on its "Add a course".
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Add a course to Spring 2027" }),
+      ).toHaveFocus(),
+    );
   });
 
   it("deletes the plan without asking, and Undo brings it back", async () => {

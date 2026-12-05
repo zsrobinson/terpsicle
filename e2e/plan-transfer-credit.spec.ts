@@ -110,10 +110,7 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   await expect(form.getByText("GEOL100", { exact: true })).toBeVisible();
   await expect(form.getByLabel("Credits")).toHaveValue("3");
   // The transcript's GenEds stay what UMD granted.
-  await expect(form.getByRole("button", { name: /^DSNS/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(form.getByRole("switch", { name: /^DSNS/ })).toBeChecked();
   await axe(page, "a transfer credit's drill-in");
   await form.getByRole("button", { name: "Save", exact: true }).click();
   await expect(

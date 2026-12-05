@@ -87,11 +87,8 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   await expect(form.getByLabel("Title")).toHaveValue("Old Topics Seminar");
   await expect(form.getByLabel("Credits")).toHaveValue("3");
   await form.getByLabel("Title").fill("Old Topics Seminar");
-  await form.getByRole("button", { name: /^DSHU/ }).click();
-  await expect(form.getByRole("button", { name: /^DSHU/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await form.getByRole("switch", { name: /^DSHU/ }).click();
+  await expect(form.getByRole("switch", { name: /^DSHU/ })).toBeChecked();
   await axe(page, "the details form");
   await form.getByRole("button", { name: "Save course info" }).click();
   await expect(page.getByText("Saved CMSC298X's course info")).toBeVisible();

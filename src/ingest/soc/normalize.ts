@@ -240,6 +240,28 @@ function addLabeled(into: CourseText, rawLabel: string, rawText: string) {
   }
 }
 
+/** The label of a department's free-text note that the approved text already covers. */
+export const DEPARTMENT_NOTE = "Department note";
+
+/** The text field `label` names, when the approved text has already set it. */
+function approvedField(
+  approved: CourseText["fields"],
+  label: string,
+): TextField | null {
+  const field = LABEL_FIELDS[squash(label).replace(/:$/, "").toLowerCase()];
+  if (!field || field === "crossListings") return null;
+  return approved[field] ? field : null;
+}
+
+/** The same words, ignoring case, spacing and the closing period. */
+function sameWords(a: string | undefined, b: string): boolean {
+  const norm = (t: string) =>
+    squash(t)
+      .toLowerCase()
+      .replace(/[.\s]+$/, "");
+  return a !== undefined && norm(a) === norm(b);
+}
+
 /** Splits a block with LABEL_START/LABEL_END markers into (label, text) pieces. */
 function labeledPieces(block: string): { label: string; text: string }[] {
   const pieces: { label: string; text: string }[] = [];
@@ -276,17 +298,39 @@ export function splitCourseText(
   }
   // Unapproved free text: "Prerequisite: … Additional information: …<br><br>
   // Description…". Labels can start a line or follow a sentence.
+  // The approved text's own prerequisite, corequisite or restriction is what
+  // Testudo prints under that label, so a department's free text never adds
+  // to it: Testudo shows that text as a paragraph of its own, and so do we
+  // (DEPARTMENT_NOTE), unless it only repeats the approved words.
+  const approved = { ...out.fields };
+  const notes: string[] = [];
   for (const block of raw.courseTexts) {
     const flat = block.replaceAll(LABEL_START, "").replaceAll(LABEL_END, "");
     for (const line of flat.split(LINE_BREAK)) {
       const text = squash(line.replaceAll(INDIVIDUAL_INSTRUCTION, " "));
       if (!text) continue;
       const parts = text.split(INLINE_LABEL);
-      if (parts[0]) out.description.push(parts[0]);
+      const pieces: { label: string; text: string }[] = [];
       for (let i = 1; i < parts.length; i += 2) {
-        addLabeled(out, parts[i] ?? "", parts[i + 1] ?? "");
+        pieces.push({ label: parts[i] ?? "", text: parts[i + 1] ?? "" });
       }
+      const clashes = pieces.filter((p) => approvedField(approved, p.label));
+      if (clashes.length > 0) {
+        const repeatsOnly =
+          !parts[0] &&
+          pieces.every((p) => {
+            const field = approvedField(approved, p.label);
+            return field !== null && sameWords(approved[field], p.text);
+          });
+        if (!repeatsOnly) notes.push(text);
+        continue;
+      }
+      if (parts[0]) out.description.push(parts[0]);
+      for (const p of pieces) addLabeled(out, p.label, p.text);
     }
+  }
+  if (notes.length > 0) {
+    out.otherNotes.push({ label: DEPARTMENT_NOTE, text: notes.join(" ") });
   }
   return out;
 }

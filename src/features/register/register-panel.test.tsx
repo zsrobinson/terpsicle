@@ -86,6 +86,19 @@ describe("Register tab", () => {
     ).toBeInTheDocument();
   });
 
+  it("says on both rows when two classes overlap, as Testudo would refuse the second", async () => {
+    await renderPlanTab([panels], "register");
+    // The demo's ENGL393 0101 and CMSC330 0103 meet at once.
+    expect(await screen.findByTestId("overlap-ENGL393-0101")).toHaveTextContent(
+      "Overlaps CMSC330",
+    );
+    expect(screen.getByTestId("overlap-CMSC330-0103")).toHaveTextContent(
+      "Overlaps ENGL393",
+    );
+    // The work block overlapping a class isn't Testudo's business.
+    expect(screen.queryByTestId("overlap-STAT400-0101")).toBeNull();
+  });
+
   it("says a one-section course has no other section, not that no backup fits", async () => {
     await renderPlanTab([panels], "register");
     act(() => {

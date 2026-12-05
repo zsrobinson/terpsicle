@@ -163,7 +163,7 @@
   "triggers": {
     "crons": [
       "*/5 * * * *", // seats
-      "0 */6 * * *", // catalog
+      "0 */2 * * *", // catalog
       "41 */6 * * *", // history: who taught what, copied from the catalog
       "17 5 * * *", // planetterp
       "23 6 * * 1", // calendar + buildings
