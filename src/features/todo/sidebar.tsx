@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff, Plus } from "lucide-react";
 import { type CSSProperties, lazy, Suspense, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
@@ -24,9 +24,10 @@ import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
-import { Composer } from "./composer";
+import { Composer, startTask } from "./composer";
 
 import { Rows, type ViewProps } from "./todo-lists";
+import { useTodoWorkbench } from "./workbench-store";
 
 // Todo's sidebar (docs/V3.md §3.9), the workbench's one panel, as Chat's
 // is: ELMS's line first (when it last synced, and its settings), then
@@ -307,11 +308,8 @@ function WeekSection({
   schedule,
   onHide,
   inDrawer,
-  loaded,
 }: {
   inDrawer: boolean;
-  /** The week has come from our server: until then, no "nothing's due". */
-  loaded: boolean;
   rows: readonly CourseRow[];
   weekFirst: IsoDate;
   thisWeek: boolean;
@@ -341,12 +339,11 @@ function WeekSection({
         }
       />
       {rows.length === 0 ? (
-        loaded ? (
-          <p className="emph-secondary px-4 py-3 text-sm">
-            Each course shows here once something's due, with a bar that fills
-            as you check things off.
-          </p>
-        ) : null
+        // What this section will show: not a claim about the week.
+        <p className="emph-secondary px-4 py-3 text-sm">
+          Each course shows here once something's due, with a bar that fills as
+          you check things off.
+        </p>
       ) : (
         <>
           {/* A phone's drawer has the week's bar in its strip. */}
@@ -460,7 +457,32 @@ export function TodoSidebar({
           <PushAskCard moment="todo-connected" className="m-3" />
         )}
         <section aria-label="Add task">
-          <SectionHeader level={2} title="Add task" />
+          <SectionHeader
+            level={2}
+            title="Add task"
+            // In a phone's resting drawer only this band shows: its + is
+            // the way in, as each day's is, and raises the drawer to the
+            // field.
+            right={
+              inDrawer ? (
+                <WithTooltip label="Add a task" shortcut="Q">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Add a task"
+                    className="-mr-3"
+                    onClick={() => {
+                      const ui = useTodoWorkbench.getState();
+                      if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+                      startTask();
+                    }}
+                  >
+                    <Plus aria-hidden="true" />
+                  </Button>
+                </WithTooltip>
+              ) : null
+            }
+          />
           <Composer
             courses={courses}
             colors={colors}
@@ -477,7 +499,6 @@ export function TodoSidebar({
           schedule={schedule}
           onHide={onHide}
           inDrawer={inDrawer}
-          loaded={props.loaded}
         />
         <Suspense fallback={null}>
           <ReminderSection />

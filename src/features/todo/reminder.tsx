@@ -1,40 +1,44 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell, BellOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SectionHeader } from "~/components/panel";
-import { channelOn } from "~/core/notifications";
+import { channelOn, withChannel } from "~/core/notifications";
 import type { PushDevice } from "~/core/schema/notifications";
 import { useAccount } from "~/features/auth/account-store";
 import {
   notificationSettingsQuery,
   pushDevicesQuery,
+  saveSettingsMutation,
+  settingsKeys,
 } from "~/features/notifications/settings-queries";
 import {
   notificationPermission,
   type PushSupport,
   pushSupport,
+  TURN_ON_WORDS,
+  turnOnHere,
 } from "~/features/notifications/this-device";
+import { Button } from "~/ui/button";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 
 // What "Due tomorrow" will do, where the deadlines are (V3.md §4): on or
-// off, when, and which devices get it, in words. The switch lives in one
-// place, Settings (docs/DESIGN.md §5, "If a thing could live in two places,
-// it lives in one"); this says what it'll do and links there, so a student
-// can trust the reminder, or see why it won't come.
+// off, when, and which devices get it, in words, with the one step that
+// would make it reach you when it wouldn't: turning it on, or turning
+// notifications on for this device (as the ask after connecting does).
+// Everything else about it (quiet hours, other devices) is in Settings.
 
 export const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 
-/** What this browser can do about notifications, read after mount. */
-function useThisDevice(): {
+interface ThisDevice {
   support: PushSupport;
   permission: NotificationPermission;
-} | null {
-  const [device, setDevice] = useState<{
-    support: PushSupport;
-    permission: NotificationPermission;
-  } | null>(null);
+}
+
+/** What this browser can do about notifications, read after mount. */
+function useThisDevice(): ThisDevice | null {
+  const [device, setDevice] = useState<ThisDevice | null>(null);
   useEffect(() => {
     setDevice({
       support: pushSupport(),
@@ -55,6 +59,11 @@ export function devicesWords(devices: readonly PushDevice[]): string {
   return `on ${others} device${others === 1 ? "" : "s"}`;
 }
 
+/** Whether this browser could get notifications with a tap here. */
+export function canTurnOnHere(device: ThisDevice | null): boolean {
+  return device?.support === "ok" && device.permission !== "denied";
+}
+
 /**
  * The reminder's state in one line: off; on and where it goes; or on with
  * nowhere to go, and why this device isn't one.
@@ -66,31 +75,78 @@ export function reminderWords({
 }: {
   on: boolean;
   devices: readonly PushDevice[];
-  device: { support: PushSupport; permission: NotificationPermission } | null;
+  device: ThisDevice | null;
 }): string {
-  if (!on) return "Off. Turn it on to hear about tomorrow's deadlines at 6pm.";
+  if (!on)
+    return "Off. Get one notification at 6pm the evening before something's due.";
   if (devices.length > 0)
     return `At 6pm the evening before, ${devicesWords(devices)}.`;
   if (device?.support === "ios-home-screen")
-    return "On, but no device gets notifications yet. On iPhone, add Terpsicle to your Home Screen first.";
+    return "On, but no device gets it yet. On iPhone, add Terpsicle to your Home Screen first.";
   if (device?.permission === "denied")
     return "On, but your browser blocks notifications for Terpsicle. Allow them in its site settings.";
-  return "On, but no device gets notifications yet.";
+  return "On, but this device doesn't get notifications yet.";
+}
+
+/**
+ * The one step that makes it reach you, if there's one to take here:
+ * turning it on, or turning notifications on for this device (the
+ * browser's prompt needs this tap).
+ */
+export function reminderStep({
+  on,
+  devices,
+  device,
+}: {
+  on: boolean;
+  devices: readonly PushDevice[];
+  device: ThisDevice | null;
+}): "Turn on" | "Turn on here" | null {
+  if (!on) return "Turn on";
+  const here = devices.some((d) => d.current);
+  return !here && canTurnOnHere(device) ? "Turn on here" : null;
 }
 
 /** The sidebar's Reminder section; nothing where push is off. */
 export function ReminderSection() {
   const pushOn = useAccount((s) => s.flags.push);
+  const publicKey = useAccount((s) => s.pushPublicKey);
+  const client = useQueryClient();
   const settings = useQuery({
     ...notificationSettingsQuery(),
     enabled: pushOn,
   });
   const devices = useQuery({ ...pushDevicesQuery(), enabled: pushOn });
+  const save = useMutation(saveSettingsMutation());
   const device = useThisDevice();
+  const [working, setWorking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   // Nothing to say until both are in: a guess would be a promise.
   if (!pushOn || !settings.data || !devices.data) return null;
-  const on = channelOn(settings.data.settings, "todo-due", "push");
-  const Icon = on && devices.data.length > 0 ? Bell : BellOff;
+  const current = settings.data.settings;
+  const state = {
+    on: channelOn(current, "todo-due", "push"),
+    devices: devices.data,
+    device,
+  };
+  const step = reminderStep(state);
+  const takeStep = async () => {
+    setProblem(null);
+    setWorking(true);
+    try {
+      if (!state.on)
+        save.mutate(withChannel(current, "todo-due", "push", true));
+      const here = state.devices.some((d) => d.current);
+      if (!here && canTurnOnHere(device) && publicKey) {
+        const result = await turnOnHere(publicKey);
+        if (result !== "on") setProblem(TURN_ON_WORDS[result]);
+        await client.invalidateQueries({ queryKey: settingsKeys.devices });
+      }
+    } finally {
+      setWorking(false);
+    }
+  };
+  const Icon = state.on && state.devices.length > 0 ? Bell : BellOff;
   return (
     <section aria-label="Reminder">
       <SectionHeader level={2} title="Reminder" />
@@ -99,15 +155,17 @@ export function ReminderSection() {
         align="start"
         lead={
           <Icon
-            size={15}
-            strokeWidth={1.75}
+            size={12}
+            strokeWidth={2}
             aria-hidden="true"
-            className="mt-0.5 text-muted"
+            className="mt-1 text-muted"
           />
         }
-        secondary={reminderWords({ on, devices: devices.data, device })}
-        action={
-          <WithTooltip label="Change reminders and devices in Settings">
+        className="py-3"
+      >
+        <div className="flex min-h-5 items-center justify-between gap-2">
+          <span className="emph-label text-sm">Due tomorrow</span>
+          <WithTooltip label="Change reminders, quiet hours and devices in Settings">
             <Link
               to={NOTIFICATION_SETTINGS_PATH}
               className="emph-secondary text-sm underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
@@ -115,10 +173,30 @@ export function ReminderSection() {
               Settings
             </Link>
           </WithTooltip>
-        }
-        className="py-3"
-      >
-        <span className="emph-label text-sm">Due tomorrow</span>
+        </div>
+        <p className="emph-secondary mt-0.5 text-sm">
+          {reminderWords(state)}
+          {problem ? <span className="block pt-1">{problem}</span> : null}
+        </p>
+        {step && (step === "Turn on" || publicKey) ? (
+          <WithTooltip
+            label={
+              step === "Turn on"
+                ? "Remind me at 6pm the evening before something's due"
+                : "Your browser asks you to allow notifications"
+            }
+          >
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              disabled={working}
+              onClick={() => void takeStep()}
+            >
+              {working ? "Turning on…" : step}
+            </Button>
+          </WithTooltip>
+        ) : null}
       </ListRow>
     </section>
   );

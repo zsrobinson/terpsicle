@@ -39,10 +39,12 @@ export interface ViewProps {
   /** Deletes an own task, with Undo. */
   onDeleteTask: (item: TodoItem) => void;
   /**
-   * The week on screen has come from our server. Until then an empty day
-   * says nothing: "Nothing due" would be a guess (offline, it'd be wrong).
+   * We know what's due this week: it has come from our server, and there's
+   * something to know it from (ELMS, or a task of yours). Until then an
+   * empty day says nothing: "Nothing due" would be a guess (offline, or
+   * before ELMS is connected, a wrong one).
    */
-  loaded: boolean;
+  knowsDue: boolean;
 }
 
 /** An own task's ⋯: Edit and Delete. */

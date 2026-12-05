@@ -227,7 +227,7 @@ export function fetchProblemWords(code: TodoFetchError): string {
       return `ELMS didn't answer the last try. ${KEEP_TRYING}`;
     case "not-a-calendar":
     case "bad-redirect":
-      return `ELMS sent a page instead of your calendar on the last try. ${KEEP_TRYING} If it keeps happening, paste your link again.`;
+      return `ELMS didn't send your calendar on the last try. ${KEEP_TRYING} If it keeps happening, paste your link again.`;
     case "too-large":
       return "Your ELMS calendar has grown too big for us to read. Tell us with Feedback and we'll look into it.";
     case "key":

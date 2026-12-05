@@ -37,7 +37,8 @@ import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 const TEXT_LINK =
   "text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg";
 
-const TOO_SOON = "We asked ELMS in the last 5 minutes. Try again in a few.";
+const TOO_SOON =
+  "We asked ELMS in the last 5 minutes. Try again in a few minutes.";
 /** Sync now's answer when ELMS failed but didn't say how. */
 const NO_ANSWER = "ELMS didn't answer. We'll keep trying.";
 /** Sync now's answer when our own server didn't answer. */
@@ -138,6 +139,10 @@ function SyncNow({ now }: { now: number }) {
   const client = useQueryClient();
   const { busy, note, feed } = useElmsSync();
   const problem = feedWords(feed, now).problem;
+  // What the last ask said, once you've asked: opening the page asks too,
+  // and "we asked in the last 5 minutes" beside a button you haven't
+  // pressed reads as a contradiction.
+  const [pressed, setPressed] = useState(false);
   return (
     <>
       <WithTooltip label="Read ELMS and your account's tasks again now">
@@ -146,7 +151,10 @@ function SyncNow({ now }: { now: number }) {
           size="sm"
           className="shrink-0"
           disabled={busy}
-          onClick={() => void syncTodoNow(client)}
+          onClick={() => {
+            setPressed(true);
+            void syncTodoNow(client);
+          }}
         >
           <RefreshCw
             aria-hidden="true"
@@ -158,7 +166,7 @@ function SyncNow({ now }: { now: number }) {
           {busy ? "Syncing…" : "Sync now"}
         </Button>
       </WithTooltip>
-      {note ? (
+      {note && pressed ? (
         <p role="status" className="emph-secondary basis-full text-sm">
           {note === "too-soon"
             ? TOO_SOON
@@ -218,70 +226,68 @@ function SyncSettings({
         </p>
         <ConnectSteps />
         <ConnectForm stacked onConnected={onDone} />
+        <p>{manage}</p>
+      </div>
+    );
+  // ELMS stopped sharing: the fix first, said once (the bar and the week
+  // already say what happened).
+  if (feed.status === "broken")
+    return (
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="emph-label">{words.problem}</p>
+        <ConnectSteps />
+        <ConnectForm
+          stacked
+          submitLabel="Save the new link"
+          onConnected={onDone}
+        />
         <div className="flex flex-col gap-1 border-hairline border-t pt-3">
           <SyncRow name="Your tasks" words={ours} />
           <p className="pt-1">{manage}</p>
         </div>
       </div>
     );
-  const elms =
-    feed.status === "broken"
-      ? "Stopped sharing your calendar"
-      : words.synced
-        ? `${words.stale ? "Last synced" : "Synced"} ${relativeWords(feed.lastSuccessAt ?? now, now)}`
-        : "Connected. We haven't read it yet.";
+  const elms = words.synced
+    ? `${words.stale ? "Last synced" : "Synced"} ${relativeWords(feed.lastSuccessAt ?? now, now)}`
+    : "Connected. We haven't read it yet.";
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div role="status" className="flex flex-col gap-1">
         <SyncRow name="ELMS" words={elms} />
         <SyncRow name="Your tasks" words={ours} />
         {/* Sync now's answer says it when the try it made failed. */}
-        {feed.status !== "broken" && words.problem && note !== "failed" ? (
+        {words.problem && note !== "failed" ? (
           <p className="emph-secondary pt-1">{words.problem}</p>
         ) : null}
       </div>
-      {feed.status === "broken" ? (
-        <div className="flex flex-col gap-2 border-hairline border-t pt-3">
-          <p className="emph-label">{words.problem}</p>
-          <ConnectSteps />
-          <ConnectForm
-            stacked
-            submitLabel="Save the new link"
-            onConnected={onDone}
-          />
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <SyncNow now={now} />
-          </div>
-          <div className="flex flex-col gap-2 border-hairline border-t pt-3">
-            {changing ? (
-              <>
-                <p className="emph-secondary">
-                  Reset your link in ELMS? Paste the new one here.
-                </p>
-                <ConnectForm
-                  stacked
-                  autoFocus
-                  submitLabel="Save the new link"
-                  onConnected={onDone}
-                />
-              </>
-            ) : (
-              <WithTooltip label="Reset your link in ELMS? Paste the new one">
-                <button
-                  type="button"
-                  className={cn(TEXT_LINK, "self-start")}
-                  onClick={() => setChanging(true)}
-                >
-                  Paste a new ELMS link
-                </button>
-              </WithTooltip>
-            )}
-          </div>
-        </>
-      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <SyncNow now={now} />
+      </div>
+      <div className="flex flex-col gap-2 border-hairline border-t pt-3">
+        {changing ? (
+          <>
+            <p className="emph-secondary">
+              Reset your link in ELMS? Paste the new one here.
+            </p>
+            <ConnectForm
+              stacked
+              autoFocus
+              submitLabel="Save the new link"
+              onConnected={onDone}
+            />
+          </>
+        ) : (
+          <WithTooltip label="Reset your link in ELMS? Paste the new one">
+            <button
+              type="button"
+              className={cn(TEXT_LINK, "self-start")}
+              onClick={() => setChanging(true)}
+            >
+              Paste a new ELMS link
+            </button>
+          </WithTooltip>
+        )}
+      </div>
       <p>{manage}</p>
     </div>
   );
@@ -360,7 +366,10 @@ export function SyncSheet({
   const open = useTodoWorkbench((s) => s.elmsOpen);
   return (
     <Sheet open={open} onOpenChange={openElmsSettings}>
-      <SheetTitle className="px-4 pb-2">{SYNC_NAME}</SheetTitle>
+      {/* Its title heads what's in it (DESIGN §7.8): never lighter. */}
+      <SheetTitle className="emph-title px-4 pb-2 text-base">
+        {SYNC_NAME}
+      </SheetTitle>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-6">
         <SyncSettings
           hasFileItems={hasFileItems}

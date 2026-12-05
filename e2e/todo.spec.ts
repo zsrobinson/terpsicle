@@ -116,7 +116,7 @@ test("signed out, /todo is the front door", async ({ page }) => {
   await expect(
     page.getByText(/Connect ELMS and your assignments and quizzes/),
   ).toBeVisible();
-  await expect(page.getByText(/^A week in Todo/)).toBeVisible();
+  await expect(page.getByText("An example week")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Sign in (test mode)" }),
   ).toBeVisible();
@@ -130,7 +130,7 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await signInNewUser(page, "/todo");
 
   // The first visit: the empty week, what lands there, and its two ways in.
-  await expect(page.getByText(/^Nothing's due yet/)).toBeVisible();
+  await expect(page.getByText(/^Connect ELMS to see what's due/)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
   await expect(elms(page)).toContainText("ELMS isn't connected");
   await axe(page, "first visit");
@@ -169,7 +169,9 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await submit.click();
   // Connected: it closes, and the sidebar says when ELMS last synced.
   await expect(connect).toBeHidden();
-  await expect(elms(page)).toContainText(/(ELMS s|S)ynced (just now|1 minute ago)/);
+  await expect(elms(page)).toContainText(
+    /(ELMS s|S)ynced (just now|1 minute ago)/,
+  );
   await expect(page.locator("body")).not.toContainText(
     TEST_FEED_TOKENS.calendar,
   );
@@ -296,7 +298,7 @@ test("ELMS's settings sync now and take a new link", async ({ page }) => {
   await settings.getByRole("button", { name: "Sync now" }).click();
   await expect(
     settings.getByText(
-      "We asked ELMS in the last 5 minutes. Try again in a few.",
+      "We asked ELMS in the last 5 minutes. Try again in a few minutes.",
     ),
   ).toBeVisible();
   // The same link again, as a new one: it takes it, and closes.

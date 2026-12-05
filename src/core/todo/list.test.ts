@@ -197,7 +197,7 @@ describe("the sync's words", () => {
     ],
     [
       "not-a-calendar",
-      "ELMS sent a page instead of your calendar on the last try. We'll keep trying. If it keeps happening, paste your link again.",
+      "ELMS didn't send your calendar on the last try. We'll keep trying. If it keeps happening, paste your link again.",
     ],
     [
       "too-large",

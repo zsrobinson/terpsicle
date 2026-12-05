@@ -285,7 +285,7 @@ describe("who's looking", () => {
     expect(
       screen.getByRole("link", { name: "Sign in with Google" }),
     ).toHaveAttribute("href", expect.stringContaining("return=%2Ftodo"));
-    expect(screen.getByText(/^A week in Todo/)).toBeVisible();
+    expect(screen.getByText("An example week")).toBeVisible();
     // A picture: nothing in it can be pressed, and no sidebar yet.
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
@@ -312,7 +312,9 @@ describe("who's looking", () => {
     fakeClient({ feed: null });
     signedIn();
     renderTodo();
-    expect(await screen.findByText(/^Nothing's due yet/)).toBeVisible();
+    expect(
+      await screen.findByText(/^Connect ELMS to see what's due/),
+    ).toBeVisible();
     expect(
       screen.getByRole("heading", { level: 1, name: "Sep 28 – Oct 4" }),
     ).toBeVisible();
@@ -348,7 +350,7 @@ describe("who's looking", () => {
     // No date: under No date, right under the composer.
     const noDate = await screen.findByRole("region", { name: "No date" });
     expect(within(noDate).getByText("Email my advisor")).toBeVisible();
-    expect(screen.queryByText(/^Nothing's due yet/)).toBeNull();
+    expect(screen.queryByText(/^Connect ELMS to see what's due/)).toBeNull();
   });
 });
 
@@ -541,7 +543,7 @@ describe("syncing, in the bar", () => {
     // The fake answers "too soon".
     expect(
       await within(settings).findByText(
-        "We asked ELMS in the last 5 minutes. Try again in a few.",
+        "We asked ELMS in the last 5 minutes. Try again in a few minutes.",
       ),
     ).toBeVisible();
     // A new link, the same form as connecting, folded until it's asked for.
@@ -592,7 +594,7 @@ describe("syncing, in the bar", () => {
     ).toBeVisible();
     expect(
       within(settings).getByText(
-        /^ELMS sent a page instead of your calendar on the last try\./,
+        /^ELMS didn't send your calendar on the last try\./,
       ),
     ).toBeVisible();
   });
@@ -626,6 +628,33 @@ describe("syncing, in the bar", () => {
       expect(within(bar).getByRole("button", { name: "Sync" })).toHaveAttribute(
         "data-todo-sync",
         "stale",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("adds a task from a phone's resting drawer with its band's +", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+      })),
+    );
+    try {
+      fakeClient({ items: [aTodoItem()] });
+      signedIn();
+      renderTodo();
+      const user = userEvent.setup();
+      const add = await screen.findByRole("button", { name: "Add a task" });
+      await user.click(add);
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
       );
     } finally {
       vi.unstubAllGlobals();
@@ -1772,7 +1801,7 @@ describe("the connect page", () => {
       await screen.findByRole("heading", { level: 1, name: "ELMS link" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "See your calendar" }),
+      screen.getByRole("link", { name: "Back to your week" }),
     ).toHaveAttribute("href", "/todo");
   });
 
