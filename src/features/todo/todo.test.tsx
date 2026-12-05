@@ -334,6 +334,13 @@ describe("who's looking", () => {
     const connect = await screen.findByRole("dialog", { name: "Sync" });
     expect(within(connect).getByLabelText("ELMS calendar link")).toBeVisible();
     expect(within(connect).getByText(/Click Calendar Feed/)).toBeVisible();
+    // The hint steps aside while Sync says the same thing, and is back if
+    // Sync closes without a link.
+    const hint = () =>
+      screen.getByText(/^Connect ELMS to see what's due/).closest(".invisible");
+    expect(hint()).not.toBeNull();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(hint()).toBeNull());
   });
 
   it("starts a week without ELMS from the sidebar's composer", async () => {
@@ -656,6 +663,8 @@ describe("syncing, in the bar", () => {
       await waitFor(() =>
         expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
       );
+      // Raised, the field is right under the band: its + has no more to do.
+      expect(add).toHaveClass("invisible");
     } finally {
       vi.unstubAllGlobals();
     }

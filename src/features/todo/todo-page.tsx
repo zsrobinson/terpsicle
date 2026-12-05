@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
+  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -598,6 +599,7 @@ function TodoCanvas({
 }) {
   const { feed } = useElmsSync();
   const online = useOnline();
+  const elmsOpen = useTodoWorkbench((s) => s.elmsOpen);
   if (week.phase === "failed")
     return (
       <div className="p-4">
@@ -608,6 +610,7 @@ function TodoCanvas({
       </div>
     );
   // While it loads, the week's days are already there, empty.
+  const toSync = week.firstVisit || (online && feed?.status === "broken");
   const hint = week.firstVisit ? (
     <FirstVisitHint stacked={agenda} />
   ) : !online && week.phase === "loading" ? (
@@ -615,6 +618,10 @@ function TodoCanvas({
   ) : feed?.status === "broken" ? (
     <BrokenFeedHint stacked={agenda} />
   ) : null;
+  // A hint that sends you to Sync steps aside while Sync is open, so the
+  // popover doesn't sit on half of it saying the same thing; it keeps its
+  // place, and is back if you close Sync without finishing.
+  const aside = toSync && elmsOpen ? "invisible" : undefined;
   if (agenda)
     return (
       <>
@@ -623,27 +630,43 @@ function TodoCanvas({
         {mobile ? (
           <PushAskCard moment="todo-connected" className="m-3" />
         ) : null}
-        {hint ? <div className="p-3">{hint}</div> : null}
+        {hint ? <div className={cn("p-3", aside)}>{hint}</div> : null}
         <WeekAgenda anchor={anchor} props={week.props} />
       </>
     );
+  const floats = hint && !week.firstVisit;
   return (
     <div
       className="relative flex flex-1 flex-col"
       aria-busy={week.phase !== "ready" || undefined}
+      // Room under each day's last card for the hint at the bottom, so
+      // the week scrolled to its end shows every card clear of it.
+      style={
+        floats ? ({ "--todo-hint-room": "6rem" } as CSSProperties) : undefined
+      }
     >
       <WeekGrid anchor={anchor} props={week.props} />
       {hint && week.firstVisit ? (
         // Floats under the day names, as Schedule's hints do: the week is
         // empty, so it covers nothing.
-        <div className="pointer-events-none absolute inset-x-4 top-12 z-20 flex justify-center">
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-4 top-12 z-20 flex justify-center",
+            aside,
+          )}
+        >
           {hint}
         </div>
       ) : hint ? (
         // Over a week with deadlines on it, it floats at the bottom of what
         // you can see instead, where it covers none of them: a height-less
         // line pinned to the canvas's bottom edge, the card standing on it.
-        <div className="pointer-events-none sticky bottom-0 z-20 flex h-0 items-end justify-center px-4">
+        <div
+          className={cn(
+            "pointer-events-none sticky bottom-0 z-20 flex h-0 items-end justify-center px-4",
+            aside,
+          )}
+        >
           <div className="mb-4 flex w-full justify-center">{hint}</div>
         </div>
       ) : null}

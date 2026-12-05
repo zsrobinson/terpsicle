@@ -392,7 +392,8 @@ export function WeekGrid({
             <AddOnDay
               date={date}
               hover={shade.hover.className}
-              className="min-h-10 flex-1"
+              // Taller when a hint floats at the week's bottom (./todo-page).
+              className="min-h-[max(--spacing(10),var(--todo-hint-room,0px))] flex-1"
             />
           </div>
         );
@@ -435,10 +436,9 @@ export function WeekAgenda({
             <div className={cn(SECTION_BAND, "pr-1", shade.head.className)}>
               <h2
                 id={`todo-day-${date}`}
-                className={cn(
-                  "flex min-w-0 flex-1 items-baseline gap-2 text-sm",
-                  date === props.today ? "emph-heading" : "emph-label",
-                )}
+                // The band's weight, as the sidebar's: a day never reads
+                // lighter than the rows it heads.
+                className="emph-heading flex min-w-0 flex-1 items-baseline gap-2 text-sm"
               >
                 {dayLabel(date, props.today)}
                 {date === props.today ? (
