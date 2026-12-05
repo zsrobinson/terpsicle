@@ -204,7 +204,7 @@ test("Plan to Schedule to Todo: import, placeholder, View schedule, sync, ELMS, 
       .getByLabel("ELMS calendar link")
       .fill(testFeedLink(TEST_FEED_TOKENS.calendar));
     await connect.getByRole("button", { name: "Connect ELMS" }).click();
-    await expect(elms).toContainText("ELMS synced");
+    await expect(elms).toContainText(/(ELMS s|S)ynced /);
 
     // 7. Project 2, due tomorrow, is done: the week's bar fills by one, and
     // it stays done after a reload, since done marks are the account's.

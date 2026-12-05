@@ -169,7 +169,7 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await submit.click();
   // Connected: it closes, and the sidebar says when ELMS last synced.
   await expect(connect).toBeHidden();
-  await expect(elms(page)).toContainText(/ELMS synced (just now|1 minute ago)/);
+  await expect(elms(page)).toContainText(/(ELMS s|S)ynced (just now|1 minute ago)/);
   await expect(page.locator("body")).not.toContainText(
     TEST_FEED_TOKENS.calendar,
   );
@@ -235,7 +235,7 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
 
   // ?day= opens that day's week (the due-tomorrow push links there).
   await page.goto(`/todo?day=${today()}`);
-  await expect(elms(page)).toContainText("ELMS synced");
+  await expect(elms(page)).toContainText(/(ELMS s|S)ynced /);
 
   // Disconnect: at once, Undo in the toast, no dialog.
   const settings = await openElms(page);
@@ -288,7 +288,7 @@ test("ELMS's settings sync now and take a new link", async ({ page }) => {
     }),
   ).toBe(200);
   await page.reload();
-  await expect(elms(page)).toContainText("ELMS synced");
+  await expect(elms(page)).toContainText(/(ELMS s|S)ynced /);
   const settings = await openElms(page);
   await expect(settings.getByText(/^Synced /)).toBeVisible();
   await axe(page, "sync");
@@ -306,7 +306,7 @@ test("ELMS's settings sync now and take a new link", async ({ page }) => {
     .fill(testFeedLink(TEST_FEED_TOKENS.calendar));
   await settings.getByRole("button", { name: "Save the new link" }).click();
   await expect(settings).toBeHidden();
-  await expect(elms(page)).toContainText("ELMS synced");
+  await expect(elms(page)).toContainText(/(ELMS s|S)ynced /);
   expect(await post(page, "todo/disconnect")).toBe(200);
 });
 

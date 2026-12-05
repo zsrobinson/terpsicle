@@ -50,18 +50,28 @@ export const SYNC_NAME = "Sync";
 /** How Todo's sync is doing, for the bar's line and its slot. */
 type SyncState = "loading" | "syncing" | "none" | "broken" | "stale" | "ok";
 
-function useSyncState(
-  now: number,
-  ready: boolean,
-): { state: SyncState; line: string } {
+/**
+ * How it reads: `line` in full ("ELMS last synced 3 hours ago"), and
+ * `short` for a phone's bar, where the full line would cut off the one
+ * thing that matters, how long ago ("Synced 3 hours ago"; the glyph says
+ * it's stale).
+ */
+interface SyncWords {
+  state: SyncState;
+  line: string;
+  short: string;
+}
+
+function useSyncState(now: number, ready: boolean): SyncWords {
   const online = useOnline();
-  const state = syncState(now, ready, useElmsSync());
+  const words = syncState(now, ready, useElmsSync());
   // Offline is said first, quietly, as Schedule's bar says it: what's on
   // screen is what was read last, and nothing new comes until it's back.
-  if (online) return state;
+  if (online) return words;
   return {
-    state: state.state === "loading" ? "loading" : "stale",
-    line: ready ? `Offline · ${state.line}` : "Offline",
+    state: words.state === "loading" ? "loading" : "stale",
+    line: ready ? `Offline · ${words.line}` : "Offline",
+    short: "Offline",
   };
 }
 
@@ -69,25 +79,47 @@ function syncState(
   now: number,
   ready: boolean,
   { feed, busy }: { feed: TodoFeedState | null; busy: boolean },
-): { state: SyncState; line: string } {
+): SyncWords {
   const words = feedWords(feed, now);
-  if (!ready) return { state: "loading", line: "Loading your deadlines…" };
-  if (busy) return { state: "syncing", line: "Syncing ELMS…" };
-  if (!feed) return { state: "none", line: "ELMS isn't connected" };
+  const same = (state: SyncState, line: string) => ({
+    state,
+    line,
+    short: line,
+  });
+  if (!ready) return same("loading", "Loading your deadlines…");
+  if (busy) return same("syncing", "Syncing ELMS…");
+  if (!feed) return same("none", "ELMS isn't connected");
   if (feed.status === "broken")
-    return { state: "broken", line: "ELMS stopped sharing your calendar" };
+    return {
+      state: "broken",
+      line: "ELMS stopped sharing your calendar",
+      short: "ELMS stopped sharing",
+    };
+  const ago =
+    feed.lastSuccessAt === null
+      ? null
+      : `Synced ${relativeWords(feed.lastSuccessAt, now)}`;
   // The last read stays in view, "last synced", so stale is never silent.
   if (words.stale)
-    return { state: "stale", line: words.synced ?? "ELMS hasn't synced yet" };
-  return { state: "ok", line: words.synced ?? "ELMS is connected" };
+    return {
+      state: "stale",
+      line: words.synced ?? "ELMS hasn't synced yet",
+      short: ago ?? "Not synced yet",
+    };
+  return {
+    state: "ok",
+    line: words.synced ?? "ELMS is connected",
+    short: ago ?? "ELMS is connected",
+  };
 }
 
 /** The bar's line under the week: "ELMS synced 3 minutes ago". */
 export function SyncLine({ now, ready }: { now: number; ready: boolean }) {
-  const { line } = useSyncState(now, ready);
+  const { line, short } = useSyncState(now, ready);
+  const mobile = useIsMobile();
   return (
     <span role="status" className="tnum truncate">
-      {line}
+      {mobile ? short : line}
     </span>
   );
 }

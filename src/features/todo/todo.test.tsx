@@ -45,6 +45,7 @@ import { useHomeTodo } from "~/features/home/use-home";
 import { prefsDb } from "~/features/prefs/save";
 import { showSyncedPrefs } from "~/features/prefs/synced-prefs";
 import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { ApiCallError, type ApiOptions } from "~/server/fns/api";
 import { createTestQueryClient } from "~/state/query/testing";
@@ -594,6 +595,41 @@ describe("syncing, in the bar", () => {
         /^ELMS sent a page instead of your calendar on the last try\./,
       ),
     ).toBeVisible();
+  });
+
+  it("keeps how long ago in view on a phone's narrow bar", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+      })),
+    );
+    try {
+      fakeClient({
+        feed: aTodoFeedState({
+          lastSuccessAt: "2026-09-28T13:00:00.000Z",
+          lastFetchAt: "2026-09-28T15:56:00.000Z",
+          lastError: "timeout",
+        }),
+        items: [aTodoItem()],
+      });
+      signedIn();
+      renderTodo();
+      const bar = await screen.findByRole("banner");
+      // "ELMS last synced 3 hours ago" would cut off before "3 hours".
+      expect(await within(bar).findByText("Synced 3 hours ago")).toBeVisible();
+      expect(within(bar).getByRole("button", { name: "Sync" })).toHaveAttribute(
+        "data-todo-sync",
+        "stale",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("says when our own server didn't answer Sync now", async () => {

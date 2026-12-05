@@ -93,7 +93,7 @@ test("Todo links a course to its chat, and the week to its schedule", async ({
     .getByLabel("ELMS calendar link")
     .fill(testFeedLink(TEST_FEED_TOKENS.calendar));
   await connect.getByRole("button", { name: "Connect ELMS" }).click();
-  await expect(elms).toContainText("ELMS synced");
+  await expect(elms).toContainText(/(ELMS s|S)ynced /);
 
   // The week's band links to its classes, and each course to its chat room
   // (in the drawer, raised, on a phone).
@@ -116,7 +116,7 @@ test("Todo links a course to its chat, and the week to its schedule", async ({
   // Project 2 (CMSC216) is due tomorrow: the week it's in has CMSC216.
   const today = newYorkClock(Date.now()).date;
   await page.goto(`/todo?date=${addDays(today, 1)}`);
-  await expect(elms).toContainText("ELMS synced");
+  await expect(elms).toContainText(/(ELMS s|S)ynced /);
   await raise();
   await page.getByRole("link", { name: "View chat for CMSC216" }).click();
   await expect(page).toHaveURL(/\/chat\/CMSC216\/everyone$/);
