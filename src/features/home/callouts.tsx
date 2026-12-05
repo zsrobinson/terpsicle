@@ -169,12 +169,14 @@ function wordsFor(
       return {
         mark: "umbrella",
         title: "Sign in for more",
-        line: "Signed in, Home also shows what's due in each class, your class chats and instructors you can review, and your schedules follow you to every device.",
+        line: "Sign in and Home also shows what's due in each class, your class chats and instructors to review, and your schedules follow you to every device.",
         action: (
           <GoogleButton
             returnTo={HOME_PATH}
             from="home"
             onStart={() => track("home_callout_followed", { callout: id })}
+            // One suggestion among Home's others: the same outline button.
+            quiet
             className="w-fit"
           />
         ),

@@ -1,4 +1,4 @@
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown, Info } from "lucide-react";
 import { HOME_PATH, STAY_PARAM } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import {
@@ -131,16 +131,19 @@ export function ProductMenu({
  * product menu's foot, and the account menu's on a phone, where the tab bar
  * has taken the product menu's place.
  */
-export function AboutItems() {
+export function AboutItems({ icons = false }: { icons?: boolean }) {
   return (
     <>
       <ActionMenuLinkItem
         href={`/?${STAY_PARAM}`}
         tooltip="What Terpsicle is, for first visits"
+        icon={
+          icons ? <Info aria-hidden="true" className="text-muted" /> : undefined
+        }
       >
         About Terpsicle
       </ActionMenuLinkItem>
-      <LegalMenuItems />
+      <LegalMenuItems icons={icons} />
       <ActionMenuText className="pt-1 text-xs">
         <span className="font-medium text-fg">{EARLY_ACCESS}:</span>{" "}
         {EARLY_ACCESS_NOTE}
