@@ -139,7 +139,8 @@ export function ReviewsPreviewButton({
         side="bottom"
         align="end"
         aria-label={`${name}'s reviews`}
-        className="max-h-(--available-height) w-[22rem] overflow-y-auto p-4"
+        // Within the sidebar's gutters: at 22rem it ran 9px into the rail.
+        className="max-h-(--available-height) w-[min(22rem,calc(var(--sidebar-width)-3rem))] overflow-y-auto p-4"
       >
         <h3 className="emph-heading mb-2 text-base">{name}</h3>
         {body}
@@ -243,7 +244,7 @@ export function ReviewsPreview({
             ? "No reviews of them yet."
             : combined?.rating != null
               ? // The count is in the rating's line just above.
-                `None ${pt.reviewCount === 1 ? "is" : "are"} about ${course.code} yet.`
+                `${pt.reviewCount === 1 ? "It isn't" : "None of them are"} about ${course.code}.`
               : `${pt.reviewCount} review${pt.reviewCount === 1 ? "" : "s"} on PlanetTerp, none about ${course.code}.`}
         </p>
       ) : (

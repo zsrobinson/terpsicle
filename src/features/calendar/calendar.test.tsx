@@ -4,6 +4,7 @@ import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
 import { closeDrill, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell } from "~/features/schedule/test-utils";
+import { useSearchStore } from "~/features/search/search-store";
 import {
   demoBlocks,
   demoCourseColors,
@@ -163,6 +164,9 @@ describe("calendar", () => {
   it("on the Search tab, the hint's row is there before a hover, and the day names stay", async () => {
     await renderDemo();
     act(() => goTo({ tab: "search", drill: null }));
+    // With nothing searched there's nothing to hover, and no hint.
+    expect(document.querySelector("[data-canvas-hint]")).toBeNull();
+    act(() => useSearchStore.getState().setQuery(fixtureTermId, "cmsc"));
     const idle = screen.getByText("Hover a result to see its sections here.");
     // The hint floats over the grid, so its words changing move nothing.
     const card = idle.closest("[data-canvas-hint]");
