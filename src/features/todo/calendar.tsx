@@ -121,7 +121,8 @@ function ItemDetails({
     );
   return (
     <div className="flex flex-col gap-2">
-      <p data-private="" className="break-words font-medium">
+      {/* The popover's title: it heads what's under it (DESIGN §7.8). */}
+      <p data-private="" className="emph-title break-words text-base">
         {item.title}
       </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted text-sm">

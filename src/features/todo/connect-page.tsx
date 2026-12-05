@@ -205,8 +205,11 @@ export function ConnectPage() {
         ) : status === "signed-out" ? (
           <div className="flex flex-col gap-3">
             <p className="text-fg">
-              Sign in to connect ELMS. Your deadlines stay with your account.
+              Sign in to connect ELMS. It takes a minute: you copy your
+              calendar's link from ELMS and paste it here, and your deadlines
+              stay with your account.
             </p>
+            <p className="text-muted">{WHAT_COMES_THROUGH}</p>
             <GoogleButton
               returnTo={TODO_CONNECT_PATH}
               from="todo"

@@ -305,7 +305,7 @@ export function Composer({
               spellCheck={false}
               maxLength={300}
               aria-describedby={hintId}
-              placeholder="Add a task, like “essay draft fri 5pm”"
+              placeholder="Add a task: essay fri 5pm"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onScroll={follow}
