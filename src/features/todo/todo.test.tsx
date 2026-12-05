@@ -663,8 +663,6 @@ describe("syncing, in the bar", () => {
       await waitFor(() =>
         expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
       );
-      // Raised, the field is right under the band: its + has no more to do.
-      expect(add).toHaveClass("invisible");
     } finally {
       vi.unstubAllGlobals();
     }

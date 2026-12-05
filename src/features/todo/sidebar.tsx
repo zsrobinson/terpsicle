@@ -454,7 +454,6 @@ export function TodoSidebar({
   courses: readonly CourseCode[];
   colors: Readonly<Record<CourseCode, CourseColor>>;
 }) {
-  const atRest = useTodoWorkbench((s) => s.drawerSnap === "peek");
   return (
     <div
       id={TODO_SIDEBAR_PANEL_ID}
@@ -473,8 +472,7 @@ export function TodoSidebar({
             title="Add task"
             // In a phone's resting drawer only this band shows: its + is
             // the way in, as each day's is, and raises the drawer to the
-            // field. Raised, the field is right under it, so it steps
-            // aside (keeping the band's height through the drag).
+            // field.
             right={
               inDrawer ? (
                 <WithTooltip label="Add a task" shortcut="Q">
@@ -482,9 +480,10 @@ export function TodoSidebar({
                     variant="ghost"
                     size="icon-sm"
                     aria-label="Add a task"
-                    className={cn("-mr-3", !atRest && "invisible")}
+                    className="-mr-3"
                     onClick={() => {
-                      useTodoWorkbench.getState().setDrawerSnap("half");
+                      const ui = useTodoWorkbench.getState();
+                      if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
                       startTask();
                     }}
                   >
