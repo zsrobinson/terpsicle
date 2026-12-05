@@ -155,7 +155,7 @@ export function CalendarFeedSection() {
       ) : null}
       <p className="text-muted text-sm">
         <span className="font-medium text-fg">What's in it: </span>
-        class meetings for this term and next, from each term's first plan in
+        class meetings for this term and next, from each term's main plan in
         Schedule, with room and building; and Todo deadlines you haven't checked
         off, from ELMS, files and your own tasks, each with an alert a day
         before.

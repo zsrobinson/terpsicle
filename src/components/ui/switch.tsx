@@ -59,13 +59,16 @@ function Switch({
         aria-hidden="true"
         className={cn(
           "flex h-4.5 w-7.5 shrink-0 items-center rounded-full p-0.5 transition-colors",
-          on ? "bg-accent" : "bg-hairline-strong",
+          // Off is an outline in muted ink, not a pale fill: a hairline gray
+          // on paper is under the 3:1 a control's shape needs (WCAG 1.4.11),
+          // and an off switch read as no switch at all.
+          on ? "bg-accent" : "ring-1 ring-muted ring-inset",
         )}
       >
         <SwitchPrimitive.Thumb
           className={cn(
-            "size-3.5 rounded-full bg-raised shadow-xs transition-transform",
-            on && "translate-x-3 bg-accent-fg",
+            "size-3.5 rounded-full transition-transform",
+            on ? "translate-x-3 bg-accent-fg shadow-xs" : "bg-muted",
           )}
         />
       </span>
