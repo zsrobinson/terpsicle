@@ -1,25 +1,36 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { MessageText } from "~/components/message-text";
+import { OfferingStrip } from "~/components/offering-strip";
 import { displayTitle } from "~/core/four-year/display-title";
 import { fourYearTermLabel } from "~/core/four-year/terms";
 import { resolvesWildcard } from "~/core/four-year/wildcards";
+import {
+  offeredTermsIn,
+  offeringLine,
+  offeringRecord,
+  offeringStrip,
+  offeringSummary,
+} from "~/core/history/offering-pattern";
 import { type CourseCode, GEN_ED_LABELS } from "~/core/schema";
+import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry } from "~/core/schema/four-year";
+import { useOfferingHistory } from "~/state/offerings";
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { addCourse, entryName, pickForPlaceholder } from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
-import { useIndexEntry } from "./data";
+import { useFourYearFacts, useIndexEntry } from "./data";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { showAdded } from "./workbench-store";
 
 // A course, open in the sidebar (`?course=CMSC351`): what the index knows
 // about it, where it is in the plan, and Add (or Pick, for a placeholder).
 // The sidebar puts one Back over it, like the scheduler's drill-ins
-// (plan-sidebar.tsx).
+// (plan-sidebar.tsx), and its head reads like Schedule's course details:
+// the code and credits, then the title as the heading.
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -30,11 +41,81 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** "Fall 2025, Spring 2026 and 3 more", newest first. */
+/** "Fall 2025, Spring 2026 and 3 more", newest first: until the history's in. */
 function offeredWords(offered: readonly string[]): string {
   const names = offered.slice(0, 3).map(fourYearTermLabel);
   const more = offered.length - names.length;
   return more > 0 ? `${names.join(", ")} and ${more} more` : names.join(", ");
+}
+
+/**
+ * "Usually offered", as Schedule's course details say it (docs/decisions.md,
+ * "Offering patterns from the history"): the course's pattern from the
+ * instructor history and the index's terms, its next offering after the
+ * semester you're adding to, and the strip. Null while the history loads.
+ */
+function UsuallyOffered({
+  course,
+  after,
+}: {
+  course: CourseIndexEntry;
+  after: string | null;
+}) {
+  const latest = useFourYearFacts((s) => s.latestTermId);
+  const listed = useFourYearFacts((s) => s.listedTermIds);
+  const codes = useMemo(() => [course.code, ...course.crossListings], [course]);
+  const history = useOfferingHistory(
+    useMemo(() => codes.map((c) => c.slice(0, 4)), [codes]),
+  );
+  const offering = useMemo(() => {
+    if (!history || !latest) return null;
+    const offered = offeredTermsIn(history.depts, codes);
+    for (const term of course.offered) offered.add(term);
+    const recorded = new Set([...history.recorded, ...listed]);
+    const summary = offeringSummary({ offered, recorded, now: latest });
+    return {
+      summary,
+      line: offeringLine(summary, after ?? latest, listed, offered),
+      cells: offeringStrip({ offered, recorded, now: latest }),
+    };
+  }, [history, latest, listed, codes, course, after]);
+  if (!offering)
+    return course.offered.length > 0 ? (
+      <Fact label="Offered">{offeredWords(course.offered)}</Fact>
+    ) : null;
+  const { line, cells, summary } = offering;
+  const record =
+    offeringRecord(summary) ??
+    (summary.pattern.kind === "summer-or-winter"
+      ? "Offered mostly in summer or winter terms."
+      : "Too few fall and spring semesters on record to tell.");
+  return (
+    <Fact label="Usually offered">
+      <WithTooltip
+        label={`${record} A pattern from past semesters, not a promise.`}
+      >
+        <div data-testid="plan-usually-offered">
+          <p>
+            {line.words}
+            {line.next ? (
+              <span className="text-muted">
+                {" "}
+                · {line.next.likely ? "Next likely" : "Next"}{" "}
+                {fourYearTermLabel(line.next.termId)}
+              </span>
+            ) : null}
+          </p>
+          <OfferingStrip
+            className="mt-1 flex"
+            cells={cells}
+            label={
+              offeringRecord(summary) ?? "When it was offered, fall and spring"
+            }
+          />
+        </div>
+      </WithTooltip>
+    </Fact>
+  );
 }
 
 export function CoursePanel({ code }: { code: CourseCode }) {
@@ -57,33 +138,51 @@ export function CoursePanel({ code }: { code: CourseCode }) {
   );
   const credits = course
     ? course.credits.min === course.credits.max
-      ? `${course.credits.min} credits`
+      ? `${course.credits.min} ${course.credits.min === 1 ? "credit" : "credits"}`
       : `${course.credits.min}–${course.credits.max} credits`
     : null;
+  const title = course
+    ? course.title
+    : details?.title
+      ? displayTitle(details.title)
+      : null;
+  // Already in the semester you're adding to: no second copy (Search's rows
+  // say "Added" for the same reason).
+  const inTarget = placed.some((e) => e.term === target);
 
   return (
     <div className="flex flex-col">
-      <div className="space-y-3 px-4 py-3">
-        <div>
-          <h2 className="emph-title ident text-lg">{code}</h2>
+      <div className="space-y-3 px-4 pt-4 pb-3">
+        <header>
           {course === undefined ? (
-            <Skeleton className="mt-1 h-4 w-2/3" />
-          ) : course === null ? (
-            details?.title ? (
-              <p>{displayTitle(details.title)}</p>
-            ) : (
-              <p className="text-muted">
-                {code} isn't in Testudo's course list.
-                {placed.length > 0
-                  ? " Check the code, or add its course info below."
-                  : " Check the code, or keep it as a note to yourself."}
-              </p>
-            )
+            <>
+              <span className="ident font-semibold text-base">{code}</span>
+              <Skeleton className="mt-2 h-5 w-2/3" />
+            </>
+          ) : title ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span className="ident font-semibold text-base">{code}</span>
+                {credits ? (
+                  <span className="tnum text-muted text-sm">{credits}</span>
+                ) : null}
+              </div>
+              <h2 className="emph-title mt-1 text-balance text-lg leading-5">
+                {title}
+              </h2>
+            </>
           ) : (
-            <p>{course.title}</p>
+            <h2 className="emph-title ident text-lg leading-5">{code}</h2>
           )}
-          {credits ? <p className="text-muted text-sm">{credits}</p> : null}
-        </div>
+          {course === null && !title ? (
+            <p className="mt-1 text-muted text-sm">
+              {code} isn't in Testudo's course list.
+              {placed.length > 0
+                ? " Check the code, or add its course info below."
+                : " Check the code, or keep it as a note to yourself."}
+            </p>
+          ) : null}
+        </header>
 
         {resolving && course ? (
           <WithTooltip
@@ -99,7 +198,7 @@ export function CoursePanel({ code }: { code: CourseCode }) {
               Use for {entryName(resolving)}
             </Button>
           </WithTooltip>
-        ) : (
+        ) : inTarget ? null : (
           <WithTooltip label={`Add ${code} to ${fourYearTermLabel(target)}`}>
             <Button
               variant={placed.length > 0 ? "outline" : "default"}
@@ -151,7 +250,10 @@ export function CoursePanel({ code }: { code: CourseCode }) {
             <Fact label="Restriction">{course.restriction}</Fact>
           ) : null}
           {course ? (
-            <Fact label="Offered">{offeredWords(course.offered)}</Fact>
+            <UsuallyOffered
+              course={course}
+              after={target === "before" ? null : target}
+            />
           ) : null}
           {mine.length > 0 ? (
             <Fact label="Worth knowing">

@@ -7,6 +7,7 @@ import {
   offeringRecord,
   offeringStrip,
   offeringSummary,
+  type StripCell,
 } from "~/core/history/offering-pattern";
 import type { CourseCode, Term, TermId } from "~/core/schema";
 import { useCatalog } from "~/state/catalog-store";
@@ -74,12 +75,27 @@ export function useCourseOffering(
 export type CourseOffering = NonNullable<ReturnType<typeof useCourseOffering>>;
 
 /**
+ * Whether the strip shows something the words don't: a course that ran in
+ * some semesters on record and not in others. Every square filled says
+ * "Fall and spring" again, louder than any fact above it; every one dashed
+ * says "Not enough history to tell".
+ */
+export function stripShowsAPattern(cells: readonly StripCell[]): boolean {
+  return (
+    cells.some((c) => c.state === "offered") &&
+    cells.some((c) => c.state === "not-offered")
+  );
+}
+
+/**
  * "Usually offered  Spring only · Next likely Spring 2028", with the strip
- * under it: the same weight as the other facts.
+ * under it when it has a pattern to show: the same weight as the other
+ * facts. The words are always there (the owner, 2026-10-05).
  */
 export function UsuallyOffered({ offering }: { offering: CourseOffering }) {
   const { line, record, cells } = offering;
-  const span = stripSpan(cells);
+  const strip = stripShowsAPattern(cells);
+  const span = strip ? stripSpan(cells) : null;
   const counted =
     record ??
     (offering.summary.pattern.kind === "summer-or-winter"
@@ -107,11 +123,13 @@ export function UsuallyOffered({ offering }: { offering: CourseOffering }) {
               : null}
           </span>
         </p>
-        <OfferingStrip
-          className="mt-1 flex"
-          cells={cells}
-          label={record ?? "When it was offered, fall and spring"}
-        />
+        {strip ? (
+          <OfferingStrip
+            className="mt-1 flex"
+            cells={cells}
+            label={record ?? "When it was offered, fall and spring"}
+          />
+        ) : null}
       </div>
     </WithTooltip>
   );

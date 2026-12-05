@@ -7,7 +7,7 @@ import {
   RouterProvider,
   stringifySearchWith,
 } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -320,6 +320,60 @@ describe("a saved plan", () => {
     ).toBeVisible();
     expect(within(column("Fall 2026")).getAllByText("CMSC420")).toHaveLength(1);
     expect((await saved())[0]?.entries).toHaveLength(3);
+  });
+
+  it("adds a code Testudo doesn't list, which then asks for its course info", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search?semester=202608");
+    const box = await screen.findByRole("searchbox", {
+      name: "Search courses",
+    });
+    await user.type(box, "hist 299");
+    expect(
+      await screen.findByText(
+        "Not in Testudo's course list. You can give it a title, credits and GenEds.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+    // Enter adds it, as it adds the top result.
+    await user.type(box, "{Enter}");
+    expect(within(column("Fall 2026")).getByText("HIST299")).toBeVisible();
+    expect(await screen.findByText("Added HIST299 to Fall 2026")).toBeVisible();
+    expect(
+      (await saved())[0]?.entries.some(
+        (e) => e.kind === "course" && e.code === "HIST299",
+      ),
+    ).toBe(true);
+    // A code Testudo has gets its own row, not this one.
+    await user.clear(box);
+    await user.type(box, "cmsc351");
+    await screen.findByRole("button", { name: "Add CMSC351 to Fall 2026" });
+    expect(
+      screen.queryByText(
+        "Not in Testudo's course list. You can give it a title, credits and GenEds.",
+      ),
+    ).toBeNull();
+  });
+
+  it("offers no second copy in the semester a course is already in", async () => {
+    await seed(PLAN);
+    renderPlan("/plan?semester=202701&course=CMSC351");
+    expect(
+      await screen.findByRole("heading", { name: "Algorithms" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Add to Spring 2027/ }),
+    ).toBeNull();
+    // From another semester, adding it is a choice.
+    await act(() =>
+      router.navigate({
+        to: "/plan",
+        search: (prev) => ({ ...prev, semester: "202608" }),
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: /Add to Fall 2026/ }),
+    ).toBeVisible();
   });
 
   it("shows a course in another semester as addable here", async () => {
@@ -697,8 +751,9 @@ describe("the URL", () => {
     await user.click(
       await screen.findByRole("button", { name: /^CMSC420 3 cr/ }),
     );
+    // The course's head, as Schedule's course details: its title.
     expect(
-      await screen.findByRole("heading", { name: "CMSC420" }),
+      await screen.findByRole("heading", { name: "Advanced Data Structures" }),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Back to Search" }));
     await waitFor(() =>
@@ -711,7 +766,7 @@ describe("the URL", () => {
     // The in-app Back went back: Forward reopens the course.
     router.history.forward();
     expect(
-      await screen.findByRole("heading", { name: "CMSC420" }),
+      await screen.findByRole("heading", { name: "Advanced Data Structures" }),
     ).toBeVisible();
   });
 

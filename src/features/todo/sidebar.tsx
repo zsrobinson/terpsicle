@@ -185,6 +185,12 @@ export function DoneCount({
   );
 }
 
+/**
+ * A course row's chat link and eye: room for both (icon-sm, 28px; 44px on
+ * phones) whichever it has, reaching into the gutter as an icon button does.
+ */
+const ROW_TOOLS = "-mr-1.5 w-14 shrink-0 max-md:w-22";
+
 function CourseLine({
   row,
   onHide,
@@ -234,7 +240,9 @@ function CourseLine({
         ) : (
           <DoneCount progress={row} />
         )}
-        <span className="-mr-1.5 flex shrink-0 items-center">
+        {/* Two icon buttons' width on every row, even with fewer, so the
+            counts above them end on one edge (ROW_TOOLS). */}
+        <span className={cn(ROW_TOOLS, "flex items-center justify-end")}>
           {row.chatTerm && row.code && !row.hidden ? (
             <WithTooltip
               label={`View chat: talk with the people in ${row.code}`}
@@ -351,13 +359,15 @@ function WeekSection({
             hidden={inDrawer}
             className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4"
           >
-            <div className="flex h-5 items-center justify-between gap-2">
-              <span className="emph-label text-sm">All courses</span>
+            <div className="flex h-5 items-center gap-3">
+              <span className="emph-label flex-1 text-sm">All courses</span>
               {total.total === 0 ? (
                 <span className="emph-meta text-sm">Nothing due</span>
               ) : (
                 <DoneCount progress={total} />
               )}
+              {/* The courses' tools' room, so every count ends on one edge. */}
+              <span aria-hidden="true" className={ROW_TOOLS} />
             </div>
             <ProgressBar
               progress={total}

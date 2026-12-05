@@ -172,6 +172,29 @@ function Shortcuts({ anchor }: { anchor: IsoDate }) {
   return null;
 }
 
+/**
+ * Brings a day's heading to the top of the week's list. Where the list
+ * can't scroll that far, it stops on the edge of the nearest day it can
+ * reach instead, never partway through a row.
+ */
+function scrollToDay(date: IsoDate): void {
+  const canvas = document.getElementById(CANVAS_ID);
+  const target = document.getElementById(`day-${date}`);
+  if (!canvas || !target) return;
+  const max = canvas.scrollHeight - canvas.clientHeight;
+  if (max <= 0) return;
+  const origin = canvas.getBoundingClientRect().top - canvas.scrollTop;
+  const topOf = (el: Element) => el.getBoundingClientRect().top - origin;
+  const reach = Math.min(topOf(target), max);
+  const edges = [...canvas.querySelectorAll('[id^="day-"]')]
+    .map(topOf)
+    .filter((top) => top <= reach + 1);
+  const edge = Math.max(0, ...edges);
+  // One pixel past the edge: the band's top hairline tucks under the bar's
+  // own, rather than doubling it.
+  canvas.scrollTop = edge > 0 ? edge + 1 : 0;
+}
+
 /** One toast for checks: each check's Undo replaces the last one's. */
 const DONE_TOAST_ID = "todo-done";
 
@@ -220,17 +243,23 @@ function useTodoWeek(
   // phone, a narrow window), this week opens at today: later in the week,
   // the days gone by would fill the first screen. Once per week shown, so
   // checking things off never moves the list.
+  // A card over the list's top (ELMS stopped sharing, the first visit) is
+  // what to see first, so then it stays at its top.
   const scrolledTo = useRef<string | null>(null);
+  const hinted = feed?.status === "broken" || (!feed && items.length === 0);
   useEffect(() => {
     if (phase !== "ready") return;
     const target =
-      day ?? (agenda && weekStartOf(today) === weekFirst ? today : null);
+      day ??
+      (agenda && !hinted && weekStartOf(today) === weekFirst ? today : null);
     if (!target || scrolledTo.current === `${weekFirst} ${target}`) return;
     scrolledTo.current = `${weekFirst} ${target}`;
-    document
-      .getElementById(`day-${target}`)
-      ?.scrollIntoView({ block: day ? "nearest" : "start" });
-  }, [phase, day, agenda, today, weekFirst]);
+    if (day)
+      document
+        .getElementById(`day-${day}`)
+        ?.scrollIntoView({ block: "nearest" });
+    else scrollToDay(target);
+  }, [phase, day, agenda, hinted, today, weekFirst]);
 
   const { look, taskCourses, colors } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
