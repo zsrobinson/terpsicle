@@ -201,7 +201,14 @@ async function crawlTerm(
       const message = error instanceof Error ? error.message : String(error);
       result.errors.push(`${termId} ${dept.code}: ${message}`);
       log.error(`Kept the previous ${termId} ${dept.code}`, { error: message });
-      return prior;
+      // Say how old the kept courses are (DATA.md §2.4): from the last crawl
+      // that read them, which is the previous one unless that failed too.
+      return prior && previous
+        ? {
+            ...prior,
+            catalogAsOf: prior.catalogAsOf ?? previous.catalogCrawledAt,
+          }
+        : prior;
     }
   });
   const departments = entries
@@ -224,7 +231,7 @@ async function crawlTerm(
       termId,
       generatedAt: at,
       catalogCrawledAt: at,
-      departments,
+      departments: withSeatsAsOf(departments, current),
       seats: current?.seats ?? null,
       changes: current?.changes ?? null,
     }),
@@ -280,6 +287,23 @@ async function crawlDepartment(
     courseCount: built.chunk.courses.length,
     sectionCount,
   };
+}
+
+/** Keeps the seats job's marker on departments whose counts it couldn't refresh. */
+function withSeatsAsOf(
+  departments: readonly ManifestDepartment[],
+  current: Manifest | null,
+): ManifestDepartment[] {
+  const marked = new Map(
+    (current?.departments ?? []).flatMap((d) =>
+      d.seatsAsOf ? [[d.code, d.seatsAsOf] as const] : [],
+    ),
+  );
+  return departments.map((d) => {
+    const { seatsAsOf: _, ...rest } = d;
+    const seatsAsOf = marked.get(d.code);
+    return seatsAsOf ? { ...rest, seatsAsOf } : rest;
+  });
 }
 
 /**
