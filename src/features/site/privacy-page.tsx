@@ -150,10 +150,10 @@ export function PrivacyPage() {
             notification.
           </p>
           <p>
-            A few things stay unencrypted so features can use them: your main
-            plan's sections, which terms you have plans in, your tasks' due
-            dates and courses, what you've checked off or hidden in Todo, your
-            ELMS deadlines and your notification settings.
+            A few things stay unencrypted so features can use them: once you've
+            opened Chat, your main plan's sections, which terms you have plans
+            in, your tasks' due dates and courses, what you've checked off or
+            hidden in Todo, your ELMS deadlines and your notification settings.
           </p>
         </LegalSection>
 
@@ -161,9 +161,10 @@ export function PrivacyPage() {
           <p>
             <Lead>Chat</Lead> shows your name and initials to the other students
             in a room. Your rooms come from your main plan and any course chat
-            you follow. Messages are stored, not encrypted, so a room keeps its
-            history; a term's rooms go read-only 10 days after classes end and
-            are deleted 60 days after that.
+            you follow. Until you open a room, nobody sees you in it. Messages
+            are stored, not encrypted, so a room keeps its history; a term's
+            rooms go read-only 10 days after classes end and are deleted 60 days
+            after that.
           </p>
           <p>
             An automated model (Meta's Llama, run on Cloudflare) checks each

@@ -33,7 +33,14 @@ import {
 } from "../security/user-keys";
 import { loadChatCourse, loadChatTerm } from "./catalog";
 import type { CourseChatNamespace } from "./course-chat";
-import { planSections, roomJoins, roomMembers, unreadRooms } from "./store";
+import {
+  hasOpenedChat,
+  membershipFor,
+  planSections,
+  roomJoins,
+  roomMembers,
+  unreadRooms,
+} from "./store";
 
 /** Plans are read through sealed sync docs (../security/user-keys.ts). */
 export interface ChatApiEnv extends UserDataKeyVars, AccountKeyBucket {
@@ -61,7 +68,18 @@ export async function unread(
 ): Promise<ChatUnreadResult | Response> {
   const user = chatUser(env, ctx);
   if (user instanceof Response) return user;
-  return { rooms: await unreadRooms(env.DB, user.id, input.termId) };
+  // Someone who hasn't opened Chat has no stored membership: their rooms
+  // come from their plans, read for this answer only.
+  const members = (await hasOpenedChat(env.DB, user.id))
+    ? null
+    : await membershipFor(
+        userDataForRequest(env, ctx.request),
+        user.id,
+        input.termId,
+      );
+  return {
+    rooms: await unreadRooms(env.DB, user.id, input.termId, members),
+  };
 }
 
 export async function follow(
