@@ -18,12 +18,13 @@ export function SharedPill({
   saving?: boolean;
 }) {
   return (
-    // The label gives way first on a phone, down to its icon; the actions
-    // keep their size.
+    // The actions keep their size. On a phone the label is its icon (its
+    // words for a screen reader): the drawer's header says "Shared plan"
+    // right under it, and "Shar…" read as broken.
     <div className="flex min-w-0 items-center gap-1.5">
-      <span className="flex h-7 min-w-0 shrink items-center gap-1.5 bg-shared-soft px-2 font-medium text-base text-shared">
+      <span className="flex h-7 min-w-0 shrink-0 items-center gap-1.5 bg-shared-soft px-2 font-medium text-base text-shared">
         <Share2 size={13} aria-hidden="true" className="shrink-0" />
-        <span className="truncate">Shared plan</span>
+        <span className="max-md:sr-only">Shared plan</span>
       </span>
       <WithTooltip label="Add this plan to your own plans">
         <Button

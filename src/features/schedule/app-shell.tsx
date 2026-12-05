@@ -93,11 +93,12 @@ function Shell({
   );
 
   // A phone's bar has one control for the term and the plan (./plans-menu),
-  // unless a shared plan's pill is there instead.
+  // or a shared plan's pill alone: the term beside it pushed its ✕ under
+  // the problem count. The drawer's header names the term then.
   const topBar = (
     <TopBar
       compact={mobile}
-      term={shared.pill || !mobile ? <TermSwitcher /> : null}
+      term={mobile ? null : <TermSwitcher />}
       plans={shared.plans}
     />
   );
