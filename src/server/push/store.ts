@@ -1,5 +1,6 @@
 // push_subscriptions (migrations/0006_notifications.sql): one row per
 // device, found by its unique endpoint.
+import type { SendEffect } from "~/core/push";
 import {
   type PushSubscriptionRow,
   PushSubscriptionRowSchema,
@@ -107,8 +108,8 @@ export function deleteAllOf(
     .bind(userId);
 }
 
-/** What a send did to a subscription (V2 §6.4, "Results"). */
-export type SendEffect = "success" | "gone" | "failure";
+/** What a send did to a subscription (V2 §6.4, "Results"), from core. */
+export type { SendEffect };
 
 /**
  * 201 → `last_success_at`, failures reset; 404/410 → gone; anything else

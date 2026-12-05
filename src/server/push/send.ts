@@ -14,6 +14,7 @@ import {
   pushHeaders,
   pushMessage,
   pushTopic,
+  type SendEffect,
   signVapidJwt,
   utf8,
   VAPID_JWT_SECONDS,
@@ -22,7 +23,6 @@ import {
 import { type PushPayload, PushPayloadSchema } from "~/core/schema";
 import { APEX_HOST } from "../apex";
 import type { PushConfig } from "./config";
-import type { SendEffect } from "./store";
 
 /**
  * Where a declarative push's `navigate` points (V2 §6.7). Crons have no

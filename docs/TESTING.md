@@ -48,6 +48,15 @@ See [MOBILE-TESTING.md](MOBILE-TESTING.md) for capabilities and limitations.
 Playwright WebKit is a useful engine smoke test, not proof of iPhone keyboard,
 toolbar or native-browser behavior.
 
+**Push through a real push service:** `pnpm tsx scripts/push-smoke.ts`
+subscribes headless Firefox to Mozilla's push service with test mode's VAPID
+key, sends a "Due tomorrow" push with the app's own sender, and checks that
+the service worker gets the same words. The Worker tests' fake push service
+checks our encryption and dedupe; this checks a real push service takes our
+VAPID JWT and body. It reaches the network, so it's local only, and it sends
+to a subscription it makes and throws away. It isn't proof for a phone: the
+owner's iPhone and Android checks are in the PR that added it.
+
 Artifacts expire (7 days for gate reports, 14 for diagnostics); output stays
 git-ignored. Preserve valuable evidence outside Git before expiry.
 
