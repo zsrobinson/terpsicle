@@ -15,6 +15,7 @@ import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
 import { SitePage } from "~/features/site/site-page";
+import { useMediaQuery } from "~/hooks/use-media-query";
 import { PageHeader } from "~/ui/page-header";
 import { SplitLayout } from "~/ui/split-layout";
 import { HomeCallout, useDismissedCallouts } from "./callouts";
@@ -43,7 +44,13 @@ import { WeekSection } from "./week-section";
 // review. For a product you haven't set up, a callout stands where its
 // part would be (two at most). On a phone it's one column, Now first.
 // What's on the device shows at once; the account's parts fill in after
-// the device's in each column, holding their skeleton's height.
+// the device's in each column, holding their skeleton's height. In one
+// column (below `lg`), the callouts wait at the end: what you've set up
+// comes before what you could, so a phone never scrolls past two
+// suggestions to reach your own plan.
+
+/** Where SplitLayout is one column. */
+const ONE_COLUMN = "(max-width: 1023.98px)";
 
 export function HomePage() {
   const clock = useHomeClock();
@@ -135,15 +142,19 @@ export function HomePage() {
     nextPlan,
     clock.today,
   ]);
+  const oneColumn = useMediaQuery(ONE_COLUMN);
+  const showCallout = (id: CalloutId) => (
+    <HomeCallout
+      key={id}
+      id={id}
+      today={clock.today}
+      next={tags.next}
+      now={tags.now}
+    />
+  );
+  /** A callout in its part's place, in two columns. */
   const callout = (id: CalloutId) =>
-    callouts.includes(id) ? (
-      <HomeCallout
-        id={id}
-        today={clock.today}
-        next={tags.next}
-        now={tags.now}
-      />
-    ) : null;
+    !oneColumn && callouts.includes(id) ? showCallout(id) : null;
 
   const week = tags.now ? termWeek(clock.today, tags.now, calendars) : null;
   const date = `${DAY_LONG_NAMES[weekdayOf(clock.today)]}, ${formatShortDate(clock.today)}`;
@@ -229,6 +240,7 @@ export function HomePage() {
                 outside={!flags.reviewsPages}
               />
             ) : null}
+            {oneColumn ? callouts.map(showCallout) : null}
           </>
         }
       />
