@@ -116,7 +116,9 @@ export function PlanTabs({
       aria-label="Plans"
       className="flex min-w-0 items-center gap-0.5"
     >
-      <ul className="flex min-w-0 items-center gap-0.5">
+      {/* Never narrower than its tabs' own least (a thumb's width and the
+          ▾): squeezed past that, the open tab's ▾ slid under the +. */}
+      <ul className="flex items-center gap-0.5">
         {visible.map((plan) =>
           editing?.id === plan.id ? (
             <li key={plan.id} className="flex">
@@ -194,7 +196,7 @@ function PlanTab({
   return (
     <li
       className={cn(
-        "flex h-8 min-w-0 shrink items-center rounded-md transition-colors",
+        "flex h-8 shrink items-center rounded-md transition-colors",
         // The kit's one selected fill (accent-soft), deeper than hover's.
         active ? "bg-accent-soft" : "hover:bg-hover/60",
       )}
