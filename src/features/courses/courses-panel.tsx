@@ -29,6 +29,7 @@ import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { FourYearLine } from "~/features/plan-handoff/four-year-line";
+import { useIsMobile } from "~/hooks/use-media-query";
 import { TONE_TEXT } from "~/lib/emphasis";
 import {
   useActiveTerm,
@@ -62,6 +63,7 @@ export function CoursesPanel() {
   const catalog = useTermCatalog(current?.termId ?? null);
   const { term } = useActiveTerm();
   const credits = useCreditsLabel();
+  const phone = useIsMobile();
   const problems = usePlanProblems();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
 
@@ -85,7 +87,15 @@ export function CoursesPanel() {
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHeader
         title={<PlanHeading current={current} />}
-        sub={credits ? `${count} · ${credits}` : count}
+        // A phone's bar has room for a shared plan's pill alone, so the
+        // term it's for is said here (the bar says it on a computer).
+        sub={[
+          current.source === "shared" && phone ? term?.name : null,
+          count,
+          credits,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
       <PanelBody>
         <DraftLine current={current} />

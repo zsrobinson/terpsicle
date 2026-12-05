@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { deflateSync, strToU8 } from "fflate";
 import { describe, expect, it, vi } from "vitest";
 import { encodeShare, toBase64Url } from "~/core/share";
@@ -67,6 +67,32 @@ describe("shared link view", () => {
     expect(onClearShared).toHaveBeenCalled();
     setProps({ onClearShared });
     expect(await screen.findByRole("button", { name: "Plan A" })).toBeVisible();
+  });
+
+  it("on a phone, the bar holds the pill alone, its ✕ clear of the status", async () => {
+    // Below md: the term beside the pill pushed its ✕ under the problem count.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("max-width"),
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      await renderShell({ sharedParam: await sharedLink() });
+      const banner = await screen.findByRole("banner");
+      expect(
+        await within(banner).findByRole("button", {
+          name: "Close shared plan",
+        }),
+      ).toBeInTheDocument();
+      // The term is the Courses panel's to say (its header, in the drawer).
+      expect(within(banner).queryByText("Summer 2026")).toBeNull();
+    } finally {
+      media.mockRestore();
+    }
   });
 
   it("a broken link says so and returns to your plans", async () => {
