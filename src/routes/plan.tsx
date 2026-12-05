@@ -9,9 +9,11 @@ import { useEffect, useMemo } from "react";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
 // Not the barrel: the route tree carries this schema to every page.
 import { type PlanSearch, PlanSearchSchema } from "~/core/schema/plan-url";
+import { planHead } from "~/core/seo/products";
 import { PlanPage } from "~/features/four-year";
 import type { PlanNav, PlanNavOptions } from "~/features/four-year/model";
 import { initAnalytics } from "~/lib/analytics";
+import { routeHead } from "~/lib/route-head";
 
 // Terpsicle Plan (docs/V3.md §1.1, §2.13): the four-year plan, on the
 // scheduler's workbench. Each view on its rail is a child route
@@ -22,16 +24,8 @@ import { initAnalytics } from "~/lib/analytics";
 export const Route = createFileRoute("/plan")({
   ssr: false,
   validateSearch: PlanSearchSchema,
-  head: () => ({
-    meta: [
-      { title: "Plan · Terpsicle" },
-      {
-        name: "description",
-        content:
-          "Your four years at UMD, semester by semester: credits, GenEds and prerequisites.",
-      },
-    ],
-  }),
+  // Rendered on the server though the page isn't; every view is /plan.
+  head: () => routeHead(planHead()),
   component: PlanRoute,
 });
 

@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import type { PageHead } from "~/core/seo";
+import type { PageHead } from "~/core/seo/page-head";
 
 /**
  * A page's head (~/core/seo) as a route's `head()` returns it. The router

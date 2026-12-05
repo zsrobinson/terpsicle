@@ -14,11 +14,23 @@ describe("sitemapXml", () => {
       "https://terpsicle.com/schedule",
       "https://terpsicle.com/reviews",
       "https://terpsicle.com/reviews/policy",
+      "https://terpsicle.com/plan",
+      "https://terpsicle.com/todo",
       "https://terpsicle.com/privacy",
       "https://terpsicle.com/terms",
     ]);
     expect(xml).toContain("<priority>1.0</priority>");
     expect(xml).toContain("<changefreq>yearly</changefreq>");
+  });
+
+  it("names no product's views, only the products", () => {
+    const paths = SITE_PAGES.map((p) => p.path);
+    expect(paths).toEqual(
+      expect.arrayContaining(["/schedule", "/plan", "/todo"]),
+    );
+    expect(paths.filter((p) => /^\/(schedule|plan|todo)\//.test(p))).toEqual(
+      [],
+    );
   });
 
   it("takes more entries, for Reviews' pages later, and escapes them", () => {

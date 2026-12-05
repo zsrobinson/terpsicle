@@ -127,4 +127,27 @@ describe("sitemap", () => {
       ),
     ).toBeNull();
   });
+
+  it("lists Plan and Todo, each once, and no scheduler view", async () => {
+    const xml = await (await get("/sitemap.xml")).text();
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    for (const page of ["/schedule", "/plan", "/todo"])
+      expect(
+        locs.filter((l) => l === `https://terpsicle.com${page}`),
+      ).toHaveLength(1);
+    expect(locs.some((l) => l?.includes("/schedule/"))).toBe(false);
+  });
+
+  it("lists no Reviews page while they're off, and still lists the products", async () => {
+    const xml = await (
+      await get("/sitemap.xml", {
+        ...env,
+        REVIEWS_PAGES_ENABLED: undefined,
+      } as unknown as Env)
+    ).text();
+    expect(xml).not.toContain("/reviews");
+    expect(xml).toContain("<loc>https://terpsicle.com/schedule</loc>");
+    expect(xml).toContain("<loc>https://terpsicle.com/plan</loc>");
+    expect(xml).toContain("<loc>https://terpsicle.com/todo</loc>");
+  });
 });

@@ -14,8 +14,8 @@ import {
   instructorSuggestions,
   loadReviewsPage,
 } from "~/features/reviews/page-data";
-import { routeHead } from "~/features/reviews/route-head";
 import { TaughtOnlyPage } from "~/features/reviews/taught-only-page";
+import { routeHead } from "~/lib/route-head";
 
 // An instructor's or a course's page (V2.md §1.1): /reviews/kruskal,
 // /reviews/cmsc351. One level under /reviews, so a search result reads

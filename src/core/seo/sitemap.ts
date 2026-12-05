@@ -21,7 +21,11 @@ export interface SitemapEntry {
 }
 
 /**
- * The pages every deploy has. The Worker appends Reviews' pages after them
+ * The pages every deploy has, each its canonical URL: a product's views
+ * (`/schedule/search`, `/plan/samples`) canonicalize to it (products.ts).
+ * No `lastModified`: nothing records when one of these last changed in a
+ * way a reader would notice, and a deploy date would say they all change
+ * every day. The Worker appends Reviews' pages after them
  * (`/reviews/courses/<code>`, `/reviews/instructors/<id>`; src/server/seo/).
  */
 export const SITE_PAGES: readonly SitemapEntry[] = [
@@ -29,6 +33,8 @@ export const SITE_PAGES: readonly SitemapEntry[] = [
   { path: "/schedule", changeFrequency: "weekly", priority: 0.9 },
   { path: "/reviews", changeFrequency: "weekly", priority: 0.8 },
   { path: "/reviews/policy", changeFrequency: "yearly", priority: 0.2 },
+  { path: "/plan", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/todo", changeFrequency: "monthly", priority: 0.6 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2 },
 ];
