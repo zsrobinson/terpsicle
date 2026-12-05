@@ -85,6 +85,10 @@ export function InstructorMeta({
   // under Grades too.
   return (
     <span className="tnum flex h-5 min-w-0 flex-wrap items-center gap-x-1 overflow-hidden text-muted">
+      {/* Nothing, a line tall, first: so the rating, too, wraps out of
+          sight whole when a long name leaves it no room, instead of reading
+          "★4.8(8". (A 0px-tall line would let the wrapped rating show.) */}
+      <span aria-hidden="true" className="-mr-1 h-5 w-0" />
       {rating?.rating && parts ? (
         <WithTooltip label={parts}>
           <span className="inline-flex h-5 shrink-0 items-center gap-0.5">
@@ -94,7 +98,7 @@ export function InstructorMeta({
               {` rated ${rating.rating} of 5, ${combined?.reviewCount} reviews`}
             </span>
             <span aria-hidden="true">
-              <span className="text-fg">{rating.rating}</span>(
+              <span className="text-fg">{rating.rating}</span> (
               {combined?.reviewCount})
             </span>
           </span>
@@ -160,8 +164,10 @@ export function ReadThem({
   const ours = useAccount(
     (s) => s.flags.reviewsPages && s.flags.reviews !== "off",
   );
+  // 24px tall from md (WCAG 2.5.8): the two ways out wrap onto two lines
+  // in the preview, and at their text's height they nearly touched.
   const link =
-    "inline-flex min-h-11 items-center gap-1 font-medium text-fg underline underline-offset-2 hover:no-underline md:min-h-0";
+    "inline-flex min-h-11 items-center gap-1 font-medium text-fg underline underline-offset-2 hover:no-underline md:min-h-6";
   if (ours)
     return (
       <p>

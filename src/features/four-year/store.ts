@@ -1,3 +1,4 @@
+import { liveQuery } from "dexie";
 import { create } from "zustand";
 import {
   EMPTY_FOUR_YEAR_STATE,
@@ -22,13 +23,18 @@ import {
 import type { LocalId } from "~/core/schema";
 import { type FourYearDoc, FourYearDocSchema } from "~/core/schema/four-year";
 import { FourYearPrefsSchema } from "~/core/schema/local";
+import { sameJson } from "~/core/sync/equal";
 import { diffById, type TerpsicleDb } from "~/state/db";
 
 // Terpsicle Plan's four-year docs (docs/V3.md §2.3): the core reducer with
 // the scheduler's undo history, saved to Dexie's `fourYear` table after each
 // change. Local first: when someone is signed in, the sync engine reads and
 // writes the same table (V3 §2.4) and shows what comes from the account
-// through `applyRemote`, which undo never takes back.
+// through `applyRemote`, which undo never takes back. So does whatever
+// another tab writes there (Plan open twice, the scheduler's sync, an
+// import on /settings): the store watches the table, since saving a doc
+// writes it whole, and a tab still showing an older copy would put that
+// back over the other tab's change.
 
 /** What the undo toast says, and whether it's a change or an undo. */
 export type FourYearNotice = {
@@ -64,7 +70,10 @@ export interface FourYearStore {
    * undoable, no toast, and undo never brings back what they replaced.
    */
   applyRemote: (docs: RemoteFourYearDocs) => void;
-  /** Reads the saved docs again, for a page that comes back after sync ran elsewhere. */
+  /**
+   * Reads the saved docs again and shows what another writer changed there
+   * (another tab, or sync while the page was elsewhere); undo keeps the rest.
+   */
   refresh: () => Promise<void>;
   /** Runs a write after every change queued so far (sync's dirty flags). */
   enqueue: (write: () => Promise<unknown>) => void;
@@ -131,6 +140,22 @@ export const INITIAL_FOUR_YEAR_STORE = {
 export const useFourYear = create<FourYearStore>()((set, get) => {
   let db: TerpsicleDb | null = null;
   let saved: readonly FourYearDoc[] = [];
+  /** The live query on the table, for writes from other tabs. */
+  let watching: { unsubscribe: () => void } | null = null;
+
+  /**
+   * Reads the table again whenever it changes, in this tab or another
+   * (the first answer too: a write may land between `start`'s read and
+   * this). This tab's own writes read back as what it already shows, so
+   * only another writer's change reaches the history (`refresh`).
+   */
+  const watch = (target: TerpsicleDb) => {
+    watching?.unsubscribe();
+    watching = liveQuery(() => target.fourYear.toArray()).subscribe({
+      next: () => void get().refresh(),
+      error: (error: unknown) => console.warn("Four-year plans", error),
+    });
+  };
 
   const failed = (error: unknown) => {
     console.error(error);
@@ -188,6 +213,7 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
           activeId: prefs.success ? prefs.data.activeId : null,
           changedBy: "account",
         });
+        watch(next);
       } catch (error) {
         // Private modes can refuse IndexedDB: work in memory for the visit.
         db = null;
@@ -284,11 +310,19 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
         ...now.filter((d) => !before.docs.includes(d)).map((d) => d.id),
         ...before.docs.filter((d) => !nowIds.has(d.id)).map((d) => d.id),
       ]);
+      // Only what another writer changed: a row this tab saved itself reads
+      // back the same, and rebasing undo's steps onto it would leave
+      // nothing to undo.
       const stored = new Map(rows.map((d) => [d.id, d]));
+      const mine = new Map(saved.map((d) => [d.id, d]));
       const changes: [LocalId, FourYearDoc | null][] = [];
       for (const d of now)
         if (!touched.has(d.id) && !stored.has(d.id)) changes.push([d.id, null]);
-      for (const d of rows) if (!touched.has(d.id)) changes.push([d.id, d]);
+      for (const d of rows) {
+        const known = mine.get(d.id);
+        if (!touched.has(d.id) && !(known && sameJson(known, d)))
+          changes.push([d.id, d]);
+      }
       get().applyRemote(changes);
     },
 
@@ -304,6 +338,8 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
 
     stopSaving: () => {
       db = null;
+      watching?.unsubscribe();
+      watching = null;
     },
   };
 });

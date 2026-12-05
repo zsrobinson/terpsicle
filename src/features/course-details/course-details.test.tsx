@@ -212,11 +212,11 @@ describe("Course details", () => {
         { expanded: true, name: /^(Jada|Keiko)/ },
       );
       // "★ 4.6 (88)" on screen, said in words.
-      expect(headers[0]).toHaveTextContent(/4\.6\(88\)$/);
+      expect(headers[0]).toHaveTextContent(/4\.6 \(88\)$/);
       expect(headers[0]).toHaveAccessibleName(
         /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews$/,
       );
-      expect(headers[1]).toHaveTextContent(/3\.1\(142\) · GPA 3\.26$/);
+      expect(headers[1]).toHaveTextContent(/3\.1 \(142\) · GPA 3\.26$/);
       expect(headers[1]).toHaveAccessibleName(
         /^Keiko Ashdown ?rated 3\.1 of 5, 142 reviews GPA 3\.26$/,
       );
@@ -237,7 +237,7 @@ describe("Course details", () => {
             expanded: true,
             name: /^Jada/,
           });
-        await waitFor(() => expect(jada()).toHaveTextContent(/4\.6\(88\)$/));
+        await waitFor(() => expect(jada()).toHaveTextContent(/4\.6 \(88\)$/));
         expect(jada()).toHaveAccessibleName(
           /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews$/,
         );
@@ -861,26 +861,40 @@ describe("Course details", () => {
     await renderPlanTab([searchPanels, panels], "search");
     act(() => openCourse("ZZZZ999"));
     expect(await screen.findByText(/isn't offered in/)).toBeInTheDocument();
+    // No term on record has it: a mistyped code, most likely, and not a
+    // course with "Not enough history to tell".
+    expect(await screen.findByTestId("unknown-course")).toHaveTextContent(
+      "No term in the last 8 years had it either.",
+    );
+    expect(screen.queryByTestId("usually-offered")).toBeNull();
   });
 
   it("always says when a course is usually offered, as one of its facts", async () => {
     // The mock history (fixtures/mock/history.ts): CMSC351 every fall and
     // spring, CMSC452 spring only, CMSC498A twice, CMSC498E only now.
-    const cases: [string, string][] = [
-      ["CMSC351", "Usually offered Fall and spring"],
-      ["CMSC452", "Usually offered Spring only · Next likely Spring 2028"],
-      ["CMSC498A", "Usually offered Rarely"],
-      ["CMSC498E", "Usually offered Not enough history to tell"],
+    // The strip only where it shows a pattern: filled squares alone would
+    // repeat "Fall and spring". CMSC498E's shows it's new: this term, filled,
+    // after hollow ones.
+    const cases: [string, string, boolean][] = [
+      ["CMSC351", "Usually offered Fall and spring", false],
+      [
+        "CMSC452",
+        "Usually offered Spring only · Next likely Spring 2028",
+        true,
+      ],
+      ["CMSC498A", "Usually offered Rarely", true],
+      ["CMSC498E", "Usually offered Not enough history to tell", true],
     ];
     await renderPlanTab([searchPanels, panels], "search");
-    for (const [code, words] of cases) {
+    for (const [code, words, strip] of cases) {
       act(() => openCourse(code));
       // Drills stay mounted under the newest: the newest is last.
       const newest = () => screen.getAllByTestId("usually-offered").at(-1);
       await waitFor(() => expect(newest()).toHaveTextContent(words));
       const row = newest();
       if (!row) throw new Error(`no Usually offered for ${code}`);
-      expect(within(row).getByRole("img")).toBeInTheDocument();
+      if (strip) expect(within(row).getByRole("img")).toBeInTheDocument();
+      else expect(within(row).queryByRole("img")).toBeNull();
     }
   });
 
