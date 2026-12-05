@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BellRing } from "lucide-react";
 import { lazy, Suspense, useMemo } from "react";
+import { ProblemsCount } from "~/components/workbench/status";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type OpenWatch,
@@ -12,12 +13,7 @@ import {
 } from "~/core/home";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import { mainPlanFor } from "~/core/plans/main-plan";
-import {
-  countBySeverity,
-  planProblems,
-  problemCountWords,
-  withWatches,
-} from "~/core/problems";
+import { countBySeverity, planProblems, withWatches } from "~/core/problems";
 import type { Plan, SeatWatch, TermId } from "~/core/schema";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
@@ -115,7 +111,7 @@ function PlanList({
   watches,
 }: PlanRowsProps & { watches: readonly SeatWatch[] | null }) {
   const catalog = usePlanCatalog(plan);
-  const words = useMemo(() => {
+  const counts = useMemo(() => {
     if (!catalog) return null;
     const problems = planProblems({
       plan,
@@ -128,7 +124,7 @@ function PlanList({
       pendingDepts: catalog.pendingDepts,
     });
     const watched = new Set((watches ?? []).map((w) => w.sectionKey));
-    return problemCountWords(countBySeverity(withWatches(problems, watched)));
+    return countBySeverity(withWatches(problems, watched));
   }, [catalog, plan, local, campus, watches]);
   const opened = useMemo(
     () =>
@@ -142,6 +138,8 @@ function PlanList({
     <ul aria-label={`${plan.name}, ${termLabel(plan.termId)}`}>
       <ListRow
         as="li"
+        // The count sits on the plan's name, not between its two lines.
+        align="start"
         className="relative px-0 hover:bg-hover"
         secondary={planLine(
           plan,
@@ -150,8 +148,10 @@ function PlanList({
         trail={
           catalog === undefined ? (
             <Skeleton className="h-3 w-20" />
-          ) : words ? (
-            <span className="text-fg">{words}</span>
+          ) : counts ? (
+            // The bar's look for the same count: amber for warnings,
+            // quiet when there's nothing to fix.
+            <ProblemsCount counts={counts} />
           ) : null
         }
       >

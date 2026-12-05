@@ -61,7 +61,7 @@ export const STEPS: Record<MarketingProduct, Step> = {
       "Prerequisites are checked against Testudo's own wording. Your degree audit still has the final say.",
     ],
     tryIt:
-      "Each semester's “View schedule” opens it in Schedule, like the week beside it.",
+      "Try it: each semester's “View schedule” opens its week in Schedule, like the one here.",
   },
   todo: {
     one: "Every ELMS due date for the week, with your own tasks beside them.",

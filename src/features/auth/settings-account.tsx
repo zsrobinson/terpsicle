@@ -191,33 +191,35 @@ function AccountActions() {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <WithTooltip label="Your plans stay on this device">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={working !== null}
-            onClick={() => void run("sign-out")}
-          >
-            {working === "sign-out" ? "Signing out…" : "Sign out"}
-          </Button>
-        </WithTooltip>
-        {/* Sign out is the action; clearing this device too is its quieter
-            variant, for a shared computer. */}
+    <div className="flex flex-col items-start gap-2">
+      <WithTooltip label="Your plans stay on this device">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={working !== null}
+          onClick={() => void run("sign-out")}
+        >
+          {working === "sign-out" ? "Signing out…" : "Sign out"}
+        </Button>
+      </WithTooltip>
+      {/* Sign out is the action. Clearing this device too is the rarer
+          one, for a shared computer: a line under it, its words a link,
+          flush with the column at every width. */}
+      <p className="text-muted text-sm">
+        On a shared computer?{" "}
         <WithTooltip label={REMOVE_TOOLTIP}>
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             disabled={working !== null}
             onClick={() => void run("remove")}
+            className="text-fg underline decoration-hairline-strong underline-offset-2 transition-colors hover:decoration-fg disabled:opacity-50"
           >
             {working === "remove"
               ? "Saving and removing…"
               : "Sign out and remove plans from this device"}
-          </Button>
+          </button>
         </WithTooltip>
-      </div>
+      </p>
       {failed ? <InlineError message={failed} className="py-0" /> : null}
     </div>
   );
@@ -277,7 +279,7 @@ function DeleteAccount() {
       {failed ? (
         <InlineError
           message="That didn't go through. Check your connection and try again."
-          className="pb-0"
+          className="pb-0 text-sm"
         />
       ) : null}
     </DataRow>
