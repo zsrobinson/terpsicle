@@ -81,7 +81,7 @@ function Connection() {
         <p className="text-muted">{WHAT_COMES_THROUGH}</p>
         <ConnectSteps />
         <ConnectForm onConnected={() => setConnected(true)} />
-        <p className="text-muted text-sm">{LINK_IS_SECRET}</p>
+        <p className="text-muted">{LINK_IS_SECRET}</p>
       </div>
     );
 
@@ -102,9 +102,7 @@ function Connection() {
               ? `${words.synced.replace(/^ELMS (\w)/, (_, first: string) => first.toUpperCase())}; we check it about every 20 minutes.`
               : "We haven't read it yet."}
           </p>
-          {words.problem ? (
-            <p className="text-muted text-sm">{words.problem}</p>
-          ) : null}
+          {words.problem ? <p className="text-muted">{words.problem}</p> : null}
           <PushAskCard moment="todo-connected" />
         </>
       )}
@@ -118,7 +116,7 @@ function Connection() {
           </Button>
         </WithTooltip>
       </div>
-      <p className="text-muted text-sm">{LINK_IS_SECRET}</p>
+      <p className="text-muted">{LINK_IS_SECRET}</p>
     </div>
   );
 }
