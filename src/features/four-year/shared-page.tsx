@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Copy } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isDefaultFourYearName } from "~/core/four-year/reducer";
 import { fourYearTermLabel } from "~/core/four-year/terms";
 import type { IsoDate } from "~/core/schema";
 import {
@@ -105,6 +106,7 @@ function Shared({ share }: { share: FourYearShare }) {
     };
   }, []);
   const model = usePlanModel(doc, useToday(), undefined);
+  const unnamed = isDefaultFourYearName(share.name);
 
   return (
     <PlanNavProvider value={STILL_NAV}>
@@ -112,11 +114,17 @@ function Shared({ share }: { share: FourYearShare }) {
         <PlanReadOnlyProvider value={true}>
           <SitePage layout="app">
             <PageHeader
-              title={share.name}
+              // "My plan" is the sharer's default, and it isn't the reader's
+              // plan: a name nobody chose reads as what this is.
+              title={unnamed ? "Shared four-year plan" : share.name}
               status={
                 <>
-                  <span>Shared four-year plan</span>
-                  <span aria-hidden="true">·</span>
+                  {unnamed ? null : (
+                    <>
+                      <span>Shared four-year plan</span>
+                      <span aria-hidden="true">·</span>
+                    </>
+                  )}
                   <span>From {fourYearTermLabel(share.firstTermId)}</span>
                   <span aria-hidden="true">·</span>
                   <span>Read-only</span>
@@ -136,8 +144,8 @@ function Shared({ share }: { share: FourYearShare }) {
               </div>
             </PageSection>
             <p className="text-muted text-sm">
-              A copy from a link: it doesn't change when whoever shared it edits
-              their plan.
+              A copy from a link. It won't change when its owner edits their
+              plan.
             </p>
           </SitePage>
         </PlanReadOnlyProvider>

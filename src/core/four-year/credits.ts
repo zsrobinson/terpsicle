@@ -53,12 +53,17 @@ export function entryCredits(
  * Entries a later attempt replaces: a course taken twice counts once, the
  * later attempt, unless Testudo says it's repeatable. Credit that counts as
  * a course is an attempt at it, so taking the course again replaces it.
+ * With `statusOf`, an attempt that's only planned never replaces one that's
+ * done (and earned something) or in progress: those credits are real now,
+ * and the planned copy is the one that counts once (a sample plan's course
+ * you've since taken, a retake you may not need).
  */
 export function supersededAttempts(
-  doc: Pick<FourYearDoc, "entries">,
+  doc: Pick<FourYearDoc, "entries" | "grades">,
   lookup: FourYearCourses,
+  statusOf?: StatusOf,
 ): Set<LocalId> {
-  const latest = new Map<string, LocalId>();
+  const latest = new Map<string, FourYearEntry>();
   const out = new Set<LocalId>();
   // Entries are in column order, so a later one is a later attempt.
   for (const entry of doc.entries) {
@@ -67,8 +72,18 @@ export function supersededAttempts(
     const course = lookup.courses.get(code);
     if (course && isRepeatable(course)) continue;
     const earlier = latest.get(code);
-    if (earlier !== undefined) out.add(earlier);
-    latest.set(code, entry.id);
+    if (
+      earlier &&
+      statusOf &&
+      statusOf(entry.term) === "planned" &&
+      statusOf(earlier.term) !== "planned" &&
+      !(statusOf(earlier.term) === "done" && earnedNothing(doc, earlier))
+    ) {
+      out.add(entry.id);
+      continue;
+    }
+    if (earlier !== undefined) out.add(earlier.id);
+    latest.set(code, entry);
   }
   return out;
 }
@@ -91,7 +106,7 @@ export function countedEntries(
   lookup: FourYearCourses,
   statusOf: StatusOf,
 ): FourYearEntry[] {
-  const superseded = supersededAttempts(doc, lookup);
+  const superseded = supersededAttempts(doc, lookup, statusOf);
   return doc.entries.filter(
     (e) =>
       !superseded.has(e.id) &&

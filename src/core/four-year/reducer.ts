@@ -35,6 +35,11 @@ export const EMPTY_FOUR_YEAR_STATE: FourYearState = { docs: [] };
 /** A new doc's name. */
 export const DEFAULT_FOUR_YEAR_NAME = "My plan";
 
+/** "My plan", "My plan 2": a name nobody chose. */
+export function isDefaultFourYearName(name: string): boolean {
+  return new RegExp(`^${DEFAULT_FOUR_YEAR_NAME}(?: \\d+)?$`).test(name);
+}
+
 type WithoutTerm<T> = T extends unknown ? Omit<T, "term"> : never;
 
 /** A template's entry: its semester says the term. */

@@ -34,10 +34,11 @@ import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
 import { claimAccountSync } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
-import { SitePage } from "~/features/site/site-page";
+import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
+import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { createDocForImport, createDocForTemplates } from "./actions";
 import { Board, PhoneBoard } from "./board";
@@ -426,18 +427,22 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
         <Workspace nav={nav} view={view} />
       ) : (
         // The first visit, and the moment before the plans are read, are
-        // a page like Todo's front door.
-        <SitePage layout="note">
-          {phase === "loading" ? (
-            <PageSkeleton label="Loading your four-year plans" />
-          ) : (
-            <Suspense
-              fallback={<PageSkeleton label="Loading your four-year plans" />}
-            >
-              <PlanFirstVisit today={today} nav={nav} />
-            </Suspense>
-          )}
-        </SitePage>
+        // a page like Todo's front door: the app's width, for the example
+        // plan under the two ways in, and the site's footer.
+        <div className="flex min-h-dvh flex-col bg-bg text-fg">
+          <SiteHeader />
+          <ProductPage width="app" footer className="gap-8 pt-6">
+            {phase === "loading" ? (
+              <PageSkeleton label="Loading your four-year plans" />
+            ) : (
+              <Suspense
+                fallback={<PageSkeleton label="Loading your four-year plans" />}
+              >
+                <PlanFirstVisit today={today} nav={nav} />
+              </Suspense>
+            )}
+          </ProductPage>
+        </div>
       )}
     </>
   );

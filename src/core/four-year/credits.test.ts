@@ -108,6 +108,33 @@ describe("creditTotals", () => {
     });
   });
 
+  it("keeps a course you've taken over a planned repeat of it", () => {
+    // A sample plan's MATH141 in Spring 2027, after a transcript that has it.
+    const doc = aFourYear({
+      entries: [
+        aFourYearEntry({ id: "entry_taken", term: "202601", code: "CMSC131" }),
+        aFourYearEntry({ id: "entry_now", term: "202608", code: "CMSC351" }),
+        aFourYearEntry({ id: "entry_again", term: "202701", code: "CMSC131" }),
+        aFourYearEntry({ id: "entry_also", term: "202701", code: "CMSC351" }),
+      ],
+      grades: { entry_taken: "B" },
+    });
+    expect(supersededAttempts(doc, lookup, statusOf)).toEqual(
+      new Set(["entry_again", "entry_also"]),
+    );
+    // The two you have count; the planned copies don't count again.
+    expect(creditTotals(doc, lookup, statusOf)).toMatchObject({
+      earned: 4,
+      inProgress: 3,
+      planned: 0,
+    });
+    // A planned retake of a course that earned nothing is the one that counts.
+    const failed = { ...doc, grades: { entry_taken: "F" as const } };
+    expect(supersededAttempts(failed, lookup, statusOf)).toEqual(
+      new Set(["entry_taken", "entry_also"]),
+    );
+  });
+
   it("counts credit that counts as a course once, when the course is taken again", () => {
     const ap = aFourYearCreditEntry({ id: "entry_ap", countsAs: "CMSC131" });
     const doc = aFourYear({

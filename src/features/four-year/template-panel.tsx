@@ -85,7 +85,7 @@ function TemplateCard({ template }: { template: FourYearTemplate }) {
         </h3>
         <p className="tnum text-muted text-xs">
           {template.semesters.length} semesters · {credits} credits ·{" "}
-          {template.year}
+          {template.year} requirements
         </p>
       </div>
       <p className="text-sm">{template.summary}</p>
@@ -181,10 +181,7 @@ export function TemplatePanel({
 }) {
   return (
     <div className="space-y-3 px-4 py-3">
-      <p className="emph-secondary text-sm">
-        Adding a sample plan fills your empty semesters and leaves the rest as
-        they are.
-      </p>
+      {/* Each sample says what it fills and what it leaves, by its button. */}
       <StartsIn />
       {templates.map((t) => (
         <TemplateCard key={t.id} template={t} />

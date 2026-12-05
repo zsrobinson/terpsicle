@@ -111,7 +111,11 @@ function ChoiceGroup({
   const options = row.line.genEds[group] ?? [];
   const chosen = checks.choices[row.key]?.[group];
   return (
-    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+    <div
+      className="flex flex-wrap items-center gap-1.5 pt-1"
+      // Where "Pick a GenEd" under the paste takes you.
+      data-unpicked={chosen === undefined ? "" : undefined}
+    >
       <span aria-hidden="true" className="text-muted text-xs">
         Counts as
       </span>
@@ -264,7 +268,8 @@ function Row({
           checked={included}
           onChange={onToggle}
           aria-label={`Import ${name}`}
-          className="mt-1 size-4 shrink-0 cursor-pointer accent-product-plan"
+          // Ink, as the kit's Checkbox: product color is for marks only.
+          className="mt-1 size-4 shrink-0 cursor-pointer accent-accent"
         />
       </WithTooltip>
       <div className={cn("min-w-0 flex-1", !included && "text-muted")}>
@@ -310,12 +315,14 @@ function Row({
               : SKIP_REASONS[row.skipped]}
           </p>
         ) : null}
-        {unknown ? (
+        {/* Only for what's going in: "left out" then "it imports anyway"
+            said two opposite things about a dropped course. */}
+        {unknown && included ? (
           <p className="flex items-center gap-1.5 text-muted text-xs">
             <span aria-hidden="true" className="size-1.5 shrink-0 bg-warn" />
             {line.genEds.length > 0
-              ? "Not in Testudo's catalog anymore. It imports with the GenEds your transcript lists."
-              : "Not in Testudo's catalog. It imports anyway, and you can add its course info."}
+              ? "Not in Testudo's course list anymore. It imports with the GenEds your transcript lists."
+              : "Not in Testudo's course list. It imports anyway, and you can add its course info."}
           </p>
         ) : null}
         {included
@@ -616,9 +623,9 @@ export function ImportPanel() {
             page from Testudo's Unofficial Transcript.
           </p>
         ) : recognized && wide ? (
+          // The count is over the list beside this; here, what to do.
           <p role="status" className="text-muted text-sm">
-            We read {importScope(rows.filter((r) => r.skipped === null))}. Check
-            them beside this, then import.
+            Check what we read beside this, then import.
           </p>
         ) : null}
       </div>
@@ -638,7 +645,7 @@ export function ImportPanel() {
                     type="checkbox"
                     checked={checks.keepGrades}
                     onChange={(event) => setKeepGrades(event.target.checked)}
-                    className="size-4 accent-product-plan"
+                    className="size-4 accent-accent"
                   />
                   Keep grades
                 </label>
@@ -658,7 +665,15 @@ export function ImportPanel() {
             ) : null}
             {pending > 0 ? (
               <p role="status" className="text-sm">
-                Pick a GenEd for {countWords(pending, "course", "courses")}{" "}
+                <WithTooltip label="Go to the first one">
+                  <button
+                    type="button"
+                    onClick={showUnpicked}
+                    className="font-medium underline underline-offset-2"
+                  >
+                    Pick a GenEd for {countWords(pending, "course", "courses")}
+                  </button>
+                </WithTooltip>{" "}
                 where Testudo says "or", then import.
               </p>
             ) : null}
@@ -679,6 +694,19 @@ export function ImportPanel() {
       ) : null}
     </div>
   );
+}
+
+/**
+ * Scrolls to the first course still waiting for a GenEd pick, in the list
+ * beside the paste or under it, and puts focus on its choices.
+ */
+function showUnpicked(): void {
+  const first = document.querySelector<HTMLElement>("[data-unpicked]");
+  if (!first) return;
+  first.scrollIntoView({ block: "center", behavior: "smooth" });
+  first.querySelector<HTMLElement>("button, [role=radio]")?.focus({
+    preventScroll: true,
+  });
 }
 
 /** The Import view, on its route (`/plan/import`). */

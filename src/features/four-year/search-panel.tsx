@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
@@ -32,6 +32,13 @@ import {
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/ui/select";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -341,10 +348,7 @@ export function SearchPanel() {
                 {fourYearTermLabel(resolving.term)}
               </>
             ) : (
-              <>
-                Adding to <span className="text-fg">{targetName}</span>. Pick
-                another semester's "Add a course" to change it.
-              </>
+              <TargetSelect />
             )}
           </span>
           {resolving ? (
@@ -372,12 +376,12 @@ export function SearchPanel() {
               label={`Add it to ${targetName}`}
               shortcut={enterRow === 0 ? ENTER : undefined}
             >
+              {/* The rows' size, so every Add ends on one line. */}
               <Button
                 size="row"
                 aria-label={`Add ${offer.kind === "pattern" ? offer.pattern : wildcardLabel(offer)} to ${targetName}`}
                 onClick={() => addOffer(offer)}
               >
-                <Plus aria-hidden="true" />
                 Add
               </Button>
             </WithTooltip>
@@ -519,6 +523,46 @@ export function SearchPanel() {
 }
 
 /**
+ * Where Add puts a course, said and changed in one place: every column of
+ * the plan (each column's "Add a course" picks it too). It replaces "Pick
+ * another semester's 'Add a course' to change it", which sent you back to
+ * the board to do it.
+ */
+function TargetSelect() {
+  const { columns, target } = useModel();
+  const nav = usePlanNav();
+  const id = useId();
+  const terms = columns.includes(target) ? columns : [...columns, target];
+  return (
+    <span className="flex items-center gap-2">
+      <label htmlFor={id} className="shrink-0">
+        Adding to
+      </label>
+      <Select
+        value={target}
+        onValueChange={(value) => {
+          const term = terms.find((t) => t === value);
+          if (term) nav.go({ semester: term }, { replace: true });
+        }}
+      >
+        <WithTooltip label="The semester Add puts a course in">
+          <SelectTrigger id={id} size="sm" className="min-w-28 text-fg">
+            <SelectValue />
+          </SelectTrigger>
+        </WithTooltip>
+        <SelectContent>
+          {terms.map((term) => (
+            <SelectItem key={term} value={term}>
+              {fourYearTermLabel(term)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </span>
+  );
+}
+
+/**
  * The placeholder a search offers: what's typed ("CMSC4XX", "any DSHS"),
  * or, with nothing typed, one GenEd chip on its own (typing "DSHS " turns
  * it into the chip, and the offer stays).
@@ -570,7 +614,7 @@ function describeRow(
 /** The Search view, on its route (`/plan/search`). */
 export function SearchView() {
   return (
-    <PlanView tab="search">
+    <PlanView tab="search" status="Every course Testudo lists, any semester">
       <SearchPanel />
     </PlanView>
   );

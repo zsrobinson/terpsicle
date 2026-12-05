@@ -200,8 +200,13 @@ describe("the first visit", () => {
     const started = screen.getByLabelText("I started at UMD in");
     expect(started).toHaveTextContent("Fall 2026");
 
+    // An example under the ways in, named from the semester you pick.
+    const example = screen.getByText("An example plan").closest("figure");
+    expect(example).toHaveTextContent(/^An example planFall 2026/);
+
     await user.click(started);
     await user.click(await screen.findByRole("option", { name: "Fall 2025" }));
+    expect(example).toHaveTextContent(/^An example planFall 2025/);
     await user.click(
       screen.getByRole("button", { name: "or add courses yourself" }),
     );
@@ -280,9 +285,7 @@ describe("a saved plan", () => {
     );
     const box = screen.getByRole("searchbox", { name: "Search courses" });
     await waitFor(() => expect(box).toHaveFocus());
-    expect(screen.getByText(/Adding to/)).toHaveTextContent(
-      "Adding to Fall 2026",
-    );
+    expect(screen.getByLabelText("Adding to")).toHaveTextContent("Fall 2026");
     await user.type(box, "cmsc 42");
     await user.click(
       await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
@@ -294,6 +297,23 @@ describe("a saved plan", () => {
     await user.click(toastButton("Added CMSC420 to Fall 2026", "Undo"));
     expect(within(column("Fall 2026")).queryByText("CMSC420")).toBeNull();
     expect((await saved())[0]?.entries).toHaveLength(2);
+  });
+
+  it("changes where Add puts a course from Search itself", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search?semester=202608");
+    await user.click(await screen.findByLabelText("Adding to"));
+    await user.click(
+      await screen.findByRole("option", { name: "Spring 2027" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.href).toContain("semester=202701"),
+    );
+    const box = screen.getByRole("searchbox", { name: "Search courses" });
+    await user.type(box, "cmsc 42");
+    expect(
+      await screen.findByRole("button", { name: "Add CMSC420 to Spring 2027" }),
+    ).toBeVisible();
   });
 
   it("adds the top result with Enter, once: then it says Added", async () => {

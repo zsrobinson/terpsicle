@@ -22,11 +22,15 @@ const GROUPS = [
   "Diversity",
 ] as const;
 
-/** One square per course the category needs: filled done, half planned, open still needed. */
+/**
+ * One square per course the category needs: filled done, half planned, open
+ * still needed. As wide as the widest (two), so every row's name starts in
+ * the same place.
+ */
 function Pips({ p }: { p: GenEdProgress }) {
   const planned = p.inProgress + p.planned;
   return (
-    <span aria-hidden="true" className="flex gap-0.5">
+    <span aria-hidden="true" className="flex w-[18px] gap-0.5">
       {Array.from({ length: p.requirement.needed }, (_, i) => (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: pips are positional
@@ -113,8 +117,9 @@ export function GenEdPanel() {
           </ul>
         </section>
       ))}
+      {/* The sidebar's foot already says the degree audit is the check. */}
       <PanelNote className="text-xs">
-        From Testudo's GenEd codes. Your degree audit is the official check.
+        Counted from the GenEd codes Testudo gives each course.
       </PanelNote>
     </div>
   );

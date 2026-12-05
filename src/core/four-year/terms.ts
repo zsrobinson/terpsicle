@@ -104,11 +104,12 @@ export function firstSemesterOf(terms: Iterable<FourYearTerm>): TermId | null {
 }
 
 /**
- * The phone strip's name: "Before", "Fall 2026". Seasons stay whole: the
- * strip scrolls, and "Fa 2026" read as a typo (QA P5).
+ * The phone strip's name: "Before UMD", "Fall 2026". Whole, as the columns
+ * say them: the strip scrolls, "Fa 2026" read as a typo (QA P5), and
+ * "Before" alone read as cut off.
  */
 export function fourYearTermShortLabel(term: FourYearTerm): string {
-  return term === "before" ? "Before" : termLabel(term);
+  return term === "before" ? "Before UMD" : termLabel(term);
 }
 
 /**

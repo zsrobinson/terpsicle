@@ -493,7 +493,13 @@ export function detectFourYearProblems(
       ...input,
       doc: applyFourYearFix(input.doc, p.fix),
     });
-    const adds = after.some((q) => !before.has(q.id));
+    // Taking a course out of a semester can leave it under full time; that
+    // note is information, and it shows once the fix is made. Holding the
+    // fix back for it kept "Remove the later one" from every duplicate in
+    // a full semester.
+    const adds = after.some(
+      (q) => !before.has(q.id) && q.kind !== "light-semester",
+    );
     return adds ? { ...p, fix: null } : p;
   });
   const rank = (p: FourYearProblem) => SEVERITY_ORDER.indexOf(p.severity);

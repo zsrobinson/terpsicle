@@ -217,7 +217,7 @@ describe("check", () => {
     // CMSC100 isn't in the search file above; CMSC131 is.
     await waitFor(() =>
       expect(
-        within(fall).getAllByText(/Not in Testudo's catalog/),
+        within(fall).getAllByText(/Not in Testudo's course list/),
       ).toHaveLength(4),
     );
   });
@@ -227,10 +227,16 @@ describe("check", () => {
     await type(paste("synthetic-ap-transfer"));
     const button = screen.getByRole("button", { name: "Import 21 courses" });
     expect(button).toBeDisabled();
-    expect(
-      screen.getByText(/Pick a GenEd for 2 courses where Testudo says "or"/),
-    ).toBeInTheDocument();
+    const pick = screen.getByRole("button", {
+      name: "Pick a GenEd for 2 courses",
+    });
+    expect(pick.closest("p")).toHaveTextContent(
+      'Pick a GenEd for 2 courses where Testudo says "or", then import.',
+    );
+    // It goes to the first course still waiting for a pick.
+    await user.click(pick);
     const psyc = screen.getByRole("radiogroup", { name: /PSYC100/ });
+    expect(psyc.contains(document.activeElement)).toBe(true);
     await user.click(within(psyc).getByRole("radio", { name: "DSNS" }));
     const aasp = screen.getByRole("radiogroup", { name: /AASP100/ });
     await user.click(within(aasp).getByRole("radio", { name: "DSHU" }));
