@@ -9,6 +9,7 @@ import {
 } from "~/core/chat";
 import type { ChatLatestMessage } from "~/core/schema";
 import { ListRow } from "~/ui/list-row";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A room in the chat list, on the kit's row (the owner, 2026-09-29): its
@@ -35,7 +36,9 @@ export function UnreadMark({ count }: { count: number }) {
   return (
     <span
       data-unread-mark="count"
-      className="tnum block min-w-5 rounded-full bg-product-chat px-1.5 text-center font-semibold text-2xs text-product-chat-fg leading-5"
+      // No taller than the line beside it, so a row keeps its height read or
+      // unread and the list never jumps.
+      className="tnum block min-w-4 rounded-full bg-product-chat px-1 text-center font-semibold text-2xs text-product-chat-fg leading-4"
     >
       <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
       <span className="sr-only">{unreadWords(count)}</span>
@@ -52,7 +55,12 @@ function RoomIcon({ room }: { room: Room }) {
   return <CalendarClock size={14} aria-hidden="true" className="text-muted" />;
 }
 
-/** "Alex: anyone get 3b?", "You: on it", "Alex: Message deleted by author". */
+/**
+ * "Alex: anyone get 3b?", "You: on it", "Alex: Message deleted by author".
+ * A room with messages whose newest hasn't arrived yet shows a bar in its
+ * place. A room nobody's written in has no second line at all: a list of
+ * "No messages yet" is noise.
+ */
 function LatestLine({
   latest,
   you,
@@ -60,7 +68,10 @@ function LatestLine({
   latest: ChatLatestMessage | undefined;
   you: string | null;
 }) {
-  if (!latest) return <span className="text-faint">No messages yet</span>;
+  if (!latest)
+    return (
+      <Skeleton data-latest-loading="" className="mt-1 h-2.5 w-40 max-w-full" />
+    );
   const who =
     latest.author.directoryId === you
       ? "You"
@@ -85,6 +96,7 @@ function LatestLine({
 export function RoomRow({
   room,
   latest,
+  lastMessageAt = null,
   you = null,
   now,
   unread = 0,
@@ -95,6 +107,8 @@ export function RoomRow({
 }: Omit<ComponentProps<"div">, "children"> & {
   room: Room;
   latest?: ChatLatestMessage;
+  /** When its newest message was sent, from the unread counts; null before the first. */
+  lastMessageAt?: string | null;
   /** Your directory id: your own message reads "You: …". */
   you?: string | null;
   now: string;
@@ -104,26 +118,37 @@ export function RoomRow({
   onOpen: () => void;
 }) {
   const bold = unread > 0 && !muted;
+  const at = latest?.createdAt ?? lastMessageAt;
   return (
     <ListRow
       // A context menu's trigger props and ref (./room-menu).
       {...rest}
       state={current ? "current" : undefined}
       data-room-row={room.id}
+      // The name, its time and the icon share the first line's top, read or
+      // unread.
+      align="start"
       lead={
-        <span className="flex w-4 justify-center">
+        <span className="flex h-5 w-4 items-center justify-center">
           <RoomIcon room={room} />
         </span>
       }
-      secondary={<LatestLine latest={latest} you={you} />}
+      secondary={
+        latest || lastMessageAt !== null ? (
+          <LatestLine latest={latest} you={you} />
+        ) : undefined
+      }
       trail={
         <span className="flex flex-col items-end gap-1">
-          {latest ? (
+          {at ? (
             <time
-              dateTime={latest.createdAt}
-              className={cn("tnum text-xs", bold ? "text-fg" : "text-faint")}
+              dateTime={at}
+              className={cn(
+                "tnum text-xs leading-5",
+                bold ? "text-fg" : "text-faint",
+              )}
             >
-              {listTimeWords(latest.createdAt, now)}
+              {listTimeWords(at, now)}
             </time>
           ) : null}
           {muted ? (

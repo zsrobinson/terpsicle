@@ -193,7 +193,7 @@ for (const [path, heading, title] of [
     "Terpsicle Reviews",
     "UMD course and instructor reviews · Terpsicle",
   ],
-  ["/chat", "A chat room for every class", "Chat · Terpsicle"],
+  ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
   ["/terms", "Terms", "Terms · Terpsicle"],
 ] as const) {

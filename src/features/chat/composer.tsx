@@ -102,6 +102,10 @@ export function Composer({
     [hintSeen, text],
   );
 
+  // Before the read-only return: hooks run in the same order every time.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useToastsAbove(box);
+
   if (disabledReason)
     return (
       <PanelNote className="border-hairline border-t">
@@ -165,7 +169,10 @@ export function Composer({
   return (
     // The page's bottom edge on a phone: clear of the home indicator, until
     // the keyboard comes up over it.
-    <div className="relative border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3">
+    <div
+      ref={setBox}
+      className="relative border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+    >
       {mentions.open ? (
         <div
           id={listId}
@@ -227,8 +234,9 @@ export function Composer({
             aria-activedescendant={
               mentions.open ? optionId(mentions.active) : undefined
             }
-            // A phone's line sits in the middle of the 44px field, beside Send.
-            className="min-h-8 flex-1 resize-none max-md:min-h-11 max-md:py-2 max-md:leading-6"
+            // One line is Send's height: 32px beside it on a desktop, 44px
+            // on a phone, the line in the middle.
+            className="min-h-8 flex-1 resize-none pt-1.5 pb-1 max-md:min-h-11 max-md:py-2 max-md:leading-6"
           />
         </WithTooltip>
         <WithTooltip label="Send" shortcut="↵">
@@ -308,6 +316,7 @@ export function Allowed({
   onOpenChange?: (open: boolean) => void;
 }) {
   const policy = MODERATION_POLICY.chat;
+  const titleId = useId();
   return (
     <Popover
       {...(open === undefined ? {} : { open })}
@@ -326,7 +335,15 @@ export function Allowed({
           {policy.title}
         </PopoverTrigger>
       </WithTooltip>
-      <PopoverContent align="start" className="w-80 text-sm">
+      <PopoverContent
+        align="start"
+        // A phone's width, less its gutters; a column on a desktop.
+        className="w-80 text-sm max-md:w-[calc(100vw-2rem)]"
+        aria-labelledby={titleId}
+      >
+        <h2 id={titleId} className="emph-title mb-1 text-base">
+          {policy.title}
+        </h2>
         <p className="mb-2">{policy.intro}</p>
         {policy.sections.map((section) => (
           <div key={section.heading} className="mb-2">
@@ -342,4 +359,33 @@ export function Allowed({
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * Toasts (Undo after a delete, an edit, a report) sit just above the
+ * composer while it's on screen, never over what you're typing: the kit's
+ * toasts rise to `--toast-lift`, which this sets from where the composer's
+ * top is, as it grows and the window changes.
+ */
+function useToastsAbove(el: HTMLElement | null) {
+  useLayoutEffect(() => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const place = () => {
+      const above = window.innerHeight - el.getBoundingClientRect().top;
+      root.style.setProperty(
+        "--toast-lift",
+        `${Math.max(0, Math.round(above)) + 8}px`,
+      );
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      root.style.removeProperty("--toast-lift");
+    };
+  }, [el]);
 }

@@ -146,7 +146,11 @@ export function DetailsHeader({
       {chatOn ? (
         <div className="mt-2">
           <Suspense fallback={null}>
-            <CourseChatEntry termId={termId} courseCode={course.code} />
+            <CourseChatEntry
+              termId={termId}
+              courseCode={course.code}
+              inPlan={inPlan}
+            />
           </Suspense>
         </div>
       ) : null}

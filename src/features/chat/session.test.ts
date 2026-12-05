@@ -104,6 +104,23 @@ describe("CourseChatSession", () => {
     expect(session.getSnapshot().conversation.you).toEqual(me);
   });
 
+  it("says it's offline as soon as the browser does, and reconnects when it's back", () => {
+    const socket = start();
+    window.dispatchEvent(new Event("offline"));
+    expect(session.getSnapshot().status).toBe("offline");
+    expect(socket.readyState).toBe(3);
+    // A message written meanwhile waits for the room.
+    const sent = session.send(room, "still there?");
+    expect(socket.last("send")).toBeUndefined();
+    window.dispatchEvent(new Event("online"));
+    const again = sockets[1] as FakeSocket;
+    expect(session.getSnapshot().status).toBe("connecting");
+    again.open();
+    again.serve(welcome);
+    expect(again.last("send")).toMatchObject({ text: "still there?" });
+    void sent;
+  });
+
   it("shows a send at once and swaps in the server's copy on its ack", async () => {
     const socket = start();
     const sent = session.send(room, "hi all");
