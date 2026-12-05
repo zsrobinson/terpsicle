@@ -61,6 +61,10 @@ export type Conversation = {
   readonly firstUnread: Readonly<Record<RoomId, ChatMessageId>>;
   /** Messages you deleted that can still be undone: hidden, not yet sent. */
   readonly hidden: ReadonlySet<ChatMessageId>;
+  /** Your message the help line shows under (./help-line), if any. Never kept. */
+  readonly helpFor: ChatMessageId | null;
+  /** Your messages that earned the help line, shown or not: nothing asks for notifications under them. */
+  readonly helpCued: ReadonlySet<ChatMessageId>;
 };
 
 export type ConversationAction =
@@ -68,6 +72,13 @@ export type ConversationAction =
       readonly type: "frame";
       readonly frame: ChatServerFrame;
       readonly now: number;
+      /**
+       * A `moderation` frame's help-line cue about a message of yours that
+       * the session decided on (./help-line): `show` puts the line under it,
+       * `cue` only notes it (the stretch already had its line). In the same
+       * action, so no state ever has the decision without the cue.
+       */
+      readonly help?: "show" | "cue";
     }
   /** A page you asked for; `older` when it came from "Load older". */
   | {
@@ -112,6 +123,8 @@ export function emptyConversation(): Conversation {
     typing: {},
     firstUnread: {},
     hidden: new Set(),
+    helpFor: null,
+    helpCued: new Set(),
   };
 }
 
@@ -306,8 +319,18 @@ export function conversationReducer(
   action: ConversationAction,
 ): Conversation {
   switch (action.type) {
-    case "frame":
-      return applyFrame(state, action.frame, action.now);
+    case "frame": {
+      const next = applyFrame(state, action.frame, action.now);
+      if (!action.help || action.frame.type !== "moderation") return next;
+      const id = action.frame.id;
+      const message = next.byId[id];
+      if (!message || !isYours(next, message)) return next;
+      return {
+        ...next,
+        helpCued: new Set([...next.helpCued, id]),
+        helpFor: action.help === "show" ? id : next.helpFor,
+      };
+    }
     case "page":
       return applyPage(state, action.frame, action.older);
     case "upsert":

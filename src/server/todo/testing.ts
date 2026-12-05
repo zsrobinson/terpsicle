@@ -9,12 +9,13 @@ import { type ApiEnv, handleApi } from "../api/router";
 import { startSession } from "../auth/session";
 import { upsertUser } from "../auth/store";
 import {
+  deleteAccountKey,
   openForAccount,
   SealedDataError,
   type UserDataEnv,
   userData,
 } from "../security/user-keys";
-import { sealTaskTitle, titleWhere } from "./store";
+import { listItems, sealTaskTitle, titleWhere } from "./store";
 
 export const ORIGIN = "https://terpsicle.com";
 
@@ -91,6 +92,14 @@ export class FakeElms {
 }
 
 export async function clearTodo(): Promise<void> {
+  // Account keys too: a test-mode request wraps a new one with the test key,
+  // and a key left from a test that used the other one wouldn't open.
+  const { results: users } = await env.DB.prepare("SELECT id FROM users").all<{
+    id: string;
+  }>();
+  await Promise.all(
+    users.map((u) => deleteAccountKey(env as unknown as UserDataEnv, u.id)),
+  );
   await env.DB.batch(
     [
       "todo_done",
@@ -106,6 +115,28 @@ export async function clearTodo(): Promise<void> {
       "sessions",
       "users",
     ].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
+  );
+}
+
+/**
+ * Every item as `listItems` opens it (sealed with the account's key, or as
+ * stored from before 0028), by uid; keys as a job reads them.
+ */
+export async function openedItems(
+  userId = "tstudent",
+): Promise<
+  Map<string, { title: string; due_date: string | null; due_at: string | null }>
+> {
+  const items = await listItems(
+    userData(env as unknown as UserDataEnv, { testMode: false }),
+    userId,
+    null,
+  );
+  return new Map(
+    items.map((i) => [
+      i.uid,
+      { title: i.title, due_date: i.dueDate, due_at: i.dueAt },
+    ]),
   );
 }
 

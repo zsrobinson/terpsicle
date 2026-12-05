@@ -8,6 +8,7 @@ import {
   pruneChatNotifications,
   sendChatDigests,
 } from "~/server/notifications/digest";
+import { sealLegacyInbox } from "~/server/notifications/inbox";
 import { pruneDeliveries } from "~/server/notifications/store";
 import { sealLegacySubscriptions } from "~/server/push/store";
 import { pruneReviews } from "~/server/reviews/store";
@@ -17,7 +18,11 @@ import {
   userDataForJob,
 } from "~/server/security/user-keys";
 import { pruneTombstones, sweepUnsealedBodies } from "~/server/sync/store";
-import { pruneTodo, sweepUnsealedTasks } from "~/server/todo/store";
+import {
+  pruneTodo,
+  sealLegacyItems,
+  sweepUnsealedTasks,
+} from "~/server/todo/store";
 import { type Job, runJob } from "./job";
 
 /**
@@ -86,8 +91,9 @@ export const runDailyJob: Job = async (context) => {
       keyError(error);
       return { moved: 0, left: 0, stuck: 0 };
     });
-    // Push devices and seat watches saved before 0027 sealed with their
-    // account's key; until then they're read as they are.
+    // Push devices and seat watches saved before 0027, and inbox rows
+    // written before their words were sealed, sealed with their account's
+    // key; until then they're read as they are.
     const data = userDataForJob(env);
     const legacyPush = await sealLegacySubscriptions(data).catch(
       (error: unknown) => {
@@ -101,6 +107,16 @@ export const runDailyJob: Job = async (context) => {
         return { sealed: 0, left: 0 };
       },
     );
+    const legacyInbox = await sealLegacyInbox(data).catch((error: unknown) => {
+      keyError(error);
+      return { sealed: 0, left: 0 };
+    });
+    // ELMS deadlines and imported items from before 0028, sealed with
+    // their account's key (a feed's next refresh seals its own first).
+    const legacyItems = await sealLegacyItems(data).catch((error: unknown) => {
+      keyError(error);
+      return { sealed: 0, left: 0 };
+    });
     // Anything saved in plain text by the build before sealing (between
     // 0025_sync_encryption and its deploy) that no read has deleted yet.
     const unsealedBodiesDeleted = await sweepUnsealedBodies(env.DB);
@@ -129,6 +145,10 @@ export const runDailyJob: Job = async (context) => {
         pushDevicesUnsealed: legacyPush.left,
         seatWatchesSealed: legacyWatches.sealed,
         seatWatchesUnsealed: legacyWatches.left,
+        inboxRowsSealed: legacyInbox.sealed,
+        inboxRowsUnsealed: legacyInbox.left,
+        todoItemsSealed: legacyItems.sealed,
+        todoItemsUnsealed: legacyItems.left,
         feedbackUndoCleared: feedback.undoCleared,
         feedbackShotsExpired: feedback.shotsExpired,
         feedbackRemoved: feedback.removed,

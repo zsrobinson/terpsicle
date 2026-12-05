@@ -268,7 +268,9 @@ function Row({
         checked={included}
         onChange={onToggle}
         aria-label={`Import ${name}`}
-        className="mt-1 self-start"
+        // 44px to hit on a phone, the box still by the first line: the
+        // target hangs over the row's padding rather than pushing the text.
+        className="-my-3 -ml-3 -mr-2 size-11 self-start md:m-0 md:mt-1 md:size-auto"
       />
       <div className={cn("min-w-0 flex-1", !included && "text-muted")}>
         <p className="flex items-baseline gap-2">
@@ -448,7 +450,9 @@ export function ImportCheck({ columns = false }: { columns?: boolean }) {
               }
             />
             <p className="px-4 pt-2 text-muted text-xs">
-              They're left out. Add them from Search if you need them.
+              {unreadable.length === 1
+                ? "It's left out. Add it from Search if you need it."
+                : "They're left out. Add them from Search if you need them."}
             </p>
             <ul className="space-y-0.5 px-4 pt-1 pb-2">
               {unreadable.map((raw, i) => (
@@ -638,7 +642,7 @@ export function ImportPanel() {
           <div className="space-y-3 border-hairline border-t bg-raised px-4 py-3">
             <div className="space-y-1">
               <WithTooltip label="Show each course's grade in your four-year plan">
-                <label className="flex w-fit cursor-pointer items-center gap-2 font-medium">
+                <label className="flex w-fit cursor-pointer items-center gap-2 font-medium max-md:min-h-11">
                   <input
                     type="checkbox"
                     checked={checks.keepGrades}
@@ -650,12 +654,15 @@ export function ImportPanel() {
                   Keep grades
                 </label>
               </WithTooltip>
-              <p className="text-muted text-xs">
+              {/* Under the words "Keep grades", past the box. */}
+              <p className="pl-6 text-muted text-xs max-md:-mt-2">
                 Grades stay in your four-year plan. If you're signed in, they
                 sync to your other devices through Terpsicle's server. Nobody
                 else can see them.
               </p>
             </div>
+            {error ? <InlineError message={error} className="py-0" /> : null}
+            {/* What importing does, right over the button that does it. */}
             {replacing ? (
               <p className="text-muted text-xs">
                 This replaces your done and in-progress semesters. Courses you
@@ -663,32 +670,27 @@ export function ImportPanel() {
                 semesters stay as they are.
               </p>
             ) : null}
+            {/* While Testudo's "or"s wait for a pick, the button's job is to
+                take you to them: a disabled one said only that it couldn't. */}
             {pending > 0 ? (
-              <p role="status" className="text-sm">
-                <WithTooltip label="Go to the first one">
-                  <button
-                    type="button"
-                    onClick={showUnpicked}
-                    className="font-medium underline underline-offset-2"
-                  >
-                    Pick a GenEd for {countWords(pending, "course", "courses")}
-                  </button>
-                </WithTooltip>{" "}
-                where Testudo says "or", then import.
-              </p>
-            ) : null}
-            {error ? <InlineError message={error} className="py-0" /> : null}
-            <WithTooltip label="Add these to your four-year plan. Undo takes it back.">
-              <Button
-                className="w-full"
-                disabled={busy || pending > 0 || included.length === 0}
-                onClick={() => void run()}
-              >
-                {included.length === 0
-                  ? "Nothing to import"
-                  : `Import ${countWords(included.length, "course", "courses")}`}
-              </Button>
-            </WithTooltip>
+              <WithTooltip label='Testudo says "or" for these: pick which GenEd each counts for. Goes to the first one.'>
+                <Button className="w-full" onClick={showUnpicked}>
+                  Pick a GenEd for {countWords(pending, "course", "courses")}
+                </Button>
+              </WithTooltip>
+            ) : (
+              <WithTooltip label="Add these to your four-year plan. Undo takes it back.">
+                <Button
+                  className="w-full"
+                  disabled={busy || included.length === 0}
+                  onClick={() => void run()}
+                >
+                  {included.length === 0
+                    ? "Nothing to import"
+                    : `Import ${countWords(included.length, "course", "courses")}`}
+                </Button>
+              </WithTooltip>
+            )}
           </div>
         </>
       ) : null}

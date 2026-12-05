@@ -294,6 +294,18 @@ describe("detectFourYearProblems", () => {
     ]);
     expect(p?.fix).toMatchObject({ kind: "move", term: "202708" });
 
+    // Nothing of GEOL120 or GEOL100 in the plan: the title says either
+    // works, before or alongside.
+    const [missing] = prereqs([course("110", "GEOL110")]);
+    expect(missing?.title).toEqual([
+      { kind: "course", courseCode: "GEOL110" },
+      { kind: "text", text: " needs " },
+      { kind: "course", courseCode: "GEOL120" },
+      { kind: "text", text: " or " },
+      { kind: "course", courseCode: "GEOL100" },
+      { kind: "text", text: " first, or in the same semester" },
+    ]);
+
     // Its move goes no later than it has to: a later PHYS161 may share it.
     const [later] = prereqs([
       course("140", "MATH140"),
@@ -437,6 +449,27 @@ describe("detectFourYearProblems", () => {
       kind: "text",
       text: " is in Spring 2026 twice",
     });
+  });
+
+  it("doesn't ask to check the code of a course from the transcript", () => {
+    const [p] = detectFourYearProblems(
+      input([
+        aFourYearEntry({
+          id: "entry_univ",
+          code: "CMSC999",
+          term: "202701",
+          source: "transcript",
+          credits: 1,
+        }),
+      ]),
+    );
+    expect(p?.kind).toBe("unknown-course");
+    expect(p?.detail).toEqual([
+      {
+        kind: "text",
+        text: "Testudo doesn't list it anymore. Its credits count; add its course info so its GenEds do too, and say what it counts as.",
+      },
+    ]);
   });
 
   it("warns about a code Testudo doesn't have, first, but not before its department loads", () => {
@@ -684,7 +717,8 @@ describe("courses in a term they usually aren't offered", () => {
       detail: [
         {
           kind: "text",
-          text: "Offered in 7 of the 8 springs on record since 2019, and in no fall. Last offered Spring 2027.",
+          // Spring 2027 is listed, not over: it hasn't "last" run yet.
+          text: "Offered in 7 of the 8 springs on record since 2019, and in no fall. Testudo lists it for Spring 2027.",
         },
       ],
       fix: {
@@ -705,7 +739,7 @@ describe("courses in a term they usually aren't offered", () => {
     expect(p?.detail).toEqual([
       {
         kind: "text",
-        text: "Last offered Fall 2026. Fall 2028 is likely; Fall 2027 isn't.",
+        text: "Testudo lists it for Fall 2026. Fall 2028 is likely; Fall 2027 isn't.",
       },
     ]);
     expect(p?.fix).toMatchObject({ term: "202808" });
@@ -735,8 +769,28 @@ describe("courses in a term they usually aren't offered", () => {
     expect(about("CMSC454", "202708")).toEqual([]);
   });
 
-  it("says nothing about a semester that's done or in progress", () => {
-    expect(about("CMSC452", "202608")).toEqual([]);
+  it("says a course you added to the semester in progress isn't in Testudo's list for it", () => {
+    // Fall 2026 is listed and in progress; CMSC452 isn't in it.
+    const [p] = about("CMSC452", "202608");
+    expect(p?.title).toEqual([
+      { kind: "course", courseCode: "CMSC452" },
+      { kind: "text", text: " isn't offered in Fall 2026" },
+    ]);
+    // From the transcript, it's what you're taking: nothing to say.
+    const imported = entries("CMSC452", "202608").map((e) =>
+      e.id === "entry_offered" ? { ...e, source: "transcript" as const } : e,
+    );
+    expect(
+      detectFourYearProblems(
+        input(imported, { lookup: withOfferings, offerings }),
+      ).filter((q) => q.kind === "unlikely-term"),
+    ).toEqual([]);
+  });
+
+  it("says nothing about a done semester, or one in progress that has it", () => {
+    expect(about("CMSC452", "202508")).toEqual([]);
+    // CCJS453 is in Fall 2026's list.
+    expect(about("CCJS453", "202608")).toEqual([]);
   });
 
   it("says nothing without the history", () => {

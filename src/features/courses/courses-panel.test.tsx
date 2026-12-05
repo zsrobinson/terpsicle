@@ -208,6 +208,8 @@ describe("Courses tab", () => {
           name: "Build your Spring 2027 schedule",
         }),
       ).toBeInTheDocument();
+      // The panel's header says so in words, not "0 courses · 0 credits".
+      expect(screen.getByText("No courses yet")).toBeInTheDocument();
       // Equally weighted: two filled buttons of one size, neither the
       // default, under one line that names both.
       expect(

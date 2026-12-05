@@ -5,13 +5,15 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TodoConnectResultSchema } from "~/core/schema";
 import { DEFAULT_NOTIFICATION_SETTINGS } from "~/core/schema/notifications";
-import { dueFeeds, todoHealth } from "~/server/todo/store";
+import { type UserDataEnv, userData } from "~/server/security/user-keys";
+import { dueFeeds, sealLegacyItems, todoHealth } from "~/server/todo/store";
 import {
   clearTodo,
   type Device,
   ELMS_FEED,
   FakeElms,
   FEED_URL,
+  openedItems,
   signIn,
   TEST_KEYS,
   todoEnv,
@@ -71,12 +73,9 @@ const feed = async (userId = "tstudent") => {
   return row;
 };
 const at = (ms: number) => new Date(ms).toISOString();
+// Items are sealed (0028): their words as Todo opens them.
 const titles = async () =>
-  (
-    await env.DB.prepare("SELECT title FROM todo_items ORDER BY title").all<{
-      title: string;
-    }>()
-  ).results.map((r) => r.title);
+  [...(await openedItems()).values()].map((i) => i.title).sort();
 
 describe("the todo-feeds cron", () => {
   it("does nothing while Todo is off", async () => {
@@ -145,11 +144,15 @@ describe("the todo-feeds cron", () => {
     elms.etag = null;
     clock += 20 * MINUTE;
     await env.DB.prepare(
-      "UPDATE todo_items SET title = 'sentinel' WHERE uid = 'event-assignment-4410001'",
+      "UPDATE todo_items SET digest = 'sentinel' WHERE uid = 'event-assignment-4410001'",
     ).run();
     await run();
     // Same hash: the items weren't rewritten.
-    expect(await titles()).toContain("sentinel");
+    expect(
+      await env.DB.prepare(
+        "SELECT digest FROM todo_items WHERE uid = 'event-assignment-4410001'",
+      ).first("digest"),
+    ).toBe("sentinel");
     expect((await feed()).last_success_at).toBe(now().toISOString());
   });
 
@@ -349,7 +352,13 @@ describe("the todo-feeds cron", () => {
   });
 
   it("runs in test mode with the fixture feed", async () => {
-    testEnv = todoEnv({ AUTH_TEST_MODE: "true", TODO_FEED_KEY: "" });
+    // No USER_DATA_KEY: the cron reads with the test key, as the request
+    // on localhost wrote (userDataForJob's guard).
+    testEnv = todoEnv({
+      AUTH_TEST_MODE: "true",
+      TODO_FEED_KEY: "",
+      USER_DATA_KEY: "",
+    });
     const phone = await device();
     const answer = await phone.request(
       "/api/todo/connect",
@@ -378,12 +387,7 @@ describe("done marks as ELMS changes", () => {
         uid: string;
       }>()
     ).results.map((r) => r.uid);
-  const item = (uid: string) =>
-    env.DB.prepare(
-      "SELECT title, due_date, due_at FROM todo_items WHERE uid = ?1",
-    )
-      .bind(uid)
-      .first();
+  const item = async (uid: string) => (await openedItems()).get(uid) ?? null;
   const refetch = async (body: string) => {
     elms.serve(body);
     clock = Math.max(Date.parse((await feed()).next_fetch_at), clock);
@@ -478,6 +482,72 @@ describe("done marks as ELMS changes", () => {
       ).replace("#assignment_4410003", "#assignment_4410093"),
     );
     expect(await done()).toEqual(["event-assignment-4410003"]);
+  });
+});
+
+describe("items sealed with the account's key (0028)", () => {
+  it("stores no title, course, section or link, only sealed words", async () => {
+    await connected();
+    const { results } = await env.DB.prepare("SELECT * FROM todo_items").all<
+      Record<string, unknown>
+    >();
+    expect(results.length).toBeGreaterThan(0);
+    for (const row of results) {
+      expect(row).toMatchObject({
+        title: "",
+        course_label: null,
+        course_code: null,
+        section_code: null,
+        link: null,
+        sealed: expect.stringMatching(/^v1\.acct\./),
+        digest: expect.stringMatching(/^i1\./),
+      });
+    }
+    const stored = JSON.stringify(results);
+    expect(stored).not.toMatch(/CMSC|ENGL|instructure|Project/);
+    // Every item still opens, words and all.
+    expect(await titles()).toContain("Project 2");
+  });
+
+  it("reads rows from before, and seals them in place without losing any", async () => {
+    await connected();
+    const before = await openedItems();
+    // What a build before 0028 stored, for a file's item.
+    await env.DB.prepare(
+      `INSERT INTO todo_items (user_id, uid, source, title, course_label, course_code,
+         section_code, kind, due_at, due_date, link, first_seen_at, updated_at)
+       VALUES ('tstudent', 'file-legacy-1', 'file', 'Lab report', 'CHEM135-0101: General Chemistry',
+         'CHEM135', '0101', 'assignment', NULL, '2026-10-01', NULL, ?1, ?1)`,
+    )
+      .bind(now().toISOString())
+      .run();
+    expect((await openedItems()).get("file-legacy-1")?.title).toBe(
+      "Lab report",
+    );
+    const data = userData(env as unknown as UserDataEnv, { testMode: false });
+    expect(await sealLegacyItems(data)).toEqual({ sealed: 1, left: 0 });
+    const row = await env.DB.prepare(
+      "SELECT * FROM todo_items WHERE uid = 'file-legacy-1'",
+    ).first<Record<string, unknown>>();
+    expect(JSON.stringify(row)).not.toContain("CHEM135");
+    const after = await openedItems();
+    expect(after.get("file-legacy-1")?.title).toBe("Lab report");
+    expect(after.size).toBe(before.size + 1);
+    expect(await sealLegacyItems(data)).toEqual({ sealed: 0, left: 0 });
+  });
+
+  it("leaves out an item whose words won't open, and lists the rest", async () => {
+    await connected();
+    const count = (await openedItems()).size;
+    // Words moved to another row: bound to their uid, they won't open there.
+    await env.DB.prepare(
+      `UPDATE todo_items SET sealed = (SELECT sealed FROM todo_items
+         WHERE uid = 'event-assignment-4410002')
+       WHERE uid = 'event-assignment-4410001'`,
+    ).run();
+    const items = await openedItems();
+    expect(items.size).toBe(count - 1);
+    expect(items.has("event-assignment-4410001")).toBe(false);
   });
 });
 

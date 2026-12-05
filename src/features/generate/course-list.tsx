@@ -236,7 +236,7 @@ export function CourseList({
             }
           >
             <Plus className="size-3.5" />
-            <span className="truncate">Pick N of these</span>
+            <span className="truncate">Pick one of several</span>
           </Button>
         </WithTooltip>
       </div>

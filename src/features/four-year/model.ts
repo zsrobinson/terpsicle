@@ -103,8 +103,12 @@ export function usePlanModel(
       offerings,
     });
     const problemsByEntry = new Map<LocalId, FourYearProblem[]>();
+    // A repeat marks the later copy only, the one its fix removes: the
+    // earlier one is often a finished course, and nothing's wrong with it.
     for (const p of problems)
-      for (const s of p.subjects)
+      for (const s of p.kind === "repeated-course"
+        ? p.subjects.slice(0, 1)
+        : p.subjects)
         if (s.kind === "entry")
           problemsByEntry.set(s.entryId, [
             ...(problemsByEntry.get(s.entryId) ?? []),

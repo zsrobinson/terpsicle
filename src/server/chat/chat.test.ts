@@ -146,7 +146,8 @@ const clean = (decision: ModerationResult["decision"]): ModerationResult => ({
 /**
  * The models' answers by marker in the text: "[hold]" is graded work,
  * "[remove]" spam, "[retry]" a model that didn't answer, "[throw]" a D1
- * failure; anything else publishes.
+ * failure, "[self-harm]" Guard's self-harm read (posted); anything else
+ * publishes.
  */
 async function fakeModerate(
   _env: unknown,
@@ -166,6 +167,14 @@ async function fakeModerate(
     return {
       ...clean("remove"),
       reasons: [{ code: "slur", source: "rules", action: "remove" }],
+    };
+  // Talk of self-harm goes up, with Guard's read (the help line's cue).
+  if (text.includes("[self-harm]"))
+    return {
+      ...clean("publish"),
+      reasons: [
+        { code: "self-harm", source: "guard", action: "flag", category: "S11" },
+      ],
     };
   // The models were down: posted on the rules alone, read again later.
   if (text.includes("[retry]"))
@@ -759,6 +768,78 @@ describe("sending", () => {
     ).toBe("sorry, rough day");
   });
 
+  it("tells only its author when a message touches on self-harm: it's posted, with the help line's cue", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const ack = await a.client.sendText(
+      courseRoom,
+      "honestly not doing great lately [self-harm]",
+    );
+    const id = ack.message?.id ?? "";
+    expect(await a.client.next("moderation", (f) => f.id === id)).toEqual({
+      type: "moderation",
+      room: courseRoom,
+      id,
+      moderation: { state: "visible" },
+      help: true,
+    });
+    // The room gets the message as any other, and nothing about the cue.
+    const seen = await b.client.next("message", (f) => f.message.id === id);
+    expect(seen).not.toHaveProperty("help");
+    expect(seen.message).not.toHaveProperty("help");
+    await b.client.flush();
+    expect(b.client.pending("moderation")).toEqual([]);
+    // Nothing about it is kept: the history has the message, not the cue.
+    expect((await a.client.history(courseRoom)).messages).toMatchObject([
+      { id, moderation: { state: "visible" } },
+    ]);
+    expect(
+      JSON.stringify((await a.client.history(courseRoom)).messages),
+    ).not.toContain("help");
+
+    // An ordinary message has no cue.
+    const plain = await a.client.sendText(courseRoom, "see you in lecture");
+    const ordinary = await a.client.next(
+      "moderation",
+      (f) => f.id === plain.message?.id,
+    );
+    expect(ordinary).not.toHaveProperty("help");
+  });
+
+  it("gives the help line's cue from a later read of a message that was already up", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    // Posted on the rules alone while the models were down.
+    const text = "i don't see the point anymore [retry]";
+    const ack = await a.client.sendText(courseRoom, text);
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    await b.client.next("message", (f) => f.message.id === id);
+    await moderationHandlers(env).chat?.(
+      chatTargetId(TERM, COURSE, id),
+      "publish",
+      {
+        ...decided([
+          {
+            code: "self-harm",
+            source: "guard",
+            action: "flag",
+            category: "S11",
+          },
+        ]),
+        retriedText: text,
+      },
+    );
+    expect(
+      await a.client.next("moderation", (f) => f.id === id && !!f.help),
+    ).toMatchObject({ moderation: { state: "visible" }, help: true });
+    await b.client.flush();
+    expect(b.client.pending("moderation")).toEqual([]);
+    expect(b.client.pending("message")).toEqual([]);
+  });
+
   it("takes down a message a later read finds isn't allowed", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
@@ -980,6 +1061,30 @@ describe("sending", () => {
     await runDurableObjectAlarm(stub());
     expect(moderateSpy).not.toHaveBeenCalled();
     await b.client.next("message", (f) => f.message.id === id);
+  });
+
+  it("gives the help line's cue from moderation's decision when the alarm takes it", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "can't do this [throw]");
+    const id = ack.message?.id ?? "";
+    await runInDurableObject(stub(), (_i, state) => {
+      state.storage.sql.exec("UPDATE messages SET check_after = 1");
+    });
+    vi.spyOn(chatScreening, "latestDecision").mockResolvedValue({
+      decision: "publish",
+      reasons: [
+        { code: "self-harm", source: "guard", action: "flag", category: "S11" },
+      ],
+      decidedAt: new Date().toISOString(),
+    });
+    await runDurableObjectAlarm(stub());
+    expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
+      { moderation: { state: "visible" }, help: true },
+    );
+    const seen = await b.client.next("message", (f) => f.message.id === id);
+    expect(seen).not.toHaveProperty("help");
   });
 
   it("is idempotent per request id", async () => {

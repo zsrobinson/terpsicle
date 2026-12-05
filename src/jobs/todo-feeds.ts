@@ -1,4 +1,5 @@
 import { captureServerEvent } from "~/server/analytics";
+import { userDataForJob } from "~/server/security/user-keys";
 import { type TodoEnv, todoMode } from "~/server/todo/config";
 import { loadSealedLinks } from "~/server/todo/crypto";
 import { dueTomorrowOn, sendDueTomorrow } from "~/server/todo/due-tomorrow";
@@ -43,6 +44,9 @@ export const runTodoFeedsJob: Job = async (context) => {
     if (mode.kind === "off") return { counts, errors: [] };
 
     const started = Date.now();
+    // Items are sealed with each account's key; a cron has no host, so the
+    // keys follow userDataForJob's guard, as "Due tomorrow" does.
+    const data = userDataForJob(env);
     const due = await dueFeeds(env.DB, now, TODO_FETCH_BATCH);
     counts.due = due.length;
     const sealedFor = await loadSealedLinks(env.DB, due.map(feedOwner));
@@ -58,7 +62,7 @@ export const runTodoFeedsJob: Job = async (context) => {
       // Disconnected since the select.
       if (sealed === null) return;
       try {
-        const outcome = await refreshFeed(env.DB, mode, row, sealed, {
+        const outcome = await refreshFeed(data, mode, row, sealed, {
           now,
           random: Math.random(),
           opened: false,

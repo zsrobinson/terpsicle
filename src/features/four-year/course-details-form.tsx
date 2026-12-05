@@ -16,8 +16,8 @@ import type {
   FourYearCreditEntry,
 } from "~/core/schema/four-year";
 import { Button } from "~/ui/button";
-import { CHIP_SELECTED } from "~/ui/chip";
 import { Input } from "~/ui/input";
+import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
 import { setCreditInfo, setDetails } from "./actions";
 import { CountsAsField } from "./counts-as-field";
@@ -132,7 +132,9 @@ function GenEdToggles({
     <fieldset className="space-y-1">
       <legend className="emph-label text-sm">GenEds it counts for</legend>
       <p className="text-muted text-sm">{note}</p>
-      <div className="grid grid-cols-1 gap-1 pt-1">
+      {/* On or off, each one: the kit's Switch, as Settings' are, so on
+          reads as ink and off as the outline, not as two grays. */}
+      <div className="-mx-2 flex flex-col pt-1">
         {GEN_ED_CODES.map((c) => {
           const on = value.includes(c);
           const label = GEN_ED_LABELS[c] ?? c;
@@ -141,22 +143,20 @@ function GenEdToggles({
               key={c}
               label={on ? `Doesn't count as ${label}` : `Counts as ${label}`}
             >
-              <button
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggle(c)}
-                className={cn(
-                  "flex min-h-7 items-baseline gap-1.5 border px-2 py-1 text-left text-sm transition-colors max-md:min-h-11 max-md:items-center",
-                  on ? CHIP_SELECTED : "border-hairline-strong hover:bg-hover",
-                )}
+              <Switch
+                checked={on}
+                onCheckedChange={() => toggle(c)}
+                className="min-h-8 rounded-md px-2 text-sm hover:bg-hover max-md:min-h-11"
               >
-                <span className="ident shrink-0">{c}</span>
-                <span
-                  className={cn("min-w-0 truncate", on ? "" : "text-muted")}
-                >
-                  {label}
+                <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                  <span className="ident shrink-0">{c}</span>
+                  <span
+                    className={cn("min-w-0 truncate", on ? "" : "text-muted")}
+                  >
+                    {label}
+                  </span>
                 </span>
-              </button>
+              </Switch>
             </WithTooltip>
           );
         })}
