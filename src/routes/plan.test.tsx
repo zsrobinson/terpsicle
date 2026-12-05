@@ -285,7 +285,9 @@ describe("a saved plan", () => {
     );
     const box = screen.getByRole("searchbox", { name: "Search courses" });
     await waitFor(() => expect(box).toHaveFocus());
-    expect(screen.getByLabelText("Adding to")).toHaveTextContent("Fall 2026");
+    expect(
+      screen.getByRole("button", { name: /^Adding to Fall 2026/ }),
+    ).toBeVisible();
     await user.type(box, "cmsc 42");
     await user.click(
       await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
@@ -302,9 +304,11 @@ describe("a saved plan", () => {
   it("changes where Add puts a course from Search itself", async () => {
     await seed(PLAN);
     const user = renderPlan("/plan/search?semester=202608");
-    await user.click(await screen.findByLabelText("Adding to"));
     await user.click(
-      await screen.findByRole("option", { name: "Spring 2027" }),
+      await screen.findByRole("button", { name: /^Adding to Fall 2026/ }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Spring 2027" }),
     );
     await waitFor(() =>
       expect(router.state.location.href).toContain("semester=202701"),

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
@@ -23,6 +23,11 @@ import {
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
 import { useSearchEngine } from "~/state/search-engine";
+import {
+  ActionMenu,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
+} from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import {
   COURSE_SEARCH_TIP,
@@ -32,13 +37,6 @@ import {
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/ui/select";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -348,7 +346,7 @@ export function SearchPanel() {
                 {fourYearTermLabel(resolving.term)}
               </>
             ) : (
-              <TargetSelect />
+              <TargetMenu />
             )}
           </span>
           {resolving ? (
@@ -523,41 +521,50 @@ export function SearchPanel() {
 }
 
 /**
- * Where Add puts a course, said and changed in one place: every column of
- * the plan (each column's "Add a course" picks it too). It replaces "Pick
- * another semester's 'Add a course' to change it", which sent you back to
- * the board to do it.
+ * Where Add puts a course, said and changed in one place: a menu of every
+ * column of the plan (each column's "Add a course" picks it too). It
+ * replaces "Pick another semester's 'Add a course' to change it", which
+ * sent you back to the board to do it. A menu, not the kit's Select: menus
+ * are already on this page, and Base UI's select stays off it
+ * (scripts/check-bundle.ts).
  */
-function TargetSelect() {
+function TargetMenu() {
   const { columns, target } = useModel();
   const nav = usePlanNav();
-  const id = useId();
   const terms = columns.includes(target) ? columns : [...columns, target];
   return (
-    <span className="flex items-center gap-2">
-      <label htmlFor={id} className="shrink-0">
-        Adding to
-      </label>
-      <Select
-        value={target}
-        onValueChange={(value) => {
-          const term = terms.find((t) => t === value);
-          if (term) nav.go({ semester: term }, { replace: true });
-        }}
+    <span className="flex items-center gap-1">
+      Adding to
+      <ActionMenu
+        title="Add courses to"
+        tooltip="The semester Add puts a course in"
+        className="w-[200px]"
+        trigger={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Adding to ${fourYearTermLabel(target)}. Change the semester`}
+            className="-my-1 gap-1 px-1.5 font-medium text-fg"
+          >
+            {fourYearTermLabel(target)}
+            <ChevronDown aria-hidden="true" className="size-3.5 text-muted" />
+          </Button>
+        }
       >
-        <WithTooltip label="The semester Add puts a course in">
-          <SelectTrigger id={id} size="sm" className="min-w-28 text-fg">
-            <SelectValue />
-          </SelectTrigger>
-        </WithTooltip>
-        <SelectContent>
+        <ActionMenuRadioGroup
+          value={target}
+          onValueChange={(value) => {
+            const term = terms.find((t) => t === value);
+            if (term) nav.go({ semester: term }, { replace: true });
+          }}
+        >
           {terms.map((term) => (
-            <SelectItem key={term} value={term}>
+            <ActionMenuRadioItem key={term} value={term}>
               {fourYearTermLabel(term)}
-            </SelectItem>
+            </ActionMenuRadioItem>
           ))}
-        </SelectContent>
-      </Select>
+        </ActionMenuRadioGroup>
+      </ActionMenu>
     </span>
   );
 }
