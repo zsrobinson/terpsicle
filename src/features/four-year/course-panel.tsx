@@ -4,7 +4,14 @@ import { type ReactNode, useMemo } from "react";
 import { MessageText } from "~/components/message-text";
 import { OfferingStrip } from "~/components/offering-strip";
 import { displayTitle } from "~/core/four-year/display-title";
-import { fourYearTermLabel } from "~/core/four-year/terms";
+import {
+  firstSemesterMeetingPrereqs,
+  unmetPrereqGroups,
+} from "~/core/four-year/prereqs";
+import {
+  compareFourYearTerms,
+  fourYearTermLabel,
+} from "~/core/four-year/terms";
 import { resolvesWildcard } from "~/core/four-year/wildcards";
 import {
   offeredTermsIn,
@@ -114,7 +121,70 @@ function UsuallyOffered({
           />
         </div>
       </WithTooltip>
+      {/* Said, not only in the tooltip: this is our reading of the record,
+          and Testudo's own list is the word on a term it has. */}
+      <p className="mt-1 text-muted text-xs">
+        Read from the semesters Testudo has listed since{" "}
+        {cells[0] ? fourYearTermLabel(cells[0].termId) : "2018"}. A pattern, not
+        a promise.
+      </p>
     </Fact>
+  );
+}
+
+/**
+ * A course's unmet prerequisite groups in words, as Problems says them:
+ * "CMSC351 and CMSC330", "CMSC216 or MATH141, and CMSC250".
+ */
+function groupWords(groups: readonly (readonly string[])[]): string {
+  const words = groups.map((g) => g.join(" or "));
+  if (groups.some((g) => g.length > 1)) return words.join(", and ");
+  if (words.length <= 2) return words.join(" and ");
+  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+/**
+ * Under Add: whether the semester you're adding to comes before what the
+ * course needs, from your plan, and the first one that doesn't. Information,
+ * like every prerequisite (V3 §2.8): Add still adds where you asked.
+ */
+function TooEarly({ code }: { code: CourseCode }) {
+  const { doc, target, lookup } = useModel();
+  const entry: FourYearCourseEntry = {
+    kind: "course",
+    id: "course-details-preview",
+    term: target,
+    code,
+    credits: null,
+    genEdChoices: {},
+    source: "typed",
+    transcript: null,
+  };
+  const unmet = unmetPrereqGroups(doc, entry, lookup);
+  if (target === "before" || unmet.length === 0) return null;
+  const first = firstSemesterMeetingPrereqs(doc, entry, lookup);
+  if (first === null)
+    return (
+      <p className="text-muted text-sm">
+        Not in your plan yet: {groupWords(unmet)}.
+      </p>
+    );
+  if (compareFourYearTerms(first, target) <= 0) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-muted text-sm">
+      <span>
+        {fourYearTermLabel(target)} is before {groupWords(unmet)} in your plan.
+      </span>
+      <WithTooltip label={`Add ${code} to ${fourYearTermLabel(first)}`}>
+        <button
+          type="button"
+          onClick={() => showAdded(addCourse(doc, code, first, "search"))}
+          className="inline-flex items-center font-medium text-fg underline underline-offset-2 max-md:min-h-11"
+        >
+          Add to {fourYearTermLabel(first)}
+        </button>
+      </WithTooltip>
+    </p>
   );
 }
 
@@ -199,15 +269,20 @@ export function CoursePanel({ code }: { code: CourseCode }) {
             </Button>
           </WithTooltip>
         ) : inTarget ? null : (
-          <WithTooltip label={`Add ${code} to ${fourYearTermLabel(target)}`}>
-            <Button
-              variant={placed.length > 0 ? "outline" : "default"}
-              onClick={() => showAdded(addCourse(doc, code, target, "search"))}
-            >
-              <Plus aria-hidden="true" />
-              Add to {fourYearTermLabel(target)}
-            </Button>
-          </WithTooltip>
+          <div className="space-y-2">
+            <WithTooltip label={`Add ${code} to ${fourYearTermLabel(target)}`}>
+              <Button
+                variant={placed.length > 0 ? "outline" : "default"}
+                onClick={() =>
+                  showAdded(addCourse(doc, code, target, "search"))
+                }
+              >
+                <Plus aria-hidden="true" />
+                Add to {fourYearTermLabel(target)}
+              </Button>
+            </WithTooltip>
+            {course ? <TooEarly code={code} /> : null}
+          </div>
         )}
 
         <dl className="space-y-3">
