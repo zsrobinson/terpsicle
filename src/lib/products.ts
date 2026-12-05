@@ -15,7 +15,7 @@ export const PRODUCTS = [
     id: "schedule",
     to: SCHEDULE_PATH,
     label: "Schedule",
-    hint: "Plan your classes",
+    hint: "Build your week of classes",
     view: "View schedule",
   },
   {
