@@ -473,15 +473,18 @@ export class ObjectStore {
     return this.hiders(messageId).size;
   }
 
-  /** Takes a reporter's hide back (Undo). Returns how many people still hide it. */
-  unhide(messageId: string, userId: string): number {
-    if (!this.#ready) return 0;
-    this.sql.exec(
+  /**
+   * Takes a reporter's hide back (Undo): how many people still hide it, or
+   * null when this person had no hide on it.
+   */
+  unhide(messageId: string, userId: string): number | null {
+    if (!this.#ready) return null;
+    const gone = this.sql.exec(
       "DELETE FROM hides WHERE message_id = ? AND user_id = ?",
       messageId,
       userId,
-    );
-    return this.hiders(messageId).size;
+    ).rowsWritten;
+    return gone > 0 ? this.hiders(messageId).size : null;
   }
 
   /** Everyone who reported this message, so the room's frames can skip them. */

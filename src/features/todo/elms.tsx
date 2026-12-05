@@ -9,7 +9,9 @@ import {
   CalendarX,
   RefreshCw,
 } from "lucide-react";
+import { useState } from "react";
 import { SYNC_SLOT_CLASS, SyncSlotFace } from "~/components/workbench/status";
+import type { TodoFeedState } from "~/core/schema";
 import { feedWords } from "~/core/todo";
 import { relativeWords } from "~/core/words";
 import { useIsMobile } from "~/hooks/use-media-query";
@@ -20,7 +22,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { ConnectForm, ConnectSteps } from "./connect-form";
 import { TODO_CONNECT_PATH } from "./todo-bar";
 import { syncTodoNow } from "./todo-mutations";
-import { useElmsSync, useTodoList } from "./use-todo";
+import { useElmsSync, useOnline, useTodoList } from "./use-todo";
 import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 
 // Todo's sync, in the family bar (the owner, 2026-09-29): "ELMS synced 3
@@ -35,8 +37,12 @@ import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 const TEXT_LINK =
   "text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg";
 
-const TOO_SOON = "ELMS was synced in the last 5 minutes.";
-const NO_ANSWER = "ELMS didn't answer. We'll try again in 20 minutes.";
+const TOO_SOON = "We asked ELMS in the last 5 minutes. Try again in a few.";
+/** Sync now's answer when ELMS failed but didn't say how. */
+const NO_ANSWER = "ELMS didn't answer. We'll keep trying.";
+/** Sync now's answer when our own server didn't answer. */
+const NO_SERVER =
+  "We couldn't reach Terpsicle. Check your connection and try again.";
 
 /** The slot's name and word, and its popover's name. */
 export const SYNC_NAME = "Sync";
@@ -48,15 +54,31 @@ function useSyncState(
   now: number,
   ready: boolean,
 ): { state: SyncState; line: string } {
-  const { feed, busy } = useElmsSync();
+  const online = useOnline();
+  const state = syncState(now, ready, useElmsSync());
+  // Offline is said first, quietly, as Schedule's bar says it: what's on
+  // screen is what was read last, and nothing new comes until it's back.
+  if (online) return state;
+  return {
+    state: state.state === "loading" ? "loading" : "stale",
+    line: ready ? `Offline · ${state.line}` : "Offline",
+  };
+}
+
+function syncState(
+  now: number,
+  ready: boolean,
+  { feed, busy }: { feed: TodoFeedState | null; busy: boolean },
+): { state: SyncState; line: string } {
   const words = feedWords(feed, now);
   if (!ready) return { state: "loading", line: "Loading your deadlines…" };
   if (busy) return { state: "syncing", line: "Syncing ELMS…" };
   if (!feed) return { state: "none", line: "ELMS isn't connected" };
   if (feed.status === "broken")
     return { state: "broken", line: "ELMS stopped sharing your calendar" };
-  if (words.problem)
-    return { state: "stale", line: "ELMS didn't answer the last try" };
+  // The last read stays in view, "last synced", so stale is never silent.
+  if (words.stale)
+    return { state: "stale", line: words.synced ?? "ELMS hasn't synced yet" };
   return { state: "ok", line: words.synced ?? "ELMS is connected" };
 }
 
@@ -80,9 +102,10 @@ const ICONS: Record<SyncState, typeof CalendarCheck> = {
 };
 
 /** Sync now, with what ELMS last said. */
-function SyncNow() {
+function SyncNow({ now }: { now: number }) {
   const client = useQueryClient();
-  const { busy, note } = useElmsSync();
+  const { busy, note, feed } = useElmsSync();
+  const problem = feedWords(feed, now).problem;
   return (
     <>
       <WithTooltip label="Read ELMS and your account's tasks again now">
@@ -104,8 +127,12 @@ function SyncNow() {
         </Button>
       </WithTooltip>
       {note ? (
-        <p className="emph-secondary basis-full text-sm">
-          {note === "too-soon" ? TOO_SOON : NO_ANSWER}
+        <p role="status" className="emph-secondary basis-full text-sm">
+          {note === "too-soon"
+            ? TOO_SOON
+            : note === "no-server"
+              ? NO_SERVER
+              : (problem ?? NO_ANSWER)}
         </p>
       ) : null}
     </>
@@ -132,20 +159,14 @@ function SyncSettings({
   now: number;
   onDone: () => void;
 }) {
-  const { feed } = useElmsSync();
+  const { feed, note } = useElmsSync();
   const { listedAt } = useTodoList();
+  const [changing, setChanging] = useState(false);
   const words = feedWords(feed, now);
   const ours =
     listedAt === null
       ? "Not read yet"
       : `Up to date ${relativeWords(listedAt, now)}`;
-  const elms = !feed
-    ? "Not connected"
-    : feed.status === "broken"
-      ? "Stopped sharing your calendar"
-      : feed.lastSuccessAt
-        ? `Synced ${relativeWords(feed.lastSuccessAt, now)}`
-        : "Connected. We haven't read it yet.";
   const manage = (
     <WithTooltip label="Disconnect ELMS, or add a calendar file">
       <Link to={TODO_CONNECT_PATH} className={TEXT_LINK}>
@@ -153,53 +174,82 @@ function SyncSettings({
       </Link>
     </WithTooltip>
   );
+  // Nothing to sync but your own tasks, which sync by themselves: connecting
+  // is the one thing to do here.
+  if (!feed)
+    return (
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="emph-secondary">
+          {hasFileItems
+            ? "Some deadlines came from a file. Connect ELMS to keep them up to date."
+            : "Your assignments and quizzes show up on their due dates, and stay up to date."}
+        </p>
+        <ConnectSteps />
+        <ConnectForm stacked onConnected={onDone} />
+        <div className="flex flex-col gap-1 border-hairline border-t pt-3">
+          <SyncRow name="Your tasks" words={ours} />
+          <p className="pt-1">{manage}</p>
+        </div>
+      </div>
+    );
+  const elms =
+    feed.status === "broken"
+      ? "Stopped sharing your calendar"
+      : words.synced
+        ? `${words.stale ? "Last synced" : "Synced"} ${relativeWords(feed.lastSuccessAt ?? now, now)}`
+        : "Connected. We haven't read it yet.";
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div role="status" className="flex flex-col gap-1">
         <SyncRow name="ELMS" words={elms} />
         <SyncRow name="Your tasks" words={ours} />
-        {feed && feed.status !== "broken" && words.problem ? (
-          <p className="emph-secondary">{words.problem}</p>
+        {/* Sync now's answer says it when the try it made failed. */}
+        {feed.status !== "broken" && words.problem && note !== "failed" ? (
+          <p className="emph-secondary pt-1">{words.problem}</p>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <SyncNow />
-      </div>
-      <div className="flex flex-col gap-2 border-hairline border-t pt-3">
-        {!feed ? (
-          <>
-            <p className="emph-heading">Connect ELMS</p>
-            <p className="emph-secondary">
-              {hasFileItems
-                ? "Some deadlines came from a file. Connect ELMS to keep them up to date."
-                : "Your assignments and quizzes show up on their due dates, and stay up to date."}
-            </p>
-            <ConnectSteps />
-            <ConnectForm stacked onConnected={onDone} />
-          </>
-        ) : feed.status === "broken" ? (
-          <>
-            <p>{words.problem}</p>
-            <ConnectSteps />
-            <ConnectForm
-              stacked
-              submitLabel="Save the new link"
-              onConnected={onDone}
-            />
-          </>
-        ) : (
-          <>
-            <p className="emph-secondary">
-              Reset your link in ELMS? Paste the new one here.
-            </p>
-            <ConnectForm
-              stacked
-              submitLabel="Save the new link"
-              onConnected={onDone}
-            />
-          </>
-        )}
-      </div>
+      {feed.status === "broken" ? (
+        <div className="flex flex-col gap-2 border-hairline border-t pt-3">
+          <p className="emph-label">{words.problem}</p>
+          <ConnectSteps />
+          <ConnectForm
+            stacked
+            submitLabel="Save the new link"
+            onConnected={onDone}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <SyncNow now={now} />
+          </div>
+          <div className="flex flex-col gap-2 border-hairline border-t pt-3">
+            {changing ? (
+              <>
+                <p className="emph-secondary">
+                  Reset your link in ELMS? Paste the new one here.
+                </p>
+                <ConnectForm
+                  stacked
+                  autoFocus
+                  submitLabel="Save the new link"
+                  onConnected={onDone}
+                />
+              </>
+            ) : (
+              <WithTooltip label="Reset your link in ELMS? Paste the new one">
+                <button
+                  type="button"
+                  className={cn(TEXT_LINK, "self-start")}
+                  onClick={() => setChanging(true)}
+                >
+                  Paste a new ELMS link
+                </button>
+              </WithTooltip>
+            )}
+          </div>
+        </>
+      )}
       <p>{manage}</p>
     </div>
   );

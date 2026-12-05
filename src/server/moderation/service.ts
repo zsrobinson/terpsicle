@@ -394,6 +394,7 @@ export async function retryHeld(
           db: env.DB,
           now: deps.now,
           reasons: c.reasons,
+          retriedText: s.text,
         });
       } catch (error) {
         console.warn({

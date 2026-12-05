@@ -58,7 +58,7 @@ import { MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
-import { showNote, showUndo, useNow } from "./undo";
+import { dismissUndo, showNote, showUndo, useNow } from "./undo";
 
 // A room's conversation, or one thread of it (V2.md §8.6): messages oldest
 // to newest with day dividers and a "New" line where what you hadn't read
@@ -720,6 +720,8 @@ function useMessageActions(
       });
       void sent.then((status) => {
         if (status === "reported") return;
+        // Nothing was reported: no Undo, and it's back.
+        dismissUndo();
         hidden.undo();
         if (status === "failed")
           showNote("We couldn't send that report.", () => report(item, reason));

@@ -43,6 +43,8 @@ export interface ChatNotifyInput {
   threadAuthor: string | null;
   /** People with a socket open on the course's chat now. */
   connected: ReadonlySet<string>;
+  /** People who reported it: it's hidden for them, so it never notifies them. */
+  hiddenFrom?: ReadonlySet<string>;
   now: Date;
 }
 
@@ -129,7 +131,7 @@ export async function notifyChatMessage(
     threadAuthor,
     connected: input.connected,
     muted,
-  });
+  }).filter((r) => !input.hiddenFrom?.has(r.userId));
   const place = chatPlaceWords(
     row.room_id,
     course.tree.byId.get(row.room_id) ?? null,

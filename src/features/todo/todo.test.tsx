@@ -1,5 +1,9 @@
 import "fake-indexeddb/auto";
-import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  type QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -266,13 +270,13 @@ describe("who's looking", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Your deadlines, on a calendar",
+        name: "Your ELMS deadlines and your own tasks",
       }),
     ).toBeVisible();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByRole("heading", {
         level: 1,
-        name: "Your deadlines, on a calendar",
+        name: "Your ELMS deadlines and your own tasks",
       }),
     );
     expect(document.querySelector('[data-mark="todo"]')).not.toBeNull();
@@ -307,9 +311,7 @@ describe("who's looking", () => {
     fakeClient({ feed: null });
     signedIn();
     renderTodo();
-    expect(
-      await screen.findByText(/^Your deadlines, on a calendar/),
-    ).toBeVisible();
+    expect(await screen.findByText(/^Nothing's due yet/)).toBeVisible();
     expect(
       screen.getByRole("heading", { level: 1, name: "Sep 28 – Oct 4" }),
     ).toBeVisible();
@@ -345,7 +347,7 @@ describe("who's looking", () => {
     // No date: under No date, right under the composer.
     const noDate = await screen.findByRole("region", { name: "No date" });
     expect(within(noDate).getByText("Email my advisor")).toBeVisible();
-    expect(screen.queryByText(/^Your deadlines, on a calendar/)).toBeNull();
+    expect(screen.queryByText(/^Nothing's due yet/)).toBeNull();
   });
 });
 
@@ -366,9 +368,12 @@ describe("connecting", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Connect ELMS" }),
     );
-    expect(screen.getByText(/That isn't an ELMS calendar link/)).toBeVisible();
+    // It says what was pasted instead, without repeating it.
+    expect(screen.getByText(/^That link isn't from ELMS\./)).toBeVisible();
+    expect(screen.queryByText(/example\.com/)).toBeNull();
     expect(client.connect).not.toHaveBeenCalled();
-    expect(input).toHaveValue("");
+    // It never left the browser, so it stays in the field to fix.
+    expect(input).toHaveValue("https://example.com/feed.ics");
   });
 
   it("sends a feed link once, clears it, and fills in the week", async () => {
@@ -535,10 +540,14 @@ describe("syncing, in the bar", () => {
     // The fake answers "too soon".
     expect(
       await within(settings).findByText(
-        "ELMS was synced in the last 5 minutes.",
+        "We asked ELMS in the last 5 minutes. Try again in a few.",
       ),
     ).toBeVisible();
-    // A new link, the same form as connecting.
+    // A new link, the same form as connecting, folded until it's asked for.
+    expect(within(settings).queryByLabelText("ELMS calendar link")).toBeNull();
+    await user.click(
+      within(settings).getByRole("button", { name: "Paste a new ELMS link" }),
+    );
     const link = testFeedLink(TEST_FEED_TOKENS.calendar);
     await user.type(
       within(settings).getByLabelText("ELMS calendar link"),
@@ -556,6 +565,54 @@ describe("syncing, in the bar", () => {
     ).toHaveAttribute("href", "/todo/connect");
   });
 
+  it("keeps the last sync in view when ELMS fails, and says what's wrong", async () => {
+    fakeClient({
+      feed: aTodoFeedState({
+        lastSuccessAt: "2026-09-28T15:46:00.000Z",
+        lastFetchAt: "2026-09-28T15:56:00.000Z",
+        lastError: "not-a-calendar",
+      }),
+      items: [aTodoItem()],
+    });
+    signedIn();
+    renderTodo();
+    const bar = await screen.findByRole("banner");
+    expect(
+      await within(bar).findByText("ELMS last synced 14 minutes ago"),
+    ).toBeVisible();
+    expect(within(bar).getByRole("button", { name: "Sync" })).toHaveAttribute(
+      "data-todo-sync",
+      "stale",
+    );
+    const user = userEvent.setup();
+    const settings = await openElms(user);
+    expect(
+      within(settings).getByText("Last synced 14 minutes ago"),
+    ).toBeVisible();
+    expect(
+      within(settings).getByText(
+        /^ELMS sent a page instead of your calendar on the last try\./,
+      ),
+    ).toBeVisible();
+  });
+
+  it("says when our own server didn't answer Sync now", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const settings = await openElms(user);
+    client.refresh.mockRejectedValueOnce(new Error("offline"));
+    await user.click(
+      within(settings).getByRole("button", { name: "Sync now" }),
+    );
+    expect(
+      await within(settings).findByText(
+        "We couldn't reach Terpsicle. Check your connection and try again.",
+      ),
+    ).toBeVisible();
+  });
+
   it("says it's syncing ELMS in words, not with a spinner", async () => {
     const client = fakeClient({
       feed: aTodoFeedState({ lastSuccessAt: "2026-09-28T15:00:00.000Z" }),
@@ -571,18 +628,36 @@ describe("syncing, in the bar", () => {
     signedIn();
     renderTodo();
     expect(await screen.findByText("Syncing ELMS…")).toBeVisible();
-    act(() => answer({ status: "fetched", feed: aTodoFeedState() }));
-    expect(await screen.findByText(/^ELMS synced/)).toBeVisible();
+    act(() =>
+      answer({
+        status: "fetched",
+        feed: aTodoFeedState({ lastSuccessAt: NOW, lastFetchAt: NOW }),
+      }),
+    );
+    expect(await screen.findByText("ELMS synced just now")).toBeVisible();
   });
 
   it("says, in place, when ELMS stopped sharing the link, and takes a new one", async () => {
-    fakeClient({ feed: aTodoFeedState({ status: "broken" }), items: [] });
+    fakeClient({
+      feed: aTodoFeedState({ status: "broken" }),
+      items: [aTodoItem()],
+    });
     signedIn();
     renderTodo();
     expect(
       await screen.findByText("ELMS stopped sharing your calendar"),
     ).toBeVisible();
-    const settings = await openElms(userEvent.setup());
+    // Said over the week too, with what fixes it; what came from ELMS stays.
+    const main = screen.getByRole("main");
+    expect(
+      within(main).getByText(/won't update until you paste a new link/),
+    ).toBeVisible();
+    expect(within(main).getByText("Project 2")).toBeVisible();
+    const user = userEvent.setup();
+    await user.click(
+      within(main).getByRole("button", { name: "Paste a new link" }),
+    );
+    const settings = await screen.findByRole("dialog", { name: "Sync" });
     expect(
       within(settings).getByText(
         "ELMS stopped sharing your calendar. Paste a new link.",
@@ -947,6 +1022,66 @@ describe("Home and Todo", () => {
     act(() => answer());
     await waitFor(() => expect(client.done).toHaveBeenCalledTimes(1));
     expect(home).toHaveTextContent("Project 2");
+  });
+});
+
+describe("the week in a narrow window", () => {
+  it("is its days in a list, empty ones saying so in their band, opening at today", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    const width = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.id === "todo-calendar" ? 700 : 0;
+      });
+    const scroll = vi
+      .spyOn(HTMLElement.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    try {
+      renderTodo();
+      // Seven columns wouldn't fit: a list, as on a phone.
+      const today = await screen.findByRole("region", {
+        name: /^Today\s?Mon, Sep 28/,
+      });
+      expect(today).toHaveAttribute("id", "day-2026-09-28");
+      const wednesday = screen.getByRole("region", {
+        name: /^Wednesday, Sep 30/,
+      });
+      expect(within(wednesday).getByText("Nothing due")).toBeVisible();
+      expect(within(wednesday).queryByRole("list")).toBeNull();
+      const tuesday = screen.getByRole("region", { name: /^Tomorrow/ });
+      expect(within(tuesday).getByText("Project 2")).toBeVisible();
+      await waitFor(() =>
+        expect(scroll.mock.contexts).toContain(
+          document.getElementById("day-2026-09-28"),
+        ),
+      );
+    } finally {
+      width.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+});
+
+describe("offline", () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it("says so, and claims nothing's due on a week it hasn't loaded", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    onlineManager.setOnline(false);
+    signedIn();
+    renderTodo();
+    const bar = await screen.findByRole("banner");
+    expect(await within(bar).findByText("Offline")).toBeVisible();
+    expect(
+      await screen.findByText(/^This week shows once you're connected again/),
+    ).toBeVisible();
+    expect(screen.queryByText("Nothing due")).toBeNull();
+    expect(screen.queryByText(/nothing due/)).toBeNull();
+    // Back online, the week loads by itself.
+    act(() => onlineManager.setOnline(true));
+    expect(await screen.findByText("Project 2")).toBeVisible();
+    expect(screen.queryByText("You're offline.")).toBeNull();
   });
 });
 
@@ -1334,6 +1469,21 @@ describe("the composer", () => {
       dueDate: "2026-10-06",
       dueTime: 15 * 60 + 30,
     });
+  });
+
+  it("says where a task went when it's in another week", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    // In this week: it shows up in front of you, so nothing's said.
+    await user.type(field, "Email my TA fri{Enter}");
+    expect(screen.queryByText(/^Added for/)).toBeNull();
+    await user.type(field, "Essay draft next fri 5pm{Enter}");
+    expect(
+      await screen.findByText("Added for Friday, Oct 9 at 5pm"),
+    ).toBeVisible();
   });
 
   it("starts a task on a day clicked on the week, and with Q", async () => {

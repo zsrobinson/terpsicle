@@ -1,4 +1,9 @@
-import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useIsMutating,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -23,6 +28,18 @@ import {
 // Reading Todo's server data in components: the weeks on hand as one list,
 // ELMS's sync, and whether a disconnect is waiting on Undo, which hides
 // ELMS everywhere until it's settled.
+
+/**
+ * Whether the browser is online, as TanStack Query sees it (it pauses
+ * queries offline and resumes them when it's back). On the server: yes.
+ */
+export function useOnline(): boolean {
+  return useSyncExternalStore(
+    (onChange) => onlineManager.subscribe(onChange),
+    () => onlineManager.isOnline(),
+    () => true,
+  );
+}
 
 /** A disconnect is waiting on Undo, or on the server: ELMS shows as gone. */
 export function useDisconnecting(): boolean {

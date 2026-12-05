@@ -17,6 +17,13 @@ export interface HandlerContext {
    * a removal, `undo` on an undo). Empty for an approval.
    */
   reasons: readonly ModerationReason[];
+  /**
+   * The text a retry decided about. Chat applies it only if the message
+   * still says that (an edit is screened on its own), and only to a message
+   * that's up or still being checked: a retry never lifts what the spam
+   * guard or reports kept out. Absent for the owner's decisions.
+   */
+  retriedText?: string;
 }
 
 /**

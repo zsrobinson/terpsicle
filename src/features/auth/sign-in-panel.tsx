@@ -108,7 +108,11 @@ export function GoogleButton({
   );
 }
 
-/** The sign-in sheet's body: why, then the Google button. */
+/**
+ * The sign-in sheet's body: why, then the Google button, then what we keep.
+ * Nothing to agree to (docs/decisions.md, "Privacy and terms: plain words,
+ * nothing to accept"): Privacy is a link for whoever wants the details.
+ */
 export function SignInPanel({
   returnTo,
   from,
@@ -124,30 +128,16 @@ export function SignInPanel({
       <GoogleButton returnTo={returnTo} from={from} className="w-fit" />
       <p className="text-muted text-sm">
         Use your {UMD_ACCOUNTS_WORDS} account. We keep your name and email,
-        never your photo, mail or files.
+        never your photo, mail or files.{" "}
+        <ProseLink
+          to="/privacy"
+          tooltip="What Terpsicle keeps about you, and why"
+        >
+          Privacy
+        </ProseLink>{" "}
+        has the rest.
       </p>
-      <SignInAgreement />
     </div>
-  );
-}
-
-/** The line under a sign-in: what signing in agrees to, with both pages. */
-export function SignInAgreement() {
-  return (
-    <p className="text-muted text-sm">
-      By signing in, you agree to the{" "}
-      <ProseLink to="/terms" tooltip="The rules for using Terpsicle">
-        terms of use
-      </ProseLink>{" "}
-      and{" "}
-      <ProseLink
-        to="/privacy"
-        tooltip="What Terpsicle keeps about you, and why"
-      >
-        privacy policy
-      </ProseLink>
-      .
-    </p>
   );
 }
 
