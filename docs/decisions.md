@@ -145,6 +145,11 @@ Revisit if: never on its own.
 The disk copy is TanStack's per-query persister (`experimental_createQueryPersister`) over its own IndexedDB database, `terpsicle-query`, one row per query, busted per schema family. Only published-file factories opt in; nothing per person is written (Todo never is). The whole-client persister would rewrite about a megabyte of catalog on every change.
 Revisit if: the persister's API leaves `experimental_`, or something per person needs to work offline.
 
+### The catalog crawl runs every two hours
+2026-12-05 · agent · app-wide
+New courses, dropped courses and course text (title, credits, prerequisites) change only on the catalog crawl, so it runs every 2 hours instead of 6: a course Testudo adds shows within about 2 hours. That's about 650 more Testudo requests an hour, under the seats job's own; sections, meetings and seats stay on the 5-minute seats job. The 2026-12-05 audit (docs/ACCURACY.md) saw 11 departments' course text change in one 6-hour window.
+Revisit if: Testudo slows down or limits us, or the drift check shows course-level changes are rare enough for longer.
+
 ### One tab polls seats for the browser
 2026-09-29 · agent · app-wide
 The seat poll is the manifest query's `refetchInterval`, paused while the page is hidden. Visible tabs queue for a Web Lock per term and catalog format (`terpsicle:seat-poll:<kind>:catalog@<version>:<term>`); only the holder polls, and it posts each manifest on the `terpsicle:catalog` BroadcastChannel, which the other tabs put in their own cache (newer only). A hidden, closed or out-of-date tab gives the lock up, and so does one whose last three polls failed. Without Web Locks every visible tab polls. Two visible windows would otherwise ask twice a minute, and switching tabs would refetch in each.
@@ -513,7 +518,7 @@ Revisit if: debugging needs per-request logs; turn them on for a preview, never 
 
 ### Seal what's left with each account's key
 2026-12-05 · owner · app-wide
-After a privacy review, the owner approved sealing the rest of what each account stores with its own key, "go ahead with phase 1 and 2", on one condition: "sync is still very important here i don't want any of this to impact the user experience", and no passkeys or extra steps at sign-in. Where a row must still be found or kept unique by a sealed value, it keeps a blind index instead: an HMAC under a key derived from the account's key (`indexForAccount`), so the same value matches for one account and never across two. A push endpoint, a long random URL, is kept unique across accounts by its plain SHA-256. Only what a cron must select or sort by stays plain (terms, dates, counts). Rows from before are read as they are until the daily job seals them in place, so nothing is lost. Push devices and seat watches came first (`0027`), then the notification inbox's words. The server still opens everything, so this is never "end-to-end".
+After a privacy review, the owner approved sealing the rest of what each account stores with its own key, "go ahead with phase 1 and 2", on one condition: "sync is still very important here i don't want any of this to impact the user experience", and no passkeys or extra steps at sign-in. Where a row must still be found or kept unique by a sealed value, it keeps a blind index instead: an HMAC under a key derived from the account's key (`indexForAccount`), so the same value matches for one account and never across two. A push endpoint, a long random URL, is kept unique across accounts by its plain SHA-256. Only what a cron must select or sort by stays plain (terms, dates, counts). Rows from before are read as they are until the daily job seals them in place, so nothing is lost. Push devices and seat watches came first (`0027`), then the notification inbox's words, then ELMS deadlines and imported items (`0028`). The server still opens everything, so this is never "end-to-end".
 Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
 
 ## Reviews

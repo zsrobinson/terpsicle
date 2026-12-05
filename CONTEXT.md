@@ -138,6 +138,9 @@ A course's falls and springs over the last eight years in a row of small cells, 
 **GenEd**:
 A UMD General Education code (DSHS, DSNL, FSAW, …). A course can count for one of several ("DSHS or DSHU"). The search chip reads "Gen-eds".
 
+**Department note**:
+A department's own paragraph under a course on Testudo ("Prerequisite: permission of department. Contact …"), when the course's approved text already gives that prerequisite, corequisite or restriction. Shown as written in the course's "More about" list, never merged into the approved line (DATA.md §3.2).
+
 **Wildcard**:
 A stand-in for any course matching a pattern (`CMSC4XX`, `CMSC42X`, `ARTTXXX`) or a GenEd ("Any DSHS course"). One matcher serves Generate, Plan and every course search box, where a pattern typed lists its courses.
 
@@ -324,7 +327,7 @@ Making new plans from the courses you need, filters and preferences. It creates 
 _Avoid_: AI (it's an algorithm)
 
 **Generate from four-year plan**:
-Generate's full-width button, under "Plan A's courses" and "Pick N of these", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
+Generate's full-width button, under "Plan A's courses" and "Pick one of several", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
 
 **Generate result**:
 One ranked candidate plan from Generate, with a mini week, plain stats and a mark for each preference that's on. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.

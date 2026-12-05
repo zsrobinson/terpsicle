@@ -31,7 +31,12 @@ function reveal(problem: FourYearProblem) {
       ? `[data-entry-id="${subject.entryId}"]`
       : `[data-term="${subject.term}"]`;
   const element = document.querySelector<HTMLElement>(selector);
-  element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // Reduce Motion makes a scripted scroll instant (docs/ACCESSIBILITY.md).
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element?.scrollIntoView({
+    block: "nearest",
+    behavior: still ? "instant" : "smooth",
+  });
   element?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
 }
 

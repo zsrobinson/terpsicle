@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { buildDeptChunk } from "./chunk";
 import { courseIdBatches, parseBuildingPopup } from "./client";
 import {
+  DEPARTMENT_NOTE,
   genEdGroups,
+  normalizeCourse,
   normalizeMeeting,
   normalizeSections,
   parseDays,
@@ -152,6 +154,42 @@ describe("course normalization", () => {
       /^Introduction to programming and computer science/,
     );
     expect(c.gradingMethods).toEqual(["Reg"]);
+  });
+
+  it("keeps a department's free-text note out of the approved prerequisite and restriction", () => {
+    // Captured 2026-12-05: these courses print an approved Prerequisite and,
+    // under it, the department's own paragraph starting "Prerequisite: …".
+    const page = (dept: string) =>
+      new Map(
+        parseDepartmentPage(
+          read(`soc/202701/course-text/${dept}.html`),
+        ).courses.map((raw) => [raw.code, normalizeCourse(raw, [])]),
+      );
+    const engl = page("ENGL");
+    const c388v = engl.get("ENGL388V");
+    expect(c388v?.prerequisite).toBe(
+      "Permission of the ARHU-English department. Repeatable to 12 credits.",
+    );
+    expect(c388v?.otherNotes).toContainEqual({
+      label: DEPARTMENT_NOTE,
+      text: expect.stringMatching(
+        /^Prerequisite: permission of department\. Repeatable to 12 credits\. Contact /,
+      ),
+    });
+    expect(engl.get("ENGL398A")?.prerequisite).toBe(
+      "Must have fulfilled the Academic Writing (FSAW) requirement.",
+    );
+
+    // A note that only repeats the approved words adds nothing.
+    const c472 = page("JOUR").get("JOUR472");
+    expect(c472?.prerequisite).toBe("JOUR320 or JOUR360.");
+    expect(c472?.otherNotes.map((n) => n.label)).not.toContain(DEPARTMENT_NOTE);
+
+    // No prerequisite runs a note on after the approved words.
+    for (const c of [...engl.values()]) {
+      if (c.prerequisite)
+        expect(c.prerequisite).not.toMatch(/\. permission of/);
+    }
   });
 
   it("reads cross-listings and variable credits", () => {

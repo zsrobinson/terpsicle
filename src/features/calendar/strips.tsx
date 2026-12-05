@@ -146,7 +146,8 @@ export function GhostHint({
       {choosing && ghost.overflow === 0 ? (
         <span className="ml-auto hidden shrink-0 items-center gap-1 text-muted @2xl:flex">
           <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> preview <Kbd>↵</Kbd> switch <Kbd>esc</Kbd> done
+          <Kbd>↓</Kbd> preview <Kbd>↵</Kbd>{" "}
+          {ghost.placedCode ? "switch" : "add"} <Kbd>esc</Kbd> done
         </span>
       ) : null}
     </div>
