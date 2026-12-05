@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUi } from "~/state/ui-store";
+import { switchSection } from "./actions";
 import { useDrillEntry } from "./drill-entry";
 import { useFocusRequest } from "./focus-request";
 import { currentView, goTo, openDrill } from "./schedule-nav";
@@ -215,7 +216,12 @@ describe("AppShell", () => {
 
   it("the problem count opens Problems", async () => {
     const { user } = await renderShell();
-    await user.click(screen.getByRole("button", { name: "No problems" }));
+    // An empty plan has no count: nothing to check yet.
+    expect(screen.queryByRole("button", { name: "No problems" })).toBeNull();
+    await act(async () => {
+      await switchSection("CMSC131", "0101", "list");
+    });
+    await user.click(await screen.findByRole("button", { name: /problems?$/ }));
     expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
   });
 
@@ -231,9 +237,16 @@ describe("AppShell", () => {
         }) as unknown as MediaQueryList,
     );
     await renderShell();
-    const count = screen.getByRole("button", { name: "No problems" });
-    // Its words are for a screen reader, and in its tooltip.
-    expect(within(count).getByText("No problems")).toHaveClass("sr-only");
+    await act(async () => {
+      await switchSection("CMSC131", "0101", "list");
+    });
+    const count = await screen.findByRole("button", { name: /problems?$/ });
+    // A number at most: its words are its name, and in its tooltip.
+    const shown = Array.from(count.querySelectorAll("span"))
+      .filter((span) => !span.classList.contains("sr-only"))
+      .map((span) => span.textContent)
+      .join("");
+    expect(shown).not.toMatch(/problem/);
     media.mockRestore();
   });
 });

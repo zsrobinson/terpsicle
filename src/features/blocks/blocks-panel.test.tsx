@@ -2,10 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderPlanTab } from "~/features/courses/testing";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
+import { aBlock } from "~/fixtures";
 import { track } from "~/lib/analytics";
 import { useWorkspace } from "~/state/workspace-store";
 import { blockProblem } from "./block-form";
-import { BlocksPanel } from "./blocks-panel";
+import { BlocksPanel, blocksSummary } from "./blocks-panel";
 
 const panels: ShellRoutes = { tabs: { blocks: BlocksPanel } };
 
@@ -123,5 +124,15 @@ describe("Blocks tab with no blocks", () => {
       await screen.findByRole("form", { name: "Add block" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Blocks" })).toBeNull();
+  });
+});
+
+describe("blocksSummary", () => {
+  it("says how many blocks and how many hours a week they keep free", () => {
+    expect(blocksSummary([])).toBe("None yet");
+    const lunch = aBlock({ days: ["M", "W", "F"], start: 720, end: 780 });
+    expect(blocksSummary([lunch])).toBe("1 block · 3 hours a week");
+    const gym = aBlock({ days: ["Tu"], start: 1020, end: 1050 });
+    expect(blocksSummary([lunch, gym])).toBe("2 blocks · 3.5 hours a week");
   });
 });

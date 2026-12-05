@@ -14,6 +14,7 @@ import {
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import type { Connection, CourseCode, Day } from "~/core/schema";
 import { parseSectionKey } from "~/core/schema";
+import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
 import { DAY_LONG_NAMES } from "~/core/time";
 import { CourseContextMenu } from "~/features/courses/courses-panel";
@@ -28,10 +29,11 @@ import {
   useScheduleView,
   useTabSearch,
 } from "~/features/schedule/schedule-view";
+import { useTermSearch } from "~/features/search/search-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { PEEK_HEIGHT, snapHeights, tabBarHeight } from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
-import { useTravel } from "~/state/hooks";
+import { useActiveTerm, useTravel } from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { Kbd } from "~/ui/kbd";
@@ -94,13 +96,18 @@ export function Calendar() {
   // grid, and the day names stay in view (UX-REVIEW §4.2).
   const place = useScheduleView();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
-  // Generate's hint waits for its results: on the form there's no plan to
-  // hover yet, and the card would only cover the plan's first classes.
+  // The hint waits for something to hover: Search's results, Generate's.
+  // Before that it only takes the grid's top (the empty Search panel says
+  // the same thing).
   const generateResults = useTabSearch("generate")?.view === "results";
+  const { termId } = useActiveTerm();
+  const search = useTermSearch(termId);
+  const searching = search.query.trim() !== "" || isFiltering(search.filters);
   const previewing =
     sidebarOpen &&
     !place.drill &&
-    (place.tab === "search" || (place.tab === "generate" && generateResults))
+    ((place.tab === "search" && searching) ||
+      (place.tab === "generate" && generateResults))
       ? place.tab
       : null;
   useGhostKeys(view);
