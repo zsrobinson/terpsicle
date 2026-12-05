@@ -243,7 +243,9 @@ function PlacedRow({
               </span>
             ) : null}
           </span>
-          <span className="block truncate text-sm">
+          {/* Two lines before it gives way: the seats' column beside it
+              cut "Organization of Programming Languages" short. */}
+          <span className="line-clamp-2 block text-sm">
             {course?.title ?? "\u00a0"}
           </span>
           <span className="block truncate text-muted text-sm">

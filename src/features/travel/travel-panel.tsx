@@ -51,10 +51,9 @@ export function TravelPanel() {
   const connections = usePlanConnections();
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelHeader
-        title="Travel"
-        sub="Time to get between back-to-back classes"
-      />
+      {/* Facts about this plan, as every panel's header says; the list
+          and the settings line say what Travel is. */}
+      <PanelHeader title="Travel" sub={travelSummary(connections)} />
       <PanelBody className="pb-6">
         <Settings travel={travel} connections={connections} />
         <Connections />
@@ -260,4 +259,24 @@ export function ConnectionRow({
       </WithTooltip>
     </ListRow>
   );
+}
+
+/**
+ * "3 back to back · 1 tight", "Nothing back to back", for the header; nothing
+ * while there are no connections (still loading, or none: the list says so).
+ */
+export function travelSummary(
+  connections: readonly Connection[],
+): string | undefined {
+  if (connections.length === 0) return undefined;
+  const near = groupConnections(connections).filter((g) =>
+    isBackToBack(g.connection),
+  );
+  if (near.length === 0) return "Nothing back to back";
+  const tight = near.filter(
+    (g) =>
+      g.connection.verdict === "tight" ||
+      g.connection.verdict === "insufficient",
+  ).length;
+  return `${near.length} back to back${tight > 0 ? ` · ${tight} tight` : ""}`;
 }

@@ -4,6 +4,7 @@ import { renderPlanTab } from "~/features/courses/testing";
 import { currentView } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import {
+  aConnection,
   aPlan,
   fixtureTermId,
   mockDataSource,
@@ -23,7 +24,7 @@ import { loadCampus } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
 import { ConnectionDetails } from "./connection-details";
 import { useTravelSettingsOpen } from "./settings-store";
-import { TravelPanel } from "./travel-panel";
+import { TravelPanel, travelSummary } from "./travel-panel";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -280,5 +281,16 @@ describe("a routes file that doesn't decode", () => {
     await expectTravelWithoutRoutes();
     await flushQueryStorage();
     expect(routesRows(storage)).toEqual([]);
+  });
+});
+
+describe("travelSummary", () => {
+  it("counts the back-to-back connections and the tight ones", () => {
+    expect(travelSummary([])).toBeUndefined();
+    // The fixture's STAT400 → CMSC351: a 10 min gap, tight.
+    expect(travelSummary([aConnection()])).toBe("1 back to back · 1 tight");
+    expect(travelSummary([aConnection({ verdict: "ok" })])).toBe(
+      "1 back to back",
+    );
   });
 });
