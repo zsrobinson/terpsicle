@@ -9,6 +9,7 @@ import {
 } from "~/core/chat";
 import type { ChatLatestMessage } from "~/core/schema";
 import { ListRow } from "~/ui/list-row";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A room in the chat list, on the kit's row (the owner, 2026-09-29): its
@@ -52,15 +53,26 @@ function RoomIcon({ room }: { room: Room }) {
   return <CalendarClock size={14} aria-hidden="true" className="text-muted" />;
 }
 
-/** "Alex: anyone get 3b?", "You: on it", "Alex: Message deleted by author". */
+/**
+ * "Alex: anyone get 3b?", "You: on it", "Alex: Message deleted by author".
+ * A room with messages whose newest hasn't arrived yet shows a bar in its
+ * place, never "No messages yet" beside an unread count.
+ */
 function LatestLine({
   latest,
   you,
+  hasMessages,
 }: {
   latest: ChatLatestMessage | undefined;
   you: string | null;
+  hasMessages: boolean;
 }) {
-  if (!latest) return <span className="text-faint">No messages yet</span>;
+  if (!latest)
+    return hasMessages ? (
+      <Skeleton data-latest-loading="" className="mt-1 h-2.5 w-40 max-w-full" />
+    ) : (
+      <span className="text-faint">No messages yet</span>
+    );
   const who =
     latest.author.directoryId === you
       ? "You"
@@ -85,6 +97,7 @@ function LatestLine({
 export function RoomRow({
   room,
   latest,
+  lastMessageAt = null,
   you = null,
   now,
   unread = 0,
@@ -95,6 +108,8 @@ export function RoomRow({
 }: Omit<ComponentProps<"div">, "children"> & {
   room: Room;
   latest?: ChatLatestMessage;
+  /** When its newest message was sent, from the unread counts; null before the first. */
+  lastMessageAt?: string | null;
   /** Your directory id: your own message reads "You: …". */
   you?: string | null;
   now: string;
@@ -104,6 +119,7 @@ export function RoomRow({
   onOpen: () => void;
 }) {
   const bold = unread > 0 && !muted;
+  const at = latest?.createdAt ?? lastMessageAt;
   return (
     <ListRow
       // A context menu's trigger props and ref (./room-menu).
@@ -115,15 +131,21 @@ export function RoomRow({
           <RoomIcon room={room} />
         </span>
       }
-      secondary={<LatestLine latest={latest} you={you} />}
+      secondary={
+        <LatestLine
+          latest={latest}
+          you={you}
+          hasMessages={lastMessageAt !== null}
+        />
+      }
       trail={
         <span className="flex flex-col items-end gap-1">
-          {latest ? (
+          {at ? (
             <time
-              dateTime={latest.createdAt}
+              dateTime={at}
               className={cn("tnum text-xs", bold ? "text-fg" : "text-faint")}
             >
-              {listTimeWords(latest.createdAt, now)}
+              {listTimeWords(at, now)}
             </time>
           ) : null}
           {muted ? (

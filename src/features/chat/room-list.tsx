@@ -170,6 +170,7 @@ function CourseGroup({
               <RoomRow
                 room={r.room}
                 latest={latest[r.room.id]}
+                lastMessageAt={r.lastMessageAt}
                 you={you}
                 now={now}
                 unread={r.unread}
