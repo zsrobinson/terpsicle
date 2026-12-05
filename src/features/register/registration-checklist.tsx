@@ -120,16 +120,21 @@ function Row({
         </span>
       }
       trail={
-        bell ? (
-          <span className="flex items-center pt-0.5">
-            <SeatBell
-              termId={termId}
-              sectionKey={ref.key}
-              compact
-              full={counts?.open === 0}
-            />
+        // The bell's slot is kept on every row, so the seats' words line
+        // up whether a row has a bell or not ("2 left" stopped at the bell,
+        // "12 of 36 open" ran to the edge).
+        readOnly ? undefined : (
+          <span className="flex w-6 items-center justify-center pt-0.5">
+            {bell ? (
+              <SeatBell
+                termId={termId}
+                sectionKey={ref.key}
+                compact
+                full={counts?.open === 0}
+              />
+            ) : null}
           </span>
-        ) : undefined
+        )
       }
     >
       {/* Seats sit on the codes' line, so the backup below gets the row's

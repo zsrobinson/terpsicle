@@ -93,8 +93,15 @@ export function stripShowsAPattern(cells: readonly StripCell[]): boolean {
  * facts. The words are always there (the owner, 2026-10-05).
  */
 export function UsuallyOffered({ offering }: { offering: CourseOffering }) {
-  const { line, record, cells } = offering;
-  const strip = stripShowsAPattern(cells);
+  const { line, record, cells, summary } = offering;
+  // Under "Not enough history to tell" the squares only look like a pattern
+  // (or, hollow in dark mode, like missing glyphs). A new course's and a
+  // stopped one's still say something: when it started, when it ended.
+  const { kind } = summary.pattern;
+  const vague =
+    kind === "no-history" ||
+    (summary.confidence === "low" && kind !== "new" && kind !== "discontinued");
+  const strip = !vague && stripShowsAPattern(cells);
   const span = strip ? stripSpan(cells) : null;
   const counted =
     record ??

@@ -125,7 +125,10 @@ export function GhostHint({
             {interactive
               ? readOnly
                 ? "Save a copy to change sections."
-                : `${press} one to switch.`
+                : // Not in the plan yet: a click adds it, as each row's +.
+                  ghost.placedCode
+                  ? `${press} one to switch.`
+                  : `${press} one to add it.`
               : "Open it to pick one."}
           </>
         )}
