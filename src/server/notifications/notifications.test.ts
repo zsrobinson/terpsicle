@@ -1084,8 +1084,9 @@ describe("owner alerts (V2.md §6.7, §9.4)", () => {
         user_id: "tadmin",
         product: "admin",
         group_key: "admin-urgent",
-        label: "spam|chat|CMSC351",
-        url: "/admin",
+        // Sealed with the admin's account key (docs/DATA.md §7.1).
+        label: expect.stringMatching(/^v1\./),
+        url: expect.stringMatching(/^v1\./),
       },
       expect.objectContaining({ id: "admin-urgent:tadmin:q2" }),
     ]);
