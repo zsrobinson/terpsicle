@@ -1874,6 +1874,26 @@ describe("the connect page", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "ELMS link" }),
     ).toBeVisible();
+    // "‹ Todo" is the way back; no second one competes with Disconnect.
+    expect(
+      within(screen.getByRole("main")).getByRole("link", { name: "Todo" }),
+    ).toHaveAttribute("href", "/todo");
+    expect(
+      screen.queryByRole("link", { name: "Back to your week" }),
+    ).toBeNull();
+  });
+
+  it("offers the way back to the week just after connecting here", async () => {
+    fakeClient({ feed: null });
+    signedIn();
+    wrap(<ConnectPage />);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText("ELMS calendar link"),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(screen.getByRole("button", { name: "Connect ELMS" }));
+    expect(await screen.findByText(/^Connected\./)).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Back to your week" }),
     ).toHaveAttribute("href", "/todo");

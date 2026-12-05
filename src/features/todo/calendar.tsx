@@ -1,7 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ExternalLink, Plus } from "lucide-react";
-import { type ReactElement, type ReactNode, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { addDays } from "~/core/ics/dates";
 import type { IsoDate, TodoItem } from "~/core/schema";
@@ -21,7 +27,12 @@ import { tintStyle } from "~/features/calendar/tint";
 import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
 import { Button } from "~/ui/button";
 import { SECTION_BAND } from "~/ui/list-row";
-import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
 import { dayKind, dayShade } from "./day-shade";
@@ -179,11 +190,14 @@ function WithDetails({
   via,
   shown,
   onShown,
+  anchor,
   children,
 }: {
   item: TodoItem;
   props: ViewProps;
   via: CheckedVia;
+  /** What it opens under, edge to edge: the whole card, not its title. */
+  anchor: RefObject<Element | null>;
   /** Open, and whether on its fields (the menu's Edit). */
   shown: "details" | "edit" | null;
   onShown: (shown: "details" | "edit" | null) => void;
@@ -192,6 +206,7 @@ function WithDetails({
   const setOpen = (open: boolean) => onShown(open ? "details" : null);
   return (
     <Popover open={shown !== null} onOpenChange={setOpen}>
+      <PopoverAnchor virtualRef={anchor} />
       <WithTooltip label="Details">
         <PopoverTrigger
           render={children({ label: `${item.title}, details` })}
@@ -220,6 +235,7 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
   const done = props.done.has(item.uid);
   const { course, color } = props.look(item);
   const [shown, setShown] = useState<"details" | "edit" | null>(null);
+  const card = useRef<HTMLLIElement>(null);
   return (
     <TaskContextMenu
       item={item}
@@ -228,6 +244,7 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
       onEdit={() => setShown("edit")}
     >
       <li
+        ref={card}
         data-testid="todo-chip"
         style={!done && color ? tintStyle(color) : undefined}
         className={cn(
@@ -249,6 +266,7 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
           via="week"
           shown={shown}
           onShown={setShown}
+          anchor={card}
         >
           {({ label }) => (
             <button
