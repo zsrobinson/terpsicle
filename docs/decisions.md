@@ -140,6 +140,11 @@ Revisit if: never on its own.
 The disk copy is TanStack's per-query persister (`experimental_createQueryPersister`) over its own IndexedDB database, `terpsicle-query`, one row per query, busted per schema family. Only published-file factories opt in; nothing per person is written (Todo never is). The whole-client persister would rewrite about a megabyte of catalog on every change.
 Revisit if: the persister's API leaves `experimental_`, or something per person needs to work offline.
 
+### The catalog crawl runs every two hours
+2026-12-05 · agent · app-wide
+New courses, dropped courses and course text (title, credits, prerequisites) change only on the catalog crawl, so it runs every 2 hours instead of 6: a course Testudo adds shows within about 2 hours. That's about 650 more Testudo requests an hour, under the seats job's own; sections, meetings and seats stay on the 5-minute seats job. The 2026-12-05 audit (docs/ACCURACY.md) saw 11 departments' course text change in one 6-hour window.
+Revisit if: Testudo slows down or limits us, or the drift check shows course-level changes are rare enough for longer.
+
 ### One tab polls seats for the browser
 2026-09-29 · agent · app-wide
 The seat poll is the manifest query's `refetchInterval`, paused while the page is hidden. Visible tabs queue for a Web Lock per term and catalog format (`terpsicle:seat-poll:<kind>:catalog@<version>:<term>`); only the holder polls, and it posts each manifest on the `terpsicle:catalog` BroadcastChannel, which the other tabs put in their own cache (newer only). A hidden, closed or out-of-date tab gives the lock up, and so does one whose last three polls failed. Without Web Locks every visible tab polls. Two visible windows would otherwise ask twice a minute, and switching tabs would refetch in each.

@@ -39,12 +39,12 @@ All keys are built by helpers in `src/core/schema/keys.ts`; never concatenate th
 
 | Key | Schema | Written by | Named |
 |---|---|---|---|
-| `catalog/terms.json` | `TermsFileSchema` | catalog job (6 h) | fixed |
+| `catalog/terms.json` | `TermsFileSchema` | catalog job (2 h) | fixed |
 | `catalog/<term>/manifest.json` | `ManifestSchema` | catalog job + seats job (see 2.4) | fixed |
 | `catalog/<term>/dept/<DEPT>.<hash>.json` | `DeptChunkSchema` | catalog job, seats job on section changes | hashed |
 | `catalog/<term>/seats.<hash>.json` | `SeatsFileSchema` | seats job (5 min) | hashed |
 | `catalog/<term>/changes.<hash>.json` | `ChangesFileSchema` | seats job | hashed |
-| `courses/manifest.json` (v3) | `CourseIndexManifestSchema` | catalog job (6 h), when the index changed | fixed |
+| `courses/manifest.json` (v3) | `CourseIndexManifestSchema` | catalog job (2 h), when the index changed | fixed |
 | `courses/search.<hash>.json` (v3) | `CourseSearchFileSchema`: every course as `[code, title, creditsMin, creditsMax, genEdCodes]`, sorted by code | catalog job | hashed |
 | `courses/dept/<DEPT>.<hash>.json` (v3) | `CourseIndexDeptSchema`: per course the title, credits, GenEd groups, prerequisite, corequisite and restriction text, cross-listings, parsed prerequisites and the terms it was offered in (§3.4) | catalog job | hashed |
 | `history/manifest.json` (v3) | `HistoryManifestSchema`: the index, every term on record (newest first, with its file's hash and courses per source) and each department's hash | history job (6 h), backfill script | fixed |
@@ -82,7 +82,7 @@ All keys are built by helpers in `src/core/schema/keys.ts`; never concatenate th
   - data version > client's → the open tab is stale; keep using the cache and reload the app at the next visibility change;
   - data version < client's → the jobs haven't republished yet; keep a compatible cache or show the loading state, and retry on the next poll.
 - A bump drops that family's IndexedDB cache (full refetch).
-- Deploys that bump a family: the next run of the job that writes that family sees the published `schemaVersion` differs and republishes everything (hashes don't match, so every file is rewritten). For catalog that's the catalog job, up to 6 h later; the seats job skips a term until its manifest has the current version. So after deploying a catalog bump, run `pnpm tsx scripts/ingest.ts catalog --target r2` (then `seats`) instead of waiting.
+- Deploys that bump a family: the next run of the job that writes that family sees the published `schemaVersion` differs and republishes everything (hashes don't match, so every file is rewritten). For catalog that's the catalog job, up to 2 h later; the seats job skips a term until its manifest has the current version. So after deploying a catalog bump, run `pnpm tsx scripts/ingest.ts catalog --target r2` (then `seats`) instead of waiting.
 - Server-fn inputs are the exception: they use `z.strictObject` (untrusted input, reject unknown keys).
 
 ### 2.4 Writing
@@ -368,7 +368,7 @@ The client does this with queries (`src/state/query/catalog.ts`: `termsQuery`, `
 ### 5.2 Client course index flow (v3)
 
 Since `v3/query-course-index` the course index is read through the query cache (§5.5), in `src/state/query/course-index.ts`, and loads only on demand: Plan imports it, the scheduler never does (`scripts/check-bundle.ts` fails the build if `/schedule` loads it eagerly).
-1. `courses/manifest.json` is a `publishedPointer`: a saved one shows at once and is checked with the server once per page, then again once it's 6 hours old (the index changes at most that often). With nothing saved, it waits for the server.
+1. `courses/manifest.json` is a `publishedPointer`: a saved one shows at once and is checked with the server once per page, then again once it's 2 hours old (the index changes at most that often, once per catalog crawl). With nothing saved, it waits for the server.
 2. The search file and each department's file are `publishedFile`s, read at the hash the manifest lists: from the query cache, else fetched, validated and saved. A department the manifest doesn't list is loaded and empty, so a code in it is unknown; a department whose file hasn't loaded yet is neither. Plan reads them through `useIndexDepts(depts)`, `useCourseSearch()` and, outside React (an import, a pick), `loadCourseLookup`, `loadIndexEntry` and `loadCourseSearch` (`src/features/four-year/data.ts`).
 3. A manifest check first fetches and saves the new version of every file saved under the old manifest (only files already loaded that changed), then saves the manifest, then drops saved `courses/` files it no longer lists. If a file can't load, the old manifest and its files stay, on screen and on disk. While a department's new file loads, the old one stays on screen.
 4. A saved manifest can name files the server has since deleted: a hook's file query fails, and while the page's manifest check is on its way that department counts as loading, not failed; the check brings the new hash. Code outside React asks for the manifest again and tries once more.

@@ -42,7 +42,7 @@ Cloudflare Worker "terpsicle"  (one deployable: src/server.ts)
 │   */5 * * * *     seats: sections for every dept → seats.<hash>.json + changes.json   │
 │                   → seat-alert emails (D1 lookup); moderation retries; quiet hours'   │
 │                   8am pushes and the owner's urgent alerts (src/jobs/notifications.ts)│
-│   0 */6 * * *     catalog: SOC term list → terms.json; per term: depts + courses +     │
+│   0 */2 * * *     catalog: SOC term list → terms.json; per term: depts + courses +     │
 │                   sections → per-dept chunks + manifest; archive terms Testudo dropped │
 │   41 */6 * * *    history: changed dept chunks → who taught what, per term (R2 only)   │
 │   17 5 * * *      PlanetTerp: ratings, reviews metadata, grades                        │
