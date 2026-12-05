@@ -8,12 +8,12 @@ Times are worst cases from Testudo changing something to a student's open tab sh
 
 | Data | Source | Path to the student | Worst-case lag |
 |---|---|---|---|
-| Terms (which exist, active or archived) | Testudo's term dropdown (`/soc/`) | catalog job → `catalog/terms.json` → client (`termsQuery`) | one catalog interval (6 h) + ~2 min crawl + 60 s edge cache |
-| Courses: which exist, title, credits, gen-eds, prerequisite, corequisite, restriction, description, notes, grading, permission, "contact department" | Testudo department pages (`/soc/{term}/{DEPT}`) | catalog job → `catalog/{term}/dept/{DEPT}.{hash}.json` + manifest → client poll | one catalog interval (6 h) + crawl + 60 s edge + 60 s poll |
+| Terms (which exist, active or archived) | Testudo's term dropdown (`/soc/`) | catalog job → `catalog/terms.json` → client (`termsQuery`) | one catalog interval (2 h since #319, 6 h before) + ~2 min crawl + 60 s edge cache |
+| Courses: which exist, title, credits, gen-eds, prerequisite, corequisite, restriction, description, notes, grading, permission, "contact department" | Testudo department pages (`/soc/{term}/{DEPT}`) | catalog job → `catalog/{term}/dept/{DEPT}.{hash}.json` + manifest → client poll | one catalog interval (2 h) + crawl + 60 s edge + 60 s poll |
 | Sections (added, cancelled), instructors, meetings (days, times, building, room, kind), delivery, non-standard dates, section notes and restrictions | Testudo's sections endpoint (`/soc/{term}/sections?courseIds=…`) | seats job (every 5 min, when Testudo's stamp moved, else hourly) → rewritten department chunk + `changes` → client poll | about 10 min after Testudo's hourly update (observed); 65 min if Testudo changes a section between updates without moving its stamp (not observed) |
 | Open seats, total, waitlist, holdfile | the sections endpoint | seats job → `seats.{hash}.json` + manifest `seats.asOf` → client poll | about 10 min after Testudo's own "Open Seats as of" time; terms without a stamp (summer) refresh hourly, so up to 65 min |
-| Who taught what in past terms | our own copies of the catalog (history job, 6 h, 41 min after each crawl), PlanetTerp grades and umd.io (one-off backfills) | `history/`, `offered/` | 6 h 41 min; a department whose section count drops by a quarter is held back until someone checks (`DATA.md` §3.5) |
-| Course index (Plan, every term) | the catalog chunks | catalog job → `courses/` → client (checked once per page, then every 6 h) | catalog interval + 6 h for an open Plan tab |
+| Who taught what in past terms | our own copies of the catalog (history job, every 6 h at 41 minutes past), PlanetTerp grades and umd.io (one-off backfills) | `history/`, `offered/` | 6 h 41 min after the crawl that read it; a department whose section count drops by a quarter is held back until someone checks (`DATA.md` §3.5) |
+| Course index (Plan, every term) | the catalog chunks | catalog job → `courses/` → client (checked once per page, then every 2 h) | catalog interval + 2 h for an open Plan tab |
 | Ratings, grades, PlanetTerp instructor names | PlanetTerp API | PlanetTerp job, daily 05:17 UTC → `planetterp/` | 1 day; grades stop at PlanetTerp's latest term |
 | Terpsicle reviews' numbers | D1 | reviews-publish job, hourly → `reviews/` | 1 h |
 | Academic calendar, buildings | provost.umd.edu, UMD maps | weekly job | 1 week |
@@ -51,6 +51,7 @@ What it found:
 | Parser: a stray course id failed the whole department | 1 department, 8 courses (Summer 2027 GEOL) | `GEOL110` + backtick in Testudo's list; the sections request answered 400 | #311 |
 | Normalization: a department's free-text note appended to the approved prerequisite or restriction | 86 courses across the four terms | ENGL388V "… Repeatable to 12 credits. permission of department. Repeatable to 12 credits. Contact …"; JOUR472 "JOUR320 or JOUR360. JOUR320 or JOUR360." | #313 |
 | Parser: a grading method printed without `<abbr>` | 4 courses | TLPL305A "NGI" shown as nothing | #316 |
+| Cadence: new, dropped and reworded courses waited up to 6 h for the catalog crawl | 11 departments changed course text in one 6-hour window (production logs) | | #319 (every 2 h) |
 | Timing only | 28 sections (seats, waitlist) | MATH241-0141 6/25 vs 4/25 at 19:33 UTC; terpsicle.com's 19:35 refresh agreed | none needed |
 
 Instructors, meetings, rooms, delivery, dates, section notes, titles, credits and gen-eds matched for every one of the 17,587 sections.
