@@ -159,7 +159,13 @@ export async function connect(
       opened: true,
     }),
     // Reconnecting keeps done marks: they're keyed on UIDs, apart from items.
-    ...replaceItemsStatements(env.DB, userId, "elms", kept, now),
+    ...(await replaceItemsStatements(
+      userDataForRequest(env, ctx.request),
+      userId,
+      "elms",
+      kept,
+      now,
+    )),
   ]);
   await dueTomorrow.apply(now);
   const row = await getFeed(env.DB, userId);
@@ -167,7 +173,7 @@ export async function connect(
   return {
     status: "connected",
     feed: feedState(row),
-    items: await listItems(env.DB, userId, null),
+    items: await listItems(userDataForRequest(env, ctx.request), userId, null),
   };
 }
 
@@ -194,11 +200,10 @@ export async function list(
     ? await markOpened(env.DB, row, ctx.now, TODO_OPENED_WRITE_MS)
     : null;
   // Own tasks with no date are always listed: they're under "No date".
+  const data = userDataForRequest(env, ctx.request);
   const items = [
-    ...(await listItems(env.DB, userId, input)),
-    ...(await listTasks(userDataForRequest(env, ctx.request), userId, input, {
-      undated: true,
-    })),
+    ...(await listItems(data, userId, input)),
+    ...(await listTasks(data, userId, input, { undated: true })),
   ];
   return {
     feed: opened ? feedState(opened) : null,
@@ -299,12 +304,18 @@ export async function refresh(
     feedOwner(row),
   );
   if (sealed === null) return { status: "failed", feed: feedState(row) };
-  const outcome = await refreshFeed(env.DB, mode, row, sealed, {
-    now,
-    random: Math.random(),
-    opened: true,
-    dueTomorrowOn: (await dueTomorrowOn(env.DB, [userId])).has(userId),
-  });
+  const outcome = await refreshFeed(
+    userDataForRequest(env, ctx.request),
+    mode,
+    row,
+    sealed,
+    {
+      now,
+      random: Math.random(),
+      opened: true,
+      dueTomorrowOn: (await dueTomorrowOn(env.DB, [userId])).has(userId),
+    },
+  );
   const after = await getFeed(env.DB, userId);
   return {
     status: outcome.kind === "failed" ? "failed" : "fetched",
@@ -333,7 +344,15 @@ export async function importFile(
     TODO_MAX_FILE_ITEMS,
   );
   // A new file replaces the last one's items.
-  await env.DB.batch(replaceItemsStatements(env.DB, userId, "file", kept, now));
+  await env.DB.batch(
+    await replaceItemsStatements(
+      userDataForRequest(env, ctx.request),
+      userId,
+      "file",
+      kept,
+      now,
+    ),
+  );
   return {
     status: "imported",
     added: kept.length,
