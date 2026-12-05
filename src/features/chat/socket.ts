@@ -73,12 +73,30 @@ export class ChatSocket {
   readonly #online = () => {
     if (this.#status === "offline") this.#connect();
   };
+  /**
+   * The browser says it's offline: stop at once, rather than wait for a dead
+   * socket to time out, so the room can say so. `online` reconnects.
+   */
+  readonly #offline = () => {
+    if (this.#closed) return;
+    this.#clearTimers();
+    const ws = this.#ws;
+    this.#ws = null;
+    try {
+      ws?.close(1000, "offline");
+    } catch {
+      // Already closed.
+    }
+    this.#setStatus("offline");
+  };
 
   constructor(options: ChatSocketOptions) {
     this.#options = options;
     this.#rooms = options.rooms;
-    if (typeof window !== "undefined")
+    if (typeof window !== "undefined") {
       window.addEventListener("online", this.#online);
+      window.addEventListener("offline", this.#offline);
+    }
     this.#connect();
   }
 
@@ -105,8 +123,10 @@ export class ChatSocket {
   close(): void {
     this.#closed = true;
     this.#clearTimers();
-    if (typeof window !== "undefined")
+    if (typeof window !== "undefined") {
       window.removeEventListener("online", this.#online);
+      window.removeEventListener("offline", this.#offline);
+    }
     try {
       this.#ws?.close(1000, "done");
     } catch {

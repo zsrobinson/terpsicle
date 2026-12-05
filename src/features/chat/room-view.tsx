@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserPlus } from "lucide-react";
+import { ArrowDown, UserPlus, WifiOff } from "lucide-react";
 import {
   Fragment,
   type ReactNode,
@@ -238,12 +238,23 @@ export function RoomView({
   const connecting =
     !welcomed && (status === "connecting" || status === "open");
 
+  // Once the room was open: its connection, when it's lost, in the line
+  // under its name (sends wait in the session and go when it's back).
+  const link =
+    welcomed && status === "offline"
+      ? "Offline. What you send goes when you're back."
+      : welcomed && status === "connecting"
+        ? "Reconnecting…"
+        : null;
+
   // One line under the room's name, the same height before and after the
   // room says how many people are in it.
+  // The count before the room's detail: on a phone the line truncates from
+  // the end, and how many people are here matters more.
   const facts = [
     courseCode,
-    room.detail,
     roomState ? peopleWords(roomState.members) : null,
+    room.detail,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -255,7 +266,12 @@ export function RoomView({
         back={thread ? back.room : compact ? back.list : undefined}
         title={thread ? "Thread" : room.name}
         status={
-          thread ? (
+          link ? (
+            <span role="status" className="flex items-center gap-1.5">
+              <WifiOff size={12} aria-hidden="true" className="shrink-0" />
+              {link}
+            </span>
+          ) : thread ? (
             // Back already names the room: say what the thread holds.
             replyCountWords(root?.thread?.count ?? 0)
           ) : facts ? (
@@ -519,20 +535,53 @@ function Messages({
   const content = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const nowIso = new Date(now).toISOString();
+  // Reading further up: a way back to the newest, which says when something
+  // new came in below.
+  const [far, setFar] = useState(false);
+  const [newBelow, setNewBelow] = useState(false);
 
-  // Stick to the bottom while you're there; keep your place when older ones load.
-  const lastId = items.at(-1)?.id;
+  // Stick to the bottom while you're there, and go there when you send;
+  // keep your place when older ones load above.
+  const last = items.at(-1);
+  const lastId = last?.id;
   const firstId = items[0]?.id;
   const height = useRef(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list's ends change
+  const lastAt = useRef<string | null>(null);
+  const sentByYou =
+    last?.local !== undefined &&
+    you !== null &&
+    last.author.directoryId === you.directoryId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the newest message changes
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (atBottom.current) el.scrollTop = el.scrollHeight;
-    else if (height.current && el.scrollHeight > height.current)
+    const newer =
+      last !== undefined &&
+      lastAt.current !== null &&
+      last.createdAt > lastAt.current;
+    if (last) lastAt.current = last.createdAt;
+    if (atBottom.current || sentByYou) {
+      el.scrollTop = el.scrollHeight;
+      atBottom.current = true;
+      setNewBelow(false);
+    } else if (loaded && newer) setNewBelow(true);
+    height.current = el.scrollHeight;
+  }, [lastId, loaded]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when older ones load above
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    if (!atBottom.current && height.current && el.scrollHeight > height.current)
       el.scrollTop += el.scrollHeight - height.current;
     height.current = el.scrollHeight;
-  }, [lastId, firstId, loaded]);
+  }, [firstId]);
+
+  const toNewest = () => {
+    const el = scroller.current;
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: still ? "auto" : "smooth" });
+  };
 
   // Anything that changes size under you (the pane, a note over the
   // composer, a reaction, a thread line, the phone's keyboard) keeps the
@@ -573,86 +622,112 @@ function Messages({
   const youId = you?.directoryId ?? null;
 
   return (
-    <div
-      ref={scroller}
-      role="log"
-      aria-label={thread ? "Thread" : "Messages"}
-      aria-busy={!loaded}
-      className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2"
-      onScroll={(e) => {
-        const el = e.currentTarget;
-        const was = atBottom.current;
-        atBottom.current =
-          el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-        if (atBottom.current && !was) onSeen();
-      }}
-    >
-      <div ref={content} className="flex min-h-full flex-col justify-end">
-        {more ? (
-          <div className="flex justify-center py-2">
-            <WithTooltip label="Show earlier messages">
-              <Button variant="ghost" size="sm" onClick={onLoadOlder}>
-                Load older messages
-              </Button>
-            </WithTooltip>
-          </div>
-        ) : null}
-        {!loaded ? (
-          <MessagesSkeleton />
-        ) : rows.length === 0 ? (
-          <>
-            {(joinsBefore.get(null) ?? []).map((g) => (
-              <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
-            ))}
-            <PanelNote className="py-6 text-center">
-              <p>{thread ? "No replies yet." : "No messages yet."}</p>
-            </PanelNote>
-          </>
-        ) : (
-          rows.map((item, i) => {
-            const prev = rows[i - 1];
-            const newDay =
-              !prev || campusDay(prev.createdAt) !== campusDay(item.createdAt);
-            const isRoot = thread !== null && i === 0;
-            const run =
-              !newDay &&
-              !isRoot &&
-              !(thread && i === 1) &&
-              prev?.author.directoryId === item.author.directoryId &&
-              Date.parse(item.createdAt) - Date.parse(prev.createdAt) <
-                RUN_GAP_MS &&
-              item.id !== firstUnread;
-            return (
-              <Fragment key={item.id}>
-                {(joinsBefore.get(item.id) ?? []).map((g) => (
-                  <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
-                ))}
-                {newDay ? (
-                  <DayDivider label={dayWords(item.createdAt, nowIso)} />
-                ) : null}
-                {item.id === firstUnread ? <NewDivider /> : null}
-                <MessageRow
-                  item={item}
-                  you={you}
-                  now={now}
-                  showHeader={!run}
-                  inThread={thread !== null}
-                  writable={writable}
-                  actions={actions}
-                />
-                {isRoot && items.length > 0 ? (
-                  <div className="mx-4 my-1 border-hairline border-t" />
-                ) : null}
-              </Fragment>
-            );
-          })
-        )}
-        {rows.length > 0
-          ? (joinsBefore.get(null) ?? []).map((g) => (
-              <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
-            ))
-          : null}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scroller}
+        role="log"
+        aria-label={thread ? "Thread" : "Messages"}
+        aria-busy={!loaded}
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const was = atBottom.current;
+          const below = el.scrollHeight - el.scrollTop - el.clientHeight;
+          atBottom.current = below < 48;
+          if (atBottom.current && !was) {
+            onSeen();
+            setNewBelow(false);
+          }
+          // More than a screen up: far enough to want a way back.
+          setFar(below > el.clientHeight);
+        }}
+      >
+        <div ref={content} className="flex min-h-full flex-col justify-end">
+          {more ? (
+            <div className="flex justify-center py-2">
+              <WithTooltip label="Show earlier messages">
+                <Button variant="ghost" size="sm" onClick={onLoadOlder}>
+                  Load older messages
+                </Button>
+              </WithTooltip>
+            </div>
+          ) : null}
+          {!loaded ? (
+            <MessagesSkeleton />
+          ) : rows.length === 0 ? (
+            <>
+              {(joinsBefore.get(null) ?? []).map((g) => (
+                <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
+              ))}
+              <PanelNote className="py-6 text-center">
+                <p>{thread ? "No replies yet." : "No messages yet."}</p>
+              </PanelNote>
+            </>
+          ) : (
+            rows.map((item, i) => {
+              const prev = rows[i - 1];
+              const newDay =
+                !prev ||
+                campusDay(prev.createdAt) !== campusDay(item.createdAt);
+              const isRoot = thread !== null && i === 0;
+              const run =
+                !newDay &&
+                !isRoot &&
+                !(thread && i === 1) &&
+                prev?.author.directoryId === item.author.directoryId &&
+                Date.parse(item.createdAt) - Date.parse(prev.createdAt) <
+                  RUN_GAP_MS &&
+                item.id !== firstUnread;
+              return (
+                <Fragment key={item.id}>
+                  {(joinsBefore.get(item.id) ?? []).map((g) => (
+                    <JoinLine
+                      key={g.at}
+                      group={g}
+                      you={youId}
+                      nowIso={nowIso}
+                    />
+                  ))}
+                  {newDay ? (
+                    <DayDivider label={dayWords(item.createdAt, nowIso)} />
+                  ) : null}
+                  {item.id === firstUnread ? <NewDivider /> : null}
+                  <MessageRow
+                    item={item}
+                    you={you}
+                    now={now}
+                    showHeader={!run}
+                    inThread={thread !== null}
+                    writable={writable}
+                    actions={actions}
+                  />
+                  {isRoot && items.length > 0 ? (
+                    <div className="mx-4 my-1 border-hairline border-t" />
+                  ) : null}
+                </Fragment>
+              );
+            })
+          )}
+          {rows.length > 0
+            ? (joinsBefore.get(null) ?? []).map((g) => (
+                <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
+              ))
+            : null}
+        </div>
       </div>
+      {loaded && (newBelow || far) ? (
+        <WithTooltip label="Go to the newest message">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={toNewest}
+            className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2"
+          >
+            <ArrowDown aria-hidden="true" />
+            {newBelow ? "New messages" : "Latest"}
+          </Button>
+        </WithTooltip>
+      ) : null}
     </div>
   );
 }
