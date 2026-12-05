@@ -568,13 +568,25 @@ describe("Generate", () => {
       }
   });
 
+  it("says what solid and dashed mean only when both are there", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("ENGL101", "CMSC351"));
+    expect(
+      screen.getByText(/Every plan will have all of these\./),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "ENGL101, required" }));
+    expect(
+      screen.getByText(/Solid is required, dashed is optional\./),
+    ).toBeInTheDocument();
+  });
+
   it("lists other sections at the same times only when asked", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("ENGL101"));
     await user.click(screen.getByRole("button", { name: "Generate plans" }));
     const list = await screen.findByRole("list", { name: "Generated plans" });
-    // The ×N chip explains itself with a real tooltip, not a native title.
-    const chip = within(list).getAllByText(/^×\d+$/)[0] as HTMLElement;
+    // The "N ways" chip explains itself with a real tooltip, not a native title.
+    const chip = within(list).getAllByText(/^\d+ ways$/)[0] as HTMLElement;
     expect(chip).not.toHaveAttribute("title");
     await user.hover(chip);
     expect(
