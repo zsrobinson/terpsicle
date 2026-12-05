@@ -127,12 +127,17 @@ function Shared({ share }: { share: FourYearShare }) {
                   )}
                   <span>From {fourYearTermLabel(share.firstTermId)}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Read-only</span>
+                  {/* What a reader most needs to know about a link: it's a
+                      copy, said where "Read-only" is rather than at the end. */}
+                  <span>
+                    Read-only copy: it won't change when its owner edits it
+                  </span>
                 </>
               }
               actions={<SaveCopy share={share} ready={ready} />}
             />
-            <div className="max-w-md">
+            {/* As wide as a GenEd column below, so the two line up. */}
+            <div className="md:w-1/2 md:pr-4">
               <CreditsSummary />
             </div>
             <PageSection title="Semesters">
@@ -140,13 +145,9 @@ function Shared({ share }: { share: FourYearShare }) {
             </PageSection>
             <PageSection title="GenEds" aside={<GenEdStatus />}>
               <div className="-mx-4 md:mx-0 md:border md:border-hairline">
-                <GenEdPanel />
+                <GenEdPanel columns />
               </div>
             </PageSection>
-            <p className="text-muted text-sm">
-              A copy from a link. It won't change when its owner edits their
-              plan.
-            </p>
           </SitePage>
         </PlanReadOnlyProvider>
       </PlanModelProvider>

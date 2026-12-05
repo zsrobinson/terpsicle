@@ -97,6 +97,33 @@ function CodeChips({ codes }: { codes: readonly string[] }) {
   );
 }
 
+/** Focuses a block's ⋯ button once it's drawn (after a move), for a few frames. */
+function focusBlockMenu(entryId: string, frames = 30): void {
+  requestAnimationFrame(() => {
+    const button = document.querySelector<HTMLElement>(
+      `[data-entry-id="${CSS.escape(entryId)}"] [data-block-menu]`,
+    );
+    if (button) {
+      if (document.activeElement !== button) button.focus();
+      // The menu closing may hand focus back to where it opened: once more.
+      if (frames > 25) focusBlockMenu(entryId, frames - 1);
+    } else if (frames > 0) focusBlockMenu(entryId, frames - 1);
+  });
+}
+
+/** Focuses a semester's "Add a course" once it's drawn. */
+function focusAddButton(term: FourYearTerm, frames = 30): void {
+  requestAnimationFrame(() => {
+    const button = document.querySelector<HTMLElement>(
+      `[data-term="${CSS.escape(term)}"] [data-add-course]`,
+    );
+    if (button) {
+      if (document.activeElement !== button) button.focus();
+      if (frames > 25) focusAddButton(term, frames - 1);
+    } else if (frames > 0) focusAddButton(term, frames - 1);
+  });
+}
+
 /** The terms a block can move to: every column, then the summers and winters between. */
 function moveTargets(
   columns: readonly FourYearTerm[],
@@ -142,6 +169,14 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           .filter(({ group }) => group.length > 1)
       : [];
   const picks = genEds.picks.get(entry.id) ?? [];
+  // Moved to another semester, the block is drawn again there: focus goes
+  // with it, so the keyboard doesn't start over at the top of the page
+  // (the toast says where it went). On a phone it's in a semester that
+  // isn't on screen, so focus stays with the menu's own choice.
+  const moveTo = (term: FourYearTerm) => {
+    moveEntry(doc, entry, term, "menu");
+    focusBlockMenu(entry.id);
+  };
   // Reordering within a semester, for the keyboard and touch (drag does it too).
   const siblings = entriesInTerm(doc, entry.term);
   const at = siblings.findIndex((e) => e.id === entry.id);
@@ -160,6 +195,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           variant="ghost"
           size="icon-sm"
           aria-label={`${name} options`}
+          data-block-menu=""
           className="size-6 shrink-0"
         >
           <MoreHorizontal aria-hidden="true" />
@@ -254,7 +290,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
             <ActionMenuItem
               key={term}
               hint={summaryOf(term) || undefined}
-              onSelect={() => moveEntry(doc, entry, term, "menu")}
+              onSelect={() => moveTo(term)}
             >
               {fourYearTermLabel(term)}
             </ActionMenuItem>
@@ -264,10 +300,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
               <ActionMenuSeparator />
               <ActionMenuGroup label="Summer and winter">
                 {targets.extra.map((term) => (
-                  <ActionMenuItem
-                    key={term}
-                    onSelect={() => moveEntry(doc, entry, term, "menu")}
-                  >
+                  <ActionMenuItem key={term} onSelect={() => moveTo(term)}>
                     {fourYearTermLabel(term)}
                   </ActionMenuItem>
                 ))}
@@ -328,7 +361,16 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
         );
       })}
       <ActionMenuSeparator />
-      <ActionMenuItem onSelect={() => removeEntry(doc, entry)}>
+      <ActionMenuItem
+        onSelect={() => {
+          // Focus goes to what's next in the semester, or its "Add a
+          // course", not back to the top of the page.
+          const next = siblings[at + 1] ?? siblings[at - 1];
+          removeEntry(doc, entry);
+          if (next) focusBlockMenu(next.id);
+          else focusAddButton(entry.term);
+        }}
+      >
         Remove from {fourYearTermLabel(entry.term)}
       </ActionMenuItem>
     </ActionMenu>
@@ -357,9 +399,13 @@ function CourseTitle({ entry }: { entry: FourYearCourseEntry }) {
   const { code } = entry;
   const failed = deptsFailed.has(code.slice(0, 4));
   const course = lookup.courses.get(code);
+  // Two lines before it's cut: the title is how you know a course, and
+  // "Introduction to Computer Sys…" lost it in a 240px column.
   if (course)
     return (
-      <span className="block truncate text-muted text-sm">{course.title}</span>
+      <span className="line-clamp-2 block text-muted text-sm">
+        {course.title}
+      </span>
     );
   if (isUnknownCourse(lookup, code)) {
     // The person's title, then the transcript's, then what's missing.
@@ -367,7 +413,7 @@ function CourseTitle({ entry }: { entry: FourYearCourseEntry }) {
     const title = raw === null ? null : displayTitle(raw);
     return (
       <>
-        <span className="block truncate text-muted text-sm">
+        <span className="line-clamp-2 block text-muted text-sm">
           {title ?? "Not in Testudo's course list"}
         </span>
         <CountsAsLine code={entry.details?.countsAs ?? null} />
@@ -485,6 +531,7 @@ export function EntryBlock({
   // The inset says there's a problem; the tooltip says which, so a glance
   // doesn't need the Problems tab ("CMSC452 is usually spring only").
   const first = problems[0];
+  const serious = problems.some((p) => p.severity !== "info");
   const label = first ? `${action}. ${messageToText(first.title)}` : action;
 
   if (readOnly)
@@ -520,7 +567,12 @@ export function EntryBlock({
           : "border-hairline",
         done && "bg-transparent",
         open && "bg-accent-soft",
-        problems.length > 0 && "shadow-[inset_2px_0_0_var(--color-warn)]",
+        // A problem in the warning color; a note, quietly, as the bar
+        // calls it ("1 note", with no warning icon).
+        problems.length > 0 &&
+          (serious
+            ? "shadow-[inset_2px_0_0_var(--color-warn)]"
+            : "shadow-[inset_2px_0_0_var(--color-hairline-strong)]"),
         "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -559,7 +611,11 @@ export function EntryBlock({
         >
           {main}
           {problems.length > 0 ? (
-            <span className="sr-only">, has a problem (see Problems)</span>
+            <span className="sr-only">
+              {serious
+                ? ", has a problem (see Problems)"
+                : ", has a note (see Problems)"}
+            </span>
           ) : null}
           {entry.kind === "course" ? (
             <Chips picks={genEds.picks.get(entry.id) ?? []} />

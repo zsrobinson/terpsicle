@@ -33,7 +33,11 @@ import {
 import { columnSummary, earnedNothing, FULL_TIME_CREDITS } from "./credits";
 import { displayTitle } from "./display-title";
 import type { CourseOffering, FourYearOfferings } from "./offerings";
-import { firstSemesterMeetingPrereqs, unmetPrereqGroups } from "./prereqs";
+import {
+  concurrentCodes,
+  firstSemesterMeetingPrereqs,
+  unmetPrereqGroups,
+} from "./prereqs";
 import { moveEntry, removeEntry, setEntryDetails } from "./reducer";
 import type { StatusOf } from "./status";
 import {
@@ -133,7 +137,18 @@ function prereqProblems(
         : [text(unmet.some((g) => g.length > 1) ? ", and " : " and ")]),
       ...alternatives(group),
     ]);
-    title = [course(entry.code), text(" needs "), ...needs, text(" first")];
+    // Testudo's "or be concurrently enrolled in": the same semester
+    // works as well, and "first" alone would say it doesn't.
+    const together = concurrentCodes(
+      lookup.courses.get(entry.code)?.prerequisite ?? null,
+    );
+    const alongside = unmet.every((g) => g.some((c) => together.has(c)));
+    title = [
+      course(entry.code),
+      text(" needs "),
+      ...needs,
+      text(alongside ? " first, or in the same semester" : " first"),
+    ];
   }
   const target = firstSemesterMeetingPrereqs(doc, entry, lookup);
   const fix: FourYearFix | null =
@@ -258,13 +273,18 @@ function unknownProblem(
         label: `Count it as ${base.code}`,
       },
     );
+  // From the student's own transcript, the code is right and its credits
+  // came with it: Testudo has just stopped listing it.
+  const imported = entry.source === "transcript" && entry.credits !== null;
   return problem(
     "unknown-course",
     [{ kind: "entry", entryId: entry.id }],
     [course(entry.code), text(" isn't in Testudo")],
     [
       text(
-        "Check the code. If it's an older course Testudo doesn't list anymore, add its course info so its credits and GenEds count, and say what it counts as.",
+        imported
+          ? "Testudo doesn't list it anymore. Its credits count; add its course info so its GenEds do too, and say what it counts as."
+          : "Check the code. If it's an older course Testudo doesn't list anymore, add its course info so its credits and GenEds count, and say what it counts as.",
       ),
     ],
   );
@@ -385,8 +405,13 @@ function unlikelyTermProblem(
 ): FourYearProblem[] {
   const { offerings, statusOf } = input;
   const term = entry.term;
-  if (!offerings || !isSemester(term) || statusOf(term) !== "planned")
-    return [];
+  if (!offerings || !isSemester(term)) return [];
+  // The semester in progress: Testudo's own list for it is a fact, so a
+  // course you added that it doesn't have is said ("isn't offered in Fall
+  // 2026"); a pattern isn't, and a course from your transcript is.
+  const status = statusOf(term);
+  const nowAndTyped = status === "in-progress" && entry.source !== "transcript";
+  if (status !== "planned" && !nowAndTyped) return [];
   const offering = offerings.courses.get(entry.code);
   if (!offering) return [];
   const { summary } = offering;
@@ -396,7 +421,8 @@ function unlikelyTermProblem(
     offerings.listed,
     offering.offered,
   );
-  if (answer !== "no" && answer !== "unlikely") return [];
+  if (answer !== "no" && (answer !== "unlikely" || status !== "planned"))
+    return [];
   const target = likelySemester(input, offering, term);
   const fix: FourYearFix | null = target
     ? {
@@ -423,8 +449,12 @@ function unlikelyTermProblem(
       `Testudo lists ${termName} without it.${patternSentence(summary.pattern)}`,
     );
   const { pattern } = summary;
+  // A term Testudo lists may not have started: "last offered Spring 2027"
+  // in December says it already ran.
   const last = summary.lastOffered
-    ? `Last offered ${fourYearTermLabel(summary.lastOffered)}.`
+    ? offerings.listed.has(summary.lastOffered)
+      ? `Testudo lists it for ${fourYearTermLabel(summary.lastOffered)}.`
+      : `Last offered ${fourYearTermLabel(summary.lastOffered)}.`
     : "";
   if (pattern.kind === "once-a-year")
     return say(

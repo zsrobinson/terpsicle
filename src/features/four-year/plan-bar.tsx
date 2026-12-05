@@ -268,7 +268,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         // stands, so nothing needs a row of its own under the bar.
         <button
           type="button"
-          className="flex h-10 min-w-0 items-center gap-1 rounded-md pr-1.5 pl-1.5 text-left transition-colors hover:bg-hover data-popup-open:bg-hover"
+          className="flex h-11 min-w-0 items-center gap-1 rounded-md pr-1.5 pl-1.5 text-left transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           <span className="min-w-0">
             <span className="block truncate font-medium text-base leading-tight">

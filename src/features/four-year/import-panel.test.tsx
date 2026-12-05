@@ -238,37 +238,38 @@ describe("check", () => {
   it("waits for each 'or' to be chosen before importing", async () => {
     const { paste: type, user } = renderPanel();
     await type(paste("synthetic-ap-transfer"));
-    const button = screen.getByRole("button", { name: "Import 21 courses" });
-    expect(button).toBeDisabled();
-    const pick = screen.getByRole("button", {
-      name: "Pick a GenEd for 2 courses",
-    });
-    expect(pick.closest("p")).toHaveTextContent(
-      'Pick a GenEd for 2 courses where Testudo says "or", then import.',
+    // Until then, the button takes you to the picks rather than importing.
+    expect(
+      screen.queryByRole("button", { name: "Import 21 courses" }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Pick a GenEd for 2 courses" }),
     );
-    // It goes to the first course still waiting for a pick.
-    await user.click(pick);
     const psyc = screen.getByRole("radiogroup", { name: /PSYC100/ });
     expect(psyc.contains(document.activeElement)).toBe(true);
     await user.click(within(psyc).getByRole("radio", { name: "DSNS" }));
+    expect(
+      screen.getByRole("button", { name: "Pick a GenEd for 1 course" }),
+    ).toBeVisible();
     const aasp = screen.getByRole("radiogroup", { name: /AASP100/ });
     await user.click(within(aasp).getByRole("radio", { name: "DSHU" }));
-    expect(button).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Import 21 courses" }),
+    ).toBeEnabled();
   });
 
   it("leaves a line out, and ticks a skipped one back in", async () => {
     const { paste: type, user } = renderPanel();
     await type(paste("synthetic-in-progress"));
-    const before = screen.getByRole("button", { name: /^Import \d+ courses/ });
-    const count = Number(before.textContent?.match(/\d+/)?.[0]);
+    // The count is in the check's summary while "or"s wait for picks.
+    const summary = screen.getByText(/to import\. Untick/);
+    const count = Number(summary.textContent?.match(/\d+/)?.[0]);
     await user.click(screen.getByRole("checkbox", { name: "Import BMGT110" }));
     expect(
       screen.getByText("Imported anyway, without a grade."),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Import CMSC216" }));
-    expect(
-      screen.getByRole("button", { name: `Import ${count} courses` }),
-    ).toBeInTheDocument();
+    expect(summary).toHaveTextContent(`${count} courses`);
     expect(
       screen.getAllByText("Withdrawn (W), so it's left out."),
     ).toHaveLength(2);
