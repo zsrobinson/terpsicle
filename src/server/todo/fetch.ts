@@ -4,7 +4,7 @@
 // carry the URL. Nothing here logs.
 
 import type { TodoFetchFailure } from "~/core/schema";
-import { isElmsUrl } from "~/core/todo";
+import { IcsSlimmer, isElmsUrl } from "~/core/todo";
 import { sha256Hex } from "../crypto";
 import {
   type FeedKeys,
@@ -30,7 +30,17 @@ export const FEED_TIMEOUT_MS = 10_000;
  * which sets no timeout of its own.
  */
 export const CONNECT_TIMEOUT_MS = 25_000;
-export const FEED_MAX_BYTES = 5 * 1_048_576;
+/**
+ * The most ELMS may send. An ELMS item carries its whole assignment page as
+ * HTML (about 7 KB each), which we skip as it arrives (`IcsSlimmer`), so
+ * this caps the transfer, not what we hold.
+ */
+export const FEED_MAX_BYTES = 25 * 1_048_576;
+/**
+ * The most we keep of a feed, in UTF-16 units: the lines `parseIcs` reads,
+ * about 300 per item, so several thousand items.
+ */
+export const FEED_MAX_KEPT = 2 * 1_048_576;
 export const FEED_MAX_REDIRECTS = 2;
 
 export interface FeedFetchOptions {
@@ -40,6 +50,7 @@ export interface FeedFetchOptions {
   lastModified?: string | null;
   timeoutMs?: number;
   maxBytes?: number;
+  maxKept?: number;
 }
 
 export type FeedFetch =
@@ -47,10 +58,11 @@ export type FeedFetch =
   | {
       ok: true;
       notModified: false;
+      /** Only the lines `parseIcs` reads (`IcsSlimmer`). */
       text: string;
       etag: string | null;
       lastModified: string | null;
-      /** 16 hex of SHA-256 of the body. */
+      /** 16 hex of SHA-256 of `text`. */
       hash: string;
     }
   | { ok: false; code: TodoFetchFailure };
@@ -59,42 +71,44 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 class TooLarge extends Error {}
 
-async function readCapped(
+/**
+ * The body, decoded as it arrives and slimmed to the lines we read. Throws
+ * TooLarge past `maxBytes` sent or `maxKept` kept.
+ */
+async function readSlim(
   response: Response,
-  maxBytes: number,
+  limits: { maxBytes: number; maxKept: number },
 ): Promise<string> {
   const declared = Number(response.headers.get("Content-Length") ?? "0");
-  if (declared > maxBytes) {
+  if (declared > limits.maxBytes) {
     await response.body?.cancel();
     throw new TooLarge();
   }
   if (!response.body) return "";
   const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const decoder = new TextDecoder();
+  const slim = new IcsSlimmer();
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > maxBytes) {
+    slim.push(decoder.decode(value, { stream: true }));
+    if (size > limits.maxBytes || slim.size > limits.maxKept) {
       await reader.cancel();
       throw new TooLarge();
     }
-    chunks.push(value);
   }
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(body);
+  slim.push(decoder.decode());
+  const text = slim.end();
+  if (slim.size > limits.maxKept) throw new TooLarge();
+  return text;
 }
 
 /**
  * GETs a feed link, following at most two redirects, each of which must stay
  * on an ELMS host. 10 seconds for the whole thing unless `timeoutMs` says
- * otherwise; a body over 5 MB is `too-large`.
+ * otherwise; a body over 25 MB, or with more than we'd keep, is `too-large`.
  */
 export async function fetchFeed(
   url: string,
@@ -149,10 +163,10 @@ export async function fetchFeed(
         const status = Math.min(Math.max(response.status, 100), 599);
         return { ok: false, code: `http-${status}` };
       }
-      const text = await readCapped(
-        response,
-        options.maxBytes ?? FEED_MAX_BYTES,
-      );
+      const text = await readSlim(response, {
+        maxBytes: options.maxBytes ?? FEED_MAX_BYTES,
+        maxKept: options.maxKept ?? FEED_MAX_KEPT,
+      });
       return {
         ok: true,
         notModified: false,

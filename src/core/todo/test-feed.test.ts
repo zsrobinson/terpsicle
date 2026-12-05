@@ -35,7 +35,12 @@ describe("test mode's feed", () => {
         "2026-09-27",
         "2026-09-28T03:59:00.000Z",
       ],
-      ["event-assignment-9900004", "Reading response 3", "2026-09-29", null],
+      [
+        "event-assignment-9900004",
+        "Reading response 3",
+        "2026-09-29",
+        "2026-09-30T03:59:00.000Z",
+      ],
       [
         "event-calendar-event-9900005",
         "Midterm 1",
@@ -49,6 +54,10 @@ describe("test mode's feed", () => {
         "2026-10-03T03:59:00.000Z",
       ],
     ]);
+    // Written as Canvas writes an assignment due at 11:59pm: a date.
+    expect(testFeedIcs("2026-09-26")).toContain(
+      "DTSTART;VALUE=DATE;VALUE=DATE:20260927",
+    );
     // The same UIDs another day.
     expect(parseIcs(testFeedIcs("2026-12-01")).items.map((i) => i.uid)).toEqual(
       parsed.items.map((i) => i.uid),

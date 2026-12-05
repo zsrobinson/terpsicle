@@ -81,7 +81,10 @@ describe("backoffMs", () => {
 describe("afterFailure", () => {
   it("knows which answers mean ELMS stopped sharing the link", () => {
     expect(
-      ["http-401", "http-403", "http-404", "http-410"].every(isGoneError),
+      // 400 is Canvas's "Invalid Feed" page for a token it doesn't know.
+      ["http-400", "http-401", "http-403", "http-404", "http-410"].every(
+        isGoneError,
+      ),
     ).toBe(true);
     expect(
       ["http-500", "http-429", "timeout", "not-a-calendar"].some(isGoneError),

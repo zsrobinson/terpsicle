@@ -206,11 +206,23 @@ describe("todo/connect", () => {
     });
     elms.answer = () =>
       new Response("BEGIN:VCALENDAR", {
-        headers: { "Content-Length": String(6 * 1_048_576) },
+        headers: { "Content-Length": String(26 * 1_048_576) },
       });
     expect(await connect(phone)).toEqual({
       status: "not-a-calendar",
       reason: "too-large",
+    });
+    // A calendar cut off on the way is a connection that dropped.
+    elms.serve(ELMS_FEED.slice(0, ELMS_FEED.indexOf("END:VCALENDAR")));
+    expect(await connect(phone)).toEqual({
+      status: "unreachable",
+      reason: "network",
+    });
+    // Canvas's "Invalid Feed" page for a link it doesn't know.
+    elms.fail(400);
+    expect(await connect(phone)).toEqual({
+      status: "not-a-calendar",
+      reason: "http-400",
     });
     elms.serve("<!doctype html><title>Log in</title>");
     expect(await connect(phone)).toEqual({
@@ -238,9 +250,9 @@ describe("todo/connect", () => {
       lastSuccessAt: now().toISOString(),
       lastFetchAt: now().toISOString(),
       lastError: null,
-      itemCount: 15,
+      itemCount: 18,
     });
-    expect(result.items).toHaveLength(15);
+    expect(result.items).toHaveLength(18);
     expect(result.items[0]).toMatchObject({
       title: "Syllabus quiz",
       dueDate: "2026-08-31",
@@ -275,7 +287,7 @@ describe("todo/connect", () => {
       status: "active",
       next_fetch_at: new Date(clock + 20 * MINUTE).toISOString(),
       last_opened_at: now().toISOString(),
-      item_count: 15,
+      item_count: 18,
     });
     expect(row?.url_enc).toMatch(/^v1\.k1\./);
     expect(row?.url_enc).not.toContain(FEED_TOKEN);
@@ -327,12 +339,13 @@ describe("todo/connect", () => {
       uid: "event-assignment-4410002",
       done: true,
     });
-    // The new link's feed no longer has WebAssign 5.
+    // The new link's feed no longer has WebAssign 5: another assignment
+    // is in its place.
     elms.serve(
       ELMS_FEED.replace(
         "UID:event-assignment-4410002",
         "UID:event-assignment-4410099",
-      ),
+      ).replace("#assignment_4410002", "#assignment_4410099"),
     );
     clock += 60 * MINUTE;
     await connect(phone);

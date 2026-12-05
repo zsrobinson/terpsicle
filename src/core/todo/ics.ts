@@ -126,31 +126,103 @@ interface EventLines {
   byName: Map<string, ContentLine>;
 }
 
+/** Canvas's UID for an assignment: `event-assignment-<id>`. */
+const CANVAS_ASSIGNMENT_UID = /^event-assignment-\d+$/i;
+/**
+ * Canvas's UID for an assignment's override (a section's own date, or one
+ * student's extension): `event-assignment-override-<override id>`.
+ */
+const CANVAS_OVERRIDE_UID = /^event-assignment-override-\d+$/i;
+/** The assignment an ELMS item's URL points at: `…#assignment_<id>`. */
+const CANVAS_ASSIGNMENT_FRAGMENT = /#assignment_(\d+)$/;
+
+/**
+ * One assignment, one UID. When an assignment's date is overridden for the
+ * person (a section's own date, or an extension), Canvas gives the item the
+ * override's UID instead of the assignment's and adds the override's name to
+ * its title ("Project 2 (1 student)"). Read as the assignment, the item keeps
+ * its UID, and its done mark, whichever date applies, and the name (which is
+ * for the instructor) goes. Null when it isn't an override we can place.
+ */
+export function canvasOverride(
+  uid: string,
+  url: string | null,
+): { uid: string } | null {
+  if (!CANVAS_OVERRIDE_UID.test(uid) || url === null) return null;
+  const id = CANVAS_ASSIGNMENT_FRAGMENT.exec(url)?.[1];
+  return id ? { uid: `event-assignment-${id}` } : null;
+}
+
+/** The assignment id in an ELMS item's URL, or null. */
+export function canvasAssignmentId(url: string | null): string | null {
+  return url === null
+    ? null
+    : (CANVAS_ASSIGNMENT_FRAGMENT.exec(url)?.[1] ?? null);
+}
+
+/** "Project 2 (1 student)" without the override's name; never empty. */
+function withoutOverrideName(title: string): string {
+  const bare = title.replace(/\s*\([^()]*\)$/, "").trim();
+  return bare === "" ? title : bare;
+}
+
+/**
+ * When an all-day ELMS assignment is due: 11:59pm in New York. Canvas writes
+ * an assignment due at 23:59 (the time it fills in when an instructor gives
+ * only a date) as an all-day event, and only then (`all_day_interpretation`
+ * in canvas-lms's abstract_assignment.rb), so the date alone undersells it.
+ */
+export const CANVAS_ALL_DAY_DUE_MINUTES = 23 * 60 + 59;
+
+function canvasAllDayDue(date: IsoDate): number | null {
+  const [y, m, d] = date.split("-").map(Number);
+  if (y === undefined || m === undefined || d === undefined) return null;
+  return zonedToUtc(
+    Date.UTC(y, m - 1, d) + CANVAS_ALL_DAY_DUE_MINUTES * 60_000,
+    NEW_YORK,
+  );
+}
+
 function readEvent(
   event: EventLines,
   source: FeedSource,
-): { item: FeedItem; sequence: number } | "cancelled" | null {
+):
+  | { item: FeedItem; sequence: number; override: boolean }
+  | "cancelled"
+  | null {
   const get = (name: string) => event.byName.get(name);
   if (get("STATUS")?.value.trim().toUpperCase() === "CANCELLED")
     return "cancelled";
 
-  const uid = unescapeText(get("UID")?.value ?? "").trim();
+  const rawUid = unescapeText(get("UID")?.value ?? "").trim();
   const summary = unescapeText(get("SUMMARY")?.value ?? "").trim();
   const startLine = get("DTSTART");
-  const start = startLine ? readWhen(startLine) : null;
-  if (uid === "" || uid.length > MAX_UID || summary === "" || !start)
+  const when = startLine ? readWhen(startLine) : null;
+  if (rawUid === "" || rawUid.length > MAX_UID || summary === "" || !when)
     return null;
   const endLine = get("DTEND");
   const end = endLine ? readWhen(endLine) : null;
 
-  const { title, courseLabel } = splitFeedTitle(summary);
-  const courses = matchFeedCourse(courseLabel);
   const url = get("URL")?.value.trim() || null;
+  const override = canvasOverride(rawUid, url);
+  const uid = override?.uid ?? rawUid;
+  const split = splitFeedTitle(summary);
+  const title = override ? withoutOverrideName(split.title) : split.title;
+  const { courseLabel } = split;
+  const courses = matchFeedCourse(courseLabel);
   const kind = feedItemKind(uid, title);
   const sequence = Number.parseInt(get("SEQUENCE")?.value ?? "", 10);
+  // An all-day Canvas assignment is due at 11:59pm (see CANVAS_ALL_DAY_DUE_MINUTES).
+  const allDayDue =
+    when.kind === "date" && CANVAS_ASSIGNMENT_UID.test(uid)
+      ? canvasAllDayDue(when.date)
+      : null;
+  const start: When =
+    allDayDue === null ? when : { kind: "instant", ms: allDayDue };
 
   return {
     sequence: Number.isFinite(sequence) ? sequence : 0,
+    override: override !== null,
     item: {
       uid,
       source,
@@ -175,12 +247,19 @@ function readEvent(
  * Reads an ELMS calendar feed, or a dropped file with `source: "file"`.
  * Never throws: an event we can't read is skipped and counted, a cancelled
  * one is left out, and text without `BEGIN:VCALENDAR` isn't recognized.
- * Events that share a UID become one item: the higher SEQUENCE, else the
- * later one. A recurring event is read as its first occurrence.
+ * `complete` says the calendar's `END:VCALENDAR` came too: a body cut off on
+ * the way is recognized but not complete, and a feed's isn't trusted.
+ * Events that share a UID become one item: an assignment's override over
+ * the assignment (it's the date that applies), then the higher SEQUENCE,
+ * else the later one. A recurring event is read as its first occurrence.
  */
 export function parseIcs(text: string, source: FeedSource = "elms"): IcsParse {
-  const byUid = new Map<string, { item: FeedItem; sequence: number }>();
+  const byUid = new Map<
+    string,
+    { item: FeedItem; sequence: number; override: boolean }
+  >();
   let recognized = false;
+  let complete = false;
   let skipped = 0;
   // Components nest (VALARM inside VEVENT); only VEVENT's own lines count.
   const stack: string[] = [];
@@ -200,14 +279,19 @@ export function parseIcs(text: string, source: FeedSource = "elms"): IcsParse {
     if (line.name === "END") {
       if (stack.at(-1) !== value) continue;
       stack.pop();
+      if (value === "VCALENDAR" && stack.length === 0) complete = true;
       if (value === "VEVENT" && event) {
         const read = readEvent(event, source);
         event = null;
         if (read === null) skipped++;
         else if (read !== "cancelled") {
           const kept = byUid.get(read.item.uid);
-          if (!kept || read.sequence >= kept.sequence)
-            byUid.set(read.item.uid, read);
+          const wins =
+            !kept ||
+            (read.override !== kept.override
+              ? read.override
+              : read.sequence >= kept.sequence);
+          if (wins) byUid.set(read.item.uid, read);
         }
       }
       continue;
@@ -218,7 +302,72 @@ export function parseIcs(text: string, source: FeedSource = "elms"): IcsParse {
 
   return {
     recognized,
+    complete: recognized && complete,
     items: [...byUid.values()].map((r) => r.item),
     skipped,
   };
+}
+
+/**
+ * The properties `parseIcs` reads, and the component lines that nest them.
+ * A feed is read through `IcsSlimmer`, which keeps only these: an ELMS
+ * item's description is its whole assignment page in HTML (about 7 KB
+ * each), which we never read and needn't hold.
+ */
+export const ICS_READ_PROPERTIES: ReadonlySet<string> = new Set([
+  "BEGIN",
+  "END",
+  "UID",
+  "SUMMARY",
+  "DTSTART",
+  "DTEND",
+  "URL",
+  "SEQUENCE",
+  "STATUS",
+]);
+
+/**
+ * Keeps only the content lines `parseIcs` reads from text that arrives in
+ * pieces, so a feed's size is what we keep, not what ELMS sends. Lines are
+ * joined with CRLF; a folded line (one that starts with a space or tab)
+ * follows the line it continues. `size` counts what's kept, in UTF-16 units.
+ */
+export class IcsSlimmer {
+  private readonly lines: string[] = [];
+  private partial = "";
+  private keeping = false;
+  size = 0;
+
+  /** Adds the next piece of text. */
+  push(text: string): void {
+    let buffer = this.partial + text;
+    // A CR at the very end may be half of a CRLF split between pieces: hold
+    // it, or the LF would read as an empty line and cut a folded line short.
+    const held = buffer.endsWith("\r") ? "\r" : "";
+    if (held) buffer = buffer.slice(0, -1);
+    const parts = buffer.split(/\r\n|\n|\r/);
+    this.partial = (parts.pop() ?? "") + held;
+    for (const line of parts) this.line(line);
+  }
+
+  /** The kept text, once the last piece is in. */
+  end(): string {
+    const rest = this.partial.replace(/\r$/, "");
+    if (rest !== "") this.line(rest);
+    this.partial = "";
+    return this.lines.join("\r\n");
+  }
+
+  private line(line: string): void {
+    const folded = line.startsWith(" ") || line.startsWith("\t");
+    if (!folded) {
+      const name = /^[A-Za-z0-9-]+/
+        .exec(line.replace(/^﻿/, ""))?.[0]
+        ?.toUpperCase();
+      this.keeping = name !== undefined && ICS_READ_PROPERTIES.has(name);
+    }
+    if (!this.keeping) return;
+    this.lines.push(line);
+    this.size += line.length + 2;
+  }
 }

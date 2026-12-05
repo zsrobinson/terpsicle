@@ -64,7 +64,7 @@ function reasonWords(reason: ConnectFailure["reason"]): string {
     case "bad-redirect":
       return `ELMS sent us somewhere that isn't ELMS, so we stopped. ${COPY_AGAIN}.`;
     case "too-large":
-      return "Your ELMS calendar is bigger than we can read (over 5 MB). Tell us with Feedback and we'll look into it.";
+      return "Your ELMS calendar is bigger than we can read. Tell us with Feedback and we'll look into it.";
     case "not-recognized":
       return `ELMS sent something that isn't a calendar. ${COPY_AGAIN} and paste it here.`;
     default:
@@ -74,7 +74,8 @@ function reasonWords(reason: ConnectFailure["reason"]): string {
 
 function httpWords(code: TodoHttpError): string {
   const status = Number(code.slice("http-".length));
-  if (status === 404 || status === 410)
+  // Canvas answers 400 ("Invalid Feed") for a feed link it doesn't know.
+  if (status === 400 || status === 404 || status === 410)
     return `ELMS doesn't know that link anymore; it changes if you reset it. ${COPY_AGAIN}.`;
   if (status === 401 || status === 403)
     return `ELMS turned the request away. ${COPY_AGAIN}, and if it happens again, tell us with Feedback.`;

@@ -116,7 +116,9 @@ describe("the todo-feeds cron", () => {
       ELMS_FEED.replaceAll(
         "SUMMARY:Project 2 [",
         "SUMMARY:Project 2 (extended) [",
-      ).replace("UID:event-assignment-4410003", "UID:event-assignment-4410093"),
+      )
+        .replace("UID:event-assignment-4410003", "UID:event-assignment-4410093")
+        .replace("#assignment_4410003", "#assignment_4410093"),
     );
     clock += 20 * MINUTE;
     await run();
@@ -200,6 +202,41 @@ describe("the todo-feeds cron", () => {
       paused: 0,
       broken: 1,
     });
+  });
+
+  it("breaks a feed after three of Canvas's 400s for a link it doesn't know", async () => {
+    await connected();
+    elms.answer = () =>
+      new Response("<!DOCTYPE html><title>Invalid Feed</title>", {
+        status: 400,
+        headers: { "Content-Type": "text/html" },
+      });
+    for (let i = 0; i < 3; i++) {
+      clock = Math.max(Date.parse((await feed()).next_fetch_at), clock + HOUR);
+      await run();
+    }
+    expect(await feed()).toMatchObject({
+      status: "broken",
+      gone_strikes: 3,
+      last_error: "http-400",
+    });
+  });
+
+  it("keeps what it had when a calendar comes cut off, or as a sign-in page", async () => {
+    await connected();
+    const before = await titles();
+    const { last_success_at } = await feed();
+    for (const body of [
+      ELMS_FEED.slice(0, ELMS_FEED.indexOf("BEGIN:VEVENT", 2_000)),
+      "<!doctype html><title>Log in to ELMS</title>",
+    ]) {
+      elms.serve(body);
+      clock = Math.max(Date.parse((await feed()).next_fetch_at), clock);
+      await run();
+      expect(await titles()).toEqual(before);
+      expect(await feed()).toMatchObject({ status: "active", last_success_at });
+    }
+    expect((await feed()).last_error).toBe("not-a-calendar");
   });
 
   it("never breaks a feed for other failures", async () => {
@@ -318,6 +355,116 @@ describe("the todo-feeds cron", () => {
       url_enc: expect.stringMatching(/^v1\.test\./),
     });
     expect(elms.requests).toEqual([]);
+  });
+});
+
+describe("done marks as ELMS changes", () => {
+  const done = async () =>
+    (
+      await env.DB.prepare("SELECT uid FROM todo_done ORDER BY uid").all<{
+        uid: string;
+      }>()
+    ).results.map((r) => r.uid);
+  const item = (uid: string) =>
+    env.DB.prepare(
+      "SELECT title, due_date, due_at FROM todo_items WHERE uid = ?1",
+    )
+      .bind(uid)
+      .first();
+  const refetch = async (body: string) => {
+    elms.serve(body);
+    clock = Math.max(Date.parse((await feed()).next_fetch_at), clock);
+    await run();
+  };
+
+  it("stay when an assignment is moved or renamed", async () => {
+    const phone = await connected();
+    await phone.call("/api/todo/done", {
+      uid: "event-assignment-4410001",
+      done: true,
+    });
+    await refetch(
+      ELMS_FEED.replaceAll("20260930T035900Z", "20261002T035900Z").replaceAll(
+        "SUMMARY:Project 2 [",
+        "SUMMARY:Project 2: the shell [",
+      ),
+    );
+    expect(await item("event-assignment-4410001")).toEqual({
+      title: "Project 2: the shell",
+      due_date: "2026-10-01",
+      due_at: "2026-10-02T03:59:00.000Z",
+    });
+    expect(await done()).toEqual(["event-assignment-4410001"]);
+  });
+
+  it("stay when an assignment gets an extension, and when it's taken back", async () => {
+    const phone = await connected();
+    await phone.call("/api/todo/done", {
+      uid: "event-assignment-4410001",
+      done: true,
+    });
+    // An extension: Canvas sends the override's UID and name instead.
+    const extended = ELMS_FEED.replaceAll(
+      "UID:event-assignment-4410001",
+      "UID:event-assignment-override-990001",
+    )
+      .replaceAll("SUMMARY:Project 2 [", "SUMMARY:Project 2 (1 student) [")
+      .replaceAll("20260930T035900Z", "20261003T035900Z");
+    await refetch(extended);
+    expect(await item("event-assignment-4410001")).toMatchObject({
+      title: "Project 2",
+      due_date: "2026-10-02",
+    });
+    expect(await done()).toEqual(["event-assignment-4410001"]);
+    await refetch(ELMS_FEED);
+    expect(await item("event-assignment-4410001")).toMatchObject({
+      due_date: "2026-09-29",
+    });
+    expect(await done()).toEqual(["event-assignment-4410001"]);
+  });
+
+  it("move to the assignment from an override's UID stored before overrides were read as their assignment", async () => {
+    await connected();
+    // What an earlier build stored: the override's UID, and its mark.
+    await env.DB.batch([
+      env.DB.prepare(
+        "DELETE FROM todo_items WHERE uid = 'event-assignment-4410015'",
+      ),
+      env.DB.prepare(
+        `INSERT INTO todo_items (user_id, uid, source, title, course_label, course_code,
+           section_code, kind, due_at, due_date, link, first_seen_at, updated_at)
+         VALUES ('tstudent', 'event-assignment-override-770001', 'elms',
+           'Essay 2 draft (Section 0501) (1 student)', 'ENGL101-0501: Academic Writing',
+           'ENGL101', '0501', 'assignment', NULL, '2026-10-09',
+           'https://umd.instructure.com/calendar?include_contexts=course_1300003&month=10&year=2026#assignment_4410015',
+           ?1, ?1)`,
+      ).bind(now().toISOString()),
+      env.DB.prepare(
+        "INSERT INTO todo_done (user_id, uid, done_at) VALUES ('tstudent', 'event-assignment-override-770001', ?1)",
+      ).bind(now().toISOString()),
+      env.DB.prepare("UPDATE todo_feeds SET content_hash = NULL"),
+    ]);
+    await refetch(ELMS_FEED);
+    expect(await item("event-assignment-override-770001")).toBeNull();
+    expect(await item("event-assignment-4410015")).toMatchObject({
+      title: "Essay 2 draft (Section 0501)",
+    });
+    expect(await done()).toContain("event-assignment-4410015");
+  });
+
+  it("don't jump to a different assignment", async () => {
+    const phone = await connected();
+    await phone.call("/api/todo/done", {
+      uid: "event-assignment-4410003",
+      done: true,
+    });
+    await refetch(
+      ELMS_FEED.replace(
+        "UID:event-assignment-4410003",
+        "UID:event-assignment-4410093",
+      ).replace("#assignment_4410003", "#assignment_4410093"),
+    );
+    expect(await done()).toEqual(["event-assignment-4410003"]);
   });
 });
 

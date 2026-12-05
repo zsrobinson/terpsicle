@@ -61,9 +61,15 @@ export function backoffMs(failures: number, random: number): number {
   return Math.round(base * (0.9 + 0.2 * random));
 }
 
-/** 401, 403, 404, 410: ELMS stopped sharing that link (reset feed, removed account). */
+/**
+ * ELMS stopped sharing that link (a reset feed, a removed account): 400,
+ * which is what Canvas answers for a feed token it doesn't know (an
+ * "Invalid Feed" page), and 401, 403, 404 and 410.
+ */
 export function isGoneError(code: TodoFetchError): boolean {
-  return ["http-401", "http-403", "http-404", "http-410"].includes(code);
+  return ["http-400", "http-401", "http-403", "http-404", "http-410"].includes(
+    code,
+  );
 }
 
 export interface GoneStrikes {

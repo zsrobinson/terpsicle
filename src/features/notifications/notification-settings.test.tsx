@@ -124,13 +124,11 @@ describe("NotificationSettingsSection", () => {
         seatOpen: { push: true, email: false },
       },
     });
-    const due = screen.getByRole("switch", {
-      name: "Due tomorrow: Notification",
-    });
-    expect(due).toHaveAttribute("aria-disabled", "true");
-    expect(due).toHaveAttribute("aria-checked", "false");
-    await user.click(due);
-    expect(api.setSettings).toHaveBeenCalledOnce();
+    // Every type sends, so none waits quietly (the digest is email only).
+    for (const row of TYPE_ROWS.filter((r) => r.type !== "chat-digest"))
+      expect(
+        screen.getByRole("switch", { name: `${row.title}: Notification` }),
+      ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("switches Chat's mentions, replies and digest", async () => {
@@ -254,21 +252,24 @@ describe("NotificationSettingsSection", () => {
     ).toHaveAttribute("aria-checked", "true");
   });
 
-  it("asks for ELMS before Due tomorrow can switch on", async () => {
+  it("switches Due tomorrow on without ELMS: your own tasks remind too", async () => {
     const user = renderSection();
     const due = await screen.findByRole("switch", {
       name: "Due tomorrow: Notification",
     });
-    expect(due).toHaveAttribute("aria-disabled", "true");
+    expect(due).not.toHaveAttribute("aria-disabled", "true");
     expect(due).toHaveAttribute("aria-checked", "false");
     expect(
-      screen.getByRole("link", { name: "Connect ELMS in Todo" }),
-    ).toHaveAttribute("href", "/todo/connect");
+      screen.queryByRole("link", { name: "Connect ELMS in Todo" }),
+    ).toBeNull();
     await user.click(due);
-    expect(api.setSettings).not.toHaveBeenCalled();
+    expect(due).toHaveAttribute("aria-checked", "true");
+    expect(api.setSettings).toHaveBeenCalledWith({
+      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: true } },
+    });
   });
 
-  it("switches Due tomorrow once ELMS is connected", async () => {
+  it("switches Due tomorrow off with ELMS connected", async () => {
     serve({
       settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: true } },
       todoConnected: true,
@@ -278,9 +279,6 @@ describe("NotificationSettingsSection", () => {
       name: "Due tomorrow: Notification",
     });
     expect(due).toHaveAttribute("aria-checked", "true");
-    expect(
-      screen.queryByRole("link", { name: "Connect ELMS in Todo" }),
-    ).toBeNull();
     await user.click(due);
     expect(due).toHaveAttribute("aria-checked", "false");
     expect(api.setSettings).toHaveBeenCalledWith({
