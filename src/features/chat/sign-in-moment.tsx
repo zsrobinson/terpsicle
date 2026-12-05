@@ -15,7 +15,7 @@ export const CHAT_SIGN_IN_POINTS = [
   "Your rooms come from the classes you add in Schedule: a room for each course, your professor's sections and your section.",
   "Classmates see your name from Google next to what you write, and in each room's people list. There are no profile pictures, and nobody sees your plans.",
   "We keep your messages until the term's rooms close, about ten weeks after classes end, then delete them.",
-  "A person reads anything that's reported.",
+  "Reporting a message hides it for you, and nobody sees who reported it.",
 ] as const;
 
 export function SignInMoment({

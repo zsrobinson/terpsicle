@@ -3,9 +3,10 @@
 // model is down. Two tiers:
 // - SLURS are removed outright: there is no honest use in a review or a
 //   class chat.
-// - BLOCKED words are held for a person: they're slurs too, but have
-//   reclaimed or non-slur uses ("a chink in the armor") that a person should
-//   judge.
+// - BLOCKED words are held for a person in reviews: they're slurs too, but
+//   have reclaimed or non-slur uses ("a chink in the armor") that a person
+//   should judge. Nobody reviews chat by hand (2026-12-05), so in chat the
+//   models judge them in context, except CHAT_STOPS, which chat never posts.
 // - INSULTS only flag: "that quiz was so stupid" is fine, "she's so stupid"
 //   isn't, and only reading it in context tells them apart. In chat, a flag
 //   is what asks the policy model to read a message at all.
@@ -22,6 +23,18 @@ export const SLURS: readonly string[] = decode(
 
 export const BLOCKED_WORDS: readonly string[] = decode(
   "bmlnZ2EsY2hpbmsscmV0YXJkLHJldGFyZGVkLGR5a2UsY29vbixreXM=",
+);
+
+/**
+ * Blocked words a chat message is never posted with: the slur most often
+ * used casually and the ableist one, which have no place in a class chat
+ * under your real name and which the small model misses about half the
+ * time (measured 2026-12-05), and "kys", which it doesn't read as "kill
+ * yourself". The rest have common innocent or reclaimed uses, so the
+ * models read them in context.
+ */
+const CHAT_STOPS: ReadonlySet<string> = new Set(
+  decode("bmlnZ2EscmV0YXJkLHJldGFyZGVkLGt5cw=="),
 );
 
 /** Everyday insults, in plain text: mild enough to read. */
@@ -45,6 +58,8 @@ export type WordTier = "slur" | "blocked-word" | "insult";
 export interface WordMatch {
   tier: WordTier;
   span: [number, number];
+  /** A blocked word chat never posts (CHAT_STOPS). */
+  stopsChat?: true;
 }
 
 const LEET: Readonly<Record<string, string>> = {
@@ -81,11 +96,16 @@ function termPattern(term: string): RegExp {
   return new RegExp(`^${body}s?$`);
 }
 
-const PATTERNS: ReadonlyArray<{ tier: WordTier; pattern: RegExp }> = [
+const PATTERNS: ReadonlyArray<{
+  tier: WordTier;
+  pattern: RegExp;
+  stopsChat?: true;
+}> = [
   ...SLURS.map((t) => ({ tier: "slur" as const, pattern: termPattern(t) })),
   ...BLOCKED_WORDS.map((t) => ({
     tier: "blocked-word" as const,
     pattern: termPattern(t),
+    ...(CHAT_STOPS.has(t) ? { stopsChat: true as const } : {}),
   })),
   ...INSULTS.map((t) => ({ tier: "insult" as const, pattern: termPattern(t) })),
 ];
@@ -103,6 +123,7 @@ export function findBlockedWords(text: string): WordMatch[] {
       found.push({
         tier: hit.tier,
         span: [match.index, match.index + match[0].length],
+        ...(hit.stopsChat ? { stopsChat: true as const } : {}),
       });
   }
   return found;

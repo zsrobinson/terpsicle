@@ -1,15 +1,24 @@
 // The moderation pipeline without storage: rules first (no model), then
 // Llama Guard beside the policy model (for chat, only when
 // `chatPolicy: "flagged"` isn't set; then Guard or the rules must flag it
-// first). Any model failure, timeout, bad output or the daily cap holds the
-// item; nothing is published without every check it needed. Pure apart from the model calls, so scripts/moderation-eval.ts runs
-// exactly this against Workers AI over REST.
+// first). Pure apart from the model calls, so scripts/moderation-eval.ts
+// runs exactly this against Workers AI over REST.
+//
+// When a model fails, times out, answers nonsense or the daily cap is spent:
+// - a review is held (nothing publishes without every check it needed), and
+//   retried before the owner sees it;
+// - a chat message goes out on the rules alone, with the failure logged as a
+//   flag, and the moderation cron reads it again within minutes. Nobody
+//   reviews chat by hand (the owner, 2026-12-05), so a check that can't run
+//   must never keep a room from working.
+// Chat's only outcomes are `publish` and `remove` ("not posted"): a chat
+// hold has nobody to wait for.
 import {
   actingPolicyLabels,
   type ChatPolicy,
   DEFAULT_CHAT_POLICY,
-  DEFAULT_GUARD_ACTIONS,
   decide,
+  GUARD_ACTIONS,
   type GuardActions,
   guardReasons,
   isTrivialChat,
@@ -31,6 +40,7 @@ import {
 } from "~/core/schema";
 import {
   type AiRunner,
+  DEFAULT_CHAT_TIMEOUT_MS,
   DEFAULT_HEDGE_AFTER_MS,
   DEFAULT_TIMEOUT_MS,
   GUARD_MODEL,
@@ -38,29 +48,34 @@ import {
   POLICY_MODELS,
   runGuard,
   runPolicy,
+  runSecondLook,
 } from "./models";
 
 export interface ModerationConfig {
   guardModel: string;
   policyModels: Readonly<Record<ModerationKind, string>>;
-  /** The longest one stage (Guard or policy) waits, across attempts. */
-  timeoutMs: number;
+  /** The longest one stage (Guard or policy) waits, across attempts, per kind. */
+  timeoutMs: Readonly<Record<ModerationKind, number>>;
   /** When a slow attempt gets a second one racing it. */
   hedgeAfterMs: number;
-  guardActions: GuardActions;
+  /** Per kind: chat lets self-harm talk through (decide.ts). */
+  guardActions: Readonly<Record<ModerationKind, GuardActions>>;
   /** Per kind: chat's are lighter (decide.ts). */
   policyThresholds: Readonly<Record<ModerationKind, PolicyThresholds>>;
   chatPolicy: ChatPolicy;
+  /** Chat asks a focused second question before harassment alone keeps a message out. */
+  chatSecondLook: boolean;
 }
 
 export const DEFAULT_MODERATION_CONFIG: ModerationConfig = {
   guardModel: GUARD_MODEL,
   policyModels: POLICY_MODELS,
-  timeoutMs: DEFAULT_TIMEOUT_MS,
+  timeoutMs: { review: DEFAULT_TIMEOUT_MS, chat: DEFAULT_CHAT_TIMEOUT_MS },
   hedgeAfterMs: DEFAULT_HEDGE_AFTER_MS,
-  guardActions: DEFAULT_GUARD_ACTIONS,
+  guardActions: GUARD_ACTIONS,
   policyThresholds: POLICY_THRESHOLDS,
   chatPolicy: DEFAULT_CHAT_POLICY,
+  chatSecondLook: true,
 };
 
 /** The defaults with MODERATION_CONFIG's overrides; invalid overrides are ignored. */
@@ -89,9 +104,15 @@ export function resolveConfig(raw: string | undefined): ModerationConfig {
       review: o.policyModels?.review ?? o.policyModel ?? POLICY_MODELS.review,
       chat: o.policyModels?.chat ?? o.policyModel ?? POLICY_MODELS.chat,
     },
-    timeoutMs: o.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    timeoutMs: {
+      review: o.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      chat: o.chatTimeoutMs ?? DEFAULT_CHAT_TIMEOUT_MS,
+    },
     hedgeAfterMs: o.hedgeAfterMs ?? DEFAULT_HEDGE_AFTER_MS,
-    guardActions: { ...DEFAULT_GUARD_ACTIONS, ...o.guardActions },
+    guardActions: {
+      review: { ...GUARD_ACTIONS.review, ...o.guardActions },
+      chat: { ...GUARD_ACTIONS.chat, ...o.guardActions },
+    },
     policyThresholds: {
       review: { ...POLICY_THRESHOLDS.review, ...o.policyThresholds },
       chat: {
@@ -101,14 +122,28 @@ export function resolveConfig(raw: string | undefined): ModerationConfig {
       },
     },
     chatPolicy: o.chatPolicy ?? DEFAULT_CHAT_POLICY,
+    chatSecondLook: o.chatSecondLook ?? true,
   };
 }
 
-const systemHold = (failure: ModelFailure): ModerationReason => ({
+/** A check that couldn't run: it holds a review, and only flags chat. */
+const systemReason = (
+  kind: ModerationKind,
+  failure: ModelFailure,
+): ModerationReason => ({
   code: failure === "daily-cap" ? "daily-cap" : "model-unavailable",
   source: "system",
-  action: "hold",
+  action: kind === "chat" ? "flag" : "hold",
 });
+
+/** Chat has nobody to hold a message for: what doesn't publish isn't posted. */
+export function decisionFor(
+  kind: ModerationKind,
+  reasons: readonly ModerationReason[],
+): ModerationResult["decision"] {
+  const decision = decide(reasons);
+  return kind === "chat" && decision === "hold" ? "remove" : decision;
+}
 
 export interface ClassifyDeps {
   ai: AiRunner;
@@ -141,7 +176,7 @@ export async function classify(
   let scores: ModerationScores = {};
   let guardAnswer: GuardAnswer | null = null;
   const result = (): Classified => ({
-    decision: decide(reasons),
+    decision: decisionFor(kind, reasons),
     reasons,
     model,
     scores,
@@ -156,7 +191,7 @@ export async function classify(
 
   const options = (stage: keyof ModerationModels, id: string) => ({
     model: id,
-    timeoutMs: config.timeoutMs,
+    timeoutMs: config.timeoutMs[kind],
     hedgeAfterMs: config.hedgeAfterMs,
     mayAttempt: async () => {
       const allowed = await deps.budget();
@@ -188,10 +223,17 @@ export async function classify(
       ...(guard.value.safe
         ? []
         : guard.value.categories.length > 0
-          ? guardReasons(guard.value.categories, config.guardActions)
-          : [{ code: "unsafe", source: "guard", action: "hold" } as const]),
+          ? guardReasons(guard.value.categories, config.guardActions[kind])
+          : [
+              // Unsafe with no category: chat leaves it to the policy model.
+              {
+                code: "unsafe",
+                source: "guard",
+                action: kind === "chat" ? "flag" : "hold",
+              } as const,
+            ]),
     );
-  } else reasons.push(systemHold(guard.failure));
+  } else reasons.push(systemReason(kind, guard.failure));
 
   if (policyEarly || needsPolicy(kind, reasons, config.chatPolicy)) {
     // Decided with Guard's reasons in, before the policy's own are added.
@@ -202,7 +244,28 @@ export async function classify(
       reasons.push(
         ...policyReasons(kind, scores, config.policyThresholds[kind], labels),
       );
-    } else reasons.push(systemHold(policy.failure));
+    } else reasons.push(systemReason(kind, policy.failure));
+  }
+
+  // Chat's second look (models.ts): when targeting a person is all that
+  // would keep a message out, a focused question decides. If it can't
+  // answer, the first read stands.
+  const blocking = reasons.filter((r) => r.action !== "flag");
+  const [only] = blocking;
+  if (
+    kind === "chat" &&
+    config.chatSecondLook &&
+    blocking.length === 1 &&
+    only?.code === "targets-person" &&
+    only.source === "policy"
+  ) {
+    const look = await runSecondLook(
+      deps.ai,
+      text,
+      options("policy", config.policyModels.chat),
+    );
+    if (look.ok && !look.value)
+      reasons[reasons.indexOf(only)] = { ...only, action: "flag" };
   }
   return result();
 }

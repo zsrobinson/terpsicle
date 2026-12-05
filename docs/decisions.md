@@ -256,6 +256,7 @@ Revisit if: a visible AI feature returns.
 Workers AI with Meta models screens reviews and chat; clean items publish on their own and only unclear ones reach the owner. Answers to graded work are held in reviews. Keep the human queue small.
 Revisit if: the held share stays over 10% for a week.
 (changed 2026-09-27: chat no longer holds answers, by the owner; see "Chat moderation is light, invisible and hard to spam".)
+(changed 2026-12-05: nothing in chat reaches the owner, by the owner; see "Nobody reviews chat". The queue is Reviews' alone.)
 
 ### Notifications stay few
 2026-09-26 · owner · app-wide
@@ -281,6 +282,7 @@ Revisit if: people say the number feels too low for a busy room, or the owner wa
 2026-09-28 · agent · notifications
 Urgent moderation items (the spam guard, a serious safety category, a reported threat) push and email each admin whatever the hour: they have no settings, and some can't wait for 8am. The every-5-minutes cron sends them rather than each place that queues an item, so one alert an hour groups what came in between ("Held for you: spam in 3 courses") and an item decided before it goes never alerts. Spec: V2 §6.7 "As built".
 Revisit if: the owner wants to sleep through them, or 5 minutes is too slow for a credible threat.
+(changed 2026-12-05: chat queues nothing, so only Reviews can alert; see "Nobody reviews chat".)
 
 ### No session recording
 2026-09-26 · owner · app-wide
@@ -684,6 +686,22 @@ Revisit if: e2e needs to cover a model's own verdict.
 2026-09-27 · owner · one feature
 "i just don't want any *really* nasty things there. i mostly want to make sure that it's not abused in ways like spamming something in a million different course channels … sending a phone number to coordinate a study group, that should be perfectly fine, or links out to resources … this should mostly be transparent to the user … they should have the option to report other's messages for abuse only. something like sharing answers should be disencouraged but i'm not trying to be a narc." So chat stops only slurs, blocked words, Llama Guard's serious categories, attacks on a person, someone else's private details and clear spam, plus a cross-room spam guard (the same text in 3+ courses in an hour, or 13+ messages across 5+ courses in 10 minutes; one course's rooms count once), held urgent for the owner. The author sees nothing unless a message is really held; reports are abuse-only; answers get a plain line in "Posting here" and a one-time note in the composer (docs/MODERATION.md).
 Revisit if: never on its own.
+(changed 2026-12-05: what chat stops isn't posted rather than held for the owner, and reports act on their own; see "Nobody reviews chat".)
+
+### Nobody reviews chat
+2026-12-05 · owner · one feature
+"tbh i don't really care to moderate messages myself. i just wanted the nastiest of things to get filtered out by a lightweight model." So nothing in chat waits on a person: the rules and the small model keep out only slurs, threats, serious harassment of a person, sexual content, someone else's private details, clear spam and the spam guard's repeats and floods, and such a message simply isn't posted, with one plain line to its author ("Not posted: it looks like it isn't allowed in Chat."). No owner queue, no "waiting for review", no alerts for chat. Venting about a class or a professor, swearing at no one and blunt opinions go through; the bar for harassment is "clearly", with a focused second look before it alone keeps a message out. A report hides the message for its reporter at once (with Undo), and 3 different people hide it from the room. The owner stays the only admin, and his own tools (Paste a chat link) still work. How: docs/MODERATION.md.
+Revisit if: never on its own.
+
+### Chat goes out on its rules when the models can't read it
+2026-12-05 · agent · one feature
+When Workers AI errors, takes over 4 s, or the daily cap is spent, a chat message is posted on the rules alone (slurs, the never-posted blocked words, the spam guard and the send limits still act) and the every-5-minutes cron reads it again, twice at most, taking it down if it shouldn't be up. Chosen over holding it (with nobody to release it, an outage or a spent cap would silently stop every room until midnight UTC) and over refusing it (it blames the student for our outage). Reports stay the backstop. Reviews still hold and retry.
+Revisit if: abuse shows up in the hours a cap or an outage leaves chat on its rules, or the cap is reached on ordinary days.
+
+### Talk of self-harm goes through in chat
+2026-12-05 · agent · one feature
+Llama Guard's self-harm category only flags chat. It isn't on the owner's list, students vent that way ("this exam is going to kill me"), and with nobody to read it, taking down someone's message about how they feel helps nobody. Telling someone else to hurt themselves still isn't posted.
+Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say).
 
 ### Mentions come from the text
 2026-09-27 · agent · one feature

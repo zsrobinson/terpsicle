@@ -333,6 +333,15 @@ export class CourseChatSession {
     };
   }
 
+  /**
+   * Hides a message you reported, at once (the server hides it on your
+   * other devices); `undo` shows it again, for a report taken back.
+   */
+  hideReported(id: ChatMessageId): { undo: () => void } {
+    this.#dispatch({ type: "hide", id });
+    return { undo: () => this.#dispatch({ type: "unhide", id }) };
+  }
+
   async edit(
     room: RoomId,
     id: ChatMessageId,

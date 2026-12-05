@@ -154,23 +154,25 @@ async function fakeModerate(
 ): Promise<ModerationResult> {
   const { text } = input;
   if (text.includes("[throw]")) throw new Error("D1 is down");
+  // What moderate() gives chat: posted or not posted, never held for anyone.
   if (text.includes("[hold]"))
     return {
-      ...clean("hold"),
-      reasons: [{ code: "shares-answers", source: "rules", action: "hold" }],
+      ...clean("remove"),
+      reasons: [
+        { code: "targets-person", source: "policy", action: "hold", score: 1 },
+      ],
     };
   if (text.includes("[remove]"))
     return {
       ...clean("remove"),
-      reasons: [
-        { code: "spam", source: "policy", action: "remove", score: 0.95 },
-      ],
+      reasons: [{ code: "slur", source: "rules", action: "remove" }],
     };
+  // The models were down: posted on the rules alone, read again later.
   if (text.includes("[retry]"))
     return {
-      ...clean("hold"),
+      ...clean("publish"),
       reasons: [
-        { code: "model-unavailable", source: "system", action: "hold" },
+        { code: "model-unavailable", source: "system", action: "flag" },
       ],
     };
   return clean("publish");
@@ -420,6 +422,12 @@ class Client {
   async sendText(room: string, text: string, replyTo: string | null = null) {
     const req = this.req();
     this.send({ type: "send", req, room, text, replyTo });
+    return this.next("ack", (f) => f.req === req);
+  }
+
+  async editText(room: string, id: string, text: string) {
+    const req = this.req();
+    this.send({ type: "edit", req, room, id, text });
     return this.next("ack", (f) => f.req === req);
   }
 
@@ -695,48 +703,66 @@ describe("sending", () => {
     expect(await objectTables()).toBeGreaterThan(0);
   });
 
-  it("holds graded work for its author only, until the owner approves", async () => {
+  it("keeps what isn't allowed from the room: only its author sees it, and an edit can fix it", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
     const b = await classmate.join([courseRoom]);
-    const ack = await a.client.sendText(courseRoom, "here you go [hold]");
+    const ack = await a.client.sendText(courseRoom, "you're pathetic [hold]");
     const id = ack.message?.id ?? "";
     expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      {
-        moderation: { state: "held", reason: "graded-work" },
-      },
+      { moderation: { state: "held", reason: "flagged" } },
     );
     await b.client.flush();
     expect(b.client.pending("message")).toEqual([]);
     expect((await b.client.history(courseRoom)).messages).toEqual([]);
     expect((await a.client.history(courseRoom)).messages).toMatchObject([
-      { id, moderation: { state: "held", reason: "graded-work" } },
+      { id, moderation: { state: "held", reason: "flagged" } },
     ]);
     expect(
       await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_rooms").first("n"),
     ).toBe(0);
+    // Nothing waits for the owner.
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM moderation_queue").first(
+        "n",
+      ),
+    ).toBe(0);
 
-    // The owner approves (admin/moderation/resolve calls Chat's handler).
-    const chat = moderationHandlers(env).chat;
-    await chat?.(chatTargetId(TERM, COURSE, id), "publish", decided());
-    expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      {
-        moderation: { state: "visible" },
-      },
-    );
+    // New words are screened again, and go out if they pass.
+    const edited = await a.client.editText(courseRoom, id, "sorry, rough day");
+    expect(edited.message?.moderation).toEqual({
+      state: "held",
+      reason: "checking",
+    });
+    expect(
+      await a.client.next(
+        "moderation",
+        (f) => f.id === id && f.moderation.state === "visible",
+      ),
+    ).toBeTruthy();
     expect(
       (await b.client.next("message", (f) => f.message.id === id)).message.text,
-    ).toBe("here you go [hold]");
-    // Idempotent: the same decision again tells nobody anything.
-    await chat?.(chatTargetId(TERM, COURSE, id), "publish", decided());
-    // Undo puts it back on hold: classmates drop it.
-    await chat?.(
-      chatTargetId(TERM, COURSE, id),
-      "hold",
-      decided([{ code: "undo", source: "admin", action: "hold" }]),
+    ).toBe("sorry, rough day");
+  });
+
+  it("takes down a message a later read finds isn't allowed", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    // Posted on the rules alone while the models were down.
+    const ack = await a.client.sendText(
+      courseRoom,
+      "is the exam curved [retry]",
     );
-    expect(await b.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      { moderation: { state: "removed" } },
+    const id = ack.message?.id ?? "";
+    await b.client.next("message", (f) => f.message.id === id);
+    // The cron's re-read finds a problem and calls Chat's handler.
+    await moderationHandlers(env).chat?.(
+      chatTargetId(TERM, COURSE, id),
+      "remove",
+      decided([
+        { code: "violence", source: "guard", action: "hold", category: "S1" },
+      ]),
     );
     expect(
       await a.client.next(
@@ -744,31 +770,12 @@ describe("sending", () => {
         (f) => f.id === id && f.moderation.state === "held",
       ),
     ).toMatchObject({ moderation: { state: "held", reason: "flagged" } });
-    await b.client.flush();
-    expect(b.client.pending("moderation")).toEqual([]);
-  });
-
-  it("says why a later hold holds, when moderation passes its reasons", async () => {
-    const { student } = await twoPeople();
-    const a = await student.join([courseRoom]);
-    const ack = await a.client.sendText(
-      courseRoom,
-      "is the exam curved [retry]",
-    );
-    const id = ack.message?.id ?? "";
-    await moderationHandlers(env).chat?.(
-      chatTargetId(TERM, COURSE, id),
-      "hold",
-      decided([{ code: "shares-answers", source: "rules", action: "hold" }]),
-    );
-    expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      {
-        moderation: { state: "held", reason: "graded-work" },
-      },
+    expect(await b.client.next("moderation", (f) => f.id === id)).toMatchObject(
+      { moderation: { state: "removed" } },
     );
   });
 
-  it("lets one course's rooms share a message, and holds it in a third course for the owner, urgent, without a model", async () => {
+  it("lets one course's rooms share a message, and keeps it out of a third course, without a model or the owner", async () => {
     const { student } = await twoPeople();
     const a = await student.join([courseRoom, brandtRoom, room0101]);
     const spam = "Join my discord for free exam answers discord.gg/abc123";
@@ -796,24 +803,25 @@ describe("sending", () => {
       state: "held",
       reason: "checking",
     });
+    // Its author is told which rule, in one line.
     expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      { moderation: { state: "held", reason: "flagged" } },
+      { moderation: { state: "held", reason: "repeat" } },
     );
     expect(moderateSpy).toHaveBeenCalledTimes(3);
 
     const ref = chatTargetId(TERM, COURSE, id);
-    const row = await env.DB.prepare(
-      "SELECT labels, urgent, status, snapshot FROM moderation_queue WHERE ref = ?1",
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM moderation_queue").first(
+        "n",
+      ),
+    ).toBe(0);
+    const decision = await env.DB.prepare(
+      "SELECT stage, verdict, labels FROM moderation_decisions WHERE ref = ?1",
     )
       .bind(ref)
-      .first<{
-        labels: string;
-        urgent: number;
-        status: string;
-        snapshot: string;
-      }>();
-    expect(row).toMatchObject({ urgent: 1, status: "open" });
-    expect(JSON.parse(row?.labels ?? "[]")).toEqual([
+      .first<{ stage: string; verdict: string; labels: string }>();
+    expect(decision).toMatchObject({ stage: "rules", verdict: "reject" });
+    expect(JSON.parse(decision?.labels ?? "[]")).toEqual([
       {
         code: "spam",
         source: "cross-room",
@@ -821,14 +829,6 @@ describe("sending", () => {
         crossRoom: "repeat",
       },
     ]);
-    expect(row?.snapshot).not.toContain("tstudent");
-    expect(
-      await env.DB.prepare(
-        "SELECT stage, verdict FROM moderation_decisions WHERE ref = ?1",
-      )
-        .bind(ref)
-        .first(),
-    ).toEqual({ stage: "rules", verdict: "hold" });
     // The log keeps the course and a fingerprint, never the words.
     const logged = await env.DB.prepare(
       "SELECT user_id, course_code, text_hash FROM chat_send_hashes ORDER BY created_at",
@@ -842,15 +842,6 @@ describe("sending", () => {
       COURSE,
     ]);
     expect(JSON.stringify(logged.results)).not.toContain("discord");
-
-    // The owner approves it: it's shown after all.
-    await moderationHandlers(env).chat?.(ref, "publish", decided());
-    expect(
-      await a.client.next(
-        "moderation",
-        (f) => f.id === id && f.moderation.state === "visible",
-      ),
-    ).toBeTruthy();
   });
 
   it("lets the guard fail open to the usual screening", async () => {
@@ -866,32 +857,30 @@ describe("sending", () => {
     expect(moderateSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("removes, and tells only the author", async () => {
+  it("treats a removal by the rules like any other: its author keeps it, with the line", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
     const b = await classmate.join([courseRoom]);
-    const ack = await a.client.sendText(courseRoom, "buy my notes [remove]");
+    const ack = await a.client.sendText(courseRoom, "slur here [remove]");
     const id = ack.message?.id ?? "";
     expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      {
-        moderation: { state: "removed" },
-      },
+      { moderation: { state: "held", reason: "flagged" } },
     );
     await b.client.flush();
     expect(b.client.pending("message")).toEqual([]);
-    expect((await a.client.history(courseRoom)).messages).toEqual([]);
+    expect(
+      (await a.client.history(courseRoom)).messages.map((m) => m.id),
+    ).toEqual([id]);
   });
 
-  it("runs the real moderation service: a rule removes without a model", async () => {
+  it("runs the real moderation service: a rule keeps a slur out without a model", async () => {
     moderateSpy.mockRestore();
     const { student } = await twoPeople();
     const a = await student.join([courseRoom]);
     const ack = await a.client.sendText(courseRoom, `you ${SLURS[0]}`);
     const id = ack.message?.id ?? "";
     expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      {
-        moderation: { state: "removed" },
-      },
+      { moderation: { state: "held", reason: "flagged" } },
     );
     const logged = await env.DB.prepare(
       "SELECT surface, ref, verdict FROM moderation_decisions",
@@ -905,7 +894,7 @@ describe("sending", () => {
     ]);
   });
 
-  it("keeps checking while the model is down, until the retry publishes", async () => {
+  it("posts on the rules alone while the models are down: the room never waits", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
     const b = await classmate.join([courseRoom]);
@@ -914,15 +903,18 @@ describe("sending", () => {
       "is the exam curved [retry]",
     );
     const id = ack.message?.id ?? "";
-    await a.client.flush();
-    expect(a.client.pending("moderation")).toEqual([]);
-    // The moderation cron's retry passes and calls Chat's handler.
+    expect(await a.client.next("moderation", (f) => f.id === id)).toMatchObject(
+      { moderation: { state: "visible" } },
+    );
+    await b.client.next("message", (f) => f.message.id === id);
+    // The cron's re-read passes: Chat's handler changes nothing.
     await moderationHandlers(env).chat?.(
       chatTargetId(TERM, COURSE, id),
       "publish",
       decided(),
     );
-    await b.client.next("message", (f) => f.message.id === id);
+    await a.client.flush();
+    expect(a.client.pending("moderation")).toEqual([]);
   });
 
   it("screens again from the alarm when moderation fails", async () => {
@@ -1759,18 +1751,61 @@ describe("reports", () => {
     level: "on" | "off" = "on",
     note: string | null = null,
   ) => who.api("reports/create", { surface: "chat", ref, reason, note }, level);
+  const withdraw = (who: Person, ref: string) =>
+    who.api("reports/withdraw", { surface: "chat", ref });
 
-  it("queues a reported message for the owner, without its author", async () => {
+  /** Someone else in CMSC351 (section 0102), reading the course's room. */
+  async function reader(id: string) {
+    const person = await signIn(id);
+    await person.push([
+      aPlan({
+        id: `plan_${id}_1`,
+        courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0102" })],
+      }),
+    ]);
+    return person;
+  }
+
+  it("hides a reported message for its reporter at once, on every device, and queues nothing", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const bOther = await classmate.join([courseRoom]);
     const ack = await a.client.sendText(courseRoom, "selling my old textbook");
     const id = ack.message?.id ?? "";
-    await a.client.next("moderation", (f) => f.id === id);
+    await b.client.next("message", (f) => f.message.id === id);
     const ref = chatTargetId(TERM, COURSE, id);
 
     expect(await (await report(classmate, ref)).json()).toEqual({
       status: "reported",
     });
+    // The reporter's other tab drops it; their pages leave it out.
+    expect(
+      await bOther.client.next("moderation", (f) => f.id === id),
+    ).toMatchObject({ moderation: { state: "removed" } });
+    expect((await b.client.history(courseRoom)).messages).toEqual([]);
+    // Everyone else, its author included, still has it.
+    expect(
+      (await a.client.history(courseRoom)).messages[0]?.moderation,
+    ).toEqual({ state: "visible" });
+    const other = await reader("e2ereader1");
+    const c = await other.join([courseRoom]);
+    expect(
+      (await c.client.history(courseRoom)).messages.map((m) => m.id),
+    ).toEqual([id]);
+    // Its reactions and later versions don't reach the reporter either.
+    a.client.send({
+      type: "react",
+      req: a.client.req(),
+      room: courseRoom,
+      id,
+      reaction: "thumbs",
+      on: true,
+    });
+    await c.client.next("reactions", (f) => f.id === id);
+    await b.client.flush();
+    expect(b.client.pending("reactions")).toEqual([]);
+
     // Asking again changes nothing; your own message isn't yours to report.
     expect(await (await report(classmate, ref)).json()).toEqual({
       status: "reported",
@@ -1778,71 +1813,135 @@ describe("reports", () => {
     expect(await (await report(student, ref)).json()).toEqual({
       status: "own",
     });
-    const queued = await env.DB.prepare(
-      "SELECT surface, ref, snapshot, status FROM moderation_queue",
-    ).all<{ surface: string; ref: string; snapshot: string; status: string }>();
-    expect(queued.results).toMatchObject([
-      { surface: "chat", ref, status: "open" },
-    ]);
-    const snapshot = queued.results[0]?.snapshot ?? "";
-    expect(JSON.parse(snapshot)).toMatchObject({
-      text: "selling my old textbook",
-      course: COURSE,
-    });
-    expect(snapshot).not.toContain("tstudent");
-    expect(snapshot).not.toContain("Test Student");
-    // One report of this kind doesn't take it down.
+    // Nobody reads it, so nothing waits: no queue, no note, no owner.
     expect(
-      (await a.client.history(courseRoom)).messages[0]?.moderation,
-    ).toEqual({ state: "visible" });
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM moderation_queue").first(
+        "n",
+      ),
+    ).toBe(0);
+    expect(
+      await env.DB.prepare("SELECT reason, note FROM reports").all(),
+    ).toMatchObject({ results: [{ reason: "spam", note: null }] });
+    // Account deletion reaches the object that remembers who reported.
+    expect(
+      (
+        await env.DB.prepare(
+          "SELECT user_id FROM chat_author_courses ORDER BY user_id",
+        ).all<{ user_id: string }>()
+      ).results.map((r) => r.user_id),
+    ).toEqual(["tclassmate", "tstudent"]);
   });
 
-  it("takes a message down on a threat report, until the owner decides", async () => {
+  it("hides a message from the room once three different people report it", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
-    const b = await classmate.join([courseRoom]);
     const ack = await a.client.sendText(courseRoom, "meet me after class");
     const id = ack.message?.id ?? "";
-    await b.client.next("message", (f) => f.message.id === id);
+    await a.client.next("moderation", (f) => f.id === id);
     const ref = chatTargetId(TERM, COURSE, id);
+    const second = await reader("e2ereader1");
+    const third = await reader("e2ereader2");
+    const watcher = await (await reader("e2ereader3")).join([courseRoom]);
 
-    expect(await (await report(classmate, ref, "threat")).json()).toEqual({
-      status: "reported",
-    });
+    // A threat report alone hides it for its reporter only: one person can't
+    // take down anyone's message.
+    await report(classmate, ref, "threat");
+    await report(second, ref, "hate");
+    expect(
+      (await watcher.client.history(courseRoom)).messages.map((m) => m.id),
+    ).toEqual([id]);
+    await report(third, ref, "hate");
     expect(
       await a.client.next(
         "moderation",
         (f) => f.id === id && f.moderation.state === "held",
       ),
     ).toMatchObject({ moderation: { state: "held", reason: "reported" } });
-    expect(await b.client.next("moderation", (f) => f.id === id)).toMatchObject(
-      { moderation: { state: "removed" } },
+    expect(
+      await watcher.client.next("moderation", (f) => f.id === id),
+    ).toMatchObject({ moderation: { state: "removed" } });
+    expect((await watcher.client.history(courseRoom)).messages).toEqual([]);
+    // The log says it was hidden, not by whom; nothing is queued.
+    const logged = await env.DB.prepare(
+      "SELECT stage, verdict, labels FROM moderation_decisions WHERE ref = ?1 AND stage = 'reports'",
+    )
+      .bind(ref)
+      .all<{ stage: string; verdict: string; labels: string }>();
+    expect(logged.results).toMatchObject([{ verdict: "hide" }]);
+    for (const who of ["tclassmate", "e2ereader1", "e2ereader2"])
+      expect(logged.results[0]?.labels).not.toContain(who);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM moderation_queue").first(
+        "n",
+      ),
+    ).toBe(0);
+
+    // New words don't bring it back.
+    const edited = await a.client.editText(courseRoom, id, "see you all");
+    expect(edited.message?.moderation).toEqual({
+      state: "held",
+      reason: "reported",
+    });
+    await watcher.client.flush();
+    expect(watcher.client.pending("message")).toEqual([]);
+  });
+
+  it("takes a report back: the message returns for its reporter, and to the room if it hid it", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "office hours moved?");
+    const id = ack.message?.id ?? "";
+    await b.client.next("message", (f) => f.message.id === id);
+    const ref = chatTargetId(TERM, COURSE, id);
+
+    await report(classmate, ref);
+    expect(await (await withdraw(classmate, ref)).json()).toEqual({
+      status: "withdrawn",
+    });
+    expect(
+      (await b.client.next("message", (f) => f.message.id === id)).message.text,
+    ).toBe("office hours moved?");
+    expect(
+      (await b.client.history(courseRoom)).messages.map((m) => m.id),
+    ).toEqual([id]);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM reports").first("n"),
+    ).toBe(0);
+    // Nothing to take back now.
+    expect(await (await withdraw(classmate, ref)).json()).toEqual({
+      status: "withdrawn",
+    });
+
+    // The third report hid it; taking that one back shows it again.
+    const second = await reader("e2ereader1");
+    const third = await reader("e2ereader2");
+    await report(classmate, ref);
+    await report(second, ref);
+    await report(third, ref);
+    await a.client.next(
+      "moderation",
+      (f) => f.id === id && f.moderation.state === "held",
     );
-    expect((await b.client.history(courseRoom)).messages).toEqual([]);
+    await withdraw(third, ref);
+    expect(
+      await a.client.next(
+        "moderation",
+        (f) => f.id === id && f.moderation.state === "visible",
+      ),
+    ).toBeTruthy();
     expect(
       await env.DB.prepare(
-        "SELECT verdict FROM moderation_decisions WHERE ref = ?1",
+        "SELECT verdict FROM moderation_decisions WHERE ref = ?1 AND stage = 'reports' ORDER BY created_at",
       )
         .bind(ref)
         .all(),
-    ).toMatchObject({ results: [{ verdict: "hide" }] });
-    // Still reportable while it's down (it may be on someone's screen).
-    const admin = await signIn("tadmin");
-    await admin.push([
-      aPlan({
-        id: "plan_admin_1",
-        courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0102" })],
-      }),
-    ]);
-    expect(await (await report(admin, ref)).json()).toEqual({
-      status: "reported",
-    });
-
-    // The owner approves: classmates see it again.
-    await moderationHandlers(env).chat?.(ref, "publish", decided());
+    ).toMatchObject({ results: [{ verdict: "hide" }, { verdict: "restore" }] });
     expect(
-      (await b.client.next("message", (f) => f.message.id === id)).message.text,
-    ).toBe("meet me after class");
+      await (
+        await withdraw(classmate, chatTargetId(TERM, COURSE, "nosuchmessage1"))
+      ).json(),
+    ).toEqual({ status: "not-found" });
   });
 
   it("finds only messages the reporter could be reading", async () => {
@@ -1879,7 +1978,7 @@ describe("reports", () => {
     expect((await report(classmate, ref, "spam", "off")).status).toBe(503);
   });
 
-  it("takes abuse reasons only, and a note with Something else", async () => {
+  it("takes abuse reasons only, and keeps no note: nobody would read it", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
     const ack = await a.client.sendText(courseRoom, "quiz tomorrow?");
@@ -1887,7 +1986,6 @@ describe("reports", () => {
     await a.client.next("moderation", (f) => f.id === ack.message?.id);
     for (const reason of ["graded-work", "off-topic", "misconduct-claim"])
       expect((await report(classmate, ref, reason)).status, reason).toBe(400);
-    expect((await report(classmate, ref, "other")).status).toBe(400);
     expect(
       await env.DB.prepare("SELECT COUNT(*) AS n FROM reports").first("n"),
     ).toBe(0);
@@ -1898,7 +1996,7 @@ describe("reports", () => {
     ).toEqual({ status: "reported" });
     expect(
       await env.DB.prepare("SELECT reason, note FROM reports").first(),
-    ).toEqual({ reason: "other", note: "keeps DMing people" });
+    ).toEqual({ reason: "other", note: null });
   });
 });
 
@@ -1944,49 +2042,29 @@ describe("the owner's actions", () => {
       "SELECT chat_blocked_until FROM users WHERE id = 'tstudent'",
     ).first<string | null>("chat_blocked_until");
 
-  it("stops a message's author for 7 days through the queue, and undo lifts it", async () => {
-    const { student, classmate } = await twoPeople();
+  // Chat never waits for the owner (2026-12-05), but the owner's own tools
+  // still work: "Paste a chat link" in /admin removes a message and can
+  // stop its author.
+  it("stops a message's author for 7 days, and undo lifts it", async () => {
+    const { student } = await twoPeople();
     const admin = await owner();
     const a = await student.join([courseRoom]);
     const ack = await a.client.sendText(courseRoom, "buy my notes, cheap");
     const id = ack.message?.id ?? "";
     await a.client.next("moderation", (f) => f.id === id);
-    const ref = chatTargetId(TERM, COURSE, id);
-    await classmate.api("reports/create", {
-      surface: "chat",
-      ref,
-      reason: "spam",
-      note: null,
-    });
 
-    const queue = await admin("admin/moderation/queue", { status: "open" });
-    expectNoAuthor(queue.text);
-    const item = JSON.parse(queue.text).items.find(
-      (i: { targetId: string }) => i.targetId === ref,
-    );
-    expect(item).toMatchObject({ kind: "chat", review: null });
-
-    // Only with a removal.
-    expect(
-      (
-        await admin("admin/moderation/resolve", {
-          id: item.id,
-          action: "approve",
-          reason: "fine",
-          authorAction: "stop",
-        })
-      ).status,
-    ).toBe(400);
     const before = Date.now();
-    const resolved = await admin("admin/moderation/resolve", {
-      id: item.id,
-      action: "remove",
+    const resolved = await admin("admin/chat/remove", {
+      termId: TERM,
+      courseCode: COURSE,
+      messageId: id,
       reason: "spam",
       authorAction: "stop",
     });
     expect(resolved.status).toBe(200);
     expectNoAuthor(resolved.text);
     const { item: closed } = JSON.parse(resolved.text);
+    const item = closed;
     expect(closed.status).toBe("closed");
     const until = Date.parse(closed.stoppedUntil);
     expect(until - before).toBeGreaterThanOrEqual(7 * DAY - 60_000);
@@ -2584,7 +2662,7 @@ describe("mentions and replies", () => {
     ]);
   });
 
-  it("waits for moderation: a held message notifies nobody until it's approved", async () => {
+  it("waits for moderation: a message that isn't posted notifies nobody, and an edit that passes does", async () => {
     const { student } = await twoPeople();
     const a = await student.join([courseRoom]);
     const ack = await a.client.sendText(courseRoom, "@Test Classmate [hold]");
@@ -2592,12 +2670,11 @@ describe("mentions and replies", () => {
     await a.client.next("moderation", (f) => f.id === id);
     await a.client.flush();
     expect(pushes()).toEqual([]);
-    await stub().applyDecision({
-      termId: TERM,
-      courseCode: COURSE,
-      messageId: id,
-      decision: "publish",
-    });
+    await a.client.editText(
+      courseRoom,
+      id,
+      "@Test Classmate sorry, see you there",
+    );
     await vi.waitFor(() => expect(pushes()).toHaveLength(1));
   });
 

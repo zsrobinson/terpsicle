@@ -32,6 +32,7 @@ import {
 import { chatRulesSeen, withChatRulesSeen } from "~/core/prefs";
 import {
   type ChatMessageId,
+  type ChatReportReason,
   type ChatRoomState,
   ChatRulesSeenStoreSchema,
   type CourseCode,
@@ -52,7 +53,7 @@ import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { useChatHome } from "./chat-home";
 import { Composer } from "./composer";
-import type { MessageActions, ReportOutcome } from "./message-row";
+import type { MessageActions } from "./message-row";
 import { MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
@@ -695,27 +696,38 @@ function useMessageActions(
   room: Room,
   onOpenThread: (id: ChatMessageId) => void,
 ): MessageActions {
+  // Nobody reads chat reports (the owner, 2026-12-05): one hides the
+  // message for you at once, and Undo takes the report back.
   const report = useCallback(
-    async (
-      item: ChatItem,
-      reason: Parameters<MessageActions["report"]>[1],
-      note: string | null,
-    ): Promise<ReportOutcome> => {
+    (item: ChatItem, reason: ChatReportReason) => {
       const ref = chatMessageRef(item.room, item.id);
-      if (!ref) return "not-found";
-      try {
-        const result = await api.reports.create({
-          surface: "chat",
-          ref,
-          reason,
-          note,
+      if (!ref || !session) return;
+      const hidden = session.hideReported(item.id);
+      const sent = api.reports
+        .create({ surface: "chat", ref, reason, note: null })
+        .then((r) => r.status)
+        .catch(() => "failed" as const);
+      showUndo("Reported. It's hidden for you.", () => {
+        hidden.undo();
+        void sent.then(async (status) => {
+          if (status !== "reported") return;
+          try {
+            await api.reports.withdraw({ surface: "chat", ref });
+          } catch {
+            showNote("We couldn't take that report back.");
+          }
         });
-        return result.status;
-      } catch {
-        return "failed";
-      }
+      });
+      void sent.then((status) => {
+        if (status === "reported") return;
+        hidden.undo();
+        if (status === "failed")
+          showNote("We couldn't send that report.", () => report(item, reason));
+        else if (status === "not-found")
+          showNote("That message isn't there anymore.");
+      });
     },
-    [],
+    [session],
   );
   return useMemo(
     () => ({

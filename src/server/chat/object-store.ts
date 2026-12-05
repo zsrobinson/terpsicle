@@ -1,5 +1,6 @@
 // The CourseChat object's own SQLite (V2.md §8.4): rooms that have had a
-// message, messages, reactions, and the send log behind the rate limits.
+// message, messages, reactions, the send log behind the rate limits, and
+// who reported what (each report hides a message for its reporter).
 // Nothing here exists until a room's first message: a course's chat that
 // nobody wrote in costs no storage (V2.md §8.3), so reads before then
 // answer as if every table were empty and the schema is made on first write.
@@ -13,6 +14,23 @@ import {
   type RoomId,
   type ThreadSummary,
 } from "~/core/schema";
+
+/**
+ * Reports, as the object needs them: each hides its message for whoever
+ * reported it, and enough different people hide it from the room
+ * (`chatReportsHide`). D1's `reports` keeps the reason; this keeps who, so
+ * a reader's pages and the room's frames can leave it out. Account deletion
+ * clears a person's rows here (`purgeAuthor`).
+ */
+const HIDES = `
+CREATE TABLE IF NOT EXISTS hides (
+  message_id  TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  at          TEXT NOT NULL,
+  PRIMARY KEY (message_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS hides_by_user ON hides (user_id);
+`;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -50,7 +68,7 @@ CREATE TABLE IF NOT EXISTS reactions (
 );
 CREATE TABLE IF NOT EXISTS sends (author_id TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS sends_by_author ON sends (author_id, at);
-`;
+${HIDES}`;
 
 export const MessageStatusSchema = z.enum([
   "checking",
@@ -115,6 +133,8 @@ export class ObjectStore {
       .map((r) => String(r.name));
     if (!columns.includes("deleted_at"))
       this.sql.exec("ALTER TABLE messages ADD COLUMN deleted_at TEXT");
+    // Objects made before reports hid messages per reader.
+    this.sql.exec(HIDES);
   }
 
   private get sql(): SqlStorage {
@@ -262,6 +282,7 @@ export class ObjectStore {
   deleteMessage(id: string): void {
     this.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM reactions WHERE message_id = ?", id);
+      this.sql.exec("DELETE FROM hides WHERE message_id = ?", id);
       this.sql.exec("DELETE FROM messages WHERE id = ?", id);
     });
   }
@@ -282,14 +303,19 @@ export class ObjectStore {
     });
   }
 
-  /** The newest message everyone in `room` can see (a tombstone included), or null. */
-  latestVisible(room: RoomId): MessageRow | null {
+  /**
+   * The newest message everyone in `room` can see (a tombstone included),
+   * less any `viewer` reported, or null.
+   */
+  latestVisible(room: RoomId, viewer: string): MessageRow | null {
     if (!this.#ready) return null;
     const row = this.sql
       .exec(
-        `SELECT * FROM messages WHERE room_id = ? AND status = 'visible'
+        `SELECT * FROM messages WHERE room_id = ?1 AND status = 'visible'
+           AND NOT EXISTS (SELECT 1 FROM hides h WHERE h.message_id = messages.id AND h.user_id = ?2)
          ORDER BY seq DESC LIMIT 1`,
         room,
+        viewer,
       )
       .toArray()[0];
     return row ? toRow(row) : null;
@@ -298,7 +324,7 @@ export class ObjectStore {
   /**
    * A page of a room, oldest first: top-level messages, or one thread's
    * replies. Visible ones, plus the viewer's own that are still checking
-   * or held. `more`: older ones remain.
+   * or held, less any the viewer reported. `more`: older ones remain.
    */
   page(
     room: RoomId,
@@ -317,6 +343,7 @@ export class ObjectStore {
            AND (?2 IS NULL AND reply_to IS NULL OR reply_to = ?2)
            AND (?3 IS NULL OR seq < ?3)
            AND (status = 'visible' OR (author_id = ?4 AND status IN ('checking', 'held')))
+           AND NOT EXISTS (SELECT 1 FROM hides h WHERE h.message_id = messages.id AND h.user_id = ?4)
          ORDER BY seq DESC LIMIT ?5`,
         room,
         opts.thread,
@@ -421,6 +448,7 @@ export class ObjectStore {
          JOIN json_each(?1) AS j ON json_extract(j.value, '$.room') = m.room_id
          WHERE m.status = 'visible' AND m.author_id <> ?2
            AND m.seq > json_extract(j.value, '$.seq')
+           AND NOT EXISTS (SELECT 1 FROM hides h WHERE h.message_id = m.id AND h.user_id = ?2)
          GROUP BY m.room_id`,
         JSON.stringify(marks),
         viewer,
@@ -428,6 +456,43 @@ export class ObjectStore {
       .toArray();
     for (const r of rows) out.set(String(r.room_id), Number(r.n));
     return out;
+  }
+
+  /**
+   * Hides a message for someone who reported it. Returns how many different
+   * people have now: the same person twice counts once.
+   */
+  hide(messageId: string, userId: string, at: string): number {
+    this.ensure();
+    this.sql.exec(
+      "INSERT INTO hides (message_id, user_id, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+      messageId,
+      userId,
+      at,
+    );
+    return this.hiders(messageId).size;
+  }
+
+  /** Takes a reporter's hide back (Undo). Returns how many people still hide it. */
+  unhide(messageId: string, userId: string): number {
+    if (!this.#ready) return 0;
+    this.sql.exec(
+      "DELETE FROM hides WHERE message_id = ? AND user_id = ?",
+      messageId,
+      userId,
+    );
+    return this.hiders(messageId).size;
+  }
+
+  /** Everyone who reported this message, so the room's frames can skip them. */
+  hiders(messageId: string): Set<string> {
+    if (!this.#ready) return new Set();
+    return new Set(
+      this.sql
+        .exec("SELECT user_id FROM hides WHERE message_id = ?", messageId)
+        .toArray()
+        .map((r) => String(r.user_id)),
+    );
   }
 
   /** How many sends the author made since `since` (epoch ms), and when the first was. */
@@ -462,8 +527,9 @@ export class ObjectStore {
 
   /**
    * Account deletion (V2.md §4.7): the author's messages with every
-   * reaction on them, their reactions on other messages, and their send
-   * log. Returns the messages that went. Running it again finds nothing.
+   * reaction and report on them, their reactions and reports on other
+   * messages, and their send log. Returns the messages that went. Running it
+   * again finds nothing.
    */
   purgeAuthor(authorId: string): MessageRow[] {
     if (!this.#ready) return [];
@@ -474,6 +540,11 @@ export class ObjectStore {
         .map(toRow);
       this.sql.exec(
         `DELETE FROM reactions WHERE user_id = ?1
+           OR message_id IN (SELECT id FROM messages WHERE author_id = ?1)`,
+        authorId,
+      );
+      this.sql.exec(
+        `DELETE FROM hides WHERE user_id = ?1
            OR message_id IN (SELECT id FROM messages WHERE author_id = ?1)`,
         authorId,
       );

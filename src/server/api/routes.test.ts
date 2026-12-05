@@ -81,6 +81,7 @@ describe("the composed route table", () => {
         "push/test auth=user ip=- user=10 bytes=- reviews=- whenOff=-",
         "push/unsubscribe auth=user ip=- user=60 bytes=- reviews=- whenOff=-",
         "reports/create auth=user ip=- user=30 bytes=- reviews=- whenOff=-",
+        "reports/withdraw auth=user ip=- user=30 bytes=- reviews=- whenOff=-",
         "reviews/delete auth=user ip=- user=60 bytes=- reviews=read whenOff=-",
         "reviews/edit auth=user ip=- user=30 bytes=- reviews=on whenOff=-",
         "reviews/latest auth=none ip=600 user=- bytes=- reviews=- whenOff=-",

@@ -1,6 +1,7 @@
 // POST /api/admin/samples: test mode only (previews, `pnpm dev:mock`, e2e).
-// Puts a few made-up held posts in the queue, one of each common reason, so
-// the panel can be tried and tested before Reviews and Chat send real ones.
+// Puts a few made-up held reviews in the queue, one of each common reason, so
+// the panel can be tried and tested without real ones. All reviews: nothing
+// in Chat reaches the queue (docs/MODERATION.md, 2026-12-05).
 // Everywhere else it answers not-found, like auth/test-sign-in.
 import type {
   ModerationKind,
@@ -45,9 +46,9 @@ const SAMPLES: readonly Sample[] = [
     scores: { "personal-info": 0.74, "targets-person": 0.12, spam: 0 },
   },
   {
-    kind: "chat",
+    kind: "review",
     course: "CMSC131",
-    text: "if they curve this exam down again I'm going to flip a table in office hours",
+    text: "Lectures are fine, but if they curve this exam down again I'm going to flip a table in office hours.",
     reasons: [
       {
         code: "violence",
@@ -60,9 +61,9 @@ const SAMPLES: readonly Sample[] = [
     urgent: true,
   },
   {
-    kind: "chat",
+    kind: "review",
     course: "MATH140",
-    text: "here are the answers to quiz 4: 1. B 2. D 3. A 4. C",
+    text: "The quizzes repeat every year, so here are the answers to quiz 4: 1. B 2. D 3. A 4. C",
     matched: { code: "shares-answers", words: "1. B 2. D 3. A 4. C" },
     reasons: [
       {

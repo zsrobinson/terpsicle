@@ -358,6 +358,22 @@ export async function insertReport(
   return (result.meta.changes ?? 0) > 0;
 }
 
+/** Takes one person's report back (a chat report's Undo); whether there was one. */
+export async function deleteReport(
+  db: D1Database,
+  surface: ModerationKind,
+  ref: string,
+  reporterId: string,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "DELETE FROM reports WHERE surface = ?1 AND ref = ?2 AND reporter_id = ?3",
+    )
+    .bind(surface, ref, reporterId)
+    .run();
+  return (result.meta.changes ?? 0) > 0;
+}
+
 /**
  * Account deletion (V2 §4.7): a purged person's reports stay, since they
  * count toward hiding an item and the owner reads them, but each one's

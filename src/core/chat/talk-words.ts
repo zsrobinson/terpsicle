@@ -105,21 +105,26 @@ export function typingWords(names: readonly string[]): string {
   return `${first.length} people are typing…`;
 }
 
+/** What isn't allowed: the plain reason, never a lecture (the owner, 2026-09-28). */
+const FILTERED = "Not posted: it looks like it isn't allowed in Chat.";
+
 const HELD: Readonly<Record<Exclude<HeldReason, "checking">, string>> = {
-  "graded-work":
-    "Held for review: it may be graded work. Only you can see it until a person checks it.",
-  flagged: "Held for review. Only you can see it until a person checks it.",
-  reported:
-    "Held for review after a report. Only you can see it until a person checks it.",
+  flagged: FILTERED,
+  // Older messages; chat doesn't hold answers since 2026-09-27.
+  "graded-work": FILTERED,
+  repeat: "Not posted: you sent this to other courses in the last hour.",
+  flood:
+    "Not posted: that's a lot of messages across courses. Try again in a few minutes.",
+  reported: "Hidden after reports from several people. Only you can see it.",
 };
 
 /**
  * The one plain line under your own message that classmates can't see, or
- * null. Only its author ever sees these, and only when a message is really
- * held or removed: one still being checked reads as sent, like any other
+ * null. Only its author ever sees these, and only when a message really
+ * didn't go out: one still being checked reads as sent, like any other
  * (the owner, 2026-09-27: nobody should have to think about a bot reading
  * their message). Classmates get it when the check passes, usually within a
- * second.
+ * second. Nothing here waits for a person (the owner, 2026-12-05).
  */
 export function heldWords(moderation: Moderation): string | null {
   if (moderation.state === "visible") return null;

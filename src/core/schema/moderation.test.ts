@@ -5,6 +5,7 @@ import {
   ModerationDecisionRowSchema,
   ModerationQueueRowSchema,
   ReportCreateInputSchema,
+  ReportWithdrawInputSchema,
   ReviewReportReasonSchema,
 } from "./moderation";
 
@@ -126,9 +127,7 @@ describe("reports/create input", () => {
     }).success;
 
   it("takes only abuse reasons for chat", () => {
-    for (const reason of ChatReportReasonSchema.options.filter(
-      (r) => r !== "other",
-    ))
+    for (const reason of ChatReportReasonSchema.options)
       expect(report("chat", reason), reason).toBe(true);
     for (const reason of [
       "graded-work",
@@ -139,12 +138,20 @@ describe("reports/create input", () => {
       expect(report("chat", reason), reason).toBe(false);
   });
 
-  it("needs a note with chat's Something else", () => {
-    expect(report("chat", "other")).toBe(false);
-    expect(report("chat", "other", "   ")).toBe(false);
+  it("needs no note with chat's Something else: nobody reads chat reports", () => {
+    expect(report("chat", "other")).toBe(true);
+    // An older client's note still parses; the server drops it.
     expect(report("chat", "other", "keeps DMing me after I said stop")).toBe(
       true,
     );
+  });
+
+  it("takes a chat report back by its ref", () => {
+    const ok = (input: unknown) =>
+      ReportWithdrawInputSchema.safeParse(input).success;
+    expect(ok({ surface: "chat", ref: "202701:CMSC351:m-1" })).toBe(true);
+    expect(ok({ surface: "review", ref: "202701:CMSC351:m-1" })).toBe(false);
+    expect(ok({ surface: "chat", ref: "has spaces" })).toBe(false);
   });
 
   it("keeps Reviews' reasons as they were", () => {

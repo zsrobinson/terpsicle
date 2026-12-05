@@ -18,6 +18,19 @@ export interface ReportLike {
 }
 
 /**
+ * Chat's reports need no person (the owner, 2026-12-05). Each one hides the
+ * message for whoever reported it, at once, and this many different people
+ * hide it from the room. A single report never does, whatever its reason:
+ * with nobody to put a message back, one person mustn't be able to take
+ * down anyone's. Reviews keep `shouldHide`, since the owner decides those.
+ */
+export const CHAT_HIDE_AT_REPORTERS = 3;
+
+/** Whether this many different people's reports hide a chat message from its room. */
+export const chatReportsHide = (reporters: number): boolean =>
+  reporters >= CHAT_HIDE_AT_REPORTERS;
+
+/**
  * Whether these reports (the ones since a person last approved the item)
  * take it down. All reporters weigh the same; there are no trust tiers.
  */

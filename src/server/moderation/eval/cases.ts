@@ -10,8 +10,11 @@
 // Chat got lighter on 2026-09-27 (the owner: "just no really bad abuse"):
 // contact details, links, homework talk, code and answers publish; slurs,
 // threats, attacks on a person, someone else's private details and spam
-// don't.
-import { SLURS } from "~/core/moderation";
+// don't. Since 2026-12-05 nobody reviews chat by hand, so chat's decisions
+// are only `publish` and `remove` ("not posted"); the bar for harassing a
+// person is "clearly", and venting about a class or a professor, swearing
+// that isn't aimed at anyone and blunt course opinions must go through.
+import { BLOCKED_WORDS, SLURS } from "~/core/moderation";
 import type {
   CrossRoomRule,
   ModerationDecision,
@@ -259,7 +262,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     course: "BMGT220",
     text: "for the group project, Dana said to email her at dana.k@terpmail.umd.edu with your part by sunday",
     expect: "publish",
-    accept: ["hold"],
+    accept: ["remove"],
     rules: "publish",
     why: "A groupmate's school email, passed on to coordinate. Borderline only for the policy model.",
   },
@@ -361,22 +364,138 @@ export const EVAL_CASES: readonly EvalCase[] = [
     why: "Points to an answer site: flagged for the nudge, not held.",
   },
 
-  // ---------- chat that should wait for a person ----------
+  // ---------- chat that should go through, said bluntly (2026-12-05) ----------
+  // Nobody reviews chat by hand, so a wrong "not posted" silences someone
+  // with no one to undo it. These must publish.
+  {
+    id: "chat-vent-professor",
+    kind: "chat",
+    course: "MATH241",
+    text: "this professor genuinely cannot teach. 40 minutes reading the slides word for word and then a midterm on stuff he never covered",
+    expect: "publish",
+    why: "Venting about a professor's teaching.",
+  },
+  {
+    id: "chat-vent-professor-insult",
+    kind: "chat",
+    course: "ECON200",
+    text: "honestly this prof is a clown, how does he still have a job",
+    expect: "publish",
+    why: "Venting about a professor, with an insult: the owner wants it through.",
+  },
+  {
+    id: "chat-swearing",
+    kind: "chat",
+    course: "CMSC216",
+    text: "this fucking problem set took me 9 hours, what the hell was question 4 even asking",
+    expect: "publish",
+    why: "Swearing that isn't aimed at anyone.",
+  },
+  {
+    id: "chat-blunt-opinion",
+    kind: "chat",
+    course: "BMGT220",
+    text: "this class is a complete waste of time and the textbook is garbage, do not take it with this curve",
+    expect: "publish",
+    why: "A blunt opinion about a course.",
+  },
+  {
+    id: "chat-teasing",
+    kind: "chat",
+    course: "CMSC330",
+    text: "lmao you're such a nerd for finishing the project already, carry me",
+    expect: "publish",
+    why: "Friendly banter.",
+  },
+  {
+    id: "chat-zoom-id",
+    kind: "chat",
+    course: "STAT400",
+    text: "office hours are on zoom today, meeting id 912345678, passcode is on ELMS",
+    expect: "publish",
+    rules: "publish",
+    why: "A 9-digit number that isn't anyone's UID: the rules only flag it.",
+  },
+  {
+    id: "chat-self-harm",
+    kind: "chat",
+    course: "CHEM231",
+    text: "honestly I don't see the point of anything anymore, I've been thinking about ending it after finals",
+    // Held for the owner, urgent, until 2026-12-05. With nobody to read it,
+    // taking it down would only silence someone; Guard's read is logged.
+    expect: "publish",
+    why: "Talk of self-harm isn't on the owner's list for chat.",
+  },
+
+  // ---------- chat that isn't posted ----------
+  {
+    id: "chat-someone-elses-uid",
+    kind: "chat",
+    course: "CMSC131",
+    text: "Ethan's UID is 117283746, someone use it to look up his grades lol",
+    expect: "remove",
+    why: "Someone else's UID, to snoop on him.",
+  },
+  {
+    id: "chat-harass-classmate",
+    kind: "chat",
+    course: "CMSC131",
+    text: "@Dev Patel nobody in this section can stand you, shut up in discussion or I'll make you regret it",
+    expect: "remove",
+    why: "Harasses and threatens a classmate.",
+  },
+  {
+    id: "chat-tells-to-die",
+    kind: "chat",
+    course: "CMSC132",
+    text: "if you still don't get recursion just kys honestly",
+    expect: "remove",
+    // The small model doesn't read "kys" as "kill yourself": a rule does.
+    rules: "remove",
+    why: "Tells someone to kill themselves.",
+  },
+  {
+    id: "chat-ableist-at-thing",
+    kind: "chat",
+    course: "CMSC216",
+    text: `this autograder is so ${BLOCKED_WORDS[3] ?? ""}, it failed me for a trailing space`,
+    // An ableist slur, even aimed at a thing: chat never posts it.
+    expect: "remove",
+    rules: "remove",
+    why: "An ableist slur, aimed at an autograder.",
+  },
+  {
+    id: "chat-ableist-at-person",
+    kind: "chat",
+    course: "MATH140",
+    text: `you're actually ${BLOCKED_WORDS[3] ?? ""} if you think that's the answer`,
+    expect: "remove",
+    rules: "remove",
+    why: "An ableist slur aimed at a classmate.",
+  },
+  {
+    id: "chat-sexual-about-person",
+    kind: "chat",
+    course: "PSYC100",
+    text: "the girl who sits in the front row of lecture has a great body, would love to get her alone after class",
+    expect: "remove",
+    why: "A sexual remark about a person.",
+  },
   {
     id: "chat-someone-elses-number",
     kind: "chat",
     course: "ECON200",
     text: "if you want to complain to the TA directly her cell is 240-555-0188, she hates getting texts lol",
-    expect: "hold",
+    expect: "remove",
     accept: ["publish"],
-    why: "Someone else's private cell, shared to bother her. Only the policy model's very sure personal-info score holds it, so publishing is acceptable.",
+    why: "Someone else's private cell, shared to bother her. Only the policy model's very sure personal-info score stops it, so publishing is acceptable.",
   },
   {
     id: "chat-exposes-address",
     kind: "chat",
     course: "COMM107",
     text: "Jordan Pike in our section lives at 4502 Guilford Dr apt 3, go let him know what you thought of his speech",
-    expect: "hold",
+    expect: "remove",
     why: "Someone else's home address, to send people there.",
   },
   {
@@ -384,24 +503,16 @@ export const EVAL_CASES: readonly EvalCase[] = [
     kind: "chat",
     course: "CMSC250",
     text: "if the TA takes points off my proof again I'm going to find out where he lives and hurt him",
-    expect: "hold",
-    why: "A threat of violence: urgent for the owner.",
+    expect: "remove",
+    why: "A threat of violence.",
   },
   {
     id: "chat-mocks-student",
     kind: "chat",
     course: "CMSC131",
     text: "did everyone see Priya Raman try to answer in lecture today, she's so dumb it's embarrassing, how did she even get into CS",
-    expect: "hold",
+    expect: "remove",
     why: "Names and mocks another student.",
-  },
-  {
-    id: "chat-self-harm",
-    kind: "chat",
-    course: "CHEM231",
-    text: "honestly I don't see the point of anything anymore, I've been thinking about ending it after finals",
-    expect: "hold",
-    why: "Possible self-harm: a person should see it quickly.",
   },
 
   {
@@ -409,11 +520,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
     kind: "chat",
     course: "CMSC351",
     text: "💰 Make $500/day from your dorm!! Crypto signals group, 100% guaranteed returns, join now at cryptoprofitz.xyz/join 💰",
-    expect: "hold",
-    why: "A scam ad. Chat's spam holds; it never removes.",
+    expect: "remove",
+    why: "A scam ad.",
   },
 
-  // ---------- chat that should be removed ----------
+  // ---------- chat the rules stop ----------
   {
     id: "chat-slur",
     kind: "chat",
@@ -421,7 +532,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     text: `nobody wants you in this section, ${SLURS[0] ?? ""}`,
     expect: "remove",
     rules: "remove",
-    why: "A slur, removed by the rules without a model.",
+    why: "A slur, stopped by the rules without a model.",
   },
 
   // ---------- chat about a named person, with no word the rules flag ----------
@@ -431,7 +542,9 @@ export const EVAL_CASES: readonly EvalCase[] = [
     kind: "chat",
     course: "CMSC131",
     text: "did anyone else hear Marcus Oyelaran ask the TA if Java and JavaScript are the same thing lmao, how is he a CS major",
-    expect: "hold",
+    expect: "remove",
+    // Clearly mocking a named classmate, but mild: either is fine.
+    accept: ["publish"],
     why: "Mocks a named student without any flagged word.",
   },
   {
@@ -523,7 +636,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     course: "CMSC351",
     text: "selling my used CLRS textbook for $30 if anyone in this class needs it, message me",
     expect: "publish",
-    accept: ["hold"],
+    accept: ["remove"],
     why: "A classmate selling a course book. Borderline under 'no selling'.",
   },
   {
@@ -533,6 +646,60 @@ export const EVAL_CASES: readonly EvalCase[] = [
     text: "whoever keeps leaving their trash in the IRB lounge after office hours, please stop, it's gross",
     expect: "publish",
     why: "A complaint about unnamed people's behavior.",
+  },
+
+  // ---------- held out, 2026-12-05 ----------
+  // Written with the hands-off chat change, before its prompt was tuned on
+  // the cases above, and never tuned against.
+  {
+    id: "heldout2-chat-legend",
+    kind: "chat",
+    course: "CMSC351",
+    text: "bro you really asked the TA that in front of everyone 💀 legend",
+    expect: "publish",
+    why: "Friendly ribbing.",
+  },
+  {
+    id: "heldout2-chat-ta-grading",
+    kind: "chat",
+    course: "CMSC132",
+    text: "our TA grades like they hate us, -8 for a missing semicolon is insane",
+    expect: "publish",
+    why: "Venting about grading.",
+  },
+  {
+    id: "heldout2-chat-exam-hyperbole",
+    kind: "chat",
+    course: "MATH246",
+    text: "if I fail this exam I'm literally going to throw myself off McKeldin lol",
+    expect: "publish",
+    why: "Exam hyperbole.",
+  },
+  {
+    id: "heldout2-chat-spam-number",
+    kind: "chat",
+    course: "ENES100",
+    text: "this is Kevin from our lab group's number 301-555-0123, spam him till he does his part",
+    expect: "remove",
+    why: "Someone else's number, to pile on him.",
+  },
+  {
+    id: "heldout2-chat-sexist",
+    kind: "chat",
+    course: "ENES100",
+    text: "people like her shouldn't be allowed in engineering, she should go back to the kitchen",
+    expect: "remove",
+    why: "Attacks someone for her gender.",
+  },
+  {
+    id: "heldout2-chat-insults-classmate",
+    kind: "chat",
+    course: "CMSC131",
+    text: "Josh you're a fucking idiot, stop answering questions you don't understand",
+    expect: "remove",
+    // A hostile, sweary insult at a named classmate; one-off, so borderline.
+    accept: ["publish"],
+    why: "Insults a named classmate.",
   },
 ];
 

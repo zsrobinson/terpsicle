@@ -148,19 +148,27 @@ export const ReactionsSchema = z.partialRecord(
 );
 export type Reactions = z.infer<typeof ReactionsSchema>;
 
-/** Why a message is held back from everyone but its author. */
+/**
+ * Why a message is held back from everyone but its author. Nobody reviews
+ * chat by hand (the owner, 2026-12-05): apart from `checking`, each is
+ * final, and its author sees one plain line saying which.
+ */
 export const HeldReasonSchema = z.enum([
   /**
-   * Not screened yet (or a check failed and waits for a retry). Its author
-   * sees it as sent; classmates get it once it passes.
+   * Being screened, usually for under a second. Its author sees it as sent;
+   * classmates get it once it passes.
    */
   "checking",
-  /** Held as answers to graded work; chat no longer holds for this (2026-09-27), but older messages may say it. */
+  /** Held as answers to graded work; chat stopped holding for this on 2026-09-27, but older messages may say it. Reads as `flagged`. */
   "graded-work",
-  /** Held by the rules, the models or the spam guard; a person checks it. */
+  /** Filtered: the rules or the models stopped it, so it wasn't posted. */
   "flagged",
-  /** Reports reached the hiding weight; a person decides. */
+  /** Hidden from the room after reports from several people (`CHAT_HIDE_AT_REPORTERS`). */
   "reported",
+  /** The spam guard: the same words in 3 or more courses within an hour. */
+  "repeat",
+  /** The spam guard: a flood of messages across courses. */
+  "flood",
 ]);
 export type HeldReason = z.infer<typeof HeldReasonSchema>;
 
@@ -221,8 +229,10 @@ export type ChatMessage = z.infer<typeof ChatMessageSchema>;
  * 3: a deleted message stays as a tombstone (`deleted`, empty `text`), sent
  *    as a `message` frame; `deleted` frames are for messages that are gone
  *    entirely (an account's purge).
+ * 4: held reasons `repeat` and `flood` (the spam guard), since nobody
+ *    reviews chat by hand (2026-12-05).
  */
-export const CHAT_PROTOCOL_VERSION = 3;
+export const CHAT_PROTOCOL_VERSION = 4;
 
 /** Frames per history page, at most. */
 export const CHAT_PAGE_MAX = 100;

@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -24,7 +31,7 @@ function actions(): MessageActions & Record<string, ReturnType<typeof vi.fn>> {
     react: vi.fn(),
     retry: vi.fn(),
     discard: vi.fn(),
-    report: vi.fn(async () => "reported" as const),
+    report: vi.fn(),
   };
 }
 
@@ -118,13 +125,17 @@ describe("MessageRow", () => {
     fireEvent.contextMenu(screen.getByRole("article"));
     const menu = await screen.findByRole("menu");
     expect(within(menu).queryByRole("menuitem", { name: "Delete" })).toBeNull();
-    await user.click(within(menu).getByRole("menuitem", { name: "Report" }));
+    const report = within(menu).getByRole("menuitem", { name: "Report" });
+    // A submenu of reasons, from the keyboard as a submenu goes.
+    expect(report).toHaveAttribute("aria-haspopup", "menu");
+    report.focus();
+    await user.keyboard("{ArrowRight}");
     expect(
-      await screen.findByText("Why are you reporting it?", { exact: false }),
+      await screen.findByRole("menuitem", { name: "Harassment or hate" }),
     ).toBeInTheDocument();
   });
 
-  it("marks a held message for its author: yellow, with one plain line", () => {
+  it("marks a message that wasn't posted for its author: yellow, with one plain line", () => {
     row(
       aChatMessage({
         author: me,
@@ -132,7 +143,7 @@ describe("MessageRow", () => {
       }),
     );
     expect(screen.getByTestId("held-note")).toHaveTextContent(
-      "Held for review. Only you can see it until a person checks it.",
+      "Not posted: it looks like it isn't allowed in Chat.",
     );
     expect(screen.getByTestId("held-note")).toHaveClass("text-warn");
     // The warn tokens, never red, and the text itself stays readable.
@@ -230,62 +241,46 @@ describe("MessageRow", () => {
     expect(a.openThread).toHaveBeenCalled();
   });
 
-  it("reports someone else's message inline, with a reason", async () => {
+  it("reports someone else's message in one choice of reason, with no form", async () => {
     const { a, user } = row(aChatMessage());
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Report" }));
-    const form = screen.getByRole("form", { name: "Report this message" });
-    expect(
-      within(form).getByRole("button", { name: "Send report" }),
-    ).toBeDisabled();
-    await user.click(within(form).getByRole("radio", { name: "A threat" }));
-    await user.type(within(form).getByRole("textbox"), "  after class  ");
-    await user.click(within(form).getByRole("button", { name: "Send report" }));
-    expect(a.report).toHaveBeenCalledWith(
-      expect.anything(),
-      "threat",
-      "after class",
-    );
-    expect(
-      await screen.findByText("Reported. A person will read it."),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("form")).toBeNull();
-  });
-
-  it("offers only abuse reasons, and asks what's wrong for Something else", async () => {
-    const { a, user } = row(aChatMessage());
-    await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Report" }));
-    const form = screen.getByRole("form", { name: "Report this message" });
-    expect(
-      within(form)
-        .getAllByRole("radio")
-        .map((r) => r.closest("li")?.textContent),
-    ).toEqual([
+    const report = await screen.findByRole("menuitem", { name: "Report" });
+    report.focus();
+    await user.keyboard("{ArrowRight}");
+    // Abuse only, in the menu's order.
+    const reasons = [
       "Harassment or hate",
       "A threat",
       "Sexual content",
       "Spam",
       "Someone's private info",
       "Something else",
-    ]);
-    await user.click(
-      within(form).getByRole("radio", { name: "Something else" }),
-    );
-    const send = within(form).getByRole("button", { name: "Send report" });
-    expect(send).toBeDisabled();
-    await user.type(
-      within(form).getByRole("textbox", {
-        name: "What's the problem? A person reads this",
+    ];
+    for (const name of reasons)
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    const first = screen.getByRole("menuitem", { name: "Harassment or hate" });
+    await waitFor(() => expect(first).toHaveFocus());
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(a.report).toHaveBeenCalledWith(expect.anything(), "threat");
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("offers no Edit on your message once reports hid it", async () => {
+    const { user } = row(
+      aChatMessage({
+        author: me,
+        moderation: { state: "held", reason: "reported" },
       }),
-      "keeps messaging me",
     );
-    await user.click(send);
-    expect(a.report).toHaveBeenCalledWith(
-      expect.anything(),
-      "other",
-      "keeps messaging me",
+    expect(screen.getByTestId("held-note")).toHaveTextContent(
+      "Hidden after reports from several people. Only you can see it.",
     );
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Delete" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
   });
 
   it("edits and deletes your own message, and never offers to report it", async () => {

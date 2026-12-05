@@ -26,11 +26,13 @@ export {
 export {
   actingPolicyLabels,
   type ChatPolicy,
+  DEFAULT_CHAT_GUARD_ACTIONS,
   DEFAULT_CHAT_POLICY,
   DEFAULT_CHAT_POLICY_THRESHOLDS,
   DEFAULT_GUARD_ACTIONS,
   DEFAULT_POLICY_THRESHOLDS,
   decide,
+  GUARD_ACTIONS,
   GUARD_CODES,
   type GuardActions,
   guardReasons,
@@ -43,6 +45,7 @@ export {
   type PolicyThresholds,
   policyReasons,
   URGENT_CODES,
+  uncheckedBy,
 } from "./decide";
 export {
   findIntegrityIssues,
@@ -72,6 +75,8 @@ export {
   precheck,
 } from "./precheck";
 export {
+  CHAT_HIDE_AT_REPORTERS,
+  chatReportsHide,
   HIDE_AT_ONCE,
   HIDE_AT_REPORTERS,
   type ReportLike,

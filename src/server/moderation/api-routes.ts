@@ -5,13 +5,14 @@ import {
   type ModerationKind,
   QueueListInputSchema,
   ReportCreateInputSchema,
+  ReportWithdrawInputSchema,
   ResolveInputSchema,
   UndoInputSchema,
 } from "~/core/schema";
 import { apiError } from "../api/http";
 import { type ApiEnv, reviewsAllow, route } from "../api/route";
 import { listQueue, resolveQueueItem, undoQueueItem } from "./admin";
-import { createReport, reportTargets } from "./reports";
+import { createReport, reportTargets, withdrawReport } from "./reports";
 
 export const MODERATION_ROUTES = {
   // Shared by Reviews and Chat (V2.md §9.3): each surface follows its own
@@ -23,6 +24,16 @@ export const MODERATION_ROUTES = {
     handle: async (env, input, ctx) =>
       reportsOpen(env, input.surface)
         ? createReport(env, input, ctx, reportTargets(env))
+        : apiError("unavailable"),
+  }),
+  // A chat report's Undo (nobody reads chat reports, so they act at once).
+  "reports/withdraw": route({
+    input: ReportWithdrawInputSchema,
+    perUserPerHour: 30,
+    auth: "user",
+    handle: async (env, input, ctx) =>
+      reportsOpen(env, input.surface)
+        ? withdrawReport(env, input, ctx, reportTargets(env))
         : apiError("unavailable"),
   }),
   "admin/moderation/queue": route({
