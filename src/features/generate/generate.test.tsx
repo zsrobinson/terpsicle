@@ -226,7 +226,9 @@ describe("Generate", () => {
   it("builds a pick-N group", async () => {
     const { user } = await renderGenerate();
     emptyForm();
-    await user.click(screen.getByRole("button", { name: "Pick one of several" }));
+    await user.click(
+      screen.getByRole("button", { name: "Pick one of several" }),
+    );
     const group = screen.getByRole("group", { name: "Pick 1 of these" });
     const field = within(group).getByRole("combobox");
     for (const q of ["MUSC130", "PHIL140"]) {
