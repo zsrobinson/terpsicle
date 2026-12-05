@@ -21,6 +21,7 @@ import { pruneTombstones, sweepUnsealedBodies } from "~/server/sync/store";
 import {
   pruneTodo,
   sealLegacyItems,
+  sealLegacyTaskFields,
   sweepUnsealedTasks,
 } from "~/server/todo/store";
 import { type Job, runJob } from "./job";
@@ -117,6 +118,13 @@ export const runDailyJob: Job = async (context) => {
       keyError(error);
       return { sealed: 0, left: 0 };
     });
+    // Own tasks' courses and times from before they were sealed.
+    const legacyTasks = await sealLegacyTaskFields(data).catch(
+      (error: unknown) => {
+        keyError(error);
+        return { sealed: 0, left: 0 };
+      },
+    );
     // Anything saved in plain text by the build before sealing (between
     // 0025_sync_encryption and its deploy) that no read has deleted yet.
     const unsealedBodiesDeleted = await sweepUnsealedBodies(env.DB);
@@ -149,6 +157,8 @@ export const runDailyJob: Job = async (context) => {
         inboxRowsUnsealed: legacyInbox.left,
         todoItemsSealed: legacyItems.sealed,
         todoItemsUnsealed: legacyItems.left,
+        taskFieldsSealed: legacyTasks.sealed,
+        taskFieldsUnsealed: legacyTasks.left,
         feedbackUndoCleared: feedback.undoCleared,
         feedbackShotsExpired: feedback.shotsExpired,
         feedbackRemoved: feedback.removed,
