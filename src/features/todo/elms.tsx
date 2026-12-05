@@ -34,9 +34,9 @@ import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 // glyph is a calendar, for the ELMS feed it shows the state of: the cloud
 // means your plans with your account, and nothing else.
 
-/** A link in words; on phones a 44px row of its own, as a menu's are. */
+/** A link in words; on phones a 48px row of its own, as a menu's are. */
 const TEXT_LINK =
-  "text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg max-md:inline-block max-md:py-3.5";
+  "text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg max-md:inline-block max-md:py-4";
 
 const TOO_SOON =
   "We asked ELMS in the last 5 minutes. Try again in a few minutes.";
@@ -298,7 +298,7 @@ function SyncSettings({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <SyncNow now={now} />
       </div>
-      {/* The link's two ways on: on phones, 44px rows one under the other,
+      {/* The link's two ways on: on phones, 48px rows one under the other,
           as a menu's are. */}
       <div className="flex flex-col gap-2 border-hairline border-t pt-3 max-md:gap-0 max-md:pt-0">
         {changing ? (

@@ -313,7 +313,7 @@ export function Composer({
               onChange={(e) => setText(e.target.value)}
               onScroll={follow}
               onSelect={follow}
-              className="ph-no-capture relative bg-transparent pr-8 max-md:pr-11"
+              className="ph-no-capture relative bg-transparent pr-8"
             />
           </div>
         </WithTooltip>
@@ -324,7 +324,7 @@ export function Composer({
             type="button"
             tabIndex={-1}
             aria-label="What you can type"
-            className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-faint transition-colors hover:text-muted max-md:w-11"
+            className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-faint transition-colors hover:text-muted"
           >
             <Info size={14} aria-hidden="true" />
           </button>
