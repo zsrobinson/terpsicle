@@ -206,7 +206,7 @@ test("/ shows the marketing page to a first visit, and /privacy and /terms load"
   ).toBeVisible();
   await page.goto("/terms");
   await expect(
-    page.getByRole("heading", { name: "Terms of use", level: 1 }),
+    page.getByRole("heading", { name: "Terms", level: 1 }),
   ).toBeVisible();
 });
 

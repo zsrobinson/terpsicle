@@ -195,7 +195,7 @@ for (const [path, heading, title] of [
   ],
   ["/chat", "A chat room for every class", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
-  ["/terms", "Terms of use", "Terms of use · Terpsicle"],
+  ["/terms", "Terms", "Terms · Terpsicle"],
 ] as const) {
   test(`${path} is its own page, outside the scheduler`, async ({ page }) => {
     await page.goto(path);
@@ -247,20 +247,23 @@ test("/privacy and /terms show the contact address in words, never whole", async
   expect(await page.content()).not.toContain(address);
 });
 
-// The terms sit beside the privacy page wherever it's linked: every
-// reading page's footer, and the line under sign-in.
-test("/terms is a footer link away from /privacy, and sign-in names both", async ({
+// The terms sit beside the privacy page in every reading page's footer.
+// Nothing asks anyone to accept them: sign-in links Privacy for the
+// details, and that's all (docs/decisions.md, "Privacy and terms: plain
+// words, nothing to accept").
+test("/terms is a footer link away from /privacy, and sign-in asks nobody to agree", async ({
   page,
 }) => {
   await page.goto("/privacy");
   const footer = page.getByRole("contentinfo");
-  await footer.getByRole("link", { name: "Terms of use" }).click();
+  await footer.getByRole("link", { name: "Terms" }).click();
   await expect(page).toHaveURL(/\/terms$/);
   await expect(
-    page.getByRole("heading", { name: "Terms of use", level: 1 }),
+    page.getByRole("heading", { name: "Terms", level: 1 }),
   ).toBeVisible();
+  await expect(page.getByText("There's nothing to sign or accept.")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "The legal part", level: 2 }),
+    page.getByRole("heading", { name: "No guarantees", level: 2 }),
   ).toBeVisible();
   await footer.getByRole("link", { name: "Privacy" }).click();
   await expect(page).toHaveURL(/\/privacy$/);
@@ -269,15 +272,9 @@ test("/terms is a footer link away from /privacy, and sign-in names both", async
   ).toBeVisible();
 
   await page.goto("/signin");
-  const agreement = page.getByText("By signing in, you agree to the");
-  await expect(agreement).toHaveText(
-    "By signing in, you agree to the terms of use and privacy policy.",
-  );
+  await expect(page.getByRole("main").getByText(/agree/i)).toHaveCount(0);
   await expect(
-    agreement.getByRole("link", { name: "terms of use" }),
-  ).toHaveAttribute("href", "/terms");
-  await expect(
-    agreement.getByRole("link", { name: "privacy policy" }),
+    page.getByRole("main").getByRole("link", { name: "Privacy" }).first(),
   ).toHaveAttribute("href", "/privacy");
 });
 

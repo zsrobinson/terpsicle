@@ -184,17 +184,15 @@ describe("the top bar's account button", () => {
       "href",
       "/api/auth/google?return=%2Fschedule%3Fplan%3Dabc",
     );
-    // What signing in agrees to, and both pages at the menu's foot.
-    expect(
-      within(menu).getByText(
-        "By signing in, you agree to the terms of use and privacy policy.",
-      ),
-    ).toBeInTheDocument();
+    // Signing in asks nobody to agree to anything (docs/decisions.md,
+    // "Privacy and terms: plain words, nothing to accept"); both pages are
+    // at the menu's foot.
+    expect(within(menu).queryByText(/agree/i)).toBeNull();
     expect(
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");
     expect(
-      within(menu).getByRole("menuitem", { name: "Terms of use" }),
+      within(menu).getByRole("menuitem", { name: "Terms" }),
     ).toHaveAttribute("href", "/terms");
   });
 
@@ -255,7 +253,7 @@ describe("the top bar's account button", () => {
       within(menu).getByRole("menuitem", { name: "Privacy" }),
     ).toHaveAttribute("href", "/privacy");
     expect(
-      within(menu).getByRole("menuitem", { name: "Terms of use" }),
+      within(menu).getByRole("menuitem", { name: "Terms" }),
     ).toHaveAttribute("href", "/terms");
     await user.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
     expect(client.auth.signOut).toHaveBeenCalledWith({ removeLocal: false });

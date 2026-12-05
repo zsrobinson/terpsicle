@@ -211,11 +211,6 @@ function SignInItems() {
       >
         {testMode ? "Sign in (test mode)" : "Sign in with Google"}
       </ActionMenuLinkItem>
-      {/* Words only: both pages are items at the menu's foot (on a phone,
-          the product menu's), and a link in a menu's text isn't an item. */}
-      <ActionMenuText className="pt-1 text-xs">
-        By signing in, you agree to the terms of use and privacy policy.
-      </ActionMenuText>
     </>
   );
 }

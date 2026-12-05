@@ -127,7 +127,7 @@ export function ProductMenu({
 }
 
 /**
- * About Terpsicle, Privacy, Terms of use and the Early access note: the
+ * About Terpsicle, Privacy, Terms and the Early access note: the
  * product menu's foot, and the account menu's on a phone, where the tab bar
  * has taken the product menu's place.
  */
