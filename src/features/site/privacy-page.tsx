@@ -186,8 +186,10 @@ export function PrivacyPage() {
             To tell you a seat opened, someone mentioned or replied to you, or
             something's due tomorrow, we keep your seat watches, notification
             settings, email address and each device's push subscription (with a
-            label like "iPhone · Safari"). Push messages pass through your
-            browser maker's push service, encrypted for your device.
+            label like "iPhone · Safari"). Which sections you watch and where
+            each device's notifications go are encrypted with your account's
+            key. Push messages pass through your browser maker's push service,
+            encrypted for your device.
           </p>
           <p>
             If you connect ELMS, we keep your calendar link, encrypted with a

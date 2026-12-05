@@ -36,7 +36,7 @@ export async function accountData(
   const [todo, watches, notificationSettings, chat, reviews] =
     await Promise.all([
       todoAvailable(env, testMode) ? todoData(env, ctx, user.id) : null,
-      listWatches(env.DB, user.id),
+      listWatches(userDataForRequest(env, ctx.request), user.id),
       readSettings(env.DB, user.id),
       chatData(env, user.id),
       ownReviews(env, ctx),

@@ -36,6 +36,7 @@ import { writeSettings } from "../notifications/store";
 import { TEST_VAPID_KEYS } from "../push/config";
 import { saveSubscription } from "../push/store";
 import { payloadOf } from "../push/testing";
+import { userDataForJob } from "../security/user-keys";
 import { notifySeatChanges } from "./notify";
 import { endPastTermWatches, oneClickStopUrl } from "./service";
 
@@ -353,7 +354,7 @@ describe("seat watches by push (V2.md §6.5)", () => {
     const pair = await generateKeyPair("ECDH", true);
     const uaPublic = await exportPublicKey(pair.publicKey);
     const authSecret = crypto.getRandomValues(new Uint8Array(16));
-    await saveSubscription(env.DB, {
+    await saveSubscription(userDataForJob(env), {
       userId: "tstudent",
       endpoint: "https://fcm.googleapis.com/fcm/send/phone",
       p256dh: toBase64url(uaPublic),
@@ -407,7 +408,12 @@ describe("seat watches by push (V2.md §6.5)", () => {
         count: 1,
         badge: 1,
         renotify: true,
-        id: `seat-open:tstudent:${fixtureTermId}:${SECTION}:2026-10-01T15:05:00.000Z`,
+        // The watch's blind index, never the section it stands for.
+        id: expect.stringMatching(
+          new RegExp(
+            `^seat-open:tstudent:${fixtureTermId}:i1\\.[A-Za-z0-9_-]{43}:2026-10-01T15:05:00\\.000Z$`,
+          ),
+        ),
       },
     ]);
     // A retried run sends neither again.
@@ -455,13 +461,17 @@ describe("seat watches by push (V2.md §6.5)", () => {
       /^<https:\/\/terpsicle\.com\/api\/notifications\/email-off\?u=tstudent&t=seat-open&k=[0-9a-f]+>$/,
     );
     // Each section counts toward the daily cap, and starts its cooldown.
+    // (by each watch's blind index, so the records don't say which).
     const sends = await env.DB.prepare(
       "SELECT section_key FROM seat_alert_sends ORDER BY section_key",
-    ).all();
-    expect(sends.results).toEqual([
-      { section_key: OTHER },
-      { section_key: SECTION },
-    ]);
+    ).all<{ section_key: string }>();
+    const watched = await env.DB.prepare(
+      "SELECT section_key FROM seat_watches ORDER BY section_key",
+    ).all<{ section_key: string }>();
+    expect(sends.results).toEqual(watched.results);
+    expect(sends.results).toHaveLength(2);
+    for (const { section_key } of sends.results)
+      expect(section_key).toMatch(/^i1\./);
     const listed = await student.list();
     expect(
       listed.status === "ok" && listed.watches.map((w) => w.lastNotifiedAt),
