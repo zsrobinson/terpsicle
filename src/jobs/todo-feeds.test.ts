@@ -239,6 +239,19 @@ describe("the todo-feeds cron", () => {
     expect((await feed()).last_error).toBe("not-a-calendar");
   });
 
+  it("never fetches the feed of an account waiting to be deleted", async () => {
+    await connected();
+    await env.DB.prepare(
+      "UPDATE users SET status = 'deleting', delete_after = ?1 WHERE id = 'tstudent'",
+    )
+      .bind(new Date(clock + DAY).toISOString())
+      .run();
+    clock += 20 * MINUTE;
+    await run();
+    expect(elms.requests).toHaveLength(1);
+    expect(await dueFeeds(env.DB, now(), 10)).toEqual([]);
+  });
+
   it("never breaks a feed for other failures", async () => {
     await connected();
     elms.fail(500);

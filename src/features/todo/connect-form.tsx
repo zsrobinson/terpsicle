@@ -124,6 +124,11 @@ export function ConnectForm({
 
   return (
     <form
+      // The link travels only in todo/connect's POST body, never in a URL,
+      // where Cloudflare's request logs would keep it (V3.md §5.1). The
+      // field has no name and the form posts, so even a submit before the
+      // script runs can't put it in the address (feed-link.test.tsx).
+      method="post"
       onSubmit={(e) => void submit(e)}
       aria-busy={busy}
       className="flex flex-col gap-1.5"

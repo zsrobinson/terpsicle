@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { googleCalendarUrl, webcalUrl } from "~/core/ics/feed";
 import { track } from "~/lib/analytics";
 import { calendarFeedApi } from "~/server/fns/calendar-feed";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
+import { ListRow } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -74,92 +75,140 @@ export function CalendarFeedSection() {
 
   return (
     <PageSection title="Calendar feed">
-      <p className="text-muted">
-        Your classes and Todo deadlines in Apple, Google or Outlook Calendar,
-        kept up to date. Your calendar reminds you, with the alerts you already
-        use.
-      </p>
-      {feed.kind === "ready" ? (
-        <>
-          {/* Autocapture never sees these links' hrefs (scrubUrl drops the
-              token too, as a backstop). */}
-          <div
-            className="flex flex-col gap-2 sm:max-w-xs"
-            data-ph-no-autocapture=""
-          >
-            <WithTooltip label="Opens Calendar on this device to subscribe">
-              <Button render={<a href={webcalUrl(feed.url)} />}>
-                Add to Apple Calendar
-              </Button>
-            </WithTooltip>
-            <WithTooltip label="Opens Google Calendar in a new tab to subscribe">
-              <Button
-                variant="outline"
-                render={
-                  <a
-                    href={googleCalendarUrl(feed.url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                Add to Google Calendar
-              </Button>
-            </WithTooltip>
-            <WithTooltip label="For Outlook or any app that subscribes by URL">
-              <Button variant="outline" onClick={() => void copy(feed.url)}>
-                Copy the link
-              </Button>
-            </WithTooltip>
-          </div>
-          <p className="text-muted text-sm">
-            The link is private: anyone with it can see these dates. Make a new
-            one anytime and the old one stops working.
-          </p>
-          <div>
-            <WithTooltip label="The old link stops working, and calendars using it stop updating">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={resetting}
-                onClick={() => void reset()}
-              >
-                {resetting ? "Making a new link…" : "Make a new link"}
-              </Button>
-            </WithTooltip>
-          </div>
-        </>
-      ) : feed.kind === "failed" ? (
+      {/* Rows, as the rest of Settings: what it is on the left, its one
+          control on the right. Autocapture never sees these links' hrefs
+          (scrubUrl drops the token too, as a backstop). */}
+      <ul data-ph-no-autocapture="">
+        {feed.kind === "ready" ? (
+          <>
+            <FeedRow
+              title="Apple Calendar"
+              detail="Subscribe on this device, in Calendar."
+              action={
+                <WithTooltip label="Opens Calendar on this device to subscribe">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Add to Apple Calendar"
+                    render={<a href={webcalUrl(feed.url)} />}
+                  >
+                    Add
+                  </Button>
+                </WithTooltip>
+              }
+            />
+            <FeedRow
+              title="Google Calendar"
+              detail="Opens Google Calendar to subscribe."
+              action={
+                <WithTooltip label="Opens Google Calendar in a new tab to subscribe">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Add to Google Calendar"
+                    render={
+                      <a
+                        href={googleCalendarUrl(feed.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    Add
+                  </Button>
+                </WithTooltip>
+              }
+            />
+            <FeedRow
+              title="Outlook or another app"
+              detail="Paste the link where your app subscribes by URL."
+              action={
+                <WithTooltip label="For Outlook or any app that subscribes by URL">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void copy(feed.url)}
+                  >
+                    Copy the link
+                  </Button>
+                </WithTooltip>
+              }
+            />
+            <FeedRow
+              title="A new link"
+              detail="The link is private: anyone with it can see these dates. A new one stops the old one working."
+              action={
+                <WithTooltip label="The old link stops working, and calendars using it stop updating">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={resetting}
+                    onClick={() => void reset()}
+                  >
+                    {resetting ? "Making a new link…" : "Make a new link"}
+                  </Button>
+                </WithTooltip>
+              }
+            />
+          </>
+        ) : (
+          <FeedRow
+            title="Add to your calendar"
+            detail="Your classes and Todo deadlines in Apple, Google or Outlook Calendar, kept up to date, with the alerts you already use."
+            action={
+              <WithTooltip label="Makes your private link to add to a calendar">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={feed.kind === "loading"}
+                  onClick={() => void load()}
+                >
+                  {feed.kind === "loading" ? "Getting your link…" : "Subscribe"}
+                </Button>
+              </WithTooltip>
+            }
+          />
+        )}
+        <FeedRow
+          title="What's in it"
+          detail="Class meetings for this term and next, from each term's main plan in Schedule, with room and building; and Todo deadlines you haven't checked off, from ELMS, files and your own tasks, each with an alert a day before."
+        />
+      </ul>
+      {feed.kind === "failed" ? (
         <InlineError
           message={LOAD_FAILED}
           onRetry={() => void load()}
           className="py-0"
         />
-      ) : (
-        <div>
-          <WithTooltip label="Makes your private link to add to a calendar">
-            <Button
-              variant="outline"
-              disabled={feed.kind === "loading"}
-              onClick={() => void load()}
-            >
-              {feed.kind === "loading" ? "Getting your link…" : "Subscribe"}
-            </Button>
-          </WithTooltip>
-        </div>
-      )}
+      ) : null}
       {message ? (
         <p role="status" className="text-fg text-sm">
           {message}
         </p>
       ) : null}
-      <p className="text-muted text-sm">
-        <span className="font-medium text-fg">What's in it: </span>
-        class meetings for this term and next, from each term's main plan in
-        Schedule, with room and building; and Todo deadlines you haven't checked
-        off, from ELMS, files and your own tasks, each with an alert a day
-        before.
-      </p>
     </PageSection>
+  );
+}
+
+/** One of the section's rows: what it is, a muted line, and its control. */
+function FeedRow({
+  title,
+  detail,
+  action,
+}: {
+  title: string;
+  detail: string;
+  action?: ReactNode;
+}) {
+  return (
+    <ListRow
+      as="li"
+      className="px-0"
+      secondary={detail}
+      trail={action}
+      align="start"
+    >
+      <div className="font-medium">{title}</div>
+    </ListRow>
   );
 }
