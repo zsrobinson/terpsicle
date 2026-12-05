@@ -152,9 +152,10 @@ export function PrivacyPage() {
           <p>
             A few things stay unencrypted so features can use them: once you've
             opened Chat, your main plan's sections, which terms you have plans
-            in, your tasks' due dates and courses, when your ELMS deadlines are
-            due (their titles, courses and links are encrypted), what you've
-            checked off or hidden in Todo, and your notification settings.
+            in, the days your tasks are due (their titles, courses and times are
+            encrypted), when your ELMS deadlines are due (their titles, courses
+            and links are encrypted), what you've checked off or hidden in Todo,
+            and your notification settings.
           </p>
         </LegalSection>
 

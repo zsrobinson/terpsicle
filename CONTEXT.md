@@ -138,6 +138,9 @@ A course's falls and springs over the last eight years in a row of small cells, 
 **GenEd**:
 A UMD General Education code (DSHS, DSNL, FSAW, …). A course can count for one of several ("DSHS or DSHU"). The search chip reads "Gen-eds".
 
+**Department note**:
+A department's own paragraph under a course on Testudo ("Prerequisite: permission of department. Contact …"), when the course's approved text already gives that prerequisite, corequisite or restriction. Shown as written in the course's "More about" list, never merged into the approved line (DATA.md §3.2).
+
 **Wildcard**:
 A stand-in for any course matching a pattern (`CMSC4XX`, `CMSC42X`, `ARTTXXX`) or a GenEd ("Any DSHS course"). One matcher serves Generate, Plan and every course search box, where a pattern typed lists its courses.
 
