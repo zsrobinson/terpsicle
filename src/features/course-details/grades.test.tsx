@@ -69,6 +69,57 @@ describe("Grades", () => {
     expect(sentence()).not.toBe(everyone);
   });
 
+  it("puts many of this term's instructors in a menu, not a wall of chips", async () => {
+    const user = userEvent.setup();
+    // ENGL101 has dozens: six here, past the chips' four.
+    const names = ["Ada", "Bo", "Cy", "Di", "Ed", "Flo"].map(
+      (first) => `${first} Lee`,
+    );
+    const slugs = names.map((n) => n.toLowerCase().replace(" ", "-"));
+    const many = aCourse({
+      sections: names.map((name, i) =>
+        aSection({ code: `010${i + 1}`, instructors: [name] }),
+      ),
+    });
+    const file = aPlanetTerpDept({
+      instructors: Object.fromEntries(
+        slugs.map((slug, i) => [slug, anInstructor({ slug, name: names[i] })]),
+      ),
+      names: Object.fromEntries(
+        slugs.map((slug, i) => [names[i]?.toLowerCase(), slug]),
+      ),
+      courses: {
+        CMSC351: someCourseGrades({
+          byInstructor: Object.fromEntries(
+            slugs.map((slug) => [slug, aGradeRecord()]),
+          ),
+        }),
+      },
+    });
+    render(
+      <TooltipProvider>
+        <Grades course={many} planetTerp={file} loading={false} />
+      </TooltipProvider>,
+    );
+    const chips = screen.getByRole("radiogroup", { name: "Whose grades" });
+    expect(
+      within(chips)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["All instructors"]);
+    await user.click(
+      within(chips).getByRole("button", { name: /This term's 6/ }),
+    );
+    expect(
+      screen.getAllByRole("menuitemradio").map((i) => i.textContent),
+    ).toEqual(names);
+    await user.click(screen.getByRole("menuitemradio", { name: "Di Lee" }));
+    // The menu's button names who's shown.
+    expect(
+      within(chips).getByRole("button", { name: /Di Lee/ }),
+    ).toBeInTheDocument();
+  });
+
   it("draws the bars under the sentence", () => {
     renderGrades();
     expect(screen.getByTestId("grade-bars")).toBeInTheDocument();
@@ -87,7 +138,7 @@ describe("Grades", () => {
       within(legend)
         .getAllByRole("listitem")
         .map((i) => i.textContent),
-    ).toEqual(["A+, B+…", "A, B…", "A−, B−…"]);
+    ).toEqual(["Plus", "Straight", "Minus"]);
     const plainA = document.querySelector('[data-grade="A"]');
     if (!plainA) throw new Error("no plain A segment");
     // The first test's menu hushed tooltips as it closed; this is a new page.

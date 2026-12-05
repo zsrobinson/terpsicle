@@ -108,7 +108,6 @@ export function Grades({
     .sort((a, b) => a.name.localeCompare(b.name));
   const current = people.filter((p) => teaching.has(p.slug));
   const past = people.filter((p) => !teaching.has(p.slug));
-  const pastPicked = past.find((p) => p.slug === who);
   const record: GradeRecord =
     who === "all" ? grades.all : (grades.byInstructor[who] ?? grades.all);
   const summary = gradeSummary(record.counts);
@@ -127,45 +126,34 @@ export function Grades({
             on={who === "all"}
             onPick={() => setWho("all")}
           />
-          {current.map((p) => (
-            <WhoChip
-              key={p.slug}
-              label={p.name}
-              on={who === p.slug}
-              onPick={() => setWho(p.slug)}
+          {/* A few of this term's are chips; a course with many (ENGL101
+              has dozens) puts them in a menu, as the past ones are. */}
+          {current.length <= MAX_WHO_CHIPS ? (
+            current.map((p) => (
+              <WhoChip
+                key={p.slug}
+                label={p.name}
+                on={who === p.slug}
+                onPick={() => setWho(p.slug)}
+              />
+            ))
+          ) : (
+            <WhoMenu
+              label={`This term's ${current.length}`}
+              tooltip="Instructors teaching it this term"
+              people={current}
+              picked={who}
+              onPick={setWho}
             />
-          ))}
+          )}
           {past.length > 0 ? (
-            <ActionMenu
-              title="Past instructors"
+            <WhoMenu
+              label="Past instructors"
               tooltip="Instructors who taught it before this term"
-              className="max-h-72"
-              trigger={
-                <button
-                  type="button"
-                  className={cn(
-                    "flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm transition-colors",
-                    pastPicked
-                      ? "bg-hover font-medium"
-                      : "text-muted hover:text-fg data-popup-open:text-fg",
-                  )}
-                >
-                  {pastPicked ? pastPicked.name : "Past instructors"}
-                  <ChevronDown size={12} aria-hidden="true" />
-                </button>
-              }
-            >
-              <ActionMenuRadioGroup
-                value={pastPicked?.slug ?? ""}
-                onValueChange={(slug) => setWho(slug)}
-              >
-                {past.map((p) => (
-                  <ActionMenuRadioItem key={p.slug} value={p.slug}>
-                    {p.name}
-                  </ActionMenuRadioItem>
-                ))}
-              </ActionMenuRadioGroup>
-            </ActionMenu>
+              people={past}
+              picked={who}
+              onPick={setWho}
+            />
           ) : null}
         </div>
       ) : null}
@@ -181,6 +169,58 @@ export function Grades({
         semester{record.semesters === 1 ? "" : "s"}, from PlanetTerp.
       </p>
     </div>
+  );
+}
+
+/** This term's instructors shown as chips; more go in a menu. */
+const MAX_WHO_CHIPS = 4;
+
+/** A menu of instructors, naming the one picked from it. */
+function WhoMenu({
+  label,
+  tooltip,
+  people,
+  picked,
+  onPick,
+}: {
+  label: string;
+  tooltip: string;
+  people: readonly { slug: string; name: string }[];
+  picked: InstructorSlug | "all";
+  onPick: (slug: InstructorSlug) => void;
+}) {
+  const chosen = people.find((p) => p.slug === picked);
+  return (
+    <ActionMenu
+      title={label}
+      tooltip={tooltip}
+      className="max-h-72"
+      trigger={
+        <button
+          type="button"
+          className={cn(
+            "flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm transition-colors",
+            chosen
+              ? "bg-hover font-medium"
+              : "text-muted hover:text-fg data-popup-open:text-fg",
+          )}
+        >
+          {chosen ? chosen.name : label}
+          <ChevronDown size={12} aria-hidden="true" />
+        </button>
+      }
+    >
+      <ActionMenuRadioGroup
+        value={chosen?.slug ?? ""}
+        onValueChange={(slug) => onPick(slug as InstructorSlug)}
+      >
+        {people.map((p) => (
+          <ActionMenuRadioItem key={p.slug} value={p.slug}>
+            {p.name}
+          </ActionMenuRadioItem>
+        ))}
+      </ActionMenuRadioGroup>
+    </ActionMenu>
   );
 }
 
@@ -269,10 +309,11 @@ export function Bars({ bars }: { bars: readonly GradeBar[] }) {
 
 /** What the three shades of a letter's bar mean. */
 function ShadeLegend() {
+  // Words, not "A+, B+…": an ellipsis in a legend reads as text cut off.
   const keys = [
-    { modifier: "+", words: "A+, B+…" },
-    { modifier: "", words: "A, B…" },
-    { modifier: "−", words: "A−, B−…" },
+    { modifier: "+", words: "Plus" },
+    { modifier: "", words: "Straight" },
+    { modifier: "−", words: "Minus" },
   ] as const;
   return (
     <ul
