@@ -259,7 +259,7 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
               <span
                 data-private=""
                 className={cn(
-                  "line-clamp-3 block break-words font-medium text-sm",
+                  "line-clamp-3 break-words font-medium text-sm",
                   done && "line-through",
                 )}
               >
