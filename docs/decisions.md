@@ -506,6 +506,11 @@ Revisit if: R2 gains versioning or point-in-time restore that we'd turn on, or t
 From the owner's privacy review ("go ahead with phase 1 and 2"): Workers Logs keep only what Terpsicle logs itself. Invocation logs, one entry per request with its full URL, are off, and `redact_query_string` drops the query from any URL that still reaches a log, since an address can hold a share link's plan, a calendar feed's token (`/cal/<token>.ics`) or an email-off key. Tracing stays off as before (`scripts/no-request-tracing.test.ts` checks all three). The privacy page says Cloudflare keeps error logs, not addresses.
 Revisit if: debugging needs per-request logs; turn them on for a preview, never production.
 
+### Seal what's left with each account's key
+2026-12-05 · owner · app-wide
+After a privacy review, the owner approved sealing the rest of what each account stores with its own key, "go ahead with phase 1 and 2", on one condition: "sync is still very important here i don't want any of this to impact the user experience", and no passkeys or extra steps at sign-in. Where a row must still be found or kept unique by a sealed value, it keeps a blind index instead: an HMAC under a key derived from the account's key (`indexForAccount`), so the same value matches for one account and never across two. A push endpoint, a long random URL, is kept unique across accounts by its plain SHA-256. Only what a cron must select or sort by stays plain (terms, dates, counts). Rows from before are read as they are until the daily job seals them in place, so nothing is lost. Push devices and seat watches came first (`0027`). The server still opens everything, so this is never "end-to-end".
+Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
+
 ## Reviews
 
 ### Reviews link out to PlanetTerp
