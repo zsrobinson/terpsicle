@@ -168,7 +168,15 @@ test("the bar names every product, and narrower, the menu does", async ({
       .click();
   }
   const menu = page.getByRole("menu");
-  for (const name of [/^Schedule/, /^Reviews/, /^Chat/, /^About Terpsicle/])
+  // Home leads it, as it leads the phone's tab bar: the wordmark opens this
+  // menu here instead of going Home.
+  for (const name of [
+    /^Home/,
+    /^Schedule/,
+    /^Reviews/,
+    /^Chat/,
+    /^About Terpsicle/,
+  ])
     await expect(menu.getByRole("menuitem", { name })).toBeVisible();
   await menu.getByRole("menuitem", { name: /^Reviews/ }).click();
   await expect(

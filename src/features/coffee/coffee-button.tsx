@@ -67,8 +67,9 @@ export function CoffeeButton() {
                 "flex shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg",
                 // The bell's box beside it.
                 "size-8",
-                // Phones (MOBILE_QUERY) before the page's code knows it's one.
-                "max-[769px]:hidden",
+                // Phones (MOBILE_QUERY) before the page's code knows it's one:
+                // from `md` the account menu no longer lists it.
+                "max-md:hidden",
               )}
             />
           }

@@ -129,7 +129,11 @@ export function AppBar({
           tabbed && "max-md:hidden",
         )}
       >
-        <ProductMenu current={current} compact={compact} />
+        <ProductMenu
+          current={current}
+          compact={compact}
+          home={pathname === HOME_PATH}
+        />
       </Brand>
       {heading && tabbed ? (
         // A phone's bar has no product menu to be the page's heading: the
