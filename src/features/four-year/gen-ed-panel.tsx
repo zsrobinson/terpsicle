@@ -50,7 +50,6 @@ function Row({ p }: { p: GenEdProgress }) {
   const readOnly = usePlanReadOnly();
   const met = p.short === 0;
   const code = p.searchCodes[0];
-  const codes = p.requirement.codes.join(", ");
   return (
     <ListRow
       as="li"
@@ -83,7 +82,16 @@ function Row({ p }: { p: GenEdProgress }) {
     >
       <span className="block truncate">
         {p.requirement.label}{" "}
-        <span className="ident text-muted text-xs">{codes}</span>
+        {/* The comma in the text face: a mono one is a whole cell wide,
+            and read as "DSNL , DSNS". */}
+        <span className="text-muted text-xs">
+          {p.requirement.codes.map((c, i) => (
+            <span key={c}>
+              {i > 0 ? ", " : null}
+              <span className="ident">{c}</span>
+            </span>
+          ))}
+        </span>
       </span>
     </ListRow>
   );

@@ -25,6 +25,9 @@ export function showPlanNote(label: string): void {
 
 export function PlanToasts() {
   const notice = useFourYear((s) => s.notice);
+  // Leaving Plan takes its Undo with it: on another page (View schedule),
+  // it would change a plan you can't see.
+  useEffect(() => () => void toast.dismiss(TOAST_ID), []);
   useEffect(() => {
     if (!notice) return;
     const { undo, redo } = useFourYear.getState();

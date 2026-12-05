@@ -116,7 +116,8 @@ function AddButton({
         )}
       >
         <Plus aria-hidden="true" />
-        {term === "before" ? "Add AP, exam or transfer credit" : "Add a course"}
+        {/* Before UMD's header already says what goes in it. */}
+        Add a course
       </Button>
     </WithTooltip>
   );
@@ -181,12 +182,14 @@ export function TermColumn({
       </header>
       <ul
         aria-label={`${fourYearTermLabel(term)} courses`}
-        className="flex flex-1 flex-col gap-1 px-1.5"
+        className="flex flex-col gap-1 px-1.5"
       >
         {entries.map((entry) => (
           <EntryBlock key={entry.id} entry={entry} status={status} />
         ))}
       </ul>
+      {/* "Add a course" follows the last course, as on a board of cards,
+          and the links at the foot line up across a year's semesters. */}
       {readOnly ? (
         entries.length === 0 ? (
           <p className="emph-secondary px-2 pb-2 text-sm">No courses yet</p>
@@ -198,6 +201,7 @@ export function TermColumn({
           <div className="p-1.5 pt-1">
             <AddButton term={term} />
           </div>
+          <div className="flex-1" />
           {term === handoffTerm ? <ViewSchedule termId={term} /> : null}
           {status === "in-progress" ? <ViewTodos /> : null}
         </>
