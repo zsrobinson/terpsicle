@@ -1,0 +1,344 @@
+# Phone parity: every desktop function, on a phone
+
+The owner's one condition for the new design (2026-12-05): "while it does look cleaner on mobile i just want to make sure that we're able to pack in the same functionality that you'd expect."
+
+This is every function Terpsicle has on a desktop: each action, filter, panel, rail and drawer tool, menu item, setting and view, taken from the code on 2026-12-05. Each line says how it's reached on a desktop and where it lives on a phone in the new design (`hybrid.md`). Nothing is dropped; it's laid out tighter, in sheets, pushed pages, ⋯ menus and segmented controls.
+
+**How to use it.** A PR that moves a product onto the new phone layout ticks that product's lines once it has checked each one at 390×844 and 360×780, and writes the widths after the line: `- [x] **Switch plan** … (390 ✓ 360 ✓)`. A line that turns out wrong is corrected here in the same PR, never deleted. A new desktop function gets a line here in the PR that adds it.
+
+**Paths** are under `src/`. "Both" means the same control on a desktop and a phone. A few things are desktop-only by their nature and say so: resizing a sidebar the phone doesn't have, and hover previews, which a tap replaces (it opens or switches, with Undo). Keyboard shortcuts are listed with the control that does the same job on a phone.
+
+**Found while taking stock** (things missing on a phone today, which the new layout fixes):
+- Todo's item details (the only place that says "From ELMS" or "Yours") open only from the desktop grid.
+- Plan's saved state, its credits bar and "sync now" are screen-reader text, hidden, or absent on a phone.
+- Undo and Redo on Schedule and Plan live only in a toast on a phone; they get a lasting place in ⋯.
+- A phone with sign-in off has no way to Feedback, Support or About.
+- Settings, including Your data (which works signed out), has no link when signed out.
+- Long-press in Chat has no reactions; Todo's "What you can type" can't be reached by touch.
+- Hover-only words (a course's full problem text, a section's seat detail, the main plan's meaning, grade segment counts, a room's description) get words on the row or a tap.
+
+Not found anywhere today, so nothing to carry over: adding, removing or reordering a Plan term by hand; blocking a Chat user; Chat message search; calendar settings (days and hours are automatic).
+
+## Frame, account and navigation
+
+New phone layout: one bottom tab bar, Home, Schedule, Chat, Plan, Todo, in color order. Every page's header is its title, its context (term and plan, room) and at most two controls at its end; the account avatar is on Home's header and the account sheet holds what the account cluster holds today. Pushed pages (a course, a room, a Schedule or Plan tool) hide the tab bar and lead with Back. From `md` the tab bar becomes a Rhea sidebar: the umbrella, Home, the five products (Reviews included) with their marks and names, and the account at its foot; it collapses to marks.
+
+- [ ] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's Reviews row, a course's PlanetTerp row and Plan's ⋯ → Reviews — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx`
+- [ ] **Reviews' own pages while they're off in production (link out to PlanetTerp)** — desktop: product tab with an outside arrow — phone: Home's Reviews row with the same arrow — `lib/products.ts:88`
+- [ ] **Go Home** — desktop: wordmark / product menu — phone: Home tab — `app-bar.tsx:111`
+- [ ] **Tap the current tab to scroll to the top** — phone: kept — `tab-bar.tsx:86`
+- [ ] **Tab bar steps aside** (keyboard up, a room, a pushed page) — phone: kept, and now on every pushed page — `styles.css` (`data-hides-tab-bar`)
+- [ ] **Pages without the tab bar** (`/`, sign-in, admin, privacy, terms, 404) keep a way to every product — phone: the product menu sheet, as today — `core/routing/tab-bar.ts`
+- [ ] **Header title at rest** (wordmark on Home; term and plan; room; product name) — both — `app-bar.tsx:166`
+- [ ] **Early access note** — desktop: chip ≥1536px — phone: account sheet foot — `components/early-access.tsx`
+- [ ] **About Terpsicle, Privacy, Terms** — desktop: product menu foot, account menu foot, page footers — phone: account sheet foot — `account-cluster.tsx:121`, `legal-menu-items.tsx`
+- [ ] **Account menu** (avatar or Sign in; unread dot) — desktop: bar end — phone: Home's header and the account sheet from any page's ⋯ — `features/auth/account-button.tsx:40-160`
+- [ ] **Sign in** — both: account sheet; product first screens — `account-button.tsx:192`
+- [ ] **Name, email, sync status** — both: account sheet — `account-button.tsx:248`
+- [ ] **Settings** — both: account sheet (and, new, signed out too: Your data works signed out) — `account-button.tsx:264`
+- [ ] **Watching for a seat** — both: account sheet → `/settings#watching` — `account-button.tsx:270`
+- [ ] **Admin** (admins) — both: account sheet — `account-button.tsx:287`
+- [ ] **Sign out; Sign out and remove plans** — both: account sheet and Settings — `account-button.tsx:295-310`
+- [ ] **Theme: System, Light, Dark** — both: account sheet; the toggle where sign-in is off — `theme-toggle.tsx`
+- [ ] **Install app** — both: account sheet; Settings → Notifications → This device — `features/pwa/install-entry.tsx`
+- [ ] **Send feedback** (kinds, fields, include what I was doing, screenshot, crop and black out, Send) — desktop: Feedback button — phone: account sheet → feedback drawer — `features/feedback/sheet.tsx`
+- [ ] **Admin pin notes** — desktop-first by nature (it picks by hover); the sheet's controls stay reachable on a phone — `features/feedback/admin-layer.tsx`
+- [ ] **Support (coffee)** — desktop: bar — phone: account sheet — `features/coffee/coffee-button.tsx`
+- [ ] **Sign-in flag off on a phone** — today there's no account menu, so Feedback, Support and About have no way in; the new account sheet shows them without an account — `account-cluster.tsx:73`
+- [ ] **Sign-in page; toasts; Update ready; push-ask sheets; install host** — both — `routes/signin.tsx`, `__root.tsx`
+
+## Notifications
+- [ ] **Bell with unread count** — desktop: bar — phone: unread dot on the avatar and "Notifications · N unread" in the account sheet — `features/notifications/bell.tsx`
+- [ ] **Inbox: groups, open an item, Mark all read, Show older, Retry, Notification settings** — desktop: popover — phone: sheet — `inbox.tsx`
+
+## Settings (`/settings`, `/settings/notifications`)
+- [ ] **Account: avatar, name, email, Directory ID, Google Account link; pending deletion; signed-out panel** — both — `settings-account.tsx`
+- [ ] **Watching for a seat: Stop with Undo, open in Schedule** — both — `features/alerts/settings-section.tsx`
+- [ ] **Your data: Download; Add a data file (preview, add, Undo)** — both — `features/your-data/your-data-section.tsx`
+- [ ] **Delete account (Undo signs back in)** — both — `settings-account.tsx:232`
+- [ ] **Notification switches (seat openings, mentions, replies, digest, due tomorrow), quiet hours, show message text** — both — `notification-settings.tsx`
+- [ ] **This device: turn on or off here, send a test, Install row; devices list with Remove and Undo** — both — `notification-settings.tsx:497-699`
+- [ ] **Calendar feed: make the link, Apple, Google, copy for Outlook, new link** — both — `calendar-feed.tsx`
+
+## Home (`/home`)
+
+New phone layout: the mock's Home. A date line and greeting; Today (the next class as a card with its room, then the day's other classes); Due soon (with check boxes); then rows for Chat (unread), Plan (credits), Reviews and next term's Schedule. Signed out, a first screen that says what each product does with one action each.
+
+- [ ] **Greeting, date, "Week N of term"** — both — `features/home/home-page.tsx:165`
+- [ ] **Section headings link to their product** — both — `section.tsx`
+- [ ] **Today: now, next, later, next class day; link to Schedule** — both — `today-section.tsx`
+- [ ] **This week and Coming up: deadlines, "+N more", meter; check off with Undo and Retry** — both — `week-section.tsx`, `coming-up-section.tsx`, `check-off.ts`
+- [ ] **Chat: unread rooms** — both — `chat-section.tsx`
+- [ ] **Next term's Schedule: plan, credits, problems → `/schedule/problems`; open seats on watched sections** — both — `schedule-section.tsx`, `seat-watches.tsx`
+- [ ] **Four-year plan: credits, progress** — both — `plan-section.tsx`
+- [ ] **Review your instructors (Reviews page or PlanetTerp ↗); Dismiss with Undo** — both — `reviews-section.tsx`
+- [ ] **Callouts: Connect ELMS, Open Chat, Start a plan, Start a four-year plan, Sign in; Don't show this again with Undo** — both — `callouts.tsx`
+
+## Reviews (pages on in mock data only)
+- [ ] **Front door: search (autocomplete, `?q=` results), Write a review, stats, recent, most taken, review your classes, your reviews, grades across UMD, most reviewed, where this comes from** — both — `features/reviews/home-page.tsx`, `to-review.tsx`
+- [ ] **Search on inner pages** — desktop: bar box — phone: magnifier → search sheet — `features/reviews/frame.tsx`
+- [ ] **Course page: offered in, teaching now, write / pick who taught you / edit yours, instructor filter, rating summary, grades, who taught it** — both — `course-page.tsx`
+- [ ] **Instructor page: course filter, taught, write, grades by course, rating** — both — `instructor-page.tsx`
+- [ ] **Taught-only page; not found with Did you mean** — both — `taught-only-page.tsx`, `not-found.tsx`
+- [ ] **Sort; Show more; PlanetTerp chip; rating math** (tooltip today; on a phone, the rating opens its math in a sheet) — both — `reviews-section.tsx`, `rating.tsx`
+- [ ] **Write or edit; delete with Undo; report; sign-in prompt** — both — `composer.tsx`, `review-card.tsx`, `report-button.tsx`
+- [ ] **`/reviews/mine`, `/reviews/policy`** — both — `mine-page.tsx`, `policy-page.tsx`
+
+## Schedule
+
+New phone layout: the header's title is the term and plan (it opens the plans sheet), then the Day | Week control, then ⋯ (the tools). Day is the default: a day picker (today first, each day with class-count dots), then the day's classes as an agenda with "~N min walk" between them, labelled an estimate. Week is today's grid, restyled; at large text sizes Week shows Day. A courses tray sits above the tab bar: "5 courses · 18 cr" opens the courses sheet (today's Courses tab), beside Search for a course. The rail's tools (Search, Problems, Travel, Blocks, Generate, Register) are their routes, pushed over the schedule with Back and no tab bar, and listed in ⋯ with Problems' count; the drawer goes.
+
+### Plans and term (the plans sheet)
+- [ ] **Switch plan** — desktop: plan tabs — phone: plans sheet — `features/schedule/plan-tabs.tsx:423`, `plans-menu.tsx:859`
+- [ ] **New plan; Copy the current plan; Generate plans…** — desktop: `+` menu — phone: plans sheet — `plan-tabs.tsx:710-732`
+- [ ] **Rename** — desktop: double-click or ▾ — phone: plans sheet — `plan-tabs.tsx:598`
+- [ ] **Delete, with Undo** — desktop: ▾ — phone: plans sheet — `plan-tabs.tsx:585`
+- [ ] **Make main plan; open the main plan from a draft** — both: plans sheet and the courses sheet's draft line — `features/courses/main-plan-line.tsx`
+- [ ] **Main-plan mark, with its explanation** — desktop: tooltip — phone: the plans sheet says it in words — `plan-tabs.tsx:493`
+- [ ] **Switch term (active, past)** — desktop: term switcher — phone: plans sheet's Term group — `term-switcher.tsx`
+- [ ] **Open the next term that lists a course** — both: course page — `course-details.tsx:282`
+- [ ] **Shared link: read-only view, Save a copy, Close, bad-link toast** — both: a pill under the header on a phone — `shared-pill.tsx`, `app-shell.tsx:212-289`
+- [ ] **Four-year handoff (`?from=plan`); "Add them"; View four-year plan** — both: courses sheet — `plan-handoff/four-year-line.tsx`
+
+### Courses (the courses sheet)
+- [ ] **Open a course** — desktop: Courses row — phone: courses sheet row, or a class in Day or Week → course page — `courses-panel.tsx:241`
+- [ ] **Change course color** — both: the row's dot and the course page's header — `courses/color-picker.tsx`
+- [ ] **Row ⋯: See sections and details, Bookmark instead, Remove** — desktop: ⋯ or right-click — phone: ⋯ (sheet) or long-press — `courses-panel.tsx:385-464`
+- [ ] **Bookmarked: pick a section, remove** — both — `courses-panel.tsx:324`
+- [ ] **Seat meter, Watching mark, problem words; the full problem text** — desktop: tooltip — phone: the problem's words on the row — `courses-panel.tsx:201-322`
+- [ ] **First visit: Search for a course, Generate plans** — both — `courses/first-visit.tsx`
+- [ ] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88`
+
+### Day and Week
+- [ ] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap** — phone default; desktop keeps Week — new `features/calendar/agenda`
+- [ ] **Week grid** — both; at large text sizes Day replaces it — `features/calendar/calendar.tsx`
+- [ ] **Open a class → course; tap again or empty time closes** — both — `calendar.tsx:671-746`
+- [ ] **Class context menu: See details, Bookmark instead, Remove** — desktop: right-click — phone: long-press, and the same items on the course page — `calendar.tsx:730`
+- [ ] **Ghost sections: tap to add or switch; "Pick one of N sections"** — both (Week) — `entries.tsx:405-502`
+- [ ] **Hover previews (search result, ghost, section row, Generate result, Travel fix)** — desktop: hover — phone: a tap opens or switches, with Undo (by design) — various
+- [ ] **↑ ↓ ↵ section preview, roving arrows** — desktop: keys — phone: taps — `calendar.tsx:339-631`
+- [ ] **Ghost hint card; Previewing a generated plan; untimed strip "See X's sections"; registered and watching marks** — both — `strips.tsx`, `entries.tsx:145`
+- [ ] **A block: Edit in Blocks** — both — `entries.tsx:250`
+- [ ] **Travel pill → connection** — both (Week); Day's walk line links to the same connection — `entries.tsx:523`
+- [ ] **Weekend days and hours appear when something meets then** — both — `calendar/layout.ts:729`
+
+### Search (page)
+- [ ] **Search text with typed chips; `/`** — desktop: field, `/` — phone: tray's Search button and ⋯ → Search — `search-panel.tsx:144`
+- [ ] **Filter chips: GenEds, Credits, Level, Fits my plan, Open seats; Clear; drop one or all filters** — both — `filter-chips.tsx`, `search-panel.tsx:216, 762`
+- [ ] **Sort** — both (sheet on a phone) — `search-panel.tsx:251`
+- [ ] **Example queries; open a result; In plan / Bookmarked; sort note** — both — `search-panel.tsx:404-733`
+
+### Course page (`/schedule/course/$code`)
+- [ ] **Back** — both — `sidebar.tsx:124`
+- [ ] **Color dot; More about this course; cross-listed links; Usually offered (a Terpsicle estimate)** — both — `header.tsx`, `about.tsx`, `offering.tsx`
+- [ ] **Bookmark, Remove, Bookmark instead** — both — `header.tsx:177`
+- [ ] **Course chat ("Join CMSC351 chat")** — both: the header's chat button and the row — `header.tsx:146`
+- [ ] **Sections: Testudo's fields verbatim, seats as of the fetch time, Only fits, Show every section, instructor groups** — both — `sections.tsx`
+- [ ] **Add, Switch, Remove a section** — both — `sections.tsx:575`
+- [ ] **Section summary and seat detail** — desktop: tooltip — phone: in the row's words (seats as Testudo prints them) — `sections.tsx:497`
+- [ ] **Watch for a seat / stop; signed-out sign-in** — both — `seat-bell.tsx`
+- [ ] **Reviews: per instructor, labelled "From PlanetTerp, not UMD", Reviews page or PlanetTerp ↗** — both — `course-details/reviews.tsx`, `reviews-preview-sheet.tsx`
+- [ ] **Grades: whose grades, bars, Shades; segment counts** — desktop: tooltip — phone: in the bar's text alternative and a tap — `grades.tsx`
+- [ ] **Deep links `?tab=`** — both — `course-details.tsx:96`
+
+### Generate (page; result page)
+- [ ] **Add a course, wildcard, GenEd or words; required ⇄ optional; remove; Add <Plan>'s courses; pick-one-of groups; from the four-year plan** — both — `generate/course-list.tsx`
+- [ ] **Filters and preferences** — both (sheets, press-and-hold cards) — `generate/chips.tsx`
+- [ ] **Generate, again, Stop, See N plans, earlier plans, Edit courses; Includes chips; Show 50 more; open a result; result details; Add as Plan X; nothing fits** — both — `generate-panel.tsx`, `results.tsx`, `result-details.tsx`, `nothing-fits.tsx`
+
+### Blocks (page)
+- [ ] **Add a block (presets, label, days, times); edit; remove with Undo** — both — `blocks/blocks-panel.tsx`, `block-form.tsx`
+- [ ] **Drag on empty time to block it** — desktop: drag — phone: the form (by design) — `calendar.tsx:508`
+
+### Travel (page; connection page)
+- [ ] **Connections list; settings: pace, Accessible routes, extra time; connection details with route map and See the math; fixes with Switch and Undo** — both — `travel/*`
+
+### Register (page)
+- [ ] **Checklist: Mark as registered, copy codes, backup section, seat bell; Copy all; Watching list with Stop and Undo** — both — `register/*`, `alerts/watching-list.tsx`
+- [ ] **Add to your calendar (.ics)** — both — `register-panel.tsx:107`
+
+### Problems (page)
+- [ ] **Problems list, open a subject, apply a fix with Undo, links inside a message** — both — `problems/*`
+- [ ] **Problem count** — desktop: bar and rail badge — phone: the count on ⋯ and on its Problems item — `top-bar.tsx:436`
+
+### Share, undo, shortcuts, the rest
+- [ ] **Share** (native share on touch, popover otherwise) — both: ⋯ → Share on a phone — `features/share/*`
+- [ ] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts and ⋯ → Undo / Redo (a lasting way, new) — `undo-toasts.tsx`, `app-shell.tsx:159`
+- [ ] **Shortcuts `/`, `1`–`7`, Esc** — desktop — phone: each has a control (tray's Search, ⋯ items, Back) — `app-shell.tsx:145`
+- [ ] **Skip links** — both — `schedule/skip-links.tsx`
+- [ ] **Resize the sidebar** — desktop only (no sidebar on a phone) — `sidebar-resize.tsx`
+- [ ] **Offline note; catalog error with Try again / Reload** — both — `top-bar.tsx:408`, `catalog-error.tsx`
+- [ ] **Install app (rail foot)** — desktop: rail — phone: account sheet — `schedule/rail.tsx:28`
+
+## Plan
+
+New phone layout: the plan's name is the header's title and opens the plan sheet; the header's end holds Share and a ⋯ menu. The page is the credits card, then one card per term stacked down the page (the current term open, done terms folded). The rail's views become pages pushed over it (GenEds, Problems, Search, Samples, Import, a course, a credit), each with Back and no tab bar. The drawer goes.
+
+### Views and navigation
+- [ ] **GenEd view** — desktop: rail tab (`1`) — phone: "GenEds 10 of 11" row in the credits card → GenEds page (`/plan` view → `/plan/gen-eds` page on a phone) — `features/four-year/views.tsx:29`
+- [ ] **Problems view, with its count** — desktop: rail tab (`2`) and the bar's problem count — phone: the count in the header's status → Problems page; also ⋯ → Problems — `features/four-year/views.tsx:29`, `plan-bar.tsx:389`
+- [ ] **Search view** — desktop: rail tab (`3`), `/` — phone: each term card's "Add course" → Search page aimed at that term; ⋯ → Search courses — `features/four-year/search-panel.tsx`
+- [ ] **Samples view** — desktop: rail tab (`4`) — phone: ⋯ → Sample plans → Samples page; first visit's "Start from a sample plan" — `features/four-year/template-panel.tsx`
+- [ ] **Import view** — desktop: rail tab (`5`) — phone: ⋯ → Import transcript → Import page; first visit's button — `features/four-year/import-panel.tsx`
+- [ ] **Collapse the sidebar** (click the current rail tab) — desktop only by nature; phone: pages close with Back — `features/four-year/view-nav.ts:30`
+- [ ] **Shortcuts `1`–`5`, `/`, ⌘Z, ⇧⌘Z, Esc** — desktop: keys — phone: each has a control (⋯ items, Undo/Redo, Back) — `features/four-year/plan-page.tsx:159-184`
+- [ ] **Skip links** — desktop and phone: kept, pointing at the term list — `components/workbench/skip-links.tsx`
+- [ ] **Resize the sidebar** — desktop only (no sidebar on a phone; nothing to resize) — `components/workbench/sidebar-resize.tsx`
+
+### Plan documents (the plan sheet)
+- [ ] **Switch plan** (2+ plans) — desktop: name ▾ menu — phone: title → plan sheet, radio list — `features/four-year/plan-bar.tsx:119`
+- [ ] **Rename** (inline field) — desktop: ▾ → Rename — phone: plan sheet → Rename — `plan-bar.tsx:61-93`
+- [ ] **Duplicate** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:136`
+- [ ] **New four-year plan** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:139`
+- [ ] **Starts in** (first term) — desktop: ▾ submenu — phone: plan sheet's radio group; also on the Samples page — `plan-bar.tsx:142`
+- [ ] **Remove grades** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:158`
+- [ ] **Delete, with Undo** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:163`
+- [ ] **First visit** ("I started at UMD in", Import, Sample plan, add courses yourself, the example) — desktop and phone: the kit's first-visit page — `features/four-year/first-visit.tsx`
+
+### Undo, saving and sync
+- [ ] **Undo / Redo** — desktop: bar buttons, ⌘Z / ⇧⌘Z — phone: ⋯ → Undo / Redo, and every change's toast — `plan-bar.tsx:168-198`, `toasts.tsx`
+- [ ] **Saved in this browser / Not saved** — desktop: the bar's sync slot — phone: a line under the credits card (today it's screen-reader text only) — `plan-bar.tsx:207-230`
+- [ ] **Account sync, press to sync now** — desktop: the bar's cloud slot — phone: the same line opens the sync sheet with Sync now (missing on phones today) — `features/sync/status-view.tsx:39`
+
+### Credits and progress
+- [ ] **Credits headline** — desktop: bar from 1024px — phone: the credits card ("14 earned · Graduating Spring 2030") — `plan-bar.tsx:382`
+- [ ] **Credits bar: earned, in progress, planned** — desktop: sidebar foot — phone: the credits card's bar, segments told apart by fill (solid, hatched, outline) and named in text (hidden on phones today) — `features/four-year/plan-sidebar.tsx:37-97`
+- [ ] **Per-term credits and Done / Now / Next** — desktop: column header — phone: each term card's header, in words — `features/four-year/board.tsx:171-182`
+- [ ] **Degree-audit note (uAchieve)** — desktop: sidebar foot — phone: under the last term card — `plan-sidebar.tsx:100`
+
+### Terms and courses
+- [ ] **See every term** — desktop: the board — phone: stacked term cards (replaces the sideways strip) — `board.tsx:287-403`
+- [ ] **Add a course to a term** — desktop: the column's button → Search — phone: the card's "Add course" → Search page — `board.tsx:85-125`
+- [ ] **Open a course's or a credit's details** — desktop: click — phone: tap → course page — `features/four-year/block.tsx:580`
+- [ ] **Pick a course for a placeholder** — desktop: click or ⋯ — phone: tap or ⋯ — `block.tsx:254`
+- [ ] **Move to another term** — desktop: drag, or ⋯ → Move to… (with Summer and winter) — phone: ⋯ → Move to… — `block.tsx:287-311`
+- [ ] **Reorder within a term** — desktop: drag, or ⋯ → Move up / down — phone: ⋯ → Move up / down — `block.tsx:273`
+- [ ] **Credits for a variable-credit course** — desktop and phone: ⋯ → Credits — `block.tsx:312`
+- [ ] **Counts as … (an either/or GenEd)** — desktop and phone: ⋯ — `block.tsx:326`
+- [ ] **About / Add or edit course info / What it counts as** — desktop and phone: ⋯ — `block.tsx:205`
+- [ ] **View reviews (or PlanetTerp ↗)** — desktop and phone: ⋯ — `block.tsx:227`
+- [ ] **Remove from term, with Undo** — desktop and phone: ⋯ — `block.tsx:363`
+- [ ] **A course's facts** (code, credits, grade, title, GenEd chips, placeholder look) — both — `block.tsx:63-98`
+- [ ] **Problem marker on a course, with its words** — desktop: edge + tooltip — phone: edge + the problem's words on the row (the tooltip is hover-only today) — `block.tsx:531`
+- [ ] **Add, remove or reorder a term** — no UI at any size today; summer and winter appear through Move to… (nothing to carry over) — `core/four-year/terms.ts:60`
+
+### Search page
+- [ ] **Search box** (codes, titles, CMSC4XX, GenEds; Enter makes a chip; ⌫ removes one; ↑/↓, Enter) — both — `search-panel.tsx:307`
+- [ ] **Filter chips: GenEd, credits, level; Clear** — both — `search-panel.tsx:333, 469`
+- [ ] **"Adding to <term>" menu** — both (sheet on a phone) — `search-panel.tsx:531`
+- [ ] **Add a result / "Added" / "In Fall 2026"** — both — `search-panel.tsx:118-143, 279`
+- [ ] **Add a placeholder or a code Testudo doesn't list** — both — `search-panel.tsx:269, 403`
+- [ ] **Placeholder pick mode** — both — `search-panel.tsx:340`
+- [ ] **Result → About** — both — `search-panel.tsx:160`
+- [ ] **"Showing N of M", Retry, Reload** — both — `search-panel.tsx:436`
+
+### Course and credit details
+- [ ] **Back** — both — `plan-sidebar.tsx:145`
+- [ ] **Add to <term>; too-early warning with "Add to <first OK term>"; Use for <placeholder>** — both — `course-panel.tsx:151-286`
+- [ ] **Facts: in your plan, GenEds, prerequisites, restrictions, Worth knowing** — both, Testudo's words verbatim — `course-panel.tsx:288`
+- [ ] **Usually offered (labelled a Terpsicle estimate)** — both — `course-panel.tsx:64-133`
+- [ ] **Course info form / credit's "What it counts as" form** — both — `course-details-form.tsx`, `credit-panel.tsx`
+
+### GenEds, Problems, Samples and Import pages
+- [ ] **GenEd progress per category; "Find a course"** — both — `gen-ed-panel.tsx:30-84`
+- [ ] **Problems by severity; Show it in your terms; one-tap fix with Undo; Add course info; Choose what it counts as; offering strip** — both — `problems-panel.tsx`
+- [ ] **Samples: Starts in; card with fit and preview; Add to <plan>; Start a new plan from it; See the source; Try again** — both — `template-panel.tsx`
+- [ ] **Import: paste, Clear, check step, untick a row, either/or GenEd, map AP/transfer credit, unreadable lines, Keep grades, Pick a GenEd for N, Import N courses with Undo** — both (the check step sits under the paste on a phone) — `import-panel.tsx`
+
+### Handoff, share
+- [ ] **View schedule on a term** ("From Plan A: N of M placed", "Not on Testudo yet") — both: on the term card — `column-links.tsx:32`
+- [ ] **View todos on the current term** — both: on the term card — `column-links.tsx:91`
+- [ ] **Share** (link, Copy; grades left out) — desktop: bar — phone: header's Share — `share.tsx`
+- [ ] **Shared plan page, Save a copy, bad-link error with Reload** — both; the shared page gets the stacked term cards on a phone — `shared-page.tsx`
+
+## Todo
+
+New phone layout: header "Todo" with the week's controls (Back, Today, Ahead) and the ELMS sync slot; the composer under it; then the week as day sections. The drawer's contents become a "This week" summary card at the top (progress by course) and the Reminders and ELMS rows at the foot. No drawer.
+
+### Week
+- [ ] **Week page with `?date=` and `?day=`** — both — `routes/todo.index.tsx:17`
+- [ ] **Back a week / Today / Ahead a week** — desktop: bar, keys P / T / N — phone: header's segmented control (44px hit areas) — `features/todo/todo-bar.tsx:48`
+- [ ] **Week title** — both: header — `todo-bar.tsx:112`
+- [ ] **Week as 7 columns** — desktop (wide) — phone: day list (same items) — `calendar.tsx:372`
+- [ ] **Week as a day list; Today marked; Nothing due** — both — `calendar.tsx:427`
+- [ ] **Skip links** — both — `todo-page.tsx:206`
+- [ ] **Load error with Retry; offline hint** — both — `todo-page.tsx:516, 603`
+- [ ] **Signed-out front door and sample week; Todo-off page** — both — `todo-page.tsx:118-155`, `sample.tsx`
+
+### Adding a task
+- [ ] **Composer with natural-language parsing and highlights** — desktop: sidebar — phone: under the header — `composer.tsx:125`
+- [ ] **Date, time and course pickers** — both — `composer.tsx:349-426`
+- [ ] **"What you can type"** — desktop: tooltip — phone: a tappable help button (unreachable by touch today) — `composer.tsx:322`
+- [ ] **Add with Enter or the button; Esc clears; "Added for Friday" toast; save errors** — both — `composer.tsx:204-238`, `task-form.tsx:52`
+- [ ] **Start a task (Q)** — desktop: Q — phone: focus the composer — `todo-page.tsx:160`
+- [ ] **Start a task on a day** — desktop: click a day — phone: "+" on each day's header — `calendar.tsx:62, 478`
+
+### An item
+- [ ] **Check off, with Undo, haptic, confetti** — both — `todo-item.tsx:37`
+- [ ] **Item details** (title, due, course, source "From ELMS" / "Yours" / "From a file", Mark done, Open in ELMS) — desktop: popover — phone: tap the row → details sheet (missing on phones today) — `calendar.tsx:104-227`
+- [ ] **Context menu: Mark done, Open in ELMS, Edit, Move a day earlier / later, Delete** — desktop: right-click — phone: long-press and the details sheet — `task-menu.tsx:21`
+- [ ] **Own-task ⋯ (Edit, Delete)** — both — `todo-lists.tsx:51`
+- [ ] **Edit an own task** — both — `task-form.tsx:94`
+- [ ] **Delete with Undo** — both — `todo-page.tsx:383`
+- [ ] **Open in ELMS** — both — `todo-item.tsx:189`
+- [ ] **"Due in 3 hours"** — both — `todo-item.tsx:171`
+- [ ] **No date section** — desktop: sidebar — phone: after the week — `sidebar.tsx:401`
+
+### By course
+- [ ] **Week progress ("3 of 5 done")** — desktop: sidebar — phone: the summary card — `sidebar.tsx:312`
+- [ ] **Per-course progress** — desktop: sidebar — phone: the summary card, expanded — `sidebar.tsx:194`
+- [ ] **Per-course "View chat"** — both — `sidebar.tsx:246`
+- [ ] **Hide / show a course, with Undo** — both — `sidebar.tsx:266`
+- [ ] **View schedule** — both — `calendar.tsx:503`
+- [ ] **Empty hint** — both — `sidebar.tsx:349`
+
+### ELMS
+- [ ] **Sync status line** (wording says "ELMS synced 3 minutes ago" only when the app has that time) — both: header — `elms.tsx:66`
+- [ ] **Sync panel: last-synced rows, Sync now, Connect, Paste a new link, Disconnect or add a file** — desktop: popover — phone: sheet — `elms.tsx:138-294`
+- [ ] **Auto-sync on open** — both — `use-todo.ts:126`
+- [ ] **First-visit, broken-feed and push-ask cards** — both — `todo-page.tsx:484-672`
+- [ ] **`/todo/connect`: sign in, connect, status, Disconnect with Undo, add an .ics file** — both (a file picker on a phone) — `connect-page.tsx`, `file-drop.tsx`
+
+### Reminders
+- [ ] **Due tomorrow reminder: state, Turn on, Settings** — desktop: sidebar foot — phone: the page's foot — `reminder.tsx:111`
+
+## Chat
+
+New phone layout: the room list is the page ("Chat", the term in the header); a room pushes in with Back and hides the tab bar, as today. Signed out, the page shows a useful first screen (what Chat is, how rooms work) with Sign in.
+
+### List
+- [ ] **Routes `/chat`, `/chat/<COURSE>/<room>?thread=`, `?join=`, `?term=`, old-link redirects** — both — `routes/chat*.tsx`
+- [ ] **Signed-out front door; Chat-off page** — both — `sign-in-moment.tsx`
+- [ ] **Term label (Now / Next)** — both: header — `term-label.tsx`
+- [ ] **Your classes, grouped by course; scopes Everyone / professor's sections / your section** — both — `room-list.tsx`, `room-row.tsx`
+- [ ] **Row: latest message, time, unread count, muted bell** — both — `room-row.tsx:96`
+- [ ] **Room description** — desktop: tooltip — phone: the room's scope line on the row and in the room header — `room-row.tsx:171`
+- [ ] **Open a room** — both — `chat-page.tsx:432`
+- [ ] **Course not in this term; list error with Retry** — both — `room-list.tsx:99, 165`
+- [ ] **"Rooms from Plan A" menu: change the main plan, with Undo** — both (sheet on a phone) — `room-list.tsx:202`
+- [ ] **"Pick a room" pane** — desktop only by nature (the list is the phone's page) — `chat-page.tsx:276`
+- [ ] **List resize** — desktop only (no second pane on a phone) — `chat-page.tsx:257`
+- [ ] **No classes: Find a course, View schedule** — both — `chat-page.tsx:217-324`
+
+### Membership
+- [ ] **Course finder** — both — `course-finder.tsx`
+- [ ] **Join; Join from Schedule** — both — `join-button.tsx`, `course-entry.tsx`
+- [ ] **Leave, with Undo** — desktop: Options or right-click — phone: Options sheet or long-press — `room-menu.tsx:61`
+
+### A room
+- [ ] **Header: name, course, member count, room detail; offline line** — both (the room detail returns on a phone as a second line) — `room-view.tsx:250`
+- [ ] **Back (thread → room → list); Esc** — phone: Back — `chat-page.tsx:185, 444`
+- [ ] **Options: Mute / Unmute, Leave, What's allowed** — both (sheet on a phone) — `room-menu.tsx:77`
+- [ ] **Unread counts, "(3) Chat" title, Mark read, Mute** — both (long-press on a phone) — `room-menu.tsx:165-180`
+- [ ] **Reading clears unread; New divider** — both — `room-view.tsx:624`
+- [ ] **Messages: day dividers, runs, avatars, time, (edited), join lines** — both — `room-view.tsx:700`, `message-row.tsx:168`
+- [ ] **Load older; Jump to latest; typing; links** — both — `room-view.tsx:680, 775, 346`
+- [ ] **Message actions: React, Reply, Copy text, Copy link, Edit, Delete, Report** — desktop: hover toolbar, right-click — phone: tap for the toolbar, long-press for the sheet (the sheet gains React, which long-press lacks today) — `message-row.tsx:257-765`
+- [ ] **Threads: reply, thread link, thread view** — both — `message-row.tsx:226`, `room-view.tsx:280`
+- [ ] **Send (Enter, Shift+Enter), @-mentions, characters left, graded-work hint, read-only reason, failed send (Try again, Discard), Sending…** — both — `composer.tsx`, `message-row.tsx:423-483`
+- [ ] **Edit and delete your own, with Undo** — both — `message-row.tsx:359-388`
+- [ ] **Reactions and chips** — both — `message-row.tsx:559-651`
+- [ ] **Report (reasons; Undo withdraws); held or removed notice; What's allowed; Posting here card; help line** — both — `message-row.tsx:390-542`, `room-view.tsx:97`
+- [ ] **Connecting, offline, unavailable with Try again, outdated with Reload, not one of yours** — both — `room-view.tsx:312-518`
+- [ ] **Push-ask after a first post; install prompt** — both — `room-view.tsx:156, 217`
+- [ ] **Links to Schedule; Todo's and Schedule's ways in** — both — `chat-page.tsx:317`, `course-entry.tsx`
