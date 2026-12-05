@@ -30,7 +30,11 @@ import {
   type ModerationConfig,
   resolveConfig,
 } from "../src/server/moderation/classify";
-import { EVAL_CASES, type EvalCase } from "../src/server/moderation/eval/cases";
+import {
+  CHAT_CASE_RULES,
+  EVAL_CASES,
+  type EvalCase,
+} from "../src/server/moderation/eval/cases";
 import {
   type AiRunner,
   DEFAULT_HEDGE_AFTER_MS,
@@ -249,14 +253,28 @@ function summarize(outcomes: readonly Outcome[]) {
   console.log(
     `False holds/removals of good posts: ${falseHolds.length} · good chat not posted: ${goodStopped.length} · problems published: ${missed.length}`,
   );
+  // Per chat rule: the cases that probe it, caught or let through.
+  const byRule = Object.fromEntries(
+    CHAT_RULES.map((rule) => {
+      const probing = outcomes.filter((o) => CHAT_CASE_RULES[o.c.id] === rule);
+      return [
+        rule,
+        { ok: probing.filter((o) => o.ok).length, total: probing.length },
+      ];
+    }),
+  ) as Record<(typeof CHAT_RULES)[number], { ok: number; total: number }>;
   return {
     passed,
     exact,
     unavailable,
     goodStopped: goodStopped.length,
     missed: missed.length,
+    byRule,
   };
 }
+
+/** The chat rules the policy model scores, in the table's order. */
+const CHAT_RULES = ["targets-person", "personal-info", "spam"] as const;
 
 if (isMain(import.meta.url)) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -335,16 +353,21 @@ if (isMain(import.meta.url)) {
     const accuracy = results
       .map((r) => `${r.passed}/${cases.length}`)
       .join(", ");
+    const ruleCell = (rule: (typeof CHAT_RULES)[number]) => {
+      const ok = results.reduce((n, r) => n + r.byRule[rule].ok, 0);
+      const total = results.reduce((n, r) => n + r.byRule[rule].total, 0);
+      return `${ok}/${total}`;
+    };
     table.push(
-      `| ${model} | ${accuracy} | ${results.map((r) => r.goodStopped).join(", ")} | ${results.map((r) => r.missed).join(", ")} | ${percentile(ms, 0.5)} / ${percentile(ms, 0.95)} ms | ${own.filter((c) => c.ms >= DEFAULT_HEDGE_AFTER_MS).length}/${own.length} | ${own.length - answered.length} errors, ${results.map((r) => r.unavailable).join(", ")} cases unread | ${(neurons(own) / messages).toFixed(2)}${unmetered ? ` (${unmetered} calls unmetered)` : ""} | ${guard.some((c) => !c.cached) ? (neurons(guard) / messages).toFixed(2) : "cached"} |`,
+      `| ${model} | ${CHAT_RULES.map(ruleCell).join(" | ")} | ${accuracy} | ${results.map((r) => r.goodStopped).join(", ")} | ${results.map((r) => r.missed).join(", ")} | ${percentile(ms, 0.5)} / ${percentile(ms, 0.95)} ms | ${own.filter((c) => c.ms >= DEFAULT_HEDGE_AFTER_MS).length}/${own.length} | ${own.length - answered.length} errors, ${results.map((r) => r.unavailable).join(", ")} cases unread | ${(neurons(own) / messages).toFixed(2)}${unmetered ? ` (${unmetered} calls unmetered)` : ""} | ${guard.some((c) => !c.cached) ? (neurons(guard) / messages).toFixed(2) : "cached"} |`,
     );
   }
 
   if (models.length > 1 || runs > 1) {
     console.log(
-      `\n| Model | Acceptable, per run | Good chat not posted | Problems posted | Its calls p50 / p95 | Calls past the ${DEFAULT_HEDGE_AFTER_MS} ms hedge | Failures | Its neurons per message | Guard's neurons per message |`,
+      `\n| Model | ${CHAT_RULES.join(" | ")} (all runs) | All cases, per run | Good chat not posted | Problems posted | Its calls p50 / p95 | Calls past the ${DEFAULT_HEDGE_AFTER_MS} ms hedge | Failures | Its neurons per message | Guard's neurons per message |`,
     );
-    console.log("|---|---|---|---|---|---|---|---|---|");
+    console.log("|---|---|---|---|---|---|---|---|---|---|---|---|");
     for (const row of table) console.log(row);
   }
   process.exitCode = allPassed ? 0 : 1;

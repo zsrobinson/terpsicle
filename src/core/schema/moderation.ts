@@ -534,3 +534,28 @@ export const ReportRowSchema = z.object({
   created_at: IsoDateTimeSchema,
 });
 export type ReportRow = z.infer<typeof ReportRowSchema>;
+
+/**
+ * The daily check that moderation's models still answer
+ * (src/server/moderation/liveness.ts), published at
+ * `MODERATION_STATUS_KEY` for the production monitor: a model Workers AI
+ * retires turns the monitor red instead of quietly leaving chat on its
+ * rules. Model ids and outcomes only; no text anyone wrote.
+ */
+export const ModerationLivenessSchema = z.object({
+  checkedAt: IsoDateTimeSchema,
+  models: z.array(
+    z.object({
+      /** Which stage: Guard, or the policy model for chat or reviews. */
+      role: z.enum(["guard", "chat", "review"]),
+      model: z.string().min(1),
+      /** It answered, in the shape moderation parses. */
+      ok: z.boolean(),
+      failure: z
+        .enum(["error", "timeout", "invalid-output", "daily-cap"])
+        .nullable(),
+      ms: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type ModerationLiveness = z.infer<typeof ModerationLivenessSchema>;

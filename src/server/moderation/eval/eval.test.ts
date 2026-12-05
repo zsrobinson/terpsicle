@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { crossRoomRule, precheck, textFingerprint } from "~/core/moderation";
 import { CourseCodeSchema } from "~/core/schema";
 import { decisionFor } from "../classify";
-import { CROSS_ROOM_CASES, EVAL_CASES } from "./cases";
+import { CHAT_CASE_RULES, CROSS_ROOM_CASES, EVAL_CASES } from "./cases";
 
 describe("moderation eval set", () => {
   it("has unique ids and valid courses", () => {
@@ -12,6 +12,14 @@ describe("moderation eval set", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of EVAL_CASES)
       if (c.course) expect(CourseCodeSchema.parse(c.course)).toBe(c.course);
+  });
+
+  it("files only chat cases under a chat rule", () => {
+    const chat = new Set(
+      EVAL_CASES.filter((c) => c.kind === "chat").map((c) => c.id),
+    );
+    for (const id of Object.keys(CHAT_CASE_RULES))
+      expect(chat.has(id), id).toBe(true);
   });
 
   it("never wants a chat message held: nobody reviews chat by hand", () => {

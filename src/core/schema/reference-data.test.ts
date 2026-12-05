@@ -10,6 +10,7 @@ import {
   dataCachePolicy,
   deptChunkKey,
   instructorNameKey,
+  MODERATION_STATUS_KEY,
   manifestKey,
   routeGeometryKey,
   seatsKey,
@@ -252,6 +253,12 @@ describe("R2 keys", () => {
     expect(dataCachePolicy("_jobs/routes-progress.json")).toBeNull();
     expect(dataCachePolicy("summaries/kruskal.json")).toBeNull();
     expect(dataCachePolicy("_jobs/planetterp/reviews/kruskal.json")).toBeNull();
+    // Moderation's daily model check: served, and fresh for the monitor.
+    expect(dataCachePolicy(MODERATION_STATUS_KEY)).toEqual({
+      cacheControl: "public, no-cache",
+      edgeTtlSeconds: 300,
+    });
+    expect(dataCachePolicy("status/other.json")).toBeNull();
   });
 
   it("normalizes instructor names for the PlanetTerp join", () => {

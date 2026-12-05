@@ -4,6 +4,7 @@ import { sweepLegacyPictures } from "~/server/auth/legacy-pictures";
 import { deleteExpiredSessions, purgeDueAccounts } from "~/server/auth/purge";
 import { groupOpenFeedback } from "~/server/feedback/group";
 import { pruneFeedback } from "~/server/feedback/store";
+import { publishModerationLiveness } from "~/server/moderation/liveness";
 import {
   pruneChatNotifications,
   sendChatDigests,
@@ -41,7 +42,9 @@ import { type Job, runJob } from "./job";
  * into R2 USER_KEYS, and after a USER_DATA_KEY rotation wraps them again
  * under the new key (src/server/security/user-keys.ts), it deletes
  * synced bodies and own tasks' titles still in plain text, and it seals
- * push devices and seat watches saved before 0027.
+ * push devices and seat watches saved before 0027. It asks moderation's
+ * models one synthetic question each and publishes whether they answered
+ * (src/server/moderation/liveness.ts), for the production monitor.
  */
 export const runDailyJob: Job = async (context) => {
   await runJob("daily", context, async () => {
@@ -114,6 +117,12 @@ export const runDailyJob: Job = async (context) => {
     // Grouping is a convenience: a model that doesn't answer leaves
     // yesterday's groups, and the job goes on.
     const grouping = await groupOpenFeedback(env, now).catch(() => null);
+    // Whether moderation's models still answer, published for the
+    // production monitor: a retired model fails it, not chat quietly.
+    const liveness = await publishModerationLiveness(env, now).catch(
+      () => null,
+    );
+    const modelsDown = liveness ? liveness.models.filter((m) => !m.ok) : [];
     return {
       counts: {
         accountsPurged: purged.accounts,
@@ -150,8 +159,17 @@ export const runDailyJob: Job = async (context) => {
         unsealedTasksDeleted,
         feedbackGroups: grouping?.groups ?? 0,
         feedbackGrouped: grouping?.grouped ?? 0,
+        moderationModelsDown: modelsDown.length,
       },
-      errors: [...purged.errors, ...digestErrors, ...keyErrors],
+      errors: [
+        ...purged.errors,
+        ...digestErrors,
+        ...keyErrors,
+        ...(liveness ? [] : ["moderation models: not checked"]),
+        ...modelsDown.map(
+          (m) => `moderation model didn't answer: ${m.role} (${m.failure})`,
+        ),
+      ],
     };
   });
 };
