@@ -13,11 +13,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function entry(courseCode: string, client = createTestQueryClient()) {
+function entry(
+  courseCode: string,
+  client = createTestQueryClient(),
+  inPlan = false,
+) {
   return render(
     <QueryClientProvider client={client}>
       <TooltipProvider delayDuration={0}>
-        <CourseChatEntry termId={fixtureTermId} courseCode={courseCode} />
+        <CourseChatEntry
+          termId={fixtureTermId}
+          courseCode={courseCode}
+          inPlan={inPlan}
+        />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -52,6 +60,20 @@ describe("CourseChatEntry", () => {
       courseCode: "CMSC351",
       roomId: `${fixtureTermId}:CMSC351`,
     });
+  });
+
+  it("says View for a course in the plan on screen: its rooms are yours already", async () => {
+    signIn();
+    vi.spyOn(chatApi, "members").mockResolvedValue({
+      status: "ok",
+      members: [],
+      total: 6,
+    });
+    entry("CMSC351", createTestQueryClient(), true);
+    const link = await screen.findByRole("link", {
+      name: "View CMSC351 chat · 6 people",
+    });
+    expect(link).toHaveAttribute("href", "/chat/CMSC351/everyone");
   });
 
   it("asks once for a course's count, the same copy its room's @ list reads", async () => {

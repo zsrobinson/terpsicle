@@ -9,16 +9,21 @@ import { WithTooltip } from "~/ui/tooltip";
 import { roomMembersQuery } from "./queries";
 
 // The way into a course's chat from the scheduler's course details
-// (V2.md §8.2): "Join CMSC351 chat · 42 people". Loaded on demand, and only
-// while Chat is on, so the scheduler's first load doesn't carry it. Signed
-// out, the link leads to Chat's sign-in moment and back.
+// (V2.md §8.2): "Join CMSC351 chat · 42 people", or, for a course in the
+// plan you're looking at, whose rooms are yours already, "View CMSC351
+// chat". Loaded on demand, and only while Chat is on, so the scheduler's
+// first load doesn't carry it. Signed out, the link leads to Chat's sign-in
+// moment and back.
 
 export function CourseChatEntry({
   termId,
   courseCode,
+  inPlan = false,
 }: {
   termId: TermId;
   courseCode: CourseCode;
+  /** In the plan on screen: its rooms come with it, so it's View, not Join. */
+  inPlan?: boolean;
 }) {
   const signedIn = useAccount((s) => s.status === "signed-in");
   // The course room's head count, shared with its room's "@" list.
@@ -32,11 +37,13 @@ export function CourseChatEntry({
     select: (m) => m.total,
   }).data;
 
-  const label = `Join ${courseCode} chat`;
+  const label = `${inPlan ? "View" : "Join"} ${courseCode} chat`;
   return (
     <WithTooltip label={`Talk with the people in ${courseCode}`}>
       <a
-        href={chatPath({ course: courseCode, join: 1 })}
+        href={chatPath(
+          inPlan ? { course: courseCode } : { course: courseCode, join: 1 },
+        )}
         className={buttonVariants({ variant: "outline", size: "sm" })}
       >
         <IntegrationLabel product="chat">{label}</IntegrationLabel>

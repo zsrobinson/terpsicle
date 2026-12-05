@@ -253,7 +253,8 @@ export function RoomView({
   // the end, and how many people are here matters more.
   const facts = [
     courseCode,
-    roomState ? peopleWords(roomState.members) : null,
+    // Nobody yet reads as a dead room; the room's detail says enough.
+    roomState && roomState.members > 0 ? peopleWords(roomState.members) : null,
     room.detail,
   ]
     .filter(Boolean)
@@ -721,7 +722,8 @@ function Messages({
             variant="outline"
             size="sm"
             onClick={toNewest}
-            className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2"
+            // At the right edge: toasts take the middle, over the composer.
+            className="absolute right-4 bottom-3 z-10"
           >
             <ArrowDown aria-hidden="true" />
             {newBelow ? "New messages" : "Latest"}
