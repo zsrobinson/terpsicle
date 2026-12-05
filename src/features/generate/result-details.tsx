@@ -325,6 +325,7 @@ export function ResultDetails() {
                 ?.sectionCodes.filter(
                   (code) => !chosen.has(`${course.code}-${code}`),
                 ) ?? [];
+            const kinds = saysMeetingKinds(course);
             return (
               <ListRow
                 as="li"
@@ -358,11 +359,7 @@ export function ResultDetails() {
                   {section.meetings.length > 0 ? (
                     section.meetings.map((m, i) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: meetings are positional and never reorder
-                      <MeetingLine
-                        key={i}
-                        meeting={m}
-                        kind={saysMeetingKinds(course)}
-                      />
+                      <MeetingLine key={i} meeting={m} kind={kinds} />
                     ))
                   ) : (
                     <span className="text-muted">

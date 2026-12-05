@@ -473,9 +473,7 @@ describe("Course details", () => {
           expanded: true,
         }),
       ).toBeNull();
-      expect(row("0101")).toHaveTextContent(
-        /^0101\S+ [\d:–]+[ap]m[A-Z]+ \d+/,
-      );
+      expect(row("0101")).toHaveTextContent(/^0101\S+ [\d:–]+[ap]m[A-Z]+ \d+/);
       expect(row("0101")).toHaveTextContent("Fits");
       expect(rowCodes()).toEqual([...rowCodes()].sort());
       expect(screen.queryByTestId("your-section")).toBeNull();
