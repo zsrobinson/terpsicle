@@ -24,6 +24,7 @@ export const PAGE_SECTION_TITLE = {
 } as const;
 
 export function PageSection({
+  id,
   title,
   aside,
   headingLevel = 2,
@@ -31,6 +32,11 @@ export function PageSection({
   children,
   className,
 }: {
+  /**
+   * A link target (`/settings#watching`). On the section itself: a wrapper
+   * would make it its parent's first child, which drops its rule.
+   */
+  id?: string;
   title: ReactNode;
   /** Muted words or one quiet control at the label's right ("3 watching"). */
   aside?: ReactNode;
@@ -48,6 +54,7 @@ export function PageSection({
   const Heading = `h${headingLevel}` as const;
   return (
     <section
+      id={id}
       className={cn(
         // A rule between sections; the first one in its column, or the one
         // right under a page header, has the header's rule (or its

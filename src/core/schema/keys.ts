@@ -74,6 +74,9 @@ export const JOBS_PREFIX = "_jobs/";
 /** PlanetTerp's front page, where the Reviews tab goes while our pages are off. */
 export const PLANETTERP_HOME = "https://planetterp.com";
 
+/** Where Terpsicle's code lives: how people check what its pages claim. */
+export const REPO_URL = "https://github.com/zsrobinson/terpsicle";
+
 export const planetTerpUrl = (slug: InstructorSlug): string =>
   `${PLANETTERP_HOME}/professor/${encodeURIComponent(slug)}`;
 

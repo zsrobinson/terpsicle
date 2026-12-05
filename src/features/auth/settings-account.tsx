@@ -55,12 +55,8 @@ export function SettingsPage() {
   const todo = useAccount((s) => s.flags.todo);
   return (
     <SitePage>
-      <PageHeader
-        title="Settings"
-        status={
-          status === "signed-in" ? "Signed in with your UMD account" : undefined
-        }
-      />
+      {/* The Account section under it says who's signed in. */}
+      <PageHeader title="Settings" />
       <div
         aria-live="polite"
         aria-busy={status === "loading"}
@@ -133,7 +129,7 @@ function AccountDetails() {
             </p>
           </div>
         </div>
-        <p>
+        <p className="text-sm">
           Your name comes from your Google account. Change it there, then sign
           in again to update it. Terpsicle doesn't use your Google photo.{" "}
           <WithTooltip label="Opens Google's account page">
@@ -166,12 +162,8 @@ function AccountDetails() {
   if (!signInOn)
     return <p className="text-muted">Signing in isn't available yet.</p>;
 
-  return (
-    <div className="flex flex-col gap-3 text-muted">
-      <p>You're not signed in.</p>
-      <SignInPanel returnTo={SETTINGS_PATH} from="settings" />
-    </div>
-  );
+  // The pitch says what signing in adds, so it doesn't also say you aren't.
+  return <SignInPanel returnTo={SETTINGS_PATH} from="settings" />;
 }
 
 function AccountActions() {
@@ -204,6 +196,7 @@ function AccountActions() {
         <WithTooltip label="Your plans stay on this device">
           <Button
             variant="outline"
+            size="sm"
             disabled={working !== null}
             onClick={() => void run("sign-out")}
           >
@@ -213,6 +206,7 @@ function AccountActions() {
         <WithTooltip label={REMOVE_TOOLTIP}>
           <Button
             variant="outline"
+            size="sm"
             disabled={working !== null}
             onClick={() => void run("remove")}
           >

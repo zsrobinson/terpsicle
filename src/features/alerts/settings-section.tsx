@@ -24,28 +24,31 @@ export function SeatWatchesSection() {
       document.getElementById(WATCHING_ID)?.scrollIntoView?.();
   }, [loaded]);
   return (
-    // The link target is a wrapper: the kit's section takes no id.
-    <div id={WATCHING_ID} className="scroll-mt-4">
-      <PageSection title="Watching for a seat">
-        {loaded ? (
-          <WatchingList />
-        ) : list.isError ? (
-          <InlineError
-            message="We couldn't load the sections you're watching. Check your connection and try again."
-            onRetry={() => void list.refetch()}
-          />
-        ) : (
-          <RowSkeleton
-            rows={1}
-            inset={false}
-            label="Loading the sections you're watching"
-          />
-        )}
+    <PageSection
+      id={WATCHING_ID}
+      title="Watching for a seat"
+      className="scroll-mt-4"
+    >
+      {loaded ? (
+        <WatchingList />
+      ) : list.isError ? (
+        <InlineError
+          message="We couldn't load the sections you're watching. Check your connection and try again."
+          onRetry={() => void list.refetch()}
+        />
+      ) : (
+        <RowSkeleton
+          rows={1}
+          inset={false}
+          label="Loading the sections you're watching"
+        />
+      )}
+      {/* With nothing watched, the list's own line says how to start. */}
+      {loaded && list.data.length > 0 ? (
         <p className="text-muted text-sm">
-          We let you know when a seat opens in a section you watch. Watches end
-          when the term does.
+          We'll let you know when a seat opens. Watches end when the term does.
         </p>
-      </PageSection>
-    </div>
+      ) : null}
+    </PageSection>
   );
 }

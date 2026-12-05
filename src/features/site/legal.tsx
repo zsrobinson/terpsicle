@@ -12,9 +12,6 @@ import { WithTooltip } from "~/ui/tooltip";
 /** When either page last changed in substance. Change it with the words. */
 export const LEGAL_UPDATED = "October 6, 2026";
 
-/** Where the code lives: how people check what the pages claim. */
-export const REPO_URL = "https://github.com/zsrobinson/terpsicle";
-
 /** A link inside a paragraph: underlined, in the paragraph's ink. */
 export const PROSE_LINK =
   "text-fg underline decoration-hairline-strong underline-offset-2 transition-colors hover:decoration-fg";
