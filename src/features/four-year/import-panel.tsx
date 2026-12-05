@@ -30,6 +30,7 @@ import { track } from "~/lib/analytics";
 import { modKey } from "~/lib/shortcuts";
 import { newLocalId } from "~/state/ids";
 import { Button } from "~/ui/button";
+import { Checkbox } from "~/ui/checkbox";
 import { InlineError } from "~/ui/inline-error";
 import { Input, Textarea } from "~/ui/input";
 import { GroupHeader } from "~/ui/list-row";
@@ -262,16 +263,13 @@ function Row({
         "flex gap-2 border-hairline border-b px-4 py-2 last:border-b-0",
       )}
     >
-      <WithTooltip label={included ? `Leave ${name} out` : `Import ${name}`}>
-        <input
-          type="checkbox"
-          checked={included}
-          onChange={onToggle}
-          aria-label={`Import ${name}`}
-          // Ink, as the kit's Checkbox: product color is for marks only.
-          className="mt-1 size-4 shrink-0 cursor-pointer accent-accent"
-        />
-      </WithTooltip>
+      <Checkbox
+        tooltip={included ? `Leave ${name} out` : `Import ${name}`}
+        checked={included}
+        onChange={onToggle}
+        aria-label={`Import ${name}`}
+        className="mt-1 self-start"
+      />
       <div className={cn("min-w-0 flex-1", !included && "text-muted")}>
         <p className="flex items-baseline gap-2">
           <span
@@ -645,6 +643,8 @@ export function ImportPanel() {
                     type="checkbox"
                     checked={checks.keepGrades}
                     onChange={(event) => setKeepGrades(event.target.checked)}
+                    // Native, not the kit's Checkbox: that one has no
+                    // visible label, and "Keep grades" needs its words.
                     className="size-4 accent-accent"
                   />
                   Keep grades
@@ -703,7 +703,11 @@ export function ImportPanel() {
 function showUnpicked(): void {
   const first = document.querySelector<HTMLElement>("[data-unpicked]");
   if (!first) return;
-  first.scrollIntoView({ block: "center", behavior: "smooth" });
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  first.scrollIntoView({
+    block: "center",
+    behavior: reduce ? "instant" : "smooth",
+  });
   first.querySelector<HTMLElement>("button, [role=radio]")?.focus({
     preventScroll: true,
   });

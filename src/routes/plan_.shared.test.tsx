@@ -96,6 +96,17 @@ beforeEach(async () => {
 });
 
 describe("a shared four-year plan", () => {
+  it('calls a plan nobody named what it is, not the sharer\'s "My plan"', async () => {
+    renderShared(encodeFourYearShare({ ...SHARED, name: "My plan" }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Shared four-year plan",
+      }),
+    ).toBeVisible();
+    expect(screen.queryByText("My plan")).toBeNull();
+  });
+
   it("reads without an account, with nothing to change", async () => {
     renderShared(encodeFourYearShare(SHARED));
     expect(

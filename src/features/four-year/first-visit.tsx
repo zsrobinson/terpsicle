@@ -53,9 +53,9 @@ export function PlanFirstVisit({
           icon: <FileText aria-hidden="true" />,
           hint: "Paste Testudo's Unofficial Transcript page. It's read in your browser and never sent to us.",
           onClick: () => {
+            // Import puts focus in its paste box itself.
             createDocForImport(first);
             nav.go({ tab: "import" });
-            focusOnceShown(PLAN_SIDEBAR_ID);
           },
         }}
         secondary={{

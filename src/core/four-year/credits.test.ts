@@ -109,7 +109,7 @@ describe("creditTotals", () => {
   });
 
   it("keeps a course you've taken over a planned repeat of it", () => {
-    // A sample plan's MATH141 in Spring 2027, after a transcript that has it.
+    // A sample plan's CMSC131 in Spring 2027, after a transcript that has it.
     const doc = aFourYear({
       entries: [
         aFourYearEntry({ id: "entry_taken", term: "202601", code: "CMSC131" }),
@@ -149,6 +149,18 @@ describe("creditTotals", () => {
     expect(
       creditTotals(aFourYear({ entries: [ap] }), lookup, statusOf).earned,
     ).toBe(4);
+  });
+
+  it("keeps credit that counts as a course over a planned course it repeats", () => {
+    const doc = aFourYear({
+      entries: [
+        aFourYearCreditEntry({ id: "entry_ap", countsAs: "CMSC131" }),
+        aFourYearEntry({ id: "entry_later", term: "202701", code: "CMSC131" }),
+      ],
+    });
+    expect(supersededAttempts(doc, lookup, statusOf)).toEqual(
+      new Set(["entry_later"]),
+    );
   });
 
   it("counts every attempt at a repeatable course", () => {

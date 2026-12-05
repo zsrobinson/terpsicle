@@ -18,7 +18,8 @@ type ExampleBlock =
     }
   | { kind: "placeholder"; code: string; credits: number; title: string };
 
-const YEARS: readonly (readonly ExampleBlock[])[] = [
+/** The first four semesters of `templates/cmsc-2026.json` (a test holds them together). */
+export const EXAMPLE_SEMESTERS: readonly (readonly ExampleBlock[])[] = [
   [
     {
       kind: "course",
@@ -161,7 +162,7 @@ export function ExamplePlan({ first }: { first: TermId }) {
         aria-hidden="true"
         className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {YEARS.map((blocks, i) => {
+        {EXAMPLE_SEMESTERS.map((blocks, i) => {
           const term = terms[i];
           if (!term) return null;
           const credits = blocks.reduce((sum, b) => sum + b.credits, 0);

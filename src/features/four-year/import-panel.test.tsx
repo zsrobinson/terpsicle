@@ -222,6 +222,19 @@ describe("check", () => {
     );
   });
 
+  it("says nothing about Testudo's list for a course that's left out", async () => {
+    const { paste: type } = renderPanel();
+    await type(paste("synthetic-in-progress"));
+    // MUSC205 was withdrawn (W): left out, so not "it imports with…".
+    const row = screen
+      .getByRole("checkbox", { name: "Import MUSC205" })
+      .closest("li") as HTMLElement;
+    await waitFor(() =>
+      expect(row).toHaveTextContent("Withdrawn (W), so it's left out."),
+    );
+    expect(row).not.toHaveTextContent(/imports/);
+  });
+
   it("waits for each 'or' to be chosen before importing", async () => {
     const { paste: type, user } = renderPanel();
     await type(paste("synthetic-ap-transfer"));

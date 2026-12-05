@@ -50,19 +50,24 @@ function prereqGroups(
 }
 
 /**
- * Codes Testudo lets you take in the same semester: those in a clause of
- * its sentence (between semicolons) that says "concurrent", as in "Must
+ * Codes Testudo lets you take in the same semester: those after the word
+ * "concurrent" in a clause of its sentence (between semicolons), as in "Must
  * have completed or be concurrently enrolled in GEOL120 or GEOL100". Only
- * that clause: "Minimum grade of C- in MATH140; and … concurrently enrolled
- * in PHYS161" still wants MATH140 first.
+ * those: "Minimum grade of C- in MATH140; and … concurrently enrolled in
+ * PHYS161" and "Must have completed CMSC132 and be concurrently enrolled in
+ * CMSC216" still want MATH140 and CMSC132 first.
  */
 export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
   if (!sentence) return out;
-  for (const clause of sentence.split(";"))
-    if (/concurrent/i.test(clause))
-      for (const m of clause.matchAll(/\b([A-Z]{4})\s?(\d{3}[A-Z]?)\b/g))
-        out.add(`${m[1]}${m[2]}`);
+  for (const clause of sentence.split(";")) {
+    const at = clause.search(/concurrent/i);
+    if (at < 0) continue;
+    for (const m of clause
+      .slice(at)
+      .matchAll(/\b([A-Z]{4})\s?(\d{3}[A-Z]?)\b/g))
+      out.add(`${m[1]}${m[2]}`);
+  }
   return out;
 }
 

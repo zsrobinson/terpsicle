@@ -80,7 +80,9 @@ export const PLAN_SIDEBAR_ID = "plan-sidebar-panel";
 export function focusOnceShown(id: string, frames = 60): void {
   const target = document.getElementById(id);
   if (target) {
-    target.focus({ preventScroll: true });
+    // Something inside it took focus already (a view's own field): keep it.
+    if (!target.contains(document.activeElement))
+      target.focus({ preventScroll: true });
     return;
   }
   if (frames > 0) requestAnimationFrame(() => focusOnceShown(id, frames - 1));

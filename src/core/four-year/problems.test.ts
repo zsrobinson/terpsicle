@@ -14,6 +14,7 @@ import { offeringSummary } from "../history/offering-pattern";
 import { fourYearCourses } from "./course-lookup";
 import type { FourYearOfferings } from "./offerings";
 import {
+  concurrentCodes,
   firstSemesterMeetingPrereqs,
   meetsGroup,
   unmetPrereqGroups,
@@ -291,8 +292,34 @@ describe("detectFourYearProblems", () => {
       { kind: "text", text: " is in the same semester as " },
       { kind: "course", courseCode: "MATH140" },
     ]);
-    // And its move goes no later than it has to: PHYS161 may stay beside it.
     expect(p?.fix).toMatchObject({ kind: "move", term: "202708" });
+
+    // Its move goes no later than it has to: a later PHYS161 may share it.
+    const [later] = prereqs([
+      course("140", "MATH140"),
+      course("174", "PHYS174"),
+      course("161", "PHYS161", "202708"),
+    ]);
+    expect(later?.fix).toMatchObject({ kind: "move", term: "202708" });
+  });
+
+  it("reads only the codes after 'concurrent' as ones to take together", () => {
+    expect([
+      ...concurrentCodes(
+        "Must have completed or be concurrently enrolled in GEOL120 or GEOL100.",
+      ),
+    ]).toEqual(["GEOL120", "GEOL100"]);
+    expect([
+      ...concurrentCodes(
+        "Must have completed CMSC132 and be concurrently enrolled in CMSC216.",
+      ),
+    ]).toEqual(["CMSC216"]);
+    expect([
+      ...concurrentCodes(
+        "Minimum grade of C- in MATH140; and must have completed or be concurrently enrolled in PHYS 161.",
+      ),
+    ]).toEqual(["PHYS161"]);
+    expect([...concurrentCodes(null)]).toEqual([]);
   });
 
   it("doesn't check done semesters or Before UMD", () => {

@@ -16,14 +16,16 @@ import { LOCAL_DB_NAME } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { resetFourYearStart, startFourYear } from "~/features/four-year/data";
-import { PLAN_SIDEBAR_ID } from "~/features/four-year/plan-sidebar";
 import {
   INITIAL_FOUR_YEAR_STORE,
   useFourYear,
   validDocs,
   whenSaved,
 } from "~/features/four-year/store";
-import { PLAN_BOARD_ID } from "~/features/four-year/workbench-store";
+import {
+  PLAN_BOARD_ID,
+  PLAN_SIDEBAR_ID,
+} from "~/features/four-year/workbench-store";
 import {
   aFourYear,
   aFourYearEntry,
@@ -250,6 +252,20 @@ describe("the first visit's ways in", () => {
   });
 });
 
+describe("the first visit's import", () => {
+  it("leaves focus in the paste box", async () => {
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Import your transcript" }),
+    );
+    const box = await screen.findByRole("textbox");
+    await waitFor(() => expect(box).toHaveFocus());
+    // A few frames later, still there.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(box).toHaveFocus();
+  });
+});
+
 describe("a link straight to a view, with no plan yet", () => {
   it("opens Import on a new plan instead of the first visit", async () => {
     renderPlan("/plan/import");
@@ -313,6 +329,12 @@ describe("a saved plan", () => {
     await waitFor(() =>
       expect(router.state.location.href).toContain("semester=202701"),
     );
+    // A choice, so Back takes it back.
+    await act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.href).toContain("semester=202608"),
+    );
+    await act(() => router.history.forward());
     const box = screen.getByRole("searchbox", { name: "Search courses" });
     await user.type(box, "cmsc 42");
     expect(

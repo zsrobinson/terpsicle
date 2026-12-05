@@ -57,7 +57,6 @@ import { PlanBar } from "./plan-bar";
 import {
   DegreeAuditNote,
   PLAN_SIDEBAR_FRAME_ID,
-  PLAN_SIDEBAR_ID,
   PlanSidebarContent,
 } from "./plan-sidebar";
 import { useActiveFourYear, useFourYear } from "./store";
@@ -67,6 +66,7 @@ import { PLAN_VIEWS, ProblemsBadge } from "./views";
 import {
   INITIAL_PLAN_WORKBENCH,
   PLAN_BOARD_ID,
+  PLAN_SIDEBAR_ID,
   usePlanWorkbench,
 } from "./workbench-store";
 

@@ -555,7 +555,8 @@ function TargetMenu() {
           value={target}
           onValueChange={(value) => {
             const term = terms.find((t) => t === value);
-            if (term) nav.go({ semester: term }, { replace: true });
+            // A choice, so Back takes it back (PlanNavOptions).
+            if (term) nav.go({ semester: term });
           }}
         >
           {terms.map((term) => (

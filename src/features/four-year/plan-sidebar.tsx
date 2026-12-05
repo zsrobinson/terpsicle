@@ -27,13 +27,6 @@ export const UACHIEVE_URL = "https://uachieve.umd.edu/";
 export const PLAN_SIDEBAR_FRAME_ID = "plan-sidebar";
 
 /**
- * The sidebar's content, which the rail's open view controls. Defined
- * beside the board's, so the first visit can focus it without loading the
- * sidebar.
- */
-export { PLAN_SIDEBAR_ID };
-
-/**
  * The plan's credits: a headline, a bar and what's earned, in progress and
  * planned. `page` heads a shared plan's page; `foot` sits quietly under the
  * sidebar's view, a step under its panel header (docs/DESIGN.md §7.8). From

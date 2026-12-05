@@ -16,6 +16,7 @@ import {
 } from "~/core/schema";
 import { FourYearTemplateSchema } from "~/core/schema/four-year";
 import { aFourYear, FIXTURE_NOW, mockDataSource } from "~/fixtures";
+import { EXAMPLE_SEMESTERS } from "./example-plan";
 import { loadTemplates } from "./template-files";
 
 // Every sample plan in ./templates (docs/V3.md §2.11), against the course
@@ -123,5 +124,31 @@ describe("sample plans", () => {
         .sort((a, b) => a.template.name.localeCompare(b.template.name))
         .map((t) => t.template.id),
     );
+  });
+});
+
+describe("the first visit's example plan", () => {
+  it("is the Computer Science sample's first two years, as it has them", () => {
+    const template = FourYearTemplateSchema.parse(
+      Object.entries(FILES).find(([path]) =>
+        path.endsWith("cmsc-2026.json"),
+      )?.[1],
+    );
+    const codes = (i: number) =>
+      template.semesters
+        .find((s) => s.index === i)
+        ?.entries.map((e) =>
+          e.kind === "course"
+            ? e.code
+            : e.wildcard.kind === "gen-ed"
+              ? e.wildcard.code
+              : e.wildcard.pattern,
+        );
+    EXAMPLE_SEMESTERS.forEach((blocks, i) => {
+      expect(blocks.map((b) => b.code)).toEqual(codes(i));
+      expect(blocks.reduce((n, b) => n + b.credits, 0)).toBe(
+        template.semesters.find((s) => s.index === i)?.credits,
+      );
+    });
   });
 });
