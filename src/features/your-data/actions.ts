@@ -107,7 +107,10 @@ export async function prepareImport(
     file.size,
   );
   if (read.status !== "ok")
-    return { status: "error", message: DATA_FILE_WORDS[read.status] };
+    return {
+      status: "error",
+      message: DATA_FILE_WORDS[read.status](file.name),
+    };
   const [{ tables }, uids] = await Promise.all([
     storage().read(),
     taskUids(who),

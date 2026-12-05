@@ -68,9 +68,7 @@ test("a browser's plans go into the file, and into another browser after a previ
 
   // The same file again: everything in it is here now.
   await choose(other, path);
-  await expect(
-    other.getByText("Everything in this file is already here."),
-  ).toBeVisible();
+  await expect(other.getByText("Nothing new in this file.")).toBeVisible();
   await other.getByRole("button", { name: "Done" }).click();
 
   await other.goto("/schedule");

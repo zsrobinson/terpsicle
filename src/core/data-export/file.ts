@@ -87,16 +87,21 @@ export function readDataFile(text: string, size: number): ReadDataFile {
   return { status: "ok", file: parsed.data };
 }
 
-/** What a reader's message says for each way a file can't be added. */
+/**
+ * What a reader's message says for each way a file can't be added, naming
+ * the file you picked (SPEC §3.13: specific errors), so a wrong pick is
+ * plain at a glance.
+ */
 export const DATA_FILE_WORDS: Record<
   Exclude<ReadDataFile["status"], "ok">,
-  string
+  (name: string) => string
 > = {
-  "not-terpsicle":
-    "That isn't a Terpsicle data file. Choose the .json file you downloaded from Settings.",
-  newer:
-    "That file is from a newer version of Terpsicle. Reload the page and try again.",
-  invalid:
-    "Part of that file doesn't read, so nothing was added. Download it again and try that one.",
-  "too-big": "That file is over 10 MB, so it can't be a Terpsicle data file.",
+  "not-terpsicle": (name) =>
+    `“${name}” isn't a Terpsicle data file. Choose the .json file you downloaded from Settings.`,
+  newer: (name) =>
+    `“${name}” is from a newer version of Terpsicle. Reload the page and try again.`,
+  invalid: (name) =>
+    `Part of “${name}” doesn't read, so nothing was added. Download your data again and add that file.`,
+  "too-big": (name) =>
+    `“${name}” is over 10 MB, so it can't be a Terpsicle data file.`,
 };

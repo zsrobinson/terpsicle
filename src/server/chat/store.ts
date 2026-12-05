@@ -337,9 +337,10 @@ export async function recordVisible(
 }
 
 /**
- * Records that someone wrote in a course, so account deletion reaches the
- * course's object (V2.md §8.5). Written at every first send, not only when
- * a message shows: a held one is theirs too.
+ * Records that someone left something in a course's object, so account
+ * deletion reaches it (V2.md §8.5): at every first send, not only when a
+ * message shows (a held one is theirs too), and at a report, since the
+ * object keeps who reported a message to hide it for them.
  */
 export async function recordAuthorCourse(
   db: D1Database,

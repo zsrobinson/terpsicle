@@ -84,7 +84,7 @@ async function rowsMentioning(needle: string): Promise<string[]> {
   return found;
 }
 
-/** Messages, reactions and sends in a course's object that name `userId`. */
+/** Messages, reactions, report hides and sends in a course's object that name `userId`. */
 function chatRowsOf(course: string, userId: string): Promise<number> {
   return runInDurableObject(chat(course), (_i, state) => {
     const tables = state.storage.sql
@@ -98,6 +98,7 @@ function chatRowsOf(course: string, userId: string): Promise<number> {
           `SELECT
              (SELECT COUNT(*) FROM messages WHERE author_id = ?1 OR author_name LIKE '%' || ?1 || '%')
            + (SELECT COUNT(*) FROM reactions WHERE user_id = ?1)
+           + (SELECT COUNT(*) FROM hides WHERE user_id = ?1)
            + (SELECT COUNT(*) FROM sends WHERE author_id = ?1) AS n`,
           userId,
         )
@@ -108,8 +109,9 @@ function chatRowsOf(course: string, userId: string): Promise<number> {
 
 /**
  * A course's object with a message from each person, each reacting to the
- * other's, as if they'd chatted. Evicted after, so the next call wakes a
- * fresh instance that sees the tables.
+ * other's and reporting the one after that (which hides it for them), as if
+ * they'd chatted. Evicted after, so the next call wakes a fresh instance
+ * that sees the tables.
  */
 async function seedChat(course: string, people: readonly string[]) {
   await runInDurableObject(chat(course), (_i, state) => {
@@ -140,6 +142,9 @@ async function seedChat(course: string, people: readonly string[]) {
       const other = ids[(n + 1) % ids.length];
       if (other)
         store.setReaction(other, "check", person, true, NOW.toISOString());
+      const reported = ids[(n + 2) % ids.length];
+      if (reported && reported !== ids[n])
+        store.hide(reported, person, NOW.toISOString());
     });
   });
   await evictDurableObject(chat(course)).catch(() => {});

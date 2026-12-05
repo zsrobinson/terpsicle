@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { noteToast, undoToast } from "~/ui/toast";
+import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 
 // Chat's undo (DESIGN §5: undo, never a confirmation dialog): deleting a
 // message, editing one, and leaving a course's chat each pop a toast with
@@ -35,4 +35,9 @@ export function useNow(everyMs = 30_000): number {
     return () => clearInterval(timer);
   }, [everyMs]);
   return now;
+}
+
+/** Takes Chat's undo toast away, when what it offered to undo didn't happen. */
+export function dismissUndo(): void {
+  dismissToast(UNDO_TOAST_ID);
 }

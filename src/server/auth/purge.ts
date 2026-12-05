@@ -62,7 +62,7 @@ export const PURGE_LEDGER = {
   chat_read_markers: "deleted",
   chat_room_prefs: "deleted",
   chat_author_courses:
-    "each row deleted once purgeAuthor has run on its course's object",
+    "each row deleted once purgeAuthor has run on its course's object (a course the person wrote or reported in: the object keeps who reported a message, to hide it for them)",
   // 0006_notifications
   notification_settings: "deleted",
   push_subscriptions:
@@ -218,7 +218,8 @@ export async function purgeDueAccounts(
 }
 
 /**
- * Step 1: the person's messages in every course they wrote in. Each
+ * Step 1: the person's messages and reports in every course they wrote or
+ * reported in. Each
  * `chat_author_courses` row goes once its object has answered, so a crash
  * leaves exactly the courses still to do. Stops (`due: false`) as soon as
  * the account isn't due any more.

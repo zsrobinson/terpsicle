@@ -1,13 +1,9 @@
 // The eval set's promises about the rules, checked in CI without a model.
 // The live run is scripts/moderation-eval.ts.
 import { describe, expect, it } from "vitest";
-import {
-  crossRoomRule,
-  decide,
-  precheck,
-  textFingerprint,
-} from "~/core/moderation";
+import { crossRoomRule, precheck, textFingerprint } from "~/core/moderation";
 import { CourseCodeSchema } from "~/core/schema";
+import { decisionFor } from "../classify";
 import { CROSS_ROOM_CASES, EVAL_CASES } from "./cases";
 
 describe("moderation eval set", () => {
@@ -18,10 +14,16 @@ describe("moderation eval set", () => {
       if (c.course) expect(CourseCodeSchema.parse(c.course)).toBe(c.course);
   });
 
+  it("never wants a chat message held: nobody reviews chat by hand", () => {
+    for (const c of EVAL_CASES.filter((c) => c.kind === "chat"))
+      expect([c.expect, ...(c.accept ?? [])], c.id).not.toContain("hold");
+  });
+
   it.each(EVAL_CASES.map((c) => [c.id, c] as const))(
     "%s: the rules never overreach",
     (_, c) => {
-      const byRules = decide(
+      const byRules = decisionFor(
+        c.kind,
         precheck({
           kind: c.kind,
           text: c.text,

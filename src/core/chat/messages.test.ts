@@ -32,40 +32,37 @@ const reason = (
 ): ModerationReason => ({ code, action, source });
 
 describe("chatModeration", () => {
-  it("publishes and removes", () => {
+  it("publishes what passes", () => {
     expect(chatModeration("publish", [])).toEqual({ state: "visible" });
-    expect(chatModeration("remove", [reason("slur", "remove")])).toEqual({
-      state: "removed",
-    });
+    // Posted on the rules alone while the models were down: still visible.
+    expect(
+      chatModeration("publish", [
+        reason("model-unavailable", "flag", "system"),
+      ]),
+    ).toEqual({ state: "visible" });
   });
 
-  it("keeps checking while only a failed check holds it", () => {
+  it("filters what the rules or the models stop: only its author sees it", () => {
+    const filtered = { state: "held", reason: "flagged" };
+    expect(chatModeration("remove", [reason("slur", "remove")])).toEqual(
+      filtered,
+    );
+    expect(chatModeration("remove", [reason("hate", "hold", "guard")])).toEqual(
+      filtered,
+    );
+    // An older hold (from before nobody reviewed chat) reads the same.
     expect(
-      chatModeration("hold", [reason("model-unavailable", "hold", "system")]),
-    ).toEqual({ state: "held", reason: "checking" });
+      chatModeration("hold", [reason("targets-person", "hold", "policy")]),
+    ).toEqual(filtered);
+    // The owner's Undo puts it back as it was.
+    expect(chatModeration("hold", [reason("undo", "hold", "admin")])).toEqual(
+      filtered,
+    );
   });
 
-  it("says graded work when that's why, flagged otherwise", () => {
+  it("removes only what the owner removes", () => {
     expect(
-      chatModeration("hold", [
-        reason("insult", "flag"),
-        reason("shares-answers", "hold"),
-      ]),
-    ).toEqual({ state: "held", reason: "graded-work" });
-    expect(
-      chatModeration("hold", [reason("academic-integrity", "hold", "policy")]),
-    ).toEqual({ state: "held", reason: "graded-work" });
-    // A flag alone never names the hold.
-    expect(
-      chatModeration("hold", [
-        reason("asks-for-answers", "flag"),
-        reason("hate", "hold", "guard"),
-      ]),
-    ).toEqual({ state: "held", reason: "flagged" });
-    // The owner's undo carries no reasons.
-    expect(chatModeration("hold", [])).toEqual({
-      state: "held",
-      reason: "flagged",
-    });
+      chatModeration("remove", [reason("admin", "remove", "admin")]),
+    ).toEqual({ state: "removed" });
   });
 });

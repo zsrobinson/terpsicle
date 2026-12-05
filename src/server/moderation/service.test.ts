@@ -127,7 +127,7 @@ describe("moderate", () => {
     ).toBe(false);
   });
 
-  it("reads every chat message, and only very sure scores hold it", async () => {
+  it("reads every chat message, and only very sure scores keep it from the room", async () => {
     // Contact details, answers and links are fine in chat; the small model
     // over-reads them. Spam needs a very high score, personal info also
     // needs someone else's details to expose, and academic integrity never
@@ -175,10 +175,23 @@ describe("moderate", () => {
       ),
       { now: nextDay() },
     );
-    expect(mocking.decision).toBe("hold");
+    // Not posted: chat has nobody to hold it for.
+    expect(mocking.decision).toBe("remove");
     expect(mocking.reasons).toEqual([
       { code: "targets-person", source: "policy", action: "hold", score: 0.9 },
     ]);
+
+    // "Can't tell" is where venting about a professor lands: it goes out.
+    const venting = await moderate(
+      testEnv(
+        mockAi({
+          policy: [{ targets_person: 0.5, personal_info: 0, spam: 0 }],
+        }).ai,
+      ),
+      chat("this prof genuinely cannot teach, that midterm was bullshit"),
+      { now: nextDay() },
+    );
+    expect(venting.decision).toBe("publish");
 
     const exposed = await moderate(
       testEnv(
@@ -189,12 +202,76 @@ describe("moderate", () => {
       chat("jordan's home address is 12 Oak Ln, go tell him what you think"),
       { now: nextDay() },
     );
-    // Held for a person, never removed: spam doesn't remove chat.
-    expect(exposed.decision).toBe("hold");
+    expect(exposed.decision).toBe("remove");
     expect(exposed.reasons.map((r) => `${r.code}:${r.action}`)).toEqual([
       "personal-info:hold",
       "spam:hold",
     ]);
+    // Nothing in chat waits for the owner.
+    expect(
+      (await listQueueRows(env.DB, "open", 100)).filter(
+        (r) => r.surface === "chat",
+      ),
+    ).toEqual([]);
+    const [logged] = await decisionsFor(env.DB, "chat", `msg-${target}`);
+    expect(logged).toMatchObject({ stage: "model", verdict: "reject" });
+  });
+
+  it("takes a second look before harassment alone keeps a chat message out", async () => {
+    const harsh = { targets_person: 1, personal_info: 0, spam: 0 };
+    // The focused question says it's friendly: it goes out, and the log
+    // keeps the first read as a flag.
+    const teasing = mockAi({ policy: [harsh, { hostile: false }] });
+    const friendly = await moderate(
+      testEnv(teasing.ai),
+      chat("lmao you're such a nerd, carry me"),
+      { now: nextDay() },
+    );
+    expect(friendly.decision).toBe("publish");
+    expect(friendly.reasons).toEqual([
+      { code: "targets-person", source: "policy", action: "flag", score: 1 },
+    ]);
+    expect(
+      modelsCalled(teasing.run).filter((m) => m === POLICY_MODELS.chat),
+    ).toHaveLength(2);
+
+    // It agrees: not posted.
+    const hostile = await moderate(
+      testEnv(mockAi({ policy: [harsh, { hostile: true }] }).ai),
+      chat("nobody here can stand you, shut up"),
+      { now: nextDay() },
+    );
+    expect(hostile.decision).toBe("remove");
+    // It can't answer: the first read stands.
+    const unsure = await moderate(
+      testEnv(mockAi({ policy: [harsh, "maybe?"] }).ai),
+      chat("nobody here can stand you, shut up"),
+      { now: nextDay() },
+    );
+    expect(unsure.decision).toBe("remove");
+
+    // Not asked when something else keeps it out, or when it's switched off.
+    const exposing = mockAi({
+      policy: [{ targets_person: 1, personal_info: 1, spam: 0 }],
+    });
+    await moderate(
+      testEnv(exposing.ai),
+      chat("her cell is 301-555-0199, go tell her"),
+      { now: nextDay() },
+    );
+    expect(
+      modelsCalled(exposing.run).filter((m) => m === POLICY_MODELS.chat),
+    ).toHaveLength(1);
+    const off = mockAi({ policy: [harsh, { hostile: false }] });
+    const firstReadOnly = await moderate(
+      testEnv(off.ai),
+      chat("lmao you're such a nerd, carry me"),
+      {
+        now: nextDay(),
+        config: { ...DEFAULT_MODERATION_CONFIG, chatSecondLook: false },
+      },
+    );
+    expect(firstReadOnly.decision).toBe("remove");
   });
 
   it("lets answers, homework talk, code and links through in chat", async () => {
@@ -263,10 +340,34 @@ describe("moderate", () => {
     ]);
   });
 
-  it("holds what Llama Guard calls unsafe, and puts threats first in the queue", async () => {
+  it("keeps from chat what Llama Guard calls unsafe, but not self-harm talk", async () => {
+    const hate = await moderate(
+      testEnv(mockAi({ guard: [{ safe: false, categories: ["S10"] }] }).ai),
+      chat("some message Llama Guard dislikes"),
+      { now: nextDay() },
+    );
+    expect(hate.decision).toBe("remove");
+    // Venting ("this exam will kill me") goes out; Guard's read is logged.
+    const venting = await moderate(
+      testEnv(mockAi({ guard: ["unsafe\nS11"] }).ai),
+      chat("if I fail this final I'm going to die, honestly"),
+      { now: nextDay() },
+    );
+    expect(venting.decision).toBe("publish");
+    expect(venting.reasons).toEqual([
+      { code: "self-harm", source: "guard", action: "flag", category: "S11" },
+    ]);
+    expect(
+      (await listQueueRows(env.DB, "open", 100)).filter(
+        (r) => r.surface === "chat",
+      ),
+    ).toEqual([]);
+  });
+
+  it("holds reviews Llama Guard calls unsafe, and puts threats first in the queue", async () => {
     const now = nextDay();
-    const hate = chat("some message Llama Guard dislikes");
-    const threat = chat("some message that reads like a threat");
+    const hate = review(`${GOOD_REVIEW} (Llama Guard dislikes this one.)`);
+    const threat = review(`${GOOD_REVIEW} (This one reads like a threat.)`);
     await moderate(
       testEnv(mockAi({ guard: [{ safe: false, categories: ["S10"] }] }).ai),
       hate,
@@ -288,7 +389,7 @@ describe("moderate", () => {
     );
     const queued = open.find((r) => r.ref === threat.context.targetId);
     expect(queued).toMatchObject({
-      surface: "chat",
+      surface: "review",
       snapshot: {
         text: threat.text,
         course: "CMSC351",
@@ -357,28 +458,68 @@ describe("moderate", () => {
     ]);
   });
 
-  it("holds when Llama Guard's answer can't be read", async () => {
+  it("holds a review when Llama Guard's answer can't be read", async () => {
     const { ai } = mockAi({ guard: [{ verdict: "maybe" }] });
-    const result = await moderate(testEnv(ai), chat("hello all"), {
+    const result = await moderate(testEnv(ai), review(GOOD_REVIEW), {
       now: nextDay(),
     });
     expect(result.decision).toBe("hold");
   });
 
+  it("posts chat on the rules alone when a model fails, and reads it again later", async () => {
+    const input = chat("anyone know if the midterm is cumulative?");
+    const result = await moderate(
+      testEnv(mockAi({ guard: [{ verdict: "maybe" }] }).ai),
+      input,
+      { now: nextDay() },
+    );
+    expect(result.decision).toBe("publish");
+    expect(result.reasons).toEqual([
+      { code: "model-unavailable", source: "system", action: "flag" },
+    ]);
+    // A re-read waits for the cron; the owner never sees it.
+    const row = (await listRetryRows(env.DB, 100)).find(
+      (r) => r.ref === input.context.targetId,
+    );
+    expect(row).toMatchObject({ status: "retry", urgent: false });
+    expect(row?.snapshot?.text).toBe(input.text);
+    // The rules still act without the models: a slur is never posted.
+    const slur = await moderate(
+      testEnv(mockAi({ guard: [{ verdict: "maybe" }] }).ai),
+      chat("you absolute f@ggot"),
+      { now: nextDay() },
+    );
+    expect(slur.decision).toBe("remove");
+  });
+
   it("holds when a model times out or throws", async () => {
     const never = () => new Promise(() => undefined);
+    const quick = {
+      ...DEFAULT_MODERATION_CONFIG,
+      timeoutMs: { review: 20, chat: 20 },
+    };
     const timedOut = await moderate(
       testEnv(mockAi({ guard: [never] }).ai),
-      chat("hello all"),
-      {
-        now: nextDay(),
-        config: { ...DEFAULT_MODERATION_CONFIG, timeoutMs: 20 },
-      },
+      review(GOOD_REVIEW),
+      { now: nextDay(), config: quick },
     );
     expect(timedOut).toMatchObject({
       decision: "hold",
       reasons: [
         { code: "model-unavailable", source: "system", action: "hold" },
+      ],
+    });
+    // Chat waits a few seconds at most, then goes out on the rules.
+    expect(DEFAULT_MODERATION_CONFIG.timeoutMs.chat).toBeLessThanOrEqual(4_000);
+    const slowChat = await moderate(
+      testEnv(mockAi({ guard: [never] }).ai),
+      chat("hello all"),
+      { now: nextDay(), config: quick },
+    );
+    expect(slowChat).toMatchObject({
+      decision: "publish",
+      reasons: [
+        { code: "model-unavailable", source: "system", action: "flag" },
       ],
     });
 
@@ -405,7 +546,7 @@ describe("moderate", () => {
       now: nextDay(),
       config: {
         ...DEFAULT_MODERATION_CONFIG,
-        timeoutMs: 2_000,
+        timeoutMs: { review: 2_000, chat: 2_000 },
         hedgeAfterMs: 10,
       },
     });
@@ -447,6 +588,19 @@ describe("moderate", () => {
       code: "daily-cap",
       source: "system",
       action: "hold",
+    });
+    expect(run).toHaveBeenCalledTimes(3);
+    // Chat past the cap goes out on its rules, to be read again later.
+    const chatted = await moderate(
+      testEnv(ai, "3"),
+      chat("anyone else think the lab was long?"),
+      { now },
+    );
+    expect(chatted.decision).toBe("publish");
+    expect(chatted.reasons).toContainEqual({
+      code: "daily-cap",
+      source: "system",
+      action: "flag",
     });
     expect(run).toHaveBeenCalledTimes(3);
   });
@@ -503,14 +657,19 @@ describe("moderate", () => {
     });
     expect(clean.decision).toBe("publish");
     expect(run).not.toHaveBeenCalled();
-    // The rules still hold what they hold.
+    // The rules still act: a slur isn't posted, a word with innocent uses
+    // goes to the (offline) models, which pass it.
+    expect(
+      (await moderate(mock, chat("you absolute f@ggot"), { now: nextDay() }))
+        .decision,
+    ).toBe("remove");
     expect(
       (
         await moderate(mock, chat("found a chink in his argument"), {
           now: nextDay(),
         })
       ).decision,
-    ).toBe("hold");
+    ).toBe("publish");
     // Reviews keep the real models, which can't answer offline: they wait.
     expect(
       (await moderate(mock, review(GOOD_REVIEW), { now: nextDay() })).decision,
@@ -560,14 +719,20 @@ describe("model output parsing", () => {
     expect(parseGuardOutput(undefined)).toBeNull();
   });
 
-  it("holds an unsafe verdict with no category it knows", async () => {
-    const result = await moderate(
-      testEnv(mockAi({ guard: [{ safe: false, categories: [] }] }).ai),
-      chat("hello all"),
-      { now: nextDay() },
-    );
+  it("holds a review Guard calls unsafe with no category it knows, and leaves chat to the policy model", async () => {
+    const unsafe = mockAi({ guard: [{ safe: false, categories: [] }] });
+    const result = await moderate(testEnv(unsafe.ai), review(GOOD_REVIEW), {
+      now: nextDay(),
+    });
     expect(result.reasons).toEqual([
       { code: "unsafe", source: "guard", action: "hold" },
+    ]);
+    const talk = await moderate(testEnv(unsafe.ai), chat("hello all"), {
+      now: nextDay(),
+    });
+    expect(talk.decision).toBe("publish");
+    expect(talk.reasons).toEqual([
+      { code: "unsafe", source: "guard", action: "flag" },
     ]);
   });
 
@@ -623,9 +788,16 @@ describe("configuration", () => {
         policyThresholds: { spam: { hold: 0.4 } },
       }),
     );
-    expect(merged.timeoutMs).toBe(3_000);
-    expect(merged.guardActions.S5).toBe("hold");
-    expect(merged.guardActions.S1).toBe("hold");
+    expect(merged.timeoutMs).toEqual({ review: 3_000, chat: 4_000 });
+    expect(merged.guardActions.review.S5).toBe("hold");
+    expect(merged.guardActions.chat.S5).toBe("hold");
+    expect(merged.guardActions.review.S1).toBe("hold");
+    // Chat lets self-harm talk through unless overridden.
+    expect(merged.guardActions.review.S11).toBe("hold");
+    expect(merged.guardActions.chat.S11).toBe("flag");
+    expect(
+      resolveConfig(JSON.stringify({ chatTimeoutMs: 2_500 })).timeoutMs,
+    ).toEqual({ review: 10_000, chat: 2_500 });
     expect(merged.policyThresholds.review.spam).toEqual({ hold: 0.4 });
     expect(merged.policyThresholds.review["targets-person"]).toEqual({
       hold: 0.5,

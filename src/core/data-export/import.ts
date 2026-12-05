@@ -205,6 +205,6 @@ export function importSummary(plan: ImportPlan): string {
   if (parts.length === 0)
     return plan.settingsChanged
       ? "Adds the settings you don't have yet, like course colors and blocks."
-      : "Everything in this file is already here.";
+      : "Nothing new in this file.";
   return `Adds ${listOf(parts)}.`;
 }

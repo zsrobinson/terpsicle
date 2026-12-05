@@ -55,6 +55,11 @@ const KEPT: readonly [what: string, howLong: string][] = [
   ["A seat alert email's delivery record", "7 days"],
   ["Chat messages", "Until the room is deleted, 70 days after classes end"],
   ["A message's spam fingerprint", "1 hour"],
+  ["A copy of a message waiting to be checked again", "About 10 minutes"],
+  [
+    "Who reported a message, so it stays hidden for them",
+    "Until the room is deleted",
+  ],
   [
     "The moderator's copy of a held or reported message",
     "30 days after it's decided",
@@ -162,11 +167,13 @@ export function PrivacyPage() {
           </p>
           <p>
             An automated model (Meta's Llama, run on Cloudflare) checks each
-            message and can remove it, or hold it for our moderator, who reads
-            it without seeing who wrote it. Reports go to the moderator too,
-            without who sent them. To catch one message posted across many
-            courses, we keep a fingerprint of it (which can't be turned back
-            into words) with its sender, course and time, for an hour.
+            message, and one that breaks the rules isn't posted. No person
+            reviews them. If the check can't run, a message goes out on simpler
+            rules and is checked again within minutes. Reporting a message hides
+            it for you, and enough reports hide it from the room; nobody sees
+            who reported it. To catch one message posted across many courses, we
+            keep a fingerprint of it (which can't be turned back into words)
+            with its sender, course and time, for an hour.
           </p>
           <p>
             <Lead>A share link</Lead> carries a copy of your plan inside the

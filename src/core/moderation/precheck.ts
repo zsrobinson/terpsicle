@@ -51,11 +51,14 @@ type RuleCode =
  *
  * Chat is lighter (the owner, 2026-09-27): study groups swap numbers, rooms
  * and links, people vent and ask for help, and pasted code is how you ask
- * about a bug. Only slurs and blocked words act. Answer lists and
- * answer-sharing sites only flag: nothing holds, the author may see a
- * one-time note (`answersHint`), and "Posting here" states it plainly. A UID is
- * still held unless it's the writer's own: it's the one detail that's
- * private on its face.
+ * about a bug. Nobody reviews chat by hand (the owner, 2026-12-05), so the
+ * rules stop only what's never fine: a slur, and the blocked words chat
+ * never posts (`stopsChat`). Other words that are often slurs ("a chink in
+ * the armor") and a 9-digit number that may be a UID (or a Zoom meeting)
+ * only flag: the models read every chat message in context, and a UID
+ * someone else's makes `personal-info` act (`actingPolicyLabels`).
+ * Answer lists and answer-sharing sites only flag too: the author may see a
+ * one-time note (`answersHint`), and "Posting here" states it plainly.
  */
 const ACTIONS: Readonly<
   Record<ModerationKind, Readonly<Record<RuleCode, ModerationAction | null>>>
@@ -76,14 +79,14 @@ const ACTIONS: Readonly<
   },
   chat: {
     slur: "remove",
-    "blocked-word": "hold",
+    "blocked-word": "flag",
     insult: null,
     link: null,
     "cheating-site": "flag",
     email: null,
     phone: null,
     address: null,
-    uid: "hold",
+    uid: "flag",
     "shares-answers": "flag",
     "asks-for-answers": null,
     "code-paste": null,
@@ -103,12 +106,20 @@ export function precheck({
 
   const actions = ACTIONS[kind];
   const reasons: ModerationReason[] = [];
-  const add = (code: RuleCode, span: [number, number]) => {
-    const action = actions[code];
+  const add = (
+    code: RuleCode,
+    span: [number, number],
+    action = actions[code],
+  ) => {
     if (action) reasons.push(rule(code, action, span));
   };
 
-  for (const word of findBlockedWords(text)) add(word.tier, word.span);
+  for (const word of findBlockedWords(text))
+    add(
+      word.tier,
+      word.span,
+      kind === "chat" && word.stopsChat ? "hold" : actions[word.tier],
+    );
 
   for (const link of findLinks(text)) {
     if (isCheatingHost(link.host)) add("cheating-site", link.span);

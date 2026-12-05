@@ -47,8 +47,8 @@ export function AccountButton({
   compact?: boolean;
   fallback?: ReactNode;
   /**
-   * The page is sign-in itself: signed out, the bar shows `fallback` (the
-   * theme) rather than offering "Sign in" a second time.
+   * The page is sign-in itself: signed out, the bar's end stays empty
+   * rather than offering "Sign in" a second time.
    */
   signInPage?: boolean;
   /** More items at the end of the menu (on phones, "Send feedback"). */
@@ -67,8 +67,7 @@ export function AccountButton({
   // While /api/me answers: a quiet circle where the avatar goes when this
   // browser was last signed in (or nobody knows yet), never "Sign in" first;
   // the signed-out menu when it was last signed out.
-  if (signInPage && status !== "signed-in" && last !== "signed-in")
-    return fallback;
+  if (signInPage && status !== "signed-in" && last !== "signed-in") return null;
   if (status === "loading") {
     if (last === "signed-out")
       return signIn ? (

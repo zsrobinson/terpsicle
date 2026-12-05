@@ -409,7 +409,7 @@ function WhenAndHow({
         />
         <SettingRow
           title="Show message text"
-          detail={`Off: "New mention in CMSC351", without the words, on your lock screen.`}
+          detail={`The message shows on your lock screen. Off, it's just "New mention in CMSC351".`}
           push={
             <SettingSwitch
               label="Show message text"

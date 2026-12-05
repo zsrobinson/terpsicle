@@ -42,7 +42,6 @@ import {
   type ChatReportReason,
   ChatReportReasonSchema,
   REACTIONS,
-  REPORT_NOTE_MAX,
   type Reaction,
 } from "~/core/schema";
 import { Avatar } from "~/features/auth/avatar";
@@ -51,24 +50,23 @@ import {
   ActionMenu,
   ActionMenuItem,
   ActionMenuSeparator,
+  ActionMenuSub,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { Card } from "~/ui/card";
 import { Textarea } from "~/ui/input";
-import { ListRow } from "~/ui/list-row";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
-import { ROW_LINK } from "./room-row";
 import { showNote } from "./undo";
 
 // One message (V2.md §8.6): the author's name and initials, the text as
 // plain text (never HTML), reactions, the thread under it, and what only its
-// author sees. A held or removed message is tinted yellow (the warn tokens)
-// with one plain line saying so, so it's clear at a glance (the owner,
-// 2026-09-28), and never red. A message still being checked looks sent (the
-// owner, 2026-09-27). Hover, focus or a tap shows its actions; a right
-// click, or a long press on a phone, opens them as the kit's context menu
-// (the owner, 2026-09-29).
+// author sees. A message that wasn't posted is tinted yellow (the warn
+// tokens) with one plain line saying why, so it's clear at a glance (the
+// owner, 2026-09-28), and never red. A message still being checked looks
+// sent (the owner, 2026-09-27). Hover, focus or a tap shows its actions; a
+// right click, or a long press on a phone, opens them as the kit's context
+// menu (the owner, 2026-09-29). Report is a submenu of reasons: one choice
+// hides the message for you, with Undo (nobody reads reports, 2026-12-05).
 
 export const REACTION_ICONS: Readonly<Record<Reaction, LucideIcon>> = {
   thumbs: ThumbsUp,
@@ -78,8 +76,6 @@ export const REACTION_ICONS: Readonly<Record<Reaction, LucideIcon>> = {
   question: CircleHelp,
 };
 
-export type ReportOutcome = "reported" | "own" | "not-found" | "failed";
-
 export interface MessageActions {
   openThread: (item: ChatItem) => void;
   edit: (item: ChatItem, text: string) => Promise<boolean>;
@@ -87,11 +83,8 @@ export interface MessageActions {
   react: (item: ChatItem, reaction: Reaction, on: boolean) => void;
   retry: (item: ChatItem) => void;
   discard: (item: ChatItem) => void;
-  report: (
-    item: ChatItem,
-    reason: ChatReportReason,
-    note: string | null,
-  ) => Promise<ReportOutcome>;
+  /** Reports it and hides it for you, with Undo. */
+  report: (item: ChatItem, reason: ChatReportReason) => void;
 }
 
 export const MessageRow = memo(function MessageRow({
@@ -114,7 +107,7 @@ export const MessageRow = memo(function MessageRow({
   actions: MessageActions;
 }) {
   const [selected, setSelected] = useState(false);
-  const [mode, setMode] = useState<"read" | "edit" | "report">("read");
+  const [mode, setMode] = useState<"read" | "edit">("read");
   const mine = you !== null && item.author.directoryId === you.directoryId;
   const visible = item.moderation.state === "visible" && !item.local;
   const held = mine && !item.local ? heldWords(item.moderation) : null;
@@ -227,12 +220,6 @@ export const MessageRow = memo(function MessageRow({
             </button>
           </WithTooltip>
         ) : null}
-        {mode === "report" ? (
-          <ReportForm
-            onCancel={() => setMode("read")}
-            onSend={(reason, note) => actions.report(item, reason, note)}
-          />
-        ) : null}
       </div>
       {item.local || item.deleted || mode !== "read" ? null : (
         <Toolbar
@@ -245,7 +232,6 @@ export const MessageRow = memo(function MessageRow({
           you={you}
           actions={actions}
           onEdit={() => setMode("edit")}
-          onReport={() => setMode("report")}
         />
       )}
     </article>
@@ -260,7 +246,6 @@ export const MessageRow = memo(function MessageRow({
         canReply={writable && visible && !inThread && item.replyTo === null}
         actions={actions}
         onEdit={() => setMode("edit")}
-        onReport={() => setMode("report")}
       />
     </ActionContextMenu>
   );
@@ -283,7 +268,6 @@ function MessageMenu({
   canReply,
   actions,
   onEdit,
-  onReport,
 }: {
   item: ChatItem;
   mine: boolean;
@@ -291,9 +275,7 @@ function MessageMenu({
   canReply: boolean;
   actions: MessageActions;
   onEdit: () => void;
-  onReport: () => void;
 }) {
-  const removed = item.moderation.state === "removed";
   const link = () =>
     `${window.location.origin}${roomPath(item.room, item.replyTo ?? item.id)}`;
   return (
@@ -322,7 +304,7 @@ function MessageMenu({
         Copy link
       </ActionMenuItem>
       <ActionMenuSeparator />
-      {mine && writable && !removed ? (
+      {mine && writable && canEdit(item) ? (
         <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onEdit}>
           Edit
         </ActionMenuItem>
@@ -335,11 +317,50 @@ function MessageMenu({
           Delete
         </ActionMenuItem>
       ) : (
-        <ActionMenuItem icon={<Flag aria-hidden="true" />} onSelect={onReport}>
-          Report
-        </ActionMenuItem>
+        <ReportMenu item={item} report={actions.report} />
       )}
     </>
+  );
+}
+
+/**
+ * Whether its author can edit it: not once the owner took it down, nor once
+ * reports hid it from the room (new words wouldn't bring it back).
+ */
+function canEdit(item: ChatItem): boolean {
+  const m = item.moderation;
+  return !(
+    m.state === "removed" ||
+    (m.state === "held" && m.reason === "reported")
+  );
+}
+
+const REASONS = ChatReportReasonSchema.options;
+
+/**
+ * Report, as a submenu of abuse reasons (V2 §8.6, abuse only): one choice
+ * reports it and hides it for you, with Undo. Nobody reads chat reports
+ * (the owner, 2026-12-05), so there's no form and no note.
+ */
+function ReportMenu({
+  item,
+  report,
+}: {
+  item: ChatItem;
+  report: MessageActions["report"];
+}) {
+  return (
+    <ActionMenuSub
+      label="Report"
+      icon={<Flag aria-hidden="true" />}
+      className="w-[220px]"
+    >
+      {REASONS.map((reason) => (
+        <ActionMenuItem key={reason} onSelect={() => report(item, reason)}>
+          {CHAT_REPORT_REASON_WORDS[reason]}
+        </ActionMenuItem>
+      ))}
+    </ActionMenuSub>
   );
 }
 
@@ -540,7 +561,6 @@ function Toolbar({
   you,
   actions,
   onEdit,
-  onReport,
 }: {
   item: ChatItem;
   mine: boolean;
@@ -551,19 +571,17 @@ function Toolbar({
   you: ChatAuthor | null;
   actions: MessageActions;
   onEdit: () => void;
-  onReport: () => void;
 }) {
   // Open menus keep the toolbar up: they're anchored to it.
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // Edit and Report put a field in the message's place, which takes focus.
+  // Edit puts a field in the message's place, which takes focus.
   const toField = useRef(false);
   const handOff = (run: () => void) => () => {
     toField.current = true;
     run();
   };
   const canReply = writable && visible && !inThread && item.replyTo === null;
-  const removed = item.moderation.state === "removed";
   return (
     <div
       className={cn(
@@ -617,7 +635,7 @@ function Toolbar({
         >
           Copy text
         </ActionMenuItem>
-        {mine && writable && !removed ? (
+        {mine && writable && canEdit(item) ? (
           <ActionMenuItem
             icon={<Pencil aria-hidden="true" />}
             onSelect={handOff(onEdit)}
@@ -633,12 +651,7 @@ function Toolbar({
             Delete
           </ActionMenuItem>
         ) : (
-          <ActionMenuItem
-            icon={<Flag aria-hidden="true" />}
-            onSelect={handOff(onReport)}
-          >
-            Report
-          </ActionMenuItem>
+          <ReportMenu item={item} report={actions.report} />
         )}
       </ActionMenu>
     </div>
@@ -707,163 +720,5 @@ function EditBox({
         </WithTooltip>
       </div>
     </div>
-  );
-}
-
-const REASONS = ChatReportReasonSchema.options;
-
-/**
- * Report, inline (V2 §8.6): an abuse reason, a note (needed only for
- * "Something else"), and a plain thank-you. The same form as a review's
- * report: a `Card` with the reasons as the kit's rows, a native radio
- * leading each.
- */
-function ReportForm({
-  onSend,
-  onCancel,
-}: {
-  onSend: (
-    reason: ChatReportReason,
-    note: string | null,
-  ) => Promise<ReportOutcome>;
-  onCancel: () => void;
-}) {
-  const [reason, setReason] = useState<ChatReportReason | null>(null);
-  const [note, setNote] = useState("");
-  const [state, setState] = useState<
-    "idle" | "busy" | Exclude<ReportOutcome, "reported">
-  >("idle");
-  const name = useId();
-  const noteId = useId();
-  // "Something else" says what, so a person knows what to look for.
-  const needsNote = reason === "other" && !note.trim();
-  if (state === "not-found" || state === "own")
-    return (
-      <p role="status" className="mt-1 text-muted text-sm">
-        {state === "own"
-          ? "That's your own message. You can edit or delete it."
-          : "That message isn't there anymore."}{" "}
-        <WithTooltip label="Close">
-          <Button variant="link" size="row" className="px-0" onClick={onCancel}>
-            OK
-          </Button>
-        </WithTooltip>
-      </p>
-    );
-  return (
-    <Card className="mt-2 max-w-md">
-      <form
-        aria-label="Report this message"
-        className="flex flex-col gap-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!reason || needsNote) return;
-          setState("busy");
-          const outcome = await onSend(reason, note.trim() || null);
-          // A toast, since a report can take the message off your screen.
-          if (outcome === "reported") {
-            showNote("Reported. A person will read it.");
-            onCancel();
-          } else setState(outcome);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            onCancel();
-          }
-        }}
-      >
-        <fieldset>
-          <legend className="emph-label mb-1">Why are you reporting it?</legend>
-          {/* The kit's rows, a native radio leading each: the reasons stay
-              in view, and arrow keys move between them. */}
-          <ul>
-            {REASONS.map((r) => (
-              <ListRow
-                key={r}
-                as="li"
-                density="compact"
-                className="relative px-0 max-md:min-h-11"
-                lead={
-                  <input
-                    type="radio"
-                    id={`${name}-${r}`}
-                    name={name}
-                    value={r}
-                    checked={reason === r}
-                    onChange={() => setReason(r)}
-                    // Over the label's row-wide target, so it's pressed itself.
-                    className="relative z-10 flex size-4 accent-accent"
-                  />
-                }
-              >
-                <WithTooltip
-                  label={`Report it as: ${CHAT_REPORT_REASON_WORDS[r]}`}
-                >
-                  <label
-                    htmlFor={`${name}-${r}`}
-                    className={cn(
-                      ROW_LINK,
-                      "block cursor-pointer truncate",
-                      reason === r ? "font-medium text-fg" : "text-muted",
-                    )}
-                  >
-                    {CHAT_REPORT_REASON_WORDS[r]}
-                  </label>
-                </WithTooltip>
-              </ListRow>
-            ))}
-          </ul>
-        </fieldset>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={noteId} className="emph-label text-sm">
-            {reason === "other"
-              ? "What's the problem? A person reads this"
-              : "Anything to add? (optional)"}
-          </label>
-          <WithTooltip label="Only the moderator reads this. The author never sees it">
-            <Textarea
-              id={noteId}
-              value={note}
-              maxLength={REPORT_NOTE_MAX}
-              rows={2}
-              onChange={(e) => setNote(e.target.value)}
-              data-private=""
-              className="resize-none"
-            />
-          </WithTooltip>
-        </div>
-        {state === "failed" ? (
-          <p role="status" className="text-fg text-sm">
-            That didn't send. Try again.
-          </p>
-        ) : null}
-        <div className="flex items-center gap-2">
-          <WithTooltip
-            label={
-              !reason
-                ? "Pick a reason first"
-                : needsNote
-                  ? "Say what the problem is first"
-                  : "A person reads every report"
-            }
-          >
-            <span className="flex" tabIndex={reason && !needsNote ? -1 : 0}>
-              <Button
-                type="submit"
-                disabled={!reason || needsNote || state === "busy"}
-              >
-                {state === "busy" ? "Sending…" : "Send report"}
-              </Button>
-            </span>
-          </WithTooltip>
-          <WithTooltip label="Don't report it" shortcut="Esc">
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              Cancel
-            </Button>
-          </WithTooltip>
-        </div>
-      </form>
-    </Card>
   );
 }

@@ -133,16 +133,7 @@ export function ProblemsStatus({
       </WithTooltip>
     );
   const n = counts.error + counts.warning;
-  const tone =
-    counts.error > 0 ? "error" : counts.warning > 0 ? "warning" : "none";
-  const Icon =
-    tone === "error"
-      ? CircleAlert
-      : tone === "warning"
-        ? TriangleAlert
-        : counts.info > 0
-          ? Info
-          : CircleCheck;
+  const { tone, Icon } = problemsLook(counts);
   // The same words as the Problems view: "2 problems · 1 note".
   const words = problemCountWords(counts);
   return (
@@ -156,8 +147,7 @@ export function ProblemsStatus({
         aria-label={words}
         className={cn(
           "flex h-7 items-center gap-1.5 rounded-md px-2 text-base transition-colors",
-          tone === "error" && TONE_FILL.error,
-          tone === "warning" && TONE_FILL.warn,
+          TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}
       >
@@ -167,5 +157,50 @@ export function ProblemsStatus({
         </span>
       </button>
     </WithTooltip>
+  );
+}
+
+const TONE_CLASS = {
+  error: TONE_FILL.error,
+  warning: TONE_FILL.warn,
+  none: "",
+} as const;
+
+/** A count's tone and glyph, the same in the bar and wherever it's quoted. */
+function problemsLook(counts: Record<Severity, number>) {
+  const tone =
+    counts.error > 0 ? "error" : counts.warning > 0 ? "warning" : "none";
+  const Icon =
+    tone === "error"
+      ? CircleAlert
+      : tone === "warning"
+        ? TriangleAlert
+        : counts.info > 0
+          ? Info
+          : CircleCheck;
+  return { tone, Icon } as const;
+}
+
+/**
+ * A plan's problems quoted outside its workbench (Home's next term): the
+ * bar's chip as words, not a button, since the row it sits in is the link.
+ */
+export function ProblemsCount({
+  counts,
+}: {
+  counts: Record<Severity, number>;
+}) {
+  const { tone, Icon } = problemsLook(counts);
+  return (
+    <span
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 px-1.5 text-sm",
+        TONE_CLASS[tone],
+        tone === "none" && "text-muted",
+      )}
+    >
+      <Icon size={13} aria-hidden="true" />
+      <span className="tnum">{problemCountWords(counts)}</span>
+    </span>
   );
 }

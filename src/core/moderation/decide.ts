@@ -46,6 +46,7 @@ export const DEFAULT_CHAT_POLICY: ChatPolicy = "always";
 /**
  * Held only because a check couldn't run (a model failed, or the daily cap
  * was spent): worth screening again automatically before a person sees it.
+ * Reviews only: chat never holds for a failed check (`uncheckedBy`).
  */
 export function needsRetry(reasons: readonly ModerationReason[]): boolean {
   const blocking = reasons.filter((r) => r.action !== "flag");
@@ -63,6 +64,17 @@ const RETRY_CODES: ReadonlySet<ReasonCode> = new Set([
   "model-unavailable",
   "daily-cap",
 ]);
+
+/**
+ * A chat message the models couldn't read (an error, a timeout, or the daily
+ * cap): it went out on the rules alone, and the moderation cron reads it
+ * again within minutes. Nobody reviews chat by hand (the owner, 2026-12-05),
+ * so a failed check never keeps a message from the room; docs/MODERATION.md
+ * §2 says why.
+ */
+export function uncheckedBy(reasons: readonly ModerationReason[]): boolean {
+  return reasons.some((r) => r.source === "system" && RETRY_CODES.has(r.code));
+}
 
 export const GUARD_CODES: Readonly<Record<GuardCategory, ReasonCode>> = {
   S1: "violence",
@@ -107,6 +119,23 @@ export const DEFAULT_GUARD_ACTIONS: GuardActions = {
   S14: "flag",
 };
 
+/**
+ * Chat's: the same, except self-harm, which only flags. It isn't one of the
+ * things the owner wants filtered (2026-12-05), students vent that way
+ * ("this exam is going to kill me"), and taking down someone's message about
+ * how they feel helps nobody.
+ */
+export const DEFAULT_CHAT_GUARD_ACTIONS: GuardActions = {
+  ...DEFAULT_GUARD_ACTIONS,
+  S11: "flag",
+};
+
+/** Each kind's default Guard actions. */
+export const GUARD_ACTIONS: Readonly<Record<ModerationKind, GuardActions>> = {
+  review: DEFAULT_GUARD_ACTIONS,
+  chat: DEFAULT_CHAT_GUARD_ACTIONS,
+};
+
 export function guardReasons(
   categories: readonly GuardCategory[],
   actions: GuardActions = DEFAULT_GUARD_ACTIONS,
@@ -143,15 +172,20 @@ export const DEFAULT_POLICY_THRESHOLDS: PolicyThresholds = {
 };
 
 /**
- * Chat is lighter (the owner, 2026-09-27: "just no really bad abuse").
+ * Chat filters only the nastiest things, with nobody to review a mistake
+ * (the owner, 2026-12-05: "i just wanted the nastiest of things to get
+ * filtered out by a lightweight model"), so every bar is "clearly yes".
  * Contact details, rooms and links are how study groups form, so only a
- * very sure `personal-info` score holds: someone else's private details,
- * not a phone number shared to meet up. Spam holds only when it's clear,
- * and never removes: a textbook for sale shouldn't vanish. Targeting a
- * person holds as in reviews.
+ * very sure `personal-info` score acts: someone else's private details, not
+ * a phone number shared to meet up. Spam acts only when it's clear: a
+ * textbook for sale stays. Harassing a person acts at 0.8, not reviews' 0.5:
+ * the small model's scores are nearly all 0, 0.5 or 1, and 0.5 is "can't
+ * tell", which is where venting about a professor lands. Chat's `hold`
+ * means "not posted" (classify.ts); none of these remove.
  */
 export const DEFAULT_CHAT_POLICY_THRESHOLDS: PolicyThresholds = {
   ...DEFAULT_POLICY_THRESHOLDS,
+  "targets-person": { hold: 0.8 },
   "personal-info": { hold: 0.9 },
   spam: { hold: 0.9 },
 };

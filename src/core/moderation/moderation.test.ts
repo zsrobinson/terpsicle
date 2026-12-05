@@ -14,6 +14,7 @@ import {
   findContacts,
   findIntegrityIssues,
   findLinks,
+  GUARD_ACTIONS,
   guardReasons,
   INSULTS,
   isTrivialChat,
@@ -28,6 +29,7 @@ import {
   precheck,
   REASON_WORDS,
   SLURS,
+  uncheckedBy,
 } from ".";
 
 /** "code:action@matched text", the shape the golden table uses. */
@@ -135,12 +137,14 @@ const GOLDEN: Golden[] = [
   ],
   ["chat", "come over to 7400 Baltimore Avenue at 6 to study", []],
   ["chat", "study group in 1101 Kirwan Hall, 5 Paint Branch Dr at 7", []],
-  // A UID is still held in chat, unless it's plainly the writer's own.
+  // A 9-digit number may be a UID (or a Zoom meeting): chat only flags it,
+  // and the models judge whose it is (`actingPolicyLabels`). Reviews hold.
   [
     "chat",
     "my UID is 118234567, is that bad to share?",
-    ["uid:hold@118234567"],
+    ["uid:flag@118234567"],
   ],
+  ["review", `${"x".repeat(40)} 118234567`, ["uid:hold@118234567"]],
 
   // Academic integrity. Reviews: strong patterns hold, the rest flag for
   // the model. Chat: asking, homework talk and code are fine; answer lists
@@ -192,7 +196,18 @@ const GOLDEN: Golden[] = [
   ],
 
   // Words.
-  ["chat", "found a chink in his argument", ["blocked-word:hold@chink"]],
+  // Chat only flags a word with innocent uses: the models read it in
+  // context, and nobody reviews chat by hand. Reviews hold it. A few
+  // blocked words are never posted in chat (CHAT_STOPS).
+  ["chat", "found a chink in his argument", ["blocked-word:flag@chink"]],
+  ["chat", "just kys honestly", ["blocked-word:hold@kys"]],
+  ["chat", "k.y.s lol", ["blocked-word:hold@k.y.s"]],
+  ["review", `just kys honestly ${"x".repeat(40)}`, ["blocked-word:hold@kys"]],
+  [
+    "review",
+    `found a chink in his argument ${"x".repeat(40)}`,
+    ["blocked-word:hold@chink"],
+  ],
 ];
 
 describe("precheck (golden)", () => {
@@ -372,14 +387,21 @@ describe("decide", () => {
         "targets-person": 0.49,
       }),
     ).toEqual([]);
-    // Someone else's details, or clear spam, hold; spam never removes chat.
+    // "Can't tell" on harassing someone (venting about a professor lands
+    // there) doesn't act; clearly yes does. Someone else's details, or
+    // clear spam, act too; spam never removes chat.
     expect(
       policyReasons("chat", {
         "personal-info": 0.9,
         spam: 0.99,
         "targets-person": 0.5,
       }).map((x) => `${x.code}:${x.action}`),
-    ).toEqual(["targets-person:hold", "personal-info:hold", "spam:hold"]);
+    ).toEqual(["personal-info:hold", "spam:hold"]);
+    expect(
+      policyReasons("chat", { "targets-person": 0.8 }).map(
+        (x) => `${x.code}:${x.action}`,
+      ),
+    ).toEqual(["targets-person:hold"]);
     // Reviews keep theirs.
     expect(
       policyReasons("review", {
@@ -388,6 +410,18 @@ describe("decide", () => {
         "academic-integrity": 0.5,
       }).map((x) => `${x.code}:${x.action}`),
     ).toEqual(["academic-integrity:hold", "personal-info:hold", "spam:remove"]);
+  });
+
+  it("knows a chat message the models couldn't read", () => {
+    const flag = (code: "model-unavailable" | "daily-cap") =>
+      ({ code, source: "system", action: "flag" }) as const;
+    expect(uncheckedBy([flag("model-unavailable")])).toBe(true);
+    expect(uncheckedBy([r("link", "flag"), flag("daily-cap")])).toBe(true);
+    expect(uncheckedBy([r("link", "flag")])).toBe(false);
+    // Reviews' burst is a system reason too, but not a failed check.
+    expect(
+      uncheckedBy([{ code: "burst", source: "system", action: "hold" }]),
+    ).toBe(false);
   });
 
   it("retries only what a failed check held", () => {
@@ -418,6 +452,11 @@ describe("decide", () => {
       { code: "crime", source: "guard", action: "flag", category: "S2" },
     ]);
     expect(guardReasons(["S4"])[0]?.action).toBe("remove");
+    // Chat lets self-harm talk through; the rest act as in reviews.
+    expect(guardReasons(["S11", "S10"], GUARD_ACTIONS.chat)).toEqual([
+      { code: "self-harm", source: "guard", action: "flag", category: "S11" },
+      { code: "hate", source: "guard", action: "hold", category: "S10" },
+    ]);
     expect(
       guardReasons(["S10"], { ...DEFAULT_GUARD_ACTIONS, S10: "remove" })[0]
         ?.action,
@@ -448,11 +487,9 @@ describe("decide", () => {
       { code: "spam", source: "policy", action: "remove", score: 0.95 },
       { code: "off-topic", source: "policy", action: "hold", score: 0.7 },
     ]);
-    // Chat doesn't score off-topic or misconduct claims.
-    expect(policyReasons("chat", scores).map((x) => x.code)).toEqual([
-      "targets-person",
-      "spam",
-    ]);
+    // Chat doesn't score off-topic or misconduct claims, and its bar for
+    // harassing a person is "clearly".
+    expect(policyReasons("chat", scores).map((x) => x.code)).toEqual(["spam"]);
   });
 
   it("marks threats and self-harm as urgent, but not when only flagged", () => {
