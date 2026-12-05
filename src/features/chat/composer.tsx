@@ -337,7 +337,8 @@ export function Allowed({
       </WithTooltip>
       <PopoverContent
         align="start"
-        className="w-80 text-sm"
+        // A phone's width, less its gutters; a column on a desktop.
+        className="w-80 text-sm max-md:w-[calc(100vw-2rem)]"
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="emph-title mb-1 text-base">

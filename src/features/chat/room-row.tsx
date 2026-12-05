@@ -36,7 +36,9 @@ export function UnreadMark({ count }: { count: number }) {
   return (
     <span
       data-unread-mark="count"
-      className="tnum block min-w-5 rounded-full bg-product-chat px-1.5 text-center font-semibold text-2xs text-product-chat-fg leading-5"
+      // No taller than the line beside it, so a row keeps its height read or
+      // unread and the list never jumps.
+      className="tnum block min-w-4 rounded-full bg-product-chat px-1 text-center font-semibold text-2xs text-product-chat-fg leading-4"
     >
       <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
       <span className="sr-only">{unreadWords(count)}</span>

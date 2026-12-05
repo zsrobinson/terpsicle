@@ -252,11 +252,13 @@ export function RoomView({
   // room says how many people are in it.
   // The count before the room's detail: on a phone the line truncates from
   // the end, and how many people are here matters more.
+  // A phone shows the course and who's here; the room's sections and
+  // professors would only be cut off.
   const facts = [
     courseCode,
     // Nobody yet reads as a dead room; the room's detail says enough.
     roomState && roomState.members > 0 ? peopleWords(roomState.members) : null,
-    room.detail,
+    compact ? null : room.detail,
   ]
     .filter(Boolean)
     .join(" · ");

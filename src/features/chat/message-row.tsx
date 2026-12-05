@@ -218,7 +218,9 @@ export const MessageRow = memo(function MessageRow({
             <button
               type="button"
               onClick={() => actions.openThread(item)}
-              className="mt-1 flex items-center gap-1.5 text-sm font-medium text-fg underline-offset-2 hover:underline max-md:min-h-11"
+              // On a phone the 44px target grows downward, so the words stay
+              // by their message, not halfway to the next.
+              className="mt-1 flex items-center gap-1.5 text-sm font-medium text-fg underline-offset-2 hover:underline max-md:min-h-11 max-md:items-start max-md:pt-1"
             >
               <Reply size={13} aria-hidden="true" className="text-muted" />
               {threadWords(item.thread, nowIso)}
