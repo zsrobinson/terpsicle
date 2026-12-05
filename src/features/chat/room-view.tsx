@@ -211,6 +211,21 @@ export function RoomView({
   const actions = useMessageActions(session, room, onOpenThread);
   const rulesSeen = useRulesSeen(courseCode);
 
+  // You've posted: the moment an answer is worth hearing about (V2 §6.7).
+  // It asks once a message of yours is actually up, never after one that
+  // wasn't posted (nobody can answer that), and once however many you send.
+  const [askWhenUp, setAskWhenUp] = useState<ChatMessageId | null>(null);
+  const askFor = askWhenUp ? conversation?.byId[askWhenUp] : undefined;
+  useEffect(() => {
+    if (!askWhenUp || !askFor) return;
+    const m = askFor.moderation;
+    if (m.state === "visible") {
+      setAskWhenUp(null);
+      void askForPush("chat-post");
+    } else if (m.state === "removed" || m.reason !== "checking")
+      setAskWhenUp(null);
+  }, [askWhenUp, askFor]);
+
   const disabledReason = !welcomed
     ? null
     : !readable
@@ -241,7 +256,8 @@ export function RoomView({
         title={thread ? "Thread" : room.name}
         status={
           thread ? (
-            room.label
+            // Back already names the room: say what the thread holds.
+            replyCountWords(root?.thread?.count ?? 0)
           ) : facts ? (
             facts
           ) : (
@@ -323,9 +339,8 @@ export function RoomView({
                   noteToast(chatErrorWords(result.code), { reload: true });
                 // You've posted here: the note has done its job, like "Got it".
                 if (result.ok && rulesSeen.seen === false) rulesSeen.markSeen();
-                // You've posted: the moment an answer is worth hearing
-                // about (V2 §6.7). It asks once, however many you send.
-                if (result.ok) void askForPush("chat-post");
+                if (result.ok && result.message)
+                  setAskWhenUp(result.message.id);
               });
             }}
           />
@@ -333,6 +348,12 @@ export function RoomView({
       ) : null}
     </div>
   );
+}
+
+/** "No replies yet", "1 reply", "3 replies". */
+function replyCountWords(n: number): string {
+  if (n === 0) return "No replies yet";
+  return `${n} ${n === 1 ? "reply" : "replies"}`;
 }
 
 /**
@@ -584,11 +605,7 @@ function Messages({
               <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
             ))}
             <PanelNote className="py-6 text-center">
-              <p>
-                {thread
-                  ? "No replies yet."
-                  : "No messages yet. Say hi to your classmates."}
-              </p>
+              <p>{thread ? "No replies yet." : "No messages yet."}</p>
             </PanelNote>
           </>
         ) : (

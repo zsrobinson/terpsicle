@@ -17,10 +17,12 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  Fragment,
   type KeyboardEvent,
   memo,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -31,6 +33,7 @@ import {
   clockWords,
   DELETED_MESSAGE_WORDS,
   heldWords,
+  linkPieces,
   REACTION_WORDS,
   roomPath,
   threadWords,
@@ -54,6 +57,7 @@ import {
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { Textarea } from "~/ui/input";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
 import { showNote } from "./undo";
@@ -191,7 +195,7 @@ export const MessageRow = memo(function MessageRow({
               item.local?.state === "failed" && "text-muted",
             )}
           >
-            {item.text}
+            <MessageText text={item.text} />
             {item.editedAt ? (
               <WithTooltip label={`Edited ${whenWords(item.editedAt, nowIso)}`}>
                 <span className="ml-1 text-muted text-xs">(edited)</span>
@@ -251,6 +255,46 @@ export const MessageRow = memo(function MessageRow({
   );
 });
 
+/**
+ * What someone wrote, as plain text, with its links clickable: each opens
+ * in a new tab, wears the way-out arrow, and says where it goes.
+ */
+function MessageText({ text }: { text: string }) {
+  const pieces = useMemo(() => linkPieces(text), [text]);
+  return pieces.map((piece) =>
+    piece.href ? (
+      <WithTooltip
+        key={piece.at}
+        label={`Open ${piece.host ?? "the link"} in a new tab`}
+      >
+        <a
+          href={piece.href}
+          {...OUTSIDE_TAB}
+          // Someone else's link: no ranking credit, and marked as theirs.
+          rel="noopener noreferrer nofollow ugc"
+          className="text-fg underline decoration-hairline-strong underline-offset-2 [overflow-wrap:anywhere] hover:decoration-fg"
+        >
+          {piece.text}
+          <OutsideArrow className="ml-0.5 inline-block align-[-0.1em]" />
+        </a>
+      </WithTooltip>
+    ) : (
+      <Fragment key={piece.at}>{piece.text}</Fragment>
+    ),
+  );
+}
+
+/** A message's link, its thread's link if it's a reply (which opens it). */
+function messageLink(item: ChatItem): string {
+  return `${window.location.origin}${roomPath(item.room, item.replyTo ?? item.id)}`;
+}
+
+/** Copies a message's link, and says so. */
+function copyLink(item: ChatItem) {
+  void navigator.clipboard?.writeText(messageLink(item));
+  showNote("Link copied");
+}
+
 /** A message's menus' title, which heads their sheet on a phone. */
 function messageTitle(item: ChatItem, mine: boolean): string {
   return mine ? "Your message" : `${item.author.name}'s message`;
@@ -276,8 +320,6 @@ function MessageMenu({
   actions: MessageActions;
   onEdit: () => void;
 }) {
-  const link = () =>
-    `${window.location.origin}${roomPath(item.room, item.replyTo ?? item.id)}`;
   return (
     <>
       {canReply ? (
@@ -296,10 +338,7 @@ function MessageMenu({
       </ActionMenuItem>
       <ActionMenuItem
         icon={<Link2 aria-hidden="true" />}
-        onSelect={() => {
-          void navigator.clipboard?.writeText(link());
-          showNote("Link copied");
-        }}
+        onSelect={() => copyLink(item)}
       >
         Copy link
       </ActionMenuItem>
@@ -635,6 +674,13 @@ function Toolbar({
         >
           Copy text
         </ActionMenuItem>
+        <ActionMenuItem
+          icon={<Link2 aria-hidden="true" />}
+          onSelect={() => copyLink(item)}
+        >
+          Copy link
+        </ActionMenuItem>
+        <ActionMenuSeparator />
         {mine && writable && canEdit(item) ? (
           <ActionMenuItem
             icon={<Pencil aria-hidden="true" />}

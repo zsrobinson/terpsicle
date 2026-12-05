@@ -102,6 +102,10 @@ export function Composer({
     [hintSeen, text],
   );
 
+  // Before the read-only return: hooks run in the same order every time.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useToastsAbove(box);
+
   if (disabledReason)
     return (
       <PanelNote className="border-hairline border-t">
@@ -165,7 +169,10 @@ export function Composer({
   return (
     // The page's bottom edge on a phone: clear of the home indicator, until
     // the keyboard comes up over it.
-    <div className="relative border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3">
+    <div
+      ref={setBox}
+      className="relative border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+    >
       {mentions.open ? (
         <div
           id={listId}
@@ -342,4 +349,33 @@ export function Allowed({
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * Toasts (Undo after a delete, an edit, a report) sit just above the
+ * composer while it's on screen, never over what you're typing: the kit's
+ * toasts rise to `--toast-lift`, which this sets from where the composer's
+ * top is, as it grows and the window changes.
+ */
+function useToastsAbove(el: HTMLElement | null) {
+  useLayoutEffect(() => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const place = () => {
+      const above = window.innerHeight - el.getBoundingClientRect().top;
+      root.style.setProperty(
+        "--toast-lift",
+        `${Math.max(0, Math.round(above)) + 8}px`,
+      );
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      root.style.removeProperty("--toast-lift");
+    };
+  }, [el]);
 }

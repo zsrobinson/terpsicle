@@ -69,6 +69,27 @@ describe("MessageRow", () => {
     expect(within(article).getByText(noor.name)).toBeInTheDocument();
   });
 
+  it("makes links clickable, opening in a new tab, and leaves the rest as text", () => {
+    row(
+      aChatMessage({
+        text: "notes: docs.google.com/document/d/abc and <b>not html</b>",
+      }),
+    );
+    const link = screen.getByRole("link", {
+      name: "docs.google.com/document/d/abc",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://docs.google.com/document/d/abc",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow ugc");
+    const article = screen.getByRole("article");
+    expect(article).toHaveTextContent("and <b>not html</b>");
+    expect(article.querySelector("b")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
   it("keeps a deleted message's place as a tombstone, with nothing to do on it", () => {
     row(
       aChatMessage({

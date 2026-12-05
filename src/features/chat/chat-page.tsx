@@ -308,7 +308,6 @@ function NoClasses({
 }) {
   return (
     <EmptyState
-      equal
       className={className}
       mark={<Mark id="chat" size={40} />}
       title="No classes here yet"
