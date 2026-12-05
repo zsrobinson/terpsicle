@@ -1,3 +1,4 @@
+import { REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
@@ -6,7 +7,6 @@ import {
   LegalSection,
   ProseLink,
   ProseOutsideLink,
-  REPO_URL,
 } from "./legal";
 import { SitePage } from "./site-page";
 
