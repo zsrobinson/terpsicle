@@ -1,6 +1,11 @@
 import { Bookmark, BookmarkCheck, Trash2 } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
-import type { Course, CourseColor, TermId } from "~/core/schema";
+import {
+  type Course,
+  type CourseColor,
+  type TermId,
+  testudoCourseUrl,
+} from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { dotStyle } from "~/features/calendar/tint";
 import {
@@ -11,11 +16,12 @@ import {
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import { type CurrentPlan, useChatTerm } from "~/state/hooks";
 import { Button } from "~/ui/button";
+import { OutsideLink } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { AboutMore } from "./about";
 import { bookmarkCourse } from "./actions";
 import { UsuallyOffered, useCourseOffering } from "./offering";
-import { permissionWords } from "./words";
+import { genEdGroupWords, permissionWords } from "./words";
 
 // The top of course details (UX review §3.4): who the course is, then the
 // facts that could rule it out (prerequisite, restriction) before anything
@@ -63,9 +69,10 @@ export function DetailsHeader({
   );
   const chatOn =
     useAccount((s) => s.flags.chat !== "off") && chatTermId === termId;
-  const genEds = [
-    ...new Set(course.genEds.flatMap((g) => g.map((o) => o.code))),
-  ];
+  // One chip per group, its choices joined as Testudo joins them: PHYS171
+  // is "DSNL or DSNS", never both.
+  const genEds = course.genEds.map((g) => g.map((o) => o.code).join(" or "));
+  const conditional = course.genEds.some((g) => g.some((o) => o.condition));
   const facts: [string, string | null][] = [
     ["Prerequisite", course.prerequisite],
     ["Corequisite", course.corequisite],
@@ -73,6 +80,11 @@ export function DetailsHeader({
     [
       "Permission",
       course.permission ? permissionWords(course.permission) : null,
+    ],
+    // A condition ("if taken with PHYS275") is said in Testudo's words.
+    [
+      "Gen-eds",
+      conditional ? course.genEds.map(genEdGroupWords).join(", ") : null,
     ],
   ];
   return (
@@ -123,22 +135,35 @@ export function DetailsHeader({
             <p className="line-clamp-2 text-muted">{course.description}</p>
           </WithTooltip>
         ) : null}
-        <WithTooltip
-          label={
-            aboutOpen
-              ? "Show less"
-              : "The whole description, GenEds, cross-listings and grading"
-          }
-        >
-          <button
-            type="button"
-            aria-expanded={aboutOpen}
-            onClick={() => onAbout(!aboutOpen)}
-            className="text-sm text-muted underline underline-offset-2 hover:text-fg"
+        <p className="flex flex-wrap items-center gap-x-3">
+          <WithTooltip
+            label={
+              aboutOpen
+                ? "Show less"
+                : "The whole description, GenEds, cross-listings and grading"
+            }
           >
-            {aboutOpen ? "Less about this course" : "More about this course"}
-          </button>
-        </WithTooltip>
+            <button
+              type="button"
+              aria-expanded={aboutOpen}
+              onClick={() => onAbout(!aboutOpen)}
+              className="text-sm text-muted underline underline-offset-2 hover:text-fg"
+            >
+              {aboutOpen ? "Less about this course" : "More about this course"}
+            </button>
+          </WithTooltip>
+          {/* The source, one click away: everything here is Testudo's. */}
+          <WithTooltip
+            label={`${course.code} in Testudo's Schedule of Classes, in a new tab`}
+          >
+            <OutsideLink
+              href={testudoCourseUrl(termId, course.code)}
+              className="text-sm text-muted underline underline-offset-2 hover:text-fg"
+            >
+              On Testudo
+            </OutsideLink>
+          </WithTooltip>
+        </p>
       </div>
       {readOnly || !current ? null : (
         <Actions course={course} current={current} />
@@ -158,15 +183,17 @@ export function DetailsHeader({
   );
 }
 
-/** "Prerequisite  Minimum grade of C- in …", two lines at most, the rest on hover. */
+/**
+ * "Prerequisite  Minimum grade of C- in …", whole: whether you can register
+ * at all can turn on its last words ("…or must be in Engineering:
+ * Computer"), so it's never cut short.
+ */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <WithTooltip label={children}>
-      <p className="line-clamp-2">
-        <span className="font-medium text-fg">{label}</span>{" "}
-        <span className="text-muted">{children}</span>
-      </p>
-    </WithTooltip>
+    <p>
+      <span className="font-medium text-fg">{label}</span>{" "}
+      <span className="text-muted">{children}</span>
+    </p>
   );
 }
 

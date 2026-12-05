@@ -82,7 +82,14 @@ export function useSeatsFreshness(termId: TermId | null): SeatsFreshness {
   if (!catalog?.manifest) return { state: "loading", text: "", asOf: null };
   const asOf = catalog.seats?.asOf ?? catalog.manifest.seats?.fetchedAt ?? null;
   if (offline && catalog.seats) {
-    return { state: "offline", text: "Offline · showing saved data", asOf };
+    // Saved counts still say how old they are: offline is when they age.
+    return {
+      state: "offline",
+      text: asOf
+        ? `Offline · seats as of ${relativeWords(asOf, now)}`
+        : "Offline · showing saved data",
+      asOf,
+    };
   }
   if (!catalog.seats || !asOf) {
     return { state: "unknown", text: "Seats unknown", asOf: null };
