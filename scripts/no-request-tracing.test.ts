@@ -4,6 +4,8 @@
 // student's link in Cloudflare for a week. Logs (on) record only the
 // requests we receive, and the link never travels in those
 // (src/features/todo/feed-link.test.tsx, src/server/todo/never-log.test.ts).
+// Invocation logs stay off too: they record each request's URL, which can
+// hold a share link's plan, a calendar feed's token or an email-off key.
 import { describe, expect, it } from "vitest";
 import { unstable_readConfig } from "wrangler";
 
@@ -15,4 +17,10 @@ describe("Cloudflare observability", () => {
       expect(read.observability?.traces?.enabled ?? false).toBe(false);
     },
   );
+
+  it("keeps no request addresses in production's logs", () => {
+    const read = unstable_readConfig({ config: "wrangler.jsonc" });
+    expect(read.observability?.logs?.invocation_logs).toBe(false);
+    expect(read.observability?.redact_query_string).toBe(true);
+  });
 });

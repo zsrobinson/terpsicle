@@ -76,7 +76,7 @@ const KEPT: readonly [what: string, howLong: string][] = [
   ["Staying signed in", "30 days after you last use Terpsicle"],
   ["The cookie with your UMD address", "400 days, or until you sign out"],
   ["Your account", "Until you delete it, then 7 days to change your mind"],
-  ["Cloudflare's request logs", "Up to 7 days"],
+  ["Cloudflare's error logs", "Up to 7 days"],
   ["Database backups", "30 days"],
 ];
 
@@ -233,7 +233,7 @@ export function PrivacyPage() {
               {
                 name: "Cloudflare",
                 children:
-                  "hosts Terpsicle: its servers, database, storage, AI models and email. Like any host, it sees your IP address. We don't keep it: our rate limits count a one-way hash of it, except /mcp's, which Cloudflare counts by address. Its request logs, kept up to 7 days, include each page's address, which can hold a share link's plan or your calendar feed's link.",
+                  "hosts Terpsicle: its servers, database, storage, AI models and email. Like any host, it sees your IP address. We don't keep it: our rate limits count a one-way hash of it, except /mcp's, which Cloudflare counts by address. Its logs, kept up to 7 days, hold Terpsicle's own error messages, never the addresses of the pages you open.",
               },
               {
                 name: "Google",
