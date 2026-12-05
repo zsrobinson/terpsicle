@@ -11,7 +11,9 @@ import {
 } from "react";
 import { create } from "zustand";
 import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
+import { formatTime } from "~/core/time";
 import {
+  dayLabel,
   listRange,
   minutesFromTimeField,
   newYorkClock,
@@ -20,6 +22,7 @@ import {
   type QuickAddKind,
   quickAddFields,
   timeFieldFromMinutes,
+  weekStartOf,
 } from "~/core/todo";
 import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
@@ -32,8 +35,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/ui/select";
+import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import { newTaskUid, saveFailedNote } from "./task-form";
+import { newTaskUid, saveFailedNote, TASK_TOAST_ID } from "./task-form";
 import { useSaveTask } from "./use-todo";
 
 // The composer (docs/V3.md §3.10): type a task the way you'd say it, "PS3
@@ -106,15 +110,32 @@ function Highlights({
   return <>{runs}</>;
 }
 
+/** "Added for Friday, Dec 11 at 5pm": where a task went that isn't on screen. */
+export function addedForWords(
+  date: IsoDate,
+  minutes: number | null,
+  today: IsoDate,
+): string {
+  const day = dayLabel(date, today);
+  const time = minutes === null ? "" : ` at ${formatTime(minutes)}`;
+  return `Added for ${/^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day}${time}`;
+}
+
 export function Composer({
   courses,
   colors,
   compact = false,
   onAdded,
+  weekFirst,
   className,
 }: {
   /** The courses a task can be for: the person's plans' and ELMS's. */
   courses: readonly CourseCode[];
+  /**
+   * The Monday of the week on screen: a task dated outside it says where
+   * it went, since it won't appear in front of you.
+   */
+  weekFirst?: IsoDate;
   colors: Readonly<Record<CourseCode, CourseColor>>;
   /**
    * The field and its hint alone until it's in use, so the sidebar's week
@@ -192,6 +213,16 @@ export function Composer({
         if (status !== "saved") saveFailedNote(status, save);
       });
     save();
+    // Shown at once (a failure takes the note's place): the task is in
+    // another week, so say where.
+    if (
+      weekFirst !== undefined &&
+      fields.dueDate !== null &&
+      weekStartOf(fields.dueDate) !== weekFirst
+    )
+      noteToast(addedForWords(fields.dueDate, fields.dueTime, today), {
+        id: TASK_TOAST_ID,
+      });
     reset();
     if (onAdded) onAdded();
     else field.current?.focus();
@@ -274,7 +305,7 @@ export function Composer({
               spellCheck={false}
               maxLength={300}
               aria-describedby={hintId}
-              placeholder="Add a task…"
+              placeholder="Add a task, like “essay draft fri 5pm”"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onScroll={follow}

@@ -58,7 +58,7 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Your deadlines, on a calendar",
+      name: "Your ELMS deadlines and your own tasks",
     }),
   ).toBeVisible();
 });

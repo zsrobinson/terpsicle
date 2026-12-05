@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isElmsUrl, parseFeedLink } from "./link";
+import { feedLinkProblem, isElmsUrl, parseFeedLink } from "./link";
 
 const TOKEN = "AbCdEf0123456789GhIjKlMnOpQrStUvWxYz0123";
 
@@ -106,5 +106,50 @@ describe("isElmsUrl", () => {
     "not a url",
   ])("rejects %s", (url) => {
     expect(isElmsUrl(url)).toBe(false);
+  });
+});
+
+describe("feedLinkProblem", () => {
+  const FEED = `https://umd.instructure.com/feeds/calendars/user_${TOKEN}.ics`;
+
+  it("finds nothing wrong with a link parseFeedLink takes", () => {
+    expect(feedLinkProblem(FEED)).toBeNull();
+    expect(feedLinkProblem(FEED.replace("https", "webcal"))).toBeNull();
+  });
+
+  it.each([
+    ["words", "my elms calendar", "not-a-link"],
+    ["nothing", "   ", "not-a-link"],
+    ["the Calendar page", "https://umd.instructure.com/calendar", "elms-page"],
+    [
+      "a course page",
+      "https://elms.umd.edu/courses/1300001/assignments",
+      "elms-page",
+    ],
+    [
+      "one course's feed",
+      `https://umd.instructure.com/feeds/calendars/course_${TOKEN}.ics`,
+      "course-feed",
+    ],
+    [
+      "a feed cut short",
+      "https://umd.instructure.com/feeds/calendars/user_AbCdEf01",
+      "cut-off",
+    ],
+    [
+      "a feed without .ics",
+      `https://umd.instructure.com/feeds/calendars/user_${TOKEN}`,
+      "cut-off",
+    ],
+    ["a feed with a query", `${FEED}?x=1`, "altered"],
+    ["the feed over http", FEED.replace("https", "http"), "altered"],
+    [
+      "Google Calendar",
+      "https://calendar.google.com/calendar/ical/x/basic.ics",
+      "other-site",
+    ],
+    ["no scheme, another site", "example.com/feed.ics", "other-site"],
+  ])("says %s is %s", (_what, input, problem) => {
+    expect(feedLinkProblem(input)).toBe(problem);
   });
 });

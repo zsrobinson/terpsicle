@@ -210,7 +210,11 @@ function WithDetails({
   );
 }
 
-/** One item in a week's column: its checkbox, then its time, title and course. */
+/**
+ * One item in a week's column: its checkbox, then its title and, under it,
+ * its time and course, as a phone's rows have them. The title is what you
+ * look for; nothing in the card can run past its edge.
+ */
 function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
   const done = props.done.has(item.uid);
   const { course, color } = props.look(item);
@@ -249,26 +253,28 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
             <button
               type="button"
               aria-label={label}
-              className="min-w-0 flex-1 py-1 pr-1.5 text-left"
+              className="min-w-0 flex-1 py-1.5 pr-1.5 text-left"
             >
-              {/* Faded like a block's time on the tint; muted text on a done
-                card can't fade further and stay readable. */}
-              <span
-                className={cn("tnum block", !done && color && "opacity-80")}
-              >
-                {dueTimeLabel(item)}
-                {course ? (
-                  <span className="ident ml-1 font-medium">{course}</span>
-                ) : null}
-              </span>
               <span
                 data-private=""
                 className={cn(
-                  "line-clamp-3 block break-words font-medium",
+                  "line-clamp-3 block break-words font-medium text-sm",
                   done && "line-through",
                 )}
               >
                 {item.title}
+              </span>
+              {/* Faded like a block's time on the tint; muted text on a done
+                card can't fade further and stay readable. A narrow column
+                wraps the course under the time rather than past the edge. */}
+              <span
+                className={cn(
+                  "tnum mt-0.5 flex flex-wrap gap-x-1",
+                  !done && (color ? "opacity-80" : "text-muted"),
+                )}
+              >
+                <span className="whitespace-nowrap">{dueTimeLabel(item)}</span>
+                {course ? <span className="ident">{course}</span> : null}
               </span>
             </button>
           )}
@@ -429,10 +435,18 @@ export function WeekAgenda({
                   <span className={cn("emph-meta tnum", TODAY_MARK)}>
                     {shortDayLabel(date)}
                   </span>
-                ) : date === addDays(props.today, 1) ? (
+                ) : date === addDays(props.today, 1) ||
+                  date === addDays(props.today, -1) ? (
                   <span className="emph-meta">{shortDayLabel(date)}</span>
                 ) : null}
               </h2>
+              {/* An empty day says so in its band: a row of its own for
+                  each would push today off a phone's first screen. */}
+              {items.length === 0 ? (
+                <span className="emph-meta shrink-0 pr-1 text-sm">
+                  Nothing due
+                </span>
+              ) : null}
               <WithTooltip label={add} shortcut="Q">
                 <Button
                   variant="ghost"
@@ -444,9 +458,7 @@ export function WeekAgenda({
                 </Button>
               </WithTooltip>
             </div>
-            {items.length === 0 ? (
-              <p className="emph-secondary px-4 py-3 text-sm">Nothing due</p>
-            ) : (
+            {items.length === 0 ? null : (
               <ul className="px-4">
                 <Rows items={open} done={false} props={props} />
                 <Rows items={done} done props={props} />

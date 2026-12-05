@@ -767,6 +767,11 @@ Revisit if: people type forms it misses often enough to show in feedback.
 Todo takes tasks you type ("Add a task…"), kept in D1 per person and never sent to ELMS, beside the feed's items. This changes V3 §3.1, which left own todos out of the first release. The owner, after Better Canvas and Tasks for Canvas: "i kind of want you to just go off and implement anything that seems like it would be obviously really good for us to have based on that ... we don't want to make an extension ourselves, just have cool stuff that they have."
 Revisit if: never on its own; the owner decides.
 
+### Todo's week is a list when seven columns don't fit
+2026-12-05 · agent · one feature
+The week is seven columns when each gets at least 124px beside the sidebar (a laptop from about 1240px), and otherwise the phone's list of days beside it (a tablet, a half-width window): at 1100px the columns were 105px, cards ran past their edges and titles broke mid-word. As a list, this week opens at today. It's still the week, Monday to Sunday ("Todo is one week").
+Revisit if: the sidebar can fold away on a desktop, or people want the grid at any width.
+
 ### An all-day ELMS assignment is due at 11:59pm
 2026-12-05 · agent · one feature
 Canvas writes an assignment due at 23:59 (the time it fills in when an instructor gives only a date) as an all-day date, and only then (`all_day_interpretation` in canvas-lms), so Todo reads an all-day `event-assignment-…` as due at 11:59pm New York: the card, "Due in 3 hours" and "Due tomorrow" say the deadline students actually have. In a real UMD feed, 22 of 30 items were these. All-day calendar events stay all day. An override (a section's date, an extension) is read as its assignment, so a check stays through it.

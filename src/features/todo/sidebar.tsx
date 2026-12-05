@@ -25,6 +25,7 @@ import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
 import { Composer } from "./composer";
+import { ReminderSection } from "./reminder";
 import { Rows, type ViewProps } from "./todo-lists";
 
 // Todo's sidebar (docs/V3.md §3.9), the workbench's one panel, as Chat's
@@ -92,7 +93,7 @@ function courseConfetti(color: CourseColor | null): ConfettiColor[] {
 
 /**
  * A bar that fills as things are checked off: the week's in ink, a
- * course's in its color over its tint. The fill slides on the sheets'
+ * course's in its color, both over the same gray. The fill slides on the sheets'
  * curve, and jumps under Reduce Motion. It's a `progressbar` with the
  * words as its value, so the words are never only in the picture. With
  * `confetti`, a check that fills it sends confetti off its end (the owner,
@@ -122,9 +123,8 @@ export function ProgressBar({
   });
   const share = progress.total === 0 ? 0 : progress.done / progress.total;
   const tokens = color ? courseColorTokens(color) : null;
-  const track: CSSProperties | undefined = tokens
-    ? { backgroundColor: `var(--${tokens.bg})` }
-    : undefined;
+  // Every track is the same gray, so an empty bar never reads as a full
+  // pale one; a course's color is its fill (and its dot).
   const fill: CSSProperties = {
     width: `${share * 100}%`,
     ...(tokens ? { backgroundColor: `var(--${tokens.dot})` } : {}),
@@ -138,8 +138,7 @@ export function ProgressBar({
       aria-valuemax={progress.total}
       aria-valuenow={progress.done}
       aria-valuetext={doneOfWords(progress)}
-      style={track}
-      className={cn("h-1.5 overflow-hidden", !tokens && "bg-hover", className)}
+      className={cn("h-1.5 overflow-hidden bg-hover", className)}
     >
       <div
         data-testid="progress-fill"
@@ -351,7 +350,7 @@ function WeekSection({
             className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4"
           >
             <div className="flex h-5 items-center justify-between gap-2">
-              <span className="emph-label text-sm">Everything</span>
+              <span className="emph-label text-sm">All courses</span>
               {total.total === 0 ? (
                 <span className="emph-meta text-sm">Nothing due</span>
               ) : (
@@ -451,6 +450,7 @@ export function TodoSidebar({
           <Composer
             courses={courses}
             colors={colors}
+            weekFirst={weekFirst}
             compact
             className="px-4 pt-3 pb-4"
           />
@@ -464,6 +464,7 @@ export function TodoSidebar({
           onHide={onHide}
           inDrawer={inDrawer}
         />
+        <ReminderSection />
       </PanelBody>
     </div>
   );

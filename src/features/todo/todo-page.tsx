@@ -1,7 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { type ReactNode, useCallback, useEffect, useMemo } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Mark } from "~/components/brand/mark";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import {
@@ -115,7 +123,7 @@ export function TodoOff() {
 
 /** Todo's words for its first visit: what it does, in one sentence. */
 const WHAT_TODO_DOES =
-  "Connect ELMS and your assignments and quizzes land on their due dates, or type your own tasks the way you'd say them. We'll remind you the evening before something's due.";
+  "Connect ELMS and your assignments and quizzes show up on their due dates. Add your own tasks the way you'd say them, check things off through the week, and get a reminder the evening before something's due.";
 
 /** Signed out: the first visit (V3 §3.9), Sign in, and what it looks like. */
 function FrontDoor({ returnTo }: { returnTo: string }) {
@@ -132,8 +140,8 @@ function FrontDoor({ returnTo }: { returnTo: string }) {
         <EmptyState
           headingLevel={1}
           mark={<Mark id="todo" size={40} />}
-          title="Your deadlines, on a calendar"
-          line={`${WHAT_TODO_DOES} Sign in to start.`}
+          title="Your ELMS deadlines and your own tasks"
+          line={WHAT_TODO_DOES}
           primary={signIn}
         />
         <SamplePreview />
@@ -182,7 +190,12 @@ function toSidebar() {
  * Everything the week and its sidebar show. It asks for nothing until
  * someone's signed in (`on`), so the page can keep one frame throughout.
  */
-function useTodoWeek(anchor: IsoDate, day: IsoDate | undefined, on: boolean) {
+function useTodoWeek(
+  anchor: IsoDate,
+  day: IsoDate | undefined,
+  on: boolean,
+  agenda: boolean,
+) {
   const { now, today } = useNow();
   const client = useQueryClient();
   const week = useQuery({ ...todoWeekQuery(anchor), enabled: on });
@@ -202,10 +215,21 @@ function useTodoWeek(anchor: IsoDate, day: IsoDate | undefined, on: boolean) {
       void client.prefetchQuery(todoWeekQuery(shiftWeek(anchor, by)));
   }, [on, anchor, client]);
 
+  // The day a push opened (`?day=`) comes into view. As a list of days (a
+  // phone, a narrow window), this week opens at today: later in the week,
+  // the days gone by would fill the first screen. Once per week shown, so
+  // checking things off never moves the list.
+  const scrolledTo = useRef<string | null>(null);
   useEffect(() => {
-    if (phase !== "ready" || !day) return;
-    document.getElementById(`day-${day}`)?.scrollIntoView({ block: "nearest" });
-  }, [phase, day]);
+    if (phase !== "ready") return;
+    const target =
+      day ?? (agenda && weekStartOf(today) === weekFirst ? today : null);
+    if (!target || scrolledTo.current === `${weekFirst} ${target}`) return;
+    scrolledTo.current = `${weekFirst} ${target}`;
+    document
+      .getElementById(`day-${target}`)
+      ?.scrollIntoView({ block: day ? "nearest" : "start" });
+  }, [phase, day, agenda, today, weekFirst]);
 
   const { look, taskCourses, colors } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
@@ -418,10 +442,10 @@ function FirstVisitHint() {
     <CanvasHint className="py-2 max-md:w-full">
       <div className="flex w-full flex-col gap-2 md:flex-row md:items-center md:gap-4">
         <p className="min-w-0 flex-1">
-          <span className="emph-heading">Your deadlines, on a calendar. </span>
+          <span className="emph-heading">Nothing's due yet. </span>
           <span className="emph-secondary">
-            Connect ELMS and your assignments land on their days, or add your
-            own tasks.
+            Connect ELMS and your assignments and quizzes show up on their due
+            dates. Or add your own tasks.
           </span>
         </p>
         <span className="flex shrink-0 gap-2">
@@ -441,16 +465,77 @@ function FirstVisitHint() {
   );
 }
 
-/** The week, signed in: the grid on a desktop, its days on a phone. */
+/**
+ * ELMS stopped sharing the link: said over the week, where it's seen on a
+ * phone too, with the one thing that fixes it. What came from ELMS stays
+ * on the week meanwhile.
+ */
+function BrokenFeedHint() {
+  return (
+    <CanvasHint className="py-2 max-md:w-full">
+      <div className="flex w-full flex-col gap-2 md:flex-row md:items-center md:gap-4">
+        <p className="min-w-0 flex-1">
+          <span className="emph-heading">
+            ELMS stopped sharing your calendar.{" "}
+          </span>
+          <span className="emph-secondary">
+            Your deadlines from ELMS won't update until you paste a new link.
+          </span>
+        </p>
+        <WithTooltip label="Copy your link again from Calendar Feed in ELMS, and paste it here">
+          <Button size="sm" onClick={() => openElmsSettings()}>
+            Paste a new link
+          </Button>
+        </WithTooltip>
+      </div>
+    </CanvasHint>
+  );
+}
+
+/**
+ * The narrowest a day's column gets in the grid: a card's title and its
+ * "11:59pm CMSC216" fit, and no word breaks. Narrower, the week is its
+ * days, one under another, as on a phone.
+ */
+export const MIN_DAY_COLUMN_PX = 124;
+
+/**
+ * Whether the week shows as its days, one under another: on a phone, and
+ * in a canvas too narrow for seven columns (a tablet, a half-width window,
+ * a wide sidebar). Measured before paint, so the grid never flashes.
+ */
+function useAgenda(mobile: boolean, on: boolean): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    if (mobile || !on) return;
+    const canvas = document.getElementById(CANVAS_ID);
+    if (!canvas) return;
+    // Zero is a canvas not laid out (yet): no reason to leave the grid.
+    const read = () => {
+      const width = canvas.clientWidth;
+      setNarrow(width > 0 && width < 7 * MIN_DAY_COLUMN_PX);
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [mobile, on]);
+  return mobile || narrow;
+}
+
+/** The week, signed in: the grid when it fits, else its days in a list. */
 function TodoCanvas({
   mobile,
+  agenda,
   anchor,
   week,
 }: {
   mobile: boolean;
+  agenda: boolean;
   anchor: IsoDate;
   week: ReturnType<typeof useTodoWeek>;
 }) {
+  const { feed } = useElmsSync();
   if (week.phase === "failed")
     return (
       <div className="p-4">
@@ -461,13 +546,19 @@ function TodoCanvas({
       </div>
     );
   // While it loads, the week's days are already there, empty.
-  const hint = week.firstVisit ? <FirstVisitHint /> : null;
-  if (mobile)
+  const hint = week.firstVisit ? (
+    <FirstVisitHint />
+  ) : feed?.status === "broken" ? (
+    <BrokenFeedHint />
+  ) : null;
+  if (agenda)
     return (
       <>
         {/* Connecting ELMS asks for reminders (V2 §6.7): over the week on
             a phone, where the drawer at rest wouldn't show it. */}
-        <PushAskCard moment="todo-connected" className="m-3" />
+        {mobile ? (
+          <PushAskCard moment="todo-connected" className="m-3" />
+        ) : null}
         {hint ? <div className="p-3">{hint}</div> : null}
         <WeekAgenda anchor={anchor} props={week.props} />
       </>
@@ -513,7 +604,8 @@ function TodoWorkbench({
   const { today } = useNow();
   const anchor = asked ?? today;
   const signedIn = status === "signed-in";
-  const week = useTodoWeek(anchor, day, signedIn);
+  const agenda = useAgenda(mobile, signedIn);
+  const week = useTodoWeek(anchor, day, signedIn, agenda);
   const [width, setWidth] = useSidebarWidth();
   useTodoWorkbenchMounted();
   return (
@@ -571,7 +663,12 @@ function TodoWorkbench({
       drawer={signedIn ? <TodoDrawer {...week.sidebar} /> : null}
       canvas={
         signedIn ? (
-          <TodoCanvas mobile={mobile} anchor={anchor} week={week} />
+          <TodoCanvas
+            mobile={mobile}
+            agenda={agenda}
+            anchor={anchor}
+            week={week}
+          />
         ) : status === "signed-out" ? (
           <FrontDoor returnTo={TODO_PATH} />
         ) : null
