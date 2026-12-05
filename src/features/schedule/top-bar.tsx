@@ -9,6 +9,7 @@ import { useMediaQuery } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import {
   useCreditsLabel,
+  useCurrentPlan,
   usePlanProblemsState,
   useProblemCounts,
 } from "~/state/hooks";
@@ -106,6 +107,10 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   const { checking } = usePlanProblemsState();
   const counts = useProblemCounts();
   const narrow = useMediaQuery(NARROW_BAR);
+  // An empty plan has nothing to check: "No problems" on a first visit is
+  // noise beside the two ways to start. The rail's Problems tab stays.
+  const empty = useCurrentPlan()?.plan.courses.length === 0;
+  if (empty) return null;
   return (
     <ProblemsStatus
       counts={counts}

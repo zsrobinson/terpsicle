@@ -722,7 +722,7 @@ describe("Course details", () => {
         expect(jada).toHaveTextContent("88 reviews on PlanetTerp"),
       );
       // Once, in the rating's line: the note under it doesn't repeat it.
-      expect(jada).toHaveTextContent("None are about CMSC351 yet.");
+      expect(jada).toHaveTextContent("None of them are about CMSC351.");
       expect(jada.textContent?.match(/88 reviews/g)).toHaveLength(1);
       // The rating has its stars, as on an instructor's page.
       expect(

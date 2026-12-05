@@ -33,7 +33,8 @@ export function BlocksPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelHeader title="Blocks" sub="Time you want to keep free" />
+      {/* Facts, not a definition: the line under it says what blocks do. */}
+      <PanelHeader title="Blocks" sub={blocksSummary(blocks)} />
       <PanelBody className="pb-6">
         <p className="px-4 py-3 text-muted text-sm">
           {readOnly
@@ -191,4 +192,18 @@ function BlockRow({
       )}
     </ListRow>
   );
+}
+
+/** "2 blocks · 9 hours a week", or "None yet". */
+export function blocksSummary(blocks: readonly Block[]): string {
+  if (blocks.length === 0) return "None yet";
+  const minutes = blocks.reduce(
+    (sum, b) => sum + (b.end - b.start) * b.days.length,
+    0,
+  );
+  const hours = Math.round((minutes / 60) * 2) / 2;
+  const count = `${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`;
+  return hours > 0
+    ? `${count} · ${hours} ${hours === 1 ? "hour" : "hours"} a week`
+    : count;
 }
