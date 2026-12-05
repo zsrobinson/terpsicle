@@ -43,7 +43,8 @@ export interface WeekFrameProps {
   top?: ReactNode;
   /**
    * Floats over the top of the hour grid, under the day names: the hint of
-   * the moment (`CanvasHint`). It never takes room from the grid.
+   * the moment (`CanvasHint`). The grid starts below it, so it never covers
+   * the first hour's classes, and the hours still fit the height.
    */
   overlay?: ReactNode;
   /** Positioned over the hour grid, right of the gutter. */
@@ -66,6 +67,31 @@ export function hourLabel(minute: number): string {
   const hour = Math.floor(minute / 60) % 24;
   const h = hour % 12 === 0 ? 12 : hour % 12;
   return `${h}${hour < 12 ? "am" : "pm"}`;
+}
+
+/** The space between the day names and the hint, and the hint and the grid. */
+const OVERLAY_GAP = 8;
+
+/**
+ * The room the floating hint takes at the top of the grid: its height and a
+ * gap above and below it, or 0 while there's none. Measured, since a hint
+ * takes two lines on a phone.
+ */
+function useOverlayRoom(box: HTMLDivElement | null): number {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (!box) {
+      setHeight(0);
+      return;
+    }
+    const measure = () => setHeight(box.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box]);
+  return height > 0 ? height + 2 * OVERLAY_GAP : 0;
 }
 
 /** Hour height that fills `available` px, never below the readable minimum. */
@@ -95,18 +121,20 @@ export function WeekFrame({
   const hours = (end - start) / 60;
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [available, setAvailable] = useState(0);
+  const [viewport, setViewport] = useState(0);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const measure = () =>
-      setAvailable(Math.max(0, el.clientHeight - DAY_HEADER_HEIGHT));
+    const measure = () => setViewport(el.clientHeight);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
+  const reserved = useOverlayRoom(overlayBox);
+  const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 
   const hourHeight = fitHourHeight(available, hours, minHourHeight);
   const layout = useMemo<CalendarLayout>(
@@ -132,8 +160,12 @@ export function WeekFrame({
       <div className="relative flex min-h-0 flex-1 flex-col">
         {overlay ? (
           <div
+            ref={setOverlayBox}
             className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
-            style={{ top: DAY_HEADER_HEIGHT + 8, paddingLeft: GUTTER_WIDTH }}
+            style={{
+              top: DAY_HEADER_HEIGHT + OVERLAY_GAP,
+              paddingLeft: GUTTER_WIDTH,
+            }}
           >
             {overlay}
           </div>
@@ -148,7 +180,7 @@ export function WeekFrame({
           // Something focused on the grid scrolls clear of the sticky day
           // names and of a phone's drawer (WCAG 2.4.11).
           style={{
-            scrollPaddingTop: DAY_HEADER_HEIGHT + 8,
+            scrollPaddingTop: DAY_HEADER_HEIGHT + Math.max(reserved, 8),
             scrollPaddingBottom: bottomInset + 8,
           }}
         >
@@ -171,6 +203,14 @@ export function WeekFrame({
               </div>
             ))}
           </div>
+          {/* The hint's room: at the top, the grid starts below the card. */}
+          {overlay && reserved > 0 ? (
+            <div
+              aria-hidden="true"
+              data-overlay-room=""
+              style={{ height: reserved }}
+            />
+          ) : null}
           <div
             className="relative grid"
             style={{ gridTemplateColumns: columns, height: layout.height }}

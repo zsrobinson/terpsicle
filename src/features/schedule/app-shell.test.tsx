@@ -218,6 +218,24 @@ describe("AppShell", () => {
     await user.click(screen.getByRole("button", { name: "No problems" }));
     expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
   });
+
+  it("below 1024px the problem count is its glyph, so the plans keep the room", async () => {
+    // A tablet: narrower than 1024px, wider than a phone.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === "(max-width: 1023.98px)",
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    await renderShell();
+    const count = screen.getByRole("button", { name: "No problems" });
+    // Its words are for a screen reader, and in its tooltip.
+    expect(within(count).getByText("No problems")).toHaveClass("sr-only");
+    media.mockRestore();
+  });
 });
 
 describe("Tabs whose route loads on first use", () => {
