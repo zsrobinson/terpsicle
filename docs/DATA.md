@@ -605,12 +605,12 @@ The full SQL, and what each column means, is in `docs/V2.md`; once a migration l
 | `0021_no_pictures` | nulls `users.picture_url` and `picture_key`, without dropping them, so the build serving during the deploy kept working | No profile pictures (V2.md §4.5) |
 | `0022_drop_unused_columns` | drops `users.picture_url` and `picture_key` (unused since `0021`) and `todo_items.exam` and `gradescope` (unused since `v3/todo-calendar`) | Nothing reads them; both PRs are deployed |
 | `0023_chat_joins` | adds `chat_members.joined_at` | A room's timeline shows joins, grouped (V2.md §8.6) |
-| `0029_chat_members_opt_in` | adds `users.chat_opened_at` (set for anyone with a read marker, follow, mute or message); deletes everyone else's `chat_members` | Chat membership kept only for people who open Chat (§7.9, decisions.md) |
 | `0024_latest_reviews` | an index on `planetterp_reviews (created_at DESC, id DESC)`, created `IF NOT EXISTS` because the previews database first applied it as `0023_latest_reviews` | `reviews/latest`: the newest reviews on `/reviews` (V2.md §7.7) |
 | `0025_sync_encryption` | `user_keys` (`user_id`, `wrapped_key`, `master_key_id`); empties `sync_docs`, `sync_heads` and `todo_tasks` (with own tasks' done marks) | Synced data sealed with a key per account (§7.7). Since 2026-10-05 the keys live in R2 `USER_KEYS` and `user_keys` only empties; a later migration drops it |
 | `0026_purged_deliveries` | deletes `notification_deliveries` rows with a null `user_id` | Rows the account purge kept before it deleted them: their dedupe keys still named the person (§7.11) |
 | `0027_sealed_push_and_watches` | `push_subscriptions.sealed`, `seat_watches.sealed` | Push devices and seat watches sealed with the account's key (§7.6, §7.11) |
 | `0028_sealed_todo_items` | `todo_items.sealed`, `digest`, `assignment` | ELMS deadlines and imported items sealed with the account's key (§7.10) |
+| `0029_chat_members_opt_in` | adds `users.chat_opened_at` (set for anyone with a read marker, follow, mute or message); deletes everyone else's `chat_members` | Chat membership kept only for people who open Chat (§7.9, decisions.md) |
 
 `counters` (§7.1) stays and also holds per-user limits (`user:<id>:<route>`).
 
