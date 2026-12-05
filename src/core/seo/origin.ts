@@ -7,6 +7,15 @@
 export const SITE_ORIGIN = "https://terpsicle.com";
 export const SITE_NAME = "Terpsicle";
 
+/**
+ * Whether search engines may list the site. Off while it isn't ready for the
+ * public (docs/decisions.md, "Kept out of search until it's ready"): every
+ * response then carries `X-Robots-Tag: noindex` (src/server/security/headers.ts).
+ * robots.txt still lets crawlers in, since a page they can't fetch can't
+ * tell them not to list it.
+ */
+export const SEARCH_INDEXING = false;
+
 /** `path` on the production origin. */
 export function siteUrl(path: string): string {
   return new URL(path, SITE_ORIGIN).href;

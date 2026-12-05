@@ -1,5 +1,6 @@
 import { INLINE_SCRIPT_HASHES } from "virtual:terpsicle/inline-script-hashes";
 import { CSP_REPORT_GROUP, CSP_REPORT_PATH } from "~/core/schema";
+import { SEARCH_INDEXING } from "~/core/seo/origin";
 import { APEX_HOST } from "../apex";
 
 // Security headers on everything the Worker answers (docs/V2.md §12).
@@ -116,6 +117,8 @@ export function withSecurityHeaders(
   const url = new URL(request.url);
   for (const [name, value] of Object.entries(EVERY_RESPONSE))
     out.headers.set(name, value);
+  // Out of search results until the owner says otherwise (origin.ts).
+  if (!SEARCH_INDEXING) out.headers.set("X-Robots-Tag", "noindex");
   // Browsers ignore HSTS over plain HTTP; localhost must never get it.
   if (url.protocol === "https:")
     out.headers.set("Strict-Transport-Security", HSTS);
