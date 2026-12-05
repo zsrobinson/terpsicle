@@ -93,15 +93,25 @@ async function main(): Promise<boolean> {
     const page = await browser.newPage();
     // localhost is a secure context, so the service worker may register.
     await page.goto(`http://localhost:${port}/`);
-    const subscription = await page.evaluate(
-      (key) =>
-        (
-          window as unknown as {
-            subscribe: (key: string) => Promise<Subscription>;
-          }
-        ).subscribe(key),
-      TEST_VAPID_KEYS.publicKey,
-    );
+    // Firefox reaches Mozilla's push service over a socket first; a stuck
+    // connection is a failure, not a hang.
+    const subscription = await Promise.race([
+      page.evaluate(
+        (key) =>
+          (
+            window as unknown as {
+              subscribe: (key: string) => Promise<Subscription>;
+            }
+          ).subscribe(key),
+        TEST_VAPID_KEYS.publicKey,
+      ),
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error("no subscription within 45 seconds")),
+          45_000,
+        ),
+      ),
+    ]);
     console.log(
       `subscribed at ${new URL(subscription.endpoint).host} (a throwaway subscription)`,
     );

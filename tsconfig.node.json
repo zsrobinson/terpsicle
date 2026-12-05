@@ -23,6 +23,10 @@
     "src/server/alerts/email.ts",
     // The feedback row as the inbox sees it (scripts/feedback.ts).
     "src/server/feedback/item.ts",
+    // The push sender and its config (scripts/push-smoke.ts).
+    "src/server/push/send.ts",
+    "src/server/push/config.ts",
+    "src/server/apex.ts",
     // The marks and the token reader (scripts/build-icons.ts).
     "src/lib/brand/marks.ts",
     "src/lib/brand/css-tokens.ts",
