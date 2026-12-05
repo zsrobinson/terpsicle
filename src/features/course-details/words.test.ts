@@ -149,7 +149,7 @@ describe("permissionWords", () => {
 
 describe("saysMeetingKinds", () => {
   it("says Lec, Dis and Lab only when a course has more than lectures", async () => {
-    const { saysMeetingKinds } = await import("./sections");
+    const { saysMeetingKinds } = await import("./words");
     const { aCourse, aMeeting, aSection } = await import("~/fixtures");
     const lectures = aCourse({
       sections: [aSection({ meetings: [aMeeting({ kind: "lecture" })] })],

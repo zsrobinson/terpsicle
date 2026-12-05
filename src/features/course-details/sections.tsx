@@ -67,6 +67,7 @@ import {
   fitWords,
   meetingKindWords,
   meetingWords,
+  saysMeetingKinds,
   sectionMeetingWords,
 } from "./words";
 
@@ -367,16 +368,6 @@ function useWatchable(
   // A watched section keeps its bell after seats open up, so "Watching"
   // stays visible where it was set.
   return { bell: !readOnly && (canWatchSeats(counts) || watching), watching };
-}
-
-/**
- * Whether a course's rows say each meeting's kind: only when it has more
- * than lectures. "Lec" on every row of CMSC351 or ENGL101 told nothing.
- */
-export function saysMeetingKinds(course: Course): boolean {
-  return course.sections.some((s) =>
-    s.meetings.some((m) => m.kind !== "lecture"),
-  );
 }
 
 /** One meeting on its own line: "Lec  MWF 10–10:50am  IRB 0324". */
