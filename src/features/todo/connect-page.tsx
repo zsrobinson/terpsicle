@@ -75,9 +75,18 @@ function Connection() {
     });
   };
 
+  // One live region in both branches, in the same place, so it's on the
+  // page before connecting and a screen reader hears it say so (the form,
+  // and its own region, go as the link connects).
+  const spoken = (
+    <p role="status" className="sr-only">
+      {connected ? "ELMS is connected." : ""}
+    </p>
+  );
   if (!feed)
     return (
       <div className="flex flex-col gap-4">
+        {spoken}
         <p className="text-muted">{WHAT_COMES_THROUGH}</p>
         <ConnectSteps />
         <ConnectForm onConnected={() => setConnected(true)} />
@@ -88,6 +97,7 @@ function Connection() {
   const words = feedWords(feed, now);
   return (
     <div className="flex flex-col gap-3">
+      {spoken}
       {feed.status === "broken" ? (
         <>
           <p className="text-fg">{words.problem}</p>
@@ -96,7 +106,7 @@ function Connection() {
         </>
       ) : (
         <>
-          <p className="text-fg" role="status">
+          <p className="text-fg">
             {connected ? "Connected. " : "ELMS is connected. "}
             {words.synced
               ? `${words.synced.replace(/^ELMS (\w)/, (_, first: string) => first.toUpperCase())}; we check it about every 20 minutes.`

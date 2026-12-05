@@ -709,6 +709,41 @@ describe("syncing, in the bar", () => {
     expect(await screen.findByText("ELMS synced just now")).toBeVisible();
   });
 
+  it("tells a screen reader what changed, never what the clock did", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const bar = await screen.findByRole("banner");
+    expect(await within(bar).findByText(/^ELMS synced/)).toBeVisible();
+    // Opening the page says nothing.
+    const spoken = within(bar).getByRole("status");
+    expect(spoken).toBeEmptyDOMElement();
+    // Sync now says what it did, in a region that was there before.
+    const user = userEvent.setup();
+    const settings = await openElms(user);
+    const answer = within(settings).getByRole("status");
+    client.refresh.mockResolvedValueOnce({
+      status: "fetched",
+      feed: aTodoFeedState({ lastSuccessAt: NOW, lastFetchAt: NOW }),
+    });
+    await user.click(
+      within(settings).getByRole("button", { name: "Sync now" }),
+    );
+    await waitFor(() => expect(answer).toHaveTextContent("Synced just now."));
+    // The bar says only what moved: still synced, so nothing.
+    expect(spoken).toBeEmptyDOMElement();
+    // Going offline, and coming back, are.
+    await user.keyboard("{Escape}");
+    try {
+      act(() => onlineManager.setOnline(false));
+      await waitFor(() => expect(spoken).toHaveTextContent(/^Offline · /));
+      act(() => onlineManager.setOnline(true));
+      await waitFor(() => expect(spoken).toHaveTextContent(/^ELMS synced/));
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it("says, in place, when ELMS stopped sharing the link, and takes a new one", async () => {
     fakeClient({
       feed: aTodoFeedState({ status: "broken" }),
@@ -1892,8 +1927,16 @@ describe("the connect page", () => {
       await screen.findByLabelText("ELMS calendar link"),
       testFeedLink(TEST_FEED_TOKENS.calendar),
     );
+    // Said in a region that was on the page before, so a screen reader
+    // hears it (the form's own goes with the form).
+    const regions = screen.getAllByRole("status");
     await user.click(screen.getByRole("button", { name: "Connect ELMS" }));
     expect(await screen.findByText(/^Connected\./)).toBeVisible();
+    expect(
+      regions.some(
+        (r) => r.isConnected && r.textContent === "ELMS is connected.",
+      ),
+    ).toBe(true);
     expect(
       screen.getByRole("link", { name: "Back to your week" }),
     ).toHaveAttribute("href", "/todo");
