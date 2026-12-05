@@ -16,13 +16,16 @@ import { LOCAL_DB_NAME } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { resetFourYearStart, startFourYear } from "~/features/four-year/data";
-import { PLAN_SIDEBAR_ID } from "~/features/four-year/plan-sidebar";
 import {
   INITIAL_FOUR_YEAR_STORE,
   useFourYear,
   validDocs,
   whenSaved,
 } from "~/features/four-year/store";
+import {
+  PLAN_BOARD_ID,
+  PLAN_SIDEBAR_ID,
+} from "~/features/four-year/workbench-store";
 import {
   aFourYear,
   aFourYearEntry,
@@ -199,13 +202,22 @@ describe("the first visit", () => {
     const started = screen.getByLabelText("I started at UMD in");
     expect(started).toHaveTextContent("Fall 2026");
 
+    // An example under the ways in, named from the semester you pick.
+    const example = screen.getByText("An example plan").closest("figure");
+    expect(example).toHaveTextContent(/^An example planFall 2026/);
+
     await user.click(started);
     await user.click(await screen.findByRole("option", { name: "Fall 2025" }));
+    expect(example).toHaveTextContent(/^An example planFall 2025/);
     await user.click(
       screen.getByRole("button", { name: "or add courses yourself" }),
     );
 
     expect(await screen.findByText("My plan")).toBeVisible();
+    // The button went away with the first visit: focus lands on the semesters.
+    await waitFor(() =>
+      expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
+    );
     for (const term of ["Before UMD", "Fall 2025", "Spring 2029"])
       expect(screen.getByRole("heading", { name: term })).toBeVisible();
     // A past semester with nothing in it isn't "Done": its name is enough.
@@ -219,6 +231,38 @@ describe("the first visit", () => {
 
     const [doc] = await saved();
     expect(doc).toMatchObject({ name: "My plan", firstTermId: "202508" });
+  });
+});
+
+describe("the first visit's ways in", () => {
+  it("lands focus on the view they open, and Add to My plan on the semesters", async () => {
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Start from a sample plan" }),
+    );
+    await waitFor(() =>
+      expect(document.getElementById(PLAN_SIDEBAR_ID)).toHaveFocus(),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Add to My plan" }),
+    );
+    await waitFor(() =>
+      expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
+    );
+  });
+});
+
+describe("the first visit's import", () => {
+  it("leaves focus in the paste box", async () => {
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Import your transcript" }),
+    );
+    const box = await screen.findByRole("textbox");
+    await waitFor(() => expect(box).toHaveFocus());
+    // A few frames later, still there.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(box).toHaveFocus();
   });
 });
 
@@ -257,9 +301,9 @@ describe("a saved plan", () => {
     );
     const box = screen.getByRole("searchbox", { name: "Search courses" });
     await waitFor(() => expect(box).toHaveFocus());
-    expect(screen.getByText(/Adding to/)).toHaveTextContent(
-      "Adding to Fall 2026",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Adding to Fall 2026/ }),
+    ).toBeVisible();
     await user.type(box, "cmsc 42");
     await user.click(
       await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
@@ -271,6 +315,31 @@ describe("a saved plan", () => {
     await user.click(toastButton("Added CMSC420 to Fall 2026", "Undo"));
     expect(within(column("Fall 2026")).queryByText("CMSC420")).toBeNull();
     expect((await saved())[0]?.entries).toHaveLength(2);
+  });
+
+  it("changes where Add puts a course from Search itself", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search?semester=202608");
+    await user.click(
+      await screen.findByRole("button", { name: /^Adding to Fall 2026/ }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Spring 2027" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.href).toContain("semester=202701"),
+    );
+    // A choice, so Back takes it back.
+    await act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.href).toContain("semester=202608"),
+    );
+    await act(() => router.history.forward());
+    const box = screen.getByRole("searchbox", { name: "Search courses" });
+    await user.type(box, "cmsc 42");
+    expect(
+      await screen.findByRole("button", { name: "Add CMSC420 to Spring 2027" }),
+    ).toBeVisible();
   });
 
   it("adds the top result with Enter, once: then it says Added", async () => {

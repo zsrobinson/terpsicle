@@ -241,11 +241,13 @@ function BeforeRow() {
           {summary && summary.entries > 0 ? columnLabel(summary) : null}
         </span>
       </header>
-      <div className="flex flex-wrap items-start gap-1.5 px-1.5 pb-1.5">
+      {/* "Add a course" under the courses, as in every semester, rather
+          than beside them once there are some. */}
+      <div className="flex flex-col items-start gap-1 px-1.5 pb-1.5">
         {entries.length > 0 ? (
           <ul
             aria-label="Before UMD courses"
-            className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1"
+            className="grid w-full grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1"
           >
             {entries.map((entry) => (
               <EntryBlock key={entry.id} entry={entry} status="done" />
@@ -324,11 +326,23 @@ export function PhoneBoard({ selected }: { selected: FourYearTerm }) {
   const { columns, summaries, statusOf, tags } = useModel();
   const nav = usePlanNav();
   const strip = useRef<HTMLElement>(null);
-  // Keep the picked semester in view as it changes (an Add, a problem).
+  // Keep the picked semester in view as it changes (an Add, a problem):
+  // in the middle, with its neighbors either side, and again once the
+  // fonts are in, which widen every chip ("nearest" left it cut off at the
+  // edge).
   useEffect(() => {
-    strip.current
-      ?.querySelector(`[data-strip-term="${selected}"]`)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const show = () =>
+      strip.current
+        ?.querySelector(`[data-strip-term="${selected}"]`)
+        ?.scrollIntoView({ block: "nearest", inline: "center" });
+    show();
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) show();
+    });
+    return () => {
+      live = false;
+    };
   }, [selected]);
   return (
     <div className="space-y-2">

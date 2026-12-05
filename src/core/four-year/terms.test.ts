@@ -133,7 +133,7 @@ describe("termStatus", () => {
 
 describe("labels and defaults", () => {
   it("names terms for the phone's strip, seasons whole", () => {
-    expect(fourYearTermShortLabel("before")).toBe("Before");
+    expect(fourYearTermShortLabel("before")).toBe("Before UMD");
     expect(fourYearTermShortLabel("202608")).toBe("Fall 2026");
     expect(fourYearTermShortLabel("202612")).toBe("Winter 2027");
     expect(fourYearTermShortLabel("202705")).toBe("Summer 2027");

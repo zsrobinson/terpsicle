@@ -14,6 +14,7 @@ import { offeringSummary } from "../history/offering-pattern";
 import { fourYearCourses } from "./course-lookup";
 import type { FourYearOfferings } from "./offerings";
 import {
+  concurrentCodes,
   firstSemesterMeetingPrereqs,
   meetsGroup,
   unmetPrereqGroups,
@@ -61,6 +62,21 @@ const lookup = fourYearCourses([
     code: "CMSC466",
     prerequisite: "CMSC460.",
     prereqs: { groups: [["CMSC460"]], complete: true },
+  }),
+  aCourseIndexEntry({ code: "GEOL100", ...none }),
+  aCourseIndexEntry({
+    code: "GEOL110",
+    credits: { min: 1, max: 1 },
+    prerequisite:
+      "Must have completed or be concurrently enrolled in GEOL120 or GEOL100.",
+    prereqs: { groups: [["GEOL120", "GEOL100"]], complete: true },
+  }),
+  aCourseIndexEntry({ code: "PHYS161", ...none }),
+  aCourseIndexEntry({
+    code: "PHYS174",
+    prerequisite:
+      "Minimum grade of C- in MATH140; and must have completed or be concurrently enrolled in PHYS161.",
+    prereqs: { groups: [["MATH140"], ["PHYS161"]], complete: true },
   }),
   aCourseIndexEntry({
     code: "CMSC498A",
@@ -256,6 +272,56 @@ describe("detectFourYearProblems", () => {
     ).toBe("CMSC330 needs CMSC216 or MATH141, and CMSC250 or MATH141 first");
   });
 
+  it("lets a course Testudo says you may take at the same time be in the same semester", () => {
+    const prereqs = (entries: ReturnType<typeof course>[]) =>
+      detectFourYearProblems(input(entries)).filter(
+        (p) => p.kind === "prereq-order",
+      );
+    // A lab with its lecture.
+    expect(
+      prereqs([course("100", "GEOL100"), course("110", "GEOL110")]),
+    ).toEqual([]);
+    // Only the clause that says so: MATH140 still comes first.
+    const [p] = prereqs([
+      course("140", "MATH140"),
+      course("161", "PHYS161"),
+      course("174", "PHYS174"),
+    ]);
+    expect(p?.title).toEqual([
+      { kind: "course", courseCode: "PHYS174" },
+      { kind: "text", text: " is in the same semester as " },
+      { kind: "course", courseCode: "MATH140" },
+    ]);
+    expect(p?.fix).toMatchObject({ kind: "move", term: "202708" });
+
+    // Its move goes no later than it has to: a later PHYS161 may share it.
+    const [later] = prereqs([
+      course("140", "MATH140"),
+      course("174", "PHYS174"),
+      course("161", "PHYS161", "202708"),
+    ]);
+    expect(later?.fix).toMatchObject({ kind: "move", term: "202708" });
+  });
+
+  it("reads only the codes after 'concurrent' as ones to take together", () => {
+    expect([
+      ...concurrentCodes(
+        "Must have completed or be concurrently enrolled in GEOL120 or GEOL100.",
+      ),
+    ]).toEqual(["GEOL120", "GEOL100"]);
+    expect([
+      ...concurrentCodes(
+        "Must have completed CMSC132 and be concurrently enrolled in CMSC216.",
+      ),
+    ]).toEqual(["CMSC216"]);
+    expect([
+      ...concurrentCodes(
+        "Minimum grade of C- in MATH140; and must have completed or be concurrently enrolled in PHYS 161.",
+      ),
+    ]).toEqual(["PHYS161"]);
+    expect([...concurrentCodes(null)]).toEqual([]);
+  });
+
   it("doesn't check done semesters or Before UMD", () => {
     expect(
       detectFourYearProblems(
@@ -323,6 +389,23 @@ describe("detectFourYearProblems", () => {
       { kind: "text", text: " is in Spring 2026 and Spring 2027" },
     ]);
     expect(repeated[0]?.fix).toEqual({
+      kind: "remove",
+      entryId: "entry_b",
+      label: "Remove the later one",
+    });
+  });
+
+  it("offers to remove a repeat even when that leaves its semester under full time", () => {
+    const problems = detectFourYearProblems(
+      input([
+        course("a", "CMSC131", "202601"),
+        course("b", "CMSC131", "202708"),
+        course("c", "MATH140", "202708"),
+        course("d", "MATH141", "202708"),
+      ]),
+    );
+    const repeated = problems.find((p) => p.kind === "repeated-course");
+    expect(repeated?.fix).toEqual({
       kind: "remove",
       entryId: "entry_b",
       label: "Remove the later one",

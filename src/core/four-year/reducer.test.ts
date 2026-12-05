@@ -15,6 +15,7 @@ import {
   type FourYearAction,
   type FourYearState,
   fourYearReducer,
+  isDefaultFourYearName,
   moveEntry,
   sortEntries,
 } from "./reducer";
@@ -959,5 +960,14 @@ describe("undo", () => {
     h = undo(undo(h));
     expect(h.present).toBe(state);
     expect(ids(redo(h).present)).toEqual(["entry_fixture_1"]);
+  });
+});
+
+describe("isDefaultFourYearName", () => {
+  it("knows the names Plan gives, and no other", () => {
+    expect(isDefaultFourYearName("My plan")).toBe(true);
+    expect(isDefaultFourYearName("My plan 2")).toBe(true);
+    expect(isDefaultFourYearName("My plan for CS")).toBe(false);
+    expect(isDefaultFourYearName("Copy of My plan")).toBe(false);
   });
 });

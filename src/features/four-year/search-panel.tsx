@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Plus, X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
@@ -23,6 +23,11 @@ import {
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
 import { useSearchEngine } from "~/state/search-engine";
+import {
+  ActionMenu,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
+} from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import {
   COURSE_SEARCH_TIP,
@@ -341,10 +346,7 @@ export function SearchPanel() {
                 {fourYearTermLabel(resolving.term)}
               </>
             ) : (
-              <>
-                Adding to <span className="text-fg">{targetName}</span>. Pick
-                another semester's "Add a course" to change it.
-              </>
+              <TargetMenu />
             )}
           </span>
           {resolving ? (
@@ -372,12 +374,12 @@ export function SearchPanel() {
               label={`Add it to ${targetName}`}
               shortcut={enterRow === 0 ? ENTER : undefined}
             >
+              {/* The rows' size, so every Add ends on one line. */}
               <Button
                 size="row"
                 aria-label={`Add ${offer.kind === "pattern" ? offer.pattern : wildcardLabel(offer)} to ${targetName}`}
                 onClick={() => addOffer(offer)}
               >
-                <Plus aria-hidden="true" />
                 Add
               </Button>
             </WithTooltip>
@@ -519,6 +521,56 @@ export function SearchPanel() {
 }
 
 /**
+ * Where Add puts a course, said and changed in one place: a menu of every
+ * column of the plan (each column's "Add a course" picks it too). It
+ * replaces "Pick another semester's 'Add a course' to change it", which
+ * sent you back to the board to do it. A menu, not the kit's Select: menus
+ * are already on this page, and Base UI's select stays off it
+ * (scripts/check-bundle.ts).
+ */
+function TargetMenu() {
+  const { columns, target } = useModel();
+  const nav = usePlanNav();
+  const terms = columns.includes(target) ? columns : [...columns, target];
+  return (
+    <span className="flex items-center gap-1">
+      Adding to
+      <ActionMenu
+        title="Add courses to"
+        tooltip="The semester Add puts a course in"
+        className="w-[200px]"
+        trigger={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Adding to ${fourYearTermLabel(target)}. Change the semester`}
+            className="-my-1 gap-1 px-1.5 font-medium text-fg"
+          >
+            {fourYearTermLabel(target)}
+            <ChevronDown aria-hidden="true" className="size-3.5 text-muted" />
+          </Button>
+        }
+      >
+        <ActionMenuRadioGroup
+          value={target}
+          onValueChange={(value) => {
+            const term = terms.find((t) => t === value);
+            // A choice, so Back takes it back (PlanNavOptions).
+            if (term) nav.go({ semester: term });
+          }}
+        >
+          {terms.map((term) => (
+            <ActionMenuRadioItem key={term} value={term}>
+              {fourYearTermLabel(term)}
+            </ActionMenuRadioItem>
+          ))}
+        </ActionMenuRadioGroup>
+      </ActionMenu>
+    </span>
+  );
+}
+
+/**
  * The placeholder a search offers: what's typed ("CMSC4XX", "any DSHS"),
  * or, with nothing typed, one GenEd chip on its own (typing "DSHS " turns
  * it into the chip, and the offer stays).
@@ -570,7 +622,7 @@ function describeRow(
 /** The Search view, on its route (`/plan/search`). */
 export function SearchView() {
   return (
-    <PlanView tab="search">
+    <PlanView tab="search" status="Every course Testudo lists, any semester">
       <SearchPanel />
     </PlanView>
   );
