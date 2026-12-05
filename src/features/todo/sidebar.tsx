@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Eye, EyeOff } from "lucide-react";
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, lazy, Suspense, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
@@ -25,7 +25,7 @@ import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
 import { Composer } from "./composer";
-import { ReminderSection } from "./reminder";
+
 import { Rows, type ViewProps } from "./todo-lists";
 
 // Todo's sidebar (docs/V3.md §3.9), the workbench's one panel, as Chat's
@@ -406,6 +406,15 @@ function Undated({ props }: { props: ViewProps }) {
   );
 }
 
+/**
+ * What "Due tomorrow" will do (./reminder): in a chunk of its own, after
+ * first paint, since it reads notifications' settings and devices, whose
+ * client loads only when something needs it (scripts/check-bundle.ts).
+ */
+const ReminderSection = lazy(() =>
+  import("./reminder").then((m) => ({ default: m.ReminderSection })),
+);
+
 /** The week's classes in Schedule: its term, and the main plan to open. */
 export interface SidebarSchedule {
   term: TermId;
@@ -470,7 +479,9 @@ export function TodoSidebar({
           inDrawer={inDrawer}
           loaded={props.loaded}
         />
-        <ReminderSection />
+        <Suspense fallback={null}>
+          <ReminderSection />
+        </Suspense>
       </PanelBody>
     </div>
   );
