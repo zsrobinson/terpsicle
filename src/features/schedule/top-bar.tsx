@@ -5,6 +5,7 @@ import { CreditsStatus, ProblemsStatus } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { ScheduleShare } from "~/features/share/schedule-share";
 import { SyncStatusSlot } from "~/features/sync/status-view";
+import { useMediaQuery } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import {
   useCreditsLabel,
@@ -93,15 +94,23 @@ function Credits() {
   );
 }
 
+/**
+ * Below 1024px the bar's context needs the room "No problems" takes: the
+ * count is its glyph and number there, and its words are in the tooltip.
+ * Asked as "narrow", so a server render (no window) draws the words.
+ */
+const NARROW_BAR = "(max-width: 1023.98px)";
+
 /** The problem count, which opens the Problems tab (~/components/workbench/status). */
 function ProblemsButton({ compact }: { compact: boolean }) {
   const { checking } = usePlanProblemsState();
   const counts = useProblemCounts();
+  const narrow = useMediaQuery(NARROW_BAR);
   return (
     <ProblemsStatus
       counts={counts}
       checking={checking}
-      compact={compact}
+      compact={compact || narrow}
       shortcut={tabById("problems").shortcut}
       onOpen={() => openTab("problems", "click")}
     />
