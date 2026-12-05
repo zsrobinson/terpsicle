@@ -1,5 +1,6 @@
 import { EyeOff, LockKeyhole, MonitorSmartphone } from "lucide-react";
 import type { ReactNode } from "react";
+import { REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
@@ -9,7 +10,6 @@ import {
   NamedList,
   ProseLink,
   ProseOutsideLink,
-  REPO_URL,
 } from "./legal";
 import { SitePage } from "./site-page";
 

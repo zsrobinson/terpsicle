@@ -199,35 +199,34 @@ function Step({
       className="mk-step"
       onFocus={() => onFocus(n)}
     >
-      <p
-        className={`flex items-center gap-2 font-semibold text-lg ${paint.text}`}
+      {/* The product's name is the heading; the sentence under it says
+          what it does. */}
+      <h2
+        id={`${product}-title`}
+        className={`mk-display mk-h2 flex items-center gap-3 ${paint.text}`}
       >
-        <Mark id={product} size={22} />
-        {NAME[product]}
-        <span className="ident font-normal text-faint text-sm">{n} of 5</span>
-      </p>
-      <h2 id={`${product}-title`} className="mk-display mk-h2">
-        <Misprint className={paint.text}>{step.title}</Misprint>
+        <Mark id={product} size={30} />
+        <Misprint className={paint.text}>{NAME[product]}</Misprint>
       </h2>
-      <p className="mk-body">{step.one}</p>
-      <ul className="flex flex-col gap-2 text-base">
+      <p className="mk-lead">{step.one}</p>
+      <ul className="mk-facts-list flex flex-col gap-2.5">
         {step.facts.map((fact) => (
-          <li key={fact} className="flex items-start gap-2">
+          <li key={fact} className="flex items-start gap-2.5">
             <Check
               aria-hidden="true"
-              className={`mt-1 size-3.5 shrink-0 ${paint.text}`}
+              className={`mk-check shrink-0 ${paint.text}`}
             />
             <span>{fact}</span>
           </li>
         ))}
       </ul>
-      <p className="mk-try text-muted text-sm">{step.tryIt}</p>
+      <p className="mk-try text-muted text-base">{step.tryIt}</p>
       <div>
         <LazyTooltip label={view.tooltip}>
           <a
             href={view.to}
             {...(view.outside ? OUTSIDE_TAB : {})}
-            className={`mk-link inline-flex items-center gap-0.5 font-semibold text-base ${paint.text}`}
+            className={`mk-link inline-flex items-center gap-0.5 font-semibold text-lg ${paint.text}`}
           >
             {view.label}
             {view.outside ? <OutsideArrow /> : null}

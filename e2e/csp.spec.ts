@@ -56,7 +56,7 @@ test("/, then search, add a section, Travel and a route map: no CSP violations",
   expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'sha256-/);
   await expect(
     page.getByRole("heading", {
-      name: "Plan the semester in five steps, in one place.",
+      name: "Free planning tools for UMD students",
       level: 1,
     }),
   ).toBeVisible();
