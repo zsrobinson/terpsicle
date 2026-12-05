@@ -8,6 +8,7 @@ import {
   test,
 } from "@playwright/test";
 import { SLURS } from "../src/core/moderation/words";
+import { scan } from "./axe";
 import { signInNewUser } from "./test-user";
 
 // Terpsicle Chat end to end (V2.md §8): two fresh test-mode people
@@ -437,7 +438,97 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   ).toBeVisible({ timeout: 15_000 });
   await expect(message(classmate.page, later)).toHaveCount(0);
 
+  // Talk of self-harm is posted like anything else, and its writer alone
+  // sees one quiet line saying where to get help.
+  const hard = `honestly thinking about ending it after finals ${tag}`;
+  await send(page, hard);
+  await expect(message(classmate.page, hard)).toBeVisible();
+  await expect(message(page, hard).getByTestId("help-line")).toContainText(
+    "call or text 988",
+  );
+  await expect(message(page, hard)).not.toHaveAttribute("data-held", "");
+  await expect(
+    message(classmate.page, hard).getByTestId("help-line"),
+  ).toHaveCount(0);
+  await expect(
+    classmate.page.getByRole("status").filter({ hasText: "988" }),
+  ).toHaveCount(0);
+
   await classmate.context.close();
+});
+
+test("the help line: said once, politely, with focus left where it was; the Lifeline link works from the keyboard; no ask for notifications under it", async ({
+  page,
+}, info) => {
+  test.slow();
+  const { course, section } = courseFor(info);
+  const tag = `${info.project.name}-${Date.now().toString(36)}`;
+  await signInNewUser(page, roomUrl(course, section));
+  await syncPlan(page, "tstudent");
+  await page.reload();
+  await dismissRules(page);
+  const field = page.getByRole("textbox", { name: /^Message/ });
+  const askCard = page.getByText("Hear back when someone answers?");
+
+  // Your first post, the moment Chat would ask about notifications. It
+  // earned the help line, so it doesn't.
+  const hard = `honestly thinking about ending it after finals ${tag}`;
+  await field.fill(hard);
+  await field.press("Enter");
+  const line = message(page, hard).getByTestId("help-line");
+  await expect(line).toContainText(
+    "in the US you can call or text 988, the Suicide & Crisis Lifeline, any time",
+  );
+  // The room's status line says it, politely; the line itself stays quiet
+  // in the log, and the field you typed in keeps focus.
+  const status = page
+    .getByRole("status")
+    .filter({ hasText: "call or text 988" });
+  await expect(status).toHaveCount(1);
+  await expect(line).toHaveAttribute("aria-live", "off");
+  await expect(field).toBeFocused();
+  await page.waitForTimeout(1_500);
+  await expect(askCard).toHaveCount(0);
+
+  // More of the same in this stretch: no second line, and still no ask.
+  const again = `still thinking about ending it ${tag}`;
+  await field.fill(again);
+  await field.press("Enter");
+  await expect(message(page, again)).toBeVisible();
+  // An ordinary post after it asks as usual, and since frames arrive in
+  // order, the one before has been handled by then.
+  await field.fill(`see you at office hours ${tag}`);
+  await field.press("Enter");
+  await expect(askCard).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("help-line")).toHaveCount(1);
+
+  // Contrast and the rest, in both themes.
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await scan(page, `the help line (${colorScheme})`);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // The Lifeline link from the keyboard: focusable, says where it goes, and
+  // Enter opens it in a new tab (answered here: e2e stays offline).
+  await page
+    .context()
+    .route("https://988lifeline.org/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>988</title>" }),
+    );
+  const lifeline = line.getByRole("link", {
+    name: "Suicide & Crisis Lifeline",
+  });
+  await lifeline.focus();
+  await expect(lifeline).toBeFocused();
+  await expect(
+    page.getByText("Open 988lifeline.org in a new tab"),
+  ).toBeVisible();
+  const opened = page.waitForEvent("popup");
+  await page.keyboard.press("Enter");
+  const tab = await opened;
+  expect(tab.url()).toBe("https://988lifeline.org/");
+  await tab.close();
 });
 
 test("course details in the scheduler lead to the course's chat", async ({

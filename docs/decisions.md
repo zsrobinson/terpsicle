@@ -711,7 +711,12 @@ Revisit if: abuse shows up in the hours a cap or an outage leaves chat on its ru
 ### Talk of self-harm goes through in chat
 2026-12-05 · agent · one feature
 Llama Guard's self-harm category only flags chat. It isn't on the owner's list, students vent that way ("this exam is going to kill me"), and with nobody to read it, taking down someone's message about how they feel helps nobody. Telling someone else to hurt themselves still isn't posted.
-Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say).
+Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say). (changed 2026-12-05: he does; see "The help line, for the writer alone".)
+
+### The help line, for the writer alone
+2026-12-05 · owner (the line, its words, for the writer only, once per stretch, no model call of its own), agent (3 hours, Guard's read only, kept in the page's memory) · one feature
+When a chat message touching on self-harm goes up, its writer, and nobody else, sees one quiet line under it: in the US, call or text 988, the Suicide & Crisis Lifeline, or reach out to UMD's Counseling Center. Not a block or a warning: the message is posted as any other. Once per stretch of conversation, so someone who keeps talking about how they feel hears it once. Agent defaults inside it: a stretch ends after 3 hours without another such message; only Llama Guard's self-harm read (S11) earns it, since the rules have no self-harm list and a word list would show it on "this exam is killing me"; the stretch lives in the page's memory per account, so nothing new is stored anywhere. A screen reader hears it once, politely, from the room's status line, and focus never moves (the owner: accessibility goes with the design work).
+Revisit if: writers find it intrusive, Guard shows it on ordinary venting often, or the 988 Lifeline or the Counseling Center's address changes.
 
 ### Mentions come from the text
 2026-09-27 · agent · one feature

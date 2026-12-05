@@ -500,6 +500,10 @@ A review waiting for a person. Chat has nothing held: see **Not posted**.
 A chat message the rules, the models or the spam guard kept from the room. Only its author sees it, tinted yellow with one plain line ("Not posted: it looks like it isn't allowed in Chat.", or the spam guard's own), never red, and they can edit or delete it. Nobody reviews it. Code says `held` with reason `flagged`, `repeat` or `flood`.
 _Avoid_: held for review, blocked, rejected (in UI)
 
+**Help line**:
+One quiet line under a chat message of yours that talks about self-harm: call or text 988, or reach out to UMD's Counseling Center. Only you see it, and the message is posted as usual.
+_Avoid_: crisis banner, warning, resources popup
+
 **Removed**:
 Taken down after review: a review moderation or the owner removed, or a chat message the owner took down with the admin tools. Nobody sees the text; its author is told.
 
