@@ -1,4 +1,4 @@
-import { REPO_URL } from "~/core/schema";
+import { PLANETTERP_HOME, REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
@@ -10,130 +10,122 @@ import {
 } from "./legal";
 import { SitePage } from "./site-page";
 
-// `/terms`: the rules for using Terpsicle, and its protections (docs/
-// decisions.md, "Privacy and terms in plain words; open source is the
-// proof"). Plain words, like `/privacy`, and written from what's built:
-// people post in Chat (Reviews live on PlanetTerp), so these cover Chat
-// and feedback. Move LEGAL_UPDATED with any change in substance.
+// `/terms`: how Terpsicle works and what to expect from it, in plain words
+// (docs/decisions.md, "Privacy and terms: plain words, nothing to accept").
+// The owner didn't want terms "we establish with our users", so nothing
+// here asks anyone to agree, and no sign-in asks either: it's a footer
+// link. Written from what's built; move LEGAL_UPDATED with any change in
+// substance.
 
 export function TermsPage() {
   return (
     <SitePage layout="reading">
-      <PageHeader
-        title="Terms of use"
-        status={`Last updated ${LEGAL_UPDATED}`}
-      />
+      <PageHeader title="Terms" status={`Updated ${LEGAL_UPDATED}`} />
       <article className="flex flex-col gap-6 text-muted leading-relaxed">
-        <p>
-          These are the rules for using Terpsicle, in plain words. By using it,
-          you agree to them. If you don't, please don't use Terpsicle. What we
-          keep about you, and why, is in{" "}
-          <ProseLink
-            to="/privacy"
-            tooltip="What Terpsicle keeps about you, and why"
-          >
-            Privacy
-          </ProseLink>
-          .
+        <p className="text-base text-fg">
+          How Terpsicle works and what to expect from it, in plain words.
+          There's nothing to sign or accept.
         </p>
 
-        <LegalSection title="Who we are">
+        <LegalSection title="A student project, not UMD's">
           <p>
-            Terpsicle is a free, open-source student project: planning tools for
-            University of Maryland students. It isn't affiliated with, run by or
-            endorsed by the University of Maryland, and it doesn't speak for
-            UMD.
-          </p>
-        </LegalSection>
-
-        <LegalSection title="Using it">
-          <p>
-            Schedule and Plan work without an account. To sign in, you need your
-            own UMD Google account: one account per person, and don't sign in
-            for someone else or let them use yours.
-          </p>
-          <p>
-            Don't scrape Terpsicle, automate it, flood it with requests or try
-            to break it, and don't use it to spam anyone. If you want to build
-            on it,{" "}
+            Terpsicle is a free,{" "}
             <ProseOutsideLink
               href={REPO_URL}
               tooltip="Terpsicle's code on GitHub. Opens in a new tab."
             >
-              the code is open source
+              open-source
+            </ProseOutsideLink>{" "}
+            project for University of Maryland students. It isn't run or
+            endorsed by UMD and doesn't speak for it. Signing in with your UMD
+            Google account only shows us you're a UMD student.
+          </p>
+        </LegalSection>
+
+        <LegalSection title="Where the data comes from">
+          <p>
+            Sections, seats and course details come from Testudo, with seats
+            checked every 5 minutes. Instructor ratings, reviews and grades come
+            from{" "}
+            <ProseOutsideLink
+              href={PLANETTERP_HOME}
+              tooltip="PlanetTerp, where the ratings, reviews and grades come from. Opens in a new tab."
+            >
+              PlanetTerp
             </ProseOutsideLink>
+            , copied each night. Todo's deadlines come from your own ELMS
+            calendar, if you connect it.
+          </p>
+          <p>
+            Copies can be wrong or late, so check Testudo before you register
+            and ELMS for what's due.
+          </p>
+        </LegalSection>
+
+        <LegalSection title="No guarantees">
+          <p>
+            Terpsicle comes as it is, with no warranty. A seat alert can come
+            late or not at all, and a schedule Generate builds or a four-year
+            plan you make is a suggestion: your advisor and your degree audit
+            have the final word. As far as the law allows, we aren't responsible
+            for a missed registration or deadline, or for lost data. To keep
+            your own copy, download your data from{" "}
+            <ProseLink
+              to="/settings"
+              tooltip="Download your data, or delete your account"
+            >
+              Settings
+            </ProseLink>
             .
           </p>
-        </LegalSection>
-
-        <LegalSection title="Accuracy">
           <p>
-            Course data comes from Testudo, and ratings, reviews and grade data
-            from PlanetTerp. We copy them carefully, but they can be wrong or
-            out of date. Check Testudo before you register.
-          </p>
-          <p>
-            Seat notifications aren't guaranteed: one can come late, or not at
-            all. Schedules Terpsicle generates and four-year plans you make are
-            suggestions, not advice; your advisor and your degree audit have the
-            final word. Todo shows what ELMS lists, so check ELMS when it
-            matters.
+            Terpsicle can change or stop at any time. When this page changes,
+            the date at the top does too.
           </p>
         </LegalSection>
 
-        <LegalSection title="What you post">
+        <LegalSection title="Chat">
           <p>
-            You're responsible for what you post in Chat and send as feedback.
-            Your name is on every chat message. Don't post harassment, threats,
-            hate, sexual content, other people's private details, false
-            statements of fact about real people, spam, or anything illegal.
-            Reviews are written on PlanetTerp, under its rules.
+            Chat shows your real name to your classmates, so treat it like
+            class. No harassment, threats, hate, sexual content, spam, or other
+            people's private details.
           </p>
           <p>
-            We can remove anything that breaks these rules, and stop someone who
-            breaks them from posting in Chat. We also keep the right to close an
-            account that breaks them. We'll usually say why, but we don't have
-            to.
-          </p>
-        </LegalSection>
-
-        <LegalSection title="Permission">
-          <p>
-            You keep what you write. You give Terpsicle permission to store it,
-            show it to the people it's meant for (a class chat's members), and
-            process it to run Terpsicle, like checking messages for abuse and
-            sorting feedback. We don't sell it. When you delete your account,
-            your chat messages go with it. Feedback you sent stays, with no name
-            on it.
+            An automatic filter checks every message and stops the really nasty
+            ones and spam. A person reads what it holds back and every report,
+            never seeing who sent the report. To report a message, use its …
+            menu. A message that breaks these rules can be removed, and whoever
+            wrote it kept from posting in Chat for a week.
           </p>
         </LegalSection>
 
-        <LegalSection title="Reporting">
+        <LegalSection title="Your account and your data">
           <p>
-            To report a chat message, use its … menu: a person reads every
-            report, and nobody sees who sent it. For anything else, like a
-            takedown request or something posted about you, email us:
+            Schedule and Plan work without an account, and keep your plans in
+            your browser. Under Your data in{" "}
+            <ProseLink
+              to="/settings"
+              tooltip="Download your data, or delete your account"
+            >
+              Settings
+            </ProseLink>
+            , you can download everything as one file, or delete your account.
+            Deleting signs you out everywhere and waits 7 days in case you
+            change your mind; after that, your account and what's tied to it are
+            gone.{" "}
+            <ProseLink
+              to="/privacy"
+              tooltip="What Terpsicle keeps about you, and why"
+            >
+              Privacy
+            </ProseLink>{" "}
+            says what we keep and for how long.
           </p>
+        </LegalSection>
+
+        <LegalSection title="Contact">
+          <p>Questions, a takedown request, or something posted about you:</p>
           <ContactEmail Tooltip={WithTooltip} />
-        </LegalSection>
-
-        <LegalSection title="The legal part">
-          <p>
-            Terpsicle comes as it is, with no warranty of any kind. As far as
-            the law allows, we aren't liable for anything that comes from using
-            it, like a missed registration, a wrong seat count, a missed
-            deadline or lost data.
-          </p>
-          <p>
-            We can change Terpsicle, or stop running it, at any time. When we
-            change these terms of use, the date at the top changes, and using
-            Terpsicle after that means you accept the new ones.
-          </p>
-          <p>
-            These terms of use are governed by the laws of the State of
-            Maryland. The code itself is under the MIT License; these terms of
-            use cover using Terpsicle, not the code.
-          </p>
         </LegalSection>
       </article>
     </SitePage>

@@ -226,10 +226,10 @@ Revisit if: a feature needs the server to read synced data in bulk, or the owner
 "we should make sure we have options in settings to export, import, and delete your data/account." Settings' "Your data" downloads everything you own as one versioned JSON file (DATA.md §5.6), your class chats and the messages you wrote included, and never anyone else's. Adding a file is the first sign-in's union: what's here stays, what's new is added, a plan that differs comes in as a copy, settings keep your values; a preview shows what it adds first, and Undo takes it out. Seat watches, notification settings, Chat and reviews are in the file to keep, not to add back (agent's call: they're tied to a term, a device or other people).
 Revisit if: people want to move seat watches or notification settings between accounts, or the file format needs a version 2.
 
-### Privacy and terms in plain words; open source is the proof
+### Privacy and terms: plain words, nothing to accept
 2026-10-04 · owner · app-wide
-`/privacy` says what we collect, why, where it lives, who else touches it, how long we keep it and how to delete it; `/terms` gives the rules for using Terpsicle and its protections (we can remove posts and pause accounts, course data may be wrong, no guarantees, not affiliated with UMD). Both are short and in plain words, and "it's open source" is how people check what they claim: they point at the code rather than asking for trust. They're written last in the privacy work, so they describe what was built.
-Revisit if: a lawyer or UMD's Student Legal Aid Office asks for different wording.
+`/privacy` says what we collect, why, where it lives, who else touches it, how long we keep it and how to delete it, written from the code. `/terms` is a short "how Terpsicle works": not run by UMD, as is with no warranty, where the data comes from, Chat's rules and its automatic filter, deleting your data, and how to reach us. Nothing asks anyone to accept either: no checkbox, no click-through and no "By signing in, you agree" line; the footers and menus link them, and that's enough. The owner held off on terms because they "felt like a big step forward... actually having 'terms' we establish with our 'users'", but wanted them "good". Both stay short, and "it's open source" is how people check what they claim.
+Revisit if: a lawyer or UMD's Student Legal Aid Office asks for different wording, or Terpsicle starts holding content beyond Chat. (changed 2026-12-05, owner: no acceptance step anywhere, and `/terms` reads as how it works rather than rules.)
 
 ### Schedule works signed out
 2026-09-26 · owner · app-wide
