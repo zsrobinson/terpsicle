@@ -27,7 +27,10 @@ type Sent = {
 test.skip(({ isMobile }) => isMobile, "desktop flow");
 
 let errors: string[] = [];
-test.afterEach(() => {
+test.afterEach(async ({ page }) => {
+  // A poll still being forwarded to the harness when the test ends would
+  // throw "Test ended" outside any test: let it finish, then let go.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   expect(errors).toEqual([]);
 });
 

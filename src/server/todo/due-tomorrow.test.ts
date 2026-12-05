@@ -19,6 +19,8 @@ import { runTodoFeedsJob } from "~/jobs/todo-feeds";
 import { TEST_VAPID_KEYS } from "../push/config";
 import { resetPushCachesForTests } from "../push/send";
 import { payloadOf } from "../push/testing";
+import { isSealed } from "../security/seal";
+import { openForAccount, userDataForJob } from "../security/user-keys";
 import { sendDueTomorrow } from "./due-tomorrow";
 import {
   clearTodo,
@@ -130,12 +132,28 @@ async function runAt(iso: string) {
 }
 
 /** tstudent's inbox rows as D1 holds them. */
-const storedInbox = async () =>
-  (
-    await env.DB.prepare(
-      "SELECT title, body FROM notifications WHERE user_id = 'tstudent' ORDER BY id",
-    ).all<{ title: string | null; body: string | null }>()
-  ).results;
+/**
+ * The inbox rows' words, opened with the account's key: what's stored is
+ * sealed (docs/DATA.md §7.11), so this checks what the person reads there.
+ */
+const storedInbox = async () => {
+  const { results } = await env.DB.prepare(
+    "SELECT id, title, body FROM notifications WHERE user_id = 'tstudent' ORDER BY id",
+  ).all<{ id: string; title: string | null; body: string | null }>();
+  const account = await userDataForJob(env).accountKey("tstudent");
+  const open = async (id: string, column: string, value: string | null) => {
+    if (value === null) return null;
+    expect(isSealed(value)).toBe(true);
+    if (!account) throw new Error("sealed inbox row and no account key");
+    return openForAccount(account, ["inbox", id, column], value);
+  };
+  return Promise.all(
+    results.map(async (r) => ({
+      title: await open(r.id, "title", r.title),
+      body: await open(r.id, "body", r.body),
+    })),
+  );
+};
 
 const settingsOf = (device: Device) =>
   device.call<NotificationSettingsResult>("/api/notifications/settings");
@@ -374,7 +392,7 @@ describe("the 6pm send", () => {
     expect(phone.received.map((p) => [p.title, p.body])).toEqual([
       ["Office hours is due tomorrow", "2pm"],
     ]);
-    // The inbox row is stored in plain text, so it doesn't say what you typed.
+    // The inbox row doesn't say what you typed, even opened.
     expect(await storedInbox()).toEqual([
       { title: "Your task is due tomorrow", body: "2pm" },
     ]);
