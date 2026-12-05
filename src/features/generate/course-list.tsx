@@ -198,7 +198,11 @@ export function CourseList({
       {items.length > 0 ? (
         <p className="text-xs text-faint">
           {prefilledFrom ? `From ${prefilledFrom}. ` : null}
-          Solid is required, dashed is optional. {press} a course to switch.
+          {/* Says what's on screen: "dashed is optional" beside no dashed
+              chip sent people looking for one. */}
+          {items.some((x) => x.kind !== "pick" && !x.required)
+            ? `Solid is required, dashed is optional. ${press} a course to switch.`
+            : `Every plan will have all of these. ${press} a course to make it optional.`}
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-1.5">

@@ -389,8 +389,10 @@ function ResultRow({
                 label={equivalentsTip(result.equivalents)}
                 side="left"
               >
-                <span className="relative z-10 cursor-default rounded-sm bg-accent-soft px-1 text-2xs text-muted">
-                  ×{result.equivalents.count}
+                {/* Words, not "×2": a bare multiplier said nothing until
+                    hovered. */}
+                <span className="tnum relative z-10 cursor-default whitespace-nowrap rounded-sm bg-accent-soft px-1 text-2xs text-muted">
+                  {result.equivalents.count} ways
                 </span>
               </WithTooltip>
             ) : null}
