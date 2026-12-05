@@ -721,6 +721,13 @@ describe("Course details", () => {
       await waitFor(() =>
         expect(jada).toHaveTextContent("88 reviews on PlanetTerp"),
       );
+      // Once, in the rating's line: the note under it doesn't repeat it.
+      expect(jada).toHaveTextContent("None are about CMSC351 yet.");
+      expect(jada.textContent?.match(/88 reviews/g)).toHaveLength(1);
+      // The rating has its stars, as on an instructor's page.
+      expect(
+        within(jada).getByRole("img", { name: "4.6 out of 5 stars" }),
+      ).toBeInTheDocument();
     });
 
     it("say quietly when PlanetTerp has stopped updating", async () => {

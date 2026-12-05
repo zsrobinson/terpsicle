@@ -13,7 +13,6 @@ import {
   PREVIEW_REVIEWS,
 } from "~/core/schema";
 import { formatFullDate } from "~/core/time/format";
-import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { api } from "~/server/fns/api";
@@ -163,10 +162,6 @@ export function ReviewsPreview({
 }) {
   const pt = instructorFor(planetTerp, name);
   const combined = instructorRating(name, planetTerp);
-  // As `ReadThem` decides: our pages, or PlanetTerp's ways out.
-  const ours = useAccount(
-    (s) => s.flags.reviewsPages && s.flags.reviews !== "off",
-  );
   const record = pt
     ? planetTerp?.courses[course.code]?.byInstructor[pt.slug]
     : undefined;
@@ -187,14 +182,19 @@ export function ReviewsPreview({
   return (
     <div className="flex flex-col gap-3 text-sm" data-instructor={name}>
       {combined?.rating != null ? (
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="tnum inline-flex items-center gap-1 font-semibold text-2xl text-product-reviews-text">
+        // Reviews' own rating, small: the number, then its stars over
+        // where it comes from (RatingSummary on an instructor's page).
+        <div className="flex items-center gap-3">
+          <span className="tnum font-semibold text-2xl text-product-reviews-text leading-none">
             {formatStars(combined.rating)}
           </span>
-          <span className="tnum text-muted">
-            {combinedRatingWords(combined).replace(/^\d\.\d /, "")}
+          <span className="flex min-w-0 flex-col gap-1">
+            <Stars rating={combined.rating} size={14} />
+            <span className="tnum text-muted text-xs">
+              {combinedRatingWords(combined).replace(/^\d\.\d /, "")}
+            </span>
           </span>
-        </p>
+        </div>
       ) : null}
       {grades?.aOrBShare != null ? (
         <p className="tnum text-muted">
@@ -239,36 +239,41 @@ export function ReviewsPreview({
         </div>
       ) : shown.length === 0 ? (
         <p className="text-muted">
-          {pt.reviewCount > 0
-            ? `${pt.reviewCount} review${pt.reviewCount === 1 ? "" : "s"} on PlanetTerp, none about ${course.code}.`
-            : `No reviews of them yet.`}
+          {pt.reviewCount === 0
+            ? "No reviews of them yet."
+            : combined?.rating != null
+              ? // The count is in the rating's line just above.
+                `None ${pt.reviewCount === 1 ? "is" : "are"} about ${course.code} yet.`
+              : `${pt.reviewCount} review${pt.reviewCount === 1 ? "" : "s"} on PlanetTerp, none about ${course.code}.`}
         </p>
       ) : (
-        <ul className="flex flex-col" aria-label="Newest reviews">
-          {shown.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-col gap-1 border-hairline border-t py-2 first:border-t-0 first:pt-0"
-            >
-              <span className="flex items-center gap-2 text-muted text-xs">
-                <Stars size={11} rating={r.rating} />
-                <time dateTime={r.createdDate} className="tnum">
-                  {formatFullDate(r.createdDate)}
-                </time>
-              </span>
-              <p className="line-clamp-4 whitespace-pre-line break-words">
-                {r.body}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-2">
+          {/* They're about this course: say so, since the rating above
+              isn't. A label, not a heading: the sheet's title is a level
+              above the popover's. */}
+          <p className="emph-heading border-hairline border-t pt-3 text-xs">
+            Newest about {course.code}
+          </p>
+          <ul className="flex flex-col" aria-label="Newest reviews">
+            {shown.map((r) => (
+              <li
+                key={r.id}
+                className="flex flex-col gap-1 border-hairline border-t py-2 first:border-t-0 first:pt-0"
+              >
+                <span className="flex items-center gap-2 text-muted text-xs">
+                  <Stars size={11} rating={r.rating} />
+                  <time dateTime={r.createdDate} className="tnum">
+                    {formatFullDate(r.createdDate)}
+                  </time>
+                </span>
+                <p className="line-clamp-4 whitespace-pre-line break-words">
+                  {r.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-      {pt && pt.reviewCount > 0 && !loading && ours ? (
-        <p className="text-muted text-xs">
-          {pt.reviewCount} review{pt.reviewCount === 1 ? "" : "s"} on
-          PlanetTerp.
-        </p>
-      ) : null}
       {pt && !loading ? (
         <ReadThem
           slug={pt.slug}
