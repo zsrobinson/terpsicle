@@ -21,6 +21,7 @@ import {
   type QuickAddChoice,
   type QuickAddKind,
   quickAddFields,
+  shortDayLabel,
   timeFieldFromMinutes,
   weekStartOf,
 } from "~/core/todo";
@@ -153,6 +154,7 @@ export function Composer({
   const field = useRef<HTMLInputElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const dateId = useId();
+  const dayId = useId();
   const timeId = useId();
   const courseId = useId();
   const hintId = useId();
@@ -332,12 +334,21 @@ export function Composer({
       </p>
       <div hidden={!open} className="grid grid-cols-[1fr_auto] gap-2">
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={dateId} className="emph-label text-sm">
-            Due date
-          </label>
+          <span className="flex min-w-0 items-baseline gap-1 text-sm">
+            <label htmlFor={dateId} className="emph-label">
+              Due date
+            </label>
+            {/* The day in words: "fri" is a particular Friday. */}
+            {date ? (
+              <span id={dayId} className="emph-secondary truncate">
+                · {shortDayLabel(date)}
+              </span>
+            ) : null}
+          </span>
           <WithTooltip label="When it's due. Leave it empty for no date.">
             <Input
               id={dateId}
+              aria-describedby={date ? dayId : undefined}
               type="date"
               min={range.from}
               max={range.to}

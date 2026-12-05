@@ -1397,6 +1397,10 @@ describe("the composer", () => {
     // No chips: the words fill in the pickers.
     expect(screen.queryByRole("list", { name: "The task will be" })).toBeNull();
     expect(screen.getByLabelText("Due date")).toHaveValue("2026-09-29");
+    // The day in words beside it, as the field's description.
+    expect(screen.getByLabelText("Due date")).toHaveAccessibleDescription(
+      "· Tue, Sep 29",
+    );
     expect(screen.getByLabelText("Time")).toHaveValue("23:59");
     expect(screen.getByRole("combobox", { name: "Course" })).toHaveTextContent(
       "CMSC216",
