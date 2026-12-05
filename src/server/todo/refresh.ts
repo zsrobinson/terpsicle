@@ -9,6 +9,7 @@ import {
   nextFetch,
   parseIcs,
 } from "~/core/todo";
+import type { UserData } from "../security/user-keys";
 import type { TodoMode } from "./config";
 import { type FeedOwner, resealStatement } from "./crypto";
 import { fetchSealedFeed } from "./fetch";
@@ -44,13 +45,14 @@ export interface RefreshOptions {
 }
 
 export async function refreshFeed(
-  db: D1Database,
+  data: UserData,
   mode: Extract<TodoMode, { kind: "live" | "test" }>,
   row: TodoFeedRow,
   sealed: string,
   options: RefreshOptions,
 ): Promise<RefreshOutcome> {
   const { now, opened } = options;
+  const { db } = data;
   const owner: FeedOwner = feedOwner(row);
   const { result, resealed } = await fetchSealedFeed(mode.keys, owner, sealed, {
     fetch: mode.fetch,
@@ -128,7 +130,7 @@ export async function refreshFeed(
     TODO_MAX_FEED_ITEMS,
   );
   statements.push(
-    ...replaceItemsStatements(db, owner.userId, "elms", kept, now),
+    ...(await replaceItemsStatements(data, owner.userId, "elms", kept, now)),
     feedSuccessStatement(db, owner, {
       now,
       next,
