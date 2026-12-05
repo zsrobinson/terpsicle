@@ -9,6 +9,7 @@ import { type ApiEnv, handleApi } from "../api/router";
 import { startSession } from "../auth/session";
 import { upsertUser } from "../auth/store";
 import {
+  deleteAccountKey,
   openForAccount,
   SealedDataError,
   type UserDataEnv,
@@ -91,6 +92,14 @@ export class FakeElms {
 }
 
 export async function clearTodo(): Promise<void> {
+  // Account keys too: a test-mode request wraps a new one with the test key,
+  // and a key left from a test that used the other one wouldn't open.
+  const { results: users } = await env.DB.prepare("SELECT id FROM users").all<{
+    id: string;
+  }>();
+  await Promise.all(
+    users.map((u) => deleteAccountKey(env as unknown as UserDataEnv, u.id)),
+  );
   await env.DB.batch(
     [
       "todo_done",
@@ -107,9 +116,6 @@ export async function clearTodo(): Promise<void> {
       "users",
     ].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
-  // Account keys too: a test-mode request wraps a new one with the test key.
-  const keys = await env.USER_KEYS.list();
-  await Promise.all(keys.objects.map((o) => env.USER_KEYS.delete(o.key)));
 }
 
 /**
