@@ -406,6 +406,12 @@ export const ChatServerFrameSchema = z.discriminatedUnion("type", [
     room,
     id,
     moderation: ModerationSchema,
+    /**
+     * Only ever to its author, with `visible`: the message touched on
+     * self-harm, so the app may show the help line under it (~/core/chat
+     * help-line). Optional, so older clients read the frame as before.
+     */
+    help: z.literal(true).optional(),
   }),
   z.object({
     type: z.literal("typing"),

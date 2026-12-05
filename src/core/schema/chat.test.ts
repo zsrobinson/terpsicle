@@ -257,6 +257,14 @@ describe("the WebSocket protocol", () => {
         id: message.id,
         moderation: { state: "removed" },
       },
+      // The help line's cue, to its author only.
+      {
+        type: "moderation",
+        room,
+        id: message.id,
+        moderation: { state: "visible" },
+        help: true,
+      },
       {
         type: "typing",
         room,
@@ -273,5 +281,15 @@ describe("the WebSocket protocol", () => {
         by: "x",
       }),
     ).toEqual({ type: "deleted", room, id: message.id });
+    // The cue is only ever `true`: anything else isn't a cue.
+    expect(
+      ChatServerFrameSchema.safeParse({
+        type: "moderation",
+        room,
+        id: message.id,
+        moderation: { state: "visible" },
+        help: false,
+      }).success,
+    ).toBe(false);
   });
 });

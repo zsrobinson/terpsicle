@@ -506,6 +506,16 @@ Revisit if: a pref needs merging inside its own key, or a pref must be read on t
 Each account's data key, sealed under the Worker secret `USER_DATA_KEY`, is one object, `keys/<userId>`, in the private R2 bucket `terpsicle-user-keys` (binding `USER_KEYS`; DATA.md §7.7). D1's Time Travel can put the whole database back as it was at any minute of the last 30 days, but R2 keeps no earlier version of an object, so once the purge deletes the key, the rows it sealed stay unreadable even if a restore brings them back. The cost is one R2 read per request that opens synced data. "if that makes sense, go for it, it'd be good for privacy." (changed 2026-10-05, owner: the keys were `user_keys` rows in D1, which a Time Travel restore would bring back with the data for 30 days.)
 Revisit if: R2 gains versioning or point-in-time restore that we'd turn on, or the read on each request shows up in latency.
 
+### Logs keep no addresses
+2026-12-05 · owner · app-wide
+From the owner's privacy review ("go ahead with phase 1 and 2"): Workers Logs keep only what Terpsicle logs itself. Invocation logs, one entry per request with its full URL, are off, and `redact_query_string` drops the query from any URL that still reaches a log, since an address can hold a share link's plan, a calendar feed's token (`/cal/<token>.ics`) or an email-off key. Tracing stays off as before (`scripts/no-request-tracing.test.ts` checks all three). The privacy page says Cloudflare keeps error logs, not addresses.
+Revisit if: debugging needs per-request logs; turn them on for a preview, never production.
+
+### Seal what's left with each account's key
+2026-12-05 · owner · app-wide
+After a privacy review, the owner approved sealing the rest of what each account stores with its own key, "go ahead with phase 1 and 2", on one condition: "sync is still very important here i don't want any of this to impact the user experience", and no passkeys or extra steps at sign-in. Where a row must still be found or kept unique by a sealed value, it keeps a blind index instead: an HMAC under a key derived from the account's key (`indexForAccount`), so the same value matches for one account and never across two. A push endpoint, a long random URL, is kept unique across accounts by its plain SHA-256. Only what a cron must select or sort by stays plain (terms, dates, counts). Rows from before are read as they are until the daily job seals them in place, so nothing is lost. Push devices and seat watches came first (`0027`), then the notification inbox's words. The server still opens everything, so this is never "end-to-end".
+Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
+
 ## Reviews
 
 ### Reviews link out to PlanetTerp
@@ -706,7 +716,12 @@ Revisit if: abuse shows up in the hours a cap or an outage leaves chat on its ru
 ### Talk of self-harm goes through in chat
 2026-12-05 · agent · one feature
 Llama Guard's self-harm category only flags chat. It isn't on the owner's list, students vent that way ("this exam is going to kill me"), and with nobody to read it, taking down someone's message about how they feel helps nobody. Telling someone else to hurt themselves still isn't posted.
-Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say).
+Revisit if: the owner wants something shown to someone who writes it (a quiet line with where to get help, say). (changed 2026-12-05: he does; see "The help line, for the writer alone".)
+
+### The help line, for the writer alone
+2026-12-05 · owner (the line, its words, for the writer only, once per stretch, no model call of its own), agent (3 hours, Guard's read only, kept in the page's memory) · one feature
+When a chat message touching on self-harm goes up, its writer, and nobody else, sees one quiet line under it: in the US, call or text 988, the Suicide & Crisis Lifeline, or reach out to UMD's Counseling Center. Not a block or a warning: the message is posted as any other. Once per stretch of conversation, so someone who keeps talking about how they feel hears it once. Agent defaults inside it: a stretch ends after 3 hours without another such message; only Llama Guard's self-harm read (S11) earns it, since the rules have no self-harm list and a word list would show it on "this exam is killing me"; the stretch lives in the page's memory per account, so nothing new is stored anywhere. A screen reader hears it once, politely, from the room's status line, and focus never moves (the owner: accessibility goes with the design work).
+Revisit if: writers find it intrusive, Guard shows it on ordinary venting often, or the 988 Lifeline or the Counseling Center's address changes.
 
 ### Mentions come from the text
 2026-09-27 · agent · one feature

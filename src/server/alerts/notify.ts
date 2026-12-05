@@ -14,6 +14,7 @@ import { countInboxEvents } from "../notifications/inbox";
 import { type NotifyEnv, notify } from "../notifications/notify";
 import { countDeliveries, readSettings } from "../notifications/store";
 import { findSection, memoJson } from "../published";
+import { userDataForJob } from "../security/user-keys";
 import {
   courseUrl,
   type OpenedSection,
@@ -46,7 +47,7 @@ export interface NotifyResult {
 /** A watched section that reopened in this run, past the cooldown and the cap. */
 interface Opened extends OpenedSection {
   watch: WatchRow;
-  /** This section's event: `seat-open:<user>:<term>:<section>:<snapshot>`. */
+  /** This section's event: `seat-open:<user>:<term>:<stored key>:<snapshot>`. */
   key: string;
 }
 
@@ -93,7 +94,7 @@ export async function notifySeatChanges(
   // One dedupe key per seats snapshot, so a retried cron run can't send twice.
   const snapshot = after.asOf ?? windowStart(now, 30 * 60).toISOString();
 
-  const watches = await watchesInTerm(env.DB, after.termId);
+  const watches = await watchesInTerm(userDataForJob(env), after.termId);
   const opened = new Map<string, Opened[]>();
   const counts = new Map<string, number>();
   for (const w of watches) {
@@ -121,7 +122,8 @@ export async function notifySeatChanges(
         watch: w,
         ref: sectionRef(found),
         seats: { open, total, waitlist, asOf: after.asOf },
-        key: `seat-open:${w.user_id}:${w.term_id}:${w.section_key}:${snapshot}`,
+        // The stored key: a sealed watch's index, never the section.
+        key: `seat-open:${w.user_id}:${w.term_id}:${w.stored_key}:${snapshot}`,
       },
     ]);
   }
@@ -241,7 +243,7 @@ async function notifyOnePerson(
       userId,
       sections: sections.map((s) => ({
         termId: s.watch.term_id,
-        sectionKey: s.watch.section_key,
+        sectionKey: s.watch.stored_key,
         dedupeKey: `${s.key}:email`,
       })),
       email,

@@ -35,6 +35,7 @@ import {
   sealBytes,
   sealedKeyId,
   sealText,
+  toBase64url,
 } from "./seal";
 
 /** The private bucket that holds every account's wrapped key. */
@@ -157,6 +158,12 @@ export function accountKeyPath(userId: string): string {
 export interface AccountKey {
   readonly userId: string;
   readonly keys: SealKeys;
+  /**
+   * An HMAC key derived from the account's key (HKDF), for blind indexes:
+   * a sealed value's stand-in where a row must still be found or kept
+   * unique by it (`indexForAccount`). It goes with the account's key.
+   */
+  readonly index: CryptoKey;
 }
 
 /**
@@ -349,11 +356,37 @@ async function loadAccountKey(
   const raw = await openBytes(master, wrapContext(userId), stored.wrapped);
   if (raw?.length !== 32) throw new SealedDataError();
   const key = await importSealKey(raw);
+  const index = await deriveIndexKey(raw);
   raw.fill(0);
   return {
     userId,
     keys: { current: { id: ACCOUNT_KEY_ID, key }, previous: null },
+    index,
   };
+}
+
+/** HKDF's `info` for the blind-index key: a new version means new indexes. */
+const INDEX_INFO = new TextEncoder().encode("terpsicle account index v1");
+
+/** The account's blind-index key: HMAC-SHA-256, derived, never stored. */
+export async function deriveIndexKey(
+  raw: Uint8Array<ArrayBuffer>,
+): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey("raw", raw, "HKDF", false, [
+    "deriveKey",
+  ]);
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new Uint8Array(0),
+      info: INDEX_INFO,
+    },
+    base,
+    { name: "HMAC", hash: "SHA-256", length: 256 },
+    false,
+    ["sign"],
+  );
 }
 
 /** Synced data's keys, with test mode decided by the caller. */
@@ -435,6 +468,28 @@ export function sealForAccount(
   text: string,
 ): Promise<string> {
   return sealText(account.keys, context([account.userId, ...where]), text);
+}
+
+/** What every blind index starts with: never a section key or a URL. */
+export const INDEX_PREFIX = "i1.";
+
+/**
+ * A blind index of `text` for one account: the same text, account and
+ * `where` always give the same value, so a row can be found or kept unique
+ * by it, but it can't be read back, and another account's index of the same
+ * text is unrelated (so two people watching one section can't be matched).
+ */
+export async function indexForAccount(
+  account: AccountKey,
+  where: readonly string[],
+  text: string,
+): Promise<string> {
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    account.index,
+    new TextEncoder().encode(context([account.userId, ...where, text])),
+  );
+  return `${INDEX_PREFIX}${toBase64url(new Uint8Array(mac))}`;
 }
 
 /** Opens what `sealForAccount` sealed for the same `where`; throws otherwise. */

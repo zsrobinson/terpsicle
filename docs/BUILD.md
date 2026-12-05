@@ -319,6 +319,8 @@ Each milestone ends green and deployed. The orchestrator checks the acceptance c
 | `CLOUDFLARE_API_TOKEN` | Claude Code environment variables **and** GitHub Actions secrets | wrangler: deploy, R2, D1, custom domain |
 | `CLOUDFLARE_ACCOUNT_ID` | same two places | wrangler |
 
+GitHub keeps production apart from previews the conventional way, in one Cloudflare account: every job that writes production (`deploy.yml`, `routes.yml`) runs in the `production` environment, whose deployment branches are `main` only, and production's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` live there as environment secrets. The repository-level pair is only for previews (`ci.yml`'s preview job, `preview-cleanup.yml`), which run for same-repository PRs only, so a fork never gets a token. Until the environment has its own pair, its jobs fall back to the repository's. A Cloudflare token's Workers and D1 permissions cover the whole account, so a previews token can't be fenced off from the production Worker by permissions alone; what keeps a PR from reaching production is that its runs never get production's token.
+
 v2 adds secrets and vars for sign-in and push (`GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`, `VAPID_PRIVATE_KEY`; `docs/V2.md` §13–14). Admins are the git-tracked `config/admins.txt`, not an env var. Before v2 there were no other secrets: seat-alert email goes through Cloudflare Email Service (the `EMAIL` `send_email` binding; terpsicle.com is onboarded for sending), and the PostHog project token is public (`env/.env` for the client, `vars.POSTHOG_TOKEN` in `wrangler.jsonc` for the Worker).
 
 Cloudflare resources (all in place since M0, declared in `wrangler.jsonc`):

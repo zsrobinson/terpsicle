@@ -1,4 +1,5 @@
 import { endPastTermWatches } from "~/server/alerts/service";
+import { sealLegacyWatches } from "~/server/alerts/store";
 import { sweepLegacyPictures } from "~/server/auth/legacy-pictures";
 import { deleteExpiredSessions, purgeDueAccounts } from "~/server/auth/purge";
 import { groupOpenFeedback } from "~/server/feedback/group";
@@ -7,11 +8,14 @@ import {
   pruneChatNotifications,
   sendChatDigests,
 } from "~/server/notifications/digest";
+import { sealLegacyInbox } from "~/server/notifications/inbox";
 import { pruneDeliveries } from "~/server/notifications/store";
+import { sealLegacySubscriptions } from "~/server/push/store";
 import { pruneReviews } from "~/server/reviews/store";
 import {
   moveLegacyAccountKeys,
   rewrapAccountKeys,
+  userDataForJob,
 } from "~/server/security/user-keys";
 import { pruneTombstones, sweepUnsealedBodies } from "~/server/sync/store";
 import { pruneTodo, sweepUnsealedTasks } from "~/server/todo/store";
@@ -35,8 +39,9 @@ import { type Job, runJob } from "./job";
  * deletes the profile pictures kept before they were dropped
  * (src/server/auth/legacy-pictures.ts). It moves account keys still in D1
  * into R2 USER_KEYS, and after a USER_DATA_KEY rotation wraps them again
- * under the new key (src/server/security/user-keys.ts), and it deletes
- * synced bodies and own tasks' titles still in plain text.
+ * under the new key (src/server/security/user-keys.ts), it deletes
+ * synced bodies and own tasks' titles still in plain text, and it seals
+ * push devices and seat watches saved before 0027.
  */
 export const runDailyJob: Job = async (context) => {
   await runJob("daily", context, async () => {
@@ -82,6 +87,26 @@ export const runDailyJob: Job = async (context) => {
       keyError(error);
       return { moved: 0, left: 0, stuck: 0 };
     });
+    // Push devices and seat watches saved before 0027, and inbox rows
+    // written before their words were sealed, sealed with their account's
+    // key; until then they're read as they are.
+    const data = userDataForJob(env);
+    const legacyPush = await sealLegacySubscriptions(data).catch(
+      (error: unknown) => {
+        keyError(error);
+        return { sealed: 0, left: 0 };
+      },
+    );
+    const legacyWatches = await sealLegacyWatches(data).catch(
+      (error: unknown) => {
+        keyError(error);
+        return { sealed: 0, left: 0 };
+      },
+    );
+    const legacyInbox = await sealLegacyInbox(data).catch((error: unknown) => {
+      keyError(error);
+      return { sealed: 0, left: 0 };
+    });
     // Anything saved in plain text by the build before sealing (between
     // 0025_sync_encryption and its deploy) that no read has deleted yet.
     const unsealedBodiesDeleted = await sweepUnsealedBodies(env.DB);
@@ -106,6 +131,12 @@ export const runDailyJob: Job = async (context) => {
         chatNotificationsPruned,
         deliveriesPruned,
         seatWatchesEnded: watches.watches,
+        pushDevicesSealed: legacyPush.sealed,
+        pushDevicesUnsealed: legacyPush.left,
+        seatWatchesSealed: legacyWatches.sealed,
+        seatWatchesUnsealed: legacyWatches.left,
+        inboxRowsSealed: legacyInbox.sealed,
+        inboxRowsUnsealed: legacyInbox.left,
         feedbackUndoCleared: feedback.undoCleared,
         feedbackShotsExpired: feedback.shotsExpired,
         feedbackRemoved: feedback.removed,

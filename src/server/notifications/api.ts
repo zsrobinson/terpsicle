@@ -34,6 +34,7 @@ import {
   saveSubscription,
   subscriptionsOf,
 } from "../push/store";
+import { userDataForRequest } from "../security/user-keys";
 import { getFeed, resumePausedFeed } from "../todo/store";
 import { inboxPage, markRead, unreadCount } from "./inbox";
 import { inboxItems } from "./inbox-items";
@@ -67,7 +68,7 @@ export async function subscribe(
   if (!config.enabled) return { status: "off" };
   if (!isPushEndpoint(input.endpoint, { allowLocal: config.allowLocal }))
     return { status: "unsupported" };
-  await saveSubscription(env.DB, {
+  await saveSubscription(userDataForRequest(env, ctx.request), {
     userId,
     endpoint: input.endpoint,
     p256dh: input.keys.p256dh,
@@ -96,7 +97,10 @@ export async function devices(
 ): Promise<PushDevicesResult | Response> {
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
-  const rows = await subscriptionsOf(env.DB, userId);
+  const rows = await subscriptionsOf(
+    userDataForRequest(env, ctx.request),
+    userId,
+  );
   return {
     devices: rows.map((row) => ({
       id: row.id,
@@ -167,7 +171,7 @@ export async function inbox(
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
   const [page, unread] = await Promise.all([
-    inboxPage(env.DB, userId, input.before),
+    inboxPage(userDataForRequest(env, ctx.request), userId, input.before),
     unreadCount(env.DB, userId),
   ]);
   return {
@@ -184,7 +188,14 @@ export async function readInbox(
 ): Promise<NotificationsUnreadResult | Response> {
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
-  return { unread: await markRead(env.DB, userId, input, ctx.now) };
+  return {
+    unread: await markRead(
+      userDataForRequest(env, ctx.request),
+      userId,
+      input,
+      ctx.now,
+    ),
+  };
 }
 
 export async function unreadInbox(

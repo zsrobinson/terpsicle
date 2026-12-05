@@ -24,6 +24,11 @@ import {
   readPublished,
   type WatchedSection,
 } from "../published";
+import {
+  type UserData,
+  type UserDataEnv,
+  userDataForRequest,
+} from "../security/user-keys";
 import type { SectionRef } from "./email";
 import {
   countWatches,
@@ -35,7 +40,7 @@ import {
   watchedTerms,
 } from "./store";
 
-export interface AlertsEnv {
+export interface AlertsEnv extends Omit<UserDataEnv, "DB"> {
   DB: D1Database;
   DATA: R2Bucket;
   /** Absent on previews: they must never email anyone. */
@@ -79,7 +84,14 @@ export function sectionRef(found: WatchedSection): SectionRef {
   };
 }
 
-type UserContext = AlertsContext & { session: Session | null };
+type UserContext = AlertsContext & {
+  session: Session | null;
+  request: Request;
+};
+
+/** The keys that seal and open this request's watches. */
+const keysFor = (env: AlertsEnv, ctx: { request: Request }): UserData =>
+  userDataForRequest(env, ctx.request);
 
 /** The router only calls these with a session (`auth: "user"`). */
 function userId(ctx: UserContext): string {
@@ -94,7 +106,8 @@ export async function watch(
 ): Promise<SeatWatchResult> {
   if (!alertsEnabled(env)) return { status: "unavailable" };
   const user = userId(ctx);
-  const existing = await getWatch(env.DB, user, input.termId, input.sectionKey);
+  const data = keysFor(env, ctx);
+  const existing = await getWatch(data, user, input.termId, input.sectionKey);
   if (existing)
     return { status: "watching", watch: seatWatchFromRow(existing) };
 
@@ -105,14 +118,14 @@ export async function watch(
 
   // Start from today's count, so only a reopening after now sends an email.
   const open = await currentOpenSeats(env.DATA, input.termId, input.sectionKey);
-  const inserted = await insertWatch(env.DB, {
+  const inserted = await insertWatch(data, {
     user_id: user,
     term_id: input.termId,
     section_key: input.sectionKey,
     created_at: ctx.now.toISOString(),
     last_open: open,
   });
-  const row = await getWatch(env.DB, user, input.termId, input.sectionKey);
+  const row = await getWatch(data, user, input.termId, input.sectionKey);
   if (!row) throw new Error("seat watch insert failed");
   if (inserted)
     ctx.waitUntil?.(
@@ -127,8 +140,14 @@ export async function unwatch(
   ctx: UserContext,
 ): Promise<SeatUnwatchResult> {
   const user = userId(ctx);
-  if (await getWatch(env.DB, user, input.termId, input.sectionKey)) {
-    await deleteWatch(env.DB, user, input.termId, input.sectionKey);
+  const existing = await getWatch(
+    keysFor(env, ctx),
+    user,
+    input.termId,
+    input.sectionKey,
+  );
+  if (existing) {
+    await deleteWatch(env.DB, user, input.termId, existing.stored_key);
     ctx.waitUntil?.(
       captureServerEvent(env, "alert_unwatched", {
         termId: input.termId,
@@ -145,7 +164,7 @@ export async function list(
   ctx: UserContext,
 ): Promise<SeatWatchListResult> {
   if (!alertsEnabled(env)) return { status: "unavailable" };
-  const rows = await listWatches(env.DB, userId(ctx), input.termId);
+  const rows = await listWatches(keysFor(env, ctx), userId(ctx), input.termId);
   return {
     status: "ok",
     watches: rows.slice(0, SEAT_WATCH_MAX_PER_USER).map(seatWatchFromRow),
@@ -216,8 +235,14 @@ export async function handleOneClick(
   );
   if (!parseSectionKey(sectionKey) || !sameHex(key, expected))
     return new Response("This link isn't valid.", { status: 400 });
-  if (await getWatch(env.DB, user, termId, sectionKey)) {
-    await deleteWatch(env.DB, user, termId, sectionKey);
+  const existing = await getWatch(
+    keysFor(env, { request }),
+    user,
+    termId,
+    sectionKey,
+  );
+  if (existing) {
+    await deleteWatch(env.DB, user, termId, existing.stored_key);
     ctx.waitUntil?.(
       captureServerEvent(env, "alert_unwatched", { termId, via: "email" }),
     );

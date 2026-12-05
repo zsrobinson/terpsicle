@@ -22,7 +22,7 @@ import { type ApiEnv, handleApi } from "../api/router";
 import { type PurgeEnv, purgeDueAccounts } from "../auth/purge";
 import { TEST_VAPID_KEYS } from "../push/config";
 import { resetPushCachesForTests } from "../push/send";
-import { MAX_PUSH_FAILURES } from "../push/store";
+import { endpointHash, MAX_PUSH_FAILURES } from "../push/store";
 import { payloadOf } from "../push/testing";
 import { Device, FakeElms, signIn } from "../todo/testing";
 import { pruneChatNotifications } from "./digest";
@@ -401,8 +401,8 @@ describe("pruning", () => {
     expect(
       (await rows()).results.map((r) => [r.endpoint, r.failure_count]),
     ).toEqual([
-      [flaky.endpoint, 1],
-      [fine.endpoint, 0],
+      [await endpointHash(flaky.endpoint), 1],
+      [await endpointHash(fine.endpoint), 0],
     ]);
     // Nine more failures in a row and it goes; one success in between resets.
     service.statuses.set(flaky.endpoint, 201);
@@ -414,13 +414,13 @@ describe("pruning", () => {
       await phone.call("/api/push/test");
     }
     expect((await rows()).results.map((r) => r.endpoint)).toEqual([
-      flaky.endpoint,
-      fine.endpoint,
+      await endpointHash(flaky.endpoint),
+      await endpointHash(fine.endpoint),
     ]);
     clock += 3_600_000;
     await phone.call("/api/push/test");
     expect((await rows()).results.map((r) => r.endpoint)).toEqual([
-      fine.endpoint,
+      await endpointHash(fine.endpoint),
     ]);
   });
 
@@ -1084,8 +1084,9 @@ describe("owner alerts (V2.md §6.7, §9.4)", () => {
         user_id: "tadmin",
         product: "admin",
         group_key: "admin-urgent",
-        label: "spam|chat|CMSC351",
-        url: "/admin",
+        // Sealed with the admin's account key (docs/DATA.md §7.1).
+        label: expect.stringMatching(/^v1\./),
+        url: expect.stringMatching(/^v1\./),
       },
       expect.objectContaining({ id: "admin-urgent:tadmin:q2" }),
     ]);

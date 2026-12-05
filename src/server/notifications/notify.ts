@@ -31,6 +31,12 @@ import { type PushConfig, type PushEnv, pushConfig } from "../push/config";
 import { sendPush } from "../push/send";
 import { recordSend, subscriptionsOf } from "../push/store";
 import {
+  type UserData,
+  type UserDataEnv,
+  userData,
+  userDataForJob,
+} from "../security/user-keys";
+import {
   groupState,
   holdPush,
   type InboxRow,
@@ -39,7 +45,9 @@ import {
 } from "./inbox";
 import { claimDelivery, finishDelivery, readSettings } from "./store";
 
-export interface NotifyEnv extends PushEnv {
+export interface NotifyEnv
+  extends PushEnv,
+    Omit<UserDataEnv, "DB" | "AUTH_TEST_MODE"> {
   DB: D1Database;
   /** Previews and tests have none: email is then `skipped`. */
   EMAIL?: SendEmail;
@@ -168,6 +176,7 @@ export async function pushToDevices(
  */
 async function groupedPush(
   env: NotifyEnv,
+  keys: UserData,
   userId: string,
   type: InboxType,
   push: NonNullable<Notification["push"]>,
@@ -177,7 +186,7 @@ async function groupedPush(
   settings: NotificationSettings,
 ): Promise<Omit<PushPayload, "v" | "type">> {
   const [group, badge] = await Promise.all([
-    groupState(env.DB, userId, groupKey, fresh),
+    groupState(keys, userId, groupKey, fresh),
     unreadCount(env.DB, userId),
   ]);
   const words = groupWords(push.event, group, {
@@ -200,6 +209,7 @@ async function groupedPush(
 
 async function notifyByPush(
   env: NotifyEnv,
+  keys: UserData,
   userId: string,
   notification: Notification,
   fresh: readonly string[],
@@ -211,7 +221,7 @@ async function notifyByPush(
   // The digest is email only (channelOn never lets it here), and a push
   // stands for a group of inbox rows.
   if (type === "chat-digest" || !push || groupKey === undefined) return "none";
-  const devices = await subscriptionsOf(env.DB, userId);
+  const devices = await subscriptionsOf(keys, userId);
   if (devices.length === 0) return "none";
   // Night: the rows wait for 8am, marked; this event claims no delivery,
   // so the push at 8am is the group's one.
@@ -235,6 +245,7 @@ async function notifyByPush(
   if (id === null) return "duplicate";
   const payload = await groupedPush(
     env,
+    keys,
     userId,
     type,
     push,
@@ -313,10 +324,12 @@ export async function notify(
 ): Promise<NotifyResult> {
   const { type } = notification;
   const rows = notification.inbox ?? [];
+  // One set of keys for the whole notification: the account's key is read once.
+  const keys = deviceKeys(env, options);
   const fresh =
     type === "chat-digest"
       ? []
-      : await writeInboxRows(env.DB, userId, type, rows, options.now);
+      : await writeInboxRows(keys, userId, type, rows, options.now);
   const inbox =
     rows.length === 0 ? "none" : fresh.length > 0 ? "new" : "duplicate";
   const settings = await readSettings(env.DB, userId);
@@ -327,13 +340,32 @@ export async function notify(
     inbox === "duplicate"
       ? Promise.resolve<ChannelOutcome>("duplicate")
       : want("push")
-        ? notifyByPush(env, userId, notification, fresh, settings, options)
+        ? notifyByPush(
+            env,
+            keys,
+            userId,
+            notification,
+            fresh,
+            settings,
+            options,
+          )
         : Promise.resolve<ChannelOutcome>(notification.push ? "off" : "none"),
     want("email")
       ? notifyByEmail(env, userId, notification, options)
       : Promise.resolve<ChannelOutcome>(notification.email ? "off" : "none"),
   ]);
   return { inbox, push, email };
+}
+
+/**
+ * The keys that open devices' sealed endpoints and seal the inbox's
+ * words: a request's test mode when
+ * the caller passed one, otherwise a job's (userDataForJob).
+ */
+export function deviceKeys(env: NotifyEnv, options: NotifyOptions): UserData {
+  return options.testMode === undefined
+    ? userDataForJob(env)
+    : userData(env, { testMode: options.testMode });
 }
 
 /**
@@ -348,7 +380,7 @@ export async function sendTestPush(
 ): Promise<PushTestResult> {
   const config = pushConfig(env, options.testMode ?? cronTestMode(env));
   if (!config.enabled) return { status: "off" };
-  const devices = await subscriptionsOf(env.DB, userId);
+  const devices = await subscriptionsOf(deviceKeys(env, options), userId);
   if (devices.length === 0) return { status: "no-devices" };
   const { sent } = await pushToDevices(
     env,
