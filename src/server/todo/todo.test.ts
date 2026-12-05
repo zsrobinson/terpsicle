@@ -442,6 +442,35 @@ describe("todo/list and todo/done", () => {
   });
 });
 
+describe("two devices", () => {
+  it("keep one set of checks: the later change wins, and both read it", async () => {
+    const laptop = await device();
+    await connect(laptop);
+    const phone = await device();
+    const uid = "event-assignment-4410001";
+    // Checked on the laptop, then unchecked on the phone a minute later
+    // (from a list that hadn't caught up): the phone's is the later change.
+    await laptop.call("/api/todo/done", { uid, done: true });
+    clock += MINUTE;
+    await phone.call("/api/todo/done", { uid, done: false });
+    expect((await list(laptop)).done).not.toContain(uid);
+    expect((await list(phone)).done).not.toContain(uid);
+    // Checking it twice, from both, is still one mark.
+    await phone.call("/api/todo/done", { uid, done: true });
+    await laptop.call("/api/todo/done", { uid, done: true });
+    expect((await list(laptop)).done).toEqual([uid]);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_done WHERE uid = ?1")
+        .bind(uid)
+        .first("n"),
+    ).toBe(1);
+    // A refetch from either device leaves it checked.
+    clock += 30 * MINUTE;
+    await phone.call("/api/todo/refresh");
+    expect((await list(laptop)).done).toEqual([uid]);
+  });
+});
+
 describe("todo/refresh", () => {
   it("fetches at most every 5 minutes, conditionally", async () => {
     const phone = await device();

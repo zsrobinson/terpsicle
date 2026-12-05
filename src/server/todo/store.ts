@@ -136,7 +136,11 @@ export async function resumePausedFeed(
     .run();
 }
 
-/** Active feeds due by `now`, the longest-waiting first. */
+/**
+ * Active feeds due by `now`, the longest-waiting first, of people whose
+ * account is active: one waiting to be deleted is never fetched again, as
+ * seat watches and "Due tomorrow" skip it.
+ */
 export async function dueFeeds(
   db: D1Database,
   now: Date,
@@ -144,9 +148,12 @@ export async function dueFeeds(
 ): Promise<TodoFeedRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT ${FEED_COLUMNS} FROM todo_feeds
-       WHERE status = 'active' AND next_fetch_at <= ?1
-       ORDER BY next_fetch_at LIMIT ?2`,
+      `SELECT ${FEED_COLUMNS.split(", ")
+        .map((c) => `f.${c}`)
+        .join(", ")} FROM todo_feeds f
+       JOIN users u ON u.id = f.user_id AND u.status = 'active'
+       WHERE f.status = 'active' AND f.next_fetch_at <= ?1
+       ORDER BY f.next_fetch_at LIMIT ?2`,
     )
     .bind(now.toISOString(), limit)
     .all();

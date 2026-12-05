@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseIcs } from "~/core/todo";
 import { runTodoFeedsJob } from "~/jobs/todo-feeds";
+import { handleApi } from "../api/router";
 import {
   clearTodo,
   type Device,
@@ -13,6 +14,7 @@ import {
   FEED_TOKEN,
   FEED_URL,
   FILE_FEED,
+  ORIGIN,
   signIn,
   todoEnv,
 } from "./testing";
@@ -146,5 +148,48 @@ describe("the feed link", () => {
       }
     }
     expect(answers).toHaveLength(10);
+  });
+
+  it("is never read from a URL: only todo/connect's POST body takes it", async () => {
+    // A link in an address would sit in Cloudflare's request logs, so the
+    // server must never act on one there: nothing could rely on it.
+    const elms = new FakeElms();
+    const testEnv = todoEnv();
+    const phone: Device = await signIn("tstudent", {
+      now,
+      env: () => testEnv,
+      elms,
+    });
+    const query = `?url=${encodeURIComponent(FEED_URL)}`;
+    const send = (method: "GET" | "POST", path: string) =>
+      handleApi(
+        new Request(`${ORIGIN}${path}`, {
+          method,
+          ...(method === "POST" ? { body: "{}" } : {}),
+          headers: {
+            "Content-Type": "application/json",
+            Origin: ORIGIN,
+            "Sec-Fetch-Site": "same-origin",
+            Cookie: phone.cookie,
+          },
+        }),
+        testEnv,
+        { waitUntil: () => {} },
+        now(),
+        { fetch: elms.fetch },
+      );
+    expect((await send("GET", `/api/todo/connect${query}`)).status).toBe(405);
+    const posted = await send("POST", `/api/todo/connect${query}`);
+    expect(posted.status).toBe(400);
+    expect(await posted.text()).not.toContain(FEED_TOKEN);
+    // The link was the path itself.
+    expect(
+      (await send("POST", `/api/todo/connect/${encodeURIComponent(FEED_URL)}`))
+        .status,
+    ).toBeGreaterThanOrEqual(400);
+    expect(elms.requests).toEqual([]);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_feeds").first("n"),
+    ).toBe(0);
   });
 });
