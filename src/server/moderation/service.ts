@@ -1,10 +1,15 @@
 // moderate(): the one entry point Reviews and Chat call before showing
 // anything a person wrote. It runs the pipeline in classify.ts, records the
-// decision (never the author), and queues held items. Items held only
-// because a check couldn't run wait as `retry`, and retryHeld() (every 5
-// minutes, src/jobs/moderation.ts) screens them again before the owner ever
-// sees them. API and flow: docs/MODERATION.md.
-import { isUrgent, needsRetry } from "~/core/moderation";
+// decision (never the author), and queues what needs more:
+// - a review held for a real reason waits for the owner; one held only
+//   because a check couldn't run waits as `retry`, and retryHeld() (every 5
+//   minutes, src/jobs/moderation.ts) screens it again before the owner ever
+//   sees it;
+// - chat never reaches the owner (the owner, 2026-12-05). A message the
+//   models couldn't read went out on the rules alone; it waits as `retry`
+//   too, and the cron reads it again and takes it down if it shouldn't be up.
+// API and flow: docs/MODERATION.md.
+import { isUrgent, needsRetry, uncheckedBy } from "~/core/moderation";
 import {
   type CourseCode,
   type ModerationDecision,
@@ -128,9 +133,25 @@ function decisionStatement(
 }
 
 /**
+ * What waits after a decision: a held review (for the owner, or for a
+ * retry), or a chat message posted on the rules alone (for a retry). Chat
+ * never waits for the owner.
+ */
+function waitingStatus(
+  kind: ModerationKind,
+  c: Classified,
+): "retry" | "open" | null {
+  if (kind === "chat")
+    return c.decision === "publish" && uncheckedBy(c.reasons) ? "retry" : null;
+  if (c.decision !== "hold") return null;
+  return needsRetry(c.reasons) ? "retry" : "open";
+}
+
+/**
  * Decides whether `text` can be shown, records the decision (never the
- * author), and queues held items. Throws only when the input is malformed
- * or D1 fails; model trouble becomes a hold, retried automatically.
+ * author), and queues what needs more (`waitingStatus`). Throws only when
+ * the input is malformed or D1 fails; model trouble holds a review, and
+ * posts a chat message on the rules alone, both read again automatically.
  */
 export async function moderate(
   env: ModerationEnv,
@@ -147,16 +168,17 @@ export async function moderate(
     scores: c.scores,
     retries: 0,
   };
+  const status = waitingStatus(kind, c);
   await env.DB.batch([
     decisionStatement(env, kind, context.targetId, c, deps.now),
-    c.decision === "hold"
+    status
       ? upsertQueueItem(env.DB, {
           surface: kind,
           ref: context.targetId,
           snapshot,
           labels: c.reasons,
-          urgent: isUrgent(c.reasons),
-          status: needsRetry(c.reasons) ? "retry" : "open",
+          urgent: kind === "review" && isUrgent(c.reasons),
+          status,
           now: deps.now,
         })
       : dropWaitingQueueItem(env.DB, kind, context.targetId),
@@ -244,6 +266,40 @@ export async function queueForOwner(
 }
 
 /**
+ * Logs what a feature decided on its own, without the models: chat's spam
+ * guard (`rules`, `reject`), and chat's reports hiding a message from its
+ * room or a withdrawn report putting it back (`reports`, `hide` or
+ * `restore`). Text-free and author-free, like every decision row; nothing
+ * is queued.
+ */
+export async function logDecision(
+  env: Pick<ModerationEnv, "DB">,
+  d: {
+    kind: ModerationKind;
+    targetId: string;
+    stage: "rules" | "reports";
+    verdict: "reject" | "hide" | "restore";
+    reasons: readonly ModerationReason[];
+    now: Date;
+  },
+): Promise<void> {
+  await insertDecision(env.DB, {
+    surface: d.kind,
+    ref: d.targetId,
+    stage: d.stage,
+    verdict: d.verdict,
+    labels: d.reasons,
+    guard: null,
+    policy: null,
+    models: null,
+    latencyMs: null,
+    decidedBy: "system",
+    reason: null,
+    now: d.now,
+  }).run();
+}
+
+/**
  * Takes an item out of the queue because it's gone (its author deleted it).
  * The decision log keeps its history.
  */
@@ -258,9 +314,12 @@ export async function withdrawFromQueue(
 export interface RetryReport {
   retried: number;
   published: number;
+  /** Removed (a review), or taken down as not allowed (a chat message). */
   removed: number;
-  /** Held for a real reason, or still failing after MAX_RETRIES: now the owner's. */
+  /** A review held for a real reason, or still failing after MAX_RETRIES: now the owner's. */
   toOwner: number;
+  /** Chat messages still unread by the models after MAX_RETRIES: they stay up on the rules. */
+  gaveUp: number;
   /** Still failing; tried again next run. */
   waiting: number;
   /** The owning feature's handler threw; left as it was, tried again next run. */
@@ -268,9 +327,14 @@ export interface RetryReport {
 }
 
 /**
- * Screens `retry` items again. A post that passes is published (and never
- * reached the owner); one that fails a real check, or keeps hitting a
- * failed check MAX_RETRIES times, goes to the owner's queue.
+ * Screens `retry` items again.
+ * - A review that passes is published (and never reached the owner); one
+ *   that fails a real check, or keeps hitting a failed check MAX_RETRIES
+ *   times, goes to the owner's queue.
+ * - A chat message that went out on the rules alone stays up if it passes
+ *   and comes down if it doesn't. If the models still can't read it after
+ *   MAX_RETRIES, it stays up and nothing waits any more: chat never reaches
+ *   the owner.
  */
 export async function retryHeld(
   env: ModerationEnv,
@@ -282,6 +346,7 @@ export async function retryHeld(
     published: 0,
     removed: 0,
     toOwner: 0,
+    gaveUp: 0,
     waiting: 0,
     handlerErrors: 0,
   };
@@ -305,6 +370,50 @@ export async function retryHeld(
         activeAssignments: s.activeAssignments,
       },
     });
+    const retries = s.retries + 1;
+    // Chat: up or down, never the owner's. Still unread and tries left: wait.
+    if (row.surface === "chat") {
+      const unread = c.decision === "publish" && uncheckedBy(c.reasons);
+      if (unread && retries < MAX_RETRIES) {
+        await env.DB.batch([
+          decisionStatement(env, row.surface, row.ref, c, deps.now),
+          updateRetryRow(env.DB, row.id, {
+            status: "retry",
+            snapshot: { ...s, scores: c.scores, retries },
+            labels: c.reasons,
+            urgent: false,
+          }),
+        ]);
+        report.waiting++;
+        continue;
+      }
+      try {
+        // Idempotent for a message that's up already; a `checking` one
+        // from before chat stopped waiting for the owner goes up now.
+        await handlers.chat?.(row.ref, c.decision, {
+          db: env.DB,
+          now: deps.now,
+          reasons: c.reasons,
+          retriedText: s.text,
+        });
+      } catch (error) {
+        console.warn({
+          moderation: "retry handler error",
+          surface: row.surface,
+          error: String(error),
+        });
+        report.handlerErrors++;
+        continue;
+      }
+      await env.DB.batch([
+        decisionStatement(env, row.surface, row.ref, c, deps.now),
+        deleteQueueRow(env.DB, row.id),
+      ]);
+      if (c.decision !== "publish") report.removed++;
+      else if (unread) report.gaveUp++;
+      else report.published++;
+      continue;
+    }
     if (c.decision !== "hold") {
       try {
         await handlers[row.surface]?.(row.ref, c.decision, {
@@ -329,7 +438,6 @@ export async function retryHeld(
       else report.removed++;
       continue;
     }
-    const retries = s.retries + 1;
     const stillFailing = needsRetry(c.reasons);
     const status = stillFailing && retries < MAX_RETRIES ? "retry" : "open";
     await env.DB.batch([

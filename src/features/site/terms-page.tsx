@@ -93,10 +93,11 @@ export function TermsPage() {
             people's private details.
           </p>
           <p>
-            An automatic filter checks every message and stops the really nasty
-            ones and spam. A person reads what it holds back and every report,
-            never seeing who sent the report. To report a message, use its …
-            menu. A message that breaks these rules can be removed, and whoever
+            An automatic filter checks every message and keeps the really nasty
+            ones and spam from being posted; no person reviews them. To report a
+            message, use its … menu: it's hidden for you right away, and from
+            the room once several people report it, and nobody sees who reported
+            it. A message that breaks these rules can be removed, and whoever
             wrote it kept from posting in Chat for a week.
           </p>
         </LegalSection>

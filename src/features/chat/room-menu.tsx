@@ -33,7 +33,7 @@ import { showNote, showUndo } from "./undo";
 // message (2026-09-27). Your name being on it says the rest.
 export const ROOM_RULES = [
   "Your name is on everything you post here, so posting answers to graded work is a bad idea.",
-  "Report is in each message's menu (…). A person reads every report, and nobody sees who sent it.",
+  "Report is in each message's menu (…). It hides the message for you, and nobody sees who reported it.",
 ] as const;
 
 /** Mute and leave for a room, as both menus offer them. */

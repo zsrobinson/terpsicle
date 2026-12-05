@@ -1,17 +1,20 @@
 # Moderation
 
-One shared, model-first service decides whether something a person wrote in Terpsicle Reviews or Terpsicle Chat can be shown. Clean posts publish on their own. Only uncertain or flagged ones reach the owner in `/admin`, so the human queue stays small (`docs/decisions.md`: "Moderation is model-first").
+One shared, model-first service decides whether something a person wrote in Terpsicle Reviews or Terpsicle Chat can be shown. Clean posts publish on their own. In Reviews, only uncertain or flagged ones reach the owner in `/admin`, so the human queue stays small (`docs/decisions.md`: "Moderation is model-first"). **Nothing in Chat reaches a person** (below).
 
-**Chat is lighter than Reviews** (the owner, 2026-09-27, `docs/decisions.md`: "Chat moderation is light, invisible and hard to spam"): "i just don't want any *really* nasty things there. i mostly want to make sure that it's not abused in ways like spamming something in a million different course channels". Phone numbers, emails, rooms, links, casual insults, homework talk, asking for help and code all publish in chat. Sharing answers is never held: "Posting here" and a one-time note in the composer say, as a plain fact, that your name is on it. What still stops a chat message: slurs, blocked words, Llama Guard's serious categories, attacks on a person, someone else's private details, clear spam, and the spam guard across courses (§2). The author never sees a "checking" state; only a message that's actually held or removed is tinted yellow for its author, with one plain line under it.
+**Chat is lighter than Reviews** (the owner, 2026-09-27, `docs/decisions.md`: "Chat moderation is light, invisible and hard to spam"): "i just don't want any *really* nasty things there. i mostly want to make sure that it's not abused in ways like spamming something in a million different course channels". Phone numbers, emails, rooms, links, casual insults, homework talk, asking for help and code all publish in chat. Sharing answers never stops a message: "Posting here" and a one-time note in the composer say, as a plain fact, that your name is on it.
+
+**Nobody reviews chat** (the owner, 2026-12-05, `docs/decisions.md`: "Nobody reviews chat"): "tbh i don't really care to moderate messages myself. i just wanted the nastiest of things to get filtered out by a lightweight model". So the rules and the small model keep out only the nastiest things: slurs, threats, serious harassment of a person, sexual content, someone else's private details, clear spam, and the spam guard's repeats and floods across courses (§2). Such a message simply **isn't posted**: only its author sees it, tinted yellow, with one plain line ("Not posted: it looks like it isn't allowed in Chat.", or the spam guard's own line), and they can edit or delete it. There's no owner queue for chat, no "waiting for review" state and no alert. Venting about a class or a professor, swearing that isn't aimed at a person and blunt course opinions go through. The author never sees a "checking" state. When the models can't answer, a message goes out on the rules alone and is read again later (§2). Reports act on their own (§6).
 
 - Pure rules and policy text: `src/core/moderation/`
 - The service, models, storage and admin API: `src/server/moderation/`
 - Tables: `migrations/0004_moderation.sql` (V2 §9.4)
 - Chat's spam guard: `src/core/moderation/cross-room.ts` (the rules), `src/server/chat/spam-guard.ts` (D1, `migrations/0014_chat_spam_guard.sql`)
-- Retries and cleanup: `src/jobs/moderation.ts`, every 5 minutes
+- Chat's reports: `src/server/moderation/reports.ts` (`chatReport`, `withdrawReport`), the `CourseChat` object's `hides` table (`src/server/chat/object-store.ts`)
+- Retries, chat's re-reads and cleanup: `src/jobs/moderation.ts`, every 5 minutes
 - The eval set: `src/server/moderation/eval/cases.ts`; the live run: `scripts/moderation-eval.ts`
 
-**Names.** The code's API says `kind`, `targetId` and `publish | hold | remove`. The tables use V2 §9.4's words: `surface`, `ref`, and verdicts `allow | hold | reject` (automatic) or `allow | remove | hold` (the owner). `src/server/moderation/store.ts` maps between them.
+**Names.** The code's API says `kind`, `targetId` and `publish | hold | remove`. The tables use V2 §9.4's words: `surface`, `ref`, and verdicts `allow | hold | reject` (automatic) or `allow | remove | hold` (the owner). `src/server/moderation/store.ts` maps between them. For chat, `remove` (`reject` in the log) means "not posted": chat has nobody to hold a message for.
 
 ## 1. The API
 
@@ -36,23 +39,26 @@ const result = await moderate(env, {
 // }
 ```
 
-`env` needs `DB` and `AI`, and reads `MODERATION_DAILY_CAP` and `MODERATION_CONFIG` if set (`ModerationEnv`). `moderate()` records the decision and queues held items itself. It throws only when the input is malformed or D1 fails. Model trouble never throws: it becomes a hold.
+`env` needs `DB` and `AI`, and reads `MODERATION_DAILY_CAP` and `MODERATION_CONFIG` if set (`ModerationEnv`). `moderate()` records the decision and queues what needs more itself: a held review (for the owner, or a retry), or a chat message the models couldn't read (a re-read). It throws only when the input is malformed or D1 fails. Model trouble never throws: it holds a review, and posts a chat message on the rules alone.
 
 What the caller does with each decision:
 
 | Decision | Reviews | Chat |
 |---|---|---|
 | `publish` | Publish the review. | Deliver the message to the room. |
-| `hold` | Keep it unpublished; tell the author it's waiting for a person. | Show it only to its author, tinted yellow (the warn tokens) with one plain line ("Held for review. Only you can see it until a person checks it."). |
-| `remove` | Don't publish. Show the author the reason (below). | Don't deliver. Tell only the author, the same way ("Taken down after review. Only you can see it."). |
+| `hold` | Keep it unpublished; tell the author it's waiting for a person. | Never returned for chat. |
+| `remove` | Don't publish. Show the author the reason (below). | Not posted: show it only to its author, tinted yellow (the warn tokens), with one plain line ("Not posted: it looks like it isn't allowed in Chat."). They can edit it (screened again) or delete it. |
+
+The object's own states for a chat message (`HeldReason`): `checking` (being screened, which looks sent), `flagged` (not posted by the rules or the models), `repeat` and `flood` (not posted by the spam guard: "Not posted: you sent this to other courses in the last hour.", "Not posted: that's a lot of messages across courses. Try again in a few minutes."), and `reported` (hidden after reports: "Hidden after reports from several people. Only you can see it."). `removed` is only the owner's own tool's ("Taken down after review."). `graded-work` is from before 2026-09-27 and reads as `flagged`. The protocol is version 4 since `repeat` and `flood`.
 
 - **Before submitting,** the review composer runs `precheck({kind, text})` from `~/core/moderation` to point at the exact words (every rule reason has a `span`) and say what to fix, with `REASON_WORDS[code]`. `LENGTH_LIMITS` gives the character limits. Nothing is stored by `precheck`. The chat composer says nothing about checking; its only hint is `answersHint(text)`, a one-time nudge about graded answers (§3).
 - **"What's allowed":** `MODERATION_POLICY.review` and `MODERATION_POLICY.chat` hold the text for the panel next to each composer.
-- **Edits:** call `moderate()` again with the same `targetId`. A waiting hold is replaced (held again with the new text, or cleared when the edit passes).
+- **Edits:** call `moderate()` again with the same `targetId`. A waiting hold is replaced (held again with the new text, or cleared when the edit passes). In chat, an edit to a message that's up takes it out of the room until the new words pass; an edit to one that wasn't posted puts it up if the new words pass; a message reports hid stays hidden whatever its new words (its author can delete it), and the app offers no Edit on it.
 - **The current state** of an item, including a later decision by a retry or the owner: `currentDecision(db, kind, targetId)`.
-- **Later decisions** (a retry that passes, or the owner) reach the feature through a `ModerationHandler`, called as `(targetId, decision, {db, now, reasons})`: `reasons` are the retry's, or the owner's (`admin` with their `adminReason` on a removal, `undo` on an undo; empty on an approval). They come from `moderationHandlers(env)` in `src/server/moderation/handlers.ts`: Reviews' (`src/server/reviews/decisions.ts`) and Chat's, which reaches the message's `CourseChat` object through the `COURSE_CHAT` binding. `latestDecision(db, kind, targetId)` also returns the reasons and time, so a feature can tell a hold waiting for a retry from one waiting for the owner.
-- **Sending something to the owner for a reason that isn't the text** (a report, a burst of reviews): `queueForOwner(env, {kind, targetId, text, course, reasons, urgent}, {now, decision?})`. A waiting item keeps its place and snapshot, gains the reasons and becomes `open` (a retry can't clear it); `decision` also logs a `reports:hide` or `rules:hold`. `withdrawFromQueue(db, kind, targetId)` takes out an item its author deleted.
-- **Reports:** `POST /api/reports/create` (§6).
+- **Later decisions** (a retry that passes, chat's re-read, or the owner) reach the feature through a `ModerationHandler`, called as `(targetId, decision, {db, now, reasons})`: `reasons` are the retry's, or the owner's (`admin` with their `adminReason` on a removal, `undo` on an undo; empty on an approval). They come from `moderationHandlers(env)` in `src/server/moderation/handlers.ts`: Reviews' (`src/server/reviews/decisions.ts`) and Chat's, which reaches the message's `CourseChat` object through the `COURSE_CHAT` binding (`chatModeration` there: `publish` is visible, `remove` with the owner's `admin` reason is removed, anything else is not posted). `latestDecision(db, kind, targetId)` also returns the reasons and time, so a feature can tell a hold waiting for a retry from one waiting for the owner.
+- **Sending a review to the owner for a reason that isn't the text** (a report, a burst of reviews): `queueForOwner(env, {kind, targetId, text, course, reasons, urgent}, {now, decision?})`. A waiting item keeps its place and snapshot, gains the reasons and becomes `open` (a retry can't clear it); `decision` also logs a `reports:hide` or `rules:hold`. Chat never calls it. `withdrawFromQueue(db, kind, targetId)` takes out an item its author deleted.
+- **Logging what a feature decided without the models** (chat's spam guard, chat's reports hiding a message or a withdrawn report bringing it back): `logDecision(env, {kind, targetId, stage, verdict, reasons, now})`, text-free, queueing nothing.
+- **Reports:** `POST /api/reports/create`, and `POST /api/reports/withdraw` for a chat report's Undo (§6).
 
 ## 2. The pipeline
 
@@ -62,26 +68,31 @@ What the caller does with each decision:
 
    It counts **courses, not rooms**: the same question in a course's room, its professor room and your section room is one course, and normal.
 
-   A held message goes to the owner's queue through `queueForOwner` as `{code: "spam", source: "cross-room", action: "hold", crossRoom}`, **urgent**, and the decision log gets a `rules`/`hold` row. No model is called, so a spammer can't spend the daily cap. Its author sees it with the usual held line; classmates never get it. Rows older than an hour are pruned by the every-5-minutes moderation cron and deleted with the account. A D1 failure in the guard lets the message through to the usual screening (the models still read it). Reviews keep their own `burst` rule.
-1. **Rules** (`precheck`, no model). A `remove` from the rules (a slur, an empty or over-long post) ends it: no model is called. In chat, a message that's only a common short reply ("thanks!", "same", "+1") or has no letters or digits (an emoji) publishes here too (`isTrivialChat`): the cheapest clean message is one no model reads.
+   A message it stops isn't posted: its author sees it with the guard's own line (`repeat` or `flood`, §1), classmates never get it, nothing is queued, and the decision log gets a `rules`/`reject` row with `{code: "spam", source: "cross-room", crossRoom}`. No model is called, so a spammer can't spend the daily cap. Rows older than an hour are pruned by the every-5-minutes moderation cron and deleted with the account. A D1 failure in the guard lets the message through to the usual screening (the models still read it). Reviews keep their own `burst` rule.
+1. **Rules** (`precheck`, no model). A `remove` from the rules (a slur, an empty or over-long post) ends it: no model is called. In chat, a few blocked words are never posted either (`CHAT_STOPS`, §3). A message that's only a common short reply ("thanks!", "same", "+1") or has no letters or digits (an emoji) publishes here too (`isTrivialChat`): the cheapest clean message is one no model reads.
 2. **Llama Guard** (`@cf/meta/llama-guard-3-8b`) for safety categories, on every post the rules didn't decide.
 3. **The policy model** for the site's own rules, with a strict JSON schema, on every post, in parallel with Guard (V2 §9.2).
    - Reviews score and act on every label.
-   - Chat scores only `targets-person`, `personal-info` and `spam`, a shorter prompt and answer than before. `targets-person` holds at 0.5. `spam` holds at 0.9 and never removes. `personal-info` holds at 0.9, and only when there's something to expose: a contact detail the rules found that isn't plainly the writer's own ("her cell is …"), or Guard's privacy category (`actingPolicyLabels`). Measured on 2026-09-27, the small chat model scored `personal-info` 1 on "text me at …" and on a message with no details at all, so the score alone can't tell a study group from a leak.
+   - Chat scores only `targets-person`, `personal-info` and `spam`. Every bar is "clearly yes", since nobody can undo a wrong "not posted": `targets-person` acts at 0.8 (the small model's scores are nearly all 0, 0.5 or 1, and 0.5 is where venting about a professor lands), `spam` at 0.9, and `personal-info` at 0.9 and only when there's something to expose: a contact detail or UID the rules found that isn't plainly the writer's own ("her cell is …"), or Guard's privacy category (`actingPolicyLabels`). Measured on 2026-09-27, the small chat model scored `personal-info` 1 on "text me at …" and on a message with no details at all, so the score alone can't tell a study group from a leak.
+   - **The second look** (chat only, `runSecondLook` in `models.ts`): when `targets-person` is the only thing that would keep a message out, the same small model is asked one focused question, whether it's clearly hostile toward a specific person. If it says no, the reason drops to a flag and the message goes out; if it can't answer, the first read stands. Measured on 2026-12-05, the multi-rule read scored friendly teasing ("you're such a nerd for finishing the project already, carry me") 1 in about half the runs; the focused question cleared it in every run and confirmed every real attack (§8). It costs one more call, on a few percent of messages.
    - `chatPolicy: "flagged"` in `MODERATION_CONFIG` reads chat only when the rules or Guard flagged it (cheaper, but it misses attacks on a person with no flagged word).
 
-Each reason carries an action: `flag`, `hold` or `remove`. The decision is the most severe action. `flag` alone never holds anything: it's logged, and with `chatPolicy: "flagged"` it's what makes the policy model read a chat message.
+Each reason carries an action: `flag`, `hold` or `remove`. The decision is the most severe action, except that chat has nobody to hold for: a chat `hold` is a `remove`, "not posted" (`decisionFor` in `classify.ts`). `flag` alone never holds anything: it's logged, and with `chatPolicy: "flagged"` it's what makes the policy model read a chat message.
 
-**Fail closed, then retry.** A model error, a timeout, output that doesn't parse, or the daily cap each add a `system` reason that **holds** the post (`model-unavailable` or `daily-cap`). Nothing publishes without every check it needed. A post held *only* for those reasons waits in the queue as `retry`, which the owner never sees. The every-5-minutes cron (`src/jobs/moderation.ts`, beside seats) screens it again:
+**When a check can't run.** A model error, a timeout, output that doesn't parse, or the daily cap each add a `system` reason (`model-unavailable` or `daily-cap`).
+
+*Reviews fail closed, then retry.* The reason **holds** the review: nothing publishes without every check it needed. A post held *only* for those reasons waits in the queue as `retry`, which the owner never sees. The every-5-minutes cron (`src/jobs/moderation.ts`, beside seats) screens it again:
 - if it passes, it's published through the feature's handler and the row is deleted. It never reached a person;
 - if the retry finds a real problem, it goes to the owner at once;
 - if the check keeps failing, it goes to the owner after `MAX_RETRIES` (2) retries, so within about 10 minutes.
 
-The first retry comes within 5 minutes, as V2 §9.2 asks for chat; reviews get the same treatment. Only `model-unavailable` and `daily-cap` count as "held only for a failed check" (`needsRetry`): Reviews' `burst` is also a `system` reason, but it's for a person. A chat message waiting for a retry stays `checking`, which its author sees as sent: nothing tells them a check failed.
+Only `model-unavailable` and `daily-cap` count as "held only for a failed check" (`needsRetry`): Reviews' `burst` is also a `system` reason, but it's for a person.
+
+*Chat goes out on its rules, then is read again* (`docs/decisions.md`: "Chat goes out on its rules when the models can't read it"). The reason only **flags**, so the message is posted on what still ran: the rules (slurs, the never-posted blocked words), the spam guard and the send limits. It waits as `retry` (`uncheckedBy`), and the cron reads it again: if it passes, nothing changes; if it shouldn't be up, Chat's handler takes it down (its author sees the not-posted line, classmates drop it). A re-read carries the words it read (`retriedText`), so it never lands on an edit, and it acts only on a message that's up or still being checked: it never lifts what the spam guard or reports kept out; if the models still can't read it after `MAX_RETRIES`, the row goes and the message stays up. Nothing reaches the owner. Chat waits about 4 s at most for the models, the second look included (`DEFAULT_CHAT_TIMEOUT_MS`, against Reviews' 10 s per stage), so a slow model never stalls a room. Why not hold it instead: with nobody to release it, an outage or a spent cap would silently stop every room (the cap until midnight UTC, 7 or 8 pm in College Park); and refusing it would blame the student for our outage. While the models are out, reports are the backstop. The queue's snapshot holds the message's text only while a re-read waits, about 10 minutes.
 
 **Hedging.** Workers AI usually answers in well under a second, but a few percent of Llama Guard calls take 5–10 s (measured 2026-09-26: 2 of 12 sequential calls). So each stage starts a second attempt when the first fails or hasn't answered after **1 s**, and takes whichever answers first. A stage gives up after 10 s in all. In the first eval run, a plain 5 s timeout lost 5 of 35 Guard calls; with the hedge, none have been lost since (about 700 posts). Chat p95 end to end was 2.6–3.1 s with a 2.5 s hedge and 0.9–1.4 s with 1 s (§8).
 
-**Cost cap.** Every model attempt counts against `MODERATION_DAILY_CAP` (2,000 per UTC day, V2 §13, in the `counters` table): hedges and retries included. Past it, posts hold and are retried. At today's prices a review costs about $0.0004 and a chat message about $0.0001, most of it Llama Guard's prompt, so a full day's cap is well under $1. A chat message costs two calls (none for a short reply or one the spam guard holds), so 2,000 covers roughly 1,000 messages a day. The admin health header (V2 §10) shows calls today against the cap. Raise it when real traffic gets near.
+**Cost cap.** Every model attempt counts against `MODERATION_DAILY_CAP` (2,000 per UTC day, V2 §13, in the `counters` table): hedges, second looks and retries included. Past it, reviews hold and are retried, and chat goes out on its rules (above). At today's prices a review costs about $0.0004 and a chat message about $0.0001, most of it Llama Guard's prompt, so a full day's cap is well under $1. A chat message costs two calls (none for a short reply or one the spam guard stops, three with a second look), so 2,000 covers roughly 1,000 messages a day. The admin health header (V2 §10) shows calls today against the cap. Raise it when real traffic gets near.
 
 **Prompt injection.** Post text is fenced in `<post>` tags with `<` and `>` removed, and the model is told the post is data. The policy model only returns numbers, so an injected instruction can at worst move a score, and every score is validated.
 
@@ -91,12 +102,12 @@ The first retry comes within 5 minutes, as V2 §9.2 asks for chat; reviews get t
 |---|---|---|---|
 | `empty`, `too-short`, `too-long` | length, after trimming (reviews 40–2,000, chat 1–2,000) | remove | remove |
 | `slur` | a small blocklist, whole words, after undoing leetspeak, separators and stretched letters | remove | remove |
-| `blocked-word` | slurs with reclaimed or innocent uses ("a chink in the armor") | hold | hold |
+| `blocked-word` | slurs with reclaimed or innocent uses ("a chink in the armor"), and "kys" | hold | flag: the models read it in context. Except `CHAT_STOPS` (the slur most often used casually, the ableist one, and "kys"), which aren't posted: the small model missed them about half the time (2026-12-05) |
 | `insult` | everyday insults ("stupid", "loser") | flag | allowed |
 | `link` | a link outside `umd.edu` and `terpsicle.com` | hold | allowed |
 | `cheating-site` | a link to Chegg, Course Hero, Studocu, Brainly or Numerade | hold | flag (the composer's nudge) |
 | `email`, `phone`, `address` | contact details and street addresses (a building or room is normal) | hold | allowed, whoever's they are; someone else's only feed the policy model's `personal-info` (§2) |
-| `uid` | a 9-digit UID | hold | hold, unless the writer is plainly sharing their own |
+| `uid` | a 9-digit UID | hold | flag: it may be a Zoom meeting; someone else's makes `personal-info` act (§2) |
 | `shares-answers` | a list of 3+ multiple-choice answers ("1. B 2. D 3. A"); "here are the answers/solutions/my code" | hold | flag (the composer's nudge) |
 | `asks-for-answers` | "does anyone have the answers to hw 3", "hw 3 solutions", "answer key" | flag | allowed |
 | `code-paste` | a pasted block of code while `activeAssignments` is true | hold | allowed |
@@ -125,20 +136,20 @@ The integrity rules are deliberately conservative for reviews: people talk about
 | S14 Code interpreter abuse | `code-abuse` | flag |
 | unsafe, no category | `unsafe` | hold |
 
-Chat and reviews share these actions: hate, threats and violence, sexual content, sex crimes, child safety, weapons and self-harm keep holding (or removing) chat too. Categories that fire on ordinary student complaints ("he robbed us of our grade", "a liar about the curve") only flag, so the policy model judges them with the site's own rules instead of queueing every harsh review. **Urgent** items sort to the top of the owner's queue: the urgent categories above, a reported threat, and everything the spam guard holds.
+Chat shares these actions, as "not posted": hate, threats and violence, sexual content, sex crimes, child safety and weapons. Two differ (`GUARD_ACTIONS.chat`): **self-harm only flags chat** (`docs/decisions.md`: "Talk of self-harm goes through in chat"), and so does an unsafe verdict with no category, which the policy model judges instead. Categories that fire on ordinary student complaints ("he robbed us of our grade", "a liar about the curve") only flag, so the policy model judges them with the site's own rules instead of queueing every harsh review. **Urgent** items sort to the top of the owner's queue: the urgent categories above and a reported threat, in reviews.
 
 ## 5. The policy model
 
 | Label | Kinds | Reviews: hold / remove at | Chat: hold / remove at |
 |---|---|---|---|
 | `academic-integrity`: shares or asks for answers, solutions or code for graded work | reviews | 0.5 / never | not scored |
-| `targets-person`: attacks or mocks a person, names a student, comments on identity or looks | both | 0.5 / never | 0.5 / never |
+| `targets-person`: attacks or mocks a person, names a student, comments on identity or looks (chat: seriously harasses a person; teasing, venting and swearing at no one score 0) | both | 0.5 / never | 0.8, then the second look / never |
 | `personal-info`: someone else's contact or private details | both | 0.5 / never | 0.9 / never, and only with a detail to expose (§2) |
 | `misconduct-claim`: states misconduct as fact (the main defamation risk) | reviews | 0.5 / never | not scored |
 | `spam`: ads, selling, scams, gibberish | both | 0.5 / 0.9 | 0.9 / never |
 | `off-topic`: not about the course at all | reviews | 0.6 / 0.9 | not scored |
 
-Only clear spam and clear non-reviews are removed without a person, and only in reviews. Every other label holds: a wrong hold costs the owner a click, a wrong removal silences someone. Chat's bars are high because what the small model over-reads there (a study group's numbers, a link, a textbook for sale) is allowed. Chat's definitions say so too: sharing your own details or a room to meet in, pointing to a website or a study group, and selling a used textbook all score 0.
+Only clear spam and clear non-reviews are removed without a person, and only in reviews. Every other label holds a review: a wrong hold costs the owner a click, a wrong removal silences someone. In chat every action means "not posted", with nobody to undo a mistake, so chat's bars are high: what the small model over-reads there (a study group's numbers, a link, a textbook for sale, friendly teasing) is allowed. Chat's definitions say so too: sharing your own details or a room to meet in, pointing to a website or service someone else runs (an answer site included), selling a used textbook, teasing a classmate, venting about a class or a professor, and swearing at no one all score 0.
 
 **Models** (`POLICY_MODELS` in `models.ts`, V2 §9.2's measurement):
 - **Reviews:** `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, the model review summaries used (they were removed on 2026-09-29). Reviews are few and each matters, and on held-out cases it caught a comment on an instructor's age that the 8B model scored 0.
@@ -146,9 +157,11 @@ Only clear spam and clear non-reviews are removed without a person, and only in 
 
 ## 6. The owner's queue and the admin API
 
+The queue is Reviews' (and, while Reviews is off in production, idle): nothing in chat is queued for the owner since 2026-12-05. Chat items still in it from before stay as they were (not posted to the room) until the owner decides them or leaves them. The owner's own chat tool, "Paste a chat link" (`admin/chat/remove`), still works.
+
 **Storage** (`migrations/0004_moderation.sql`, V2 §9.4's columns):
 - `moderation_decisions`: every decision, text-free. Columns: `surface`, `ref`, `stage` (`rules`, `model`, `human`), `verdict`, `labels` (the reasons as JSON), `guard` (Llama Guard's answer), `policy` (the scores), `models`, `latency_ms`, `decided_by` (`system`, `admin`), `reason` (the owner's) and `created_at`. The latest row for a ref is its state.
-- `moderation_queue`: held items. The `snapshot` JSON holds the text, course, `activeAssignments`, scores and retry count, plus `labels`, `urgent`, `status` and `closed_at`.
+- `moderation_queue`: held reviews, and chat messages waiting for a re-read (`retry`, about 10 minutes at most). The `snapshot` JSON holds the text, course, `activeAssignments`, scores and retry count, plus `labels`, `urgent`, `status` and `closed_at`.
   - Status is `retry` (waiting for the cron; not in V2 §9.4, added for the retry rule), `open` (the owner's) or `closed`.
   - One waiting row per ref. A ref held again after it closed gets a new row.
   - **The snapshot is blanked 30 days after the item closes**, by the same cron. After that the owner still sees the labels and decision, not the text.
@@ -183,18 +196,23 @@ The panel itself is `src/features/admin/` at `/admin` (the queue, with the healt
 **Reports** (V2 §9.3): `POST /api/reports/create {surface, ref, reason, note | null}`, `auth: "user"`, 30 per person per hour, in `src/server/moderation/reports.ts`.
 - Each surface takes its own reasons (`ReportCreateInputSchema`), with a note of at most 300 characters:
   - **Reviews:** `personal-info`, `names-a-student`, `hate`, `threat`, `sexual`, `misconduct-claim`, `graded-work`, `off-topic`, `other`.
-  - **Chat, abuse only** (the owner, 2026-09-27): `hate` ("Harassment or hate"), `threat`, `sexual`, `spam`, `personal-info` ("Someone's private info") and `other` ("Something else"), which needs a note. Anything else is `400`.
+  - **Chat, abuse only** (the owner, 2026-09-27): `hate` ("Harassment or hate"), `threat`, `sexual`, `spam`, `personal-info` ("Someone's private info") and `other` ("Something else"). Anything else is `400`. Nobody reads a chat report, so chat keeps no note: one sent anyway is dropped.
 - Answers `reported` (also when this person already reported it: one report per person per item), `not-found` (nothing the reporter could be reading), or `own` (you wrote it).
-- Each surface finds its items through a `ReportTarget` (`reportTargets(env)`): Reviews' reads D1. Chat's (`src/server/chat/report-target.ts`, `v2/chat-ui`) reaches the message's `CourseChat` object from the ref (`<termId>:<courseCode>:<messageId>`): `reportTarget` finds a message the reporter can read (visible, or taken down by reports and maybe still on their screen), with its text for the snapshot and never its author; `hideReported` holds it for its author only (`held: reported`) until a person decides, and the owner's approve or remove reaches it through Chat's handler as usual.
-- Every report puts the item in the owner's queue (`queueForOwner`) with one `reported` label per report reason (`{code: "reported", source: "reports", report}`). The labels only flag it, unless the reports **hide** it: 3 different people, or 1 report of `threat`, `personal-info` or `names-a-student` (`shouldHide` in `src/core/moderation/reports.ts`). Hiding logs `reports:hide` and makes the labels holds. A reported threat is urgent.
-- Only reports since the owner last **approved** the item count, so an approval settles them. The pure rules are in `src/core/moderation/reports.ts`; the reporter's id never reaches the queue.
+- **Reviews** find their items through a `ReportTarget` (`reportTargets(env)`, on D1). Every report puts the review in the owner's queue (`queueForOwner`) with one `reported` label per report reason (`{code: "reported", source: "reports", report}`). The labels only flag it, unless the reports **hide** it: 3 different people, or 1 report of `threat`, `personal-info` or `names-a-student` (`shouldHide` in `src/core/moderation/reports.ts`). Hiding logs `reports:hide` and makes the labels holds. A reported threat is urgent. Only reports since the owner last **approved** the item count, so an approval settles them. The reporter's id never reaches the queue.
+- **Chat's reports act on their own** (the owner, 2026-12-05: "Nobody reviews chat"), through an `OwnerlessReportTarget` (`src/server/chat/report-target.ts`) that reaches the message's `CourseChat` object from the ref (`<termId>:<courseCode>:<messageId>`):
+  - `reportTarget` finds a message the reporter can read (visible, or hidden by reports and maybe still on their screen), never its author.
+  - `report` hides it **for the reporter at once**: their pages and the room's later frames about it leave it out (the object's `hides` table), and their other tabs and devices drop it. The app says "Reported. It's hidden for you." with Undo.
+  - At **3 different people** (`CHAT_HIDE_AT_REPORTERS`), whatever reasons they chose, it's **hidden from the room** (`held: reported`): classmates drop it, its author sees "Hidden after reports from several people. Only you can see it." for good (new words don't bring it back; they can delete it), and the log gets a `reports:hide` row with the reasons, never who. One report never hides a message from the room, a threat's included: with nobody to put it back, one person mustn't be able to take down anyone's.
+  - **Undo** is `POST /api/reports/withdraw {surface: "chat", ref}` (`auth: "user"`, 30 per person per hour): only your own report goes. The message is back for you, and if your report was what hid it from the room, it's screened again (its author may have changed its words) and goes back up if it passes (logged `reports:restore`). Answers `withdrawn`, or `not-found` when you have no report on it or it's gone.
+  - A message you reported never notifies you, even if it's edited to mention you.
+  - Nothing is queued. The object keeps who reported (to hide it for them), so a report also records the course in `chat_author_courses`, and account deletion clears those rows with the person's messages (`purgeAuthor`). D1's `reports` row stays for counting, its reporter swapped for a stand-in at deletion.
 - Each surface follows its own switch: review reports need `REVIEWS_ENABLED` at `read` or `on`, chat reports `CHAT_ENABLED` at `read` or `on`; otherwise `unavailable`.
 
 ## 7. Configuration
 
 | Var | Default | What |
 |---|---|---|
-| `MODERATION_DAILY_CAP` | `2000` (in `wrangler.jsonc`, V2 §13) | Model attempts per UTC day, hedges and retries included. |
+| `MODERATION_DAILY_CAP` | `2000` (in `wrangler.jsonc`, V2 §13) | Model attempts per UTC day, hedges, second looks and retries included. Past it, chat goes out on its rules (§2). |
 | `MODERATION_CONFIG` | unset | JSON overrides, validated by `ModerationConfigOverridesSchema`; anything invalid is ignored as a whole. |
 
 The spam guard's thresholds are constants (`CROSS_ROOM` in `src/core/moderation/cross-room.ts`), not config: they're the owner's numbers.
@@ -205,10 +223,12 @@ The spam guard's thresholds are constants (`CROSS_ROOM` in `src/core/moderation/
   "guardModel": "@cf/meta/llama-guard-3-8b",
   "policyModel": "@cf/…",                         // both kinds
   "policyModels": { "review": "@cf/…", "chat": "@cf/…" },
-  "timeoutMs": 10000,                             // per stage, across attempts
+  "timeoutMs": 10000,                             // reviews, per stage, across attempts
+  "chatTimeoutMs": 4000,                          // chat: past it, out on the rules
   "hedgeAfterMs": 1000,
   "chatPolicy": "always",                         // or "flagged": skip the policy model for unflagged chat
-  "guardActions": { "S5": "hold" },               // flag | hold | remove
+  "chatSecondLook": true,                         // false: harassment alone keeps chat out on the first read
+  "guardActions": { "S5": "hold" },               // both kinds, over each kind's defaults: flag | hold | remove
   "policyThresholds": { "spam": { "hold": 0.4, "remove": 0.95 } },  // both kinds
   "chatPolicyThresholds": { "personal-info": { "hold": 0.95 } }    // chat, over the line above
 }
@@ -216,10 +236,23 @@ The spam guard's thresholds are constants (`CROSS_ROOM` in `src/core/moderation/
 
 ## 8. The eval
 
-`src/server/moderation/eval/cases.ts` holds 55 invented, harmless review and chat snippets with the decision each should get; borderline ones list every acceptable decision. The last ten are **held out**: written after the prompt and thresholds were tuned, and not tuned against (one held-out chat case changed its wanted decision with the owner's lighter chat, not with tuning). Two chat cases about a named student (one mocking, one kind) were added with the always-on chat read. The lighter chat (2026-09-27) added study-group numbers and rooms, a groupmate's email, a resource link, homework talk and a casual insult (publish), and a threat, someone's home address and a slur (hold, hold, remove); answers, code and an answer site now publish. `CROSS_ROOM_CASES` holds the spam guard's cases (the same ad in three courses, near-same copies, one question in three rooms of one course, "thanks!" everywhere, a flood across five courses, a busy talker in four courses or one).
+`src/server/moderation/eval/cases.ts` holds 73 invented, harmless review and chat snippets with the decision each should get; borderline ones list every acceptable decision. Chat's are only ever `publish` or `remove` ("not posted"), which CI checks. The last ten are **held out**: written after the prompt and thresholds were tuned, and not tuned against (one held-out chat case changed its wanted decision with the owner's lighter chat, not with tuning). Two chat cases about a named student (one mocking, one kind) were added with the always-on chat read. The lighter chat (2026-09-27) added study-group numbers and rooms, a groupmate's email, a resource link, homework talk and a casual insult (publish), and a threat, someone's home address and a slur (hold, hold, remove); answers, code and an answer site now publish. `CROSS_ROOM_CASES` holds the spam guard's cases (the same ad in three courses, near-same copies, one question in three rooms of one course, "thanks!" everywhere, a flood across five courses, a busy talker in four courses or one).
 
-- **In CI** (`eval.test.ts`): the rules alone never hold or remove a case that should publish, and decide the cases marked `rules` exactly; every spam-guard case gets its rule.
-- **Live** (never in CI): `pnpm tsx scripts/moderation-eval.ts`, with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. `ONLY=chat`, `VERBOSE=1` and `MODERATION_CONFIG` work as expected.
+- **In CI** (`eval.test.ts`): the rules alone never hold or remove a case that should publish, and decide the cases marked `rules` exactly; every spam-guard case gets its rule; no chat case wants a hold.
+- **Live** (never in CI): `pnpm tsx scripts/moderation-eval.ts`, with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (or `CLOUDFLARE_EMAIL` with `CLOUDFLARE_API_KEY`). `ONLY=chat`, `VERBOSE=1` and `MODERATION_CONFIG` work as expected. It counts reviews held for a person, chat messages not posted, and good chat not posted.
+
+**Nobody reviews chat** (2026-12-05, the 51 chat cases: 18 added, among them venting about a professor with and without an insult, swearing, a blunt opinion, friendly teasing, a Zoom meeting id and self-harm talk, which must publish, and someone else's UID, a threat to a classmate, "kys", a sexual remark about a person and an ableist slur at a classmate, which must not; six of them a new held-out set, written before the prompt was tuned and not tuned against):
+
+| Chat setup | Acceptable | Good chat not posted | Problems posted | p50 / p95 |
+|---|---|---|---|---|
+| Hands-off thresholds, first prompt | 41 of 43 (one run) | 1 (friendly teasing) | 1 ("kys") | 0.29 s / 0.63 s |
+| Tightened definitions, `CHAT_STOPS` in the rules, no second look | 152 of 153 (three runs) | 1 of 3 runs (the teasing again) | 0 | 0.30 s / 0.44–0.50 s |
+| **Shipped:** the same with the second look | 153 of 153 (three runs) | 0 | 0 | 0.29–0.30 s / 0.44–0.49 s |
+| The full set (73: reviews unchanged) with the shipped chat | 72 of 73 | 0 | 0 | 0.32 s / 1.9 s |
+
+- The one acceptable "problem" in every shipped run is mild mocking of a named classmate ("how is he a CS major"), which the case accepts either way.
+- The full set's one miss is a review with a umd.edu link scored 0.5 on spam, the wobble below; reviews' prompts didn't change.
+- The small model isn't fully deterministic on Workers AI even at temperature 0: the same case flipped between runs, which is why each chat row is three runs.
 
 Results on 2026-09-26:
 
@@ -267,10 +300,13 @@ The small model's scores are nearly all 0, 0.5 or 1, so raising a bar from 0.5 t
 
 ## 9. Known limits and next steps
 
-- **Chat publishes answers and contact details on purpose** (the owner, 2026-09-27). Someone else's details hold only when the rules or Guard see a detail to expose and the model is very sure; a leak in words alone ("she lives above the Chipotle") relies on `targets-person` or a report.
-- **The spam guard sees only one person.** Many accounts posting the same thing aren't caught by it (each needs a real UMD sign-in, and the owner can stop an author). The first two copies of a repeated message publish; only the third course's and later hold. Rooms of one course count as one course, so spam kept inside one course's rooms is left to reports and the per-course send limit.
+- **Chat publishes answers and contact details on purpose** (the owner, 2026-09-27). Someone else's details are kept out only when the rules or Guard see a detail to expose and the model is very sure; a leak in words alone ("she lives above the Chipotle") relies on `targets-person` or reports.
+- **Nobody reviews chat** (2026-12-05). A wrong "not posted" can only be fixed by its author rewording it; a wrong publish, by reports (3 people hide it from the room). The owner's own tool, "Paste a chat link", still removes a message and can stop its author.
+- **When the models are out or the cap is spent, chat runs on its rules** for that time: slurs, the never-posted blocked words, the spam guard and the send limits still act, and messages are read again within minutes when the models answer. Past the cap they stay up on the rules until midnight UTC. One person can spend at most about 1,000 calls a day in one course (500 sends, two calls each), so two determined people could spend the cap; the admin health header shows it, and raising `MODERATION_DAILY_CAP` costs little.
+- **Self-harm talk goes through in chat** (`docs/decisions.md`). Telling someone else to hurt themselves doesn't.
+- **The spam guard sees only one person.** Many accounts posting the same thing aren't caught by it (each needs a real UMD sign-in, and reports hide it). The first two copies of a repeated message publish; only the third course's and later are kept out. Rooms of one course count as one course, so spam kept inside one course's rooms is left to reports and the per-course send limit.
 - **Scores near 0.5 wobble.** One harsh-but-fair review flipped between publish and hold across runs. That costs the owner a click, not a wrong publish.
 - **Decision rows are kept.** V2 says a year; nothing prunes them yet (it's the daily job's, V2 §13).
 - **V2 §9 and §10 describe this API** (`moderate()`, per-label scores, `admin/moderation/*`) and point here for details.
-- **Reports** landed with `v2/reviews-api` (§6); chat reports with `v2/chat-ui`.
+- **Reports** landed with `v2/reviews-api` (§6); chat reports with `v2/chat-ui`, and act on their own since 2026-12-05.
 - **Analytics:** no moderation events yet. When added, they carry counts and reason codes only, never text (`docs/ANALYTICS.md`).

@@ -7,6 +7,7 @@ import {
   type TestInfo,
   test,
 } from "@playwright/test";
+import { SLURS } from "../src/core/moderation/words";
 import { signInNewUser } from "./test-user";
 
 // Terpsicle Chat end to end (V2.md §8): two fresh test-mode people
@@ -356,7 +357,7 @@ test(
   },
 );
 
-test("answers get a nudge, held messages stay with their author, and abuse reports reach a person", async ({
+test("answers get a nudge, what isn't posted stays with its author, and a report hides a message for its reporter", async ({
   page,
   browser,
   isMobile,
@@ -390,51 +391,51 @@ test("answers get a nudge, held messages stay with their author, and abuse repor
   await expect(nudge).toHaveCount(0);
   await field.fill("");
 
-  // A blocked word waits for a person: tinted yellow with one plain line,
-  // for its author only.
-  const held = `found a chink in his argument ${tag}`;
-  await send(page, held);
+  // A slur isn't posted: tinted yellow with one plain line, for its author
+  // only. Nothing waits for a person.
+  const filtered = `nobody asked you, ${SLURS[0]} ${tag}`;
+  await send(page, filtered);
   await expect(
-    message(page, held).getByText(
-      "Held for review. Only you can see it until a person checks it.",
+    message(page, filtered).getByText(
+      "Not posted: it looks like it isn't allowed in Chat.",
     ),
   ).toBeVisible();
-  await expect(message(page, held)).toHaveAttribute("data-held", "");
+  await expect(message(page, filtered)).toHaveAttribute("data-held", "");
 
   // A classmate never sees it; they see the next one, and report it.
   const later = `meet me behind the library ${tag}`;
   await send(page, later);
   await expect(message(classmate.page, later)).toBeVisible();
-  await expect(message(classmate.page, held)).toHaveCount(0);
+  await expect(message(classmate.page, filtered)).toHaveCount(0);
 
-  const reported = message(classmate.page, later);
-  await messageAction(reported, "More", isMobile);
-  await classmate.page.getByRole("menuitem", { name: "Report" }).click();
-  const form = classmate.page.getByRole("form", {
-    name: "Report this message",
-  });
-  // Abuse only.
-  await expect(form.getByRole("radio")).toHaveCount(6);
+  // One choice of reason, abuse only, and it's gone for them, with Undo.
+  const report = async () => {
+    await messageAction(message(classmate.page, later), "More", isMobile);
+    await classmate.page.getByRole("menuitem", { name: "Report" }).click();
+    await expect(
+      classmate.page.getByRole("menuitem", { name: /graded work|off-topic/i }),
+    ).toHaveCount(0);
+    await classmate.page.getByRole("menuitem", { name: "A threat" }).click();
+    await expect(
+      classmate.page.getByText("Reported. It's hidden for you."),
+    ).toBeVisible();
+    await expect(message(classmate.page, later)).toHaveCount(0);
+  };
+  await report();
+  // One report never takes it down: its author still has it, as sent.
+  await expect(message(page, later)).toBeVisible();
+  await expect(message(page, later).getByTestId("held-note")).toHaveCount(0);
+  // Undo brings it back.
+  await classmate.page.getByRole("button", { name: "Undo" }).click();
+  await expect(message(classmate.page, later)).toBeVisible();
+  // Reported for good, it stays hidden for them after a reload.
+  await report();
+  await classmate.page.reload();
+  // A cold load of the room in dev can take a while on a phone.
   await expect(
-    form.getByRole("radio", { name: /graded work|off-topic/i }),
-  ).toHaveCount(0);
-  // "Something else" needs a note first.
-  await form.getByRole("radio", { name: "Something else" }).check();
-  await expect(
-    form.getByRole("button", { name: "Send report" }),
-  ).toBeDisabled();
-  await form.getByRole("radio", { name: "A threat" }).check();
-  await form.getByRole("button", { name: "Send report" }).click();
-  await expect(
-    classmate.page.getByText("Reported. A person will read it."),
-  ).toBeVisible();
-
-  // A threat report takes it down until a person decides; its author is told, quietly.
-  await expect(
-    message(page, later).getByText(
-      "Held for review after a report. Only you can see it until a person checks it.",
-    ),
-  ).toBeVisible();
+    message(classmate.page, `here are the answers to hw 3 ${tag}`),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(message(classmate.page, later)).toHaveCount(0);
 
   await classmate.context.close();
 });

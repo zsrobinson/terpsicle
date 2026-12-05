@@ -18,6 +18,8 @@ import {
   PlanetTerpTotalsResultSchema,
   ReportCreateInputSchema,
   ReportCreateResultSchema,
+  ReportWithdrawInputSchema,
+  ReportWithdrawResultSchema,
   ReviewDeleteInputSchema,
   ReviewDeleteResultSchema,
   ReviewEditInputSchema,
@@ -350,6 +352,18 @@ export const api = {
         "reports/create",
         ReportCreateInputSchema,
         ReportCreateResultSchema,
+        input,
+        options,
+      ),
+    /** A chat report's Undo: the message comes back. */
+    withdraw: (
+      input: z.input<typeof ReportWithdrawInputSchema>,
+      options?: ApiOptions,
+    ) =>
+      call(
+        "reports/withdraw",
+        ReportWithdrawInputSchema,
+        ReportWithdrawResultSchema,
         input,
         options,
       ),

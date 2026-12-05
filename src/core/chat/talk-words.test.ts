@@ -59,22 +59,35 @@ describe("words", () => {
     // Being checked looks sent: nothing says a bot is reading it.
     expect(heldWords({ state: "held", reason: "checking" })).toBeNull();
     expect(heldWords({ state: "held", reason: "flagged" })).toBe(
-      "Held for review. Only you can see it until a person checks it.",
+      "Not posted: it looks like it isn't allowed in Chat.",
     );
-    expect(heldWords({ state: "held", reason: "graded-work" })).toContain(
-      "graded work",
+    // Older holds for answers read as plainly filtered.
+    expect(heldWords({ state: "held", reason: "graded-work" })).toBe(
+      heldWords({ state: "held", reason: "flagged" }),
     );
-    expect(heldWords({ state: "held", reason: "reported" })).toContain(
-      "after a report",
+    expect(heldWords({ state: "held", reason: "repeat" })).toBe(
+      "Not posted: you sent this to other courses in the last hour.",
+    );
+    expect(heldWords({ state: "held", reason: "flood" })).toContain(
+      "Try again in a few minutes",
+    );
+    expect(heldWords({ state: "held", reason: "reported" })).toBe(
+      "Hidden after reports from several people. Only you can see it.",
     );
     expect(heldWords({ state: "removed" })).toBe(
       "Taken down after review. Only you can see it.",
     );
-    for (const reason of ["flagged", "graded-work", "reported"] as const) {
+    for (const reason of [
+      "flagged",
+      "graded-work",
+      "repeat",
+      "flood",
+      "reported",
+    ] as const) {
       const words = heldWords({ state: "held", reason }) ?? "";
       expect(words.length).toBeLessThanOrEqual(90);
-      expect(words).not.toMatch(/edit or delete|check it first/i);
-      expect(words).toMatch(/^Held for review\b.*Only you can see it/);
+      // Nothing waits for a person, and nothing lectures.
+      expect(words).not.toMatch(/review|a person|please|edit or delete/i);
     }
   });
 

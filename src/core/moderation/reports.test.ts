@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ModerationReasonSchema, ReportReasonSchema } from "~/core/schema";
 import {
+  CHAT_HIDE_AT_REPORTERS,
+  chatReportsHide,
   HIDE_AT_ONCE,
   REASON_WORDS,
   type ReportLike,
@@ -13,6 +15,16 @@ const report = (
   reporterId: string,
   reason: ReportLike["reason"] = "off-topic",
 ): ReportLike => ({ reporterId, reason });
+
+describe("chatReportsHide", () => {
+  it("hides a chat message from its room at three different people, whatever they chose", () => {
+    // Nobody can put a message back, so no single report takes one down.
+    expect(CHAT_HIDE_AT_REPORTERS).toBe(3);
+    expect(chatReportsHide(1)).toBe(false);
+    expect(chatReportsHide(2)).toBe(false);
+    expect(chatReportsHide(3)).toBe(true);
+  });
+});
 
 describe("shouldHide", () => {
   it("waits for three different people", () => {

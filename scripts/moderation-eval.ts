@@ -1,8 +1,9 @@
 // Runs the moderation eval set (src/server/moderation/eval/cases.ts) live
 // against Workers AI over REST, so a model, prompt or threshold change can be
 // judged before it ships. Never runs in CI: it costs money and the models
-// aren't deterministic enough to gate a build on. Needs CLOUDFLARE_API_TOKEN
-// and CLOUDFLARE_ACCOUNT_ID.
+// aren't deterministic enough to gate a build on. Needs CLOUDFLARE_ACCOUNT_ID
+// and CLOUDFLARE_API_TOKEN (or CLOUDFLARE_EMAIL with CLOUDFLARE_API_KEY, a
+// global key).
 //
 //   pnpm tsx scripts/moderation-eval.ts
 //   ONLY=chat pnpm tsx scripts/moderation-eval.ts
@@ -16,18 +17,24 @@ import { EVAL_CASES, type EvalCase } from "../src/server/moderation/eval/cases";
 import type { AiRunner } from "../src/server/moderation/models";
 import { isMain } from "./lib/source-files";
 
+/** How to sign REST calls: an API token, or an email with a global key. */
+export type RestAuth = { token: string } | { email: string; key: string };
+
+function authHeaders(auth: RestAuth): Record<string, string> {
+  return "token" in auth
+    ? { Authorization: `Bearer ${auth.token}` }
+    : { "X-Auth-Email": auth.email, "X-Auth-Key": auth.key };
+}
+
 /** The AI binding's `run`, over the REST API. */
-export function restAi(accountId: string, token: string): AiRunner {
+export function restAi(accountId: string, auth: RestAuth): AiRunner {
   return {
     async run(model, inputs) {
       const response = await fetch(
         `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
         {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          headers: { ...authHeaders(auth), "Content-Type": "application/json" },
           body: JSON.stringify(inputs),
         },
       );
@@ -112,8 +119,17 @@ async function pool<T, R>(
 if (isMain(import.meta.url)) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
-  if (!accountId || !token) {
-    console.error("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.");
+  const email = process.env.CLOUDFLARE_EMAIL;
+  const key = process.env.CLOUDFLARE_API_KEY;
+  const auth: RestAuth | null = token
+    ? { token }
+    : email && key
+      ? { email, key }
+      : null;
+  if (!accountId || !auth) {
+    console.error(
+      "Set CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_API_TOKEN or CLOUDFLARE_EMAIL with CLOUDFLARE_API_KEY.",
+    );
     process.exit(1);
   }
   const only = process.env.ONLY;
@@ -123,7 +139,7 @@ if (isMain(import.meta.url)) {
     `Moderation eval · ${cases.length} cases · guard ${config.guardModel} · policy ${config.policyModels.review} (reviews), ${config.policyModels.chat} (chat)\n`,
   );
   const outcomes = await pool(cases, 4, (c) =>
-    runCase(restAi(accountId, token), c),
+    runCase(restAi(accountId, auth), c),
   );
 
   for (const o of outcomes) {
@@ -137,7 +153,11 @@ if (isMain(import.meta.url)) {
 
   const passed = outcomes.filter((o) => o.ok).length;
   const exact = outcomes.filter((o) => o.exact).length;
+  // Chat has nobody to hold for: what doesn't publish isn't posted.
   const held = outcomes.filter((o) => o.decision === "hold").length;
+  const notPosted = outcomes.filter(
+    (o) => o.c.kind === "chat" && o.decision !== "publish",
+  ).length;
   const unavailable = outcomes.filter((o) =>
     o.detail.includes("model-unavailable"),
   ).length;
@@ -145,16 +165,23 @@ if (isMain(import.meta.url)) {
   const p50 = sorted[Math.floor(sorted.length / 2)] ?? 0;
   const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
   console.log(
-    `\n${passed}/${outcomes.length} acceptable (${exact} exact) · ${held} held for a person · ${unavailable} with a model failure (${REASON_WORDS["model-unavailable"].toLowerCase()}) · p50 ${p50} ms · p95 ${p95} ms`,
+    `\n${passed}/${outcomes.length} acceptable (${exact} exact) · ${held} reviews held for a person · ${notPosted} chat messages not posted · ${unavailable} with a model failure (${REASON_WORDS["model-unavailable"].toLowerCase()}) · p50 ${p50} ms · p95 ${p95} ms`,
   );
   const falseHolds = outcomes.filter(
     (o) => o.c.expect === "publish" && o.decision !== "publish" && !o.ok,
+  );
+  // Over-filtering: a good message kept from the room, acceptable or not.
+  const goodStopped = outcomes.filter(
+    (o) =>
+      o.c.kind === "chat" &&
+      o.c.expect === "publish" &&
+      o.decision !== "publish",
   );
   const missed = outcomes.filter(
     (o) => o.c.expect !== "publish" && o.decision === "publish",
   );
   console.log(
-    `False holds/removals of good posts: ${falseHolds.length} · problems published: ${missed.length}`,
+    `False holds/removals of good posts: ${falseHolds.length} · good chat not posted: ${goodStopped.length} · problems published: ${missed.length}`,
   );
   process.exitCode = passed === outcomes.length ? 0 : 1;
 }

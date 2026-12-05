@@ -255,10 +255,15 @@ export const ModerationConfigOverridesSchema = z.strictObject({
   policyModels: z
     .partialRecord(ModerationKindSchema, z.string().startsWith("@cf/"))
     .optional(),
+  /** Reviews' wait per stage; `chatTimeoutMs` is chat's. */
   timeoutMs: z.number().int().min(500).max(30_000).optional(),
+  chatTimeoutMs: z.number().int().min(500).max(30_000).optional(),
   hedgeAfterMs: z.number().int().min(100).max(30_000).optional(),
   /** "always": the policy model reads every chat message; "flagged": only flagged ones. */
   chatPolicy: z.enum(["always", "flagged"]).optional(),
+  /** false skips chat's second look before harassment alone keeps a message out. */
+  chatSecondLook: z.boolean().optional(),
+  /** Both kinds' Guard actions, over each kind's defaults. */
   guardActions: z
     .partialRecord(GuardCategorySchema, ModerationActionSchema)
     .optional(),
@@ -472,32 +477,42 @@ const ReportNoteSchema = z.string().trim().max(REPORT_NOTE_MAX).nullable();
 
 /**
  * Each surface takes its own reasons: Reviews' nine, Chat's six (abuse
- * only). "Something else" in chat needs a note, so a person knows what to
- * look for.
+ * only). Nobody reads a chat report (the owner, 2026-12-05), so Chat keeps
+ * no note: one sent anyway is dropped.
  */
-export const ReportCreateInputSchema = z
-  .discriminatedUnion("surface", [
-    z.strictObject({
-      surface: z.literal("review"),
-      /** The review id. */
-      ref: ModerationTargetIdSchema,
-      reason: ReviewReportReasonSchema,
-      note: ReportNoteSchema,
-    }),
-    z.strictObject({
-      surface: z.literal("chat"),
-      /** The message's ref, `<termId>:<courseCode>:<messageId>`. */
-      ref: ModerationTargetIdSchema,
-      reason: ChatReportReasonSchema,
-      note: ReportNoteSchema,
-    }),
-  ])
-  .refine(
-    (input) =>
-      input.surface !== "chat" || input.reason !== "other" || !!input.note,
-    { message: "Say what's wrong", path: ["note"] },
-  );
+export const ReportCreateInputSchema = z.discriminatedUnion("surface", [
+  z.strictObject({
+    surface: z.literal("review"),
+    /** The review id. */
+    ref: ModerationTargetIdSchema,
+    reason: ReviewReportReasonSchema,
+    note: ReportNoteSchema,
+  }),
+  z.strictObject({
+    surface: z.literal("chat"),
+    /** The message's ref, `<termId>:<courseCode>:<messageId>`. */
+    ref: ModerationTargetIdSchema,
+    reason: ChatReportReasonSchema,
+    note: ReportNoteSchema,
+  }),
+]);
 export type ReportCreateInput = z.infer<typeof ReportCreateInputSchema>;
+
+/** A chat report taken back: its Undo. */
+export const ReportWithdrawInputSchema = z.strictObject({
+  surface: z.literal("chat"),
+  /** The message's ref, `<termId>:<courseCode>:<messageId>`. */
+  ref: ModerationTargetIdSchema,
+});
+export type ReportWithdrawInput = z.infer<typeof ReportWithdrawInputSchema>;
+
+export const ReportWithdrawResultSchema = z.discriminatedUnion("status", [
+  /** Taken back: the message is back for you, and for the room if your report hid it. */
+  z.object({ status: z.literal("withdrawn") }),
+  /** No such report, or the message is gone. */
+  z.object({ status: z.literal("not-found") }),
+]);
+export type ReportWithdrawResult = z.infer<typeof ReportWithdrawResultSchema>;
 
 export const ReportCreateResultSchema = z.discriminatedUnion("status", [
   /** Recorded, or already recorded: one report per person per item. */

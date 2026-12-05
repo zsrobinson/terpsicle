@@ -70,12 +70,15 @@ beforeAll(async () => {
   await signIn("student", "tstudent");
 });
 
+// Reviews: chat never reaches the owner's queue (2026-12-05).
 let n = 0;
+const heldText = (i: number) =>
+  `held review ${i}: lectures were fine and the exams were fair enough.`;
 async function holdOne(): Promise<string> {
-  const targetId = `admin-msg-${++n}`;
+  const targetId = `admin-review-${++n}`;
   const result = await moderate(
     apiEnv,
-    { kind: "chat", text: `held message ${n}`, context: { targetId } },
+    { kind: "review", text: heldText(n), context: { targetId } },
     { now: NOW },
   );
   expect(result.decision).toBe("hold");
@@ -122,9 +125,9 @@ describe("admin moderation API", () => {
     expect(body.open).toBeGreaterThanOrEqual(1);
     const item = body.items.find((i) => i.targetId === targetId);
     expect(item).toMatchObject({
-      kind: "chat",
+      kind: "review",
       status: "open",
-      text: `held message ${n}`,
+      text: heldText(n),
       resolution: null,
     });
     expect(item?.reasons).toContainEqual({
@@ -138,7 +141,7 @@ describe("admin moderation API", () => {
 
   it("approves and removes with a reason, tells the owning feature, and undoes", async () => {
     const handler = vi.fn<ModerationHandler>(async () => undefined);
-    const options: ApiOptions = { moderationHandlers: { chat: handler } };
+    const options: ApiOptions = { moderationHandlers: { review: handler } };
     const approveId = await holdOne();
     const removeId = await holdOne();
     const toApprove = await itemFor(approveId);
@@ -220,7 +223,7 @@ describe("admin moderation API", () => {
       }),
     );
     expect(
-      (await decisionsFor(env.DB, "chat", removeId)).map(
+      (await decisionsFor(env.DB, "review", removeId)).map(
         (d) => `${d.decided_by}:${d.stage}:${d.verdict}:${d.reason ?? ""}`,
       ),
     ).toEqual([
@@ -238,7 +241,7 @@ describe("admin moderation API", () => {
     const item = await itemFor(targetId);
     const failing: ApiOptions = {
       moderationHandlers: {
-        chat: async () => {
+        review: async () => {
           throw new Error("room offline");
         },
       },
@@ -260,7 +263,11 @@ describe("admin moderation API", () => {
     // The author edits; the edit is held again, as a new open row.
     await moderate(
       apiEnv,
-      { kind: "chat", text: "edited and held", context: { targetId } },
+      {
+        kind: "review",
+        text: `${heldText(n)} Edited, and held again.`,
+        context: { targetId },
+      },
       { now: NOW },
     );
     const undo = await call("undo", { id: first.id });

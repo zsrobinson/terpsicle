@@ -56,7 +56,8 @@ export const MODERATION_POLICY: Readonly<
       "Most reviews publish right away after an automatic check. A few wait for a person to read them first; that usually takes a day or two. Reviews are anonymous to readers.",
   },
   // Chat is lighter than reviews (the owner, 2026-09-27): only real abuse
-  // is stopped, and nothing here says a bot reads every message. Neutral,
+  // is stopped, and nothing here says a bot reads every message. Nobody
+  // reviews chat by hand (2026-12-05), so reports act on their own. Neutral,
   // not a lecture (2026-09-28): your name is on what you post, and that
   // says what needs saying about answers. Reworked shorter and plainer
   // (2026-09-29: "let's rework the language again on the 'what's allowed'
@@ -90,7 +91,7 @@ export const MODERATION_POLICY: Readonly<
       },
     ],
     process:
-      "Messages that break these come down. To report one, use its … menu: a person reads every report, and nobody sees who sent it.",
+      "Messages that break these aren't posted. To report one, use its … menu: it's hidden for you right away, and from the room once several people report it. Nobody sees who reported it.",
   },
 };
 

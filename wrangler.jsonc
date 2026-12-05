@@ -80,7 +80,8 @@
     // must be a registered redirect URI for each one.
     "GOOGLE_REDIRECT_ORIGINS": "https://terpsicle.com",
     // Moderation model calls per UTC day, at most (Workers AI cost). Past it,
-    // new reviews and chat messages wait for the owner (docs/MODERATION.md).
+    // new reviews wait for the owner and chat goes out on its rules alone
+    // (docs/MODERATION.md §2).
     "MODERATION_DAILY_CAP": "2000",
     // Terpsicle Chat: "off" refuses sockets and chat/* routes, "read" lets
     // people read but not send, "on". On since the Chat UI (#91) shipped

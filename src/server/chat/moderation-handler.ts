@@ -41,15 +41,16 @@ export function parseChatTargetId(
 }
 
 /**
- * Chat's handler. The optional third argument matches the handler context
- * v2/reviews-api adds (`{db, now, reasons}`): with reasons, a hold says why
- * (graded work or flagged) instead of just "flagged".
+ * Chat's handler: the owner's own tools (the owner's `admin` reason makes a
+ * removal "removed"), and chat's re-reads, which carry the text they read
+ * (`retriedText`) so a stale answer never lands on newer words or a message
+ * the spam guard or reports kept out.
  */
 export function chatModerationHandler(namespace: CourseChatNamespace) {
   return async (
     targetId: string,
     decision: "publish" | "hold" | "remove",
-    ctx?: { reasons?: readonly ModerationReason[] },
+    ctx?: { reasons?: readonly ModerationReason[]; retriedText?: string },
   ): Promise<void> => {
     const target = parseChatTargetId(targetId);
     // Not one of ours (a malformed ref): nothing to deliver.
@@ -61,6 +62,9 @@ export function chatModerationHandler(namespace: CourseChatNamespace) {
       ...target,
       decision,
       ...(ctx?.reasons ? { reasons: [...ctx.reasons] } : {}),
+      ...(ctx?.retriedText !== undefined
+        ? { retriedText: ctx.retriedText }
+        : {}),
     });
   };
 }

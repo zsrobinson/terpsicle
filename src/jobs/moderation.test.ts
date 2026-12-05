@@ -49,17 +49,32 @@ let day = 0;
 const nextDay = () => new Date(Date.UTC(2027, 2, 1 + day++, 12));
 
 let n = 0;
+const REVIEW_TEXT =
+  "Lectures were clear and the exams were fair. Office hours helped a lot, go to them.";
+const review = (): ModerationInput => ({
+  kind: "review",
+  text: `${REVIEW_TEXT} (${++n})`,
+  context: { targetId: `retry-review-${n}` },
+});
 const chat = (): ModerationInput => ({
   kind: "chat",
   text: `see you all at office hours ${++n}`,
   context: { targetId: `retry-msg-${n}` },
 });
 
-/** Holds a message because the models were down. */
+/** Holds a review because the models were down. */
 async function heldByOutage(now: Date): Promise<string> {
-  const input = chat();
+  const input = review();
   const result = await moderate(withAi(ai("down")), input, { now });
   expect(result.decision).toBe("hold");
+  return input.context.targetId;
+}
+
+/** Posts a chat message on the rules alone because the models were down. */
+async function postedUnread(now: Date): Promise<string> {
+  const input = chat();
+  const result = await moderate(withAi(ai("down")), input, { now });
+  expect(result.decision).toBe("publish");
   return input.context.targetId;
 }
 
@@ -68,14 +83,14 @@ beforeEach(async () => {
 });
 
 describe("moderation retries", () => {
-  it("publishes an item on retry once the models answer, without the owner seeing it", async () => {
+  it("publishes a review on retry once the models answer, without the owner seeing it", async () => {
     const now = nextDay();
     const ref = await heldByOutage(now);
     const handler = vi.fn<ModerationHandler>(async () => undefined);
     const later = new Date(now.getTime() + 5 * 60_000);
     const report = await retryHeld(withAi(ai("clean")), {
       now: later,
-      handlers: { chat: handler },
+      handlers: { review: handler },
     });
     expect(report).toMatchObject({ retried: 1, published: 1, toOwner: 0 });
     expect(handler).toHaveBeenCalledWith(
@@ -86,11 +101,11 @@ describe("moderation retries", () => {
     expect(await listRetryRows(env.DB, 10)).toEqual([]);
     expect(await listQueueRows(env.DB, "open", 10)).toEqual([]);
     expect(
-      (await decisionsFor(env.DB, "chat", ref)).map((d) => d.verdict),
+      (await decisionsFor(env.DB, "review", ref)).map((d) => d.verdict),
     ).toEqual(["hold", "allow"]);
   });
 
-  it("sends an item to the owner once retries keep failing", async () => {
+  it("sends a review to the owner once retries keep failing", async () => {
     const now = nextDay();
     const ref = await heldByOutage(now);
     for (let i = 1; i <= MAX_RETRIES; i++) {
@@ -109,13 +124,13 @@ describe("moderation retries", () => {
     });
   });
 
-  it("sends an item to the owner at once when the retry finds a real problem", async () => {
+  it("sends a review to the owner at once when the retry finds a real problem", async () => {
     const now = nextDay();
     const ref = await heldByOutage(now);
     const handler = vi.fn<ModerationHandler>(async () => undefined);
     const report = await retryHeld(withAi(ai({ guardCategories: ["S1"] })), {
       now: new Date(now.getTime() + 5 * 60_000),
-      handlers: { chat: handler },
+      handlers: { review: handler },
     });
     expect(report.toOwner).toBe(1);
     expect(handler).not.toHaveBeenCalled();
@@ -129,13 +144,73 @@ describe("moderation retries", () => {
     const report = await retryHeld(withAi(ai("clean")), {
       now: new Date(now.getTime() + 5 * 60_000),
       handlers: {
-        chat: async () => {
-          throw new Error("room offline");
+        review: async () => {
+          throw new Error("store offline");
         },
       },
     });
     expect(report.handlerErrors).toBe(1);
     expect(await listRetryRows(env.DB, 10)).toHaveLength(1);
+  });
+});
+
+describe("chat's re-reads", () => {
+  it("leaves a message up once the models read it and find nothing", async () => {
+    const now = nextDay();
+    const ref = await postedUnread(now);
+    expect(await listRetryRows(env.DB, 10)).toMatchObject([
+      { ref, status: "retry" },
+    ]);
+    const handler = vi.fn<ModerationHandler>(async () => undefined);
+    const report = await retryHeld(withAi(ai("clean")), {
+      now: new Date(now.getTime() + 5 * 60_000),
+      handlers: { chat: handler },
+    });
+    expect(report).toMatchObject({ retried: 1, published: 1, toOwner: 0 });
+    expect(handler).toHaveBeenCalledWith(ref, "publish", expect.anything());
+    expect(await listRetryRows(env.DB, 10)).toEqual([]);
+    expect(
+      (await decisionsFor(env.DB, "chat", ref)).map((d) => d.verdict),
+    ).toEqual(["allow", "allow"]);
+  });
+
+  it("takes a message down when the re-read finds it isn't allowed, with no owner", async () => {
+    const now = nextDay();
+    const ref = await postedUnread(now);
+    const handler = vi.fn<ModerationHandler>(async () => undefined);
+    const report = await retryHeld(withAi(ai({ guardCategories: ["S1"] })), {
+      now: new Date(now.getTime() + 5 * 60_000),
+      handlers: { chat: handler },
+    });
+    expect(report).toMatchObject({ removed: 1, toOwner: 0 });
+    expect(handler).toHaveBeenCalledWith(
+      ref,
+      "remove",
+      expect.objectContaining({
+        reasons: [expect.objectContaining({ code: "violence" })],
+      }),
+    );
+    expect(await listQueueRows(env.DB, "open", 10)).toEqual([]);
+    expect(await listRetryRows(env.DB, 10)).toEqual([]);
+  });
+
+  it("stops trying after MAX_RETRIES and leaves the message up", async () => {
+    const now = nextDay();
+    const ref = await postedUnread(now);
+    const handler = vi.fn<ModerationHandler>(async () => undefined);
+    for (let i = 1; i <= MAX_RETRIES; i++) {
+      const report = await retryHeld(withAi(ai("down")), {
+        now: new Date(now.getTime() + i * 5 * 60_000),
+        handlers: { chat: handler },
+      });
+      expect(report.retried).toBe(1);
+      expect(report.gaveUp).toBe(i === MAX_RETRIES ? 1 : 0);
+      expect(report.toOwner).toBe(0);
+    }
+    expect(handler).toHaveBeenCalledOnce();
+    expect(handler).toHaveBeenCalledWith(ref, "publish", expect.anything());
+    expect(await listRetryRows(env.DB, 10)).toEqual([]);
+    expect(await listQueueRows(env.DB, "open", 10)).toEqual([]);
   });
 });
 

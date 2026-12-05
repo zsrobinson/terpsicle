@@ -1,12 +1,9 @@
-import { needsRetry } from "../moderation/decide";
 import {
   type ChatMessageId,
-  type HeldReason,
   type Moderation,
   type ModerationDecision,
   type ModerationReason,
   parseRoomId,
-  type ReasonCode,
   type RoomId,
 } from "../schema";
 
@@ -48,37 +45,27 @@ export function chatMessageId(now: number, random: Uint8Array): ChatMessageId {
   return time + rest.padEnd(16, "0");
 }
 
-/** Reasons that mean answers to graded work (MODERATION.md §3 and §5). */
-const GRADED_WORK: ReadonlySet<ReasonCode> = new Set([
-  "shares-answers",
-  "asks-for-answers",
-  "code-paste",
-  "cheating-site",
-  "academic-integrity",
-]);
-
 /**
  * What a decision from `moderate()` (or a later one, through the handler)
- * makes a message:
+ * makes a message. Nobody reviews chat by hand (the owner, 2026-12-05), so:
  * - `publish`: visible to the room;
- * - `hold` only because a check couldn't run (the model, the daily cap):
- *   still `checking`, since the moderation cron screens it again within
- *   minutes;
- * - any other `hold`: held for a person, as `graded-work` when that's why;
- * - `remove`: removed.
+ * - `hold` or `remove` from the rules or the models: filtered. It isn't
+ *   posted, and only its author sees it, with one plain line; they can edit
+ *   or delete it;
+ * - `remove` from the owner's own tools (`admin`): removed;
+ * - `hold` from the owner's Undo: filtered again, as it was before.
+ *
+ * The spam guard and reports set their own reasons (`repeat`, `flood`,
+ * `reported`) in the object, not through here.
  */
 export function chatModeration(
   decision: ModerationDecision,
   reasons: readonly ModerationReason[],
 ): Moderation {
   if (decision === "publish") return { state: "visible" };
-  if (decision === "remove") return { state: "removed" };
-  if (needsRetry(reasons)) return { state: "held", reason: "checking" };
-  const blocking = reasons.filter((r) => r.action !== "flag");
-  const reason: HeldReason = blocking.some((r) => GRADED_WORK.has(r.code))
-    ? "graded-work"
-    : "flagged";
-  return { state: "held", reason };
+  if (decision === "remove" && reasons.some((r) => r.code === "admin"))
+    return { state: "removed" };
+  return { state: "held", reason: "flagged" };
 }
 
 /**
