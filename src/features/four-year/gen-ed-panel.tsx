@@ -1,9 +1,9 @@
 import { cn } from "cn";
 import { PanelNote } from "~/components/panel";
 import {
-  GEN_ED_REQUIREMENTS,
   type GenEdProgress,
   genEdProgressLabel,
+  genEdStatusLine,
 } from "~/core/four-year/gen-ed";
 import { Button } from "~/ui/button";
 import { GroupHeader, ListRow } from "~/ui/list-row";
@@ -138,15 +138,10 @@ export function GenEdPanel({ columns = false }: { columns?: boolean }) {
   );
 }
 
-/** "5 of 11 covered, with planned courses", for the view's header. */
+/** "4 of 11 done, 7 with what's planned", for the view's header. */
 export function GenEdStatus() {
   const { genEds } = useModel();
-  const met = genEds.progress.filter((p) => p.short === 0).length;
-  return (
-    <span className="tnum">
-      {met} of {GEN_ED_REQUIREMENTS.length} covered, with planned courses
-    </span>
-  );
+  return <span className="tnum">{genEdStatusLine(genEds.progress)}</span>;
 }
 
 /** The GenEd view, on its route (`/plan`). */
