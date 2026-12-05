@@ -1091,17 +1091,45 @@ describe("Home and Todo", () => {
 });
 
 describe("the week in a narrow window", () => {
-  it("is its days in a list, empty ones saying so in their band, opening at today", async () => {
+  /** Layout happy-dom doesn't have: the canvas 700 wide, each day 100 tall. */
+  function fakeLayout(canvasHeight: number) {
+    const spies = [
+      vi
+        .spyOn(HTMLElement.prototype, "clientWidth", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.id === "todo-calendar" ? 700 : 0;
+        }),
+      vi
+        .spyOn(HTMLElement.prototype, "clientHeight", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.id === "todo-calendar" ? canvasHeight : 0;
+        }),
+      vi
+        .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.id === "todo-calendar" ? 1000 : 0;
+        }),
+      vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          const canvas = document.getElementById("todo-calendar");
+          const days = [
+            ...(canvas?.querySelectorAll('[id^="day-"]') ?? []),
+          ] as HTMLElement[];
+          const index = days.indexOf(this);
+          const top = index < 0 ? 0 : index * 100 - (canvas?.scrollTop ?? 0);
+          return DOMRect.fromRect({ x: 0, y: top, width: 700, height: 100 });
+        }),
+    ];
+    return () => {
+      for (const spy of spies) spy.mockRestore();
+    };
+  }
+
+  it("is its days in a list, empty ones saying so in their band", async () => {
     fakeClient({ items: [aTodoItem()] });
     signedIn();
-    const width = vi
-      .spyOn(HTMLElement.prototype, "clientWidth", "get")
-      .mockImplementation(function (this: HTMLElement) {
-        return this.id === "todo-calendar" ? 700 : 0;
-      });
-    const scroll = vi
-      .spyOn(HTMLElement.prototype, "scrollIntoView")
-      .mockImplementation(() => {});
+    const restore = fakeLayout(600);
     try {
       renderTodo();
       // Seven columns wouldn't fit: a list, as on a phone.
@@ -1116,14 +1144,52 @@ describe("the week in a narrow window", () => {
       expect(within(wednesday).queryByRole("list")).toBeNull();
       const tuesday = screen.getByRole("region", { name: /^Tomorrow/ });
       expect(within(tuesday).getByText("Project 2")).toBeVisible();
-      await waitFor(() =>
-        expect(scroll.mock.contexts).toContain(
-          document.getElementById("day-2026-09-28"),
-        ),
-      );
     } finally {
-      width.mockRestore();
-      scroll.mockRestore();
+      restore();
+    }
+  });
+
+  it.each([
+    // Room below: Saturday's heading at the top.
+    [300, 500],
+    // Not enough below Saturday: Friday's edge, never part of a row.
+    [600, 400],
+  ])(
+    "opens later in the week at today (a %ipx-tall list scrolls to %i)",
+    async (height, scrolled) => {
+      vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
+      fakeClient({ items: [aTodoItem()] });
+      signedIn();
+      const restore = fakeLayout(height);
+      try {
+        renderTodo();
+        await screen.findByRole("region", { name: /^Today\s?Sat, Oct 3/ });
+        const canvas = document.getElementById("todo-calendar");
+        await waitFor(() => expect(canvas?.scrollTop).toBe(scrolled));
+      } finally {
+        restore();
+      }
+    },
+  );
+
+  it("stays at the top, where the card is, when ELMS stopped sharing", async () => {
+    vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
+    fakeClient({
+      feed: aTodoFeedState({ status: "broken" }),
+      items: [aTodoItem()],
+    });
+    signedIn();
+    const restore = fakeLayout(300);
+    try {
+      renderTodo();
+      expect(
+        await screen.findByText(/won't update until you paste a new link/),
+      ).toBeVisible();
+      const canvas = document.getElementById("todo-calendar");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(canvas?.scrollTop ?? 0).toBe(0);
+    } finally {
+      restore();
     }
   });
 });

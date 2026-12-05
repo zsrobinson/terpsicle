@@ -1,9 +1,11 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
-import type { CourseCode } from "~/core/schema";
+import type { CourseCode, TodoItem } from "~/core/schema";
 import { tintStyle } from "~/features/calendar/tint";
+import { SECTION_BAND } from "~/ui/list-row";
 import { todoCourseColors } from "./course-colors";
 import { DAY_SHADES } from "./day-shade";
+import { TodoItemRow } from "./todo-item";
 
 // The front door's picture of Todo (V3 §3.9): a made-up week, drawn like the
 // real one, so someone signed out sees what they'd get. Nothing in it can be
@@ -16,14 +18,20 @@ interface SampleItem {
   done?: boolean;
 }
 
-const DAYS: readonly { name: string; items: readonly SampleItem[] }[] = [
+const DAYS: readonly {
+  name: string;
+  full: string;
+  items: readonly SampleItem[];
+}[] = [
   {
     name: "Mon",
+    full: "Monday",
     items: [{ title: "Lab 6", course: "CMSC216", time: "11:59pm", done: true }],
   },
-  { name: "Tue", items: [] },
+  { name: "Tue", full: "Tuesday", items: [] },
   {
     name: "Wed",
+    full: "Wednesday",
     items: [
       { title: "WebAssign 5", course: "MATH240", time: "11:59pm" },
       { title: "Email my advisor", course: null, time: "All day" },
@@ -31,15 +39,18 @@ const DAYS: readonly { name: string; items: readonly SampleItem[] }[] = [
   },
   {
     name: "Thu",
+    full: "Thursday",
     items: [{ title: "Discussion 3", course: "ENGL101", time: "11:59pm" }],
   },
   {
     name: "Fri",
+    full: "Friday",
     items: [{ title: "Midterm 1", course: "CMSC216", time: "1pm" }],
   },
-  { name: "Sat", items: [] },
+  { name: "Sat", full: "Saturday", items: [] },
   {
     name: "Sun",
+    full: "Sunday",
     items: [
       { title: "Project 2", course: "CMSC216", time: "11:59pm" },
       { title: "Homework 4", course: "MATH240", time: "11:59pm" },
@@ -100,6 +111,22 @@ function Card({ item }: { item: SampleItem }) {
   );
 }
 
+/** A sample row as the real list's rows take it. */
+function sampleItem(item: SampleItem, uid: string): TodoItem {
+  return {
+    uid: `sample-${uid}`,
+    source: item.course ? "elms" : "own",
+    title: item.title,
+    courseLabel: item.course,
+    courseCode: item.course,
+    sectionCode: null,
+    kind: "assignment",
+    dueAt: null,
+    dueDate: null,
+    link: null,
+  };
+}
+
 export function SamplePreview() {
   return (
     <figure className="flex flex-col gap-2">
@@ -134,20 +161,38 @@ export function SamplePreview() {
           </div>
         ))}
       </div>
-      <ul aria-hidden="true" className="space-y-3 lg:hidden">
-        {DAYS.filter((d) => d.items.length > 0).map((day) => (
-          <li key={day.name}>
-            <p className="emph-heading border-hairline border-b pb-1 text-sm">
-              {day.name}
-            </p>
-            <ul className="space-y-1 pt-1">
-              {day.items.map((item) => (
-                <Card key={item.title} item={item} />
-              ))}
-            </ul>
-          </li>
+      {/* Narrower, the list a phone (or a narrow window) shows: each day
+          under its band, rows as the real ones are, nothing to press. */}
+      <div
+        aria-hidden="true"
+        className="-mx-4 border-hairline border-t lg:hidden"
+      >
+        {DAYS.map((day) => (
+          <section key={day.name} className={shadeOf(day.name).body.className}>
+            <div className={cn(SECTION_BAND, shadeOf(day.name).head.className)}>
+              <span className="emph-label min-w-0 flex-1">{day.full}</span>
+              {day.items.length === 0 ? (
+                <span className="emph-meta shrink-0">Nothing due</span>
+              ) : null}
+            </div>
+            {day.items.length > 0 ? (
+              <ul className="px-4">
+                {day.items.map((item, i) => (
+                  <TodoItemRow
+                    key={item.title}
+                    item={sampleItem(item, `${day.name}-${i}`)}
+                    done={item.done ?? false}
+                    course={item.course}
+                    color={item.course ? (COLORS[item.course] ?? null) : null}
+                    when={item.time}
+                    preview
+                  />
+                ))}
+              </ul>
+            ) : null}
+          </section>
         ))}
-      </ul>
+      </div>
     </figure>
   );
 }

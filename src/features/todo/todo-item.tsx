@@ -178,10 +178,11 @@ export function TodoItemRow({
           ) : time ? (
             <span className="tnum">{time}</span>
           ) : null}
-          {/* ELMS is where most come from: only the others say so. */}
-          {item.source === "elms" ? null : (
+          {/* Only a file's items say where they came from: they don't
+              update (an item's details say it for every one). */}
+          {item.source === "file" ? (
             <span>{SOURCE_WORDS[item.source]}</span>
-          )}
+          ) : null}
         </span>
       }
       action={
