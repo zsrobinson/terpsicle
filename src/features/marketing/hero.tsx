@@ -34,7 +34,7 @@ export function HeroWords() {
               <a
                 href="/signin"
                 className={cn(
-                  "mk-link font-semibold text-base",
+                  "mk-link mk-cta-link font-semibold",
                   status === "loading" && "invisible",
                 )}
               >
@@ -45,7 +45,7 @@ export function HeroWords() {
         </div>
         <p
           className={cn(
-            "text-muted text-sm",
+            "text-base text-muted",
             status === "loading" && "invisible",
           )}
         >

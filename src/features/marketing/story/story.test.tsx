@@ -170,10 +170,16 @@ describe("the story", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Plan the semester in five steps, in one place.",
+        name: "Free planning tools for UMD students",
       }),
     ).toBeInTheDocument();
+    // Each step is headed by its product's name, in color order.
+    const names = ["Schedule", "Reviews", "Chat", "Plan", "Todo"];
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(5);
+    for (const name of names)
+      expect(
+        screen.getByRole("heading", { level: 2, name }),
+      ).toBeInTheDocument();
     // The first move of the mouse brings the tooltips' code, and each
     // control is made anew inside its tooltip (components/lazy-tooltip.tsx),
     // so the controls are found after it.

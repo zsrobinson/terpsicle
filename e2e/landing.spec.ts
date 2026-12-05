@@ -16,7 +16,7 @@ test.afterEach(() => {
 
 const marketingHeading = (page: Page) =>
   page.getByRole("heading", {
-    name: "Plan the semester in five steps, in one place.",
+    name: "Free planning tools for UMD students",
     level: 1,
   });
 /** The scheduler's calendar: on screen on desktop and phones alike. */
@@ -68,7 +68,7 @@ test("a first visit sees the marketing page; after that, / opens the scheduler",
   await expect(page.locator("html")).not.toHaveAttribute("data-landing");
   await expect(marketingHeading(page)).toBeVisible();
 
-  // The hero's button (the closing section repeats it).
+  // The hero's button (the facts section repeats it).
   await page.getByRole("link", { name: "View schedule" }).first().click();
   await expect(page).toHaveURL(/\/schedule$/);
   await expect(scheduler(page)).toBeVisible();
@@ -261,7 +261,9 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
   await expect(
     page.getByRole("heading", { name: "Terms", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("There's nothing to sign or accept.")).toBeVisible();
+  await expect(
+    page.getByText("There's nothing to sign or accept."),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "No guarantees", level: 2 }),
   ).toBeVisible();

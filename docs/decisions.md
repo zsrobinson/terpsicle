@@ -431,7 +431,7 @@ Revisit if: the marketing page gets something returning people need.
 
 ### The marketing page: a week that gathers the products
 2026-09-28 · owner · one feature
-`/` is the round-4 "Guide" (version B) with its copy: the hero shows the plain week, then one step per product beside one sticky screen of the scheduler, where each step's piece lands on the week as it scrolls by. Schedule's step shows the Problems tab. The demos are small and local: fix a problem by switching sections (the walking conflict first), watch a full section for a seat, send a message into a sample room, check off a due date. Words and structure: docs/DESIGN.md §8.
+`/` is the round-4 "Guide" (version B): the hero shows the plain week, then one step per product beside one sticky screen of the scheduler, where each step's piece lands on the week as it scrolls by. Schedule's step shows the Problems tab. The demos are small and local: fix a problem by switching sections (the walking conflict first), watch a full section for a seat, send a message into a sample room, check off a due date. Words and structure: docs/DESIGN.md §8. (changed 2026-12-05, owner: plain, informative headings instead of the Guide's slogans; each step is headed by its product's name, and "Good to know" replaces the hand-offs and the closing line.)
 Revisit if: the owner asks for another round, or a product's own UI moves far from its piece.
 
 ### No atom, no tangle on the marketing page
