@@ -183,6 +183,10 @@ describe("calendar", () => {
     expect(
       screen.queryByText("Hover a result to see its sections here."),
     ).toBeNull();
+    // Nor has Generate's form: there's no plan to hover until it has results.
+    act(() => goTo({ tab: "generate", drill: null }));
+    expect(screen.queryByText("Hover a plan to see it here.")).toBeNull();
+    expect(document.querySelector("[data-canvas-hint]")).toBeNull();
   });
 
   it("a hovered search result shows its sections without making them clickable", async () => {

@@ -138,7 +138,9 @@ export function GhostHint({
           </span>
         ) : null}
       </span>
-      {choosing ? (
+      {/* The keys, when the words leave them room: beside "18 more …" they
+          cut the sentence off, and every row's tooltip has ↵ anyway. */}
+      {choosing && ghost.overflow === 0 ? (
         <span className="ml-auto hidden shrink-0 items-center gap-1 text-muted @2xl:flex">
           <Kbd>↑</Kbd>
           <Kbd>↓</Kbd> preview <Kbd>↵</Kbd> switch <Kbd>esc</Kbd> done

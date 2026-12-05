@@ -24,7 +24,10 @@ import {
   openDrill,
   preloadDrill,
 } from "~/features/schedule/schedule-nav";
-import { useScheduleView } from "~/features/schedule/schedule-view";
+import {
+  useScheduleView,
+  useTabSearch,
+} from "~/features/schedule/schedule-view";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { PEEK_HEIGHT, snapHeights, tabBarHeight } from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
@@ -91,10 +94,13 @@ export function Calendar() {
   // grid, and the day names stay in view (UX-REVIEW §4.2).
   const place = useScheduleView();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
+  // Generate's hint waits for its results: on the form there's no plan to
+  // hover yet, and the card would only cover the plan's first classes.
+  const generateResults = useTabSearch("generate")?.view === "results";
   const previewing =
     sidebarOpen &&
     !place.drill &&
-    (place.tab === "search" || place.tab === "generate")
+    (place.tab === "search" || (place.tab === "generate" && generateResults))
       ? place.tab
       : null;
   useGhostKeys(view);
