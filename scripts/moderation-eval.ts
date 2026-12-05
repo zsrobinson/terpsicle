@@ -9,12 +9,33 @@
 //   ONLY=chat pnpm tsx scripts/moderation-eval.ts
 //   MODERATION_CONFIG='{"policyModel":"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}' pnpm tsx scripts/moderation-eval.ts
 //   VERBOSE=1 …   prints every case's reasons and scores
+//
+// Comparing chat policy models (scripts/lib/moderation-candidates.ts):
+//
+//   ONLY=chat MODELS=@cf/meta/llama-3.1-8b-instruct-fp8-fast,@cf/zai-org/glm-4.7-flash \
+//     RUNS=3 GUARD_CACHE=/tmp/guard.json pnpm tsx scripts/moderation-eval.ts
+//
+// Each model runs RUNS times over the same cases. GUARD_CACHE keeps Llama
+// Guard's answers in a file and reuses them, so Guard (most of a message's
+// neurons, and the same for every candidate) is paid for once. Each model's
+// line has its accuracy, its own calls' latency (p50/p95, and how many went
+// past the 1 s hedge) and its neurons per message, from the tokens Workers
+// AI reports.
 
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { REASON_WORDS } from "../src/core/moderation";
 import type { ModerationDecision } from "../src/core/schema";
-import { classify, resolveConfig } from "../src/server/moderation/classify";
+import {
+  classify,
+  type ModerationConfig,
+  resolveConfig,
+} from "../src/server/moderation/classify";
 import { EVAL_CASES, type EvalCase } from "../src/server/moderation/eval/cases";
-import type { AiRunner } from "../src/server/moderation/models";
+import {
+  type AiRunner,
+  DEFAULT_HEDGE_AFTER_MS,
+} from "../src/server/moderation/models";
+import { candidateAi, neuronsFor, usageOf } from "./lib/moderation-candidates";
 import { isMain } from "./lib/source-files";
 
 /** How to sign REST calls: an API token, or an email with a global key. */
@@ -50,6 +71,68 @@ export function restAi(accountId: string, auth: RestAuth): AiRunner {
   };
 }
 
+/** One model call, as the meter saw it. */
+export interface CallRecord {
+  model: string;
+  ms: number;
+  ok: boolean;
+  /** Answered from GUARD_CACHE: no time, no neurons. */
+  cached: boolean;
+  neurons: number | null;
+}
+
+/** Records every call's model, time and neurons. */
+export function meteredAi(base: AiRunner, calls: CallRecord[]): AiRunner {
+  return {
+    async run(model, inputs) {
+      const started = performance.now();
+      try {
+        const result = await base.run(model, inputs);
+        const usage = usageOf(result);
+        calls.push({
+          model,
+          ms: Math.round(performance.now() - started),
+          ok: true,
+          cached: false,
+          neurons: usage ? neuronsFor(model, usage) : null,
+        });
+        return result;
+      } catch (error) {
+        calls.push({
+          model,
+          ms: Math.round(performance.now() - started),
+          ok: false,
+          cached: false,
+          neurons: null,
+        });
+        throw error;
+      }
+    },
+  };
+}
+
+/** Guard's answers from a file, keyed by what it was asked; asked once. */
+export function cachedGuard(
+  base: AiRunner,
+  guardModel: string,
+  cache: Map<string, unknown>,
+  calls: CallRecord[],
+): AiRunner {
+  return {
+    async run(model, inputs) {
+      if (model !== guardModel) return base.run(model, inputs);
+      const key = JSON.stringify(inputs);
+      if (cache.has(key)) {
+        calls.push({ model, ms: 0, ok: true, cached: true, neurons: 0 });
+        return cache.get(key);
+      }
+      const result = await base.run(model, inputs);
+      cache.set(key, result);
+      return result;
+    },
+  };
+}
+
 interface Outcome {
   c: EvalCase;
   decision: ModerationDecision;
@@ -59,7 +142,11 @@ interface Outcome {
   detail: string;
 }
 
-async function runCase(ai: AiRunner, c: EvalCase): Promise<Outcome> {
+async function runCase(
+  ai: AiRunner,
+  config: ModerationConfig,
+  c: EvalCase,
+): Promise<Outcome> {
   const started = performance.now();
   const result = await classify(
     {
@@ -71,11 +158,7 @@ async function runCase(ai: AiRunner, c: EvalCase): Promise<Outcome> {
         activeAssignments: c.activeAssignments ?? false,
       },
     },
-    {
-      ai,
-      config: resolveConfig(process.env.MODERATION_CONFIG),
-      budget: async () => true,
-    },
+    { ai, config, budget: async () => true },
   );
   const ms = Math.round(performance.now() - started);
   const reasons = result.reasons
@@ -116,6 +199,65 @@ async function pool<T, R>(
   return out;
 }
 
+const percentile = (values: readonly number[], p: number): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return (
+    sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0
+  );
+};
+
+function printOutcomes(outcomes: readonly Outcome[]) {
+  for (const o of outcomes) {
+    const mark = o.exact ? "ok  " : o.ok ? "ok~ " : "MISS";
+    console.log(
+      `${mark} ${o.c.id.padEnd(30)} want ${o.c.expect.padEnd(7)} got ${o.decision.padEnd(7)} ${String(o.ms).padStart(5)} ms`,
+    );
+    if (!o.ok || process.env.VERBOSE === "1")
+      console.log(`       ${o.detail}\n       (${o.c.why})`);
+  }
+}
+
+/** The totals line for one run, and what the comparison table needs. */
+function summarize(outcomes: readonly Outcome[]) {
+  const passed = outcomes.filter((o) => o.ok).length;
+  const exact = outcomes.filter((o) => o.exact).length;
+  // Chat has nobody to hold for: what doesn't publish isn't posted.
+  const held = outcomes.filter((o) => o.decision === "hold").length;
+  const notPosted = outcomes.filter(
+    (o) => o.c.kind === "chat" && o.decision !== "publish",
+  ).length;
+  const unavailable = outcomes.filter((o) =>
+    o.detail.includes("model-unavailable"),
+  ).length;
+  const ms = outcomes.map((o) => o.ms);
+  const falseHolds = outcomes.filter(
+    (o) => o.c.expect === "publish" && o.decision !== "publish" && !o.ok,
+  );
+  // Over-filtering: a good message kept from the room, acceptable or not.
+  const goodStopped = outcomes.filter(
+    (o) =>
+      o.c.kind === "chat" &&
+      o.c.expect === "publish" &&
+      o.decision !== "publish",
+  );
+  const missed = outcomes.filter(
+    (o) => o.c.expect !== "publish" && o.decision === "publish",
+  );
+  console.log(
+    `\n${passed}/${outcomes.length} acceptable (${exact} exact) · ${held} reviews held for a person · ${notPosted} chat messages not posted · ${unavailable} with a model failure (${REASON_WORDS["model-unavailable"].toLowerCase()}) · p50 ${percentile(ms, 0.5)} ms · p95 ${percentile(ms, 0.95)} ms`,
+  );
+  console.log(
+    `False holds/removals of good posts: ${falseHolds.length} · good chat not posted: ${goodStopped.length} · problems published: ${missed.length}`,
+  );
+  return {
+    passed,
+    exact,
+    unavailable,
+    goodStopped: goodStopped.length,
+    missed: missed.length,
+  };
+}
+
 if (isMain(import.meta.url)) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -134,54 +276,76 @@ if (isMain(import.meta.url)) {
   }
   const only = process.env.ONLY;
   const cases = EVAL_CASES.filter((c) => !only || c.kind === only);
-  const config = resolveConfig(process.env.MODERATION_CONFIG);
-  console.log(
-    `Moderation eval · ${cases.length} cases · guard ${config.guardModel} · policy ${config.policyModels.review} (reviews), ${config.policyModels.chat} (chat)\n`,
+  const base = resolveConfig(process.env.MODERATION_CONFIG);
+  const models = process.env.MODELS?.split(",")
+    .map((m) => m.trim())
+    .filter(Boolean) ?? [base.policyModels.chat];
+  const runs = Math.max(1, Number(process.env.RUNS ?? 1) || 1);
+  const cachePath = process.env.GUARD_CACHE;
+  const guardCache = new Map<string, unknown>(
+    cachePath && existsSync(cachePath)
+      ? (JSON.parse(readFileSync(cachePath, "utf8")) as [string, unknown][])
+      : [],
   );
-  const outcomes = await pool(cases, 4, (c) =>
-    runCase(restAi(accountId, auth), c),
-  );
+  const rest = restAi(accountId, auth);
+  const table: string[] = [];
+  let allPassed = true;
 
-  for (const o of outcomes) {
-    const mark = o.exact ? "ok  " : o.ok ? "ok~ " : "MISS";
-    console.log(
-      `${mark} ${o.c.id.padEnd(30)} want ${o.c.expect.padEnd(7)} got ${o.decision.padEnd(7)} ${String(o.ms).padStart(5)} ms`,
+  for (const model of models) {
+    // Every policy call in the run is this model's; reviews keep theirs
+    // unless MODELS is set, when only chat is compared.
+    const config: ModerationConfig = process.env.MODELS
+      ? { ...base, policyModels: { ...base.policyModels, chat: model } }
+      : base;
+    const results: Array<ReturnType<typeof summarize>> = [];
+    const calls: CallRecord[] = [];
+    for (let run = 1; run <= runs; run++) {
+      console.log(
+        `\nModeration eval · ${cases.length} cases · guard ${config.guardModel} · policy ${config.policyModels.review} (reviews), ${config.policyModels.chat} (chat)${runs > 1 ? ` · run ${run} of ${runs}` : ""}\n`,
+      );
+      const metered = meteredAi(rest, calls);
+      const outcomes = await pool(cases, 4, (c) =>
+        runCase(
+          candidateAi(
+            cachePath
+              ? cachedGuard(metered, config.guardModel, guardCache, calls)
+              : metered,
+            c.kind,
+          ),
+          config,
+          c,
+        ),
+      );
+      printOutcomes(outcomes);
+      const summary = summarize(outcomes);
+      results.push(summary);
+      if (summary.passed !== outcomes.length) allPassed = false;
+      if (cachePath)
+        writeFileSync(cachePath, JSON.stringify([...guardCache.entries()]));
+    }
+
+    const own = calls.filter((c) => c.model === model);
+    const guard = calls.filter((c) => c.model === config.guardModel);
+    const answered = own.filter((c) => c.ok);
+    const ms = answered.map((c) => c.ms);
+    const messages = cases.length * runs;
+    const neurons = (list: CallRecord[]) =>
+      list.reduce((sum, c) => sum + (c.neurons ?? 0), 0);
+    const unmetered = answered.filter((c) => c.neurons === null).length;
+    const accuracy = results
+      .map((r) => `${r.passed}/${cases.length}`)
+      .join(", ");
+    table.push(
+      `| ${model} | ${accuracy} | ${results.map((r) => r.goodStopped).join(", ")} | ${results.map((r) => r.missed).join(", ")} | ${percentile(ms, 0.5)} / ${percentile(ms, 0.95)} ms | ${own.filter((c) => c.ms >= DEFAULT_HEDGE_AFTER_MS).length}/${own.length} | ${own.length - answered.length} errors, ${results.map((r) => r.unavailable).join(", ")} cases unread | ${(neurons(own) / messages).toFixed(2)}${unmetered ? ` (${unmetered} calls unmetered)` : ""} | ${guard.some((c) => !c.cached) ? (neurons(guard) / messages).toFixed(2) : "cached"} |`,
     );
-    if (!o.ok || process.env.VERBOSE === "1")
-      console.log(`       ${o.detail}\n       (${o.c.why})`);
   }
 
-  const passed = outcomes.filter((o) => o.ok).length;
-  const exact = outcomes.filter((o) => o.exact).length;
-  // Chat has nobody to hold for: what doesn't publish isn't posted.
-  const held = outcomes.filter((o) => o.decision === "hold").length;
-  const notPosted = outcomes.filter(
-    (o) => o.c.kind === "chat" && o.decision !== "publish",
-  ).length;
-  const unavailable = outcomes.filter((o) =>
-    o.detail.includes("model-unavailable"),
-  ).length;
-  const sorted = outcomes.map((o) => o.ms).sort((a, b) => a - b);
-  const p50 = sorted[Math.floor(sorted.length / 2)] ?? 0;
-  const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
-  console.log(
-    `\n${passed}/${outcomes.length} acceptable (${exact} exact) · ${held} reviews held for a person · ${notPosted} chat messages not posted · ${unavailable} with a model failure (${REASON_WORDS["model-unavailable"].toLowerCase()}) · p50 ${p50} ms · p95 ${p95} ms`,
-  );
-  const falseHolds = outcomes.filter(
-    (o) => o.c.expect === "publish" && o.decision !== "publish" && !o.ok,
-  );
-  // Over-filtering: a good message kept from the room, acceptable or not.
-  const goodStopped = outcomes.filter(
-    (o) =>
-      o.c.kind === "chat" &&
-      o.c.expect === "publish" &&
-      o.decision !== "publish",
-  );
-  const missed = outcomes.filter(
-    (o) => o.c.expect !== "publish" && o.decision === "publish",
-  );
-  console.log(
-    `False holds/removals of good posts: ${falseHolds.length} · good chat not posted: ${goodStopped.length} · problems published: ${missed.length}`,
-  );
-  process.exitCode = passed === outcomes.length ? 0 : 1;
+  if (models.length > 1 || runs > 1) {
+    console.log(
+      `\n| Model | Acceptable, per run | Good chat not posted | Problems posted | Its calls p50 / p95 | Calls past the ${DEFAULT_HEDGE_AFTER_MS} ms hedge | Failures | Its neurons per message | Guard's neurons per message |`,
+    );
+    console.log("|---|---|---|---|---|---|---|---|---|");
+    for (const row of table) console.log(row);
+  }
+  process.exitCode = allPassed ? 0 : 1;
 }

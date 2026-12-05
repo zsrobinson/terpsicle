@@ -254,6 +254,21 @@ const DEFINITIONS: Readonly<
   },
 };
 
+/**
+ * The rules a kind's policy model scores, as the prompt words them: each
+ * one's JSON key and what breaking it means. For asking them another way
+ * (scripts/lib/moderation-candidates.ts asks a decision model).
+ */
+export function policyRules(
+  kind: ModerationKind,
+): Array<{ label: PolicyLabel; key: string; definition: string }> {
+  return POLICY_LABELS[kind].map((label) => ({
+    label,
+    key: KEY[label],
+    definition: DEFINITIONS[kind][label],
+  }));
+}
+
 function systemPrompt(kind: ModerationKind): string {
   const labels = POLICY_LABELS[kind];
   const what = kind === "review" ? "a course review" : "a class chat message";
