@@ -188,8 +188,8 @@ export function PrivacyPage() {
             settings, email address and each device's push subscription (with a
             label like "iPhone · Safari"). Which sections you watch, where each
             device's notifications go and the words in your notifications inbox
-            are encrypted with your account's key. Push messages pass through your browser maker's push service,
-            encrypted for your device.
+            are encrypted with your account's key. Push messages pass through
+            your browser maker's push service, encrypted for your device.
           </p>
           <p>
             If you connect ELMS, we keep your calendar link, encrypted with a
