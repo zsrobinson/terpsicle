@@ -155,6 +155,7 @@ export function Composer({
   const layer = useRef<HTMLDivElement>(null);
   const dateId = useId();
   const dayId = useId();
+  const clockId = useId();
   const timeId = useId();
   const courseId = useId();
   const hintId = useId();
@@ -350,6 +351,8 @@ export function Composer({
               id={dateId}
               aria-describedby={date ? dayId : undefined}
               type="date"
+              // Empty, the browser's "mm/dd/yyyy" mustn't read as a date.
+              className={date ? undefined : "text-muted"}
               min={range.from}
               max={range.to}
               value={date ?? ""}
@@ -358,9 +361,17 @@ export function Composer({
           </WithTooltip>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={timeId} className="emph-label text-sm">
-            Time
-          </label>
+          <span className="flex min-w-0 items-baseline gap-1 text-sm">
+            <label htmlFor={timeId} className="emph-label">
+              Time
+            </label>
+            {/* In the app's words: "5pm", where the field says "05:00 PM". */}
+            {date !== null && time !== null ? (
+              <span id={clockId} className="emph-secondary truncate">
+                · {formatTime(time)}
+              </span>
+            ) : null}
+          </span>
           <WithTooltip
             label={
               date === null
@@ -370,6 +381,9 @@ export function Composer({
           >
             <Input
               id={timeId}
+              aria-describedby={
+                date !== null && time !== null ? clockId : undefined
+              }
               type="time"
               disabled={date === null}
               value={timeFieldFromMinutes(time)}
