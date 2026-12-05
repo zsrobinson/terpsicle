@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Check } from "lucide-react";
 import type { CourseCode } from "~/core/schema";
 import { tintStyle } from "~/features/calendar/tint";
 import { todoCourseColors } from "./course-colors";
@@ -31,7 +32,7 @@ const DAYS: readonly { name: string; items: readonly SampleItem[] }[] = [
   {
     name: "Thu",
     items: [
-      { title: "Reading response 3", course: "ENGL101", time: "All day" },
+      { title: "Reading response 3", course: "ENGL101", time: "11:59pm" },
     ],
   },
   {
@@ -56,25 +57,46 @@ const shadeOf = (name: string) =>
 
 const COLORS = todoCourseColors(["CMSC216", "ENGL101", "MATH240"], {});
 
+/** A card as the week draws one: its box, its title, then its time and course. */
 function Card({ item }: { item: SampleItem }) {
   const color = item.course ? COLORS[item.course] : undefined;
   return (
     <li
       style={color && !item.done ? tintStyle(color) : undefined}
       className={cn(
-        "border px-1.5 py-1 text-xs",
+        "flex items-start gap-1.5 border px-1.5 py-1.5 text-xs",
         (item.done || !color) && "border-hairline-strong bg-panel",
         item.done && "text-muted",
       )}
     >
-      <span className={cn("tnum block", color && !item.done && "opacity-80")}>
-        {item.time}
-        {item.course ? (
-          <span className="ident ml-1 font-medium">{item.course}</span>
-        ) : null}
+      <span
+        className={cn(
+          "mt-px flex size-3.5 shrink-0 items-center justify-center border",
+          item.done
+            ? "border-muted bg-muted text-bg"
+            : "border-fg/60 bg-raised",
+        )}
+      >
+        {item.done ? <Check size={11} strokeWidth={3} /> : null}
       </span>
-      <span className={cn("block font-medium", item.done && "line-through")}>
-        {item.title}
+      <span className="min-w-0 flex-1">
+        <span
+          className={cn(
+            "block break-words font-medium text-sm",
+            item.done && "line-through",
+          )}
+        >
+          {item.title}
+        </span>
+        <span
+          className={cn(
+            "tnum mt-0.5 flex flex-wrap gap-x-1",
+            !item.done && (color ? "opacity-80" : "text-muted"),
+          )}
+        >
+          <span className="whitespace-nowrap">{item.time}</span>
+          {item.course ? <span className="ident">{item.course}</span> : null}
+        </span>
       </span>
     </li>
   );
@@ -89,7 +111,7 @@ export function SamplePreview() {
       </figcaption>
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 border-hairline border-t border-l max-md:hidden"
+        className="grid grid-cols-7 border-hairline border-t border-l max-lg:hidden"
       >
         {DAYS.map((day) => (
           <div
@@ -115,7 +137,7 @@ export function SamplePreview() {
           </div>
         ))}
       </div>
-      <ul aria-hidden="true" className="space-y-3 md:hidden">
+      <ul aria-hidden="true" className="space-y-3 lg:hidden">
         {DAYS.filter((d) => d.items.length > 0).map((day) => (
           <li key={day.name}>
             <p className="emph-heading border-hairline border-b pb-1 text-sm">

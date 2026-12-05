@@ -109,7 +109,7 @@ test("signed out, /todo is the front door", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Your deadlines, on a calendar",
+      name: "Your ELMS deadlines and your own tasks",
     }),
   ).toBeVisible();
   // What Todo does, said before signing in, over a sample week.
@@ -130,7 +130,7 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await signInNewUser(page, "/todo");
 
   // The first visit: the empty week, what lands there, and its two ways in.
-  await expect(page.getByText(/^Your deadlines, on a calendar/)).toBeVisible();
+  await expect(page.getByText(/^Nothing's due yet/)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
   await expect(elms(page)).toContainText("ELMS isn't connected");
   await axe(page, "first visit");
@@ -151,9 +151,11 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await axe(page, "connect ELMS");
   await link.fill("https://elms.umd.edu/calendar");
   await submit.click();
+  // The Calendar page, not its feed: said for what it is, kept to fix.
   await expect(
-    connect.getByText(/That isn't an ELMS calendar link/),
+    connect.getByText(/^That's a page in ELMS, not your calendar feed\./),
   ).toBeVisible();
+  await expect(link).toHaveValue("https://elms.umd.edu/calendar");
 
   await link.fill(testFeedLink(TEST_FEED_TOKENS.gone));
   await submit.click();
@@ -293,9 +295,12 @@ test("ELMS's settings sync now and take a new link", async ({ page }) => {
   // Just connected: ELMS was read moments ago, and says so.
   await settings.getByRole("button", { name: "Sync now" }).click();
   await expect(
-    settings.getByText("ELMS was synced in the last 5 minutes."),
+    settings.getByText(
+      "We asked ELMS in the last 5 minutes. Try again in a few.",
+    ),
   ).toBeVisible();
   // The same link again, as a new one: it takes it, and closes.
+  await settings.getByRole("button", { name: "Paste a new ELMS link" }).click();
   await settings
     .getByLabel("ELMS calendar link")
     .fill(testFeedLink(TEST_FEED_TOKENS.calendar));

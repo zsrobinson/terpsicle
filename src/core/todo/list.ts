@@ -11,10 +11,12 @@ import type {
   IsoDate,
   TermId,
   TodoFeedState,
+  TodoFetchError,
   TodoItem,
 } from "../schema";
 import { formatShortDate, formatTime } from "../time";
 import { relativeWords, spanWords } from "../words";
+import { isGoneError } from "./cadence";
 import { matchFeedCourse, pickFeedCourse } from "./feed";
 
 // How Todo's items read (docs/V3.md §3.9): their days, times and courses,
@@ -195,33 +197,82 @@ export function courseChatTerm(
 }
 
 /**
- * When ELMS was last read, and how that went: the sidebar's first line
- * ("ELMS synced 3 minutes ago") and what's wrong, if anything.
+ * ELMS's last read counts as old after this, even with no failed try: the
+ * cron reads a feed in use every 20 minutes, and opening Todo asks again
+ * after ten, so two hours means something's stuck.
  */
-export function feedWords(
-  feed: TodoFeedState | null,
-  now: number,
-): { synced: string | null; problem: string | null } {
-  if (!feed) return { synced: null, problem: null };
+export const TODO_FEED_OLD_MS = 2 * 60 * MINUTE_MS;
+
+/** How ELMS's sync reads: the bar's line, the Sync popover, the connect page. */
+export interface FeedWords {
+  /**
+   * When ELMS was last read: "ELMS synced 14 minutes ago", or "ELMS last
+   * synced 3 hours ago" once that may be out of date; null before the
+   * first read.
+   */
+  synced: string | null;
+  /** What went wrong on the last try and what happens next; null when nothing did. */
+  problem: string | null;
+  /** What's on screen may be out of date: the last try failed, or the last read is old. */
+  stale: boolean;
+}
+
+const KEEP_TRYING = "We'll keep trying.";
+
+/** Why the last try failed, in words that say what to do (never the link). */
+export function fetchProblemWords(code: TodoFetchError): string {
+  switch (code) {
+    case "timeout":
+    case "network":
+      return `ELMS didn't answer the last try. ${KEEP_TRYING}`;
+    case "not-a-calendar":
+    case "bad-redirect":
+      return `ELMS sent a page instead of your calendar on the last try. ${KEEP_TRYING} If it keeps happening, paste your link again.`;
+    case "too-large":
+      return "Your ELMS calendar has grown too big for us to read. Tell us with Feedback and we'll look into it.";
+    case "key":
+      return "We couldn't open your saved link. Paste it again.";
+  }
+  const status = Number(code.slice("http-".length));
+  if (isGoneError(code))
+    return "ELMS didn't recognize your link on the last try. If you reset it in ELMS, paste the new one.";
+  if (status === 429) return `ELMS asked us to slow down. ${KEEP_TRYING}`;
+  if (status >= 500) return `ELMS had trouble on the last try. ${KEEP_TRYING}`;
+  return `ELMS answered with an error on the last try. ${KEEP_TRYING}`;
+}
+
+/**
+ * When ELMS was last read, and how that went. The time stays in view when
+ * a try fails, worded "last synced", so stale data is never silent.
+ */
+export function feedWords(feed: TodoFeedState | null, now: number): FeedWords {
+  if (!feed) return { synced: null, problem: null, stale: false };
   if (feed.status === "broken")
     return {
       synced: null,
       problem: "ELMS stopped sharing your calendar. Paste a new link.",
+      stale: true,
     };
-  const synced =
-    feed.lastSuccessAt === null
-      ? null
-      : `ELMS synced ${relativeWords(feed.lastSuccessAt, now)}`;
   // The last try failed after the last success: the list may be stale.
   const failedLast =
     feed.lastError !== null &&
     feed.lastFetchAt !== null &&
     (feed.lastSuccessAt === null || feed.lastFetchAt > feed.lastSuccessAt);
+  const old =
+    feed.lastSuccessAt !== null &&
+    now - Date.parse(feed.lastSuccessAt) > TODO_FEED_OLD_MS;
+  const stale = failedLast || old;
+  const synced =
+    feed.lastSuccessAt === null
+      ? null
+      : `ELMS ${stale ? "last synced" : "synced"} ${relativeWords(feed.lastSuccessAt, now)}`;
   return {
     synced,
-    problem: failedLast
-      ? "ELMS didn't answer. We'll try again in 20 minutes."
-      : null,
+    problem:
+      failedLast && feed.lastError !== null
+        ? fetchProblemWords(feed.lastError)
+        : null,
+    stale,
   };
 }
 

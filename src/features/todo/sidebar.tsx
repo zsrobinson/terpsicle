@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Eye, EyeOff } from "lucide-react";
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, lazy, Suspense, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
@@ -25,6 +25,7 @@ import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
 import { Composer } from "./composer";
+
 import { Rows, type ViewProps } from "./todo-lists";
 
 // Todo's sidebar (docs/V3.md §3.9), the workbench's one panel, as Chat's
@@ -92,7 +93,7 @@ function courseConfetti(color: CourseColor | null): ConfettiColor[] {
 
 /**
  * A bar that fills as things are checked off: the week's in ink, a
- * course's in its color over its tint. The fill slides on the sheets'
+ * course's in its color, both over the same gray. The fill slides on the sheets'
  * curve, and jumps under Reduce Motion. It's a `progressbar` with the
  * words as its value, so the words are never only in the picture. With
  * `confetti`, a check that fills it sends confetti off its end (the owner,
@@ -122,9 +123,8 @@ export function ProgressBar({
   });
   const share = progress.total === 0 ? 0 : progress.done / progress.total;
   const tokens = color ? courseColorTokens(color) : null;
-  const track: CSSProperties | undefined = tokens
-    ? { backgroundColor: `var(--${tokens.bg})` }
-    : undefined;
+  // Every track is the same gray, so an empty bar never reads as a full
+  // pale one; a course's color is its fill (and its dot).
   const fill: CSSProperties = {
     width: `${share * 100}%`,
     ...(tokens ? { backgroundColor: `var(--${tokens.dot})` } : {}),
@@ -138,8 +138,7 @@ export function ProgressBar({
       aria-valuemax={progress.total}
       aria-valuenow={progress.done}
       aria-valuetext={doneOfWords(progress)}
-      style={track}
-      className={cn("h-1.5 overflow-hidden", !tokens && "bg-hover", className)}
+      className={cn("h-1.5 overflow-hidden bg-hover", className)}
     >
       <div
         data-testid="progress-fill"
@@ -308,8 +307,11 @@ function WeekSection({
   schedule,
   onHide,
   inDrawer,
+  loaded,
 }: {
   inDrawer: boolean;
+  /** The week has come from our server: until then, no "nothing's due". */
+  loaded: boolean;
   rows: readonly CourseRow[];
   weekFirst: IsoDate;
   thisWeek: boolean;
@@ -339,10 +341,12 @@ function WeekSection({
         }
       />
       {rows.length === 0 ? (
-        <p className="emph-secondary px-4 py-3 text-sm">
-          Each course shows here once something's due, with a bar that fills as
-          you check things off.
-        </p>
+        loaded ? (
+          <p className="emph-secondary px-4 py-3 text-sm">
+            Each course shows here once something's due, with a bar that fills
+            as you check things off.
+          </p>
+        ) : null
       ) : (
         <>
           {/* A phone's drawer has the week's bar in its strip. */}
@@ -351,7 +355,7 @@ function WeekSection({
             className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4"
           >
             <div className="flex h-5 items-center justify-between gap-2">
-              <span className="emph-label text-sm">Everything</span>
+              <span className="emph-label text-sm">All courses</span>
               {total.total === 0 ? (
                 <span className="emph-meta text-sm">Nothing due</span>
               ) : (
@@ -402,6 +406,15 @@ function Undated({ props }: { props: ViewProps }) {
   );
 }
 
+/**
+ * What "Due tomorrow" will do (./reminder): in a chunk of its own, after
+ * first paint, since it reads notifications' settings and devices, whose
+ * client loads only when something needs it (scripts/check-bundle.ts).
+ */
+const ReminderSection = lazy(() =>
+  import("./reminder").then((m) => ({ default: m.ReminderSection })),
+);
+
 /** The week's classes in Schedule: its term, and the main plan to open. */
 export interface SidebarSchedule {
   term: TermId;
@@ -451,6 +464,7 @@ export function TodoSidebar({
           <Composer
             courses={courses}
             colors={colors}
+            weekFirst={weekFirst}
             compact
             className="px-4 pt-3 pb-4"
           />
@@ -463,7 +477,11 @@ export function TodoSidebar({
           schedule={schedule}
           onHide={onHide}
           inDrawer={inDrawer}
+          loaded={props.loaded}
         />
+        <Suspense fallback={null}>
+          <ReminderSection />
+        </Suspense>
       </PanelBody>
     </div>
   );

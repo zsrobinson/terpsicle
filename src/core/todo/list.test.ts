@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
+import type { TodoFetchError } from "../schema";
 import {
   compareItems,
   courseChatTerm,
@@ -7,6 +8,7 @@ import {
   dueTimeLabel,
   dueWords,
   feedWords,
+  fetchProblemWords,
   isStale,
   itemCourse,
   listRange,
@@ -101,34 +103,41 @@ describe("itemCourse", () => {
 });
 
 describe("the sync's words", () => {
-  it("says when the feed was read, and whether the last try failed", () => {
-    const ago14 = new Date(NOW - 14 * 60_000).toISOString();
-    expect(feedWords(null, NOW)).toEqual({ synced: null, problem: null });
+  const ago = (minutes: number) =>
+    new Date(NOW - minutes * 60_000).toISOString();
+
+  it("says when the feed was read", () => {
+    expect(feedWords(null, NOW)).toEqual({
+      synced: null,
+      problem: null,
+      stale: false,
+    });
     expect(
       feedWords(
-        aTodoFeedState({ lastSuccessAt: ago14, lastFetchAt: ago14 }),
+        aTodoFeedState({ lastSuccessAt: ago(14), lastFetchAt: ago(14) }),
         NOW,
       ),
-    ).toEqual({ synced: "ELMS synced 14 minutes ago", problem: null });
-    const ago185 = new Date(NOW - 185 * 60_000).toISOString();
-    expect(
-      feedWords(
-        aTodoFeedState({ lastSuccessAt: ago185, lastFetchAt: ago185 }),
-        NOW,
-      ).synced,
-    ).toBe("ELMS synced 3 hours ago");
+    ).toEqual({
+      synced: "ELMS synced 14 minutes ago",
+      problem: null,
+      stale: false,
+    });
+  });
+
+  it("keeps the last read in view when a try fails, and says what's next", () => {
     expect(
       feedWords(
         aTodoFeedState({
-          lastSuccessAt: ago14,
-          lastFetchAt: new Date(NOW).toISOString(),
+          lastSuccessAt: ago(14),
+          lastFetchAt: ago(0),
           lastError: "timeout",
         }),
         NOW,
       ),
     ).toEqual({
-      synced: "ELMS synced 14 minutes ago",
-      problem: "ELMS didn't answer. We'll try again in 20 minutes.",
+      synced: "ELMS last synced 14 minutes ago",
+      problem: "ELMS didn't answer the last try. We'll keep trying.",
+      stale: true,
     });
     expect(
       feedWords(
@@ -137,14 +146,74 @@ describe("the sync's words", () => {
       ),
     ).toEqual({
       synced: null,
-      problem: "ELMS didn't answer. We'll try again in 20 minutes.",
+      problem: "ELMS didn't answer the last try. We'll keep trying.",
+      stale: true,
     });
-    expect(feedWords(aTodoFeedState({ status: "broken" }), NOW)).toEqual({
-      synced: null,
-      problem: "ELMS stopped sharing your calendar. Paste a new link.",
+    // A failure from before the last success is over.
+    expect(
+      feedWords(
+        aTodoFeedState({
+          lastSuccessAt: ago(5),
+          lastFetchAt: ago(5),
+          lastError: "timeout",
+        }),
+        NOW,
+      ).problem,
+    ).toBeNull();
+  });
+
+  it("calls a read over two hours old stale, with nothing failed", () => {
+    expect(
+      feedWords(
+        aTodoFeedState({ lastSuccessAt: ago(185), lastFetchAt: ago(185) }),
+        NOW,
+      ),
+    ).toEqual({
+      synced: "ELMS last synced 3 hours ago",
+      problem: null,
+      stale: true,
     });
   });
 
+  it("says a broken feed needs a new link", () => {
+    expect(feedWords(aTodoFeedState({ status: "broken" }), NOW)).toEqual({
+      synced: null,
+      problem: "ELMS stopped sharing your calendar. Paste a new link.",
+      stale: true,
+    });
+  });
+
+  it.each<[TodoFetchError, string]>([
+    ["timeout", "ELMS didn't answer the last try. We'll keep trying."],
+    ["http-503", "ELMS had trouble on the last try. We'll keep trying."],
+    ["http-429", "ELMS asked us to slow down. We'll keep trying."],
+    [
+      "http-400",
+      "ELMS didn't recognize your link on the last try. If you reset it in ELMS, paste the new one.",
+    ],
+    [
+      "http-404",
+      "ELMS didn't recognize your link on the last try. If you reset it in ELMS, paste the new one.",
+    ],
+    [
+      "not-a-calendar",
+      "ELMS sent a page instead of your calendar on the last try. We'll keep trying. If it keeps happening, paste your link again.",
+    ],
+    [
+      "too-large",
+      "Your ELMS calendar has grown too big for us to read. Tell us with Feedback and we'll look into it.",
+    ],
+    ["key", "We couldn't open your saved link. Paste it again."],
+    [
+      "http-418",
+      "ELMS answered with an error on the last try. We'll keep trying.",
+    ],
+  ])("says what %s means, never the link", (code, words) => {
+    expect(fetchProblemWords(code)).toBe(words);
+  });
+});
+
+describe("opening the list", () => {
   it("asks ELMS again on open when the last read is over 10 minutes old", () => {
     const at = (ms: number) => new Date(NOW - ms).toISOString();
     expect(isStale(null, NOW)).toBe(false);
