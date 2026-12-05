@@ -23,7 +23,7 @@ export function FactsSection() {
         </h2>
         <dl className="mk-facts">
           {FACTS.items.map((fact) => (
-            <div key={fact.id} className="flex flex-col gap-1.5">
+            <div key={fact.id} className="flex flex-col gap-2">
               <dt className="font-semibold">{fact.title}</dt>
               <dd className="mk-body text-muted">
                 {signedIn && "signedIn" in fact ? fact.signedIn : fact.body}

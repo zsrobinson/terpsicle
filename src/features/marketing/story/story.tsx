@@ -209,9 +209,9 @@ function Step({
         <Misprint className={paint.text}>{NAME[product]}</Misprint>
       </h2>
       <p className="mk-lead">{step.one}</p>
-      <ul className="mk-facts-list flex flex-col gap-2.5">
+      <ul className="mk-facts-list flex flex-col gap-3">
         {step.facts.map((fact) => (
-          <li key={fact} className="flex items-start gap-2.5">
+          <li key={fact} className="flex items-start gap-2">
             <Check
               aria-hidden="true"
               className={`mk-check shrink-0 ${paint.text}`}
