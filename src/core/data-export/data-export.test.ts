@@ -288,9 +288,7 @@ describe("adding a file", () => {
       newId: ids(),
       now: NOW,
     });
-    expect(importSummary(nothing)).toBe(
-      "Everything in this file is already here.",
-    );
+    expect(importSummary(nothing)).toBe("Nothing new in this file.");
   });
 
   it("is undone by taking out what it added and putting your settings back", () => {

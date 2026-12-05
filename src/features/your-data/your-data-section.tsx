@@ -58,7 +58,13 @@ export function DataRow({
   children?: ReactNode;
 }) {
   return (
-    <ListRow align="start" className="px-0" trail={action}>
+    // A phone stacks the button under the words, which otherwise wrap in
+    // 60% of the width beside it.
+    <ListRow
+      align="start"
+      className="px-0 max-sm:flex-col max-sm:gap-3"
+      trail={action}
+    >
       <span className="font-medium text-fg">{title}</span>
       <p className="emph-secondary mt-0.5 text-sm">{description}</p>
       {children}
@@ -107,7 +113,9 @@ function DownloadRow({ who }: { who: DataWho }) {
         </WithTooltip>
       }
     >
-      {failed ? <InlineError message={FAILED} className="pb-0" /> : null}
+      {failed ? (
+        <InlineError message={FAILED} className="pb-0 text-sm" />
+      ) : null}
     </DataRow>
   );
 }
@@ -216,7 +224,7 @@ function AddRow({ who }: { who: DataWho }) {
         }
       >
         {state.kind === "error" ? (
-          <InlineError message={state.message} className="pb-0" />
+          <InlineError message={state.message} className="pb-0 text-sm" />
         ) : null}
         {state.kind === "preview" || state.kind === "adding" ? (
           <ImportPreview
@@ -293,7 +301,9 @@ function ImportPreview({
         <p className="text-sm text-muted">
           {[
             same > 0 &&
-              `${count(same, "plan is", "plans are")} already here, the same.`,
+              (nothing
+                ? `Its ${count(same, "plan is", "plans are")} already here.`
+                : `${count(same, "plan is", "plans are")} already here, unchanged.`),
             plan.settingsChanged &&
               names.length > 0 &&
               "Settings you don't have yet, like course colors and blocks, are added; yours stay.",
@@ -314,9 +324,11 @@ function ImportPreview({
             </Button>
           </WithTooltip>
         )}
+        {/* Alone, Done is the one thing to press: outlined, flush with the
+            words above, where a ghost's padding would indent it. */}
         <WithTooltip label="Leaves everything as it is">
           <Button
-            variant="ghost"
+            variant={nothing ? "outline" : "ghost"}
             size="sm"
             disabled={adding}
             onClick={onCancel}
