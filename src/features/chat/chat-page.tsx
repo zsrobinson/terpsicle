@@ -13,6 +13,7 @@ import {
   canReadRoom,
   chatListUnread,
   chatPath,
+  chatTabTitle,
   roomIdFromSlug,
   roomSlug,
   roomsForCourse,
@@ -197,12 +198,11 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   }, [room, view.thread, go]);
 
   const list = useChatList();
-  // The tab's title counts unread messages.
+  // The tab's title names the open room's course and counts unread messages.
   const unread = chatListUnread(list);
   useEffect(() => {
-    document.title =
-      unread > 0 ? `(${unread}) Chat · Terpsicle` : "Chat · Terpsicle";
-  }, [unread]);
+    document.title = chatTabTitle(course, unread);
+  }, [course, unread]);
 
   const noClasses = homeStatus === "ready" && list.length === 0;
   // Every other course's rows update live too; the open one's socket is the room's.

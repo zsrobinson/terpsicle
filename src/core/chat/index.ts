@@ -11,5 +11,6 @@ export * from "./notify";
 export * from "./retention";
 export * from "./room-paths";
 export * from "./rooms";
+export * from "./tab-title";
 export * from "./talk-words";
 export * from "./words";

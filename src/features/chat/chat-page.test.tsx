@@ -779,8 +779,8 @@ describe("ChatPage, live", () => {
       expect(row(everyone)).toHaveTextContent("Alex: exam moved to Thursday"),
     );
     expect(row(everyone).querySelector("[data-unread-mark]")).not.toBeNull();
-    // The tab's title counts it too.
-    expect(document.title).toBe("(1) Chat · Terpsicle");
+    // The tab's title names the open room's course and counts it too.
+    expect(document.title).toBe("(1) CMSC351 chat · Terpsicle");
     expect(client.chat.unread).toHaveBeenCalledTimes(asked.unread);
     expect(client.chat.latest).toHaveBeenCalledTimes(asked.latest);
   });
