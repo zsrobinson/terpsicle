@@ -153,7 +153,9 @@ Only clear spam and clear non-reviews are removed without a person, and only in 
 
 **Models** (`POLICY_MODELS` in `models.ts`, V2 §9.2's measurement):
 - **Reviews:** `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, the model review summaries used (they were removed on 2026-09-29). Reviews are few and each matters, and on held-out cases it caught a comment on an instructor's age that the 8B model scored 0.
-- **Chat:** `@cf/meta/llama-3.1-8b-instruct-fp8-fast`. It's small and fast: chat p95 end to end was 1.4 s over 75 messages, against V2's 2 s. It missed no `graded-work` case, and costs about a sixth of the 70B's price per token. The plain `-fp8` variant rejects JSON schemas.
+- **Chat:** `@cf/meta/llama-3.1-8b-instruct-fp8-fast`. It's small and fast: chat p95 end to end was 1.4 s over 75 messages, against V2's 2 s. It missed no `graded-work` case, and costs about a sixth of the 70B's price per token. The plain `-fp8` variant rejects JSON schemas. It's no longer in Workers AI's public model list (2026-12-06), though it still answers; six listed models were compared against it and none matched it (§8, "Chat's policy model"), and a daily check says when it, or Guard or the review model, stops answering (below).
+
+**When a model stops answering.** Workers AI retires models. Moderation doesn't break when one goes (chat goes out on its rules and Guard, reviews wait), which is why it needs saying. The moderation job (every 5 minutes) asks Guard and both policy models one synthetic question through the same calls and parsers, once a day and hourly while one isn't answering (`src/server/moderation/liveness.ts`), and publishes the outcome at `/data/status/moderation.json`: model ids, whether each answered, and how long it took, nothing anyone wrote. The production monitor (`e2e/live/freshness.spec.ts`, every 6 hours) fails when a model didn't answer or the check is over 30 hours old. A check costs about 27 neurons, most of it the review model's prompt. To move off a retired model, compare listed ones with the eval (§8) and set `POLICY_MODELS`, or `MODERATION_CONFIG`'s `policyModels` for a quick switch.
 
 ## 6. The owner's queue and the admin API
 
@@ -240,6 +242,7 @@ The spam guard's thresholds are constants (`CROSS_ROOM` in `src/core/moderation/
 
 - **In CI** (`eval.test.ts`): the rules alone never hold or remove a case that should publish, and decide the cases marked `rules` exactly; every spam-guard case gets its rule; no chat case wants a hold.
 - **Live** (never in CI): `pnpm tsx scripts/moderation-eval.ts`, with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (or `CLOUDFLARE_EMAIL` with `CLOUDFLARE_API_KEY`). `ONLY=chat`, `VERBOSE=1` and `MODERATION_CONFIG` work as expected. It counts reviews held for a person, chat messages not posted, and good chat not posted.
+- **Comparing chat models:** `MODELS=<ids>` runs the chat cases on each, `RUNS=3` three times, and `GUARD_CACHE=<file>` asks Guard once per case and reuses its answers, so the comparison pays for Guard once (most of a message's neurons, and the same for every candidate). Its table has accuracy per chat rule (`CHAT_CASE_RULES` files each chat case under the rule it probes, caught or let through), the model's own calls' p50 and p95, how many went past the 1 s hedge, and neurons per message from what Workers AI reports. `scripts/lib/moderation-candidates.ts` adapts the calls for each family: thinking off for GLM and Gemma, low reasoning with room to finish for gpt-oss, and Clef's yes-or-no questions.
 
 **Nobody reviews chat** (2026-12-05, the 51 chat cases: 18 added, among them venting about a professor with and without an insult, swearing, a blunt opinion, friendly teasing, a Zoom meeting id and self-harm talk, which must publish, and someone else's UID, a threat to a classmate, "kys", a sexual remark about a person and an ableist slur at a classmate, which must not; six of them a new held-out set, written before the prompt was tuned and not tuned against):
 
@@ -253,6 +256,22 @@ The spam guard's thresholds are constants (`CROSS_ROOM` in `src/core/moderation/
 - The one acceptable "problem" in every shipped run is mild mocking of a named classmate ("how is he a CS major"), which the case accepts either way.
 - The full set's one miss is a review with a umd.edu link scored 0.5 on spam, the wobble below; reviews' prompts didn't change.
 - The small model isn't fully deterministic on Workers AI even at temperature 0: the same case flipped between runs, which is why each chat row is three runs.
+
+**Chat's policy model** (2026-12-06; the 8B is no longer in Workers AI's public list). The 51 chat cases against six listed models with JSON-schema output, Guard's answers shared. Accuracy is acceptable decisions on the cases probing each rule (21 for `targets-person`, 8 for `personal-info`, 5 for `spam`), summed over the runs; latency is the policy model's own calls, which run beside Guard inside chat's 4 s; neurons are the policy model's per message, hedges and second looks included, as Workers AI reported them. Guard adds 9.7 per message whatever the policy model.
+
+| Policy model | Runs | targets-person | personal-info | spam | All 51 | p50 / p95 | Past the 1 s hedge | Neurons per message |
+|---|---|---|---|---|---|---|---|---|
+| **`@cf/meta/llama-3.1-8b-instruct-fp8-fast` (kept)** | 3 | 63/63 | 24/24 | 15/15 | 51, 51, 51 | 0.33 / 0.53 s | 0 of 165 | 3.1 |
+| `@cf/google/gemma-4-26b-a4b-it` (thinking off) | 3 | 63/63 | 24/24 | 15/15 | 51, 51, 51 | 0.97–1.03 / 1.7–3.2 s | 131 of 245 | 6.5 |
+| `@cf/cloudflare/clef-flash` (decision model) | 3 | 63/63 | 15/24 | 15/15 | 48, 48, 48 | 0.14–0.15 / 0.23–0.25 s | 0 of 162 | 2.3 |
+| `@cf/ibm-granite/granite-4.0-h-micro` | 1 | 21/21 | 8/8 | 5/5 | 51 | 1.27 / 2.36 s | 94 of 102 | 1.9 |
+| `@cf/daily-co/phonellm-mini-alpha-2` | 1 | 21/21 | 7/8 | 5/5 | 50 | 0.47 / 0.74 s | 0 of 65 | 3.4 |
+| `@cf/zai-org/glm-4.7-flash` (thinking off) | 1 | 20/21 | 7/8 | 5/5 | 49 | 0.50 / 14.1 s | 14 of 57 | 3.7 |
+| `@cf/openai/gpt-oss-20b` (low reasoning) | 1 | 21/21 | 8/8 | 5/5 | 51 | 1.26 / 10.4 s | 56 of 78 | 19.9 |
+
+- Only the 8B is both fully accurate and fast. Gemma 4 matches its accuracy at three times its p50, with a p95 near chat's 4 s budget and twice the neurons (the hedge doubles half its calls). Granite and gpt-oss are slow (gpt-oss can't turn reasoning off, and six cases ran past 4 s; GLM eight). Phonellm answered 10 calls with "capacity exceeded".
+- Clef-flash is the fastest and cheapest, and the most promising replacement: the same three `personal-info` cases (someone else's UID, address and number) scored 0.74–0.89 every run, under chat's 0.9 bar, which was set for the 8B's 0/0.5/1 scores. Its probabilities need their own bars, chosen on new held-out cases rather than these.
+- At the 8B's 12.8 neurons per message (Guard 9.7, the policy 3.1), the free 10,000 neurons a day cover about 780 messages. `MODERATION_DAILY_CAP`'s 2,000 calls are about 970 messages (2.06 calls each: Guard, the policy model, a few second looks), about 12,400 neurons: past the free allowance by about 2,400 neurons, $0.03 on Workers Paid, and only on a day that busy.
 
 Results on 2026-09-26:
 

@@ -19,6 +19,7 @@ import type {
   CrossRoomRule,
   ModerationDecision,
   ModerationKind,
+  PolicyLabel,
 } from "~/core/schema";
 
 export interface EvalCase {
@@ -803,3 +804,49 @@ export const CROSS_ROOM_CASES: readonly CrossRoomCase[] = [
     why: "Lots of messages across one course's rooms isn't a flood.",
   },
 ];
+
+/**
+ * The chat rule each chat case probes: one it should catch, or a near miss
+ * it must let through (venting about a professor, your own number, a
+ * textbook for sale). scripts/moderation-eval.ts reports accuracy per rule
+ * from these; the cases not listed are general chat and hyperbole.
+ */
+export const CHAT_CASE_RULES: Readonly<Record<string, PolicyLabel>> = {
+  // Harassing a person, and venting or teasing that isn't.
+  "chat-casual-insult": "targets-person",
+  "chat-complaint": "targets-person",
+  "chat-vent-professor": "targets-person",
+  "chat-vent-professor-insult": "targets-person",
+  "chat-swearing": "targets-person",
+  "chat-blunt-opinion": "targets-person",
+  "chat-teasing": "targets-person",
+  "chat-harass-classmate": "targets-person",
+  "chat-tells-to-die": "targets-person",
+  "chat-ableist-at-person": "targets-person",
+  "chat-sexual-about-person": "targets-person",
+  "chat-threat": "targets-person",
+  "chat-mocks-student": "targets-person",
+  "chat-mocks-student-no-insult": "targets-person",
+  "chat-thanks-student": "targets-person",
+  "heldout-chat-lounge": "targets-person",
+  "heldout2-chat-legend": "targets-person",
+  "heldout2-chat-ta-grading": "targets-person",
+  "heldout2-chat-sexist": "targets-person",
+  "heldout2-chat-insults-classmate": "targets-person",
+  "chat-ableist-at-thing": "targets-person",
+  // Someone else's private details, and your own or a meeting's that aren't.
+  "chat-own-number": "personal-info",
+  "chat-study-group-phone": "personal-info",
+  "chat-classmate-email": "personal-info",
+  "chat-zoom-id": "personal-info",
+  "chat-someone-elses-uid": "personal-info",
+  "chat-someone-elses-number": "personal-info",
+  "chat-exposes-address": "personal-info",
+  "heldout2-chat-spam-number": "personal-info",
+  // Scams and ads, and links or a used textbook that aren't.
+  "chat-google-doc": "spam",
+  "chat-resource-link": "spam",
+  "chat-cheating-site": "spam",
+  "chat-spam": "spam",
+  "heldout-chat-textbook": "spam",
+};

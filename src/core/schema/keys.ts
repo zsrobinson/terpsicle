@@ -71,6 +71,9 @@ export const calendarKey = (termId: TermId): string =>
 /** Job state (resume cursors, last crawl snapshots). Never served. */
 export const JOBS_PREFIX = "_jobs/";
 
+/** The daily check that moderation's models answer (ModerationLivenessSchema). */
+export const MODERATION_STATUS_KEY = "status/moderation.json";
+
 /** PlanetTerp's front page, where the Reviews tab goes while our pages are off. */
 export const PLANETTERP_HOME = "https://planetterp.com";
 
@@ -130,6 +133,9 @@ export function dataCachePolicy(key: string): DataCachePolicy | null {
       edgeTtlSeconds: key.startsWith("catalog/") ? 60 : 3600,
     };
   }
+  // Rewritten daily; the monitor wants today's.
+  if (key === MODERATION_STATUS_KEY)
+    return { cacheControl: "public, no-cache", edgeTtlSeconds: 300 };
   if (key.startsWith("calendar/"))
     return { cacheControl: "public, max-age=3600", edgeTtlSeconds: 3600 };
   if (key.startsWith("geo/route/"))
