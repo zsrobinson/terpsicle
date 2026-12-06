@@ -67,6 +67,7 @@ export function Composer({
   loadMembers,
   allowedOpen,
   onAllowedOpenChange,
+  toastsAbove = null,
 }: {
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
@@ -80,6 +81,11 @@ export function Composer({
   /** "What's allowed", opened from the room's Options too. */
   allowedOpen?: boolean;
   onAllowedOpenChange?: (open: boolean) => void;
+  /**
+   * What sits right over the composer and toasts shouldn't cover either
+   * (the room's Posting here and reminder cards), while it shows.
+   */
+  toastsAbove?: HTMLElement | null;
 }) {
   const [draft, setDraft] = useState("");
   const [caret, setCaret] = useState(0);
@@ -104,7 +110,7 @@ export function Composer({
 
   // Before the read-only return: hooks run in the same order every time.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  useToastsAbove(box);
+  useToastsAbove(box, toastsAbove);
 
   if (disabledReason)
     return (
@@ -364,16 +370,23 @@ export function Allowed({
 
 /**
  * Toasts (Undo after a delete, an edit, a report) sit just above the
- * composer while it's on screen, never over what you're typing: the kit's
- * toasts rise to `--toast-lift`, which this sets from where the composer's
- * top is, as it grows and the window changes.
+ * composer while it's on screen, never over what you're typing, nor over
+ * the card over it (`over`) while one shows: the kit's toasts rise to
+ * `--toast-lift`, which this sets from the higher one's top, as they grow
+ * and the window changes.
  */
-function useToastsAbove(el: HTMLElement | null) {
+function useToastsAbove(el: HTMLElement | null, over: HTMLElement | null) {
   useLayoutEffect(() => {
     if (!el || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
     const place = () => {
-      const above = window.innerHeight - el.getBoundingClientRect().top;
+      // The card box is hidden when it's empty: then the composer's top.
+      const shown = over?.getBoundingClientRect();
+      const top =
+        shown && shown.height > 0
+          ? Math.min(shown.top, el.getBoundingClientRect().top)
+          : el.getBoundingClientRect().top;
+      const above = window.innerHeight - top;
       root.style.setProperty(
         "--toast-lift",
         `${Math.max(0, Math.round(above)) + 8}px`,
@@ -382,11 +395,12 @@ function useToastsAbove(el: HTMLElement | null) {
     place();
     const observer = new ResizeObserver(place);
     observer.observe(el);
+    if (over) observer.observe(over);
     window.addEventListener("resize", place);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", place);
       root.style.removeProperty("--toast-lift");
     };
-  }, [el]);
+  }, [el, over]);
 }

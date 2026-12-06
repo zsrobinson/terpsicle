@@ -58,8 +58,9 @@ function RoomIcon({ room }: { room: Room }) {
 /**
  * "Alex: anyone get 3b?", "You: on it", "Alex: Message deleted by author".
  * A room with messages whose newest hasn't arrived yet shows a bar in its
- * place. A room nobody's written in has no second line at all: a list of
- * "No messages yet" is noise.
+ * place. A room nobody's written in, or whose newest came back as nothing,
+ * has no second line at all: a list of "No messages yet" is noise, and a
+ * bar that never fills reads as broken.
  */
 function LatestLine({
   latest,
@@ -106,7 +107,11 @@ export function RoomRow({
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
   room: Room;
-  latest?: ChatLatestMessage;
+  /**
+   * Its newest message: undefined while it's on its way, null when it came
+   * back as nothing (the room's messages are gone).
+   */
+  latest?: ChatLatestMessage | null;
   /** When its newest message was sent, from the unread counts; null before the first. */
   lastMessageAt?: string | null;
   /** Your directory id: your own message reads "You: …". */
@@ -134,8 +139,8 @@ export function RoomRow({
         </span>
       }
       secondary={
-        latest || lastMessageAt !== null ? (
-          <LatestLine latest={latest} you={you} />
+        latest || (latest === undefined && lastMessageAt !== null) ? (
+          <LatestLine latest={latest ?? undefined} you={you} />
         ) : undefined
       }
       trail={

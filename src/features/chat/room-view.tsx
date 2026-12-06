@@ -181,6 +181,8 @@ export function RoomView({
     : (conversation?.firstUnread[room.id] ?? null);
   const typists = conversation ? typingIn(conversation, room.id, now) : [];
   const [allowedOpen, setAllowedOpen] = useState(false);
+  // The cards over the composer: toasts rise above them too (./composer).
+  const [cards, setCards] = useState<HTMLDivElement | null>(null);
   // Who joined, as grouped lines between the messages (the owner, 2026-09-29).
   const joins = useQuery({ ...roomJoinsQuery(room), enabled: readable });
   const queryClient = useQueryClient();
@@ -352,7 +354,10 @@ export function RoomView({
           {/* The cards over the composer, which can't push it or the
               messages off a phone at large text: past three tenths of the
               screen, they scroll in their own box. */}
-          <div className="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden">
+          <div
+            ref={setCards}
+            className="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden"
+          >
             {rulesSeen.seen === false && !thread && !disabledReason ? (
               <PostingHere onClose={rulesSeen.markSeen} />
             ) : null}
@@ -370,6 +375,7 @@ export function RoomView({
             onTyping={() => session?.typing(room.id)}
             allowedOpen={allowedOpen}
             onAllowedOpenChange={setAllowedOpen}
+            toastsAbove={cards}
             loadMembers={() =>
               mentionable(queryClient, room, conversation?.you?.directoryId)
             }

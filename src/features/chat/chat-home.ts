@@ -420,7 +420,7 @@ export function useCourseLatest(
   termId: TermId,
   courseCode: CourseCode,
   rows: readonly ChatUnreadRoom[],
-): CourseLatest["byRoom"] {
+): CourseLatest["byRoom"] | null {
   const live = useChatHome((s) => Boolean(s.live[courseCode]));
   const { data: entry, refetch } = useQuery({
     ...chatLatestQuery(termId, courseCode),
@@ -433,7 +433,10 @@ export function useCourseLatest(
   useEffect(() => {
     if (behind) void refetch({ cancelRefetch: false });
   }, [behind, seqs, refetch]);
-  return entry?.byRoom ?? NO_MESSAGES;
+  // Null until the first answer: then a room it has nothing for has no
+  // message to show (its messages went with the term, or a preview's rooms
+  // start empty over a shared database), not one still on its way.
+  return entry ? entry.byRoom : rows.length > 0 ? null : NO_MESSAGES;
 }
 
 /** The main plan for the term on screen: your rooms come from it. */

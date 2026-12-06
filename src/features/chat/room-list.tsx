@@ -178,7 +178,9 @@ function CourseGroup({
             >
               <RoomRow
                 room={r.room}
-                latest={latest[r.room.id]}
+                // Undefined while the newest messages are on their way;
+                // null once they've come without one for this room.
+                latest={latest ? (latest[r.room.id] ?? null) : undefined}
                 lastMessageAt={r.lastMessageAt}
                 you={you}
                 now={now}
