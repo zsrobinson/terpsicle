@@ -30,18 +30,37 @@ export function BackLink({
   to,
   search,
   params,
+  iconOnPhone = false,
   className,
-}: BackTo & { className?: string }) {
+}: BackTo & {
+  /**
+   * A panel's header on a phone: the chevron alone (its tooltip and name
+   * still say where), so the title beside it keeps the room.
+   */
+  iconOnPhone?: boolean;
+  className?: string;
+}) {
   return (
     <WithTooltip label={`Back to ${label}`}>
       <Link
         to={to}
         search={search}
         params={params}
-        className={cn(BACK, className)}
+        aria-label={iconOnPhone ? `Back to ${label}` : undefined}
+        className={cn(
+          BACK,
+          iconOnPhone && "max-md:-ml-3 max-md:w-11 max-md:justify-center",
+          className,
+        )}
       >
-        <ChevronLeft size={14} aria-hidden="true" />
-        {label}
+        <ChevronLeft
+          size={14}
+          aria-hidden="true"
+          className={iconOnPhone ? "max-md:size-5" : undefined}
+        />
+        <span className={iconOnPhone ? "max-md:hidden" : undefined}>
+          {label}
+        </span>
       </Link>
     </WithTooltip>
   );
@@ -148,7 +167,7 @@ export function PageHeader({
             className,
           )}
         >
-          {back ? <BackLink {...back} /> : null}
+          {back ? <BackLink {...back} iconOnPhone /> : null}
           <div className="min-w-0 flex-1">
             <h2 className="emph-heading truncate text-base">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}

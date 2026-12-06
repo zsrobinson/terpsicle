@@ -91,16 +91,27 @@ export function RoomMenu({
   return (
     <ActionMenu
       title={room.label}
+      // Who's in it, which a desktop's list says in the room's tooltip: a
+      // phone's sheet says it under the title.
+      description={room.description}
       tooltip="Mute, leave, and what's allowed"
       align="end"
       trigger={
-        <Button variant="ghost" size="sm" disabled={busy}>
+        // Its word beside the icon from `md`; a phone's header gives the
+        // room's name that room, so there it's the icon, named.
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          aria-label={muted ? "Muted" : "Options"}
+          className="max-md:size-11 max-md:px-0"
+        >
           {muted ? (
             <BellOff aria-hidden="true" />
           ) : (
             <SlidersHorizontal aria-hidden="true" />
           )}
-          {muted ? "Muted" : "Options"}
+          <span className="max-md:hidden">{muted ? "Muted" : "Options"}</span>
         </Button>
       }
     >

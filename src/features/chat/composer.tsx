@@ -67,6 +67,7 @@ export function Composer({
   loadMembers,
   allowedOpen,
   onAllowedOpenChange,
+  toastsAbove = null,
 }: {
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
@@ -80,6 +81,11 @@ export function Composer({
   /** "What's allowed", opened from the room's Options too. */
   allowedOpen?: boolean;
   onAllowedOpenChange?: (open: boolean) => void;
+  /**
+   * What sits right over the composer and toasts shouldn't cover either
+   * (the room's Posting here and reminder cards), while it shows.
+   */
+  toastsAbove?: HTMLElement | null;
 }) {
   const [draft, setDraft] = useState("");
   const [caret, setCaret] = useState(0);
@@ -104,7 +110,7 @@ export function Composer({
 
   // Before the read-only return: hooks run in the same order every time.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  useToastsAbove(box);
+  useToastsAbove(box, toastsAbove);
 
   if (disabledReason)
     return (
@@ -171,7 +177,7 @@ export function Composer({
     // the keyboard comes up over it.
     <div
       ref={setBox}
-      className="relative border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+      className="relative shrink-0 border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
     >
       {mentions.open ? (
         <div
@@ -235,8 +241,9 @@ export function Composer({
               mentions.open ? optionId(mentions.active) : undefined
             }
             // One line is Send's height: 32px beside it on a desktop, 44px
-            // on a phone, the line in the middle.
-            className="min-h-8 flex-1 resize-none pt-1.5 pb-1 max-md:min-h-11 max-md:py-2 max-md:leading-6"
+            // on a phone, the line in the middle. It grows with what's in
+            // it, a placeholder wrapped at large text too, up to six lines.
+            className="field-sizing-content max-h-[calc(6lh+1rem)] min-h-8 flex-1 resize-none pt-1.5 pb-1 max-md:min-h-11 max-md:py-2 max-md:leading-6"
           />
         </WithTooltip>
         <WithTooltip label="Send" shortcut="↵">
@@ -363,16 +370,23 @@ export function Allowed({
 
 /**
  * Toasts (Undo after a delete, an edit, a report) sit just above the
- * composer while it's on screen, never over what you're typing: the kit's
- * toasts rise to `--toast-lift`, which this sets from where the composer's
- * top is, as it grows and the window changes.
+ * composer while it's on screen, never over what you're typing, nor over
+ * the card over it (`over`) while one shows: the kit's toasts rise to
+ * `--toast-lift`, which this sets from the higher one's top, as they grow
+ * and the window changes.
  */
-function useToastsAbove(el: HTMLElement | null) {
+function useToastsAbove(el: HTMLElement | null, over: HTMLElement | null) {
   useLayoutEffect(() => {
     if (!el || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
     const place = () => {
-      const above = window.innerHeight - el.getBoundingClientRect().top;
+      // The card box is hidden when it's empty: then the composer's top.
+      const shown = over?.getBoundingClientRect();
+      const top =
+        shown && shown.height > 0
+          ? Math.min(shown.top, el.getBoundingClientRect().top)
+          : el.getBoundingClientRect().top;
+      const above = window.innerHeight - top;
       root.style.setProperty(
         "--toast-lift",
         `${Math.max(0, Math.round(above)) + 8}px`,
@@ -381,11 +395,12 @@ function useToastsAbove(el: HTMLElement | null) {
     place();
     const observer = new ResizeObserver(place);
     observer.observe(el);
+    if (over) observer.observe(over);
     window.addEventListener("resize", place);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", place);
       root.style.removeProperty("--toast-lift");
     };
-  }, [el]);
+  }, [el, over]);
 }

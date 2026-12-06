@@ -117,7 +117,7 @@ describe("MessageRow", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens its actions on a right click: reply, copy, copy link, and delete for your own", async () => {
+  it("opens its actions on a right click: react, reply, copy, copy link, and delete for your own", async () => {
     const { a, user } = row(aChatMessage({ author: me, text: "see you at 7" }));
     fireEvent.contextMenu(screen.getByRole("article"));
     const menu = await screen.findByRole("menu");
@@ -126,6 +126,7 @@ describe("MessageRow", () => {
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
     ).toEqual([
+      "React",
       "Reply in a thread",
       "Copy text",
       "Copy link",
@@ -304,6 +305,23 @@ describe("MessageRow", () => {
     expect(a.react).toHaveBeenCalledWith(expect.anything(), "thumbs", false);
     await user.click(screen.getByRole("button", { name: "Looking: 1 person" }));
     expect(a.react).toHaveBeenCalledWith(expect.anything(), "eyes", true);
+  });
+
+  it("reacts from its long-press menu, as from the toolbar, and takes yours back", async () => {
+    const { a, user } = row(
+      aChatMessage({ author: noor, reactions: { thumbs: ["tstudent"] } }),
+    );
+    fireEvent.contextMenu(screen.getByRole("article"));
+    const react = await screen.findByRole("menuitem", { name: "React" });
+    expect(react).toHaveAttribute("aria-haspopup", "menu");
+    react.focus();
+    await user.keyboard("{ArrowRight}");
+    // Yours says so, and choosing it takes it back.
+    expect(
+      await screen.findByRole("menuitem", { name: /^Thumbs up/ }),
+    ).toHaveTextContent("Yours");
+    await user.click(screen.getByRole("menuitem", { name: /^Funny/ }));
+    expect(a.react).toHaveBeenCalledWith(expect.anything(), "laugh", true);
   });
 
   it("opens a thread from its summary", async () => {

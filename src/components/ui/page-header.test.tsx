@@ -102,10 +102,10 @@ describe("PageHeader at panel size", () => {
     );
     const h2 = await screen.findByRole("heading", { level: 2 });
     const bar = h2.parentElement?.parentElement as HTMLElement;
-    expect(within(bar).getByRole("link", { name: "Search" })).toHaveAttribute(
-      "href",
-      "/schedule/search",
-    );
+    // Its word, and on a phone its chevron alone, named where it goes.
+    expect(
+      within(bar).getByRole("link", { name: "Back to Search" }),
+    ).toHaveAttribute("href", "/schedule/search");
     const views = screen.getByRole("navigation", { name: "Room info" });
     expect(bar.contains(views)).toBe(false);
     expect(bar.nextElementSibling?.contains(views)).toBe(true);

@@ -129,7 +129,8 @@ The approved Rhea × Flexoki direction, built in this order (`docs/design/hybrid
 - [x] Schedule on a phone: the courses sheet, the Tools menu and tools as pushed pages (#341); the Day agenda by default with Day | Week, class blocks as soft tints with a ring and a bar, Undo and Redo in the Tools menu, and the drawer and tab bar in rem so they grow with text (`v3/hybrid-schedule-day`).
 - [x] Plan on a phone: the credits card, every semester stacked as a card, the Views menu with every view but GenEd a pushed page, Undo and Redo in the plan sheet, and semesters as rounded panels with the Now term ringed in Plan's green (`v3/hybrid-plan`).
 - [x] Todo on a phone: no drawer; the composer pinned over the week, No date and the week's card (its bar, View schedule, By course), the week as day cards, an item's details in a sheet with every action its menus hold, the week's controls in the page at large text, and toasts under open sheets (`v3/hybrid-todo`).
-- [ ] Home and Chat on a phone, each ticking its parity lines.
+- [x] Chat on a phone: a card per course on the list, the room's icon Back and Options so its name keeps the header at large text, who's in a room in its Options sheet, React in a message's long press, and a composer and cards that hold at 200% text (`v3/hybrid-chat`).
+- [ ] Home on a phone, ticking its parity lines.
 
 ## 4. Decisions made here
 

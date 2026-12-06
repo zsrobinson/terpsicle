@@ -577,7 +577,7 @@ describe("ChatPage", () => {
       name: "CMSC351 · Section 0101",
     });
     expect(
-      within(room).getByRole("link", { name: "Your classes" }),
+      within(room).getByRole("link", { name: "Back to Your classes" }),
     ).toBeInTheDocument();
     const nav = document.querySelector('nav[aria-label="Rooms"]');
     expect(nav).toBeInTheDocument();

@@ -146,10 +146,13 @@ function CourseGroup({
   const now = new Date(useNow()).toISOString();
   // Just a heading: its rooms are right under it, so there's nowhere else
   // to go (a course's other rooms aren't yours, so they aren't listed), and
-  // each room carries its own unread mark.
+  // each room carries its own unread mark. A desktop's list is the
+  // sidebar's bands; a phone's page is a card per course (the hybrid's
+  // shapes), its band the card's head.
   return (
-    <li className="border-hairline border-b last:border-b-0">
+    <li className="border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:rounded-2xl max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3">
       <GroupHeader
+        className="max-md:mt-0 max-md:rounded-t-2xl max-md:border-t-0"
         headingLevel={3}
         title={
           <span className="block max-w-full truncate">
@@ -175,7 +178,9 @@ function CourseGroup({
             >
               <RoomRow
                 room={r.room}
-                latest={latest[r.room.id]}
+                // Undefined while the newest messages are on their way;
+                // null once they've come without one for this room.
+                latest={latest ? (latest[r.room.id] ?? null) : undefined}
                 lastMessageAt={r.lastMessageAt}
                 you={you}
                 now={now}
