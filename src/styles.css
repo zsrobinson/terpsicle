@@ -1143,6 +1143,16 @@
   }
 }
 
+/* The page footer's height (product-page.tsx), so toasts sit above it. */
+:root:has([data-page-footer]) {
+  --toast-footer: 2.5rem;
+}
+@media (width < 48rem) {
+  :root:has([data-page-footer]) {
+    --toast-footer: 2.75rem;
+  }
+}
+
 /* Reduced motion must beat any component animation, hence !important. */
 @media (prefers-reduced-motion: reduce) {
   *,
