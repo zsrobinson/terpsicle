@@ -34,7 +34,7 @@ import {
   userDataForJob,
 } from "../security/user-keys";
 import { testBindings } from "../test-bindings";
-import { listTasks, upsertTask } from "../todo/store";
+import { listTasks, sealLegacyTaskFields, upsertTask } from "../todo/store";
 import { livePlans, pullDocs, pushDocs } from "./store";
 import { openedBodyFor } from "./testing";
 
@@ -1007,5 +1007,99 @@ describe("an account revived after the purge deleted its key", () => {
       SealedDataError,
     );
     expect(await storedBodies()).toHaveLength(1);
+  });
+});
+
+describe("own tasks' course and time", () => {
+  const data = () => keyed(k1Env());
+  const stored = () =>
+    env.DB.prepare(
+      "SELECT uid, course_code, due_at, due_date FROM todo_tasks ORDER BY uid",
+    ).all<Record<string, string | null>>();
+  const timed = {
+    uid: "own-timed-task-01",
+    title: "Office hours",
+    courseCode: "CMSC351",
+    dueAt: "2026-10-02T18:00:00.000Z",
+    dueDate: "2026-10-02",
+  } as const;
+  const undated = {
+    uid: "own-undated-task-1",
+    title: "Someday",
+    courseCode: null,
+    dueAt: null,
+    dueDate: null,
+  } as const;
+
+  it("are sealed for the row; only the date stays plain", async () => {
+    await signIn("tstudent");
+    await upsertTask(data(), "tstudent", timed, now(), 500);
+    await upsertTask(data(), "tstudent", undated, now(), 500);
+    // By uid: the timed one, then the undated one.
+    const [b, a] = (await stored()).results;
+    expect(a).toMatchObject({
+      course_code: null,
+      due_at: null,
+      due_date: null,
+    });
+    expect(b?.course_code).toMatch(/^v1\./);
+    expect(b?.due_at).toMatch(/^v1\./);
+    expect(b?.due_date).toBe("2026-10-02");
+    expect(
+      await listTasks(data(), "tstudent", null, { undated: true }),
+    ).toMatchObject([
+      {
+        uid: "own-timed-task-01",
+        title: "Office hours",
+        courseCode: "CMSC351",
+        dueAt: "2026-10-02T18:00:00.000Z",
+        dueDate: "2026-10-02",
+      },
+      { uid: "own-undated-task-1", courseCode: null, dueAt: null },
+    ]);
+  });
+
+  it("won't open under another task's uid", async () => {
+    await signIn("tstudent");
+    await upsertTask(data(), "tstudent", timed, now(), 500);
+    await upsertTask(
+      data(),
+      "tstudent",
+      { ...undated, courseCode: "ENGL101" },
+      now(),
+      500,
+    );
+    await env.DB.prepare(
+      `UPDATE todo_tasks SET course_code = (
+         SELECT course_code FROM todo_tasks WHERE uid = 'own-timed-task-01')
+       WHERE uid = 'own-undated-task-1'`,
+    ).run();
+    await expect(
+      listTasks(data(), "tstudent", null, { undated: true }),
+    ).rejects.toThrow(SealedDataError);
+  });
+
+  it("read as they are from before sealing, until the daily pass seals them", async () => {
+    await signIn("tstudent");
+    await upsertTask(data(), "tstudent", timed, now(), 500);
+    await upsertTask(data(), "tstudent", undated, now(), 500);
+    // As the build before this one stored them.
+    await env.DB.prepare(
+      `UPDATE todo_tasks SET course_code = 'CMSC351', due_at = '2026-10-02T18:00:00.000Z'
+       WHERE uid = 'own-timed-task-01'`,
+    ).run();
+    const listed = () => listTasks(data(), "tstudent", null, { undated: true });
+    const before = await listed();
+    expect(before[0]).toMatchObject({
+      courseCode: "CMSC351",
+      dueAt: "2026-10-02T18:00:00.000Z",
+    });
+
+    expect(await sealLegacyTaskFields(data())).toEqual({ sealed: 1, left: 0 });
+    const row = (await stored()).results[0];
+    expect(row?.course_code).toMatch(/^v1\./);
+    expect(row?.due_at).toMatch(/^v1\./);
+    expect(await listed()).toEqual(before);
+    expect(await sealLegacyTaskFields(data())).toEqual({ sealed: 0, left: 0 });
   });
 });

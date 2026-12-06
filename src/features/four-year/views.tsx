@@ -96,7 +96,7 @@ export function PlanView({
   children,
 }: {
   tab: PlanTab;
-  /** The header's one line: "5 of 11 covered, with planned courses", "1 problem". */
+  /** The header's one line: "4 of 11 done, 7 with what's planned", "1 problem". */
   status?: ReactNode;
   children: ReactNode;
 }) {

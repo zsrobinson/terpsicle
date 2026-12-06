@@ -66,15 +66,13 @@ async function candidates(
            -- An item's course is sealed (0028), so a hidden course is
            -- left out per person below, once its items are opened.
          UNION
-         -- Own tasks count like the feed's items (V3.md §3.10); a hidden
-         -- course never reminds (§3.11). A task is in a course by its code.
+         -- Own tasks count like the feed's items (V3.md §3.10). Their
+         -- course is sealed too, so a hidden course (§3.11) is left out
+         -- per person below, the same way.
          SELECT t.user_id, 1 FROM todo_tasks t
          WHERE t.due_date = ?3
            AND NOT EXISTS (SELECT 1 FROM todo_done d
-                           WHERE d.user_id = t.user_id AND d.uid = t.uid)
-           AND NOT EXISTS (SELECT 1 FROM todo_hidden h
-                           WHERE h.user_id = t.user_id
-                             AND h.course_key = t.course_code))
+                           WHERE d.user_id = t.user_id AND d.uid = t.uid))
        SELECT DISTINCT due.user_id FROM due
        JOIN users u ON u.id = due.user_id AND u.status = 'active'
        LEFT JOIN todo_feeds f ON f.user_id = due.user_id AND f.source = 'elms'

@@ -528,6 +528,22 @@ export async function termsOfPlans(
   return results.flatMap((r) => TermRowSchema.parse(r).term_id ?? []);
 }
 
+/** The ids of the person's live plans, every term. */
+export async function livePlanIds(
+  db: D1Database,
+  userId: string,
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      "SELECT doc_id FROM sync_docs WHERE user_id = ?1 AND kind = 'plan' AND deleted = 0",
+    )
+    .bind(userId)
+    .all<{ doc_id: unknown }>();
+  return results.flatMap((r) =>
+    typeof r.doc_id === "string" ? [r.doc_id] : [],
+  );
+}
+
 const HeadOnlySchema = z.object({ head: RevSchema });
 
 /**

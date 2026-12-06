@@ -689,11 +689,28 @@ export async function setDone(
 // ---------- Own tasks ----------
 
 // A task's title is what the person typed, so it's sealed with their
-// account's key, bound to the task (docs/DATA.md §7.7). Dates and the course
-// stay plain: the due-tomorrow job and the calendar feed select by them. A
-// title in plain text (saved by the build before sealing, between the
-// migration and the deploy) is never read: the task is deleted on sight.
+// account's key, bound to the task (docs/DATA.md §7.7), and so are its
+// course and its time. Only the date stays plain: the due-tomorrow job
+// picks people by it and the retention sweep deletes by it. A title in
+// plain text (saved by the build before sealing, between the migration and
+// the deploy) is never read: the task is deleted on sight. A course or a
+// time in plain text (saved before they were sealed) is read as it is,
+// until the daily job seals it in place (`sealLegacyTaskFields`).
 
+/** A task as stored: its course and time sealed, or plain from before. */
+const StoredTaskRowSchema = z.object({
+  user_id: z.string(),
+  uid: TodoTaskUidSchema,
+  title: z.string().min(1),
+  course_code: z.string().min(1).nullable(),
+  due_at: z.string().min(1).nullable(),
+  due_date: IsoDateSchema.nullable(),
+  created_at: IsoDateTimeSchema,
+  updated_at: IsoDateTimeSchema,
+});
+type StoredTaskRow = z.infer<typeof StoredTaskRowSchema>;
+
+/** A task opened: what `listTasks` and `upsertTask` hand on. */
 export const TodoTaskRowSchema = z.object({
   user_id: z.string(),
   uid: TodoTaskUidSchema,
@@ -708,6 +725,29 @@ export type TodoTaskRow = z.infer<typeof TodoTaskRowSchema>;
 
 /** Where a title lives: what it's bound to, after the account's id. */
 export const titleWhere = (uid: string) => ["todo-task", uid];
+/** Where a task's course and its time live, the same way. */
+const courseWhere = (uid: string) => ["todo-task-course", uid];
+const timeWhere = (uid: string) => ["todo-task-time", uid];
+
+/** A task's course or time as stored: sealed for its row; null stays null. */
+const sealField = (
+  account: AccountKey,
+  where: readonly string[],
+  value: string | null,
+): Promise<string | null> =>
+  value === null
+    ? Promise.resolve(null)
+    : sealForAccount(account, where, value);
+
+/** A course or time as text: opened when sealed, as it is from before. */
+const openField = (
+  account: AccountKey,
+  where: readonly string[],
+  value: string | null,
+): Promise<string | null> =>
+  value === null || !isSealed(value)
+    ? Promise.resolve(value)
+    : openForAccount(account, where, value);
 
 /** A task's title sealed for its row, as `upsertTask` stores it. */
 export function sealTaskTitle(
@@ -726,7 +766,7 @@ export function sealTaskTitle(
 async function dropUnreadableTasks(
   db: D1Database,
   userId: string,
-  rows: readonly TodoTaskRow[],
+  rows: readonly StoredTaskRow[],
   why: "plain text" | "key gone" = "plain text",
 ): Promise<void> {
   const results = await db.batch(
@@ -764,9 +804,9 @@ async function dropOrphanedTasks(
     .prepare("SELECT * FROM todo_tasks WHERE user_id = ?1")
     .bind(account.userId)
     .all();
-  const lost: TodoTaskRow[] = [];
+  const lost: StoredTaskRow[] = [];
   for (const r of results) {
-    const row = TodoTaskRowSchema.parse(r);
+    const row = StoredTaskRowSchema.parse(r);
     if (!isSealed(row.title)) continue;
     const opened = await openTask(account, row)
       .then(() => true)
@@ -797,16 +837,86 @@ export async function sweepUnsealedTasks(db: D1Database): Promise<number> {
   return deleted?.meta.changes ?? 0;
 }
 
-/** The row with its title opened; throws if it won't open. */
+/** A task whose course or time is still in plain text (from before sealing). */
+const LEGACY_TASK = `title GLOB 'v1.*' AND (
+  (course_code IS NOT NULL AND course_code NOT GLOB 'v1.*')
+  OR (due_at IS NOT NULL AND due_at NOT GLOB 'v1.*'))`;
+
+/**
+ * The daily job's pass over own tasks saved before their course and time
+ * were sealed: seals them in place with the account's key, each row only
+ * while it's still as read (a save in between wrote sealed values itself).
+ * A row whose title won't open is left for the reads that delete it.
+ */
+export async function sealLegacyTaskFields(
+  data: UserData,
+  limit = 500,
+): Promise<{ sealed: number; left: number }> {
+  const { db } = data;
+  const { results } = await db
+    .prepare(`SELECT * FROM todo_tasks WHERE ${LEGACY_TASK} LIMIT ?1`)
+    .bind(limit)
+    .all();
+  const rows = results.map((r) => StoredTaskRowSchema.parse(r));
+  const statements: D1PreparedStatement[] = [];
+  for (const row of rows) {
+    const account = await data.accountKey(row.user_id);
+    if (!account) continue;
+    const opened = await openTask(account, row).catch((error: unknown) => {
+      if (error instanceof SealedDataError) return null;
+      throw error;
+    });
+    if (!opened) continue;
+    const [course, time] = await Promise.all([
+      sealField(account, courseWhere(row.uid), opened.course_code),
+      sealField(account, timeWhere(row.uid), opened.due_at),
+    ]);
+    statements.push(
+      db
+        .prepare(
+          `UPDATE todo_tasks SET course_code = ?3, due_at = ?4
+           WHERE user_id = ?1 AND uid = ?2
+             AND course_code IS ?5 AND due_at IS ?6 AND title = ?7`,
+        )
+        .bind(
+          row.user_id,
+          row.uid,
+          course,
+          time,
+          row.course_code,
+          row.due_at,
+          row.title,
+        ),
+    );
+  }
+  let sealed = 0;
+  if (statements.length > 0) {
+    const done = await db.batch(statements);
+    sealed = done.reduce((n, d) => n + (d.meta.changes ?? 0), 0);
+  }
+  const left = await db
+    .prepare(`SELECT COUNT(*) AS n FROM todo_tasks WHERE ${LEGACY_TASK}`)
+    .first<{ n: number }>();
+  return { sealed, left: left?.n ?? 0 };
+}
+
+/** The row with its title, course and time opened; throws if one won't. */
 async function openTask(
   account: AccountKey | null,
-  row: TodoTaskRow,
+  row: StoredTaskRow,
 ): Promise<TodoTaskRow> {
   if (!account) throw new SealedDataError();
-  return {
+  const [title, course, time] = await Promise.all([
+    openForAccount(account, titleWhere(row.uid), row.title),
+    openField(account, courseWhere(row.uid), row.course_code),
+    openField(account, timeWhere(row.uid), row.due_at),
+  ]);
+  return TodoTaskRowSchema.parse({
     ...row,
-    title: await openForAccount(account, titleWhere(row.uid), row.title),
-  };
+    title,
+    course_code: course,
+    due_at: time,
+  });
 }
 
 const toTaskItem = (row: TodoTaskRow): TodoItem =>
@@ -855,7 +965,7 @@ export async function listTasks(
     )
     .bind(userId, range?.from ?? null, range?.to ?? null, undated ? 1 : 0)
     .all();
-  const all = results.map((r) => TodoTaskRowSchema.parse(r));
+  const all = results.map((r) => StoredTaskRowSchema.parse(r));
   const plain = all.filter((r) => !isSealed(r.title));
   if (plain.length > 0) await dropUnreadableTasks(data.db, userId, plain);
   const sealed = all.filter((r) => isSealed(r.title));
@@ -898,7 +1008,11 @@ export async function upsertTask(
     if (account) await dropOrphanedTasks(data.db, account);
   }
   if (!account) throw new SealedDataError();
-  const title = await sealTaskTitle(account, task.uid, task.title);
+  const [title, course, time] = await Promise.all([
+    sealTaskTitle(account, task.uid, task.title),
+    sealField(account, courseWhere(task.uid), task.courseCode),
+    sealField(account, timeWhere(task.uid), task.dueAt),
+  ]);
   const row = await data.db
     .prepare(
       `INSERT INTO todo_tasks (user_id, uid, title, course_code, due_at, due_date, created_at, updated_at)
@@ -911,19 +1025,10 @@ export async function upsertTask(
          updated_at = excluded.updated_at
        RETURNING *`,
     )
-    .bind(
-      userId,
-      task.uid,
-      title,
-      task.courseCode,
-      task.dueAt,
-      task.dueDate,
-      at,
-      max,
-    )
+    .bind(userId, task.uid, title, course, time, task.dueDate, at, max)
     .first();
   return row
-    ? toTaskItem(await openTask(account, TodoTaskRowSchema.parse(row)))
+    ? toTaskItem(await openTask(account, StoredTaskRowSchema.parse(row)))
     : null;
 }
 
