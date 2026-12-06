@@ -10,6 +10,7 @@ import {
   weekStartOf,
   weekTitle,
 } from "~/core/todo";
+import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { BarTitle } from "~/ui/page-header";
 import { SEGMENT, SEGMENTS } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
@@ -44,7 +45,81 @@ export function useNow(): { now: number; today: IsoDate } {
 const GROUP = cn(SEGMENTS, "max-md:h-7");
 const ARROW = cn(SEGMENT, "w-7 px-0 [&_svg]:size-4");
 
-/** Back, Today and Ahead, then the week and how ELMS is: links, so each week is a URL. */
+/**
+ * How narrow, in rem, a bar can be and still hold Back, Today and Ahead
+ * beside the week's dates: 320px at the default text size. Narrower (a
+ * phone at large text, where every control grows too), the bar keeps the
+ * dates and the page leads with the three (./phone-week).
+ */
+export const WEEK_NAV_REM = 20;
+
+/** Back, Today and Ahead: links, so each week is a URL. */
+export function WeekNav({
+  anchor: asked,
+  className,
+}: {
+  anchor?: IsoDate;
+  className?: string;
+}) {
+  const { today } = useNow();
+  const anchor = asked ?? today;
+  const current = isThisWeek(anchor, today);
+  return (
+    <nav aria-label="Weeks" className={cn(GROUP, className)}>
+      <WithTooltip label="Back a week" shortcut="P">
+        <Link
+          to={TODO_PATH}
+          search={{ date: shiftWeek(anchor, -1) }}
+          aria-label="Back a week"
+          className={ARROW}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </Link>
+      </WithTooltip>
+      <WithTooltip
+        label={current ? "You're on this week" : "Back to this week"}
+        shortcut="T"
+      >
+        {current ? (
+          // On this week, Today is the group's selected segment: filled,
+          // as a view switch's current view is, and with nothing to do.
+          // An <a> like its neighbors, so the group's borders match.
+          // biome-ignore lint/a11y/useValidAnchor: a disabled link keeps its neighbors' tag and borders
+          <a
+            role="link"
+            aria-disabled="true"
+            aria-current="page"
+            className={cn(SEGMENT, "cursor-default hover:bg-accent-soft")}
+          >
+            Today
+          </a>
+        ) : (
+          <Link
+            to={TODO_PATH}
+            search={{}}
+            // Never the router's "current" look: only this week is.
+            activeOptions={{ exact: true }}
+            className={SEGMENT}
+          >
+            Today
+          </Link>
+        )}
+      </WithTooltip>
+      <WithTooltip label="Ahead a week" shortcut="N">
+        <Link
+          to={TODO_PATH}
+          search={{ date: shiftWeek(anchor, 1) }}
+          aria-label="Ahead a week"
+          className={ARROW}
+        >
+          <ChevronRight aria-hidden="true" />
+        </Link>
+      </WithTooltip>
+    </nav>
+  );
+}
+
+/** Back, Today and Ahead, then the week and how ELMS is. */
 export function TodoBarContext({
   anchor: asked,
   status,
@@ -55,60 +130,10 @@ export function TodoBarContext({
 }) {
   const { today } = useNow();
   const anchor = asked ?? today;
-  const current = isThisWeek(anchor, today);
+  const roomy = useViewportFitsRem(WEEK_NAV_REM);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 max-md:gap-2">
-      <nav aria-label="Weeks" className={GROUP}>
-        <WithTooltip label="Back a week" shortcut="P">
-          <Link
-            to={TODO_PATH}
-            search={{ date: shiftWeek(anchor, -1) }}
-            aria-label="Back a week"
-            className={ARROW}
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Link>
-        </WithTooltip>
-        <WithTooltip
-          label={current ? "You're on this week" : "Back to this week"}
-          shortcut="T"
-        >
-          {current ? (
-            // On this week, Today is the group's selected segment: filled,
-            // as a view switch's current view is, and with nothing to do.
-            // An <a> like its neighbors, so the group's borders match.
-            // biome-ignore lint/a11y/useValidAnchor: a disabled link keeps its neighbors' tag and borders
-            <a
-              role="link"
-              aria-disabled="true"
-              aria-current="page"
-              className={cn(SEGMENT, "cursor-default hover:bg-accent-soft")}
-            >
-              Today
-            </a>
-          ) : (
-            <Link
-              to={TODO_PATH}
-              search={{}}
-              // Never the router's "current" look: only this week is.
-              activeOptions={{ exact: true }}
-              className={SEGMENT}
-            >
-              Today
-            </Link>
-          )}
-        </WithTooltip>
-        <WithTooltip label="Ahead a week" shortcut="N">
-          <Link
-            to={TODO_PATH}
-            search={{ date: shiftWeek(anchor, 1) }}
-            aria-label="Ahead a week"
-            className={ARROW}
-          >
-            <ChevronRight aria-hidden="true" />
-          </Link>
-        </WithTooltip>
-      </nav>
+      {roomy ? <WeekNav anchor={anchor} /> : null}
       <BarTitle
         title={
           <span className="tnum">{weekTitle(weekStartOf(anchor), today)}</span>

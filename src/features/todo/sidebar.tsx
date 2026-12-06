@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Check, Eye, EyeOff, Plus } from "lucide-react";
-import { type CSSProperties, lazy, Suspense, useRef } from "react";
+import { Check, ChevronDown, Eye, EyeOff } from "lucide-react";
+import { type CSSProperties, lazy, Suspense, useId, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
@@ -24,7 +24,7 @@ import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
-import { Composer, startTask } from "./composer";
+import { Composer } from "./composer";
 
 import { Rows, type ViewProps } from "./todo-lists";
 import { useTodoWorkbench } from "./workbench-store";
@@ -35,13 +35,11 @@ import { useTodoWorkbench } from "./workbench-store";
 // done, then each course, with a bar in its color that fills as you check
 // things off (the owner, 2026-09-29: "it feels rewarding to check things
 // off that way"), and confetti off its end when a check fills it
-// (docs/decisions.md, "Confetti when a check finishes the week"). On a
-// phone it's the drawer (./todo-drawer).
+// (docs/decisions.md, "Confetti when a check finishes the week"). A phone
+// has no sidebar: its page (./phone-week) has the composer, No date, the
+// week's card (WeekSummary) and the reminder, around the week.
 
-/**
- * The sidebar's panel, in the desktop's sidebar or the phone's drawer: the
- * skip link's target, which takes focus.
- */
+/** The sidebar's panel: the skip link's target, which takes focus. */
 export const TODO_SIDEBAR_PANEL_ID = "todo-sidebar-panel";
 
 /** One course in the week: its identity, what's done, and whether it's hidden. */
@@ -139,7 +137,7 @@ export function ProgressBar({
       aria-valuemax={progress.total}
       aria-valuenow={progress.done}
       aria-valuetext={doneOfWords(progress)}
-      className={cn("h-1.5 overflow-hidden bg-hover", className)}
+      className={cn("h-1.5 overflow-hidden rounded-full bg-hover", className)}
     >
       <div
         data-testid="progress-fill"
@@ -164,7 +162,7 @@ export function DoneCount({
   line = "h-5",
 }: {
   progress: Progress;
-  /** Its line's height: a row's 20px, or the drawer strip's 16px. */
+  /** Its line's height: a row's 20px, or a tighter 16px. */
   line?: "h-5" | "h-4";
 }) {
   const all = progress.total > 0 && progress.done === progress.total;
@@ -216,7 +214,7 @@ function CourseLine({
         <span
           aria-hidden="true"
           className={cn(
-            "block size-3 shrink-0",
+            "block size-3 shrink-0 rounded-full",
             (!dot || row.hidden) && "bg-hairline-strong",
           )}
           style={
@@ -315,9 +313,7 @@ function WeekSection({
   thisWeek,
   schedule,
   onHide,
-  inDrawer,
 }: {
-  inDrawer: boolean;
   rows: readonly CourseRow[];
   weekFirst: IsoDate;
   thisWeek: boolean;
@@ -333,8 +329,7 @@ function WeekSection({
     <section aria-label={title}>
       <SectionHeader
         level={2}
-        // A phone's drawer says the week in its strip, over this.
-        title={inDrawer ? "By course" : title}
+        title={title}
         right={
           schedule ? (
             <ScheduleLink
@@ -354,11 +349,7 @@ function WeekSection({
         </p>
       ) : (
         <>
-          {/* A phone's drawer has the week's bar in its strip. */}
-          <div
-            hidden={inDrawer}
-            className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4"
-          >
+          <div className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4">
             <div className="flex h-5 items-center gap-3">
               <span className="emph-label flex-1 text-sm">All courses</span>
               {total.total === 0 ? (
@@ -397,14 +388,163 @@ function WeekSection({
   );
 }
 
-/** Your own tasks with no date: no day on the week holds them. */
-function Undated({ props }: { props: ViewProps }) {
+/**
+ * A phone's card for the week on screen (docs/design/hybrid.md §2, "the
+ * drawer's summary becomes a card"): what's done of it and its bar, View
+ * schedule, and By course, which opens each course's row (its bar, View
+ * chat, and Hide with Undo) under it. Closed, it's three lines, so the week
+ * starts on the first screen.
+ */
+export function WeekSummary({
+  rows,
+  weekFirst,
+  thisWeek,
+  schedule,
+  onHide,
+  knowsDue,
+}: {
+  rows: readonly CourseRow[];
+  weekFirst: IsoDate;
+  thisWeek: boolean;
+  schedule: SidebarSchedule | null;
+  onHide: (row: CourseRow, hide: boolean) => void;
+  knowsDue: boolean;
+}) {
+  const open = useTodoWorkbench((s) => s.coursesOpen);
+  const listId = useId();
+  const shown = rows.filter((r) => !r.hidden);
+  const total = totalOf(shown);
+  const title = thisWeek
+    ? "This week"
+    : `Week of ${formatShortDate(weekFirst)}`;
+  const toggle = () =>
+    useTodoWorkbench.setState((s) => ({ coursesOpen: !s.coursesOpen }));
+  return (
+    <section
+      aria-labelledby={`${listId}-title`}
+      className="rounded-2xl bg-panel ring-1 ring-hairline"
+    >
+      <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
+        <div className="flex min-h-5 flex-wrap items-center gap-x-3">
+          <h2 id={`${listId}-title`} className="emph-heading flex-1 text-base">
+            {title}
+          </h2>
+          {total.total === 0 ? (
+            // Not "Nothing due" before there's anything to know it from.
+            <span className="emph-meta text-sm">
+              {knowsDue ? "Nothing due" : "Nothing yet"}
+            </span>
+          ) : (
+            <DoneCount progress={total} />
+          )}
+        </div>
+        <ProgressBar
+          progress={total}
+          label={`${title}, every course`}
+          confetti={{
+            identity: weekFirst,
+            colors: weekConfetti(rows),
+            size: "large",
+          }}
+          className="h-2"
+        />
+      </div>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-hairline border-t px-4">
+        {rows.length > 0 ? (
+          <WithTooltip
+            label={open ? "Hide each course's bar" : "Show each course's bar"}
+          >
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={toggle}
+              className="hit emph-label flex min-h-11 items-center gap-1 text-sm"
+            >
+              By course
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className={cn(
+                  "transition-transform motion-reduce:transition-none",
+                  open && "rotate-180",
+                )}
+              />
+            </button>
+          </WithTooltip>
+        ) : (
+          // What this card will show: not a claim about the week.
+          <p className="emph-secondary min-w-0 flex-1 py-2 text-sm">
+            Each course shows here once something's due.
+          </p>
+        )}
+        {schedule ? (
+          <ScheduleLink
+            term={schedule.term}
+            planId={schedule.planId}
+            label={schedule.label}
+            onClick={() => crossLinkClicked("todo", "schedule")}
+          />
+        ) : null}
+      </div>
+      {rows.length > 0 ? (
+        <ul
+          id={listId}
+          aria-label="Courses"
+          hidden={!open}
+          className="border-hairline border-t"
+        >
+          {rows.map((row) => (
+            <CourseLine
+              key={row.key}
+              row={row}
+              onHide={onHide}
+              weekFirst={weekFirst}
+              weekDone={total.total > 0 && total.done === total.total}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+/** No date's section: where a phone scrolls a task added without one. */
+export const UNDATED_ID = "todo-undated";
+
+/**
+ * Your own tasks with no date: no day on the week holds them. A section of
+ * the sidebar, or on a phone a card of its own over the week's.
+ */
+export function Undated({
+  props,
+  card = false,
+}: {
+  props: ViewProps;
+  card?: boolean;
+}) {
   const undated = props.items
     .filter((i) => i.dueDate === null && !props.done.has(i.uid))
     .sort(compareItems);
   if (undated.length === 0) return null;
+  if (card)
+    return (
+      <section
+        id={UNDATED_ID}
+        aria-label={NO_DATE}
+        className="scroll-mt-(--todo-sticky,0px)"
+      >
+        <h2 className="emph-heading flex min-h-11 items-center gap-2 pl-1 text-base">
+          {NO_DATE}
+          <span className="emph-meta tnum text-sm">{undated.length}</span>
+        </h2>
+        <ul className="rounded-2xl bg-panel px-4 ring-1 ring-hairline">
+          <Rows items={undated} done={false} props={props} />
+        </ul>
+      </section>
+    );
   return (
-    <section aria-label={NO_DATE}>
+    <section id={UNDATED_ID} aria-label={NO_DATE}>
       <SectionHeader level={2} title={NO_DATE} count={undated.length} />
       <ul className="px-4">
         <Rows items={undated} done={false} props={props} />
@@ -418,7 +558,7 @@ function Undated({ props }: { props: ViewProps }) {
  * first paint, since it reads notifications' settings and devices, whose
  * client loads only when something needs it (scripts/check-bundle.ts).
  */
-const ReminderSection = lazy(() =>
+export const ReminderSection = lazy(() =>
   import("./reminder").then((m) => ({ default: m.ReminderSection })),
 );
 
@@ -439,10 +579,7 @@ export function TodoSidebar({
   onHide,
   courses,
   colors,
-  inDrawer = false,
 }: {
-  /** A phone's drawer, whose strip has the week's bar. */
-  inDrawer?: boolean;
   /** The items and what's done with them, as the week has them. */
   props: ViewProps;
   rows: readonly CourseRow[];
@@ -462,37 +599,10 @@ export function TodoSidebar({
     >
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone
-            asks over the week, where it's seen (./todo-page). */}
-        {inDrawer ? null : (
-          <PushAskCard moment="todo-connected" className="m-3" />
-        )}
+            asks over the week (./phone-week). */}
+        <PushAskCard moment="todo-connected" className="m-3" />
         <section aria-label="Add task">
-          <SectionHeader
-            level={2}
-            title="Add task"
-            // In a phone's resting drawer only this band shows: its + is
-            // the way in, as each day's is, and raises the drawer to the
-            // field.
-            right={
-              inDrawer ? (
-                <WithTooltip label="Add a task" shortcut="Q">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Add a task"
-                    className="-mr-3"
-                    onClick={() => {
-                      const ui = useTodoWorkbench.getState();
-                      if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
-                      startTask();
-                    }}
-                  >
-                    <Plus aria-hidden="true" />
-                  </Button>
-                </WithTooltip>
-              ) : null
-            }
-          />
+          <SectionHeader level={2} title="Add task" />
           <Composer
             courses={courses}
             colors={colors}
@@ -508,7 +618,6 @@ export function TodoSidebar({
           thisWeek={thisWeek}
           schedule={schedule}
           onHide={onHide}
-          inDrawer={inDrawer}
         />
         <Suspense fallback={null}>
           <ReminderSection />

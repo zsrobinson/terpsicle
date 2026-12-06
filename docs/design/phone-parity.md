@@ -261,52 +261,54 @@ As built in `v3/hybrid-plan`: the page is the credits card (earned solid, in pro
 
 New phone layout: header "Todo" with the week's controls (Back, Today, Ahead) and the ELMS sync slot; the composer under it; then the week as day sections. The drawer's contents become a "This week" summary card at the top (progress by course) and the Reminders and ELMS rows at the foot. No drawer.
 
+As built in `v3/hybrid-todo`: no drawer. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. Under the bar the composer is pinned while the week scrolls (not on a short screen). Then No date and the week's card: what's done and its bar, View schedule, and By course, which opens each course's bar with View chat and Hide. Then the week as day cards (Today and Tomorrow by name, today's card ringed in Todo's yellow, each day with its +), then where the deadlines come from and the evening reminder. A row's tap opens its details in a sheet: Mark done, Open in ELMS, and for your own task Edit, A day earlier, A day later and Delete. Rows carry no icons, so their titles have the room.
+
 ### Week
-- [ ] **Week page with `?date=` and `?day=`** — both — `routes/todo.index.tsx:17`
-- [ ] **Back a week / Today / Ahead a week** — desktop: bar, keys P / T / N — phone: header's segmented control (44px hit areas) — `features/todo/todo-bar.tsx:48`
-- [ ] **Week title** — both: header — `todo-bar.tsx:112`
-- [ ] **Week as 7 columns** — desktop (wide) — phone: day list (same items) — `calendar.tsx:372`
-- [ ] **Week as a day list; Today marked; Nothing due** — both — `calendar.tsx:427`
-- [ ] **Skip links** — both — `todo-page.tsx:206`
+- [x] **Week page with `?date=` and `?day=`** — both — `routes/todo.index.tsx:17` (390 ✓ 360 ✓)
+- [x] **Back a week / Today / Ahead a week** — desktop: bar, keys P / T / N — phone: the bar's segments (44px hit areas); at large text, the top of the page — `features/todo/todo-bar.tsx` (390 ✓ 360 ✓)
+- [x] **Week title** — both: header — `todo-bar.tsx:112` (390 ✓ 360 ✓)
+- [x] **Week as 7 columns** — desktop (wide) — phone: day cards (same items) — `calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Week as a day list; Today marked; Nothing due** — both: day cards, Today and Tomorrow by name, today's card ringed — `calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Skip links** — both (a phone's has Skip to week; it has no sidebar) — `todo-page.tsx` (390 ✓ 360 ✓)
 - [ ] **Load error with Retry; offline hint** — both — `todo-page.tsx:516, 603`
 - [ ] **Signed-out front door and sample week; Todo-off page** — both — `todo-page.tsx:118-155`, `sample.tsx`
 
 ### Adding a task
-- [ ] **Composer with natural-language parsing and highlights** — desktop: sidebar — phone: under the header — `composer.tsx:125`
+- [x] **Composer with natural-language parsing and highlights** — desktop: sidebar — phone: pinned under the bar — `composer.tsx`, `phone-week.tsx` (390 ✓ 360 ✓)
 - [ ] **Date, time and course pickers** — both — `composer.tsx:349-426`
-- [ ] **"What you can type"** — desktop: tooltip — phone: a tappable help button (unreachable by touch today) — `composer.tsx:322`
+- [x] **"What you can type"** — both: a button that opens it (a popover), with a tooltip — `composer.tsx` (390 ✓ 360 ✓)
 - [ ] **Add with Enter or the button; Esc clears; "Added for Friday" toast; save errors** — both — `composer.tsx:204-238`, `task-form.tsx:52`
-- [ ] **Start a task (Q)** — desktop: Q — phone: focus the composer — `todo-page.tsx:160`
-- [ ] **Start a task on a day** — desktop: click a day — phone: "+" on each day's header — `calendar.tsx:62, 478`
+- [x] **Start a task (Q)** — desktop: Q — phone: the pinned composer — `todo-page.tsx` (390 ✓ 360 ✓)
+- [x] **Start a task on a day** — desktop: click a day — phone: "+" on each day's heading — `calendar.tsx` (390 ✓ 360 ✓)
 
 ### An item
 - [ ] **Check off, with Undo, haptic, confetti** — both — `todo-item.tsx:37`
-- [ ] **Item details** (title, due, course, source "From ELMS" / "Yours" / "From a file", Mark done, Open in ELMS) — desktop: popover — phone: tap the row → details sheet (missing on phones today) — `calendar.tsx:104-227`
-- [ ] **Context menu: Mark done, Open in ELMS, Edit, Move a day earlier / later, Delete** — desktop: right-click — phone: long-press and the details sheet — `task-menu.tsx:21`
-- [ ] **Own-task ⋯ (Edit, Delete)** — both — `todo-lists.tsx:51`
-- [ ] **Edit an own task** — both — `task-form.tsx:94`
-- [ ] **Delete with Undo** — both — `todo-page.tsx:383`
-- [ ] **Open in ELMS** — both — `todo-item.tsx:189`
+- [x] **Item details** (title, due, course, source "From ELMS" / "Yours" / "From a file", Mark done, Open in ELMS) — desktop: popover — phone: tap the row → details sheet — `calendar.tsx`, `item-sheet.tsx` (390 ✓ 360 ✓)
+- [x] **Context menu: Mark done, Open in ELMS, Edit, Move a day earlier / later, Delete** — desktop: right-click — phone: the details sheet (and a long press) — `task-menu.tsx`, `calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Own-task ⋯ (Edit, Delete)** — desktop: ⋯ — phone: the details sheet — `todo-lists.tsx` (390 ✓ 360 ✓)
+- [ ] **Edit an own task** — desktop: its details — phone: its details sheet — `task-form.tsx`
+- [x] **Delete with Undo** — both — `todo-page.tsx:383` (390 ✓ 360 ✓)
+- [x] **Open in ELMS** — desktop: the row's icon and its details — phone: the details sheet — `todo-item.tsx` (390 ✓ 360 ✓)
 - [ ] **"Due in 3 hours"** — both — `todo-item.tsx:171`
-- [ ] **No date section** — desktop: sidebar — phone: after the week — `sidebar.tsx:401`
+- [x] **No date section** — desktop: sidebar — phone: a card over the week's — `sidebar.tsx` (390 ✓ 360 ✓)
 
 ### By course
-- [ ] **Week progress ("3 of 5 done")** — desktop: sidebar — phone: the summary card — `sidebar.tsx:312`
-- [ ] **Per-course progress** — desktop: sidebar — phone: the summary card, expanded — `sidebar.tsx:194`
-- [ ] **Per-course "View chat"** — both — `sidebar.tsx:246`
-- [ ] **Hide / show a course, with Undo** — both — `sidebar.tsx:266`
-- [ ] **View schedule** — both — `calendar.tsx:503`
-- [ ] **Empty hint** — both — `sidebar.tsx:349`
+- [x] **Week progress ("3 of 5 done")** — desktop: sidebar — phone: the week's card — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Per-course progress** — desktop: sidebar — phone: the week's card, By course — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Per-course "View chat"** — desktop: sidebar — phone: By course — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Hide / show a course, with Undo** — desktop: sidebar — phone: By course — `sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **View schedule** — desktop: the week's section — phone: the week's card — `calendar.tsx` (390 ✓ 360 ✓)
+- [ ] **Empty hint** — both — `sidebar.tsx`
 
 ### ELMS
-- [ ] **Sync status line** (wording says "ELMS synced 3 minutes ago" only when the app has that time) — both: header — `elms.tsx:66`
+- [x] **Sync status line** (wording says "ELMS synced 3 minutes ago" only when the app has that time) — both: header — `elms.tsx:66` (390 ✓ 360 ✓)
 - [ ] **Sync panel: last-synced rows, Sync now, Connect, Paste a new link, Disconnect or add a file** — desktop: popover — phone: sheet — `elms.tsx:138-294`
 - [ ] **Auto-sync on open** — both — `use-todo.ts:126`
 - [ ] **First-visit, broken-feed and push-ask cards** — both — `todo-page.tsx:484-672`
 - [ ] **`/todo/connect`: sign in, connect, status, Disconnect with Undo, add an .ics file** — both (a file picker on a phone) — `connect-page.tsx`, `file-drop.tsx`
 
 ### Reminders
-- [ ] **Due tomorrow reminder: state, Turn on, Settings** — desktop: sidebar foot — phone: the page's foot — `reminder.tsx:111`
+- [ ] **Due tomorrow reminder: state, Turn on, Settings** — desktop: sidebar foot — phone: the page's foot — `reminder.tsx`
 
 ## Chat
 

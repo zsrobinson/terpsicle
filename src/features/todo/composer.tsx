@@ -29,6 +29,7 @@ import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import {
   Select,
   SelectContent,
@@ -127,6 +128,7 @@ export function Composer({
   colors,
   compact = false,
   onAdded,
+  onSaved,
   weekFirst,
   className,
 }: {
@@ -143,8 +145,10 @@ export function Composer({
    * shows under it; the chips and pickers open then.
    */
   compact?: boolean;
-  /** After a task is added. */
+  /** After a task is added; the field keeps focus without it. */
   onAdded?: () => void;
+  /** A task was added, on this date or none: a phone shows it there. */
+  onSaved?: (date: IsoDate | null) => void;
   className?: string;
 }) {
   const saveTask = useSaveTask();
@@ -227,6 +231,7 @@ export function Composer({
         id: TASK_TOAST_ID,
       });
     reset();
+    onSaved?.(fields.dueDate);
     if (onAdded) onAdded();
     else field.current?.focus();
   };
@@ -317,18 +322,33 @@ export function Composer({
             />
           </div>
         </WithTooltip>
-        {/* What the words can say, at the field's end. The recognized
-            words stay marked in the field and fill the pickers below. */}
-        <WithTooltip label={HINT} side="top">
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label="What you can type"
-            className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-faint transition-colors hover:text-muted"
-          >
-            <Info size={14} aria-hidden="true" />
-          </button>
-        </WithTooltip>
+        {/* What the words can say, at the field's end: a tap opens it,
+            where a tooltip never would on a phone. The recognized words
+            stay marked in the field and fill the pickers below. */}
+        <span className="absolute inset-y-0 right-0 flex w-8 items-center justify-center">
+          <Popover>
+            <WithTooltip label="What you can type">
+              <PopoverTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="What you can type"
+                    // 44px to a thumb, in the field's end (`hit`).
+                    className="hit flex size-6 items-center justify-center text-muted transition-colors hover:text-fg"
+                  />
+                }
+              >
+                <Info size={14} aria-hidden="true" />
+              </PopoverTrigger>
+            </WithTooltip>
+            <PopoverContent
+              align="end"
+              className="w-72 max-w-[calc(100vw-16px)]"
+            >
+              <p className="text-sm">{HINT}</p>
+            </PopoverContent>
+          </Popover>
+        </span>
       </div>
       <p id={hintId} className="sr-only">
         {HINT}

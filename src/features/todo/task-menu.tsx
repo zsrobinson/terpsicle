@@ -18,6 +18,34 @@ import { useSaveTask } from "./use-todo";
 // Every item checks off; an ELMS item opens in ELMS; your own task can be
 // changed, moved a day either way, or deleted, each with Undo.
 
+/**
+ * Your own task, a day earlier or later, with Undo: from its long-press
+ * menu, or a phone's details sheet. Null for any other item, or no date.
+ */
+export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
+  const saveTask = useSaveTask();
+  if (item.source !== "own" || item.dueDate === null) return null;
+  const from = item.dueDate;
+  const save = (fields: ReturnType<typeof taskFieldsOf>) => {
+    const send = () =>
+      void saveTask(item.uid, fields).then((status) => {
+        if (status !== "saved") saveFailedNote(status, send);
+      });
+    send();
+  };
+  return (by) => {
+    const before = taskFieldsOf(item);
+    const dueDate = addDays(from, by);
+    save({ ...before, dueDate });
+    undoToast({
+      id: TASK_TOAST_ID,
+      message: `Moved ${item.title} to ${shortDayLabel(dueDate)}`,
+      tooltip: "Put it back on its day",
+      onUndo: () => save(before),
+    });
+  };
+}
+
 export function TaskContextMenu({
   item,
   props,
@@ -33,30 +61,10 @@ export function TaskContextMenu({
   /** The card or row, which the menu opens from. */
   children: ReactElement<Record<string, unknown>>;
 }) {
-  const saveTask = useSaveTask();
   const done = props.done.has(item.uid);
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
   const own = item.source === "own";
-
-  const save = (fields: ReturnType<typeof taskFieldsOf>) => {
-    const send = () =>
-      void saveTask(item.uid, fields).then((status) => {
-        if (status !== "saved") saveFailedNote(status, send);
-      });
-    send();
-  };
-  const move = (by: -1 | 1) => {
-    if (item.dueDate === null) return;
-    const before = taskFieldsOf(item);
-    const dueDate = addDays(item.dueDate, by);
-    save({ ...before, dueDate });
-    undoToast({
-      id: TASK_TOAST_ID,
-      message: `Moved ${item.title} to ${shortDayLabel(dueDate)}`,
-      tooltip: "Put it back on its day",
-      onUndo: () => save(before),
-    });
-  };
+  const move = useMoveTask(item);
 
   return (
     <ActionContextMenu target={children} title={item.title}>
@@ -75,7 +83,7 @@ export function TaskContextMenu({
         <>
           <ActionMenuSeparator />
           <ActionMenuItem onSelect={onEdit}>Edit</ActionMenuItem>
-          {item.dueDate !== null ? (
+          {move ? (
             <>
               <ActionMenuItem onSelect={() => move(-1)}>
                 Move a day earlier

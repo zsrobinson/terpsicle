@@ -31,6 +31,7 @@ import {
 } from "~/features/schedule/schedule-view";
 import { useTermSearch } from "~/features/search/search-store";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import {
   peekHeight,
   snapHeights,
@@ -227,20 +228,7 @@ export function Calendar() {
  * 200% text a phone has half that, and the day's agenda takes its place.
  */
 function useWeekFits(): boolean {
-  const [fits, setFits] = useState(true);
-  useEffect(() => {
-    const measure = () => {
-      const rem =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).fontSize,
-        ) || 16;
-      setFits(window.innerWidth / rem >= 22);
-    };
-    measure();
-    addEventListener("resize", measure);
-    return () => removeEventListener("resize", measure);
-  }, []);
-  return fits;
+  return useViewportFitsRem(22);
 }
 
 /**

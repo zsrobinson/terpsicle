@@ -644,33 +644,6 @@ describe("syncing, in the bar", () => {
     }
   });
 
-  it("adds a task from a phone's resting drawer with its band's +", async () => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn((query: string) => ({
-        matches: query === MOBILE_QUERY,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-      })),
-    );
-    try {
-      fakeClient({ items: [aTodoItem()] });
-      signedIn();
-      renderTodo();
-      const user = userEvent.setup();
-      const add = await screen.findByRole("button", { name: "Add a task" });
-      await user.click(add);
-      await waitFor(() =>
-        expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
-      );
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it("says when our own server didn't answer Sync now", async () => {
     const client = fakeClient({ items: [aTodoItem()] });
     signedIn();
@@ -1194,11 +1167,10 @@ describe("the week in a narrow window", () => {
   });
 
   it.each([
-    // Room below: Saturday's heading at the top (its hairline under the
-    // bar's).
-    [300, 501],
-    // Not enough below Saturday: Friday's edge, never part of a row.
-    [600, 401],
+    // Room below: Saturday's heading at the top.
+    [300, 500],
+    // Not enough below Saturday: Friday's edge, never part of a card.
+    [600, 400],
   ])(
     "opens later in the week at today (a %ipx-tall list scrolls to %i)",
     async (height, scrolled) => {
@@ -2004,5 +1976,157 @@ describe("importWords", () => {
     expect(importWords(12, 1)).toBe(
       "Added 12 deadlines from the file. 1 deadline was already on your ELMS feed or too far from today, so we left it out.",
     );
+  });
+});
+
+describe("on a phone", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+      })),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.documentElement.style.fontSize = "";
+  });
+
+  // Tuesday, Sep 29, 2pm in New York.
+  const office = anOwnTask({
+    uid: "own-office-hours-0002",
+    title: "Office hours",
+    courseCode: "CMSC216",
+    dueDate: "2026-09-29",
+    dueAt: "2026-09-29T18:00:00.000Z",
+  });
+
+  it("is one page: the composer, the week's card and its days, no drawer", async () => {
+    fakeClient({ items: [aTodoItem(), office] });
+    signedIn();
+    renderTodo();
+    await screen.findByRole("checkbox", { name: "Done: Project 2" });
+    expect(document.querySelector("[data-workbench-drawer]")).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
+    expect(screen.getByRole("form", { name: "Add a task" })).toBeVisible();
+    // The week's bar, and By course opens each course's.
+    expect(
+      screen.getByRole("progressbar", { name: "This week, every course" }),
+    ).toHaveAttribute("aria-valuetext", "0 of 2 done");
+    expect(screen.queryByRole("list", { name: "Courses" })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "By course" }));
+    expect(
+      within(screen.getByRole("list", { name: "Courses" })).getByRole(
+        "listitem",
+        { name: "CMSC216" },
+      ),
+    ).toBeVisible();
+    // A day's + starts a task there, in the composer.
+    await user.click(
+      screen.getByRole("button", { name: "Add a task on Wed, Sep 30" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
+    );
+    expect(screen.getByLabelText("Due date")).toHaveValue("2026-09-30");
+  });
+
+  it("opens an item's details in a sheet, with what its menus hold", async () => {
+    const client = fakeClient({ items: [aTodoItem(), office] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    // An ELMS item: check it off, or open it in ELMS. Its row has no icons:
+    // the sheet has them.
+    await user.click(await screen.findByRole("button", { name: "Project 2" }));
+    let sheet = await screen.findByRole("dialog", { name: "Project 2" });
+    expect(within(sheet).getByText("From ELMS")).toBeVisible();
+    expect(
+      within(sheet).getByRole("link", { name: "Open in ELMS" }),
+    ).toHaveAttribute("target", "_blank");
+    await user.click(within(sheet).getByRole("button", { name: "Mark done" }));
+    expect(client.done).toHaveBeenCalledWith({
+      uid: "event-assignment-4410001",
+      done: true,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Project 2" })).toBeNull(),
+    );
+    // Your own task: change it, move it a day, or delete it.
+    await user.click(screen.getByRole("button", { name: "Office hours" }));
+    sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(
+      expect.arrayContaining([
+        "Mark done",
+        "Edit",
+        "A day earlier",
+        "A day later",
+        "Delete",
+      ]),
+    );
+    await user.click(
+      within(sheet).getByRole("button", { name: "A day later" }),
+    );
+    expect(client.saveTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ uid: office.uid, dueDate: "2026-09-30" }),
+    );
+    expect(
+      await screen.findByText("Moved Office hours to Wed, Sep 30"),
+    ).toBeVisible();
+    // Edit: its fields, in the sheet.
+    await user.click(screen.getByRole("button", { name: "Office hours" }));
+    sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    await user.click(within(sheet).getByRole("button", { name: "Edit" }));
+    expect(
+      await within(sheet).findByRole("textbox", { name: "Title" }),
+    ).toHaveValue("Office hours");
+  });
+
+  it("says what the composer understands on a tap, not only in a tooltip", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "What you can type" }),
+    );
+    const popup = await screen.findByRole("dialog");
+    expect(
+      within(popup).getByText(/PS3 due fri 11:59pm cmsc351/),
+    ).toBeVisible();
+  });
+
+  it("at large text, leads the page with Back, Today and Ahead, and keeps the week's dates in the bar", async () => {
+    document.documentElement.style.fontSize = "32px";
+    vi.stubGlobal("innerWidth", 390);
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const bar = await screen.findByRole("banner");
+    expect(
+      await within(bar).findByRole("heading", { level: 1 }),
+    ).toHaveTextContent(/ – /);
+    await waitFor(() =>
+      expect(
+        within(bar).queryByRole("navigation", { name: "Weeks" }),
+      ).toBeNull(),
+    );
+    const weeks = within(screen.getByRole("main")).getByRole("navigation", {
+      name: "Weeks",
+    });
+    expect(
+      within(weeks).getByRole("link", { name: "Ahead a week" }),
+    ).toBeVisible();
   });
 });

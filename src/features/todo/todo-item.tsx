@@ -85,7 +85,7 @@ export function CourseTag({
     return (
       <span
         style={tintStyle(color)}
-        className="ident shrink-0 border px-1 font-medium text-xs"
+        className="ident shrink-0 rounded-md border px-1.5 font-medium text-xs"
       >
         {code}
       </span>
@@ -96,7 +96,7 @@ export function CourseTag({
   return (
     <span
       data-private=""
-      className="min-w-0 max-w-[16rem] truncate bg-hover px-1 text-xs"
+      className="min-w-0 max-w-[16rem] truncate rounded-md bg-hover px-1.5 text-xs"
     >
       {label}
     </span>
@@ -111,6 +111,7 @@ export function TodoItemRow({
   when,
   relative,
   onToggle,
+  onOpen,
   menu,
   preview = false,
   showCourse = true,
@@ -130,7 +131,12 @@ export function TodoItemRow({
    */
   relative?: string | null;
   onToggle?: () => void;
-  /** An own task's Edit and Delete, in the link's place. */
+  /**
+   * A phone's tap on the row: its details sheet. The title is the button,
+   * and the whole row its target, but for the check and the row's action.
+   */
+  onOpen?: () => void;
+  /** An own task's Edit and Delete, in the link's place (not with `onOpen`). */
   menu?: ReactNode;
   /** The front door's sample: nothing to press. */
   preview?: boolean;
@@ -152,7 +158,7 @@ export function TodoItemRow({
       as="li"
       align="start"
       data-testid="todo-item"
-      className="px-0"
+      className={cn("px-0", onOpen && "relative")}
       lead={
         <TodoCheckbox
           title={item.title}
@@ -160,7 +166,11 @@ export function TodoItemRow({
           onToggle={onToggle}
           sample={preview}
           haptic={haptic}
-          className="-my-3 -mr-2 -ml-3 md:-my-1.5 md:-mr-1.5 md:-ml-2"
+          className={cn(
+            "-my-3 -mr-2 -ml-3 md:-my-1.5 md:-mr-1.5 md:-ml-2",
+            // Over the title's target, which spans the row.
+            onOpen && "relative z-10",
+          )}
         />
       }
       secondary={
@@ -186,7 +196,9 @@ export function TodoItemRow({
         </span>
       }
       action={
-        menu && !preview ? (
+        // A phone's row opens its details, which have Open in ELMS and an
+        // own task's Edit and Delete: its title gets the room instead.
+        onOpen ? undefined : menu && !preview ? (
           <span className={ACTION_END}>{menu}</span>
         ) : link && !preview ? (
           <WithTooltip label="Open in ELMS">
@@ -208,15 +220,32 @@ export function TodoItemRow({
         ) : undefined
       }
     >
-      <p
-        data-private=""
-        className={cn(
-          "break-words font-medium",
-          done ? "text-muted line-through" : "text-fg",
-        )}
-      >
-        {item.title}
-      </p>
+      {onOpen && !preview ? (
+        <WithTooltip label="Details">
+          <button
+            type="button"
+            data-private=""
+            aria-haspopup="dialog"
+            onClick={onOpen}
+            className={cn(
+              "block w-full break-words text-left font-medium after:absolute after:inset-0",
+              done ? "text-muted line-through" : "text-fg",
+            )}
+          >
+            {item.title}
+          </button>
+        </WithTooltip>
+      ) : (
+        <p
+          data-private=""
+          className={cn(
+            "break-words font-medium",
+            done ? "text-muted line-through" : "text-fg",
+          )}
+        >
+          {item.title}
+        </p>
+      )}
     </ListRow>
   );
 }

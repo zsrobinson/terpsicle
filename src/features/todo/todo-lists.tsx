@@ -45,6 +45,11 @@ export interface ViewProps {
    * before ELMS is connected, a wrong one).
    */
   knowsDue: boolean;
+  /**
+   * A phone's tap on a row: the item's details sheet (./item-sheet). A
+   * desktop's rows have none: its week's cards open a popover instead.
+   */
+  openDetails?: (item: TodoItem) => void;
 }
 
 /** An own task's ⋯: Edit and Delete. */
@@ -131,6 +136,7 @@ function OwnTaskRow({
         {...props.look(item)}
         relative={relativeDue(item, props.now, props.today)}
         onToggle={() => props.onToggle(item, "list")}
+        onOpen={opener(props, item)}
         haptic={props.finishes(item)}
         menu={
           <TaskMenu
@@ -171,9 +177,16 @@ export function Rows({
           {...props.look(item)}
           relative={relativeDue(item, props.now, props.today)}
           onToggle={() => props.onToggle(item, "list")}
+          onOpen={opener(props, item)}
           haptic={props.finishes(item)}
         />
       </TaskContextMenu>
     ),
   );
+}
+
+/** A row's tap, where the page gives one (a phone). */
+function opener(props: ViewProps, item: TodoItem): (() => void) | undefined {
+  const open = props.openDetails;
+  return open ? () => open(item) : undefined;
 }

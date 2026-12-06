@@ -100,15 +100,15 @@ test("Todo links a course to its chat, and the week to its schedule", async ({
   await connect.getByRole("button", { name: "Connect ELMS" }).click();
   await expect(elms).toContainText(/(ELMS s|S)ynced /);
 
-  // The week's band links to its classes, and each course to its chat room
-  // (in the drawer, raised, on a phone).
+  // The week links to its classes, and each course to its chat room (on a
+  // phone, in the week's card, under By course).
   const raise = async () => {
     if (!isMobile) return;
-    const drawer = page.locator("[data-workbench-drawer]");
-    await expect(drawer).toBeVisible();
-    if ((await drawer.getAttribute("data-snap")) !== "peek") return;
-    await page.getByRole("button", { name: "Raise the panel" }).tap();
-    await expect(drawer).toHaveAttribute("data-snap", "half");
+    const toggle = page.getByRole("button", { name: "By course" });
+    await expect(toggle).toBeVisible();
+    if ((await toggle.getAttribute("aria-expanded")) === "true") return;
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
   };
   await raise();
   await page
