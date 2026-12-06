@@ -124,10 +124,11 @@ The approved Rhea × Flexoki direction, built in this order (`docs/design/hybrid
 - [x] Tokens: Rhea's radius, soft shadows and rings, Geist, rem type sizes, a hue per product (`primary`, `data-product`), soft course tints, the `control-line` outline, the `hit` utility, and the design-token test's contrast checks for each (`v3/hybrid-tokens`).
 - [x] The kit restyled to Rhea, with hit areas: buttons in the product's hue, rounded cards, fields, selects, menus, popovers, dialogs, sheets and toasts on soft rings, pill chips and segmented tracks, compact controls with `hit` on phones (`v3/hybrid-kit`).
 - [x] The frame: the five-tab bar (Reviews through Home), the marks on rounded tiles without offsets, the scheduler's bar and the drawers' tabs at 200% text (`v3/hybrid-frame`).
-- [ ] Pushed pages without the tab bar for Schedule's and Plan's tools (with those products' phone layouts).
+- [x] Pushed pages without the tab bar for Schedule's and Plan's tools (Schedule's in #341, Plan's views in `v3/hybrid-plan`).
 - [ ] The Rhea sidebar from `md`.
 - [x] Schedule on a phone: the courses sheet, the Tools menu and tools as pushed pages (#341); the Day agenda by default with Day | Week, class blocks as soft tints with a ring and a bar, Undo and Redo in the Tools menu, and the drawer and tab bar in rem so they grow with text (`v3/hybrid-schedule-day`).
-- [ ] Home, Plan (stacked terms; GenEds and Samples as pages), Todo and Chat on a phone, each ticking its parity lines.
+- [x] Plan on a phone: the credits card, every semester stacked as a card, the Views menu with every view but GenEd a pushed page, Undo and Redo in the plan sheet, and semesters as rounded panels with the Now term ringed in Plan's green (`v3/hybrid-plan`).
+- [ ] Home, Todo and Chat on a phone, each ticking its parity lines.
 
 ## 4. Decisions made here
 

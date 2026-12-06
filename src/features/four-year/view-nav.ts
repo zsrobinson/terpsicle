@@ -36,15 +36,12 @@ export function clickRailView(nav: PlanNav, tab: PlanTab): void {
   else ui.setSidebarOpen(false);
 }
 
-/** A tap on the drawer's strip: the open view lowers the drawer, like the rail. */
-export function tapDrawerView(nav: PlanNav, tab: PlanTab): void {
-  const ui = usePlanWorkbench.getState();
-  if (tab === nav.search.tab && ui.drawerSnap !== "peek") {
-    if (isDrilled(nav.search)) nav.go(CLOSE_DRILL);
-    else ui.setDrawerSnap("peek");
-    return;
-  }
+/**
+ * A view from a phone's strip or its Views menu (docs/design/hybrid.md §2):
+ * GenEd, Plan's home, rests at half; every other view is a pushed page, at
+ * full, with the tab bar stepped aside.
+ */
+export function chooseView(nav: PlanNav, tab: PlanTab): void {
   go(nav, tab);
-  if (usePlanWorkbench.getState().drawerSnap === "peek")
-    ui.setDrawerSnap("half");
+  usePlanWorkbench.getState().setDrawerSnap(tab === "gened" ? "half" : "full");
 }

@@ -144,7 +144,12 @@ function Sheet({
               "motion-reduce:transition-opacity! motion-reduce:duration-200!",
             )}
           />
-          <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
+          <Drawer.Viewport
+            // Every sheet, whatever its popup's slot: toasts go under it
+            // (styles.css).
+            data-sheet-viewport=""
+            className="fixed inset-0 z-50 flex items-end justify-center"
+          >
             <Drawer.Popup
               data-slot="sheet"
               data-detent={steps ? (large ? "large" : "medium") : undefined}

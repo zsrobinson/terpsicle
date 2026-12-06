@@ -34,7 +34,7 @@ Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, m
 The small menu for moving between products, where the family bar has no room for their tabs (from 768 to 1100px). The owner sometimes says "app switcher".
 
 **Tab bar**:
-The phone's bottom bar: Home and the five products, six labeled tabs, the one you're on tinted. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
+The phone's bottom bar: Home, Schedule, Chat, Plan and Todo, five labeled tabs, the one you're on tinted; Reviews is reached through Home and a course's reviews. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.
 _Avoid_: bottom nav, dock
 
 **View link**:

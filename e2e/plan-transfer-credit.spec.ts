@@ -47,16 +47,17 @@ async function axe(page: Page, what: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-/** A semester's column; on a phone, picked from the strip first. */
+/**
+ * A semester's card. A phone stacks every semester on the page
+ * (docs/design/hybrid.md §2): it's brought into view, as a person scrolls.
+ */
 async function semester(page: Page, isMobile: boolean, name: string) {
-  if (isMobile) {
-    const label = name === "Before UMD" ? "Before" : name;
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name: new RegExp(`^${label}`) })
-      .click();
-  }
-  return page.getByRole("region", { name, exact: true });
+  const region = page.getByRole("region", { name, exact: true });
+  // To the top of the board, as a person scrolls a semester up to use it:
+  // low on the screen, its Add would sit under the drawer's resting strip.
+  if (isMobile)
+    await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  return region;
 }
 
 test("imports transfer and exam credit, and says what unmatched credit counts as", async ({
@@ -74,7 +75,10 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
 
   // IB is exam credit; a wrapped title reads whole; UMD hasn't evaluated
   // one course, so it's left out and says why.
-  const before = page.getByRole("region", { name: "Before UMD" });
+  // The check step's group, as the transcript read it.
+  const before = page.getByRole("region", {
+    name: "Before UMD, from your transcript",
+  });
   await expect(before.getByText("Exam", { exact: true })).toBeVisible();
   await expect(
     before.getByText("Introduction to Global Issues", { exact: true }),
@@ -131,6 +135,8 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   await expect(after.getByText("Counts as GEOL100")).toHaveCount(0);
   await page.goto("/plan/problems");
   await expect(
-    page.getByText("Physical Geology came in as GEOL1XX"),
+    page
+      .getByRole("group", { name: "Problems", exact: true })
+      .getByText("Physical Geology came in as GEOL1XX"),
   ).toBeVisible();
 });

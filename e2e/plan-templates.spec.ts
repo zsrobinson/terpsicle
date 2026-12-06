@@ -26,15 +26,17 @@ async function axe(page: Page, what: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-/** A semester's column; on a phone, picked from the strip first. */
+/**
+ * A semester's card. A phone stacks every semester on the page
+ * (docs/design/hybrid.md §2): it's brought into view, as a person scrolls.
+ */
 async function semester(page: Page, isMobile: boolean, name: string) {
-  if (isMobile) {
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name: new RegExp(`^${name}`) })
-      .click();
-  }
-  return page.getByRole("region", { name, exact: true });
+  const region = page.getByRole("region", { name, exact: true });
+  // To the top of the board, as a person scrolls a semester up to use it:
+  // low on the screen, its Add would sit under the drawer's resting strip.
+  if (isMobile)
+    await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  return region;
 }
 
 test("adds the Computer Science sample plan in one step, and undoes it", async ({

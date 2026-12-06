@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
-import { expectToastAboveDrawer } from "./toasts";
+import { liveToasts } from "./toasts";
 
 // Courses Testudo doesn't list anymore (docs/V3.md §2.2), on `pnpm dev:mock`:
 // a synthetic transcript with an honors code whose base course Testudo
@@ -68,13 +68,28 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   await page.keyboard.press("ControlOrMeta+z");
   await expect(problems.getByText("MATH141H isn't in Testudo")).toBeVisible();
   await problems.getByRole("button", { name: "Count it as MATH141" }).click();
-  // On a phone its Undo toast stays clear of the next problem's button.
+  // On a phone Problems is a pushed page (the drawer at full), and its
+  // Undo toast, resting near the bottom, stays clear of every problem's
+  // button.
   if (isMobile) {
     await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
       "data-snap",
-      "half",
+      "full",
     );
-    await expectToastAboveDrawer(page);
+    const toast = liveToasts(page).first();
+    await expect(toast).toBeVisible();
+    const t = await toast.boundingBox();
+    if (!t) throw new Error("no toast");
+    for (const button of await problems.getByRole("button").all()) {
+      const b = await button.boundingBox();
+      if (!b) continue;
+      const overlaps =
+        b.x < t.x + t.width &&
+        t.x < b.x + b.width &&
+        b.y < t.y + t.height &&
+        t.y < b.y + b.height;
+      expect(overlaps, (await button.textContent()) ?? "a button").toBe(false);
+    }
   }
 
   // Any other: say what it was.

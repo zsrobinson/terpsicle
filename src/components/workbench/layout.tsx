@@ -62,8 +62,14 @@ export function Workbench({
         mobile && !drawer && "pb-(--tab-bar-space)",
         canvasClassName,
       )}
-      // The drawer at peek, on the tab bar.
-      style={mobile && drawer ? { paddingBottom: PEEK_CSS } : undefined}
+      // The drawer at peek, on the tab bar: room to scroll the last thing
+      // clear of it, and scrolling into view (focus, a link to a place)
+      // stops above it, never under it (WCAG 2.4.11).
+      style={
+        mobile && drawer
+          ? { paddingBottom: PEEK_CSS, scrollPaddingBottom: PEEK_CSS }
+          : undefined
+      }
     >
       {canvas}
     </main>

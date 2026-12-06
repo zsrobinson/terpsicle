@@ -36,17 +36,21 @@ export const PLAN_SIDEBAR_FRAME_ID = "plan-sidebar";
  */
 export function CreditsSummary({ size = "page" }: { size?: "page" | "foot" }) {
   const { totals } = useModel();
+  // Told apart by fill, not shade alone (docs/design/hybrid.md §3): earned
+  // solid, in progress hatched, planned an outline at 3:1; the words under
+  // the bar say each number.
   const segments = [
     { key: "earned", value: totals.earned, className: "bg-product-plan" },
     {
       key: "in progress",
       value: totals.inProgress,
-      className: "bg-product-plan/60",
+      className:
+        "bg-[repeating-linear-gradient(135deg,var(--product-plan)_0_3px,transparent_3px_6px)] ring-1 ring-product-plan ring-inset",
     },
     {
       key: "planned",
       value: totals.planned,
-      className: "bg-product-plan-soft border border-product-plan/50",
+      className: "ring-1 ring-control-line ring-inset",
     },
   ];
   const scale = Math.max(CREDITS_GOAL, totals.total);
@@ -71,7 +75,7 @@ export function CreditsSummary({ size = "page" }: { size?: "page" | "foot" }) {
       </WithTooltip>
       <div
         aria-hidden="true"
-        className="flex h-1.5 w-full overflow-hidden bg-hover"
+        className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-hover"
       >
         {segments.map((s) =>
           s.value > 0 ? (

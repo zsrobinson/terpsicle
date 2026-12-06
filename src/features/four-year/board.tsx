@@ -1,14 +1,13 @@
 import { cn } from "cn";
 import { Plus } from "lucide-react";
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { type DragEvent, useState } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
-import { columnCredits, columnLabel } from "~/core/four-year/credits";
+import { columnLabel } from "~/core/four-year/credits";
 import {
   academicYearLabel,
   academicYearOf,
   entriesInTerm,
   fourYearTermLabel,
-  fourYearTermShortLabel,
 } from "~/core/four-year/terms";
 import type { FourYearTerm, FourYearTermStatus } from "~/core/schema/four-year";
 import { Button } from "~/ui/button";
@@ -23,8 +22,8 @@ import { focusSearch } from "./search-panel";
 // The semesters (V3 §2.13), the workbench's canvas. Desktop: "Before UMD"
 // across the top, then each school year's fall and spring (and any summer
 // or winter) side by side, two years to a row when the canvas is wide.
-// Phone: a strip of semesters with their credits, and one semester's list
-// under it.
+// Phone: the same board, stacked, one card per semester (it stacks on its
+// own below 36rem; docs/design/hybrid.md §2), under the credits card.
 
 export const STATUS_WORDS: Record<FourYearTermStatus, string> = {
   done: "Done",
@@ -152,11 +151,13 @@ export function TermColumn({
       data-term={term}
       {...handlers}
       className={cn(
-        "flex min-w-0 flex-col border border-hairline bg-panel",
-        // A rule in Plan's color, not a fill: a whole column of green-900
-        // was a heavy olive block in the dark theme (QA P6).
-        status === "in-progress" && "border-t-2 border-t-product-plan-line",
-        picked && "border-fg",
+        // A Rhea card on the canvas (docs/design/hybrid.md §1). The
+        // semester in progress wears Plan's hue as a 2px ring, not a fill:
+        // a whole column of green-900 was a heavy olive block in the dark
+        // theme (QA P6). The one Search adds to is ringed in ink.
+        "flex min-w-0 flex-col rounded-2xl bg-panel ring-1 ring-hairline",
+        status === "in-progress" && "ring-2 ring-primary",
+        picked && "ring-2 ring-fg",
         over && "outline-2 outline-fg outline-dashed -outline-offset-2",
         className,
       )}
@@ -228,8 +229,8 @@ function BeforeRow() {
       data-term="before"
       {...handlers}
       className={cn(
-        "border border-hairline bg-panel",
-        picked && "border-fg",
+        "rounded-2xl bg-panel ring-1 ring-hairline",
+        picked && "ring-2 ring-fg",
         over && "outline-2 outline-fg outline-dashed -outline-offset-2",
       )}
     >
@@ -322,84 +323,6 @@ export function Board() {
           );
         })}
       </div>
-    </div>
-  );
-}
-
-/** Phone: the strip of semesters, and the picked one's list. */
-export function PhoneBoard({ selected }: { selected: FourYearTerm }) {
-  const { columns, summaries, statusOf, tags } = useModel();
-  const nav = usePlanNav();
-  const strip = useRef<HTMLElement>(null);
-  // Keep the picked semester in view as it changes (an Add, a problem):
-  // in the middle, with its neighbors either side, and again once the
-  // fonts are in, which widen every chip ("nearest" left it cut off at the
-  // edge).
-  useEffect(() => {
-    const show = () =>
-      strip.current
-        ?.querySelector(`[data-strip-term="${selected}"]`)
-        ?.scrollIntoView({ block: "nearest", inline: "center" });
-    show();
-    let live = true;
-    void document.fonts?.ready.then(() => {
-      if (live) show();
-    });
-    return () => {
-      live = false;
-    };
-  }, [selected]);
-  return (
-    <div className="space-y-2">
-      <ProblemDescriptions />
-      <nav
-        ref={strip}
-        aria-label="Semesters"
-        className="-mx-4 scroll-px-4 overflow-x-auto px-4 pb-1"
-      >
-        <ul className="flex gap-1.5">
-          {columns.map((term) => {
-            const summary = summaries.get(term);
-            const current = term === selected;
-            return (
-              <li key={term}>
-                <WithTooltip
-                  label={`${fourYearTermLabel(term)}, ${STATUS_WORDS[statusOf(term)].toLowerCase()}`}
-                >
-                  <button
-                    type="button"
-                    data-strip-term={term}
-                    aria-current={current ? "true" : undefined}
-                    onClick={() => nav.go({ semester: term })}
-                    className={cn(
-                      "flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border px-3 text-sm",
-                      current
-                        ? "border-hairline-strong bg-accent-soft font-medium text-fg"
-                        : "border-hairline bg-raised text-muted",
-                      // Plan's color as a rule, as on the column (QA P6).
-                      statusOf(term) === "in-progress" &&
-                        "border-t-2 border-t-product-plan-line",
-                    )}
-                  >
-                    {fourYearTermShortLabel(term)}
-                    {term === "before" ? null : (
-                      <TermTag tag={termTagOf(term, tags)} />
-                    )}
-                    <span className="tnum text-muted">
-                      · {summary ? columnCredits(summary) : "0 cr"}
-                    </span>
-                  </button>
-                </WithTooltip>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {selected === "before" ? (
-        <BeforeRow />
-      ) : (
-        <TermColumn term={selected} heading="h2" />
-      )}
     </div>
   );
 }

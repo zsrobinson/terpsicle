@@ -1155,6 +1155,16 @@
   --toast-lift: calc(var(--safe-bottom) + 16px);
 }
 
+/*
+ * A sheet (~/ui/sheet) is modal, and Base UI makes the toasts inert under
+ * it: they go under its backdrop too, not over its rows. A sample plan's
+ * toast lasts its whole Undo window, and it hid a course's View reviews and
+ * Move to…'s winter terms while it did. They come back as the sheet closes.
+ */
+:root:has([data-sheet-viewport]) [data-sonner-toaster] {
+  z-index: 30;
+}
+
 /* The page footer's height (product-page.tsx), so toasts sit above it. */
 :root:has([data-page-footer]) {
   --toast-footer: 2.5rem;

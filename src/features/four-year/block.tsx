@@ -70,7 +70,7 @@ function Chips({ picks }: { picks: readonly GenEdPick[] }) {
         <span
           key={p.group}
           className={cn(
-            "ident border border-hairline px-1 text-2xs leading-[14px]",
+            "ident rounded-sm border border-hairline px-1 text-2xs leading-[14px]",
             p.counts ? "text-muted" : "text-faint line-through",
           )}
         >
@@ -89,7 +89,7 @@ function CodeChips({ codes }: { codes: readonly string[] }) {
       {codes.map((code) => (
         <span
           key={code}
-          className="ident border border-hairline px-1 text-2xs text-muted leading-[14px]"
+          className="ident rounded-sm border border-hairline px-1 text-2xs text-muted leading-[14px]"
         >
           {code}
         </span>
@@ -587,7 +587,7 @@ export function EntryBlock({
       <li
         data-entry-id={entry.id}
         className={cn(
-          "space-y-0.5 border px-2 py-1.5",
+          "space-y-0.5 rounded-xl border px-2 py-1.5",
           entry.kind === "wildcard"
             ? "border-hairline-strong border-dashed"
             : "border-hairline",
@@ -609,7 +609,7 @@ export function EntryBlock({
       draggable
       onDragStart={onDragStart}
       className={cn(
-        "group/block flex items-start gap-1 border bg-raised transition-colors",
+        "group/block flex items-start gap-1 rounded-xl border bg-raised transition-colors",
         entry.kind === "wildcard"
           ? "border-hairline-strong border-dashed"
           : "border-hairline",

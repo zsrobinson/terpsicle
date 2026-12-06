@@ -27,12 +27,12 @@ async function spring(page: Page, isMobile: boolean) {
       "data-snap",
       "peek",
     );
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name: "Spring 2027" })
-      .click();
   }
-  return page.getByRole("region", { name: "Spring 2027", exact: true });
+  // A phone stacks every semester on the page, brought into view to use.
+  const spring = page.getByRole("region", { name: "Spring 2027", exact: true });
+  if (isMobile)
+    await spring.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  return spring;
 }
 
 async function add(page: Page, isMobile: boolean, query: string, name: string) {

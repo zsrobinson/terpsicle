@@ -192,7 +192,9 @@ describe("check", () => {
   it("shows what was read by semester, with the catalog title and the transcript's", async () => {
     const { paste: type } = renderPanel();
     await type(paste("synthetic-ap-transfer"));
-    const fall = screen.getByRole("region", { name: "Fall 2024" });
+    const fall = screen.getByRole("region", {
+      name: "Fall 2024, from your transcript",
+    });
     expect(within(fall).getByText("CMSC131")).toBeInTheDocument();
     // The catalog's title, once the course list has loaded.
     expect(
@@ -207,13 +209,17 @@ describe("check", () => {
       "Spring 2025",
       "Summer 2025",
     ])
-      expect(screen.getByRole("region", { name: term })).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: `${term}, from your transcript` }),
+      ).toBeInTheDocument();
   });
 
   it("flags a code Testudo doesn't have", async () => {
     const { paste: type } = renderPanel();
     await type(paste("synthetic-ap-transfer"));
-    const fall = screen.getByRole("region", { name: "Fall 2024" });
+    const fall = screen.getByRole("region", {
+      name: "Fall 2024, from your transcript",
+    });
     // CMSC100 isn't in the search file above; CMSC131 is.
     await waitFor(() =>
       expect(
@@ -295,7 +301,9 @@ describe("check", () => {
   it("hides grades when they won't be kept", async () => {
     const { paste: type, user } = renderPanel();
     await type(paste("synthetic-ap-transfer"));
-    const fall = screen.getByRole("region", { name: "Fall 2024" });
+    const fall = screen.getByRole("region", {
+      name: "Fall 2024, from your transcript",
+    });
     expect(within(fall).getByText("A-")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Keep grades" }));
     expect(within(fall).queryByText("A-")).toBeNull();

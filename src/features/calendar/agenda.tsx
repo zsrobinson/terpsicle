@@ -111,6 +111,7 @@ export function DayAgenda({
               value: d,
               label: d === today ? "Today" : DAY_SHORT_NAMES[d],
               ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${n} ${n === 1 ? "class" : "classes"}`,
+              hint: `${DAY_LONG_NAMES[d]}'s classes`,
             };
           })}
         />
@@ -290,29 +291,31 @@ function WalkLine({ connection: c }: { connection: Connection }) {
     // Under the cards, past the time column.
     <div className="flex gap-2">
       <span aria-hidden="true" className="w-12 shrink-0" />
-      <button
-        type="button"
-        onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
-        className={cn(
-          "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-sm",
-          worry ? "font-medium text-warn" : "text-muted",
-        )}
-      >
-        {worry ? <TriangleAlert size={14} aria-hidden="true" /> : null}
-        <Footprints size={14} aria-hidden="true" />
-        {known ? (
-          <span>
-            <span aria-hidden="true">~</span>
-            <span className="sr-only">About </span>
-            {c.walkMinutes} min walk · {c.gapMinutes} min between
-            {verdict ? ` · ${verdict}` : ""}
-          </span>
-        ) : (
-          <span>
-            {c.from.building} to {c.to.building}: no walk time
-          </span>
-        )}
-      </button>
+      <WithTooltip label="See the walk's details">
+        <button
+          type="button"
+          onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
+          className={cn(
+            "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-sm",
+            worry ? "font-medium text-warn" : "text-muted",
+          )}
+        >
+          {worry ? <TriangleAlert size={14} aria-hidden="true" /> : null}
+          <Footprints size={14} aria-hidden="true" />
+          {known ? (
+            <span>
+              <span aria-hidden="true">~</span>
+              <span className="sr-only">About </span>
+              {c.walkMinutes} min walk · {c.gapMinutes} min between
+              {verdict ? ` · ${verdict}` : ""}
+            </span>
+          ) : (
+            <span>
+              {c.from.building} to {c.to.building}: no walk time
+            </span>
+          )}
+        </button>
+      </WithTooltip>
     </div>
   );
 }

@@ -151,12 +151,11 @@ test("Plan's course menu opens the course on PlanetTerp", async ({
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page.getByRole("button", { name: "or add courses yourself" }).click();
-  if (isMobile)
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name: "Fall 2026" })
-      .click();
+  // A phone stacks every semester on the page: its card, scrolled to the
+  // top of the board, as a person would to use it.
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
+  if (isMobile)
+    await fall.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await fall.getByRole("button", { name: "Add a course to Fall 2026" }).click();
   await page.getByRole("searchbox", { name: "Search courses" }).fill("CMSC351");
   await page
