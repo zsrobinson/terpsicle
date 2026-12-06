@@ -291,7 +291,12 @@ async function refreshTerm(
     }
   });
 
-  // Departments that failed keep their previous counts and snapshots.
+  // Departments that failed keep their previous counts and snapshots, and
+  // the manifest says how old those are (`seatsAsOf`).
+  const attempted = new Set(manifest.departments.map((d) => d.code));
+  const keptAsOf = manifest.seats
+    ? (manifest.seats.asOf ?? manifest.seats.fetchedAt)
+    : null;
   for (const dept of manifest.departments) {
     if (crawledDepts.has(dept.code)) continue;
     const prefix = dept.code;
@@ -357,7 +362,12 @@ async function refreshTerm(
       // Only replace chunks the catalog job hasn't replaced in the meantime.
       departments: current.departments.map((d) => {
         const change = rewritten.get(d.code);
-        return change && d.hash === change.from ? change.to : d;
+        return markSeats(
+          change && d.hash === change.from ? change.to : d,
+          crawledDepts,
+          attempted,
+          keptAsOf,
+        );
       }),
       seats: { hash: seatsWrite.hash, asOf: seatsFile.asOf, fetchedAt: at },
       changes: {
@@ -397,6 +407,24 @@ async function refreshTerm(
     rewrittenDepartments: rewritten.size,
     failedDepartments: failed,
   };
+}
+
+/**
+ * A department's `seatsAsOf` after a refresh: gone when it was read, set to
+ * the time of the counts it kept when it failed (kept from an earlier
+ * failure), left alone when this run didn't try it.
+ */
+export function markSeats(
+  dept: ManifestDepartment,
+  crawled: ReadonlySet<string>,
+  attempted: ReadonlySet<string>,
+  keptAsOf: string | null,
+): ManifestDepartment {
+  const { seatsAsOf, ...rest } = dept;
+  if (crawled.has(dept.code)) return rest;
+  if (!attempted.has(dept.code)) return dept;
+  const asOf = seatsAsOf ?? keptAsOf;
+  return asOf ? { ...rest, seatsAsOf: asOf } : rest;
 }
 
 /** Replaces each course's sections with the crawled ones; courses the crawl didn't return lose their sections. */

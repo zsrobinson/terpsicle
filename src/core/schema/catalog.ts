@@ -338,6 +338,18 @@ export const ManifestDepartmentSchema = z.object({
   hash: ContentHashSchema,
   courseCount: count,
   sectionCount: count,
+  /**
+   * Only while the catalog crawl can't read this department from Testudo:
+   * when its courses were last read. The chunk is from then, not from
+   * `catalogCrawledAt`. Absent when the last crawl read it.
+   */
+  catalogAsOf: IsoDateTimeSchema.optional(),
+  /**
+   * Only while the seats job can't read this department: the time of the
+   * counts and section details it kept (the term's `seats.asOf`, or
+   * `fetchedAt`, when it last read them). Absent when the last refresh did.
+   */
+  seatsAsOf: IsoDateTimeSchema.optional(),
 });
 export type ManifestDepartment = z.infer<typeof ManifestDepartmentSchema>;
 
