@@ -16,7 +16,7 @@ import type {
   TravelMode,
 } from "~/core/schema";
 import type { CampusMap } from "~/core/travel";
-import { relativeWords } from "~/core/words";
+import { campusTimeWords, relativeWords } from "~/core/words";
 import { type LoadState, useCatalog } from "./catalog-store";
 import {
   buildingsQuery,
@@ -49,6 +49,8 @@ export function useNow(ms = 30_000): number {
 export type SeatsFreshnessState =
   | "loading"
   | "live"
+  /** One department's counts are older than the term's: Testudo didn't answer for it. */
+  | "behind"
   | "offline"
   | "archived"
   | "unknown";
@@ -66,7 +68,11 @@ export interface SeatsFreshness {
  * terms say their seats stopped updating; when the server can't be reached,
  * "Offline · showing saved data". Never alarming.
  */
-export function useSeatsFreshness(termId: TermId | null): SeatsFreshness {
+export function useSeatsFreshness(
+  termId: TermId | null,
+  /** The department on screen, whose counts can be older than the term's (DATA.md §2.4). */
+  dept: DeptCode | null = null,
+): SeatsFreshness {
   const now = useNow();
   const term = useCatalog((s) => s.terms?.find((t) => t.id === termId));
   const catalog = useCatalog((s) => (termId ? s.byTerm[termId] : undefined));
@@ -80,17 +86,95 @@ export function useSeatsFreshness(termId: TermId | null): SeatsFreshness {
     };
   }
   if (!catalog?.manifest) return { state: "loading", text: "", asOf: null };
-  const asOf = catalog.seats?.asOf ?? catalog.manifest.seats?.fetchedAt ?? null;
+  const kept = dept
+    ? catalog.manifest.departments.find((d) => d.code === dept)?.seatsAsOf
+    : undefined;
+  const asOf =
+    kept ?? catalog.seats?.asOf ?? catalog.manifest.seats?.fetchedAt ?? null;
   if (offline && catalog.seats) {
-    return { state: "offline", text: "Offline · showing saved data", asOf };
+    // Saved counts still say how old they are: offline is when they age.
+    return {
+      state: "offline",
+      text: asOf
+        ? `Offline · seats as of ${relativeWords(asOf, now)}`
+        : "Offline · showing saved data",
+      asOf,
+    };
   }
   if (!catalog.seats || !asOf) {
     return { state: "unknown", text: "Seats unknown", asOf: null };
+  }
+  if (kept) {
+    return {
+      state: "behind",
+      text: `Seats as of ${relativeWords(kept, now)}`,
+      asOf: kept,
+    };
   }
   return {
     state: "live",
     text: `Seats as of ${relativeWords(asOf, now)}`,
     asOf,
+  };
+}
+
+/**
+ * How long past its last crawl the catalog can be before course details say
+ * so: two missed crawls and some slack (the crawl runs every 2 hours).
+ */
+export const CATALOG_LATE_MS = 5 * 60 * 60_000;
+
+export interface CatalogFreshness {
+  /** Why the details may be behind Testudo. */
+  reason: "department" | "late" | "offline";
+  /** "Course details from 5 hours ago". */
+  text: string;
+  /** When Testudo last gave these details. */
+  asOf: string;
+  /** The same time on College Park's clock: "2:30 PM", "yesterday at 2:30 PM". */
+  at: string;
+}
+
+/**
+ * Whether a course's details (title, credits, text, its sections' times and
+ * rooms) may be behind Testudo, and since when (docs/ACCURACY.md): its
+ * department couldn't be read on the last crawl (`catalogAsOf`), the crawl
+ * itself is late, or this device is offline with a saved copy. Null when
+ * they're as fresh as the crawl, which is most of the time: then nothing
+ * needs saying.
+ */
+export function useCatalogFreshness(
+  termId: TermId | null,
+  dept: DeptCode | null,
+): CatalogFreshness | null {
+  const now = useNow();
+  const term = useCatalog((s) => s.terms?.find((t) => t.id === termId));
+  const manifest = useCatalog((s) =>
+    termId ? s.byTerm[termId]?.manifest : undefined,
+  );
+  const offline = useCatalog((s) => s.network === "offline");
+  if (!manifest || term?.status === "archived") return null;
+  const kept = dept
+    ? manifest.departments.find((d) => d.code === dept)?.catalogAsOf
+    : undefined;
+  const asOf = kept ?? manifest.catalogCrawledAt;
+  const reason = kept
+    ? "department"
+    : offline
+      ? "offline"
+      : now - Date.parse(asOf) > CATALOG_LATE_MS
+        ? "late"
+        : null;
+  if (!reason) return null;
+  const ago = relativeWords(asOf, now);
+  return {
+    reason,
+    text:
+      reason === "offline"
+        ? `Offline · course details from ${ago}`
+        : `Course details from ${ago}`,
+    asOf,
+    at: campusTimeWords(asOf, now),
   };
 }
 

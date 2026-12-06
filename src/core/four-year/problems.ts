@@ -456,10 +456,12 @@ function unlikelyTermProblem(
       ? `Testudo lists it for ${fourYearTermLabel(summary.lastOffered)}.`
       : `Last offered ${fourYearTermLabel(summary.lastOffered)}.`
     : "";
+  // A pattern is our reading of the record, not Testudo's word: said so.
+  const estimate = "An estimate from past semesters, not a promise.";
   if (pattern.kind === "once-a-year")
     return say(
       ` is usually ${pattern.season} only`,
-      `${offeringRecord(summary) ?? ""} ${last}`.trim(),
+      `${offeringRecord(summary) ?? ""} ${last} ${estimate}`.trim(),
     );
   if (pattern.kind === "alternate-years") {
     const next = nextLikelyTerm(summary, term);
@@ -469,7 +471,7 @@ function unlikelyTermProblem(
       : "";
     return say(
       ` runs every other ${pattern.season}`,
-      `${last}${likely}`.trim(),
+      `${last}${likely} ${estimate}`.trim(),
     );
   }
   return [];

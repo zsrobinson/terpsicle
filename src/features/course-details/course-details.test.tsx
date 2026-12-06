@@ -365,6 +365,54 @@ describe("Course details", () => {
     });
   });
 
+  describe("as Testudo says it", () => {
+    it("shows each section's notes whole, where they tell sections apart", async () => {
+      await renderDetails("CMSC436");
+      expect(
+        screen.getByTestId("section-notes-CMSC436-0101"),
+      ).toHaveTextContent(
+        "Course will be based on the cross-platform Flutter development kit.",
+      );
+      expect(
+        screen.getByTestId("section-notes-CMSC436-0201"),
+      ).toHaveTextContent(
+        "Course will be based on the Android platform. (No Android hardware is required -- students can use simulators.)",
+      );
+    });
+
+    it("says who can register in amber, before the rest of the notes", async () => {
+      await renderDetails("CMSC624");
+      const notes = screen.getByTestId("section-notes-CMSC624-PJ01");
+      expect(notes).toHaveTextContent(
+        "Must be in the Computer Science (M.S.) program. Golden ID students are not eligible for this section.",
+      );
+      expect(notes.querySelector(".text-warn")).not.toBeNull();
+    });
+
+    it("joins a gen-ed's choices as Testudo does, and says its condition", async () => {
+      await renderDetails("GEOL100");
+      const header = screen
+        .getByRole("heading", { level: 2 })
+        .closest("header");
+      if (!header) throw new Error("no header");
+      // One chip, "DSNL or DSNS", never two that read as both.
+      expect(within(header).getByText("DSNL or DSNS")).toBeInTheDocument();
+      expect(header).toHaveTextContent(
+        "Gen-eds DSNL (if taken with GEOL110) or DSNS",
+      );
+    });
+
+    it("links the course's page on Testudo, and never cuts a fact short", async () => {
+      await renderDetails("CMSC351");
+      expect(screen.getByRole("link", { name: /On Testudo/ })).toHaveAttribute(
+        "href",
+        "https://app.testudo.umd.edu/soc/202701/CMSC/CMSC351",
+      );
+      const restriction = screen.getByText(/^Must be in a major within/);
+      expect(restriction.closest("p")).not.toHaveClass("line-clamp-2");
+    });
+  });
+
   describe("one section", () => {
     it("reads like any other course: one row with its meetings, fit, seats and a plus", async () => {
       await renderDetails("CMSC401");

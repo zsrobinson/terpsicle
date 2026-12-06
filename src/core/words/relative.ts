@@ -62,3 +62,30 @@ export function relativeWords(then: Instant, now: Instant): string {
     ? date
     : `${date}, ${thenDay.slice(0, 4)}`;
 }
+
+const CLOCK = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/**
+ * The exact time beside `relativeWords`, College Park's clock: "2:30 PM"
+ * today, "yesterday at 2:30 PM", else "Dec 3 at 2:30 PM". For a tooltip or
+ * a screen reader, where "3 hours ago" alone leaves the time to work out.
+ */
+export function campusTimeWords(then: Instant, now: Instant): string {
+  const thenMs = toMillis(then);
+  const nowMs = toMillis(now);
+  if (Number.isNaN(thenMs) || Number.isNaN(nowMs)) return "";
+  const clock = CLOCK.format(new Date(thenMs));
+  const thenDay = campusDate(new Date(thenMs).toISOString());
+  const nowDay = campusDate(new Date(nowMs).toISOString());
+  const days = Math.round((Date.parse(nowDay) - Date.parse(thenDay)) / DAY_MS);
+  if (days <= 0) return clock;
+  if (days === 1) return `yesterday at ${clock}`;
+  const date = formatShortDate(thenDay);
+  return thenDay.slice(0, 4) === nowDay.slice(0, 4)
+    ? `${date} at ${clock}`
+    : `${date}, ${thenDay.slice(0, 4)} at ${clock}`;
+}

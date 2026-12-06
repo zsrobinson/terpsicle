@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Exactly what Testudo shows, checked by a reader of its own
+2026-12-05 · owner (the goal), agent (how it's checked) · app-wide
+"I want people to get exactly what they would if they were viewing things officially through the schedule of classes." Catalog fields are Testudo's words, not our rewording, and where Terpsicle can lag it says so. Accuracy is checked by a Testudo reader that shares no code with ingest (`scripts/lib/drift`, happy-dom), so a parser bug shows as a disagreement; `scripts/drift-check.ts` runs it on a rotating sample (docs/ACCURACY.md).
+Revisit if: never on its own (the goal); the reader, if Testudo offers an official feed to compare against.
+
 ### Kept out of search until it's ready
 2026-12-05 · owner · app-wide
 Every response carries `X-Robots-Tag: noindex` (`SEARCH_INDEXING` in `src/core/seo/origin.ts`), because Terpsicle isn't polished for the public yet. Page titles, canonicals and the sitemap stay in place for when it is. Don't submit it to Search Console meanwhile.
@@ -514,6 +519,8 @@ Revisit if: debugging needs per-request logs; turn them on for a preview, never 
 ### Seal what's left with each account's key
 2026-12-05 · owner · app-wide
 After a privacy review, the owner approved sealing the rest of what each account stores with its own key, "go ahead with phase 1 and 2", on one condition: "sync is still very important here i don't want any of this to impact the user experience", and no passkeys or extra steps at sign-in. Where a row must still be found or kept unique by a sealed value, it keeps a blind index instead: an HMAC under a key derived from the account's key (`indexForAccount`), so the same value matches for one account and never across two. A push endpoint, a long random URL, is kept unique across accounts by its plain SHA-256. Only what a cron must select or sort by stays plain (terms, dates, counts). Rows from before are read as they are until the daily job seals them in place, so nothing is lost. Push devices and seat watches came first (`0027`), then the notification inbox's words, then ELMS deadlines and imported items (`0028`), then own tasks' courses and times (no migration: the columns hold sealed text in place). The server still opens everything, so this is never "end-to-end".
+
+Chat membership is kept only for people who open Chat (`0029`); the review's cost, "Chat would track only people who open it", was part of what was approved. Rooms list, count, offer for mentions and show joining only people who've opened a room; everyone else's own unread counts are worked out from their plans when asked and stored nowhere. Keyed hashes for the rows that remain were left out: the room's other members see those people by name anyway, so hashing them would hide little, and every room query would have to hash its sections first.
 Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
 
 ## Reviews
@@ -712,6 +719,11 @@ Revisit if: never on its own.
 2026-12-05 · agent · one feature
 When Workers AI errors, takes over 4 s, or the daily cap is spent, a chat message is posted on the rules alone (slurs, the never-posted blocked words, the spam guard and the send limits still act) and the every-5-minutes cron reads it again, twice at most, taking it down if it shouldn't be up. Chosen over holding it (with nobody to release it, an outage or a spent cap would silently stop every room until midnight UTC) and over refusing it (it blames the student for our outage). Reports stay the backstop. Reviews still hold and retry.
 Revisit if: abuse shows up in the hours a cap or an outage leaves chat on its rules, or the cap is reached on ordinary days.
+
+### Chat keeps the 8B policy model, and says when a model stops answering
+2026-12-06 · owner (swap only for a listed model as accurate and as fast within the free allowance; a loud check otherwise), agent (the eval's verdict, the check's design) · one feature
+`@cf/meta/llama-3.1-8b-instruct-fp8-fast` left Workers AI's public list but still answers. Six listed models with JSON-schema output ran the chat eval: none was both as accurate and as fast (MODERATION.md §8, "Chat's policy model"; Gemma 4 matched its accuracy at three times its latency, Clef-flash beat its speed but let three people's private details through). A daily probe of Guard and both policy models publishes `/data/status/moderation.json`, and the production monitor fails when one didn't answer, so a retired model turns the monitor red instead of quietly leaving chat on its rules.
+Revisit if: the monitor says the 8B stopped answering, or a listed model matches it on the eval and latency (Clef-flash, once its thresholds are set on new held-out cases).
 
 ### Talk of self-harm goes through in chat
 2026-12-05 · agent · one feature

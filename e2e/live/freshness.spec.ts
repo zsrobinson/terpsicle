@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
   ManifestSchema,
+  MODERATION_STATUS_KEY,
+  ModerationLivenessSchema,
   manifestKey,
   TERMS_KEY,
   TermsFileSchema,
@@ -33,4 +35,25 @@ test("active terms have recent catalog and seats crawls", async ({
       );
     });
   }
+});
+
+// A model Workers AI retires would leave chat on its rules and reviews
+// waiting, quietly: the moderation job asks each one a question daily (and
+// hourly while one isn't answering) and publishes whether it answered
+// (src/server/moderation/liveness.ts).
+test("moderation's models answered their daily check", async ({ request }) => {
+  const response = await request.get(`/data/${MODERATION_STATUS_KEY}`);
+  expect(response.ok(), "the daily job published a check").toBe(true);
+  const status = ModerationLivenessSchema.parse(await response.json());
+  expect(
+    Date.now() - Date.parse(status.checkedAt),
+    "check age (one a day)",
+  ).toBeLessThan(30 * 60 * 60 * 1000);
+  expect(status.models.map((m) => m.role).sort()).toEqual([
+    "chat",
+    "guard",
+    "review",
+  ]);
+  for (const m of status.models)
+    expect(m.ok, `${m.role} model ${m.model}: ${m.failure ?? "ok"}`).toBe(true);
 });

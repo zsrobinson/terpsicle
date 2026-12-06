@@ -28,6 +28,7 @@ import type {
 import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { FourYearLine } from "~/features/plan-handoff/four-year-line";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { TONE_TEXT } from "~/lib/emphasis";
@@ -105,6 +106,7 @@ export function CoursesPanel() {
         {placed.length === 0 && !readOnly ? (
           <FirstVisit termName={term?.name} />
         ) : null}
+        {placed.length > 0 ? <SeatsFreshnessRow termId={plan.termId} /> : null}
         {placed.length > 0 ? (
           <ul aria-label={`Courses in ${plan.name}`}>
             {placed.map((entry) => (

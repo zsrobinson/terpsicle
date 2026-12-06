@@ -33,8 +33,12 @@ function placed(course: Course, sectionCode: string): PlanCourse {
 }
 
 const TERM = "202701";
-const counts = (open: number, total: number, waitlist: number | null = 0) =>
-  seatCountsFromTuple(aSeatTuple({ open, total, waitlist }));
+const counts = (
+  open: number,
+  total: number,
+  waitlist: number | null = 0,
+  holdfile: number | null = null,
+) => seatCountsFromTuple(aSeatTuple({ open, total, waitlist, holdfile }));
 
 describe("seat words", () => {
   it.each([
@@ -47,6 +51,11 @@ describe("seat words", () => {
     [counts(0, 36, 9), "full", "Full · 9 waitlisted"],
     [counts(0, 36), "full", "Full"],
     [counts(0, 36, null), "full", "Full"],
+    // A holdfile where Testudo shows no waitlist (ARCH271).
+    [counts(0, 36, null, 3), "full", "Full · 3 on holdfile"],
+    [counts(0, 36, 0, 3), "full", "Full · 3 on holdfile"],
+    [counts(0, 36, 9, 3), "full", "Full · 9 waitlisted"],
+    [counts(0, 36, null, 0), "full", "Full"],
     [null, "unknown", "Seats unknown"],
   ] as const)("%o is %s: %s", (c, level, words) => {
     expect(seatLevel(c)).toBe(level);

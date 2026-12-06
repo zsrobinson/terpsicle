@@ -71,6 +71,9 @@ export const calendarKey = (termId: TermId): string =>
 /** Job state (resume cursors, last crawl snapshots). Never served. */
 export const JOBS_PREFIX = "_jobs/";
 
+/** The daily check that moderation's models answer (ModerationLivenessSchema). */
+export const MODERATION_STATUS_KEY = "status/moderation.json";
+
 /** PlanetTerp's front page, where the Reviews tab goes while our pages are off. */
 export const PLANETTERP_HOME = "https://planetterp.com";
 
@@ -79,6 +82,10 @@ export const REPO_URL = "https://github.com/zsrobinson/terpsicle";
 
 export const planetTerpUrl = (slug: InstructorSlug): string =>
   `${PLANETTERP_HOME}/professor/${encodeURIComponent(slug)}`;
+
+/** A course's page in Testudo's Schedule of Classes for a term: the source. */
+export const testudoCourseUrl = (termId: string, code: string): string =>
+  `https://app.testudo.umd.edu/soc/${encodeURIComponent(termId)}/${encodeURIComponent(code.slice(0, 4).toUpperCase())}/${encodeURIComponent(code.toUpperCase())}`;
 
 /** A course's page on PlanetTerp, which spells codes in capitals. */
 export const planetTerpCourseUrl = (code: string): string =>
@@ -126,6 +133,9 @@ export function dataCachePolicy(key: string): DataCachePolicy | null {
       edgeTtlSeconds: key.startsWith("catalog/") ? 60 : 3600,
     };
   }
+  // Rewritten daily; the monitor wants today's.
+  if (key === MODERATION_STATUS_KEY)
+    return { cacheControl: "public, no-cache", edgeTtlSeconds: 300 };
   if (key.startsWith("calendar/"))
     return { cacheControl: "public, max-age=3600", edgeTtlSeconds: 3600 };
   if (key.startsWith("geo/route/"))

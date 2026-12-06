@@ -10,6 +10,7 @@ import {
 } from "~/components/panel";
 import type { TermId } from "~/core/schema";
 import { WatchingList } from "~/features/alerts/watching-list";
+import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { DraftLine, PlanHeading } from "~/features/courses/main-plan-line";
 
 import { useCatalog } from "~/state/catalog-store";
@@ -73,6 +74,7 @@ export function RegisterPanel() {
               Register in this order: the sections most likely to fill go first.
               If one fills, try its backup, which also fits your plan.
             </p>
+            <SeatsFreshnessRow termId={termId} />
             <SectionHeader
               title="What to register for"
               count={

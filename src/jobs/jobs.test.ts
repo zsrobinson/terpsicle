@@ -308,7 +308,7 @@ describe("catalog job", () => {
     expect(await env.DATA.head(manifestKey("202605"))).not.toBeNull();
   });
 
-  it("keeps a department's previous chunk when its page fails", async () => {
+  it("keeps a department's previous chunk when its page fails, and says since when", async () => {
     const fake = fakeInternet();
     await runCatalogJob({
       env,
@@ -323,9 +323,12 @@ describe("catalog job", () => {
       fetch: fake.fetch,
     });
     const second = await readJson(manifestKey("202701"), ManifestSchema);
-    expect(second.departments.find((d) => d.code === "CMSC")).toEqual(
-      first.departments.find((d) => d.code === "CMSC"),
-    );
+    // The same chunk, marked with the crawl that last read it (DATA.md §2.4).
+    expect(second.departments.find((d) => d.code === "CMSC")).toEqual({
+      ...first.departments.find((d) => d.code === "CMSC"),
+      catalogAsOf: "2026-09-25T12:00:00.000Z",
+    });
+    expect(second.catalogCrawledAt).toBe("2026-09-25T18:00:00.000Z");
   });
 });
 

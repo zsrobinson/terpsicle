@@ -16,6 +16,7 @@ import {
   type TermId,
 } from "~/core/schema";
 import { SeatBell } from "~/features/course-details/seat-bell";
+import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { sectionMeetingWords } from "~/features/course-details/words";
 import { planLabel } from "~/features/schedule/plan-label";
 import {
@@ -32,6 +33,13 @@ import { LinkedMessage } from "./linked-message";
 // (~/components/problem-list). Calm on purpose: no banners, no red boxes.
 // Someone weighing two overlapping courses should be able to read this
 // without feeling scolded (DESIGN §5).
+
+/** Problems that quote a seat count. */
+const SEAT_KINDS: ReadonlySet<Problem["kind"]> = new Set([
+  "full",
+  "few-seats",
+  "watching",
+]);
 
 export function ProblemsPanel() {
   const current = useCurrentPlan();
@@ -61,17 +69,23 @@ export function ProblemsPanel() {
               : "Nothing to check yet. Problems show up here as you add courses."}
           </ProblemsClear>
         ) : (
-          <ProblemList
-            problems={problems}
-            row={(p) => (
-              <Row
-                key={p.id}
-                problem={p}
-                termId={current?.termId ?? null}
-                readOnly={current?.readOnly ?? true}
-              />
-            )}
-          />
+          <>
+            {/* "3 seats left" and "Full" say when Testudo counted them. */}
+            {current && problems.some((p) => SEAT_KINDS.has(p.kind)) ? (
+              <SeatsFreshnessRow termId={current.termId} />
+            ) : null}
+            <ProblemList
+              problems={problems}
+              row={(p) => (
+                <Row
+                  key={p.id}
+                  problem={p}
+                  termId={current?.termId ?? null}
+                  readOnly={current?.readOnly ?? true}
+                />
+              )}
+            />
+          </>
         )}
       </PanelBody>
     </div>

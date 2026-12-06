@@ -122,8 +122,9 @@ export function createDepartmentParser(): {
         return text((v) => (cur.minCredits = v || null));
       if (c.has("course-max-credits"))
         return text((v) => (cur.maxCredits = v || null));
-      if (tag.name === "abbr" && stackHas(stream, "grading-method"))
-        return text((v) => v && cur.grading.push(v));
+      // The visible tokens, "Reg, P-F, Aud": usually inside an <abbr>, but
+      // some courses print theirs as plain text ("NGI").
+      if (c.has("grading-method")) return text((v) => v && cur.grading.push(v));
       if (c.has("perm-req-message"))
         return text(
           (v) => (cur.permission = v.replace(/^\(|\)$/g, "") || null),
@@ -197,10 +198,6 @@ export function createDepartmentParser(): {
       return page;
     },
   };
-}
-
-function stackHas(stream: HtmlStream, cls: string): boolean {
-  return stream.stack.some((t) => t.classes.has(cls));
 }
 
 export function parseDepartmentPage(html: string): RawDepartmentPage {

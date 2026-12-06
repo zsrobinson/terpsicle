@@ -59,6 +59,8 @@ describe("Register tab", () => {
       name: "Registration checklist",
     });
     const rows = within(list).getAllByRole("listitem");
+    // Its seat counts say when Testudo gave them.
+    expect(screen.getByText(/^Seats as of /)).toBeInTheDocument();
     // Fewest open seats first: ENGL393 (2 left), CMSC351 (3), STAT400 (6).
     expect(rows.map((r) => r.dataset.testid)).toEqual([
       "checklist-ENGL393-0101",

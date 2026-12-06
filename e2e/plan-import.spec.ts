@@ -108,7 +108,8 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   // transcript's DSNL, which with AP Physics's DSNS is Natural Sciences.
   const gened = page.getByRole("region", { name: "GenEd progress" });
   await expect(
-    gened.getByText("7 of 11 covered, with planned courses"),
+    // Every semester of the fixture is done: nothing is only planned.
+    gened.getByText("7 of 11 done", { exact: true }),
   ).toBeVisible();
   await expect(
     gened.getByRole("listitem").filter({ hasText: "Natural Sciences" }),
