@@ -1,4 +1,4 @@
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, Settings } from "lucide-react";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { AccountButton } from "~/features/auth/account-button";
 import { useAccount } from "~/features/auth/account-store";
@@ -13,8 +13,10 @@ import {
   useBellShown,
   useUnreadNote,
 } from "~/features/notifications/bell";
+import { InstallAppMenuItem } from "~/features/pwa/install-entry";
 import {
   ActionMenuItem,
+  ActionMenuLinkItem,
   ActionMenuSeparator,
   usePhoneMenus,
 } from "~/ui/action-menu";
@@ -72,7 +74,14 @@ export function AccountCluster({
       {feedback && !inMenu ? <CoffeeButton /> : null}
       <AccountButton
         compact={compact}
-        fallback={<ThemeToggle side="bottom" />}
+        // Where signing in is off there's no account menu: its stand-in
+        // holds what the account menu would, so a phone still reaches
+        // Settings, Feedback, Support and About (docs/design/phone-parity.md).
+        fallback={
+          <ThemeToggle side="bottom" more>
+            <MoreItems feedback={inMenu} />
+          </ThemeToggle>
+        }
         signInPage={isSignInPath(pathname)}
         items={
           <MenuItems
@@ -90,6 +99,42 @@ export function AccountCluster({
 /** Sign-in's own pages: `/signin`, and test mode's `/auth/test`. */
 function isSignInPath(pathname: string): boolean {
   return pathname === "/signin" || pathname.startsWith("/auth/");
+}
+
+/**
+ * The "More" menu's items, where sign-in is off: Install and Settings, then
+ * (on a phone, where the bar has no room for their buttons) Send feedback
+ * and Support, then About, Privacy, Terms and the early-access note.
+ */
+function MoreItems({ feedback }: { feedback: boolean }) {
+  return (
+    <>
+      <InstallAppMenuItem />
+      <ActionMenuSeparator />
+      <ActionMenuLinkItem
+        href="/settings"
+        tooltip="Download your data, or add a data file"
+        icon={<Settings aria-hidden="true" className="text-muted" />}
+      >
+        Settings
+      </ActionMenuLinkItem>
+      {feedback ? (
+        <>
+          <ActionMenuItem
+            icon={
+              <MessageSquareText aria-hidden="true" className="text-muted" />
+            }
+            onSelect={() => openFeedbackSheet()}
+          >
+            Send feedback
+          </ActionMenuItem>
+          <CoffeeMenuItem />
+        </>
+      ) : null}
+      <ActionMenuSeparator />
+      <AboutItems icons />
+    </>
+  );
 }
 
 /** What a phone's bar moves into the account menu. */

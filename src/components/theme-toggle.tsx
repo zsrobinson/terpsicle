@@ -1,4 +1,4 @@
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Ellipsis, Monitor, Moon, Sun } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { type Theme, ThemeSchema } from "~/core/schema";
 import { track } from "~/lib/analytics";
@@ -22,28 +22,36 @@ const OPTIONS: readonly { theme: Theme; label: string; icon: typeof Sun }[] = [
 /**
  * A small icon in the bar, only where there's no account menu to hold the
  * theme (sign-in off, or /api/me still loading). `children` go at the end of
- * its menu, a sheet on phones.
+ * its menu, a sheet on phones. With `more`, it stands in for the whole
+ * account menu (sign-in off): a ⋯ named "More", whose menu is the theme and
+ * then `children` (Settings, Install, Feedback, Support, About).
  */
 export function ThemeToggle({
   side,
+  more = false,
   children,
 }: {
   side: "right" | "bottom";
+  more?: boolean;
   children?: ReactNode;
 }) {
   const theme = useThemePreference();
   const current = OPTIONS.find((o) => o.theme === theme) ?? OPTIONS[0];
-  const Icon = current?.icon ?? Monitor;
+  const Icon = more ? Ellipsis : (current?.icon ?? Monitor);
   return (
     <ActionMenu
-      title="Theme"
-      tooltip={`Theme: ${current?.label ?? "System"}`}
+      title={more ? "More" : "Theme"}
+      tooltip={
+        more
+          ? "Theme, Settings, feedback and more"
+          : `Theme: ${current?.label ?? "System"}`
+      }
       align={side === "right" ? "start" : "end"}
-      className="min-w-[150px]"
+      className={more ? "w-[300px]" : "min-w-[150px]"}
       trigger={
         <button
           type="button"
-          aria-label="Theme"
+          aria-label={more ? "More" : "Theme"}
           className="flex size-8 items-center max-[380px]:size-7 justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
         >
           <Icon size={15} strokeWidth={1.75} aria-hidden="true" />

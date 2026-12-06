@@ -30,28 +30,28 @@ As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through 
 - [x] **Go Home** — desktop: wordmark / product menu — phone: Home tab — `app-bar.tsx:111` (390 ✓ 360 ✓)
 - [ ] **Tap the current tab to scroll to the top** — phone: kept — `tab-bar.tsx:86`
 - [ ] **Tab bar steps aside** (keyboard up, a room, a pushed page) — phone: kept, and now on every pushed page — `styles.css` (`data-hides-tab-bar`)
-- [ ] **Pages without the tab bar** (`/`, sign-in, admin, privacy, terms, 404) keep a way to every product — phone: the product menu sheet, as today — `core/routing/tab-bar.ts`
+- [x] **Pages without the tab bar** (`/`, sign-in, admin, privacy, terms, 404) keep a way to every product — phone: the product menu sheet, as today: Home, the five products, About, Privacy, Terms (seen on `/privacy`, `/terms`, `/signin`) — `core/routing/tab-bar.ts` (390 ✓ 360 ✓)
 - [x] **Header title at rest** (wordmark on Home; term and plan; room; product name) — both; at 200% text the scheduler's term and plan wrap to two lines inside the bar — `app-bar.tsx:166`, `schedule/plans-menu.tsx` (390 ✓ 360 ✓)
-- [ ] **Early access note** — desktop: chip ≥1536px — phone: account sheet foot — `components/early-access.tsx`
-- [ ] **About Terpsicle, Privacy, Terms** — desktop: product menu foot, account menu foot, page footers — phone: account sheet foot — `account-cluster.tsx:121`, `legal-menu-items.tsx`
-- [ ] **Account menu** (avatar or Sign in; unread dot) — desktop: bar end — phone: Home's header and the account sheet from any page's ⋯ — `features/auth/account-button.tsx:40-160`
-- [ ] **Sign in** — both: account sheet; product first screens — `account-button.tsx:192`
-- [ ] **Name, email, sync status** — both: account sheet — `account-button.tsx:248`
-- [ ] **Settings** — both: account sheet (and, new, signed out too: Your data works signed out) — `account-button.tsx:264`
-- [ ] **Watching for a seat** — both: account sheet → `/settings#watching` — `account-button.tsx:270`
+- [x] **Early access note** — desktop: chip ≥1536px, and now the account menu's foot at every width — phone: account sheet foot — `components/early-access.tsx` (390 ✓ 360 ✓)
+- [x] **About Terpsicle, Privacy, Terms** — desktop: product menu foot, the account menu's foot (About there too since `v3/hybrid-account`, so it's reachable above 1100px), page footers — phone: account sheet foot — `account-cluster.tsx:121`, `legal-menu-items.tsx` (390 ✓ 360 ✓)
+- [x] **Account menu** (avatar or Sign in; unread dot) — desktop: bar end — phone: the end of every phone bar, opening the account sheet; the dot checked by `e2e/notifications-bell.spec.ts` at both widths — `features/auth/account-button.tsx:40-160` (390 ✓ 360 ✓)
+- [x] **Sign in** — both: account sheet; product first screens — `account-button.tsx:192` (390 ✓ 360 ✓)
+- [x] **Name, email, sync status** — both: account sheet — `account-button.tsx:248` (390 ✓ 360 ✓)
+- [x] **Settings** — both: account sheet, signed in and (since `v3/hybrid-account`) signed out, where Your data works — `account-button.tsx:264` (390 ✓ 360 ✓)
+- [x] **Watching for a seat** — both: account sheet → `/settings#watching` — `account-button.tsx:270` (390 ✓ 360 ✓)
 - [ ] **Admin** (admins) — both: account sheet — `account-button.tsx:287`
-- [ ] **Sign out; Sign out and remove plans** — both: account sheet and Settings — `account-button.tsx:295-310`
-- [ ] **Theme: System, Light, Dark** — both: account sheet; the toggle where sign-in is off — `theme-toggle.tsx`
+- [x] **Sign out; Sign out and remove plans** — both: account sheet and Settings — `account-button.tsx:295-310` (390 ✓ 360 ✓)
+- [x] **Theme: System, Light, Dark** — both: account sheet; the More menu where sign-in is off — `theme-toggle.tsx` (390 ✓ 360 ✓)
 - [ ] **Install app** — both: account sheet; Settings → Notifications → This device — `features/pwa/install-entry.tsx`
-- [ ] **Send feedback** (kinds, fields, include what I was doing, screenshot, crop and black out, Send) — desktop: Feedback button — phone: account sheet → feedback drawer — `features/feedback/sheet.tsx`
+- [x] **Send feedback** (kinds, fields, include what I was doing, screenshot, crop and black out, Send) — desktop: Feedback button — phone: account sheet → feedback drawer — `features/feedback/sheet.tsx` (390 ✓ 360 ✓)
 - [ ] **Admin pin notes** — desktop-first by nature (it picks by hover); the sheet's controls stay reachable on a phone — `features/feedback/admin-layer.tsx`
-- [ ] **Support (coffee)** — desktop: bar — phone: account sheet — `features/coffee/coffee-button.tsx`
-- [ ] **Sign-in flag off on a phone** — today there's no account menu, so Feedback, Support and About have no way in; the new account sheet shows them without an account — `account-cluster.tsx:73`
+- [x] **Support (coffee)** — desktop: bar — phone: account sheet — `features/coffee/coffee-button.tsx` (390 ✓ 360 ✓)
+- [ ] **Sign-in flag off on a phone** — a ⋯ "More" menu stands in for the account menu: the theme, Install, Settings, Send feedback, Support, About, Privacy, Terms (`v3/hybrid-account`; checked by `src/features/auth/account.test.tsx`; not yet seen in a browser, since the fixture server has sign-in on) — `account-cluster.tsx:73`
 - [ ] **Sign-in page; toasts; Update ready; push-ask sheets; install host** — both — `routes/signin.tsx`, `__root.tsx`
 
 ## Notifications
-- [ ] **Bell with unread count** — desktop: bar — phone: unread dot on the avatar and "Notifications · N unread" in the account sheet — `features/notifications/bell.tsx`
-- [ ] **Inbox: groups, open an item, Mark all read, Show older, Retry, Notification settings** — desktop: popover — phone: sheet — `inbox.tsx`
+- [x] **Bell with unread count** — desktop: bar — phone: unread dot on the avatar and "Notifications · N unread" in the account sheet (`e2e/notifications-bell.spec.ts` at both widths) — `features/notifications/bell.tsx` (390 ✓ 360 ✓)
+- [x] **Inbox: groups, open an item, Mark all read, Show older, Retry, Notification settings** — desktop: popover — phone: sheet, from the account sheet's Notifications — `inbox.tsx` (390 ✓ 360 ✓)
 
 ## Settings (`/settings`, `/settings/notifications`)
 - [ ] **Account: avatar, name, email, Directory ID, Google Account link; pending deletion; signed-out panel** — both — `settings-account.tsx`
