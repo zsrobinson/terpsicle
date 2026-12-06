@@ -1134,7 +1134,9 @@
  * sit 8px above the drawer, not over its panel: 132px up was the middle of
  * the panel there, over the next row's button (Problems' fixes) for the
  * whole Undo window. Half is half the screen (snapHeights), or all of it
- * under 480px; full leaves no room above, so those keep peek's lift.
+ * under 480px. At full the drawer is a pushed page (a tool) and the tab
+ * bar has stepped aside: toasts rest near the bottom, as on a page without
+ * the bar, not where the resting strip would be.
  */
 :root:has([data-workbench-drawer]) {
   --toast-lift: calc(
@@ -1148,6 +1150,9 @@
   :root:has([data-workbench-drawer][data-snap="half"]) {
     --toast-lift: calc(50dvh + 8px);
   }
+}
+:root:has([data-workbench-drawer][data-snap="full"]) {
+  --toast-lift: calc(var(--safe-bottom) + 16px);
 }
 
 /* The page footer's height (product-page.tsx), so toasts sit above it. */

@@ -45,11 +45,16 @@ export function CalendarViewSwitch({ className }: { className?: string }) {
 
 /** Today's weekday, or Monday on a weekend: where the agenda opens. */
 export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
-  const today = (["Su", "M", "Tu", "W", "Th", "F", "Sa"] as const)[
-    now.getDay()
-  ];
-  if (today && days.includes(today)) return today;
+  const today = weekdayAt(now);
+  if (days.includes(today)) return today;
   return days[0] ?? "M";
+}
+
+/** The weekday `now` falls on, on this device's clock. */
+export function weekdayAt(now: Date): Day {
+  return (
+    (["Su", "M", "Tu", "W", "Th", "F", "Sa"] as const)[now.getDay()] ?? "M"
+  );
 }
 
 interface AgendaProps {
@@ -74,8 +79,12 @@ export function DayAgenda({
 }: AgendaProps) {
   const chosen = useUi((s) => s.agendaDay);
   const setDay = useUi((s) => s.setAgendaDay);
-  const today = defaultAgendaDay(model.days, new Date());
-  const day = chosen && model.days.includes(chosen) ? chosen : today;
+  // Where it opens, and what's truly today: on a weekend it opens on
+  // Monday, which is then "Mon", never "Today".
+  const now = new Date();
+  const today = weekdayAt(now);
+  const first = defaultAgendaDay(model.days, now);
+  const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
   const items = [...(column?.entryItems ?? [])].sort(
     (a, b) => a.start - b.start || a.end - b.end,

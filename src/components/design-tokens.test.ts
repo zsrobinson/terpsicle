@@ -632,6 +632,19 @@ describe("the palette", () => {
     expect(STYLES).not.toMatch(/--tab-bar-height:\s*[1-9]\d*px/);
   });
 
+  it("rests toasts near the bottom over a full drawer, where the tab bar has stepped aside", () => {
+    const full =
+      /:root:has\(\[data-workbench-drawer\]\[data-snap="full"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
+        STYLES,
+      );
+    expect(full?.[1]).toBe("calc(var(--safe-bottom) + 16px)");
+    // After the resting and half rules, so it wins over them.
+    const at = (needle: string) => STYLES.indexOf(needle);
+    expect(at('[data-snap="full"]) {\n  --toast-lift')).toBeGreaterThan(
+      at('[data-snap="half"]) {'),
+    );
+  });
+
   it("lifts toasts just above a half-open drawer, where half is half the screen", () => {
     const half =
       /@media \(min-height: (\d+)px\) \{\s*:root:has\(\[data-workbench-drawer\]\[data-snap="half"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(

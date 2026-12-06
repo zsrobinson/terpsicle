@@ -115,6 +115,41 @@ describe("a phone's day", () => {
   });
 });
 
+describe("a phone's day on a weekend", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("opens on Monday, named Monday, and calls nothing today", async () => {
+    // Sunday, December 6, 2026: only the clock is fixed.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 6, 12));
+    useUi.setState({ agendaDay: null });
+    await renderDemoPhone();
+    expect(
+      await screen.findByRole("region", { name: "Monday's classes" }),
+    ).toBeVisible();
+    const monday = screen.getByRole("radio", { name: /^Monday/ });
+    expect(monday).toBeChecked();
+    expect(monday).toHaveAccessibleName(/^Monday, \d+ class(es)?$/);
+    expect(monday).toHaveTextContent("Mon");
+    for (const day of screen.getAllByRole("radio", { name: /day/ }))
+      expect(day).not.toHaveAccessibleName(/today/i);
+    expect(screen.queryByText("Today")).toBeNull();
+  });
+
+  it("calls today today on a weekday", async () => {
+    // Wednesday, December 9, 2026.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12));
+    useUi.setState({ agendaDay: null });
+    await renderDemoPhone();
+    const wednesday = await screen.findByRole("radio", {
+      name: /^Wednesday, today,/,
+    });
+    expect(wednesday).toBeChecked();
+    expect(wednesday).toHaveTextContent("Today");
+  });
+});
+
 describe("defaultAgendaDay", () => {
   const week = ["M", "Tu", "W", "Th", "F"] as const;
   it("opens on today, or Monday on a weekend", () => {
