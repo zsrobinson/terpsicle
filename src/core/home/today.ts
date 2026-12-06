@@ -183,7 +183,7 @@ export function classPlaceWords(
 }
 
 /**
- * The walk in a few words: "8 min walk from IRB", with "Tight" first when
+ * The walk in a few words: "About 8 min walk from IRB", with "Tight" first when
  * it takes most of the gap and "Not enough time" when it takes more. Never
  * red: it's information.
  */
@@ -191,11 +191,14 @@ export function walkWords(walk: TodayWalk): string {
   if (walk.verdict === "no-route")
     return `No route on UMD's map from ${walk.from}`;
   if (walk.minutes === null) return `From ${walk.from}`;
+  // Terpsicle's estimate, never a fact (docs/design/hybrid.md, "Labels on
+  // everything that isn't Testudo's"): "about", in words a screen reader
+  // says as they're shown, where the day's agenda draws "~".
   const base = `${walk.minutes} min walk from ${walk.from}`;
-  if (walk.verdict === "tight") return `Tight: ${base}`;
+  if (walk.verdict === "tight") return `Tight: about ${base}`;
   if (walk.verdict === "insufficient")
-    return `Not enough time: ${base}, ${walk.gapMinutes} min between`;
-  return base;
+    return `Not enough time: about ${base}, ${walk.gapMinutes} min between`;
+  return `About ${base}`;
 }
 
 /** How far ahead "Today" looks for the next day with classes. */

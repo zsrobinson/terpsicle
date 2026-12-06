@@ -21,7 +21,7 @@ export function PlanetTerpChip({ slug }: { slug: string }) {
         href={planetTerpUrl(slug)}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-full border border-hairline-strong px-2 text-muted text-sm transition-colors hover:border-fg hover:text-fg"
+        className="hit inline-flex items-center gap-1 rounded-full border border-hairline-strong px-2 text-muted text-sm transition-colors hover:border-fg hover:text-fg"
       >
         PlanetTerp
         <Info size={12} aria-hidden="true" />

@@ -58,7 +58,7 @@ As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through 
 - [ ] **Watching for a seat: Stop with Undo, open in Schedule** — both — `features/alerts/settings-section.tsx`
 - [ ] **Your data: Download; Add a data file (preview, add, Undo)** — both — `features/your-data/your-data-section.tsx`
 - [ ] **Delete account (Undo signs back in)** — both — `settings-account.tsx:232`
-- [ ] **Notification switches (seat openings, mentions, replies, digest, due tomorrow), quiet hours, show message text** — both — `notification-settings.tsx`
+- [x] **Notification switches (seat openings, mentions, replies, digest, due tomorrow), quiet hours, show message text** — both — `notification-settings.tsx` (390 ✓ 360 ✓)
 - [ ] **This device: turn on or off here, send a test, Install row; devices list with Remove and Undo** — both — `notification-settings.tsx:497-699`
 - [ ] **Calendar feed: make the link, Apple, Google, copy for Outlook, new link** — both — `calendar-feed.tsx`
 
@@ -67,8 +67,8 @@ As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through 
 New phone layout: the mock's Home. A date line and greeting; Today (the next class as a card with its room, then the day's other classes); Due soon (with check boxes); then rows for Chat (unread), Plan (credits), Reviews and next term's Schedule. Signed out, a first screen that says what each product does with one action each.
 
 - [ ] **Greeting, date, "Week N of term"** — both — `features/home/home-page.tsx:165`
-- [ ] **Section headings link to their product** — both — `section.tsx`
-- [ ] **Today: now, next, later, next class day; link to Schedule** — both — `today-section.tsx`
+- [x] **Section headings link to their product** — both — `section.tsx` (390 ✓ 360 ✓)
+- [ ] **Today: now, next, later, next class day; link to Schedule** — both; the class under way or next is a card in its course's tint, its walk "about" N min (an estimate) — `today-section.tsx`
 - [ ] **This week and Coming up: deadlines, "+N more", meter; check off with Undo and Retry** — both — `week-section.tsx`, `coming-up-section.tsx`, `check-off.ts`
 - [ ] **Chat: unread rooms** — both — `chat-section.tsx`
 - [ ] **Next term's Schedule: plan, credits, problems → `/schedule/problems`; open seats on watched sections** — both — `schedule-section.tsx`, `seat-watches.tsx`
@@ -79,10 +79,10 @@ New phone layout: the mock's Home. A date line and greeting; Today (the next cla
 ## Reviews (pages on in mock data only)
 - [ ] **Front door: search (autocomplete, `?q=` results), Write a review, stats, recent, most taken, review your classes, your reviews, grades across UMD, most reviewed, where this comes from** — both — `features/reviews/home-page.tsx`, `to-review.tsx`
 - [ ] **Search on inner pages** — desktop: bar box — phone: magnifier → search sheet — `features/reviews/frame.tsx`
-- [ ] **Course page: offered in, teaching now, write / pick who taught you / edit yours, instructor filter, rating summary, grades, who taught it** — both — `course-page.tsx`
+- [x] **Course page: offered in, teaching now, write / pick who taught you / edit yours, instructor filter, rating summary, grades, who taught it** — both — `course-page.tsx` (390 ✓ 360 ✓)
 - [ ] **Instructor page: course filter, taught, write, grades by course, rating** — both — `instructor-page.tsx`
 - [ ] **Taught-only page; not found with Did you mean** — both — `taught-only-page.tsx`, `not-found.tsx`
-- [ ] **Sort; Show more; PlanetTerp chip; rating math** (tooltip today; on a phone, the rating opens its math in a sheet) — both — `reviews-section.tsx`, `rating.tsx`
+- [x] **Sort; Show more; PlanetTerp chip; rating math** (desktop: tooltip; phone: a standalone badge opens its math in a sheet, a badge inside a row link stays plain and the row leads to it) — both — `reviews-section.tsx`, `rating.tsx` (390 ✓ 360 ✓)
 - [ ] **Write or edit; delete with Undo; report; sign-in prompt** — both — `composer.tsx`, `review-card.tsx`, `report-button.tsx`
 - [ ] **`/reviews/mine`, `/reviews/policy`** — both — `mine-page.tsx`, `policy-page.tsx`
 

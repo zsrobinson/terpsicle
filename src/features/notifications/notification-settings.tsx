@@ -229,12 +229,42 @@ function useSave() {
 const COLUMNS =
   "grid grid-cols-[4.5rem_4.5rem] items-center gap-2 sm:grid-cols-[6rem_6rem]";
 
-/** "Notification" and "Email" over the switch columns. */
+// Narrower than 21rem (in rem, so large text counts), a row's words would
+// be a word a line beside the two columns: each row stacks instead, its
+// switches under its words, each with its column's word beside it. The
+// classes are written out whole (`@max-[21rem]:…`) for Tailwind to find.
+
+/** "Notification" and "Email" over the switch columns, while they're columns. */
 function ColumnHeads() {
   return (
-    <div aria-hidden="true" className={cn(COLUMNS, "text-center")}>
+    <div
+      aria-hidden="true"
+      className={cn(COLUMNS, "text-center @max-[21rem]:hidden")}
+    >
       <span>{CHANNEL_WORDS.push}</span>
       <span>{CHANNEL_WORDS.email}</span>
+    </div>
+  );
+}
+
+/** A switch's cell: its column's word beside it once the row has stacked. */
+function Cell({
+  channel,
+  children,
+}: {
+  channel: Channel;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-center gap-2 @max-[21rem]:justify-start">
+      {/* The switch is named for its column already. */}
+      <span
+        aria-hidden="true"
+        className="hidden text-muted @max-[21rem]:inline"
+      >
+        {CHANNEL_WORDS[channel]}
+      </span>
+      {children}
     </div>
   );
 }
@@ -252,19 +282,21 @@ function SettingRow({
   email?: ReactNode;
 }) {
   return (
-    <ListRow
-      as="li"
-      className="px-0"
-      secondary={detail}
-      trail={
-        <div className={COLUMNS}>
-          <div className="flex justify-center">{push}</div>
-          <div className="flex justify-center">{email}</div>
-        </div>
-      }
-    >
-      <div className="font-medium">{title}</div>
-    </ListRow>
+    <li className="flex items-start gap-3 border-hairline border-b py-2 last:border-b-0 @max-[21rem]:flex-col @max-[21rem]:gap-2">
+      <div className="min-w-0 flex-1">
+        <div className="font-medium">{title}</div>
+        <div className="emph-secondary mt-0.5 text-sm">{detail}</div>
+      </div>
+      <div
+        className={cn(
+          COLUMNS,
+          "shrink-0 @max-[21rem]:flex @max-[21rem]:flex-wrap @max-[21rem]:gap-x-6",
+        )}
+      >
+        <Cell channel="push">{push}</Cell>
+        <Cell channel="email">{email}</Cell>
+      </div>
+    </li>
   );
 }
 
@@ -304,6 +336,7 @@ function ProductRows({
   const rows = TYPE_ROWS.filter((row) => row.product === product.id);
   return (
     <PageSection
+      className="@container"
       title={
         <IntegrationLabel product={product.id}>{product.name}</IntegrationLabel>
       }

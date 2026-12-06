@@ -210,9 +210,15 @@ export function HomeCallout({
       role="region"
       aria-labelledby={titleId}
       data-home-callout={id}
-      className="flex items-start gap-3 rounded-2xl bg-raised p-4 shadow-offset ring-1 ring-keyline"
+      // Narrow in rem (a phone at large text), the mark goes (the title says
+      // it), so the words aren't a word a line beside it and Close.
+      className="@container flex items-start gap-3 rounded-2xl bg-raised p-4 shadow-offset ring-1 ring-keyline"
     >
-      <IntegrationLabel product={words.mark} iconOnly className="mt-px" />
+      <IntegrationLabel
+        product={words.mark}
+        iconOnly
+        className="mt-px @max-[18rem]:hidden"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <h2 id={titleId} className="emph-heading text-base">
