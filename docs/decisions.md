@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Exactly what Testudo shows, checked by a reader of its own
+2026-12-05 · owner (the goal), agent (how it's checked) · app-wide
+"I want people to get exactly what they would if they were viewing things officially through the schedule of classes." Catalog fields are Testudo's words, not our rewording, and where Terpsicle can lag it says so. Accuracy is checked by a Testudo reader that shares no code with ingest (`scripts/lib/drift`, happy-dom), so a parser bug shows as a disagreement; `scripts/drift-check.ts` runs it on a rotating sample (docs/ACCURACY.md).
+Revisit if: never on its own (the goal); the reader, if Testudo offers an official feed to compare against.
+
 ### Kept out of search until it's ready
 2026-12-05 · owner · app-wide
 Every response carries `X-Robots-Tag: noindex` (`SEARCH_INDEXING` in `src/core/seo/origin.ts`), because Terpsicle isn't polished for the public yet. Page titles, canonicals and the sitemap stay in place for when it is. Don't submit it to Search Console meanwhile.
