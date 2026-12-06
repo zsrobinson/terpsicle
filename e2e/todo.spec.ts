@@ -417,7 +417,8 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   if (isMobile)
     await day.getByRole("button", { name: "Office hours options" }).click();
   else {
-    await day.getByRole("button", { name: "Office hours, details" }).click();
+    // The card is named by its words: its title, then its time.
+    await day.getByRole("button", { name: /^Office hours \d/ }).click();
     await page.getByRole("button", { name: "Office hours options" }).click();
   }
   await page.getByRole("menuitem", { name: "Edit" }).click();
