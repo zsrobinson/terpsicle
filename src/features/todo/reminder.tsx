@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SectionHeader } from "~/components/panel";
 import { channelOn, withChannel } from "~/core/notifications";
 import type { PushDevice } from "~/core/schema/notifications";
+import { elmsTrusted } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
 import {
   notificationSettingsQuery,
@@ -22,6 +23,8 @@ import {
 import { Button } from "~/ui/button";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
+import { useNow } from "./todo-bar";
+import { useElmsSync } from "./use-todo";
 
 // What "Due tomorrow" will do, where the deadlines are (V3.md §4): on or
 // off, when, and which devices get it, in words, with the one step that
@@ -72,15 +75,23 @@ export function reminderWords({
   on,
   devices,
   device,
+  elmsBehind = false,
 }: {
   on: boolean;
   devices: readonly PushDevice[];
   device: ThisDevice | null;
+  /**
+   * ELMS is connected but not trusted (stopped sharing, or no good read in
+   * 26 hours): the reminder leaves its deadlines out (`elmsTrusted`).
+   */
+  elmsBehind?: boolean;
 }): string {
   if (!on)
     return "Off. Get one notification at 6pm the evening before something's due.";
   if (devices.length > 0)
-    return `At 6pm the evening before, ${devicesWords(devices)}.`;
+    return elmsBehind
+      ? `At 6pm the evening before, ${devicesWords(devices)}. Until ELMS syncs again, it covers only your own tasks.`
+      : `At 6pm the evening before, ${devicesWords(devices)}.`;
   if (device?.support === "ios-home-screen")
     return "On, but no device gets it yet. On iPhone, add Terpsicle to your Home Screen first.";
   if (device?.permission === "denied")
@@ -119,6 +130,8 @@ export function ReminderSection() {
   const devices = useQuery({ ...pushDevicesQuery(), enabled: pushOn });
   const save = useMutation(saveSettingsMutation());
   const device = useThisDevice();
+  const { feed } = useElmsSync();
+  const { now } = useNow();
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // Nothing to say until both are in: a guess would be a promise.
@@ -128,6 +141,7 @@ export function ReminderSection() {
     on: channelOn(current, "todo-due", "push"),
     devices: devices.data,
     device,
+    elmsBehind: feed !== null && !elmsTrusted(feed, now),
   };
   const step = reminderStep(state);
   const takeStep = async () => {

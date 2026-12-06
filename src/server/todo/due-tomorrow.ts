@@ -13,6 +13,7 @@ import {
   dueTomorrowKey,
   dueTomorrowPush,
   dueTomorrowRun,
+  elmsTrusted,
   isHiddenItem,
   TODO_DUE_FRESH_MS,
 } from "~/core/todo";
@@ -134,16 +135,15 @@ export async function sendDueTomorrow(
   );
   // A cron has no host to check: the keys follow userDataForJob's guard.
   const data = userDataForJob(env);
-  const fresh = options.now.getTime() - TODO_DUE_FRESH_MS;
   const one = async (userId: string) => {
     const day = { from: tomorrow, to: tomorrow };
     // ELMS's items only from a feed that's working: stale data mustn't
     // remind. Your own tasks always count, with ELMS or without it.
     const feed = await getFeed(env.DB, userId);
-    const trusted =
-      feed?.status === "active" &&
-      feed.last_success_at !== null &&
-      Date.parse(feed.last_success_at) >= fresh;
+    const trusted = elmsTrusted(
+      feed && { status: feed.status, lastSuccessAt: feed.last_success_at },
+      options.now.getTime(),
+    );
     const items = [
       ...(trusted ? await listItems(data, userId, day) : []),
       ...(await listTasks(data, userId, day, { undated: false })),

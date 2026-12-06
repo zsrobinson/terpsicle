@@ -7,10 +7,32 @@ import {
   dueTomorrowKey,
   dueTomorrowPush,
   dueTomorrowRun,
+  elmsTrusted,
+  TODO_DUE_FRESH_MS,
   TODO_DUE_LAST_MINUTES,
 } from "./due-tomorrow";
 
 const at = (iso: string) => Date.parse(iso);
+
+describe("elmsTrusted", () => {
+  const now = Date.parse("2026-12-05T23:00:00.000Z");
+  const feed = (status: string, ago: number | null) => ({
+    status,
+    lastSuccessAt: ago === null ? null : new Date(now - ago).toISOString(),
+  });
+
+  it("trusts a working feed read in the last 26 hours", () => {
+    expect(elmsTrusted(feed("active", 0), now)).toBe(true);
+    expect(elmsTrusted(feed("active", TODO_DUE_FRESH_MS), now)).toBe(true);
+  });
+
+  it("doesn't trust one that's older, never read, stopped sharing, or missing", () => {
+    expect(elmsTrusted(feed("active", TODO_DUE_FRESH_MS + 1), now)).toBe(false);
+    expect(elmsTrusted(feed("active", null), now)).toBe(false);
+    expect(elmsTrusted(feed("broken", 0), now)).toBe(false);
+    expect(elmsTrusted(null, now)).toBe(false);
+  });
+});
 
 describe("dueTomorrowRun", () => {
   it("starts at 6pm New York time in daylight time (22:00 UTC)", () => {

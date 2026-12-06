@@ -25,6 +25,7 @@ import {
   courseChatTerm,
   courseKey,
   courseWeek,
+  elmsTrusted,
   finishesCourseWeek,
   isHiddenItem,
   isThisWeek,
@@ -435,8 +436,13 @@ function useTodoWeek(
     finishes,
     taskCourses,
     onDeleteTask,
-    // Nothing to know it from yet (no ELMS, no tasks): no "Nothing due".
-    knowsDue: phase === "ready" && (feed !== null || items.length > 0),
+    // "Nothing due" only when it's known: not before there's anything to
+    // know it from (no ELMS, no tasks), and not while ELMS isn't read
+    // (stopped sharing, or no good read in 26 hours), when a day's
+    // deadlines may be missing. The 6pm reminder trusts ELMS the same way.
+    knowsDue:
+      phase === "ready" &&
+      (feed === null ? items.length > 0 : elmsTrusted(feed, now)),
   };
 
   // "View schedule": the week's classes, on its term's main plan.

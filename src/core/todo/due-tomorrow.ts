@@ -24,6 +24,22 @@ export const TODO_DUE_LAST_MINUTES = 21 * 60;
 /** A feed that hasn't fetched in this long doesn't remind: stale data mustn't. */
 export const TODO_DUE_FRESH_MS = 26 * 3_600_000;
 
+/**
+ * Whether ELMS's items are trusted at `nowMs`: the feed works and read ELMS
+ * in the last 26 hours. Only then do they count toward "Due tomorrow", and
+ * only then can the week say a day has nothing due.
+ */
+export function elmsTrusted(
+  feed: { status: string; lastSuccessAt: string | null } | null,
+  nowMs: number,
+): boolean {
+  return (
+    feed?.status === "active" &&
+    feed.lastSuccessAt !== null &&
+    Date.parse(feed.lastSuccessAt) >= nowMs - TODO_DUE_FRESH_MS
+  );
+}
+
 /** Longest item title a push shows. */
 const TITLE_CHARS = 60;
 

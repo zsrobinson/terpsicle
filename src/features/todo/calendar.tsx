@@ -201,16 +201,18 @@ function WithDetails({
   /** Open, and whether on its fields (the menu's Edit). */
   shown: "details" | "edit" | null;
   onShown: (shown: "details" | "edit" | null) => void;
-  children: (trigger: { label: string }) => ReactElement;
+  /**
+   * The button: its words are its name (title, course, time), so a screen
+   * reader hears when it's due; Base UI says it opens a dialog.
+   */
+  children: ReactElement;
 }) {
   const setOpen = (open: boolean) => onShown(open ? "details" : null);
   return (
     <Popover open={shown !== null} onOpenChange={setOpen}>
       <PopoverAnchor virtualRef={anchor} />
       <WithTooltip label="Details">
-        <PopoverTrigger
-          render={children({ label: `${item.title}, details` })}
-        />
+        <PopoverTrigger render={children} />
       </WithTooltip>
       <PopoverContent className="w-80 max-w-[calc(100vw-16px)]">
         <ItemDetails
@@ -268,35 +270,32 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
           onShown={setShown}
           anchor={card}
         >
-          {({ label }) => (
-            <button
-              type="button"
-              aria-label={label}
-              className="min-w-0 flex-1 py-1.5 pr-1.5 text-left"
+          <button
+            type="button"
+            className="min-w-0 flex-1 py-1.5 pr-1.5 text-left"
+          >
+            <span
+              data-private=""
+              className={cn(
+                "line-clamp-3 break-words font-medium text-sm",
+                done && "line-through",
+              )}
             >
-              <span
-                data-private=""
-                className={cn(
-                  "line-clamp-3 break-words font-medium text-sm",
-                  done && "line-through",
-                )}
-              >
-                {item.title}
-              </span>
-              {/* Faded like a block's time on the tint; muted text on a done
+              {item.title}
+            </span>
+            {/* Faded like a block's time on the tint; muted text on a done
                 card can't fade further and stay readable. A narrow column
                 wraps the course under the time rather than past the edge. */}
-              <span
-                className={cn(
-                  "tnum mt-0.5 flex flex-wrap gap-x-1",
-                  !done && (color ? "opacity-80" : "text-muted"),
-                )}
-              >
-                {course ? <span className="ident">{course}</span> : null}
-                <span className="whitespace-nowrap">{dueTimeLabel(item)}</span>
-              </span>
-            </button>
-          )}
+            <span
+              className={cn(
+                "tnum mt-0.5 flex flex-wrap gap-x-1",
+                !done && (color ? "opacity-80" : "text-muted"),
+              )}
+            >
+              {course ? <span className="ident">{course}</span> : null}
+              <span className="whitespace-nowrap">{dueTimeLabel(item)}</span>
+            </span>
+          </button>
         </WithDetails>
       </li>
     </TaskContextMenu>

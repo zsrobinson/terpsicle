@@ -630,8 +630,11 @@ describe("syncing, in the bar", () => {
       signedIn();
       renderTodo();
       const bar = await screen.findByRole("banner");
-      // "ELMS last synced 3 hours ago" would cut off before "3 hours".
-      expect(await within(bar).findByText("Synced 3 hours ago")).toBeVisible();
+      // "Last synced", or it reads as healthy; without "ELMS", which would
+      // cut it off before "3 hours".
+      expect(
+        await within(bar).findByText("Last synced 3 hours ago"),
+      ).toBeVisible();
       expect(within(bar).getByRole("button", { name: "Sync" })).toHaveAttribute(
         "data-todo-sync",
         "stale",
@@ -1059,9 +1062,10 @@ describe("the week", () => {
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Project 2, details" }),
-    );
+    const card = await screen.findByRole("button", { name: /^Project 2 / });
+    // Its name is what it shows, so a screen reader hears when it's due.
+    expect(card).toHaveAccessibleName("Project 2 CMSC216 11:59pm");
+    await user.click(card);
     const details = await screen.findByRole("dialog");
     expect(within(details).getByText("Tomorrow · 11:59pm")).toBeVisible();
     expect(within(details).getByText("From ELMS")).toBeVisible();
@@ -1072,9 +1076,7 @@ describe("the week", () => {
       "https://elms.umd.edu/courses/1300001/assignments/4410001",
     );
     await user.keyboard("{Escape}");
-    await user.click(
-      screen.getByRole("button", { name: "Midterm 1, details" }),
-    );
+    await user.click(screen.getByRole("button", { name: /^Midterm 1 / }));
     // Not an ELMS link: never offered.
     expect(
       within(await screen.findByRole("dialog")).queryByRole("link"),
@@ -1819,7 +1821,7 @@ describe("your own tasks", () => {
     renderTodo();
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Office hours, details" }),
+      await screen.findByRole("button", { name: /^Office hours / }),
     );
     await user.click(
       await screen.findByRole("button", { name: "Office hours options" }),
@@ -1849,7 +1851,7 @@ describe("your own tasks", () => {
     renderTodo();
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Office hours, details" }),
+      await screen.findByRole("button", { name: /^Office hours / }),
     );
     await user.click(
       await screen.findByRole("button", { name: "Office hours options" }),
