@@ -1,23 +1,25 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import type { DrawerSnap } from "~/core/schema";
 
-// Todo's workbench state: where the phone's drawer rests, and whether
-// ELMS's settings are open. The sidebar's width is the one every workbench
-// shares (CONTEXT.md, "sidebar width"), read and saved as Chat's list does
+// Todo's workbench state: whether ELMS's settings are open, and on a phone,
+// the item whose details sheet is open and whether the week's card shows
+// each course. The sidebar's width is the one every workbench shares
+// (CONTEXT.md, "sidebar width"), read and saved as Chat's list does
 // (~/hooks/use-sidebar-width).
 
 export interface TodoWorkbenchState {
-  drawerSnap: DrawerSnap;
   /** ELMS's settings, open from its icon or the first visit's Connect ELMS. */
   elmsOpen: boolean;
-  setDrawerSnap: (snap: DrawerSnap) => void;
+  /** A phone's details sheet: the item it's open on, by uid. */
+  details: { uid: string; editing: boolean } | null;
+  /** A phone's week card: each course's row shows under its bar. */
+  coursesOpen: boolean;
 }
 
-export const useTodoWorkbench = create<TodoWorkbenchState>()((set) => ({
-  drawerSnap: "peek",
+export const useTodoWorkbench = create<TodoWorkbenchState>()(() => ({
   elmsOpen: false,
-  setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
+  details: null,
+  coursesOpen: false,
 }));
 
 /** Opens ELMS's settings (a popover in the sidebar, a sheet on a phone). */
@@ -25,12 +27,19 @@ export function openElmsSettings(open = true): void {
   useTodoWorkbench.setState({ elmsOpen: open });
 }
 
-/** The drawer's snap now, for events between renders. */
-export function todoDrawerSnap(): DrawerSnap {
-  return useTodoWorkbench.getState().drawerSnap;
+/** Opens an item's details sheet on a phone, or on its fields (Edit). */
+export function openItemDetails(uid: string, editing = false): void {
+  useTodoWorkbench.setState({ details: { uid, editing } });
 }
 
-/** Forgets ELMS's open settings as the workbench closes. */
+export function closeItemDetails(): void {
+  useTodoWorkbench.setState({ details: null });
+}
+
+/** Forgets what was open as the workbench closes. */
 export function useTodoWorkbenchMounted(): void {
-  useEffect(() => () => useTodoWorkbench.setState({ elmsOpen: false }), []);
+  useEffect(
+    () => () => useTodoWorkbench.setState({ elmsOpen: false, details: null }),
+    [],
+  );
 }

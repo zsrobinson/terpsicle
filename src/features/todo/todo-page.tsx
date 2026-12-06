@@ -13,11 +13,7 @@ import {
 } from "react";
 import { Mark } from "~/components/brand/mark";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
-import {
-  lazyDrawer,
-  Workbench,
-  WorkbenchSidebar,
-} from "~/components/workbench/layout";
+import { Workbench, WorkbenchSidebar } from "~/components/workbench/layout";
 import { SkipLinks } from "~/components/workbench/skip-links";
 import { seasonTermOf, termLabel } from "~/core/catalog/terms";
 import type { CourseCode, IsoDate, TodoItem } from "~/core/schema";
@@ -36,7 +32,6 @@ import {
 } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
 import { useSignInAction } from "~/features/auth/sign-in-panel";
-import { PushAskCard } from "~/features/notifications/push-ask-card";
 import {
   ComingSoonPage,
   SiteHeader,
@@ -56,6 +51,7 @@ import { WeekAgenda, WeekGrid } from "./calendar";
 import { startTask } from "./composer";
 import { todoCourseColors, useSchedulerCourses } from "./course-colors";
 import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
+import { PhoneWeek } from "./phone-week";
 import { SamplePreview } from "./sample";
 import {
   type CourseRow,
@@ -92,8 +88,9 @@ import {
 // and Plan's: the family bar with Back, Today, Ahead and the week; a
 // sidebar (./sidebar) with ELMS's line, Add a task and the week's progress
 // by course, its edge draggable like theirs; and the week, edge to edge,
-// shaded as Schedule's is. On a phone the sidebar is the drawer
-// (./todo-drawer). Each week is a URL. Signed out, it's the front door.
+// shaded as Schedule's is. A phone has no drawer: its page (./phone-week)
+// is the composer, the week's card and the week as day cards. Each week is
+// a URL. Signed out, it's the front door.
 // Nothing here is stored in the browser but the sidebar's width.
 
 export { TODO_CONNECT_PATH, TODO_PATH, useNow } from "./todo-bar";
@@ -102,11 +99,6 @@ export { TODO_CONNECT_PATH, TODO_PATH, useNow } from "./todo-bar";
 const CANVAS_ID = "todo-calendar";
 /** The sidebar's frame, which the resize handle controls. */
 const SIDEBAR_ID = "todo-sidebar";
-
-// The phone drawer (Base UI's Drawer) is its own chunk, fetched at once on phones only.
-const TodoDrawer = lazyDrawer(() =>
-  import("./todo-drawer").then((m) => m?.TodoDrawer),
-);
 
 /**
  * Where `/todo/connect` goes: the site's frame, a note (560). The week is
@@ -175,9 +167,10 @@ function Shortcuts({ anchor }: { anchor: IsoDate }) {
 }
 
 /**
- * Brings a day's heading to the top of the week's list. Where the list
- * can't scroll that far, it stops on the edge of the nearest day it can
- * reach instead, never partway through a row.
+ * Brings a day's heading to the top of the week's list, under a phone's
+ * pinned composer. Where the list can't scroll that far, it stops on the
+ * edge of the nearest day it can reach instead, never partway through a
+ * card.
  */
 function scrollToDay(date: IsoDate): void {
   const canvas = document.getElementById(CANVAS_ID);
@@ -185,16 +178,16 @@ function scrollToDay(date: IsoDate): void {
   if (!canvas || !target) return;
   const max = canvas.scrollHeight - canvas.clientHeight;
   if (max <= 0) return;
+  const inset = Number.parseFloat(
+    getComputedStyle(canvas).getPropertyValue("--todo-sticky") || "0",
+  );
   const origin = canvas.getBoundingClientRect().top - canvas.scrollTop;
   const topOf = (el: Element) => el.getBoundingClientRect().top - origin;
-  const reach = Math.min(topOf(target), max);
+  const reach = Math.min(topOf(target) - inset, max);
   const edges = [...canvas.querySelectorAll('[id^="day-"]')]
-    .map(topOf)
+    .map((el) => topOf(el) - inset)
     .filter((top) => top <= reach + 1);
-  const edge = Math.max(0, ...edges);
-  // One pixel past the edge: the band's top hairline tucks under the bar's
-  // own, rather than doubling it.
-  canvas.scrollTop = edge > 0 ? edge + 1 : 0;
+  canvas.scrollTop = Math.max(0, ...edges);
 }
 
 /** One toast for checks: each check's Undo replaces the last one's. */
@@ -203,13 +196,9 @@ const DONE_TOAST_ID = "todo-done";
 /** One toast for hiding and showing courses. */
 const HIDE_TOAST_ID = "todo-hide";
 
-/** The skip link to the sidebar: raises a resting drawer, then focuses it. */
+/** The skip link to the sidebar: focuses it. */
 function toSidebar() {
-  const ui = useTodoWorkbench.getState();
-  if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
-  requestAnimationFrame(() =>
-    document.getElementById(TODO_SIDEBAR_PANEL_ID)?.focus(),
-  );
+  document.getElementById(TODO_SIDEBAR_PANEL_ID)?.focus();
 }
 
 /**
@@ -498,7 +487,7 @@ function FirstVisitHint({ stacked }: { stacked: boolean }) {
             own tasks.
           </span>
         </p>
-        <span className="flex shrink-0 gap-2">
+        <span className="flex shrink-0 flex-wrap gap-2">
           <WithTooltip label="Paste your ELMS calendar link: three steps">
             <Button size="sm" onClick={() => openElmsSettings()}>
               Connect ELMS
@@ -628,14 +617,20 @@ function TodoCanvas({
   // popover doesn't sit on half of it saying the same thing; it keeps its
   // place, and is back if you close Sync without finishing.
   const aside = toSync && elmsOpen ? "invisible" : undefined;
+  if (mobile)
+    return (
+      <PhoneWeek
+        anchor={anchor}
+        canvasId={CANVAS_ID}
+        props={week.props}
+        sidebar={week.sidebar}
+        hint={hint ? <div className={aside}>{hint}</div> : null}
+        elms={feed !== null && feed.status !== "broken"}
+      />
+    );
   if (agenda)
     return (
       <>
-        {/* Connecting ELMS asks for reminders (V2 §6.7): over the week on
-            a phone, where the drawer at rest wouldn't show it. */}
-        {mobile ? (
-          <PushAskCard moment="todo-connected" className="m-3" />
-        ) : null}
         {hint ? <div className={cn("p-3", aside)}>{hint}</div> : null}
         <WeekAgenda anchor={anchor} props={week.props} />
       </>
@@ -717,7 +712,8 @@ function TodoWorkbench({
           <SkipLinks
             canvasId={CANVAS_ID}
             canvasName="week"
-            sidebarId={TODO_SIDEBAR_PANEL_ID}
+            // A phone has no sidebar: its page leads with the composer.
+            sidebarId={mobile ? undefined : TODO_SIDEBAR_PANEL_ID}
             onSidebar={toSidebar}
           />
         ) : null
@@ -761,7 +757,7 @@ function TodoWorkbench({
           </WorkbenchSidebar>
         ) : null
       }
-      drawer={signedIn ? <TodoDrawer {...week.sidebar} /> : null}
+      drawer={null}
       canvas={
         signedIn ? (
           <TodoCanvas

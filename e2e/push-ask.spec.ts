@@ -188,9 +188,10 @@ test("asks after connecting ELMS, and Turn on hands off to the browser's prompt"
     ),
   ).toBeVisible();
 
-  // Blocked, nothing asks again.
+  // Blocked, nothing asks again. Once the bar says how ELMS is (a phone's
+  // says it short: "Synced just now").
   await page.reload();
-  await expect(page.getByText(/^ELMS synced/)).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText(/(ELMS s|S)ynced /);
   await expect(card).toHaveCount(0);
 });
 

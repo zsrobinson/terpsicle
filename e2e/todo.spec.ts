@@ -90,17 +90,20 @@ async function openElms(page: Page) {
   return dialog;
 }
 
-/** On a phone, raises the drawer to half, where the sidebar's sections show. */
-async function raiseDrawer(page: Page, isMobile: boolean) {
+/**
+ * Each course's row: the sidebar's on a desktop; on a phone, under the
+ * week's card's By course, which opens them.
+ */
+async function showCourses(page: Page, isMobile: boolean) {
   if (!isMobile) return;
-  const drawer = page.locator("[data-workbench-drawer]");
-  await expect(drawer).toBeVisible({ timeout: 20_000 });
-  if ((await drawer.getAttribute("data-snap")) !== "peek") return;
-  await page.getByRole("button", { name: "Raise the panel" }).tap();
-  await expect(drawer).toHaveAttribute("data-snap", "half");
+  const toggle = page.getByRole("button", { name: "By course" });
+  await expect(toggle).toBeVisible({ timeout: 20_000 });
+  if ((await toggle.getAttribute("aria-expanded")) === "true") return;
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 
-/** The whole week's bar: the sidebar's, or the drawer's strip on a phone. */
+/** The whole week's bar: the sidebar's, or the week's card on a phone. */
 const weekBar = (page: Page) =>
   page.getByRole("progressbar", { name: /, every course$/ });
 
@@ -326,7 +329,7 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   // The week Reading response 3 (ENGL101, in three days) is in.
   await page.goto(`/todo?date=${shift(today(), 3)}`);
   await expect(page.getByText("Reading response 3").first()).toBeVisible();
-  await raiseDrawer(page, isMobile);
+  await showCourses(page, isMobile);
 
   // Each course: its words and its bar, in its color.
   const courses = page.getByRole("list", { name: "Courses" });
@@ -352,7 +355,7 @@ test("each course's bar for the week, and hiding a course with Undo", async ({
   await engl.getByRole("button", { name: "Hide ENGL101" }).click();
   await expect(engl.getByText("Hidden everywhere in Todo")).toBeVisible();
   await page.reload();
-  await raiseDrawer(page, isMobile);
+  await showCourses(page, isMobile);
   await expect(engl.getByText("Hidden everywhere in Todo")).toBeVisible();
   await expect(page.getByText("Reading response 3")).toHaveCount(0);
   await engl.getByRole("button", { name: "Show ENGL101" }).click();
@@ -367,7 +370,8 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   test.setTimeout(120_000);
   await signInNewUser(page, "/todo");
 
-  // Without ELMS, the first visit's "Add a task" focuses the sidebar's composer.
+  // Without ELMS, the first visit's "Add a task" focuses the composer: the
+  // sidebar's, or the top of a phone's page.
   await page
     .getByRole("main")
     .getByRole("button", { name: "Add a task", exact: true })
@@ -376,20 +380,17 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(composer).toBeFocused();
   await composer.fill("Email my advisor");
   await composer.press("Enter");
-  // No date: under No date, right under the composer, which is ready again.
+  // No date: under No date, under the composer, which is ready again.
   const noDate = page.getByRole("region", { name: "No date" });
   await expect(noDate.getByText("Email my advisor")).toBeVisible();
   await expect(composer).toHaveValue("");
 
   // The date and time read from the words, marked, and filled in below.
   await composer.fill("Office hours tomorrow 3pm");
-  const dateField = page
-    .getByRole("region", { name: "Add task" })
-    .getByLabel("Due date");
+  const form = page.getByRole("form", { name: "Add a task" });
+  const dateField = form.getByLabel("Due date");
   await expect(dateField).toHaveValue(shift(today(), 1));
-  await expect(
-    page.getByRole("region", { name: "Add task" }).getByLabel("Time"),
-  ).toHaveValue("15:00");
+  await expect(form.getByLabel("Time")).toHaveValue("15:00");
   await expect(page.locator("mark")).toHaveText(["tomorrow", "3pm"]);
   await axe(page, "the composer");
   await composer.press("Enter");
@@ -414,43 +415,59 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
 
   // Change it from its details: a new title, and no date.
   await page.goto(`/todo?date=${tomorrow}`);
-  if (isMobile)
-    await day.getByRole("button", { name: "Office hours options" }).click();
-  else {
+  if (isMobile) {
+    // A phone's row opens its details in a sheet, with Edit in it.
+    await day
+      .getByRole("button", { name: "Office hours", exact: true })
+      .click();
+    const sheet = page.getByRole("dialog", { name: "Office hours" });
+    await expect(
+      sheet.getByRole("button", { name: "A day later" }),
+    ).toBeVisible();
+    await axe(page, "an item's details");
+    await sheet.getByRole("button", { name: "Edit" }).click();
+  } else {
     // The card is named by its words: its title, then its time.
     await day.getByRole("button", { name: /^Office hours \d/ }).click();
     await page.getByRole("button", { name: "Office hours options" }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
   }
-  await page.getByRole("menuitem", { name: "Edit" }).click();
-  // In the row's place on a phone, in the details on a desktop.
-  const editor = isMobile ? day : page.getByRole("dialog");
+  // In the details: a desktop's popover, a phone's sheet.
+  const editor = page.getByRole("dialog");
   const title = editor.getByRole("textbox", { name: "Title" });
   await expect(title).toBeFocused();
   await title.fill("Office hours, bring Project 2");
   await editor.getByLabel("Due date").fill("");
   await editor.getByRole("button", { name: "Save" }).click();
-  await raiseDrawer(page, isMobile);
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
 
-  // Delete: at once, no dialog, and Undo puts it back.
-  await noDate
-    .getByRole("button", { name: "Office hours, bring Project 2 options" })
-    .click();
-  await page.getByRole("menuitem", { name: "Delete" }).click();
+  // Delete: at once, no dialog, and Undo puts it back. From its ⋯, or a
+  // phone's details sheet.
+  if (isMobile) {
+    await noDate
+      .getByRole("button", { name: "Office hours, bring Project 2" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Office hours, bring Project 2" })
+      .getByRole("button", { name: "Delete" })
+      .click();
+  } else {
+    await noDate
+      .getByRole("button", { name: "Office hours, bring Project 2 options" })
+      .click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+  }
   await expect(noDate.getByText("Office hours, bring Project 2")).toHaveCount(
     0,
   );
   await expect(
     liveToasts(page).getByText("Deleted Office hours, bring Project 2"),
   ).toBeVisible();
-  // No dialog (a phone's drawer is one, and stays).
-  await expect(
-    page.locator('[role="dialog"]:not([data-workbench-drawer])'),
-  ).toHaveCount(0);
+  // No dialog asks first (a phone's details sheet has gone with it).
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await liveToasts(page).getByRole("button", { name: "Undo" }).click();
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
   await page.reload();
-  await raiseDrawer(page, isMobile);
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
 });
 
@@ -478,7 +495,7 @@ test("the check that finishes the week sends confetti off its bar, once", async 
     await post(page, "todo/done", { uid: "own-confetti-aaaa1", done: true }),
   ).toBe(200);
   await page.goto("/todo");
-  // The week loads after the account: as long as the drawer's first wait.
+  // The week loads after the account: as long as the page's first wait.
   await expect(weekBar(page)).toHaveAttribute("aria-valuetext", "1 of 2 done", {
     timeout: 20_000,
   });
@@ -514,7 +531,7 @@ test("weeks start on Monday, whatever an account saved before", async ({
 });
 
 test.describe("the sidebar", () => {
-  test.skip(({ isMobile }) => isMobile, "Phones have the drawer");
+  test.skip(({ isMobile }) => isMobile, "Phones have no sidebar");
 
   test("is resizable like Schedule's and Plan's, and keeps its width", async ({
     page,
@@ -550,4 +567,67 @@ test.describe("the sidebar", () => {
       page.getByRole("separator", { name: "Sidebar width" }),
     ).toHaveAttribute("aria-valuenow", "420", { timeout: 20_000 });
   });
+});
+
+test("on a phone, every control on the week is thumb-sized", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "The hit areas are for touch");
+  await signInNewUser(page, "/todo");
+  expect(
+    await post(page, "todo/connect", {
+      url: testFeedLink(TEST_FEED_TOKENS.calendar),
+    }),
+  ).toBe(200);
+  await page.goto(`/todo?date=${shift(today(), 1)}`);
+  await expect(
+    page.getByRole("checkbox", { name: "Done: Project 2" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "By course" }).click();
+  // Each control's target: its box, or the `hit` area around it.
+  const targets = await page.evaluate(() =>
+    [
+      ...(document
+        .querySelector("main")
+        ?.querySelectorAll<HTMLElement>("a[href], button, label, input") ?? []),
+    ]
+      // A checkbox's own input sits inside its label, which is the target;
+      // a field's label for a screen reader alone isn't one.
+      .filter(
+        (el) =>
+          el.getClientRects().length > 0 &&
+          !(el instanceof HTMLInputElement && el.type === "checkbox") &&
+          !el.classList.contains("sr-only"),
+      )
+      .map((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = getComputedStyle(el, "::after");
+        const around = hit.content !== "none" && hit.position === "absolute";
+        return {
+          name:
+            el.getAttribute("aria-label") ??
+            el.textContent?.trim().slice(0, 40) ??
+            "",
+          check: el.tagName === "LABEL" && el.querySelector("[role=checkbox]"),
+          add: /^Add a task on /.test(el.getAttribute("aria-label") ?? ""),
+          // Words inside a sentence are exempt (WCAG 2.5.8, inline).
+          inline: getComputedStyle(el).display === "inline",
+          width: Math.max(box.width, around ? Number.parseFloat(hit.width) : 0),
+          height: Math.max(
+            box.height,
+            around ? Number.parseFloat(hit.height) : 0,
+          ),
+        };
+      }),
+  );
+  expect(targets.length).toBeGreaterThan(10);
+  const small = targets.filter(
+    (t) =>
+      !t.inline &&
+      (Math.min(t.width, t.height) < 24 ||
+        ((t.check || t.add) && Math.min(t.width, t.height) < 44)),
+  );
+  expect(small).toEqual([]);
+  expect(await post(page, "todo/disconnect")).toBe(200);
 });
