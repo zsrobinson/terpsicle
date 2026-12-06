@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { clearGenerateCourses } from "./generate-form";
+import { demoPlanOnScreen } from "./schedule-calendar";
 import { OPEN_VIEW, openScheduleTool } from "./sidebar";
 
 // Wildcards in Generate on `pnpm dev:mock?demo=1`, on desktop and in the
@@ -14,12 +15,7 @@ test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/schedule?demo=1");
-  await expect(
-    page
-      .getByRole("region", { name: "Week calendar" })
-      .getByRole("button", { name: /^CMSC351 0301/ })
-      .first(),
-  ).toBeVisible({ timeout: 20_000 });
+  await demoPlanOnScreen(page);
 });
 test.afterEach(() => {
   expect(errors).toEqual([]);

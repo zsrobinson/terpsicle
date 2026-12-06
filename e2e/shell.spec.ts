@@ -149,12 +149,11 @@ test.describe("desktop", () => {
     const last = page
       .getByRole("navigation", { name: "Plans" })
       .getByRole("button", { name: "New plan" });
-    const problems = page
-      .getByRole("banner")
-      .getByRole("button", { name: /problem/i })
-      .first();
+    // The status's start, whatever it holds: an empty plan has no problem
+    // count (#297), and these plans are new.
+    const statusStart = page.locator("[data-bar-status]");
     const end = await last.boundingBox();
-    const status = await problems.boundingBox();
+    const status = await statusStart.boundingBox();
     expect(end && status && end.x + end.width <= status.x).toBe(true);
   });
 
@@ -184,15 +183,14 @@ test.describe("desktop", () => {
     await page.getByRole("button", { name: "New plan" }).click();
     await page.getByRole("menuitem", { name: /Empty plan/ }).click();
     const nav = page.getByRole("navigation", { name: "Plans" });
-    const problems = page
-      .getByRole("banner")
-      .getByRole("button", { name: /problem/i })
-      .first();
+    // The status's start, whatever it holds: the new plan is empty, which
+    // has no problem count (#297).
+    const statusStart = page.locator("[data-bar-status]");
     const clearOfStatus = async () => {
       const end = await nav
         .getByRole("button", { name: "New plan" })
         .boundingBox();
-      const status = await problems.boundingBox();
+      const status = await statusStart.boundingBox();
       return end !== null && status !== null && end.x + end.width <= status.x;
     };
     /** The visible tabs whose names show whole, not cut to "Pla…". */

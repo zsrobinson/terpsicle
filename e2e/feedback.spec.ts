@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
+import { demoPlanOnScreen } from "./schedule-calendar";
 
 // "Send feedback" (docs/FEEDBACK.md) on the mock app, against the real
 // Worker and local D1: a bug with its screenshot, whose private block
@@ -29,11 +30,7 @@ const sheet = (page: Page) =>
 
 async function openDemo(page: Page) {
   await page.goto("/schedule?demo=1");
-  await expect(
-    calendar(page)
-      .getByRole("button", { name: /^CMSC351 0301/ })
-      .first(),
-  ).toBeVisible();
+  await demoPlanOnScreen(page);
 }
 
 /**
@@ -81,7 +78,10 @@ test("a bug goes with its screenshot, labels blacked out, and Undo takes it back
   // The block's pixels in the image the sheet will send: one flat color,
   // so no letter of its label survives.
   const colors = await shot.evaluate(async (img: HTMLImageElement, rect) => {
-    const bitmap = await createImageBitmap(await (await fetch(img.src)).blob());
+    // The image on screen itself: its blob URL can be replaced while this
+    // runs, and fetching it again then fails.
+    await img.decode();
+    const bitmap = await createImageBitmap(img);
     const scale = bitmap.width / window.innerWidth;
     const canvas = document.createElement("canvas");
     canvas.width = bitmap.width;

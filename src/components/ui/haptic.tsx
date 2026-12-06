@@ -79,7 +79,9 @@ export function HapticTap() {
       tabIndex={-1}
       aria-hidden="true"
       data-haptic-tap=""
-      className="absolute inset-0 m-0 size-full cursor-[inherit] appearance-auto border-0 p-0 opacity-0"
+      // Over the control's `hit` area (an ::after that's drawn after it),
+      // so a tap on the control itself lands here and ticks.
+      className="absolute inset-0 z-10 m-0 size-full cursor-[inherit] appearance-auto border-0 p-0 opacity-0"
     />
   );
 }

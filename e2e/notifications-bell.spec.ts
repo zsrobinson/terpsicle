@@ -127,6 +127,15 @@ test("a mention lights the bell, and its row opens the room and reads it", async
     theirs.on("pageerror", (error) => errors.push(error.message));
     await signIn(theirs, reader.name, start);
     await syncPlan(theirs, reader.id, course);
+    // Only people who've opened Chat are offered for a mention (#318,
+    // docs/DATA.md §7.9): the reader opens the room once, then goes back
+    // to where they started, to see the bell light from there.
+    await theirs.goto(`/chat?term=${TERM}&course=${course}&room=${room}`);
+    await expect(theirs.getByRole("log", { name: "Messages" })).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+    await theirs.goto(start);
     // Earlier runs' mentions in this course, read, so this run's is new.
     const earlier = (await courseItems(theirs, course))
       .filter((i) => i.readAt === null)

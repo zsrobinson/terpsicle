@@ -37,7 +37,7 @@ export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 /** A chip's look: 24px (32px under a finger), a pill, selected or not. */
 export const chipClass = (selected: boolean) =>
   cn(
-    "flex h-6 shrink-0 items-center gap-px rounded-full border px-2 text-xs transition-colors",
+    "flex h-6 shrink-0 items-center gap-px rounded-full border px-1.5 text-xs transition-colors",
     CHIP_TOUCH,
     selected ? CHIP_SELECTED : CHIP_UNSELECTED,
   );
