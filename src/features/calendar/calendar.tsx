@@ -31,7 +31,12 @@ import {
 } from "~/features/schedule/schedule-view";
 import { useTermSearch } from "~/features/search/search-store";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { PEEK_HEIGHT, snapHeights, tabBarHeight } from "~/lib/drawer-heights";
+import {
+  PEEK_HEIGHT,
+  snapHeights,
+  tabBarHeight,
+  topBarHeight,
+} from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
 import { useActiveTerm, useTravel } from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
@@ -258,7 +263,10 @@ function useScrollToGhosts(
   latest.current = { model, layout };
   const cover = () =>
     mobile && typeof window !== "undefined"
-      ? snapHeights(window.innerHeight, { tabBar: tabBarHeight() })[snap]
+      ? snapHeights(window.innerHeight, {
+          tabBar: tabBarHeight(),
+          topBar: topBarHeight(),
+        })[snap]
       : 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cover` reads mobile and snap, listed
   useEffect(() => {

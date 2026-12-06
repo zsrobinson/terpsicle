@@ -3,9 +3,10 @@ import { scan } from "./axe";
 import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
-// "Tab bar"): Home and the five products, six labeled tabs edge to edge,
-// whole at 375 and 393 points, each a 44px link with the one you're on
-// current. The workbench drawer rests on it and covers it at full; a text
+// "Tab bar"; docs/design/hybrid.md §2): Home, Schedule, Chat, Plan and
+// Todo, five labeled tabs edge to edge, whole at 375 and 393 points, each a
+// 44px link with the one you're on current. Reviews' pages keep the bar with
+// no tab current; Home leads to them. The workbench drawer rests on it and covers it at full; a text
 // field's keyboard and a Chat room take its place; toasts sit above it and
 // sheets cover it, wherever they open from. The
 // phone's term and plan are one control in the family bar, opening one sheet.
@@ -21,7 +22,7 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-const TABS = ["Home", "Schedule", "Reviews", "Chat", "Plan", "Todo"];
+const TABS = ["Home", "Schedule", "Chat", "Plan", "Todo"];
 
 const tabBar = (page: Page) =>
   page.getByRole("navigation", { name: "Tab bar" });
@@ -41,16 +42,16 @@ async function box(page: Page, selector: string) {
 }
 
 for (const width of [375, 393])
-  test(`six whole labels at ${width}pt, 44px each, edge to edge, where you are current`, async ({
+  test(`five whole labels at ${width}pt, 44px each, edge to edge, where you are current`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 812 });
-    await page.goto("/reviews");
+    await page.goto("/chat");
     await hydrated(page);
     const links = tabBar(page).getByRole("link");
     await expect(links).toHaveText(TABS);
     await expect(
-      tabBar(page).getByRole("link", { name: "Reviews" }),
+      tabBar(page).getByRole("link", { name: "Chat" }),
     ).toHaveAttribute("aria-current", "page");
     await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
 
@@ -81,13 +82,22 @@ for (const width of [375, 393])
 test("a tap goes there; the tab you're on goes back to the top", {
   tag: "@phone",
 }, async ({ page }) => {
+  // Reviews' pages keep the bar, with no tab current.
   await page.goto("/reviews");
   await hydrated(page);
-  await page.evaluate(() => window.scrollTo(0, 600));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
-  await tabBar(page).getByRole("link", { name: "Reviews" }).tap();
+  await expect(tabBar(page)).toBeVisible();
+  await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
+
+  // Todo's sample week runs past a phone's screen.
+  await page.goto("/todo");
+  await hydrated(page);
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0);
+  await tabBar(page).getByRole("link", { name: "Todo" }).tap();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page).toHaveURL(/\/reviews\/?$/);
+  await expect(page).toHaveURL(/\/todo\/?$/);
 
   await tabBar(page).getByRole("link", { name: "Home" }).tap();
   await expect(page).toHaveURL(/\/home$/);

@@ -17,6 +17,7 @@ import {
   PEEK_HEIGHT,
   type SafeInsets,
   snapHeights,
+  topBarHeight,
 } from "~/lib/drawer-heights";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -224,7 +225,8 @@ export function WorkbenchDrawer({
 }) {
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
-  const heights = snapHeights(viewport, safe);
+  // At full it reaches the family bar, which large text makes taller.
+  const heights = snapHeights(viewport, { ...safe, topBar: topBarHeight() });
   // What the panel ends above: the tab bar and the indicator, or at full,
   // where the tab bar has stepped aside, the indicator alone.
   const cover = safe.bottom + (snap === "full" ? 0 : safe.tabBar);
@@ -518,7 +520,12 @@ function usePageStaysPut() {
   }, []);
 }
 
-/** The rail, as the drawer's strip of tabs. */
+/**
+ * The rail, as the drawer's strip of tabs. Each tab keeps its whole name;
+ * when they don't fit (large text), the strip scrolls sideways rather than
+ * cutting names short. No `justify-around`: once it overflows, that would
+ * push the first tab off the start, where no scroll reaches.
+ */
 export function DrawerTabs({
   label,
   children,
@@ -529,7 +536,7 @@ export function DrawerTabs({
   return (
     <nav
       aria-label={label}
-      className="flex shrink-0 justify-around border-hairline border-b px-1 pb-1"
+      className="flex shrink-0 gap-0.5 overflow-x-auto border-hairline border-b px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {children}
     </nav>
@@ -554,16 +561,29 @@ export function DrawerTab({
   onPreload?: () => void;
   badge?: ReactNode;
 }) {
+  // The selected tab stays in view when the strip scrolls (large text).
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const tab = ref.current;
+    const strip = tab?.parentElement;
+    if (!selected || !tab || !strip || strip.scrollWidth <= strip.clientWidth)
+      return;
+    const start = tab.offsetLeft - strip.offsetLeft;
+    if (start < strip.scrollLeft) strip.scrollLeft = start;
+    else if (start + tab.offsetWidth > strip.scrollLeft + strip.clientWidth)
+      strip.scrollLeft = start + tab.offsetWidth - strip.clientWidth;
+  }, [selected]);
   return (
     <WithTooltip label={label} shortcut={shortcut} side="top">
       <button
+        ref={ref}
         type="button"
         aria-pressed={selected}
         onClick={onClick}
         onPointerDown={onPreload}
         onFocus={onPreload}
         className={cn(
-          "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg py-1.5 transition-colors",
+          "relative flex min-h-11 min-w-fit flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 transition-colors",
           // The kit's one selected fill, as on the rail: no ring or shadow.
           selected
             ? "bg-accent-soft text-fg"
@@ -571,7 +591,7 @@ export function DrawerTab({
         )}
       >
         <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
-        <span className="max-w-full truncate font-medium text-2xs leading-none">
+        <span className="whitespace-nowrap font-medium text-2xs leading-none">
           {label}
         </span>
         {badge}

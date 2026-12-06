@@ -21,15 +21,17 @@ Not found anywhere today, so nothing to carry over: adding, removing or reorderi
 
 ## Frame, account and navigation
 
-New phone layout: one bottom tab bar, Home, Schedule, Chat, Plan, Todo, in color order. Every page's header is its title, its context (term and plan, room) and at most two controls at its end; the account avatar is on Home's header and the account sheet holds what the account cluster holds today. Pushed pages (a course, a room, a Schedule or Plan tool) hide the tab bar and lead with Back. From `md` the tab bar becomes a Rhea sidebar: the umbrella, Home, the five products (Reviews included) with their marks and names, and the account at its foot; it collapses to marks.
+New phone layout: one bottom tab bar, Home, Schedule, Chat, Plan, Todo, in color order. Every page's header is its title, its context (term and plan, room) and at most two controls at its end; the account (avatar or Sign in) stays at the end of every phone bar, and its sheet holds what the account cluster holds today. Pushed pages (a course, a room, a Schedule or Plan tool) hide the tab bar and lead with Back. From `md` the tab bar becomes a Rhea sidebar: the umbrella, Home, the five products (Reviews included) with their marks and names, and the account at its foot; it collapses to marks.
 
-- [ ] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's Reviews row, a course's PlanetTerp row and Plan's ⋯ → Reviews — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx`
-- [ ] **Reviews' own pages while they're off in production (link out to PlanetTerp)** — desktop: product tab with an outside arrow — phone: Home's Reviews row with the same arrow — `lib/products.ts:88`
-- [ ] **Go Home** — desktop: wordmark / product menu — phone: Home tab — `app-bar.tsx:111`
+As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through Home, the marks without offsets, and the scheduler's bar and the drawers' tabs at 200% text. Pushed pages for Schedule's and Plan's tools come with those products' phone layouts; the desktop's Rhea sidebar is its own PR (`hybrid.md` §6).
+
+- [x] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's Reviews part (`features/home/reviews-entry.tsx`, or Home's own Reviews part once you have plans), a course's reviews and Plan's ⋯ → View reviews; Reviews' pages keep the bar with no tab current — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx` (390 ✓ 360 ✓)
+- [x] **Reviews' own pages while they're off in production (link out to PlanetTerp)** — desktop: product tab with an outside arrow — phone: Home's Reviews part, "PlanetTerp" with the same arrow (checked by `e2e/reviews-link-out.spec.ts`) — `lib/products.ts:88` (390 ✓ 360 ✓)
+- [x] **Go Home** — desktop: wordmark / product menu — phone: Home tab — `app-bar.tsx:111` (390 ✓ 360 ✓)
 - [ ] **Tap the current tab to scroll to the top** — phone: kept — `tab-bar.tsx:86`
 - [ ] **Tab bar steps aside** (keyboard up, a room, a pushed page) — phone: kept, and now on every pushed page — `styles.css` (`data-hides-tab-bar`)
 - [ ] **Pages without the tab bar** (`/`, sign-in, admin, privacy, terms, 404) keep a way to every product — phone: the product menu sheet, as today — `core/routing/tab-bar.ts`
-- [ ] **Header title at rest** (wordmark on Home; term and plan; room; product name) — both — `app-bar.tsx:166`
+- [x] **Header title at rest** (wordmark on Home; term and plan; room; product name) — both; at 200% text the scheduler's term and plan wrap to two lines inside the bar — `app-bar.tsx:166`, `schedule/plans-menu.tsx` (390 ✓ 360 ✓)
 - [ ] **Early access note** — desktop: chip ≥1536px — phone: account sheet foot — `components/early-access.tsx`
 - [ ] **About Terpsicle, Privacy, Terms** — desktop: product menu foot, account menu foot, page footers — phone: account sheet foot — `account-cluster.tsx:121`, `legal-menu-items.tsx`
 - [ ] **Account menu** (avatar or Sign in; unread dot) — desktop: bar end — phone: Home's header and the account sheet from any page's ⋯ — `features/auth/account-button.tsx:40-160`

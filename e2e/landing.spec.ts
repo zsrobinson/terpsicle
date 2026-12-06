@@ -134,16 +134,22 @@ test("the bar names every product, and narrower, the menu does", async ({
   await page.goto("/schedule");
   const tabs = page.getByRole("navigation", { name: "Products" });
   if (isMobile) {
-    // A phone's tab bar names them, Home first, where you are current.
+    // A phone's tab bar names them, Home first, where you are current;
+    // Reviews is a part of Home there.
     await expect(tabs).toBeHidden();
     const bar = page.getByRole("navigation", { name: "Tab bar" });
-    for (const name of ["Home", "Schedule", "Reviews", "Chat", "Todo"])
+    for (const name of ["Home", "Schedule", "Chat", "Todo"])
       await expect(bar.getByRole("link", { name })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Reviews" })).toHaveCount(0);
     await expect(bar.getByRole("link", { name: "Schedule" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await bar.getByRole("link", { name: "Reviews" }).click();
+    await bar.getByRole("link", { name: "Home" }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "View reviews" })
+      .click();
     await expect(
       page.getByRole("heading", {
         name: "Terpsicle Reviews",

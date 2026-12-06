@@ -6,11 +6,11 @@ import {
 } from "~/lib/brand/marks";
 
 // A mark in the page, colored by tokens, so it follows the theme (every
-// tile keeps its color; the offsets and the umbrella's dark-only keyline
-// change). The drawing is in ~/lib/brand/marks. Each glyph has its own paint token
+// tile keeps its color; the dark-only keylines change). The drawing is in ~/lib/brand/marks. Each glyph has its own paint token
 // (`product-<id>-fg`, `umbrella-glyph`), and a keyline drawn in one theme
-// only hides in the other. Pixels stay pixels: no anti-aliasing, so a mark
-// is crisp at 20, 30 and 40px.
+// only hides in the other. Pixels stay pixels: the glyph has no
+// anti-aliasing, so a mark is crisp at 20, 30 and 40px; only the tile's
+// rounded corners are smooth.
 
 /** Fill (and, for the keyline, stroke) classes per mark and role. */
 const PAINT: Record<
@@ -32,7 +32,11 @@ const PAINT: Record<
       fill: "fill-product-schedule-fg",
       stroke: "stroke-product-schedule-fg",
     },
-    keyline: { fill: "fill-keyline", stroke: "stroke-keyline" },
+    // The tile's dark edge: the umbrella's keyline ink (base-600, 3.7:1).
+    keyline: {
+      fill: "fill-umbrella-keyline",
+      stroke: "stroke-umbrella-keyline",
+    },
     offset: { fill: "fill-mark-offset", stroke: "stroke-mark-offset" },
   },
   reviews: {
@@ -41,7 +45,11 @@ const PAINT: Record<
       fill: "fill-product-reviews-fg",
       stroke: "stroke-product-reviews-fg",
     },
-    keyline: { fill: "fill-keyline", stroke: "stroke-keyline" },
+    // The tile's dark edge: the umbrella's keyline ink (base-600, 3.7:1).
+    keyline: {
+      fill: "fill-umbrella-keyline",
+      stroke: "stroke-umbrella-keyline",
+    },
     offset: { fill: "fill-mark-offset", stroke: "stroke-mark-offset" },
   },
   chat: {
@@ -50,7 +58,11 @@ const PAINT: Record<
       fill: "fill-product-chat-fg",
       stroke: "stroke-product-chat-fg",
     },
-    keyline: { fill: "fill-keyline", stroke: "stroke-keyline" },
+    // The tile's dark edge: the umbrella's keyline ink (base-600, 3.7:1).
+    keyline: {
+      fill: "fill-umbrella-keyline",
+      stroke: "stroke-umbrella-keyline",
+    },
     offset: { fill: "fill-mark-offset", stroke: "stroke-mark-offset" },
   },
   plan: {
@@ -59,7 +71,11 @@ const PAINT: Record<
       fill: "fill-product-plan-fg",
       stroke: "stroke-product-plan-fg",
     },
-    keyline: { fill: "fill-keyline", stroke: "stroke-keyline" },
+    // The tile's dark edge: the umbrella's keyline ink (base-600, 3.7:1).
+    keyline: {
+      fill: "fill-umbrella-keyline",
+      stroke: "stroke-umbrella-keyline",
+    },
     offset: { fill: "fill-mark-offset", stroke: "stroke-mark-offset" },
   },
   todo: {
@@ -68,7 +84,11 @@ const PAINT: Record<
       fill: "fill-product-todo-fg",
       stroke: "stroke-product-todo-fg",
     },
-    keyline: { fill: "fill-keyline", stroke: "stroke-keyline" },
+    // The tile's dark edge: the umbrella's keyline ink (base-600, 3.7:1).
+    keyline: {
+      fill: "fill-umbrella-keyline",
+      stroke: "stroke-umbrella-keyline",
+    },
     offset: { fill: "fill-mark-offset", stroke: "stroke-mark-offset" },
   },
 };
@@ -103,13 +123,7 @@ export function Mark({
       paint={paint[layer.role]}
     />
   ));
-  const common = {
-    width: size,
-    height: size,
-    viewBox,
-    className,
-    shapeRendering: "crispEdges",
-  };
+  const common = { width: size, height: size, viewBox, className };
   return label ? (
     <svg role="img" aria-label={label} data-mark={id} {...common}>
       {shapes}
@@ -136,6 +150,8 @@ function Layer({
           y={layer.y}
           width={layer.size}
           height={layer.size}
+          rx={layer.radius}
+          shapeRendering={layer.radius ? undefined : "crispEdges"}
           className={paint.fill}
         />
       );
@@ -146,6 +162,7 @@ function Layer({
           y={layer.y}
           width={layer.size}
           height={layer.size}
+          rx={layer.radius}
           fill="none"
           strokeWidth={layer.width}
           className={
@@ -157,6 +174,7 @@ function Layer({
       return (
         <path
           d={layer.d}
+          shapeRendering="crispEdges"
           opacity={layer.opacity < 1 ? layer.opacity : undefined}
           className={paint.fill}
         />

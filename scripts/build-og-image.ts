@@ -78,7 +78,6 @@ export function ogSvg(): string {
   const tokens = readTokens(
     readFileSync(path.join(ROOT, "src/styles.css"), "utf8"),
   ).light;
-  const ink = pick(tokens, "keyline");
   const grid = pick(tokens, "grid");
   const body = {
     x: WINDOW.x + GUTTER,
@@ -98,9 +97,8 @@ export function ogSvg(): string {
     // The family: the umbrella, and its five products under it.
     placedMark(tokens, "umbrella", 72, 196, 128),
     ...PRODUCTS.map((id, i) => placedMark(tokens, id, 72 + i * 56, 372, 44)),
-    // The window, with its offset.
-    `<rect x="${WINDOW.x + 6}" y="${WINDOW.y + 6}" width="${WINDOW.width}" height="${WINDOW.height}" fill="${pick(tokens, "offset-ink")}"/>`,
-    `<rect x="${WINDOW.x}" y="${WINDOW.y}" width="${WINDOW.width}" height="${WINDOW.height}" fill="${pick(tokens, "raised")}" stroke="${ink}" stroke-width="2"/>`,
+    // The window: a rounded card on a soft ring, as the app's are.
+    `<rect x="${WINDOW.x}" y="${WINDOW.y}" width="${WINDOW.width}" height="${WINDOW.height}" rx="16" fill="${pick(tokens, "raised")}" stroke="${pick(tokens, "hairline-strong")}" stroke-width="2"/>`,
     `<line x1="${WINDOW.x}" y1="${body.y}" x2="${WINDOW.x + WINDOW.width}" y2="${body.y}" stroke="${pick(tokens, "hairline")}" stroke-width="2"/>`,
   ];
   for (let h = 1; h < LAST_HOUR - FIRST_HOUR; h++)

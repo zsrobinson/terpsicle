@@ -22,6 +22,7 @@ import { HomeCallout, useDismissedCallouts } from "./callouts";
 import { ChatSection } from "./chat-section";
 import { ComingUpSection } from "./coming-up-section";
 import { PlanSection } from "./plan-section";
+import { ReviewsEntry } from "./reviews-entry";
 import { ReviewsSection } from "./reviews-section";
 import { ScheduleSection } from "./schedule-section";
 import { TodaySection } from "./today-section";
@@ -231,7 +232,8 @@ export function HomePage() {
               />
             ) : null}
             {/* Our Reviews, signed in where you write them; while reviews
-                live on PlanetTerp, for anyone with plans. */}
+                live on PlanetTerp, for anyone with plans. Otherwise a
+                phone, whose tab bar has no Reviews tab, gets its way in. */}
             {local &&
             (flags.reviewsPages ? signedIn && flags.reviews === "on" : true) ? (
               <ReviewsSection
@@ -239,7 +241,9 @@ export function HomePage() {
                 today={clock.today}
                 outside={!flags.reviewsPages}
               />
-            ) : null}
+            ) : (
+              <ReviewsEntry outside={!flags.reviewsPages} />
+            )}
             {oneColumn ? callouts.map(showCallout) : null}
           </>
         }

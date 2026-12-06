@@ -12,7 +12,11 @@ import type { DrawerSnap } from "~/core/schema";
  * CSS.
  */
 export const PEEK_HEIGHT = 124;
-/** The family bar, under the status bar's inset (`--safe-top`). */
+/**
+ * The family bar, under the status bar's inset (`--safe-top`), at the
+ * default text size: it's 3rem, so it grows with the person's text size
+ * (`topBarHeight()` measures it).
+ */
 export const TOP_BAR_HEIGHT = 48;
 /**
  * The phone's tab bar over the home indicator (~/components/tab-bar):
@@ -35,6 +39,8 @@ export interface SafeInsets {
   top: number;
   bottom: number;
   tabBar: number;
+  /** The family bar's height, when measured (large text makes it taller). */
+  topBar?: number;
 }
 
 /**
@@ -47,13 +53,22 @@ export function snapHeights(
   viewport: number,
   safe: Partial<SafeInsets> = {},
 ): Record<DrawerSnap, number> {
-  const full = viewport - TOP_BAR_HEIGHT - (safe.top ?? 0);
+  const full = viewport - (safe.topBar ?? TOP_BAR_HEIGHT) - (safe.top ?? 0);
   const peek = PEEK_HEIGHT + (safe.tabBar ?? 0) + (safe.bottom ?? 0);
   return {
     peek,
     half: viewport < SHORT_VIEWPORT ? full : Math.round(viewport * 0.5),
     full,
   };
+}
+
+/** The family bar's height at the root's text size: 3rem. */
+export function topBarHeight(): number {
+  if (typeof document === "undefined") return TOP_BAR_HEIGHT;
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  return rem > 0 ? 3 * rem : TOP_BAR_HEIGHT;
 }
 
 /** The tab bar's height on this page, from styles.css: 0 where it has none. */

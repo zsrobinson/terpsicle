@@ -4,10 +4,12 @@
 // redrawing a mark is one edit: change its rows in PIXELS, then run
 // `pnpm tsx scripts/build-icons.ts`.
 //
-// The grid: the tile is 9 units square at (0,0). On a page it sits on a
-// 1-unit offset down and to the right, so a page mark is 10 units across and
-// is crisp at 20, 30 or 40px. The glyph is white at 100% and at 50%. No
-// corner radius, no anti-aliasing: every edge is on the grid.
+// The grid: the tile is 9 units square at (0,0). On a page it's softly
+// rounded and centered in a box 10 units across, half a unit all round, so
+// a page mark is crisp at 20, 30 or 40px: the glyph's every edge is on the
+// grid (no anti-aliasing), and only the tile's corners are drawn smooth. The
+// glyph is white at 100% and at 50%. (Ink set the tile on a 1-unit offset
+// down and to the right; the hybrid drops it, docs/DESIGN.md §7.5.)
 
 /** The umbrella, then the products in color order: red to yellow. */
 export const MARK_IDS = [
@@ -114,18 +116,26 @@ const TONES = [
 export type MarkTheme = "light" | "dark";
 
 /**
- * The themes in which a tile needs a 1px line to stand off the page. Only
- * the umbrella's black tile, and only in dark, where the page is black too.
- * Every product tile clears 3:1 on paper, and in dark sits on its offset.
+ * The themes in which a tile needs a 1px line to stand off the page (3:1,
+ * WCAG 1.4.11). Every tile clears it on paper. On the black page, the
+ * umbrella's black tile, and Schedule's red, Reviews' purple and Chat's
+ * blue 600s (2.99, 2.46 and 2.93:1) take the line; Plan's and Todo's clear
+ * it on their own.
  */
 const KEYLINE: Record<MarkId, readonly MarkTheme[]> = {
   umbrella: ["dark"],
-  schedule: [],
-  reviews: [],
-  chat: [],
+  schedule: ["dark"],
+  reviews: ["dark"],
+  chat: ["dark"],
   plan: [],
   todo: [],
 };
+
+/**
+ * A page tile's corner, in grid units: softly rounded, as the shell's Rhea
+ * tiles are, while the glyph stays on its pixel grid.
+ */
+export const TILE_RADIUS = 1.6;
 
 /** Whether `id` draws its keyline in `theme`. */
 export function hasKeyline(id: MarkId, theme: MarkTheme): boolean {
@@ -146,7 +156,15 @@ export function glyphPath(id: MarkId, char: "#" | "+"): string {
 }
 
 export type MarkLayer =
-  | { kind: "rect"; role: MarkRole; x: number; y: number; size: number }
+  | {
+      kind: "rect";
+      role: MarkRole;
+      x: number;
+      y: number;
+      size: number;
+      /** The corner radius, in grid units; square when absent. */
+      radius?: number;
+    }
   | {
       kind: "outline";
       role: MarkRole;
@@ -154,13 +172,14 @@ export type MarkLayer =
       y: number;
       size: number;
       width: number;
+      radius?: number;
       /** Drawn only in this theme; in both when absent. */
       only?: MarkTheme;
     }
   | { kind: "path"; role: MarkRole; d: string; opacity: number };
 
 /**
- * - `page`: on a page, on its 1-unit offset (the default).
+ * - `page`: on a page, a softly rounded tile (the default).
  * - `bleed`: an app icon or favicon; the tile is the whole icon, no offset
  *   (the OS rounds it).
  * - `maskable`: an Android adaptive icon; the glyph sits inside the 80% safe
@@ -205,9 +224,15 @@ export function drawMark(
   const layers: MarkLayer[] = [];
   let viewBox: string;
   if (variant === "page") {
-    viewBox = `0 0 ${TILE + 1} ${TILE + 1}`;
-    layers.push({ kind: "rect", role: "offset", x: 1, y: 1, size: TILE });
-    layers.push({ kind: "rect", role: "tile", x: 0, y: 0, size: TILE });
+    viewBox = `-0.5 -0.5 ${TILE + 1} ${TILE + 1}`;
+    layers.push({
+      kind: "rect",
+      role: "tile",
+      x: 0,
+      y: 0,
+      size: TILE,
+      radius: TILE_RADIUS,
+    });
     const themes = KEYLINE[id].filter(
       (t) => theme === undefined || t === theme,
     );
@@ -222,6 +247,7 @@ export function drawMark(
         y: width / 2,
         size: TILE - width,
         width,
+        radius: TILE_RADIUS - width / 2,
         ...(themes.length === 1 && theme === undefined ? { only: onlyIn } : {}),
       });
     }
@@ -276,7 +302,7 @@ export function markSvg(
   const { viewBox, layers } = drawMark(id, size, { variant, theme, solid });
   const body = layers.map((layer) => layerSvg(layer, colors[layer.role]));
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${viewBox}" shape-rendering="crispEdges">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${viewBox}">`,
     title ? `<title>${title}</title>` : "",
     ...body,
     "</svg>",
@@ -285,12 +311,14 @@ export function markSvg(
 
 function layerSvg(layer: MarkLayer, paint: string): string {
   switch (layer.kind) {
+    // A square tile keeps its edges on whole pixels; a rounded one is drawn
+    // smooth. The glyph is always on its grid (crispEdges).
     case "rect":
-      return `<rect class="${layer.role}" x="${n(layer.x)}" y="${n(layer.y)}" width="${n(layer.size)}" height="${n(layer.size)}" fill="${paint}"/>`;
+      return `<rect class="${layer.role}" x="${n(layer.x)}" y="${n(layer.y)}" width="${n(layer.size)}" height="${n(layer.size)}"${layer.radius ? ` rx="${n(layer.radius)}"` : ` shape-rendering="crispEdges"`} fill="${paint}"/>`;
     case "outline":
-      return `<rect class="${layer.role}" x="${n(layer.x)}" y="${n(layer.y)}" width="${n(layer.size)}" height="${n(layer.size)}" fill="none" stroke="${paint}" stroke-width="${n(layer.width)}"/>`;
+      return `<rect class="${layer.role}" x="${n(layer.x)}" y="${n(layer.y)}" width="${n(layer.size)}" height="${n(layer.size)}"${layer.radius ? ` rx="${n(layer.radius)}"` : ""} fill="none" stroke="${paint}" stroke-width="${n(layer.width)}"/>`;
     case "path":
-      return `<path class="${layer.role}" d="${layer.d}" fill="${paint}"${layer.opacity < 1 ? ` opacity="${layer.opacity}"` : ""}/>`;
+      return `<path class="${layer.role}" d="${layer.d}" fill="${paint}" shape-rendering="crispEdges"${layer.opacity < 1 ? ` opacity="${layer.opacity}"` : ""}/>`;
   }
 }
 

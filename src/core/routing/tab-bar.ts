@@ -1,23 +1,18 @@
 // Where the phone's tab bar shows (docs/decisions.md, "Phones get a tab
-// bar"): Home, then the five products in color order. It's on every page
-// of the app, with the tab you're on current, and on Settings with none
-// current, so a phone never loses its way back. It stays off the marketing
+// bar"; docs/design/hybrid.md §2): Home, then Schedule, Chat, Plan and Todo
+// in color order. Reviews has no tab since the hybrid: a course's details,
+// Home and Plan's course menu lead there. The bar is on every page of the
+// app, with the tab you're on current, and on Settings and Reviews' pages
+// with none current, so a phone never loses its way back. It stays off the marketing
 // page, sign-in, the owner's admin pages and the site's own pages
 // (`/privacy`), whose bars keep the product menu instead.
 
-export const TAB_IDS = [
-  "home",
-  "schedule",
-  "reviews",
-  "chat",
-  "plan",
-  "todo",
-] as const;
+export const TAB_IDS = ["home", "schedule", "chat", "plan", "todo"] as const;
 
 export type TabId = (typeof TAB_IDS)[number];
 
 /** Pages in the app that belong to no tab. */
-const UNTABBED = ["/settings"] as const;
+const UNTABBED = ["/settings", "/reviews"] as const;
 
 /** Whether `pathname` is `root` or a page under it. */
 function under(pathname: string, root: string): boolean {
