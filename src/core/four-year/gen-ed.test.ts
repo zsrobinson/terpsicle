@@ -15,8 +15,10 @@ import {
   conditionMet,
   GEN_ED_REQUIREMENTS,
   type GenEdProgress,
+  type GenEdRequirement,
   genEdProgressLabel,
   genEdRequirementOf,
+  genEdStatusLine,
 } from "./gen-ed";
 import { statusAround } from "./test-helpers";
 
@@ -426,5 +428,28 @@ describe("genEdProgressLabel", () => {
         short: 0,
       }),
     ).toBe("2 planned");
+  });
+});
+
+describe("genEdStatusLine", () => {
+  const req = (needed: number) =>
+    ({
+      ...GEN_ED_REQUIREMENTS[0],
+      needed,
+    }) as GenEdRequirement;
+  it("says what's done, and what the plan adds only when it adds something", () => {
+    expect(
+      genEdStatusLine([
+        { requirement: req(1), done: 1, short: 0 },
+        { requirement: req(2), done: 1, short: 0 },
+        { requirement: req(2), done: 0, short: 2 },
+      ]),
+    ).toBe("1 of 3 done, 2 with what's planned");
+    expect(
+      genEdStatusLine([
+        { requirement: req(1), done: 1, short: 0 },
+        { requirement: req(2), done: 0, short: 2 },
+      ]),
+    ).toBe("1 of 2 done");
   });
 });

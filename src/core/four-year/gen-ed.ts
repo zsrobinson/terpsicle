@@ -367,6 +367,24 @@ export function allocateGenEds(
  * courses count as planned. (QA P2: "1 planned · of 1" read as a sum, not a
  * status.)
  */
+/**
+ * The GenEd view's line: how many of the categories are done with courses
+ * you've finished, and how many more what's planned covers. "4 of 11 done,
+ * 7 with what's planned", "11 of 11 done", "0 of 11 done, 3 with what's
+ * planned". (It said "6 of 11 covered, with planned courses" when nothing
+ * was planned at all.)
+ */
+export function genEdStatusLine(
+  progress: readonly Pick<GenEdProgress, "done" | "short" | "requirement">[],
+): string {
+  const total = progress.length;
+  const done = progress.filter((p) => p.done >= p.requirement.needed).length;
+  const covered = progress.filter((p) => p.short === 0).length;
+  return covered > done
+    ? `${done} of ${total} done, ${covered} with what's planned`
+    : `${done} of ${total} done`;
+}
+
 export function genEdProgressLabel(p: GenEdProgress): string {
   const planned = p.inProgress + p.planned;
   const parts: string[] = [];

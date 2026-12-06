@@ -1057,7 +1057,8 @@ describe("the sidebar", () => {
   // One header per view, as the scheduler's tabs have (QA5: "Samples" over
   // "Start from a sample plan", and "104 of 120 credits" over "GenEd").
   it.each([
-    ["/plan", "GenEd", /covered/],
+    // Nothing in the plan meets a GenEd yet.
+    ["/plan", "GenEd", /^0 of 11 done$/],
     ["/plan/samples", "Samples", /^A major's courses, semester by semester$/],
     ["/plan/import", "Import", /^Paste your unofficial transcript$/],
   ])(
