@@ -330,6 +330,16 @@ export function SearchPanel() {
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {activeWords}
         </p>
+        <ResultsSaid
+          count={result ? result.total : null}
+          extra={
+            offer
+              ? `A placeholder, ${offer.kind === "pattern" ? offer.pattern : `any ${offer.code} course`}, comes first.`
+              : unlisted
+                ? `${unlisted} isn't in Testudo's course list; you can still add it.`
+                : ""
+          }
+        />
         {resolving ? null : (
           <FilterChips
             filters={filters}
@@ -604,6 +614,33 @@ function unlistedCode(
   const code = query.replace(/\s+/g, "").toUpperCase();
   if (!CourseCodeSchema.safeParse(code).success) return null;
   return rows.some((row) => row[0] === code) ? null : code;
+}
+
+/**
+ * How many courses match, said once typing settles, as Schedule's Search
+ * says it: a screen reader otherwise hears nothing as the list changes.
+ */
+function ResultsSaid({
+  count,
+  extra,
+}: {
+  count: number | null;
+  extra: string;
+}) {
+  const [said, setSaid] = useState("");
+  useEffect(() => {
+    const text =
+      count === null
+        ? ""
+        : `${count === 0 ? "No courses match" : `${count} ${count === 1 ? "course" : "courses"}`}.${extra ? ` ${extra}` : ""}`;
+    const timer = setTimeout(() => setSaid(text), 600);
+    return () => clearTimeout(timer);
+  }, [count, extra]);
+  return (
+    <p className="sr-only" aria-live="polite" aria-atomic="true">
+      {said}
+    </p>
+  );
 }
 
 /** What the arrow keys landed on, said aloud: rows here aren't options. */

@@ -189,8 +189,32 @@ describe("columns", () => {
       ],
     });
     const summary = columnSummary(doc, "202701", lookup);
-    expect(summary).toEqual({ entries: 3, credits: 10 });
+    expect(summary).toEqual({ entries: 3, credits: 10, creditsMax: 10 });
     expect(columnLabel(summary)).toBe("3 courses · 10 cr");
-    expect(columnLabel({ entries: 1, credits: 3 })).toBe("1 course · 3 cr");
+    expect(columnLabel({ entries: 1, credits: 3, creditsMax: 3 })).toBe(
+      "1 course · 3 cr",
+    );
+  });
+
+  it("says a range while a variable-credit course has no credits picked", () => {
+    // CMSC389T is 1–3 credits in Testudo.
+    const unset = aFourYear({
+      entries: [
+        aFourYearEntry({ id: "entry_131", code: "CMSC131" }),
+        aFourYearEntry({ id: "entry_389", code: "CMSC389T" }),
+      ],
+    });
+    const summary = columnSummary(unset, "202701", lookup);
+    expect(summary).toEqual({ entries: 2, credits: 5, creditsMax: 7 });
+    expect(columnLabel(summary)).toBe("2 courses · 5–7 cr");
+    const picked = aFourYear({
+      entries: [
+        aFourYearEntry({ id: "entry_131", code: "CMSC131" }),
+        aFourYearEntry({ id: "entry_389", code: "CMSC389T", credits: 2 }),
+      ],
+    });
+    expect(columnLabel(columnSummary(picked, "202701", lookup))).toBe(
+      "2 courses · 6 cr",
+    );
   });
 });

@@ -363,6 +363,29 @@ describe("detectFourYearProblems", () => {
     expect(p?.fix).toBeNull();
   });
 
+  it("says a light semester's range while a variable-credit course has none picked", () => {
+    const withVariable = fourYearCourses([
+      ...lookup.courses.values(),
+      aCourseIndexEntry({
+        code: "CMSC389T",
+        credits: { min: 1, max: 3 },
+        ...none,
+      }),
+    ]);
+    const problems = detectFourYearProblems(
+      input(
+        [
+          course("250", "CMSC250", "202708"),
+          course("389", "CMSC389T", "202708"),
+        ],
+        { lookup: withVariable },
+      ),
+    );
+    expect(problems.find((p) => p.kind === "light-semester")?.title).toEqual([
+      { kind: "text", text: "Fall 2027 has 5–7 credits." },
+    ]);
+  });
+
   it("flags a light planned semester, not an empty one or a summer", () => {
     const problems = detectFourYearProblems(
       input([

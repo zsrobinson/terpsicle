@@ -6,7 +6,7 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
-import { entryCredits } from "~/core/four-year/credits";
+import { columnCredits, entryCredits } from "~/core/four-year/credits";
 import { displayTitle } from "~/core/four-year/display-title";
 import type { GenEdPick } from "~/core/four-year/gen-ed";
 import {
@@ -182,7 +182,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
   const at = siblings.findIndex((e) => e.id === entry.id);
   const summaryOf = (t: FourYearTerm) => {
     const s = summaries.get(t);
-    return s ? `${s.credits} cr` : "";
+    return s ? columnCredits(s) : "";
   };
   return (
     <ActionMenu
@@ -458,7 +458,17 @@ export function EntryBlock({
     event.dataTransfer.effectAllowed = "move";
   };
 
-  const creditsText = known ? `${credits} cr` : "– cr";
+  // A variable-credit course says its range until you pick (Testudo's
+  // "Credits: 1 - 3"); it counts the least until then.
+  const range =
+    entry.kind === "course" && entry.credits === null
+      ? lookup.courses.get(entry.code)?.credits
+      : undefined;
+  const creditsText = !known
+    ? "– cr"
+    : range && range.min !== range.max
+      ? `${range.min}–${range.max} cr`
+      : `${credits} cr`;
   const main =
     entry.kind === "course" ? (
       <>
@@ -611,10 +621,10 @@ export function EntryBlock({
         >
           {main}
           {problems.length > 0 ? (
+            // Which problem, not just that there is one: the tooltip that
+            // says it is hover-only, and a phone has no hover.
             <span className="sr-only">
-              {serious
-                ? ", has a problem (see Problems)"
-                : ", has a note (see Problems)"}
+              {`, ${serious ? "problem" : "note"}: ${first ? messageToText(first.title) : ""}${problems.length > 1 ? `, and ${problems.length - 1} more in Problems` : ""}`}
             </span>
           ) : null}
           {entry.kind === "course" ? (

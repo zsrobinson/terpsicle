@@ -8,6 +8,7 @@ import {
   Pencil,
   Plus,
   Redo2,
+  RefreshCw,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -22,7 +23,12 @@ import { creditsHeadline } from "~/core/four-year/credits";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
-import { SyncStatusSlot, useSyncSlotShown } from "~/features/sync/status-view";
+import { useSyncStatus } from "~/features/sync/status";
+import {
+  SyncStatusLine,
+  SyncStatusSlot,
+  useSyncSlotShown,
+} from "~/features/sync/status-view";
 import { modKey } from "~/lib/shortcuts";
 import {
   ActionMenu,
@@ -31,6 +37,7 @@ import {
   ActionMenuRadioItem,
   ActionMenuSeparator,
   ActionMenuSub,
+  ActionMenuText,
   usePhoneMenus,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
@@ -229,6 +236,51 @@ function SavedState({ compact }: { compact: boolean }) {
   );
 }
 
+/**
+ * A phone's word on where the plan is saved, which its bar only says to a
+ * screen reader (docs/design/phone-parity.md, "Undo, saving and sync"): at
+ * the top of the plan sheet, with Sync now while signed in.
+ */
+function SheetSavedState() {
+  const storageFailed = useFourYear((s) => s.storageFailed);
+  const syncing = useSyncSlotShown();
+  const syncNow = useSyncStatus((s) => s.syncNow);
+  if (syncing && !storageFailed)
+    return (
+      <>
+        <SyncStatusLine />
+        {syncNow ? (
+          <ActionMenuItem
+            keepOpen
+            icon={<RefreshCw aria-hidden="true" />}
+            tooltip="Check with your account now"
+            onSelect={() => syncNow()}
+          >
+            Sync now
+          </ActionMenuItem>
+        ) : null}
+        <ActionMenuSeparator />
+      </>
+    );
+  return (
+    <>
+      <ActionMenuText>
+        <p className="flex items-center gap-2">
+          {storageFailed ? (
+            <MonitorX size={14} aria-hidden="true" />
+          ) : (
+            <MonitorCheck size={14} aria-hidden="true" />
+          )}
+          {storageFailed
+            ? "Not saved: this browser won't store it, so changes last until you close the tab."
+            : "Saved in this browser."}
+        </p>
+      </ActionMenuText>
+      <ActionMenuSeparator />
+    </>
+  );
+}
+
 /** The plan's name and its menu, or the field that renames it. */
 function PlanName() {
   const { doc } = useModel();
@@ -286,6 +338,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         </button>
       }
     >
+      <SheetSavedState />
       {docs.length > 1 ? (
         <>
           <ActionMenuRadioGroup value={doc.id} onValueChange={setActive}>

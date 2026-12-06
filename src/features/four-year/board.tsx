@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { Plus } from "lucide-react";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
-import { columnLabel } from "~/core/four-year/credits";
+import { columnCredits, columnLabel } from "~/core/four-year/credits";
 import {
   academicYearLabel,
   academicYearOf,
@@ -384,7 +384,7 @@ export function PhoneBoard({ selected }: { selected: FourYearTerm }) {
                       <TermTag tag={termTagOf(term, tags)} />
                     )}
                     <span className="tnum text-muted">
-                      · {summary?.credits ?? 0} cr
+                      · {summary ? columnCredits(summary) : "0 cr"}
                     </span>
                   </button>
                 </WithTooltip>

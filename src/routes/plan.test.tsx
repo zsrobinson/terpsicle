@@ -26,6 +26,8 @@ import {
   PLAN_BOARD_ID,
   PLAN_SIDEBAR_ID,
 } from "~/features/four-year/workbench-store";
+import { useSyncStatus } from "~/features/sync/status";
+import { SYNC_STATUS_LOOK } from "~/features/sync/view";
 import {
   aFourYear,
   aFourYearEntry,
@@ -293,6 +295,27 @@ describe("a saved plan", () => {
     expect(await screen.findByText("6 of 120 credits")).toBeVisible();
   });
 
+  it("gives a variable-credit course Testudo's range until you pick its credits", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          aFourYearEntry({ id: "entry_358", term: "202701", code: "ANTH358A" }),
+        ],
+      }),
+    );
+    const user = renderPlan();
+    const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
+    expect(await within(spring).findByText("1–3 cr")).toBeVisible();
+    within(spring).getByRole("button", { name: "ANTH358A options" }).focus();
+    await user.keyboard("{Enter}");
+    (await screen.findByRole("menuitem", { name: /^Credits/ })).focus();
+    await user.keyboard("{ArrowRight}");
+    (await screen.findByRole("menuitemradio", { name: /^2/ })).focus();
+    await user.keyboard("{Enter}");
+    expect(await within(spring).findByText("2 cr")).toBeVisible();
+  });
+
   it("adds a course from Search to the semester you picked, with Undo", async () => {
     await seed(PLAN);
     const user = renderPlan();
@@ -404,6 +427,14 @@ describe("a saved plan", () => {
       ),
     ).toBeVisible();
     expect(screen.queryByText(/Nothing matches/)).toBeNull();
+    // Said, once typing settles.
+    expect(
+      await screen.findByText(
+        "No courses match. HIST299 isn't in Testudo's course list; you can still add it.",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
     // Enter adds it, as it adds the top result.
     await user.type(box, "{Enter}");
     expect(within(column("Fall 2026")).getByText("HIST299")).toBeVisible();
@@ -617,7 +648,8 @@ describe("a saved plan", () => {
     ).toBeVisible();
     expect(
       within(column("Spring 2027")).getByRole("button", {
-        name: /^CMSC999.*has a problem/,
+        // Which problem it is, said with the course.
+        name: /^CMSC999.*, problem: CMSC999 isn't in Testudo$/,
       }),
     ).toBeVisible();
   });
@@ -1007,6 +1039,33 @@ describe("on a phone", () => {
     if (!(content instanceof HTMLElement)) throw new Error("No drawer");
     return { tabs, content };
   };
+
+  it("says where the plan is saved in the plan sheet, which the bar can't fit", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(await screen.findByRole("button", { name: /^My plan/ }));
+    expect(await screen.findByText("Saved in this browser.")).toBeVisible();
+  });
+
+  it("offers Sync now in the plan sheet while signed in", async () => {
+    const syncNow = vi.fn();
+    useSyncStatus.setState({
+      status: "saved",
+      look: SYNC_STATUS_LOOK,
+      syncNow,
+    });
+    try {
+      await seed(PLAN);
+      const user = renderPlan();
+      await user.click(await screen.findByRole("button", { name: /^My plan/ }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: "Sync now" }),
+      );
+      expect(syncNow).toHaveBeenCalledOnce();
+    } finally {
+      useSyncStatus.setState({ status: "off", look: null, syncNow: null });
+    }
+  });
 
   it("rests the drawer at GenEd, and a tab raises it; the open tab lowers it", async () => {
     await seed(PLAN);
