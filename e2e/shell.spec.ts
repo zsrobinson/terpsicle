@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
+import { scheduleTools } from "./sidebar";
 
 // The M3 shell on `pnpm dev:mock`: first visit, plan tabs with undo, the
 // collapsible sidebar, the shared-link pill and the phone drawer.
@@ -323,8 +324,14 @@ test.describe("phone", () => {
     page,
   }) => {
     await open(page);
-    const tabs = page.getByRole("navigation", { name: "Tabs", exact: true });
-    await expect(tabs.getByRole("button")).toHaveText(TAB_LABELS);
+    // The strip names the tool you're in; its menu lists every one.
+    const tools = scheduleTools(page);
+    const trigger = tools.getByRole("button", { name: /Choose a tool$/ });
+    await expect(trigger).toHaveAttribute("aria-label", /^Courses[.,]/);
+    await trigger.tap();
+    await expect(page.getByRole("menuitemradio")).toHaveText(TAB_LABELS);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
     await expect(
       page.getByRole("region", { name: "Week calendar" }),
     ).toBeVisible();
@@ -344,37 +351,49 @@ test.describe("phone", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  test("tapping a tab raises the drawer to half, the handle to full", {
+  test("a tool is a pushed page, Back returns to Courses at half, and the handle still moves it", {
     tag: "@phone",
   }, async ({ page }) => {
     // With a populated plan there is no adaptive first-visit rise to race.
     await open(page, "/schedule?demo=1");
     const viewport = page.viewportSize();
     if (!viewport) throw new Error("no viewport");
-    const tabs = page.getByRole("navigation", { name: "Tabs", exact: true });
+    const tools = scheduleTools(page);
+    const tabBar = page.getByRole("navigation", { name: "Tab bar" });
     // The drawer comes with the demo, which on a cold page can take most of
     // 5 s (the app's modules, unbundled): waited for as an action would.
     await drawer(page).waitFor();
     await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
 
-    await tabs.getByRole("button", { name: "Search" }).tap();
-    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
+    // Search opens as a pushed page: full, under the family bar, with the
+    // tab bar stepped aside.
+    await tools.getByRole("button", { name: "Search", exact: true }).tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
     await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
+    await expect.poll(() => drawerTop(page)).toBeCloseTo(48, -1);
+    await expect(tabBar).toBeHidden();
+
+    // Back is Courses, at half: the calendar shows again, and the tab bar.
+    await tools.getByRole("button", { name: "Back to Courses" }).tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     await expect
       .poll(() => drawerTop(page))
       .toBeCloseTo(viewport.height / 2, -1);
+    await expect(tabBar).toBeVisible();
 
+    // The handle still moves it: half, full, then down to peek.
     await page.getByRole("button", { name: "Raise the panel" }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "full");
-    await expect.poll(() => drawerTop(page)).toBeCloseTo(48, -1);
-
-    // Tapping the open tab lowers it again.
-    await tabs.getByRole("button", { name: "Search" }).tap();
+    await page.getByRole("button", { name: "Lower the panel" }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
 
-    // At peek the search box still shows; tapping it raises the drawer all
-    // the way, so the results aren't typed below the screen's edge or under
-    // the keyboard (e2e/drawer-keyboard.spec.ts).
+    // Search lowered to peek: the search box still shows; tapping it raises
+    // the drawer all the way, so the results aren't typed below the
+    // screen's edge or under the keyboard (e2e/drawer-keyboard.spec.ts).
+    await tools.getByRole("button", { name: "Search", exact: true }).tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+    await page.getByRole("button", { name: "Lower the panel" }).tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
     await page.getByRole("combobox", { name: "Search courses" }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "full");
     await page.keyboard.type("cmsc 401");

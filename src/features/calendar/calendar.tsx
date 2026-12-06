@@ -268,9 +268,13 @@ function useScrollToGhosts(
           topBar: topBarHeight(),
         })[snap]
       : 0;
+  // A phone's drawer at full covers the whole calendar: nothing to bring
+  // into view until it comes down (a course opened from Search's page
+  // lowers it to half, and this runs again then).
+  const hidden = mobile && snap === "full";
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cover` reads mobile and snap, listed
   useEffect(() => {
-    if (!ghostCourse) return;
+    if (!ghostCourse || hidden) return;
     const frame = requestAnimationFrame(() =>
       scrollIntoBand(
         grid.current,
@@ -280,7 +284,7 @@ function useScrollToGhosts(
       ),
     );
     return () => cancelAnimationFrame(frame);
-  }, [ghostCourse, grid, mobile, snap]);
+  }, [ghostCourse, grid, mobile, snap, hidden]);
 
   const placedKey =
     ghostCourse && model.ghost?.placedCode
@@ -295,7 +299,7 @@ function useScrollToGhosts(
     const before = shown.current;
     shown.current = { course: ghostCourse, placed: placedKey };
     // Only a change while the course stays open: opening it is the ghosts'.
-    if (!placedKey || before.course !== ghostCourse) return;
+    if (!placedKey || before.course !== ghostCourse || hidden) return;
     if (before.placed === placedKey) return;
     const frame = requestAnimationFrame(() =>
       scrollIntoBand(
@@ -310,7 +314,7 @@ function useScrollToGhosts(
       ),
     );
     return () => cancelAnimationFrame(frame);
-  }, [ghostCourse, placedKey, grid, mobile, snap]);
+  }, [ghostCourse, placedKey, grid, mobile, snap, hidden]);
 }
 
 /** Clicking a course anywhere opens its details; clicking it again closes them. */

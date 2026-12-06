@@ -16,7 +16,7 @@ The frame the scheduler is laid out in, shared with Plan (`CONTEXT.md`, "Workben
 - `status.tsx`: the bar's `CreditsStatus` and `ProblemsStatus`.
 - `sidebar-resize.tsx`: the handle below.
 
-The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
+The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's strip is `drawer-strip.tsx`, not `DrawerTabs`: it names the tool you're in and opens the Tools menu, with Search beside it. A tool is a pushed page (the drawer at full, the tab bar stepped aside, Back to Courses); Courses rests at half; a course's details and a generated plan come down to half, over the calendar (docs/design/hybrid.md §2). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
 
 ## Add a tab panel or a drill-in view
 
