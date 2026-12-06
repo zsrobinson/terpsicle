@@ -3,9 +3,10 @@ import { scan } from "./axe";
 import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
-// "Tab bar"): Home and the five products, six labeled tabs edge to edge,
-// whole at 375 and 393 points, each a 44px link with the one you're on
-// current. The workbench drawer rests on it and covers it at full; a text
+// "Tab bar"; docs/design/hybrid.md §2): Home, Schedule, Chat, Plan and
+// Todo, five labeled tabs edge to edge, whole at 375 and 393 points, each a
+// 44px link with the one you're on current. Reviews' pages keep the bar with
+// no tab current; Home leads to them. The workbench drawer rests on it and covers it at full; a text
 // field's keyboard and a Chat room take its place; toasts sit above it and
 // sheets cover it, wherever they open from. The
 // phone's term and plan are one control in the family bar, opening one sheet.
@@ -21,7 +22,7 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-const TABS = ["Home", "Schedule", "Reviews", "Chat", "Plan", "Todo"];
+const TABS = ["Home", "Schedule", "Chat", "Plan", "Todo"];
 
 const tabBar = (page: Page) =>
   page.getByRole("navigation", { name: "Tab bar" });
@@ -41,16 +42,16 @@ async function box(page: Page, selector: string) {
 }
 
 for (const width of [375, 393])
-  test(`six whole labels at ${width}pt, 44px each, edge to edge, where you are current`, async ({
+  test(`five whole labels at ${width}pt, 44px each, edge to edge, where you are current`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 812 });
-    await page.goto("/reviews");
+    await page.goto("/chat");
     await hydrated(page);
     const links = tabBar(page).getByRole("link");
     await expect(links).toHaveText(TABS);
     await expect(
-      tabBar(page).getByRole("link", { name: "Reviews" }),
+      tabBar(page).getByRole("link", { name: "Chat" }),
     ).toHaveAttribute("aria-current", "page");
     await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
 
@@ -78,23 +79,81 @@ for (const width of [375, 393])
     await scan(page, `tab bar at ${width}`);
   });
 
+// One page load per test, then only taps: a second `page.goto` while the
+// first page's lazy chunks are still importing makes WebKit report
+// "Importing a module script failed" as the old page unloads.
 test("a tap goes there; the tab you're on goes back to the top", {
   tag: "@phone",
 }, async ({ page }) => {
+  // A short screen, so Home, which scrolls as a page (the window), runs
+  // past it once its parts have rendered: until then it's exactly the
+  // screen's height, and a scroll would do nothing.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto("/home");
+  await hydrated(page);
+  const home = tabBar(page).getByRole("link", { name: "Home" });
+  await expect(home).toHaveAttribute("aria-current", "page");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+      ),
+    )
+    .toBeGreaterThan(200);
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(200);
+  await home.tap();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page).toHaveURL(/\/home$/);
+
+  await tabBar(page).getByRole("link", { name: "Chat" }).tap();
+  await expect(page).toHaveURL(/\/chat\/?$/);
+  await expect(
+    tabBar(page).getByRole("link", { name: "Chat" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /^Chat rooms/,
+  );
+});
+
+test("the tab you're on scrolls a workbench's own scroller back to the top", {
+  tag: "@phone",
+}, async ({ page }) => {
+  // Todo is a workbench: the page doesn't scroll, its week does, inside
+  // <main>. Signed out, the week is the sample one, longer than this screen.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto("/todo");
+  await hydrated(page);
+  // Whatever scrolls inside <main>, as the tab finds it: waited for until
+  // the week has rendered and runs 200px past it.
+  const week = (
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("main, main *")].find((el) => {
+        const { overflowY } = getComputedStyle(el);
+        return (
+          /auto|scroll/.test(overflowY) &&
+          el.scrollHeight - el.clientHeight > 200
+        );
+      }),
+    )
+  ).asElement();
+  if (!week) throw new Error("nothing scrolls inside <main>");
+  await week.evaluate((el) => {
+    el.scrollTop = 200;
+  });
+  await expect.poll(() => week.evaluate((el) => el.scrollTop)).toBe(200);
+  await tabBar(page).getByRole("link", { name: "Todo" }).tap();
+  await expect.poll(() => week.evaluate((el) => el.scrollTop)).toBe(0);
+  // The page itself never moved.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("Reviews' pages keep the bar, with no tab current", async ({ page }) => {
   await page.goto("/reviews");
   await hydrated(page);
-  await page.evaluate(() => window.scrollTo(0, 600));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
-  await tabBar(page).getByRole("link", { name: "Reviews" }).tap();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page).toHaveURL(/\/reviews\/?$/);
-
-  await tabBar(page).getByRole("link", { name: "Home" }).tap();
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(
-    tabBar(page).getByRole("link", { name: "Home" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good /);
+  await expect(tabBar(page)).toBeVisible();
+  await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
+  await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
 });
 
 test("the drawer rests on the tab bar, and pulled all the way up covers it", async ({

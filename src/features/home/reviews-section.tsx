@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PenLine, X } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { courseDept } from "~/core/catalog/plan-diff";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -54,11 +54,17 @@ export function ReviewsSection({
   local,
   today,
   outside,
+  fallback = null,
 }: {
   local: HomeLocal;
   today: IsoDate;
   /** Reviews live on PlanetTerp: our pages are off. */
   outside: boolean;
+  /**
+   * What shows when there's no one to review (no classes yet, or all
+   * reviewed): a phone's way to Reviews, which has no tab there.
+   */
+  fallback?: ReactNode;
 }) {
   const reviewed = useReviewedKeys(outside);
   const dismissed = useDismissedRows(outside);
@@ -86,7 +92,7 @@ export function ReviewsSection({
       .data ?? {};
 
   // Nothing to ask: no section at all, never an empty one.
-  if (!rows || rows.length === 0) return null;
+  if (!rows || rows.length === 0) return fallback;
   return (
     <HomeSection
       product="reviews"

@@ -1,15 +1,18 @@
 import { useRouterState } from "@tanstack/react-router";
-import { HOME_PATH, type TabId, tabBarAt } from "~/core/routing";
+import { HOME_PATH, tabBarAt } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import { listedProducts, productLink } from "~/lib/products";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { Mark } from "./brand/mark";
 
 // The phone's tab bar (CONTEXT.md, "Tab bar"; docs/decisions.md, "Phones get
-// a tab bar"): below `md`, Home and the five products along the bottom
-// edge, six labeled tabs edge to edge with their marks always in color, the
-// one you're on tinted. It replaces the family bar's product menu there;
-// desktops keep the family bar's tabs. `tabBarAt` says which pages have it.
+// a tab bar"; docs/design/hybrid.md §2): below `md`, Home, Schedule, Chat,
+// Plan and Todo along the bottom edge, five labeled tabs edge to edge. The
+// one you're on shows its mark in color and its name in ink and bold; the
+// others' marks rest in gray. Reviews lives in a course's details, Home and
+// Plan's course menu on a phone. It replaces the family bar's product menu
+// there; desktops keep the family bar's tabs. `tabBarAt` says which pages
+// have it.
 //
 // It's mounted once, beside the sheet indent rather than inside it (the
 // root layout), so a page scaling back under a sheet leaves it where it is
@@ -19,18 +22,6 @@ import { Mark } from "./brand/mark";
 // keyboard up, and where a page says so (`data-hides-tab-bar`, a Chat
 // room); and it sets `--tab-bar-height` and `--tab-bar-space` for
 // everything anchored to the bottom (the drawer's peek, toasts, pages).
-// Reviews opens PlanetTerp in a new tab while our pages are off, as the
-// family bar's purple tab does (~/lib/products, `productLink`).
-
-/** The current tab's soft color, as the desktop's tabs wear it. */
-const CURRENT: Record<TabId, string> = {
-  home: "bg-accent-soft",
-  schedule: "bg-product-schedule-soft",
-  reviews: "bg-product-reviews-soft",
-  chat: "bg-product-chat-soft",
-  plan: "bg-product-plan-soft",
-  todo: "bg-product-todo-soft",
-};
 
 export function TabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -44,35 +35,35 @@ export function TabBar() {
       data-tab-bar=""
       className="fixed inset-x-0 bottom-0 z-40 border-hairline border-t bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) md:hidden"
     >
-      <ul className="flex h-12.5 items-center gap-px px-0.5">
+      <ul className="flex h-12.5 items-center gap-px px-1">
         <li className="flex min-w-0 flex-1">
           <TabBarItem
             to={HOME_PATH}
             label="Home"
             tooltip="Home"
-            icon={<Mark id="umbrella" size={30} />}
+            icon={<Mark id="umbrella" size={20} />}
             current={place.current === "home"}
-            currentClassName={CURRENT.home}
             onReselect={toTop}
           />
         </li>
-        {listedProducts(flags, here).map((p) => {
-          const link = productLink(p, flags, here);
-          return (
-            <li key={p.id} className="flex min-w-0 flex-1">
-              <TabBarItem
-                to={link.href}
-                outside={link.outside ? "PlanetTerp" : undefined}
-                label={p.label}
-                tooltip={link.outside ? link.tooltip : p.view}
-                icon={<Mark id={p.id} size={30} />}
-                current={place.current === p.id}
-                currentClassName={CURRENT[p.id]}
-                onReselect={toTop}
-              />
-            </li>
-          );
-        })}
+        {listedProducts(flags, here)
+          .filter((p) => p.id !== "reviews")
+          .map((p) => {
+            const link = productLink(p, flags, here);
+            return (
+              <li key={p.id} className="flex min-w-0 flex-1">
+                <TabBarItem
+                  to={link.href}
+                  outside={link.outside ? "PlanetTerp" : undefined}
+                  label={p.label}
+                  tooltip={link.outside ? link.tooltip : p.view}
+                  icon={<Mark id={p.id} size={20} />}
+                  current={place.current === p.id}
+                  onReselect={toTop}
+                />
+              </li>
+            );
+          })}
       </ul>
     </nav>
   );

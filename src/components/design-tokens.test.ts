@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COURSE_COLORS } from "~/core/schema";
 import { DAY_SHADES, type Shade } from "~/features/todo/day-shade";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
-import { hasKeyline, MARK_IDS } from "~/lib/brand/marks";
+import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
 import { PEEK_HEIGHT, snapHeights, TAB_BAR_HEIGHT } from "~/lib/drawer-heights";
 import { PAGE_TITLE } from "~/ui/page-header";
 import { PAGE_SECTION_TITLE } from "~/ui/page-section";
@@ -535,20 +535,23 @@ describe("the palette", () => {
     }
   });
 
-  it("stands every tile off the page: on its own in light, by a keyline or offset in dark", () => {
-    const light = THEMES.light;
-    for (const p of PRODUCTS) {
-      const edge = contrast(light[`product-${p}`] ?? "", light.bg ?? "");
-      expect(edge, `${p} tile on paper`).toBeGreaterThanOrEqual(3);
-      expect(hasKeyline(p, "light"), p).toBe(false);
+  it("stands every tile off the page at 3:1: on its own, or by its keyline", () => {
+    // A tile has no offset since the hybrid; one under 3:1 on the page gets
+    // a 1px keyline in that theme, and one that clears it gets none.
+    for (const mode of MODES) {
+      const t = THEMES[mode];
+      const tiles: [MarkId, string][] = [
+        ["umbrella", t["umbrella-tile"] ?? ""],
+        ...PRODUCTS.map((p): [MarkId, string] => [p, t[`product-${p}`] ?? ""]),
+      ];
+      for (const [id, tile] of tiles) {
+        const own = contrast(tile, t.bg ?? "") >= 3;
+        expect(hasKeyline(id, mode), `${mode} ${id}`).toBe(!own);
+      }
+      expect(
+        contrast(t["umbrella-keyline"] ?? "", t.bg ?? ""),
+      ).toBeGreaterThanOrEqual(3);
     }
-    expect(
-      contrast(light["umbrella-tile"] ?? "", light.bg ?? ""),
-    ).toBeGreaterThanOrEqual(3);
-    // In dark, a product tile sits on the base-700 offset, which carries its
-    // edge. The umbrella's black tile on the black page needs its keyline.
-    expect(hasKeyline("umbrella", "light")).toBe(false);
-    expect(hasKeyline("umbrella", "dark")).toBe(true);
   });
 
   it("keeps product-colored words readable, and the marketing page's lines visible", () => {

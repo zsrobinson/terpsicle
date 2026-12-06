@@ -72,7 +72,7 @@ One focused PR per step, each from the latest `main` (stacked on the one before 
 1. **This plan and the parity checklist** (docs only).
 2. **Tokens**: radius, soft shadows, Geist, rem sizes, the Flexoki contrast fixes, the per-product hue, soft course tints, the `hit` utility, and the design-token test's new contrast checks; DESIGN.md §7 and COHESION.md say what the system is now.
 3. **The kit** (`src/components/ui`) restyled to Rhea, with hit areas.
-4. **The frame and navigation**: the five-tab bar, pushed pages without it, the Rhea sidebar from `md`, and the account sheet.
+4. **The frame and navigation**: the five-tab bar, Reviews through Home, the marks without offsets, and the bars at 200% text. Pushed pages for the tools come with each product's phone layout, and the Rhea sidebar from `md` is a PR of its own after them, since it reshapes every desktop page.
 5. **Each product on a phone**, Home first, then Schedule, Plan, Todo and Chat, each once its polish agent has no open PR on those files. The parity checklist is ticked as each is checked at 390px and 360px.
 
 Every UI step is looked at, not just tested: 390×844, 360×780 and 1440 wide, light and dark, plus 200% text on a phone, signed out or on public sample data only.

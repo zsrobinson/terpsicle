@@ -81,21 +81,21 @@ test("the family bar's purple tab opens PlanetTerp in a new tab", async ({
   await linksOut(item);
 });
 
-test("the phone's Reviews tab opens PlanetTerp in a new tab", async ({
+test("a phone reaches PlanetTerp's reviews from Home", async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, "the tab bar is a phone's");
-  await page.goto("/schedule");
+  test.skip(!isMobile, "Home's Reviews part is a phone's");
+  await page.goto("/home");
+  // The tab bar has no Reviews tab: Home, then four products, none outside.
   const bar = page.getByRole("navigation", { name: "Tab bar" });
-  const reviews = bar.getByRole("link", { name: "Reviews on PlanetTerp" });
+  await expect(bar.getByRole("link")).toHaveCount(5);
+  await expect(bar.locator(`a[href="${PLANETTERP}"]`)).toHaveCount(0);
+  const reviews = page
+    .getByRole("main")
+    .getByRole("link", { name: /^PlanetTerp/ });
+  await expect(reviews).toHaveAttribute("href", PLANETTERP);
   await linksOut(reviews);
-  // Still six tabs, Reviews in its place.
-  await expect(bar.getByRole("link")).toHaveCount(6);
-  await expect(bar.getByRole("link").nth(2)).toHaveAttribute(
-    "href",
-    PLANETTERP,
-  );
 });
 
 test("the marketing page's Reviews step says it's PlanetTerp's", async ({

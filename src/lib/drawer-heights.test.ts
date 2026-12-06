@@ -15,6 +15,12 @@ describe("snapHeights", () => {
     });
   });
 
+  it("reaches a taller family bar at full when the text is large", () => {
+    // At 200% text the bar's 3rem is 96px.
+    expect(snapHeights(844, { topBar: 96 }).full).toBe(844 - 96);
+    expect(snapHeights(844, { topBar: 96 }).half).toBe(422);
+  });
+
   it("keeps clear of the status bar at full and the home indicator at peek", () => {
     // An iPhone 15's insets: the family bar grows by the top one, and half
     // is still the screen's middle.

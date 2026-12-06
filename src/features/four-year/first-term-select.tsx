@@ -33,7 +33,8 @@ export function FirstTermSelect({
   // A plan made elsewhere may start outside today's choices.
   const terms = choices.includes(value) ? choices : [value, ...choices];
   return (
-    <div className="flex items-center gap-2">
+    // Wraps, label over select, when large text leaves no room beside it.
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <label htmlFor={id} className="shrink-0 text-muted text-sm">
         {label}
       </label>

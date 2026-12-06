@@ -10,6 +10,7 @@ import {
   type MarkTheme,
   PIXELS,
   TILE,
+  TILE_RADIUS,
 } from "~/lib/brand/marks";
 import {
   BADGE,
@@ -111,26 +112,30 @@ describe("marks (src/lib/brand/marks.ts)", () => {
     );
   });
 
-  it("draw the umbrella's keyline in dark only, and no product's", () => {
+  it("draw a keyline in dark only, on the tiles under 3:1 on the black page", () => {
     const keylines = (id: MarkId, theme?: MarkTheme) =>
       drawMark(id, 20, { theme }).layers.filter((l) => l.role === "keyline");
-    expect(keylines("umbrella", "dark")).toHaveLength(1);
-    expect(keylines("umbrella", "light")).toHaveLength(0);
-    // A page switches themes with CSS, so it gets the layer, marked.
-    expect(keylines("umbrella")).toMatchObject([{ only: "dark" }]);
-    for (const id of MARK_IDS.filter((m) => m !== "umbrella"))
+    for (const id of ["umbrella", "schedule", "reviews", "chat"] as const) {
+      expect(keylines(id, "dark"), id).toHaveLength(1);
+      expect(keylines(id, "light"), id).toHaveLength(0);
+      // A page switches themes with CSS, so it gets the layer, marked.
+      expect(keylines(id), id).toMatchObject([{ only: "dark" }]);
+    }
+    for (const id of ["plan", "todo"] as const)
       expect(keylines(id), id).toHaveLength(0);
   });
 
-  it("put a page mark on a 1-unit offset, crisp at 20px, and no offset on an app icon", () => {
+  it("center a page mark's rounded tile in 10 units, crisp at 20px, with no offset anywhere", () => {
     const { viewBox, layers } = drawMark("chat", 20);
-    // 10 units in 20px: every unit is 2px, the offset included.
-    expect(viewBox).toBe("0 0 10 10");
-    expect(layers.find((l) => l.role === "offset")).toMatchObject({
-      x: 1,
-      y: 1,
+    // 10 units in 20px: every unit is 2px, so the glyph lands on pixels.
+    expect(viewBox).toBe("-0.5 -0.5 10 10");
+    expect(layers.find((l) => l.role === "tile")).toMatchObject({
+      x: 0,
+      y: 0,
       size: TILE,
+      radius: TILE_RADIUS,
     });
+    expect(layers.some((l) => l.role === "offset")).toBe(false);
     for (const variant of ["bleed", "maskable"] as const)
       expect(
         drawMark("umbrella", 180, { variant }).layers.some(

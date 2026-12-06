@@ -98,14 +98,18 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           type="button"
           // Named in full: "Spring 2027, Plan A".
           aria-label={`${term.name}, ${active?.name ?? "no plan yet"}`}
-          className="flex h-9 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-base transition-colors hover:bg-hover data-popup-open:bg-hover"
+          // Large text wraps the plan's name under the term, inside the
+          // bar's 3rem, rather than cutting it to nothing.
+          className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl px-1.5 text-left text-base transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           {/* The term is the plan's parent: Secondary, as on a desktop's
               bar; the plan you're in is the Label (docs/DESIGN.md §7.8). */}
-          <span className="emph-secondary whitespace-nowrap">
-            {shortTermName(term.name)}
+          {/* The term and its tag stay together, so large text wraps the
+              plan under them: two lines, inside the bar. */}
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="emph-secondary">{shortTermName(term.name)}</span>
+            <TermTag tag={termTagOf(term.id, tags)} />
           </span>
-          <TermTag tag={termTagOf(term.id, tags)} />
           <span aria-hidden="true" className="text-faint">
             /
           </span>

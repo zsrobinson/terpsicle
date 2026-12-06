@@ -84,6 +84,7 @@ Run them with `pnpm test:e2e` (all) or `pnpm test:e2e e2e/a11y-beyond-axe.spec.t
 - **Esc and the phone drawer.** On a phone with a hardware keyboard, a family-bar menu opened in the first moment, before the scheduler's or Plan's drawer has loaded, doesn't close with Esc: the drawer registers as a later layer and takes the key. Tapping outside closes it, and a menu opened once the drawer is there closes with Esc as usual (`e2e/pwa.spec.ts` waits for the drawer for this reason).
 - **No manual screen-reader pass has been recorded yet.** The script below is for the first one.
 - **Course colors disappear in forced colors.** Codes and borders carry identity there; that's the platform's choice.
+- **At 200% text the tab bar's longer names truncate** ("Sche…"): five tabs share a phone's width. Each keeps its full name as its accessible name and tooltip, and the current tab is also bold. The drawers' tab strips scroll sideways at that size instead, keeping every name whole.
 - **The plan tab truncates hard at 320px wide** ("P…"). Its full name is its accessible name and tooltip, and the Courses panel's heading repeats it.
 - **The drawer's snap on a short screen** is peek or full; there's no useful half at 256px tall.
 - **Drag-to-block has no keyboard gesture on the grid itself;** the Blocks form is the way (2.5.7 allows it).
