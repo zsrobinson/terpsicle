@@ -92,7 +92,7 @@ test("/, then search, add a section, Travel and a route map: no CSP violations",
   expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'sha256-/);
   await expect(
     page.getByRole("heading", {
-      name: "Plan the semester in five steps, in one place.",
+      name: "Free planning tools for UMD students",
       level: 1,
     }),
   ).toBeVisible();
@@ -149,12 +149,18 @@ test("signed in, Plan, Todo and a chat room with its socket: no CSP violations",
   // A course's everyone room, which anyone signed in can open. Its socket
   // is the one connection that isn't a fetch; a blocked one never opens.
   // ENGL101 so this room is never one chat.spec.ts is talking in.
-  const socket = page.waitForEvent("websocket");
+  // Listening before the page loads: the server's first frame can come
+  // before anything on screen does.
+  const heard = new Promise<void>((resolve) => {
+    page.on("websocket", (socket) =>
+      socket.on("framereceived", () => resolve()),
+    );
+  });
   await page.goto("/chat/ENGL101/everyone");
   await expect(
     page.getByRole("textbox", { name: /^Message ENGL101/ }),
   ).toBeVisible();
-  await (await socket).waitForEvent("framereceived");
+  await heard;
   await expectNoViolations(page, csp);
   expect(errors).toEqual([]);
 });
