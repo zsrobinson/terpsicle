@@ -349,14 +349,23 @@ export function RoomView({
           >
             {typingWords(typists.map((t) => t.name))}
           </p>
-          {rulesSeen.seen === false && !thread && !disabledReason ? (
-            <PostingHere onClose={rulesSeen.markSeen} />
-          ) : null}
-          <PushAskCard moment="chat-post" className="mx-4 mb-2" />
+          {/* The cards over the composer, which can't push it or the
+              messages off a phone at large text: past three tenths of the
+              screen, they scroll in their own box. */}
+          <div className="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden">
+            {rulesSeen.seen === false && !thread && !disabledReason ? (
+              <PostingHere onClose={rulesSeen.markSeen} />
+            ) : null}
+            <PushAskCard moment="chat-post" className="mx-4 mb-2" />
+          </div>
           <Composer
             key={`${room.id}>${thread ?? ""}`}
             label={thread ? "Reply in the thread" : `Message ${room.label}`}
-            placeholder={thread ? "Reply…" : `Message ${room.label}`}
+            // A phone's header names the course: the room's own name is
+            // enough, and stays one line at large text.
+            placeholder={
+              thread ? "Reply…" : `Message ${compact ? room.name : room.label}`
+            }
             disabledReason={disabledReason}
             onTyping={() => session?.typing(room.id)}
             allowedOpen={allowedOpen}

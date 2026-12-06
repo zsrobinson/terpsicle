@@ -280,13 +280,14 @@ test(
     await expect(
       message(page, first).getByRole("button", { name: /^1 reply · last/ }),
     ).toBeVisible();
-    // A thread's one way out is Back to its room (no second ×).
+    // A thread's one way out is Back to its room (no second ×), named
+    // for it (on a phone, the chevron alone).
     await expect(
       classmate.page.getByRole("button", { name: "Close the thread" }),
     ).toHaveCount(0);
     await classmate.page
       .getByRole("link", {
-        name: `${course} · Section ${section}`,
+        name: `Back to ${course} · Section ${section}`,
         exact: true,
       })
       .click();

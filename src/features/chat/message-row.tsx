@@ -260,6 +260,8 @@ export const MessageRow = memo(function MessageRow({
         item={item}
         mine={mine}
         writable={writable}
+        you={you}
+        canReact={writable && visible}
         canReply={writable && visible && !inThread && item.replyTo === null}
         actions={actions}
         onEdit={() => setMode("edit")}
@@ -314,14 +316,17 @@ function messageTitle(item: ChatItem, mine: boolean): string {
 }
 
 /**
- * A message's right-click (or long-press) menu: reply in a thread, copy its
- * text or a link to it (its thread's link, which opens it), and edit and
- * delete for your own or report for someone else's.
+ * A message's right-click (or long-press) menu: react, as the toolbar's
+ * picker does (a phone's long press had no way to), reply in a thread, copy
+ * its text or a link to it (its thread's link, which opens it), and edit
+ * and delete for your own or report for someone else's.
  */
 function MessageMenu({
   item,
   mine,
   writable,
+  you,
+  canReact,
   canReply,
   actions,
   onEdit,
@@ -329,12 +334,38 @@ function MessageMenu({
   item: ChatItem;
   mine: boolean;
   writable: boolean;
+  you: ChatAuthor | null;
+  canReact: boolean;
   canReply: boolean;
   actions: MessageActions;
   onEdit: () => void;
 }) {
   return (
     <>
+      {canReact ? (
+        <ActionMenuSub
+          label="React"
+          icon={<SmilePlus aria-hidden="true" />}
+          className="w-[220px]"
+        >
+          {REACTIONS.map((reaction) => {
+            const Icon = REACTION_ICONS[reaction];
+            const yours =
+              you !== null &&
+              (item.reactions[reaction] ?? []).includes(you.directoryId);
+            return (
+              <ActionMenuItem
+                key={reaction}
+                icon={<Icon aria-hidden="true" />}
+                hint={yours ? "Yours: choose it to take it back" : undefined}
+                onSelect={() => actions.react(item, reaction, !yours)}
+              >
+                {REACTION_WORDS[reaction]}
+              </ActionMenuItem>
+            );
+          })}
+        </ActionMenuSub>
+      ) : null}
       {canReply ? (
         <ActionMenuItem
           icon={<Reply aria-hidden="true" />}

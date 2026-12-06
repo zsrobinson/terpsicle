@@ -314,35 +314,37 @@ As built in `v3/hybrid-todo`: no drawer. The bar keeps Back, Today and Ahead, th
 
 New phone layout: the room list is the page ("Chat", the term in the header); a room pushes in with Back and hides the tab bar, as today. Signed out, the page shows a useful first screen (what Chat is, how rooms work) with Sign in.
 
+As built in `v3/hybrid-chat`: the list is the page, each course a rounded card with its rooms in it (the desktop's sidebar keeps its bands). A room pushes in with an icon Back (named "Back to Your classes", as a thread's names its room) and an icon Options, so the room's name keeps the header at large text; Options' sheet says who's in the room (the desktop's row tooltip). The long press on a message gains React, the toolbar's reactions as a submenu. The composer grows with what's in it, a placeholder wrapped at large text too, and the cards over it (Posting here, the reminder ask) scroll in their own box past three tenths of the screen, so the messages and the composer stay on it.
+
 ### List
 - [ ] **Routes `/chat`, `/chat/<COURSE>/<room>?thread=`, `?join=`, `?term=`, old-link redirects** — both — `routes/chat*.tsx`
 - [ ] **Signed-out front door; Chat-off page** — both — `sign-in-moment.tsx`
-- [ ] **Term label (Now / Next)** — both: header — `term-label.tsx`
-- [ ] **Your classes, grouped by course; scopes Everyone / professor's sections / your section** — both — `room-list.tsx`, `room-row.tsx`
-- [ ] **Row: latest message, time, unread count, muted bell** — both — `room-row.tsx:96`
-- [ ] **Room description** — desktop: tooltip — phone: the room's scope line on the row and in the room header — `room-row.tsx:171`
-- [ ] **Open a room** — both — `chat-page.tsx:432`
+- [x] **Term label (Now / Next)** — both: header — `term-label.tsx` (390 ✓ 360 ✓)
+- [x] **Your classes, grouped by course; scopes Everyone / professor's sections / your section** — both — `room-list.tsx`, `room-row.tsx` (390 ✓ 360 ✓)
+- [x] **Row: latest message, time, unread count, muted bell** — both — `room-row.tsx:96` (390 ✓ 360 ✓)
+- [x] **Room description** — desktop: tooltip — phone: under the title of the room's Options sheet — `room-row.tsx`, `room-menu.tsx` (390 ✓ 360 ✓)
+- [x] **Open a room** — both — `chat-page.tsx:432` (390 ✓ 360 ✓)
 - [ ] **Course not in this term; list error with Retry** — both — `room-list.tsx:99, 165`
 - [ ] **"Rooms from Plan A" menu: change the main plan, with Undo** — both (sheet on a phone) — `room-list.tsx:202`
 - [ ] **"Pick a room" pane** — desktop only by nature (the list is the phone's page) — `chat-page.tsx:276`
 - [ ] **List resize** — desktop only (no second pane on a phone) — `chat-page.tsx:257`
-- [ ] **No classes: Find a course, View schedule** — both — `chat-page.tsx:217-324`
+- [x] **No classes: Find a course, View schedule** — both — `chat-page.tsx:217-324` (390 ✓ 360 ✓)
 
 ### Membership
-- [ ] **Course finder** — both — `course-finder.tsx`
+- [x] **Course finder** — both — `course-finder.tsx` (390 ✓ 360 ✓)
 - [ ] **Join; Join from Schedule** — both — `join-button.tsx`, `course-entry.tsx`
 - [ ] **Leave, with Undo** — desktop: Options or right-click — phone: Options sheet or long-press — `room-menu.tsx:61`
 
 ### A room
 - [ ] **Header: name, course, member count, room detail; offline line** — both (the room detail returns on a phone as a second line) — `room-view.tsx:250`
-- [ ] **Back (thread → room → list); Esc** — phone: Back — `chat-page.tsx:185, 444`
-- [ ] **Options: Mute / Unmute, Leave, What's allowed** — both (sheet on a phone) — `room-menu.tsx:77`
+- [x] **Back (thread → room → list); Esc** — desktop: Back and Esc — phone: the header's chevron, named where it goes — `chat-page.tsx`, `ui/page-header.tsx` (390 ✓ 360 ✓)
+- [x] **Options: Mute / Unmute, Leave, What's allowed** — both (sheet on a phone) — `room-menu.tsx:77` (390 ✓ 360 ✓)
 - [ ] **Unread counts, "(3) Chat" title, Mark read, Mute** — both (long-press on a phone) — `room-menu.tsx:165-180`
 - [ ] **Reading clears unread; New divider** — both — `room-view.tsx:624`
 - [ ] **Messages: day dividers, runs, avatars, time, (edited), join lines** — both — `room-view.tsx:700`, `message-row.tsx:168`
 - [ ] **Load older; Jump to latest; typing; links** — both — `room-view.tsx:680, 775, 346`
-- [ ] **Message actions: React, Reply, Copy text, Copy link, Edit, Delete, Report** — desktop: hover toolbar, right-click — phone: tap for the toolbar, long-press for the sheet (the sheet gains React, which long-press lacks today) — `message-row.tsx:257-765`
-- [ ] **Threads: reply, thread link, thread view** — both — `message-row.tsx:226`, `room-view.tsx:280`
+- [x] **Message actions: React, Reply, Copy text, Copy link, Edit, Delete, Report** — desktop: hover toolbar, right-click — phone: tap for the toolbar, long-press for the sheet, React included — `message-row.tsx` (390 ✓ 360 ✓)
+- [x] **Threads: reply, thread link, thread view** — both — `message-row.tsx:226`, `room-view.tsx:280` (390 ✓ 360 ✓)
 - [ ] **Send (Enter, Shift+Enter), @-mentions, characters left, graded-work hint, read-only reason, failed send (Try again, Discard), Sending…** — both — `composer.tsx`, `message-row.tsx:423-483`
 - [ ] **Edit and delete your own, with Undo** — both — `message-row.tsx:359-388`
 - [ ] **Reactions and chips** — both — `message-row.tsx:559-651`

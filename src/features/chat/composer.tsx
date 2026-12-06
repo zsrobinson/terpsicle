@@ -171,7 +171,7 @@ export function Composer({
     // the keyboard comes up over it.
     <div
       ref={setBox}
-      className="relative border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
+      className="relative shrink-0 border-hairline border-t px-4 pt-2 pb-[max(--spacing(3),var(--safe-bottom))] focus-within:pb-3"
     >
       {mentions.open ? (
         <div
@@ -235,8 +235,9 @@ export function Composer({
               mentions.open ? optionId(mentions.active) : undefined
             }
             // One line is Send's height: 32px beside it on a desktop, 44px
-            // on a phone, the line in the middle.
-            className="min-h-8 flex-1 resize-none pt-1.5 pb-1 max-md:min-h-11 max-md:py-2 max-md:leading-6"
+            // on a phone, the line in the middle. It grows with what's in
+            // it, a placeholder wrapped at large text too, up to six lines.
+            className="field-sizing-content max-h-[calc(6lh+1rem)] min-h-8 flex-1 resize-none pt-1.5 pb-1 max-md:min-h-11 max-md:py-2 max-md:leading-6"
           />
         </WithTooltip>
         <WithTooltip label="Send" shortcut="↵">
