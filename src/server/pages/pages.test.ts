@@ -82,8 +82,7 @@ describe("shared pages", () => {
     expect(response.headers.get("Cache-Control")).toBe(
       "public, max-age=0, s-maxage=600, stale-while-revalidate=86400",
     );
-    const policy =
-      response.headers.get("Content-Security-Policy-Report-Only") ?? "";
+    const policy = response.headers.get("Content-Security-Policy") ?? "";
     expect(policy).not.toContain("'nonce-");
     expect(policy).toContain(await sha256("window.a=1"));
     expect(policy).toContain(await sha256("$_TSR.b=2"));
@@ -114,9 +113,9 @@ describe("shared pages", () => {
       headers: { Cookie: "__Host-session=abc" },
     });
     expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
-    expect(
-      response.headers.get("Content-Security-Policy-Report-Only"),
-    ).toContain("'nonce-");
+    expect(response.headers.get("Content-Security-Policy")).toContain(
+      "'nonce-",
+    );
   });
 
   it("don't include /reviews/mine or the scheduler", async () => {

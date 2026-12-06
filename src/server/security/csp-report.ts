@@ -4,8 +4,9 @@ import { cspViolations } from "~/core/security";
 // It logs a sample, cut down by `cspViolations` to the directive, what was
 // blocked (a keyword or an origin) and the page's path: no query strings,
 // script samples, IPs or user agents. Nothing is stored, and no counter is
-// written: a report-only policy can fire on every page view, and one D1
-// write per view would cost more than the reports are worth.
+// written: a policy can fire on every page view (an extension's injected
+// script does), and one D1 write per view would cost more than the reports
+// are worth.
 
 /** The share of reports logged: one in ten is enough to see a pattern. */
 export const CSP_REPORT_SAMPLE_RATE = 0.1;

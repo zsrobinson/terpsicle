@@ -8,10 +8,11 @@ import { APEX_HOST } from "../apex";
 // don't get these; they're scripts, styles and fonts, not documents.
 
 /**
- * Report-only for its first week, so a source we missed shows up as a
- * report instead of a broken page; `v2/csp-enforce` flips this.
+ * Enforced since `v2/csp-enforce` (2026-12-06), after report-only since
+ * 2026-09-26 and a week of sampled logs with no violation. Set it back to
+ * true to watch a new source as reports instead of a broken page.
  */
-export const CSP_REPORT_ONLY = true;
+export const CSP_REPORT_ONLY = false;
 
 /** Sent on every response. */
 const EVERY_RESPONSE = {
@@ -47,6 +48,8 @@ export interface CspOptions {
   /** Hashes of our own inline scripts (src/lib/inline-scripts.ts). */
   scriptHashes: readonly string[];
   reportOnly: boolean;
+  /** The page came over HTTPS, so its http: requests can be upgraded. */
+  secure: boolean;
   /** Where reports go: an absolute URL. */
   reportUrl: string;
 }
@@ -57,7 +60,7 @@ export interface CspOptions {
  *   our own head scripts by hash; PostHog loads through /ingest, our origin;
  * - styles: `'unsafe-inline'` for Base UI's and Sonner's style attributes;
  * - images: `data:` for small inlined icons, `blob:` for MapLibre;
- * - fonts: Geist is bundled into /assets;
+ * - fonts: Fontsource's Geist and Geist Mono, bundled into /assets;
  * - connect: our origin (API, /data, /ingest), the live data origin for
  *   `pnpm dev` on localhost, and `wss:` for Safari, whose `'self'` doesn't
  *   match WebSockets;
@@ -84,8 +87,11 @@ export function contentSecurityPolicy(options: CspOptions): string {
     ["form-action", "'self'"],
     ["frame-ancestors", "'none'"],
   ];
-  // Browsers ignore (and warn about) this in a report-only policy.
-  if (!options.reportOnly) directives.push(["upgrade-insecure-requests"]);
+  // Browsers ignore (and warn about) this in a report-only policy. Over plain
+  // HTTP (localhost, e2e) it would send our own files to an https: origin
+  // that isn't there.
+  if (!options.reportOnly && options.secure)
+    directives.push(["upgrade-insecure-requests"]);
   directives.push(
     ["report-uri", options.reportUrl],
     ["report-to", CSP_REPORT_GROUP],
@@ -134,6 +140,7 @@ export function withSecurityHeaders(
       nonce,
       scriptHashes: [...new Set([...INLINE_SCRIPT_HASHES, ...scriptHashes])],
       reportOnly: CSP_REPORT_ONLY,
+      secure: url.protocol === "https:",
       reportUrl,
     }),
   );

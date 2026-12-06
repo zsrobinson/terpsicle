@@ -131,8 +131,7 @@ test("a cached page's hash-based CSP allows every script it runs", async ({
     });
   });
   const response = await page.goto("/reviews/cmsc351");
-  const policy =
-    (await response?.headerValue("content-security-policy-report-only")) ?? "";
+  const policy = (await response?.headerValue("content-security-policy")) ?? "";
   // No nonce to share between visitors, only hashes.
   expect(policy).not.toContain("'nonce-");
   expect(policy).toContain("'sha256-");

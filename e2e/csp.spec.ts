@@ -1,12 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
+import { signInNewUser } from "./test-user";
 
-// The CSP (docs/V2.md §12, src/server/security/headers.ts) against `/`
-// (with its returning check) and the scheduler's main flows on
-// `/schedule?demo=1`: search, adding a section, the Travel tab and a
-// route's map. None may trip it. The policy is
-// report-only, so a violation breaks nothing on screen; Chrome logs it to
-// the console (the wording varies by version) and fires
-// `securitypolicyviolation`, and this test watches both.
+// The enforced CSP (docs/V2.md §12, src/server/security/headers.ts) against
+// every product's main page: `/` (with its returning check), the
+// scheduler's main flows on `/schedule?demo=1` (search, adding a section,
+// the Travel tab and a route's map), then, signed in, Plan, Todo and a
+// course's chat room with its live socket. None may trip it. Chrome logs a
+// violation to the console (the wording varies by version) and fires
+// `securitypolicyviolation`; this test watches both, and on each page
+// first proves it would see one.
 //
 // Mock mode draws the route without MapLibre (no tiles offline); MapLibre's
 // sources (its blob: worker and images, /data range requests) are in the
@@ -40,6 +42,38 @@ async function watchCsp(page: Page) {
 const sidebar = (page: Page) =>
   page.getByRole("complementary", { name: "Sidebar" });
 
+/**
+ * Proves the watch works on this page, then that nothing else tripped the
+ * policy: an inline script the policy doesn't allow must be blocked and
+ * caught, so an empty list means none happened, not that none were seen.
+ */
+async function expectNoViolations(
+  page: Page,
+  csp: Awaited<ReturnType<typeof watchCsp>>,
+) {
+  await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.__cspControl = 1;";
+    document.head.append(script);
+  });
+  const control = expect.stringMatching(/^script-src-elem inline enforce /);
+  await expect.poll(csp.events).toContainEqual(control);
+  await expect.poll(() => csp.logged.length).toBeGreaterThan(0);
+  // Enforced: the control never ran.
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __cspControl?: number }).__cspControl,
+    ),
+  ).toBeUndefined();
+
+  // Only the control: nothing the app did tripped the policy.
+  expect(await csp.events()).toEqual([control]);
+  // The console has only the control's line too. Its wording changes with
+  // the Chrome version, so only the words every version uses are checked.
+  expect(csp.logged).toEqual([expect.stringMatching(/inline script/i)]);
+  csp.logged.length = 0;
+}
+
 test("/, then search, add a section, Travel and a route map: no CSP violations", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -49,17 +83,20 @@ test("/, then search, add a section, Travel and a route map: no CSP violations",
 
   // A first visit to /: the marketing page, after its head script's check.
   const landing = await page.goto("/");
-  // The policy is really there, with a nonce for TanStack's scripts and
-  // hashes for ours.
-  const policy =
-    (await landing?.headerValue("content-security-policy-report-only")) ?? "";
+  // The policy is really there and enforced, with a nonce for TanStack's
+  // scripts and hashes for ours.
+  expect(
+    await landing?.headerValue("content-security-policy-report-only"),
+  ).toBeNull();
+  const policy = (await landing?.headerValue("content-security-policy")) ?? "";
   expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'sha256-/);
   await expect(
     page.getByRole("heading", {
-      name: "Free planning tools for UMD students",
+      name: "Plan the semester in five steps, in one place.",
       level: 1,
     }),
   ).toBeVisible();
+  await expectNoViolations(page, csp);
 
   await page.goto("/schedule?demo=1");
   // "/" needs the scheduler with the demo in, which its plan's rows show,
@@ -87,21 +124,37 @@ test("/, then search, add a section, Travel and a route map: no CSP violations",
     .click();
   await expect(page.getByTestId("route-drawing")).toBeVisible();
 
-  // A control: an inline script the policy doesn't allow must be caught,
-  // so an empty list below means none happened, not that none were seen.
-  await page.evaluate(() => {
-    const script = document.createElement("script");
-    script.textContent = "window.__cspControl = 1;";
-    document.head.append(script);
-  });
-  const control = expect.stringMatching(/^script-src-elem inline report /);
-  await expect.poll(csp.events).toContainEqual(control);
-  await expect.poll(() => csp.logged.length).toBeGreaterThan(0);
+  await expectNoViolations(page, csp);
+  expect(errors).toEqual([]);
+});
 
-  // Only the control: nothing the app did tripped the policy.
-  expect(await csp.events()).toEqual([control]);
-  // The console has only the control's line too. Its wording changes with
-  // the Chrome version, so only the words every version uses are checked.
-  expect(csp.logged).toEqual([expect.stringMatching(/inline script/i)]);
+test("signed in, Plan, Todo and a chat room with its socket: no CSP violations", {
+  tag: "@critical",
+}, async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const csp = await watchCsp(page);
+  await signInNewUser(page, "/plan");
+
+  await expect(
+    page.getByRole("heading", { name: "Plan your four years" }),
+  ).toBeVisible();
+  await expectNoViolations(page, csp);
+
+  await page.goto("/todo");
+  // A new account's week, with ELMS not connected yet.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
+  await expectNoViolations(page, csp);
+
+  // A course's everyone room, which anyone signed in can open. Its socket
+  // is the one connection that isn't a fetch; a blocked one never opens.
+  // ENGL101 so this room is never one chat.spec.ts is talking in.
+  const socket = page.waitForEvent("websocket");
+  await page.goto("/chat/ENGL101/everyone");
+  await expect(
+    page.getByRole("textbox", { name: /^Message ENGL101/ }),
+  ).toBeVisible();
+  await (await socket).waitForEvent("framereceived");
+  await expectNoViolations(page, csp);
   expect(errors).toEqual([]);
 });
