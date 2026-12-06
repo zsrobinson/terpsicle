@@ -23,7 +23,7 @@ function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            "font-sans! bg-raised! text-fg! border-keyline! shadow-pop! text-base! rounded-none! gap-3! py-2! pr-2! pl-3! items-center!",
+            "font-sans! bg-raised! text-fg! border-keyline! shadow-pop! text-base! rounded-2xl! gap-3! py-2! pr-2! pl-3! items-center!",
           title: "font-normal! leading-snug!",
           description: "text-muted! text-sm!",
         },

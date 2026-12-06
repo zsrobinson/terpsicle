@@ -1,9 +1,8 @@
 import { cn } from "cn";
 
-// The one chip (docs/COHESION.md §6, "Selected states"): a small,
-// square-cornered toggle for a filter, a preference or a preset. Selected is
-// the kit's soft gray, as a segmented control's chosen segment and the
-// selected row are, never the inverted fill (docs/decisions.md, "Base UI for
+// The one chip (docs/COHESION.md §6, "Selected states"): a small, pill-shaped
+// toggle for a filter, a preference or a preset. Selected is
+// the kit's soft gray, as the selected row is, never the inverted fill (docs/decisions.md, "Base UI for
 // every primitive, styled in Ink": "i do prefer our soft gray instead of
 // the inverted color"). What a chip does is in its words and marks (a
 // filter's funnel, a preference's "2×"), not in a second selected look.
@@ -35,10 +34,10 @@ export const CHIP_TOUCH =
  */
 export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 
-/** A chip's look: 24px (32px under a finger), square corners, selected or not. */
+/** A chip's look: 24px (32px under a finger), a pill, selected or not. */
 export const chipClass = (selected: boolean) =>
   cn(
-    "flex h-6 shrink-0 items-center gap-px rounded-md border px-1 text-xs transition-colors",
+    "flex h-6 shrink-0 items-center gap-px rounded-full border px-2 text-xs transition-colors",
     CHIP_TOUCH,
     selected ? CHIP_SELECTED : CHIP_UNSELECTED,
   );

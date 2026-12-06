@@ -6,13 +6,16 @@ import { HapticTap } from "./haptic";
 import { WithTooltip } from "./tooltip";
 
 // One selected look for every row of choices (docs/COHESION.md §3, Phase 2):
-// text labels in a hairline-strong strip, the current one on the neutral
-// selected fill. `SegmentedControl` is for choices inside a page (travel
+// text labels on a soft gray track, the current one lifted onto paper with a
+// small shadow, as Rhea's tabs are. `SegmentedControl` is for choices inside a page (travel
 // pace); `ViewSwitch` is its link form, for views that are URLs.
 
-/** The strip: 28px on a desktop, 44px on phones, so each segment is a target. */
+/**
+ * The track: 28px on a desktop, 40px on phones, where each segment's hit
+ * area is 44px (`hit`).
+ */
 export const SEGMENTS =
-  "inline-flex h-11 max-w-full shrink-0 border border-hairline-strong bg-raised md:h-7";
+  "inline-flex h-10 max-w-full shrink-0 gap-0.5 rounded-full bg-hover p-0.5 md:h-7";
 
 /**
  * One segment. The current one is `aria-current` (a view) or
@@ -21,10 +24,10 @@ export const SEGMENTS =
 export const SEGMENT = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
-  "relative inline-flex h-full min-w-0 items-center justify-center whitespace-nowrap border-hairline-strong border-r px-2.5 font-medium text-muted text-sm transition-colors last-of-type:border-r-0",
-  "hover:bg-hover hover:text-fg",
-  "aria-[current=page]:bg-accent-soft aria-[current=page]:text-fg",
-  "aria-checked:bg-accent-soft aria-checked:text-fg",
+  "relative inline-flex h-full min-w-0 items-center justify-center whitespace-nowrap rounded-full px-3 font-medium text-muted text-sm transition-colors max-md:hit",
+  "hover:text-fg",
+  "aria-[current=page]:bg-raised aria-[current=page]:text-fg aria-[current=page]:shadow-offset",
+  "aria-checked:bg-raised aria-checked:text-fg aria-checked:shadow-offset",
   // Neighbors paint over an outline drawn outside the box.
   "focus-visible:z-10",
 );

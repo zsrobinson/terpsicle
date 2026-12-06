@@ -102,13 +102,14 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-hairline-strong bg-bg text-fg transition-colors",
+        "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-xl border border-hairline-strong bg-raised text-fg transition-colors",
         "hover:bg-hover focus-visible:border-fg/40 aria-expanded:bg-hover disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
         "data-[size=default]:h-8 data-[size=default]:px-2 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-1.5 data-[size=sm]:text-sm",
-        // 44px on phones, like every control (Button). Scoped by size like the
-        // heights above, so it outranks them.
-        "max-md:data-[size=default]:h-11 max-md:data-[size=sm]:h-11",
+        // On phones, 44px, and small is 36px with a 44px hit area, like the
+        // Button sizes beside it. Scoped by size like the heights above, so
+        // it outranks them.
+        "max-md:data-[size=default]:h-11 max-md:data-[size=sm]:hit max-md:data-[size=sm]:h-9",
         "*:data-[slot=select-value]:truncate",
         className,
       )}
@@ -177,7 +178,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-md py-1 pr-7 pl-2 text-base outline-none",
+        "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl py-1 pr-7 pl-2 text-base outline-none",
         "data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-40",
         className,
       )}

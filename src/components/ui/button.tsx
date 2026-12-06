@@ -11,28 +11,31 @@ import { HapticTap } from "./haptic";
 const PRESS = "active:translate-y-px";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-colors focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-2xl font-medium transition-[color,background-color,box-shadow,translate] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // Ink-filled: its offset is gray, never ink on ink.
-        default: `bg-accent text-accent-fg shadow-offset-filled hover:bg-accent/85 ${PRESS}`,
-        outline: `border border-fg bg-raised text-fg shadow-offset hover:bg-hover ${PRESS}`,
+        // Filled in the product's hue (ink on Home and Settings).
+        default: `bg-primary text-primary-fg shadow-offset-filled hover:bg-primary/85 ${PRESS}`,
+        outline: `border border-hairline-strong bg-raised text-fg shadow-offset hover:bg-hover ${PRESS}`,
         ghost: "text-muted hover:bg-hover hover:text-fg",
         link: "text-fg underline-offset-4 hover:underline",
       },
-      // Every size is 44px tall on phones (below md), where a finger, not a
-      // pointer, presses it (docs/ACCESSIBILITY.md, "Touch targets"). Pages
-      // never add their own phone heights.
+      // On phones (below md), where a finger presses it, a page's actions
+      // are 44px tall, and the compact sizes keep Rhea's look with a 44×44
+      // hit area around them (`hit`; docs/ACCESSIBILITY.md, "Touch
+      // targets"). Pages never add their own phone heights. Heights are
+      // minimums: a label wider than the room it has wraps instead of
+      // running off the screen (200% text, WCAG 1.4.4).
       size: {
-        default: "h-8 px-3 max-md:h-11",
+        default: "min-h-8 px-3 max-md:min-h-11",
         // A first visit's actions (EmptyState): 36px on a desktop.
-        lg: "h-9 px-4 max-md:h-11",
-        sm: "h-7 px-2.5 max-md:h-11",
+        lg: "min-h-9 px-4 max-md:min-h-11",
+        sm: "min-h-7 px-2.5 max-md:hit max-md:min-h-9",
         // The one size for actions inside list rows ("Switch", "Stop watching").
-        row: "h-6 px-2 text-sm max-md:h-11",
-        icon: "size-8 max-md:size-11",
-        "icon-sm": "size-7 max-md:size-11",
+        row: "min-h-6 rounded-xl px-2 text-sm max-md:hit max-md:min-h-8",
+        icon: "size-8 max-md:hit max-md:size-10",
+        "icon-sm": "size-7 max-md:hit max-md:size-9",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

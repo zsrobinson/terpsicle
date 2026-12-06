@@ -110,7 +110,9 @@ function heights(el: HTMLElement, size = "default") {
   const find = (prefix: string) =>
     classes
       .map((c) =>
-        new RegExp(`^${prefix}(?:data-\\[size=${size}\\]:)?h-(\\d+)$`).exec(c),
+        new RegExp(
+          `^${prefix}(?:data-\\[size=${size}\\]:)?(?:min-)?h-(\\d+)$`,
+        ).exec(c),
       )
       .find(Boolean)?.[1];
   const plain = find("");

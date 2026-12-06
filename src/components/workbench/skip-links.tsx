@@ -6,7 +6,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // with the focusing done here so the URL doesn't change.
 
 const linkClass =
-  "sr-only border border-keyline bg-raised px-3 py-1.5 font-medium text-base shadow-pop focus:not-sr-only focus:fixed focus:top-2 focus:z-50";
+  "sr-only rounded-xl border border-keyline bg-raised px-3 py-1.5 font-medium text-base shadow-pop focus:not-sr-only focus:fixed focus:top-2 focus:z-50";
 
 export function SkipLinks({
   canvasId,

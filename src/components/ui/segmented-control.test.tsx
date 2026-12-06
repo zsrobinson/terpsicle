@@ -37,7 +37,10 @@ describe("SegmentedControl", () => {
   it("is a named radio group with the current choice checked", () => {
     render(<Pace />);
     const group = screen.getByRole("radiogroup", { name: "Your pace" });
-    expect(group).toHaveClass("h-11", "md:h-7", "border-hairline-strong");
+    // A soft track, 40px on phones (each segment's hit area is 44px).
+    expect(group).toHaveClass("h-10", "md:h-7", "rounded-full", "bg-hover");
+    for (const radio of screen.getAllByRole("radio"))
+      expect(radio).toHaveClass("max-md:hit");
     expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(screen.getByRole("radio", { name: "Typical" })).toBeChecked();
     expect(

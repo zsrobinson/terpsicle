@@ -36,7 +36,7 @@ export function PlanHeading({
           Main plan
         </span>
       ) : standing ? (
-        <span className="inline-flex h-[18px] shrink-0 items-center border border-hairline-strong px-1 font-normal text-muted text-xs">
+        <span className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-hairline-strong px-1.5 font-normal text-muted text-xs">
           Draft
         </span>
       ) : null}

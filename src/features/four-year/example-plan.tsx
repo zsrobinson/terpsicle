@@ -139,7 +139,7 @@ function Block({ block }: { block: ExampleBlock }) {
           {block.genEds.map((code) => (
             <span
               key={code}
-              className="ident border border-hairline px-1 text-2xs text-muted leading-[14px]"
+              className="ident rounded-sm border border-hairline px-1 text-2xs text-muted leading-[14px]"
             >
               {code}
             </span>

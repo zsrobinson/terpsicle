@@ -19,7 +19,15 @@ describe("Button", () => {
     const button = screen.getByRole("button", { name: "Add 0101" });
     expect(ref.current).toBe(button);
     expect(button).toHaveAttribute("data-slot", "button");
-    expect(button).toHaveClass("border-fg", "shadow-offset", "h-7");
+    expect(button).toHaveClass(
+      "rounded-2xl",
+      "border-hairline-strong",
+      "shadow-offset",
+      "min-h-7",
+      // Compact on a phone too, with a 44px hit area around it.
+      "max-md:min-h-9",
+      "max-md:hit",
+    );
     // No type is added: in a form it submits, as a plain <button> does.
     expect(button).not.toHaveAttribute("type");
     await userEvent.setup().click(button);
@@ -38,7 +46,8 @@ describe("Button", () => {
     );
     const link = screen.getByRole("link", { name: "Search reviews" });
     expect(link).toHaveAttribute("href", "/reviews");
-    expect(link).toHaveClass("ident", "w-fit", "h-9", "bg-accent");
+    // Filled in the product's hue (`primary`; ink outside a product).
+    expect(link).toHaveClass("ident", "w-fit", "min-h-9", "bg-primary");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

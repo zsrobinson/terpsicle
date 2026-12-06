@@ -380,7 +380,7 @@ export function WorkbenchDrawer({
                   // on the page.
                   data-workbench-drawer=""
                   className={cn(
-                    "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col border-keyline border-t bg-bg shadow-drawer outline-none",
+                    "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col rounded-t-3xl border-keyline border-t bg-raised shadow-drawer outline-none",
                     // Where it rests, plus the finger's drag.
                     "[transform:translateY(calc(var(--workbench-offset)+var(--drawer-swipe-movement-y,0px)))]",
                     painted &&

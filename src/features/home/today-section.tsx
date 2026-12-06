@@ -265,7 +265,7 @@ function StatusTag({ status }: { status: Status }) {
   if (status === "over") return <span className="text-muted">Done</span>;
   if (status === "now")
     return (
-      <span className="inline-flex h-[18px] items-center border border-fg px-1 text-fg text-xs">
+      <span className="inline-flex h-[18px] items-center rounded-full border border-fg px-1.5 text-fg text-xs">
         Now
       </span>
     );

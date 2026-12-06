@@ -81,7 +81,7 @@ describe("EmptyState", () => {
     });
     for (const action of [importButton, sample]) {
       expect(action).toHaveAttribute("data-slot", "button");
-      expect(action).toHaveClass("bg-accent", "h-9");
+      expect(action).toHaveClass("bg-primary", "min-h-9");
     }
     // Side by side, wrapping when the space is narrow.
     expect(importButton.parentElement).toBe(sample.parentElement);

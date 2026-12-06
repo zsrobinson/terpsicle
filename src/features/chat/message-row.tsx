@@ -684,7 +684,7 @@ function Toolbar({
   return (
     <div
       className={cn(
-        "absolute -top-3 right-4 z-10 items-center border border-keyline bg-raised shadow-offset",
+        "absolute -top-3 right-4 z-10 items-center rounded-xl border border-keyline bg-raised shadow-offset",
         shown || menuOpen || pickerOpen
           ? "flex"
           : "hidden group-focus-within:flex group-hover:flex",

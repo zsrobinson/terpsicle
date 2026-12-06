@@ -6,10 +6,11 @@ import { WithTooltip } from "./tooltip";
 // One field for every product (docs/COHESION.md §3, Phase 2), replacing five
 // text inputs and four search boxes: one height scale (32px on a desktop,
 // 44px on phones, where the text is 16px so iOS doesn't zoom; styles.css),
-// one border (hairline-strong) and one focus rule (the 2px ink ring).
+// one border (hairline-strong), Rhea's rounded corners and one focus rule
+// (the 2px ink ring).
 
 const FIELD =
-  "h-11 w-full min-w-0 border border-hairline-strong bg-raised text-base text-fg placeholder:text-muted disabled:opacity-50 md:h-8";
+  "h-11 w-full min-w-0 rounded-xl border border-hairline-strong bg-raised text-base text-fg placeholder:text-muted disabled:opacity-50 md:h-8";
 
 /** A text field. Label it: a `<label>`, or `aria-label` when there's no room. */
 function Input({
@@ -36,7 +37,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "w-full min-w-0 border border-hairline-strong bg-raised px-2.5 py-1.5 text-base text-fg leading-5 placeholder:text-muted disabled:opacity-50",
+        "w-full min-w-0 rounded-xl border border-hairline-strong bg-raised px-2.5 py-1.5 text-base text-fg leading-5 placeholder:text-muted disabled:opacity-50",
         className,
       )}
       {...props}

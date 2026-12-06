@@ -905,16 +905,16 @@ describe("the week", () => {
     ).toHaveAttribute("href", "/todo?date=2026-10-12");
     const today = within(bar).getByRole("link", { name: "Today" });
     expect(today).toHaveAttribute("href", "/todo");
-    // One bordered group, the kit's segments: no offset shadow.
+    // One group, the kit's segments on their track, not buttons.
     const group = within(bar).getByRole("navigation", { name: "Weeks" });
-    expect(group).toHaveClass("border-hairline-strong");
-    expect(group.querySelector("[class*='shadow-offset']")).toBeNull();
+    expect(group).toHaveClass("rounded-full", "bg-hover");
+    expect(group.querySelector("[data-slot='button']")).toBeNull();
     // Off this week, Today looks like Back and Ahead: the same segment,
     // with no fill of its own (the arrows only size their icon).
     const look = (el: HTMLElement) =>
       el.className
         .split(" ")
-        .filter((c) => !/^(active|w-7|px-0|px-2\.5|\[&_svg\]:size-4)$/.test(c))
+        .filter((c) => !/^(active|w-7|px-0|px-3|\[&_svg\]:size-4)$/.test(c))
         .sort();
     const ahead = within(bar).getByRole("link", { name: "Ahead a week" });
     expect(look(today)).toEqual(look(ahead));

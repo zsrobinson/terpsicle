@@ -62,13 +62,13 @@ function Switch({
           // Off is an outline in muted ink, not a pale fill: a hairline gray
           // on paper is under the 3:1 a control's shape needs (WCAG 1.4.11),
           // and an off switch read as no switch at all.
-          on ? "bg-accent" : "ring-1 ring-muted ring-inset",
+          on ? "bg-primary" : "ring-1 ring-control-line ring-inset",
         )}
       >
         <SwitchPrimitive.Thumb
           className={cn(
             "size-3.5 rounded-full transition-transform",
-            on ? "translate-x-3 bg-accent-fg shadow-xs" : "bg-muted",
+            on ? "translate-x-3 bg-primary-fg shadow-xs" : "bg-control-line",
           )}
         />
       </span>

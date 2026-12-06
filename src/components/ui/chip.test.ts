@@ -13,12 +13,11 @@ describe("chipClass", () => {
     for (const c of CHIP_SELECTED.split(" ")) expect(on).toContain(c);
   });
 
-  it("is square-cornered and the same size either way", () => {
+  it("is a pill and the same size either way", () => {
     for (const selected of [true, false]) {
       const classes = chipClass(selected).split(" ");
-      expect(classes).toContain("rounded-md");
+      expect(classes).toContain("rounded-full");
       expect(classes).toContain("h-6");
-      expect(classes).not.toContain("rounded-full");
     }
     expect(chipClass(false).split(" ")).not.toContain("bg-accent-soft");
   });
