@@ -168,7 +168,8 @@ export function ReminderSection() {
           <WithTooltip label="Change reminders, quiet hours and devices in Settings">
             <Link
               to={NOTIFICATION_SETTINGS_PATH}
-              className="emph-secondary text-sm underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
+              // On phones its padding makes it a 48px target.
+              className="emph-secondary text-sm underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg max-md:-my-4 max-md:py-4"
             >
               Settings
             </Link>

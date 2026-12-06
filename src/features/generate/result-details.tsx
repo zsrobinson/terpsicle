@@ -20,6 +20,7 @@ import { planProblems } from "~/core/problems";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime } from "~/core/time";
 import { planConnections, verdictMessage } from "~/core/travel";
+import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import {
   meetingKindWords,
   meetingWords,
@@ -303,6 +304,8 @@ export function ResultDetails() {
           ) : null}
         </div>
 
+        {/* Its rows quote seats: when Testudo counted them. */}
+        <SeatsFreshnessRow termId={request.termId} />
         <SectionHeader
           title="Courses"
           count={refs.length}

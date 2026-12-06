@@ -25,6 +25,7 @@ import { newYorkDateOf, ownTaskItem } from "~/core/todo";
 import { isSealed, UNSEALED } from "../security/seal";
 import {
   type AccountKey,
+  indexForAccount,
   openForAccount,
   SealedDataError,
   sealForAccount,
@@ -71,6 +72,28 @@ export const TodoItemRowSchema = z.object({
 });
 export type TodoItemRow = z.infer<typeof TodoItemRowSchema>;
 
+/**
+ * An item as stored (0028): a sealed row keeps `title` empty and its words
+ * in `sealed`; a row from before has `sealed` null and its words in place.
+ */
+const StoredItemRowSchema = TodoItemRowSchema.extend({
+  title: z.string(),
+  course_code: z.string().nullable(),
+  section_code: z.string().nullable(),
+  sealed: z.string().nullable(),
+});
+type StoredItemRow = z.infer<typeof StoredItemRowSchema>;
+
+/** What `sealed` holds, opened. */
+const SealedItemSchema = z.object({
+  title: z.string().min(1),
+  courseLabel: z.string().nullable(),
+  courseCode: CourseCodeSchema.nullable(),
+  sectionCode: SectionCodeSchema.nullable(),
+  link: z.string().nullable(),
+});
+type SealedItem = z.infer<typeof SealedItemSchema>;
+
 export const feedOwner = (row: TodoFeedRow): FeedOwner => ({
   userId: row.user_id,
   source: row.source,
@@ -87,19 +110,37 @@ export function feedState(row: TodoFeedRow): TodoFeedState {
   };
 }
 
-function toItem(row: TodoItemRow): TodoItem {
+function toItem(row: StoredItemRow, words: SealedItem): TodoItem {
   return {
     uid: row.uid,
     source: row.source,
-    title: row.title,
-    courseLabel: row.course_label,
-    courseCode: row.course_code,
-    sectionCode: row.section_code,
     kind: row.kind,
     dueAt: row.due_at,
     dueDate: row.due_date,
-    link: row.link,
+    ...words,
   };
+}
+
+/** Where an item's words live: bound to the account and the item's uid. */
+const itemWhere = (uid: string) => ["todo-item", uid];
+
+/** A row's words: opened when sealed, as stored otherwise. Throws if they won't open. */
+async function itemWords(
+  data: UserData,
+  row: StoredItemRow,
+): Promise<SealedItem> {
+  if (row.sealed === null)
+    return SealedItemSchema.parse({
+      title: row.title,
+      courseLabel: row.course_label,
+      courseCode: row.course_code,
+      sectionCode: row.section_code,
+      link: row.link,
+    });
+  const account = await data.accountKey(row.user_id);
+  if (!account) throw new SealedDataError();
+  const text = await openForAccount(account, itemWhere(row.uid), row.sealed);
+  return SealedItemSchema.parse(JSON.parse(text));
 }
 
 // ---------- Feeds ----------
@@ -305,54 +346,151 @@ export function disconnectStatements(
 
 // ---------- Items ----------
 
-const ITEM_JSON = (item: FeedItem) => ({
-  uid: item.uid,
-  title: item.title,
-  course_label: item.courseLabel,
-  course_code: item.courseCodes[0] ?? null,
-  section_code: item.sectionCode,
-  kind: item.kind,
-  due_at: item.dueAt,
-  due_date: item.dueDate,
-  link: item.link,
-});
+/** The words an item keeps sealed, in a fixed order (the digest hashes this text). */
+const itemWordsJson = (item: FeedItem): string =>
+  JSON.stringify({
+    title: item.title,
+    courseLabel: item.courseLabel,
+    courseCode: item.courseCodes[0] ?? null,
+    sectionCode: item.sectionCode,
+    link: item.link,
+  } satisfies SealedItem);
 
-const CHANGED = [
-  "title",
-  "course_label",
-  "course_code",
-  "section_code",
-  "kind",
-  "due_at",
-  "due_date",
-  "link",
-];
+/** The `#assignment_<id>` end of an ELMS link, or '' without one. */
+function assignmentOf(link: string | null): string {
+  const at = link?.indexOf("#assignment_") ?? -1;
+  return link && at >= 0 ? link.slice(at) : "";
+}
 
-/** SQL for the `#assignment_<id>` end of an ELMS link (`link`), or '' without one. */
-const ASSIGNMENT_OF = (link: string) =>
-  `CASE WHEN instr(${link}, '#assignment_') > 0
-     THEN substr(${link}, instr(${link}, '#assignment_')) ELSE '' END`;
+/** An item's stored columns: its words sealed, and the indexes the SQL compares. */
+async function storedItem(
+  account: AccountKey,
+  item: {
+    uid: string;
+    kind: string;
+    dueAt: string | null;
+    dueDate: string;
+    words: string;
+    link: string | null;
+  },
+) {
+  const assignment = assignmentOf(item.link);
+  const [sealed, digest, assignmentIndex] = await Promise.all([
+    sealForAccount(account, itemWhere(item.uid), item.words),
+    indexForAccount(account, itemWhere(item.uid), item.words),
+    assignment === ""
+      ? Promise.resolve("")
+      : indexForAccount(account, ["todo-assignment"], assignment),
+  ]);
+  return {
+    uid: item.uid,
+    sealed,
+    digest,
+    assignment: assignmentIndex,
+    kind: item.kind,
+    due_at: item.dueAt,
+    due_date: item.dueDate,
+  };
+}
+
+/** Compared to decide whether a stored row changed. */
+const CHANGED = ["digest", "kind", "due_at", "due_date"];
+/** Written with them (`digest` differs whenever these do). */
+const WRITTEN = [...CHANGED, "sealed", "assignment"];
 
 /**
- * Makes a source's items exactly `items`, in three statements whatever
- * their number: done marks carried to a new UID, an upsert that writes only
- * rows that changed, and a delete of the ones that are gone. Done marks
- * aren't deleted (pruning takes them later). Feed items replace a file item
- * with the same UID; file items never replace a feed item.
+ * Statements that seal, in place, this person's rows of `source` from
+ * before 0028 (only while they're still as read), so the statements after
+ * them compare and match sealed rows only.
+ */
+async function sealLegacyItemsStatements(
+  data: UserData,
+  account: AccountKey,
+  userId: string,
+  source: "elms" | "file" | null,
+): Promise<D1PreparedStatement[]> {
+  const { db } = data;
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM todo_items WHERE user_id = ?1 AND sealed IS NULL
+       AND (?2 IS NULL OR source = ?2)`,
+    )
+    .bind(userId, source)
+    .all();
+  const statements: D1PreparedStatement[] = [];
+  for (const raw of results) {
+    const parsed = StoredItemRowSchema.safeParse(raw);
+    if (!parsed.success) continue;
+    const row = parsed.data;
+    const words = await itemWords(data, row).catch(() => null);
+    if (!words) continue;
+    const stored = await storedItem(account, {
+      uid: row.uid,
+      kind: row.kind,
+      dueAt: row.due_at,
+      dueDate: row.due_date,
+      words: JSON.stringify(words),
+      link: words.link,
+    });
+    statements.push(
+      db
+        .prepare(
+          `UPDATE todo_items SET sealed = ?3, digest = ?4, assignment = ?5,
+             title = '', course_label = NULL, course_code = NULL,
+             section_code = NULL, link = NULL
+           WHERE user_id = ?1 AND uid = ?2 AND sealed IS NULL AND title = ?6`,
+        )
+        .bind(
+          userId,
+          row.uid,
+          stored.sealed,
+          stored.digest,
+          stored.assignment,
+          row.title,
+        ),
+    );
+  }
+  return statements;
+}
+
+/**
+ * Makes a source's items exactly `items`: this person's rows from before
+ * sealing sealed in place, done marks carried to a new UID, an upsert that
+ * writes only rows that changed, and a delete of the ones that are gone.
+ * Done marks aren't deleted (pruning takes them later). Feed items replace
+ * a file item with the same UID; file items never replace a feed item.
+ * Every item's words are sealed with the account's key (made on the first).
  *
  * A Canvas assignment whose UID changed (it was stored under an override's
  * UID before `parseIcs` read overrides as their assignment) keeps its done
  * mark: an item that comes in under a new UID takes the mark of the item
- * it replaces, matched by the assignment its ELMS link points at.
+ * it replaces, matched by the assignment its ELMS link points at (its
+ * blind index, `assignment`).
  */
-export function replaceItemsStatements(
-  db: D1Database,
+export async function replaceItemsStatements(
+  data: UserData,
   userId: string,
   source: "elms" | "file",
   items: readonly FeedItem[],
   now: Date,
-): D1PreparedStatement[] {
-  const json = JSON.stringify(items.map(ITEM_JSON));
+): Promise<D1PreparedStatement[]> {
+  const { db } = data;
+  const account = await data.accountKey(userId, { create: true });
+  if (!account) throw new SealedDataError();
+  const legacy = await sealLegacyItemsStatements(data, account, userId, null);
+  const stored = await Promise.all(
+    items.map((item) =>
+      storedItem(account, {
+        uid: item.uid,
+        kind: item.kind,
+        dueAt: item.dueAt,
+        dueDate: item.dueDate,
+        words: itemWordsJson(item),
+        link: item.link,
+      }),
+    ),
+  );
+  const json = JSON.stringify(stored);
   const col = (name: string) => `json_extract(value, '$.${name}')`;
   const fromFile = source === "file";
   const carry = db
@@ -362,16 +500,16 @@ export function replaceItemsStatements(
        FROM json_each(?3)
        JOIN todo_items o ON o.user_id = ?1 AND o.source = ?2
          AND o.uid <> ${col("uid")}
-         AND ${ASSIGNMENT_OF("o.link")} = ${ASSIGNMENT_OF(col("link"))}
+         AND o.assignment = ${col("assignment")}
        JOIN todo_done d ON d.user_id = ?1 AND d.uid = o.uid
-       WHERE ${ASSIGNMENT_OF(col("link"))} <> ''
+       WHERE ${col("assignment")} <> ''
        GROUP BY ${col("uid")}`,
     )
     .bind(userId, source, json);
   const upsert = db
     .prepare(
-      `INSERT INTO todo_items (user_id, uid, source, ${CHANGED.join(", ")}, first_seen_at, updated_at)
-       SELECT ?1, ${col("uid")}, ?2, ${CHANGED.map(col).join(", ")}, ?3, ?3
+      `INSERT INTO todo_items (user_id, uid, source, title, ${WRITTEN.join(", ")}, first_seen_at, updated_at)
+       SELECT ?1, ${col("uid")}, ?2, '', ${WRITTEN.map(col).join(", ")}, ?3, ?3
        FROM json_each(?4)
        WHERE ${
          fromFile
@@ -380,7 +518,9 @@ export function replaceItemsStatements(
        }
        ON CONFLICT (user_id, uid) DO UPDATE SET
          source = excluded.source,
-         ${CHANGED.map((c) => `${c} = excluded.${c}`).join(", ")},
+         ${WRITTEN.map((c) => `${c} = excluded.${c}`).join(", ")},
+         title = '', course_label = NULL, course_code = NULL,
+         section_code = NULL, link = NULL,
          updated_at = excluded.updated_at
        WHERE ${fromFile ? "todo_items.source = 'file' AND " : ""}(todo_items.source IS NOT excluded.source OR ${CHANGED.map(
          (c) => `todo_items.${c} IS NOT excluded.${c}`,
@@ -393,7 +533,55 @@ export function replaceItemsStatements(
        AND uid NOT IN (SELECT ${col("uid")} FROM json_each(?3))`,
     )
     .bind(userId, source, json);
-  return [carry, upsert, prune];
+  return [...legacy, carry, upsert, prune];
+}
+
+/**
+ * Seals up to `limit` people's items from before 0028 in place (the daily
+ * job; a refresh seals its person's first). Returns how many rows were
+ * sealed and how many are still plain.
+ */
+export async function sealLegacyItems(
+  data: UserData,
+  limit = 50,
+): Promise<{ sealed: number; left: number }> {
+  const { db } = data;
+  const { results } = await db
+    .prepare(
+      "SELECT DISTINCT user_id FROM todo_items WHERE sealed IS NULL LIMIT ?1",
+    )
+    .bind(limit)
+    .all<{ user_id: string }>();
+  let sealed = 0;
+  for (const { user_id: userId } of results) {
+    const account = await data.accountKey(userId, { create: true });
+    if (!account) continue;
+    const statements = await sealLegacyItemsStatements(
+      data,
+      account,
+      userId,
+      null,
+    );
+    if (statements.length === 0) continue;
+    const done = await db.batch(statements);
+    sealed += done.reduce((n, d) => n + (d.meta.changes ?? 0), 0);
+  }
+  // A build from before 0028, still serving while a deploy rolls out, may
+  // have written words in place over a sealed row: the sealed value wins
+  // on every read, so the plain copy goes.
+  const cleared = await db
+    .prepare(
+      `UPDATE todo_items SET title = '', course_label = NULL, course_code = NULL,
+         section_code = NULL, link = NULL
+       WHERE sealed IS NOT NULL AND (title <> '' OR course_label IS NOT NULL
+         OR course_code IS NOT NULL OR section_code IS NOT NULL OR link IS NOT NULL)`,
+    )
+    .run();
+  sealed += cleared.meta.changes ?? 0;
+  const left = await db
+    .prepare("SELECT COUNT(*) AS n FROM todo_items WHERE sealed IS NULL")
+    .first<{ n: number }>();
+  return { sealed, left: left?.n ?? 0 };
 }
 
 /** The UIDs of a person's feed items. */
@@ -414,19 +602,47 @@ export async function feedItemUids(
 
 /** Items due from `from` through `to` (all of them without a range), soonest first. */
 export async function listItems(
-  db: D1Database,
+  data: UserData,
   userId: string,
   range: { from: IsoDate; to: IsoDate } | null,
 ): Promise<TodoItem[]> {
-  const { results } = await db
+  const { results } = await data.db
     .prepare(
       `SELECT * FROM todo_items WHERE user_id = ?1
-       AND (?2 IS NULL OR due_date BETWEEN ?2 AND ?3)
-       ORDER BY due_date, due_at IS NOT NULL, due_at, title, uid`,
+       AND (?2 IS NULL OR due_date BETWEEN ?2 AND ?3)`,
     )
     .bind(userId, range?.from ?? null, range?.to ?? null)
     .all();
-  return results.map((r) => toItem(TodoItemRowSchema.parse(r)));
+  const rows = results.map((r) => StoredItemRowSchema.parse(r));
+  // An item whose words won't open (its key is gone) is left out and
+  // counted in the log, never named; the rest still show.
+  let unreadable = 0;
+  const items = (
+    await Promise.all(
+      rows.map((row) =>
+        itemWords(data, row).then(
+          (words) => toItem(row, words),
+          () => {
+            unreadable++;
+            return null;
+          },
+        ),
+      ),
+    )
+  ).flatMap((item) => item ?? []);
+  if (unreadable > 0) console.warn({ todo: "items didn't open", unreadable });
+  return items.sort(compareItems);
+}
+
+/** Soonest first: by date, an all-day item before timed ones, then time, title and uid. */
+function compareItems(a: TodoItem, b: TodoItem): number {
+  return (
+    compareNullable(a.dueDate, b.dueDate) ||
+    Number(a.dueAt !== null) - Number(b.dueAt !== null) ||
+    compareNullable(a.dueAt, b.dueAt) ||
+    compareNullable(a.title, b.title) ||
+    compareNullable(a.uid, b.uid)
+  );
 }
 
 /** Of these items, the ones marked done. */
@@ -473,11 +689,28 @@ export async function setDone(
 // ---------- Own tasks ----------
 
 // A task's title is what the person typed, so it's sealed with their
-// account's key, bound to the task (docs/DATA.md §7.7). Dates and the course
-// stay plain: the due-tomorrow job and the calendar feed select by them. A
-// title in plain text (saved by the build before sealing, between the
-// migration and the deploy) is never read: the task is deleted on sight.
+// account's key, bound to the task (docs/DATA.md §7.7), and so are its
+// course and its time. Only the date stays plain: the due-tomorrow job
+// picks people by it and the retention sweep deletes by it. A title in
+// plain text (saved by the build before sealing, between the migration and
+// the deploy) is never read: the task is deleted on sight. A course or a
+// time in plain text (saved before they were sealed) is read as it is,
+// until the daily job seals it in place (`sealLegacyTaskFields`).
 
+/** A task as stored: its course and time sealed, or plain from before. */
+const StoredTaskRowSchema = z.object({
+  user_id: z.string(),
+  uid: TodoTaskUidSchema,
+  title: z.string().min(1),
+  course_code: z.string().min(1).nullable(),
+  due_at: z.string().min(1).nullable(),
+  due_date: IsoDateSchema.nullable(),
+  created_at: IsoDateTimeSchema,
+  updated_at: IsoDateTimeSchema,
+});
+type StoredTaskRow = z.infer<typeof StoredTaskRowSchema>;
+
+/** A task opened: what `listTasks` and `upsertTask` hand on. */
 export const TodoTaskRowSchema = z.object({
   user_id: z.string(),
   uid: TodoTaskUidSchema,
@@ -492,6 +725,29 @@ export type TodoTaskRow = z.infer<typeof TodoTaskRowSchema>;
 
 /** Where a title lives: what it's bound to, after the account's id. */
 export const titleWhere = (uid: string) => ["todo-task", uid];
+/** Where a task's course and its time live, the same way. */
+const courseWhere = (uid: string) => ["todo-task-course", uid];
+const timeWhere = (uid: string) => ["todo-task-time", uid];
+
+/** A task's course or time as stored: sealed for its row; null stays null. */
+const sealField = (
+  account: AccountKey,
+  where: readonly string[],
+  value: string | null,
+): Promise<string | null> =>
+  value === null
+    ? Promise.resolve(null)
+    : sealForAccount(account, where, value);
+
+/** A course or time as text: opened when sealed, as it is from before. */
+const openField = (
+  account: AccountKey,
+  where: readonly string[],
+  value: string | null,
+): Promise<string | null> =>
+  value === null || !isSealed(value)
+    ? Promise.resolve(value)
+    : openForAccount(account, where, value);
 
 /** A task's title sealed for its row, as `upsertTask` stores it. */
 export function sealTaskTitle(
@@ -510,7 +766,7 @@ export function sealTaskTitle(
 async function dropUnreadableTasks(
   db: D1Database,
   userId: string,
-  rows: readonly TodoTaskRow[],
+  rows: readonly StoredTaskRow[],
   why: "plain text" | "key gone" = "plain text",
 ): Promise<void> {
   const results = await db.batch(
@@ -548,9 +804,9 @@ async function dropOrphanedTasks(
     .prepare("SELECT * FROM todo_tasks WHERE user_id = ?1")
     .bind(account.userId)
     .all();
-  const lost: TodoTaskRow[] = [];
+  const lost: StoredTaskRow[] = [];
   for (const r of results) {
-    const row = TodoTaskRowSchema.parse(r);
+    const row = StoredTaskRowSchema.parse(r);
     if (!isSealed(row.title)) continue;
     const opened = await openTask(account, row)
       .then(() => true)
@@ -581,16 +837,86 @@ export async function sweepUnsealedTasks(db: D1Database): Promise<number> {
   return deleted?.meta.changes ?? 0;
 }
 
-/** The row with its title opened; throws if it won't open. */
+/** A task whose course or time is still in plain text (from before sealing). */
+const LEGACY_TASK = `title GLOB 'v1.*' AND (
+  (course_code IS NOT NULL AND course_code NOT GLOB 'v1.*')
+  OR (due_at IS NOT NULL AND due_at NOT GLOB 'v1.*'))`;
+
+/**
+ * The daily job's pass over own tasks saved before their course and time
+ * were sealed: seals them in place with the account's key, each row only
+ * while it's still as read (a save in between wrote sealed values itself).
+ * A row whose title won't open is left for the reads that delete it.
+ */
+export async function sealLegacyTaskFields(
+  data: UserData,
+  limit = 500,
+): Promise<{ sealed: number; left: number }> {
+  const { db } = data;
+  const { results } = await db
+    .prepare(`SELECT * FROM todo_tasks WHERE ${LEGACY_TASK} LIMIT ?1`)
+    .bind(limit)
+    .all();
+  const rows = results.map((r) => StoredTaskRowSchema.parse(r));
+  const statements: D1PreparedStatement[] = [];
+  for (const row of rows) {
+    const account = await data.accountKey(row.user_id);
+    if (!account) continue;
+    const opened = await openTask(account, row).catch((error: unknown) => {
+      if (error instanceof SealedDataError) return null;
+      throw error;
+    });
+    if (!opened) continue;
+    const [course, time] = await Promise.all([
+      sealField(account, courseWhere(row.uid), opened.course_code),
+      sealField(account, timeWhere(row.uid), opened.due_at),
+    ]);
+    statements.push(
+      db
+        .prepare(
+          `UPDATE todo_tasks SET course_code = ?3, due_at = ?4
+           WHERE user_id = ?1 AND uid = ?2
+             AND course_code IS ?5 AND due_at IS ?6 AND title = ?7`,
+        )
+        .bind(
+          row.user_id,
+          row.uid,
+          course,
+          time,
+          row.course_code,
+          row.due_at,
+          row.title,
+        ),
+    );
+  }
+  let sealed = 0;
+  if (statements.length > 0) {
+    const done = await db.batch(statements);
+    sealed = done.reduce((n, d) => n + (d.meta.changes ?? 0), 0);
+  }
+  const left = await db
+    .prepare(`SELECT COUNT(*) AS n FROM todo_tasks WHERE ${LEGACY_TASK}`)
+    .first<{ n: number }>();
+  return { sealed, left: left?.n ?? 0 };
+}
+
+/** The row with its title, course and time opened; throws if one won't. */
 async function openTask(
   account: AccountKey | null,
-  row: TodoTaskRow,
+  row: StoredTaskRow,
 ): Promise<TodoTaskRow> {
   if (!account) throw new SealedDataError();
-  return {
+  const [title, course, time] = await Promise.all([
+    openForAccount(account, titleWhere(row.uid), row.title),
+    openField(account, courseWhere(row.uid), row.course_code),
+    openField(account, timeWhere(row.uid), row.due_at),
+  ]);
+  return TodoTaskRowSchema.parse({
     ...row,
-    title: await openForAccount(account, titleWhere(row.uid), row.title),
-  };
+    title,
+    course_code: course,
+    due_at: time,
+  });
 }
 
 const toTaskItem = (row: TodoTaskRow): TodoItem =>
@@ -639,7 +965,7 @@ export async function listTasks(
     )
     .bind(userId, range?.from ?? null, range?.to ?? null, undated ? 1 : 0)
     .all();
-  const all = results.map((r) => TodoTaskRowSchema.parse(r));
+  const all = results.map((r) => StoredTaskRowSchema.parse(r));
   const plain = all.filter((r) => !isSealed(r.title));
   if (plain.length > 0) await dropUnreadableTasks(data.db, userId, plain);
   const sealed = all.filter((r) => isSealed(r.title));
@@ -682,7 +1008,11 @@ export async function upsertTask(
     if (account) await dropOrphanedTasks(data.db, account);
   }
   if (!account) throw new SealedDataError();
-  const title = await sealTaskTitle(account, task.uid, task.title);
+  const [title, course, time] = await Promise.all([
+    sealTaskTitle(account, task.uid, task.title),
+    sealField(account, courseWhere(task.uid), task.courseCode),
+    sealField(account, timeWhere(task.uid), task.dueAt),
+  ]);
   const row = await data.db
     .prepare(
       `INSERT INTO todo_tasks (user_id, uid, title, course_code, due_at, due_date, created_at, updated_at)
@@ -695,19 +1025,10 @@ export async function upsertTask(
          updated_at = excluded.updated_at
        RETURNING *`,
     )
-    .bind(
-      userId,
-      task.uid,
-      title,
-      task.courseCode,
-      task.dueAt,
-      task.dueDate,
-      at,
-      max,
-    )
+    .bind(userId, task.uid, title, course, time, task.dueDate, at, max)
     .first();
   return row
-    ? toTaskItem(await openTask(account, TodoTaskRowSchema.parse(row)))
+    ? toTaskItem(await openTask(account, StoredTaskRowSchema.parse(row)))
     : null;
 }
 
@@ -775,18 +1096,6 @@ export async function setCourseHidden(
         .bind(userId, key);
   await statement.run();
 }
-
-/**
- * SQL that's true when item row `i` (with `user_id`, `course_code` and
- * `course_label`) is in a course its person hid: by its code, its ELMS
- * course name, or any course code in that name (a cross-listed item), as
- * `isHiddenItem` reads it in the app.
- */
-export const IN_HIDDEN_COURSE = (i: string) =>
-  `EXISTS (SELECT 1 FROM todo_hidden h WHERE h.user_id = ${i}.user_id
-     AND (h.course_key = ${i}.course_code OR h.course_key = ${i}.course_label
-          OR (h.course_key GLOB '[A-Z][A-Z][A-Z][A-Z][0-9][0-9][0-9]*'
-              AND instr(${i}.course_label, h.course_key) > 0)))`;
 
 // ---------- The daily job and the admin ----------
 

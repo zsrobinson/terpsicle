@@ -38,6 +38,7 @@ import {
   type SectionKey,
   sectionKey,
   type TermId,
+  testudoCourseUrl,
 } from "~/core/schema";
 import {
   canWatchSeats,
@@ -56,11 +57,12 @@ import { TEXT, TONE_TEXT } from "~/lib/emphasis";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { chipClass } from "~/ui/chip";
+import { OutsideLink } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
 import { SeatBell } from "./seat-bell";
-import { SeatsFreshness } from "./seats-freshness";
+import { SeatsFreshnessRow } from "./seats-freshness";
 import {
   deliveryWords,
   fitTone,
@@ -69,6 +71,7 @@ import {
   meetingWords,
   saysMeetingKinds,
   sectionMeetingWords,
+  sectionNoteParts,
 } from "./words";
 
 // Sections (SPEC §3.4): one list for every course, whether it has one
@@ -116,7 +119,7 @@ function GradesJump({ onJump }: { onJump: () => void }) {
         type="button"
         onClick={onJump}
         // A 24px target (WCAG 2.5.8) in the bar's line height.
-        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-sm hover:text-fg"
+        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-sm hover:text-fg max-md:my-0 max-md:h-11"
       >
         Grades ↓
       </button>
@@ -158,9 +161,7 @@ function SectionList(props: SectionsProps) {
     <section aria-label="Sections" data-testid="sections">
       {/* Above the bar, so it scrolls away whole instead of sitting half
           under the sticky bar and groups (QA S10). */}
-      <div className="flex h-7 items-center justify-end px-4">
-        <SeatsFreshness termId={props.termId} />
-      </div>
+      <SeatsFreshnessRow termId={props.termId} />
       <SectionHeader
         sticky
         title="Sections"
@@ -424,6 +425,7 @@ const SectionRow = memo(function SectionRow({
   const { bell, watching } = useWatchable(termId, key, readOnly, counts);
   const delivery = deliveryWords(section.delivery);
   const kinds = useMemo(() => saysMeetingKinds(course), [course]);
+  const notes = sectionNoteParts(section.notes, section.restriction);
   const dates = section.dates ? formatDateSpan(section.dates) : null;
   const full = [
     sectionMeetingWords(section),
@@ -433,7 +435,8 @@ const SectionRow = memo(function SectionRow({
     label ? fitWords(label) : null,
     status.words,
     watching ? "Watching for a seat" : null,
-    section.restriction,
+    notes.restriction,
+    notes.other,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -536,10 +539,37 @@ const SectionRow = memo(function SectionRow({
                 {w}
               </span>
             ))}
-            {section.restriction ? (
-              <span className="text-warn"> · {section.restriction}</span>
-            ) : null}
           </div>
+          {/* Testudo's notes, whole: who can register (amber, as before),
+              then the rest, which can be all that tells two sections apart
+              ("based on the Android platform"). */}
+          {notes.restriction || notes.other || notes.more ? (
+            <p
+              className="mt-0.5 text-xs leading-4"
+              data-testid={`section-notes-${key}`}
+            >
+              {notes.restriction ? (
+                <span className="text-warn">{notes.restriction}</span>
+              ) : null}
+              {notes.other ? (
+                <span className="text-muted">
+                  {notes.restriction ? " " : ""}
+                  {notes.other}
+                </span>
+              ) : null}
+              {notes.more ? (
+                <>
+                  {notes.restriction || notes.other ? " " : ""}
+                  <OutsideLink
+                    href={testudoCourseUrl(termId, course.code)}
+                    className="text-muted underline underline-offset-2 hover:text-fg"
+                  >
+                    More on Testudo
+                  </OutsideLink>
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
       </WithTooltip>
     </ListRow>

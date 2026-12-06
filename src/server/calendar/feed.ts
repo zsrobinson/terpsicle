@@ -165,7 +165,7 @@ async function feedBody(
   const today = newYorkDateOf(now.getTime());
   const [terms, items, tasks, hiddenKeys] = await Promise.all([
     feedTerms(env, data, userId, feedTermIds(today)),
-    listItems(env.DB, userId, null),
+    listItems(data, userId, null),
     listTasks(data, userId, null, { undated: false }),
     hiddenCourses(env.DB, userId),
   ]);

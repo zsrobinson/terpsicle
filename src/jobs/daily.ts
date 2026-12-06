@@ -18,7 +18,12 @@ import {
   userDataForJob,
 } from "~/server/security/user-keys";
 import { pruneTombstones, sweepUnsealedBodies } from "~/server/sync/store";
-import { pruneTodo, sweepUnsealedTasks } from "~/server/todo/store";
+import {
+  pruneTodo,
+  sealLegacyItems,
+  sealLegacyTaskFields,
+  sweepUnsealedTasks,
+} from "~/server/todo/store";
 import { type Job, runJob } from "./job";
 
 /**
@@ -107,6 +112,19 @@ export const runDailyJob: Job = async (context) => {
       keyError(error);
       return { sealed: 0, left: 0 };
     });
+    // ELMS deadlines and imported items from before 0028, sealed with
+    // their account's key (a feed's next refresh seals its own first).
+    const legacyItems = await sealLegacyItems(data).catch((error: unknown) => {
+      keyError(error);
+      return { sealed: 0, left: 0 };
+    });
+    // Own tasks' courses and times from before they were sealed.
+    const legacyTasks = await sealLegacyTaskFields(data).catch(
+      (error: unknown) => {
+        keyError(error);
+        return { sealed: 0, left: 0 };
+      },
+    );
     // Anything saved in plain text by the build before sealing (between
     // 0025_sync_encryption and its deploy) that no read has deleted yet.
     const unsealedBodiesDeleted = await sweepUnsealedBodies(env.DB);
@@ -137,6 +155,10 @@ export const runDailyJob: Job = async (context) => {
         seatWatchesUnsealed: legacyWatches.left,
         inboxRowsSealed: legacyInbox.sealed,
         inboxRowsUnsealed: legacyInbox.left,
+        todoItemsSealed: legacyItems.sealed,
+        todoItemsUnsealed: legacyItems.left,
+        taskFieldsSealed: legacyTasks.sealed,
+        taskFieldsUnsealed: legacyTasks.left,
         feedbackUndoCleared: feedback.undoCleared,
         feedbackShotsExpired: feedback.shotsExpired,
         feedbackRemoved: feedback.removed,

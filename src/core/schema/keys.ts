@@ -83,6 +83,10 @@ export const REPO_URL = "https://github.com/zsrobinson/terpsicle";
 export const planetTerpUrl = (slug: InstructorSlug): string =>
   `${PLANETTERP_HOME}/professor/${encodeURIComponent(slug)}`;
 
+/** A course's page in Testudo's Schedule of Classes for a term: the source. */
+export const testudoCourseUrl = (termId: string, code: string): string =>
+  `https://app.testudo.umd.edu/soc/${encodeURIComponent(termId)}/${encodeURIComponent(code.slice(0, 4).toUpperCase())}/${encodeURIComponent(code.toUpperCase())}`;
+
 /** A course's page on PlanetTerp, which spells codes in capitals. */
 export const planetTerpCourseUrl = (code: string): string =>
   `${PLANETTERP_HOME}/course/${encodeURIComponent(code.toUpperCase())}`;

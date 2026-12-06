@@ -3,7 +3,7 @@
 // and mutes, and the profiles messages are shown with. Messages themselves
 // live in the CourseChat object's own SQLite (./object-store.ts).
 import { z } from "zod";
-import { chatMembersFor, sectionsInPlans } from "~/core/chat";
+import { type ChatMember, chatMembersFor, sectionsInPlans } from "~/core/chat";
 import {
   type ChatAuthor,
   type ChatMembersResult,
@@ -19,6 +19,7 @@ import {
 } from "~/core/schema";
 import type { UserData } from "../security/user-keys";
 import {
+  livePlanIds,
   livePlans,
   mainPlansOf,
   membershipDocs,
@@ -104,6 +105,60 @@ export async function planSections(
 
 const TermRowSchema = z.object({ term_id: z.string().nullable() });
 
+// Membership is kept only for people who have opened Chat (a course's
+// socket, `openChat`): until then nobody is listed in a room, counted or
+// announced as joining, and the server keeps no table of which sections
+// they're in. Their own unread counts still come from their plans, read
+// when asked (`unreadRooms` with `members`).
+
+/** Whether the person has opened Chat. */
+export async function hasOpenedChat(
+  db: D1Database,
+  userId: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 AS yes FROM users WHERE id = ?1 AND chat_opened_at IS NOT NULL",
+    )
+    .bind(userId)
+    .first();
+  return row !== null;
+}
+
+/**
+ * Marks the person as having opened Chat; the first time, fills their
+ * membership from every term they have plans in, joined `now`.
+ */
+export async function openChat(
+  data: UserData,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  const marked = await data.db
+    .prepare(
+      "UPDATE users SET chat_opened_at = ?2 WHERE id = ?1 AND chat_opened_at IS NULL",
+    )
+    .bind(userId, now.toISOString())
+    .run();
+  if ((marked.meta.changes ?? 0) === 0) return;
+  await refreshChatMembers(
+    data,
+    userId,
+    { planIds: await livePlanIds(data.db, userId), settings: true },
+    now,
+  );
+}
+
+/** The person's membership in a term, from their plans, without storing it. */
+export async function membershipFor(
+  data: UserData,
+  userId: string,
+  termId: TermId,
+): Promise<ChatMember[]> {
+  const { plans, settings } = await membershipDocs(data, userId, [termId]);
+  return chatMembersFor(termId, plans, settings?.mainPlans ?? {});
+}
+
 /**
  * Rewrites the person's `chat_members` for the terms a push touched, from
  * the stored docs: the terms of the plans it saved or deleted, and, when it
@@ -126,6 +181,7 @@ export async function refreshChatMembers(
 ): Promise<void> {
   if (saved.planIds.length === 0 && !saved.settings) return;
   const { db } = data;
+  if (!(await hasOpenedChat(db, userId))) return;
   const [planTerms, memberTerms, chosen] = await Promise.all([
     termsOfPlans(db, userId, saved.planIds),
     saved.settings
@@ -179,6 +235,7 @@ export async function refreshChatMembers(
          SELECT ?1, json_extract(j.value, '$.termId'), json_extract(j.value, '$.courseCode'),
                 json_extract(j.value, '$.sectionCode'), ?4
          FROM json_each(?3) AS j WHERE ${unchanged}
+           AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND chat_opened_at IS NOT NULL)
          ON CONFLICT (user_id, term_id, course_code) DO NOTHING`,
       )
       .bind(userId, at, wanted, now.toISOString()),
@@ -412,16 +469,27 @@ const UnreadRowSchema = z.object({
 /**
  * Your rooms with messages in a term, with unread counts, from one query:
  * the course rooms of your main plan's courses and the ones you follow,
- * plus the professor and section rooms of your main plan's sections.
+ * plus the professor and section rooms of your main plan's sections. Your
+ * main plan's sections are `chat_members`, or `members` when given (for
+ * someone who hasn't opened Chat, whose membership isn't stored).
  */
 export async function unreadRooms(
   db: D1Database,
   userId: string,
   termId: TermId,
+  members: readonly ChatMember[] | null = null,
 ): Promise<ChatUnreadRoom[]> {
   const { results } = await db
     .prepare(
-      `SELECT r.room_id, r.course_code, r.last_seq, r.last_message_at,
+      `WITH m (term_id, course_code, section_code) AS (
+         SELECT term_id, course_code, section_code FROM chat_members
+         WHERE ?3 IS NULL AND user_id = ?1 AND term_id = ?2
+         UNION ALL
+         SELECT json_extract(j.value, '$.termId'), json_extract(j.value, '$.courseCode'),
+                json_extract(j.value, '$.sectionCode')
+         FROM json_each(COALESCE(?3, '[]')) AS j
+       )
+       SELECT r.room_id, r.course_code, r.last_seq, r.last_message_at,
               COALESCE(k.seq, 0) AS seq, COALESCE(p.muted, 0) AS muted
        FROM chat_rooms r
        LEFT JOIN chat_read_markers k
@@ -432,17 +500,17 @@ export async function unreadRooms(
         AND p.course_code = r.course_code AND p.room_id = r.room_id
        WHERE r.term_id = ?2 AND (
          (r.kind = 'course' AND (
-           EXISTS (SELECT 1 FROM chat_members m
-                   WHERE m.user_id = ?1 AND m.term_id = r.term_id AND m.course_code = r.course_code)
+           EXISTS (SELECT 1 FROM m
+                   WHERE m.term_id = r.term_id AND m.course_code = r.course_code)
            OR EXISTS (SELECT 1 FROM chat_follows f
                       WHERE f.user_id = ?1 AND f.term_id = r.term_id AND f.course_code = r.course_code)))
          OR (r.kind <> 'course' AND EXISTS (
-           SELECT 1 FROM chat_members m, json_each(r.sections) AS s
-           WHERE m.user_id = ?1 AND m.term_id = r.term_id
+           SELECT 1 FROM m, json_each(r.sections) AS s
+           WHERE m.term_id = r.term_id
              AND m.course_code = r.course_code AND m.section_code = s.value)))
        ORDER BY r.last_message_at DESC, r.room_id`,
     )
-    .bind(userId, termId)
+    .bind(userId, termId, members ? JSON.stringify(members) : null)
     .all();
   return results.map((r) => {
     const row = UnreadRowSchema.parse(r);

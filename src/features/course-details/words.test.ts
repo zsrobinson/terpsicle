@@ -168,3 +168,33 @@ describe("saysMeetingKinds", () => {
     expect(saysMeetingKinds(withDiscussion)).toBe(true);
   });
 });
+
+describe("sectionNoteParts", () => {
+  it("splits who can register from the rest, and keeps every other word", async () => {
+    const { sectionNoteParts } = await import("./words");
+    expect(
+      sectionNoteParts(
+        "Course will be based on the Android platform. (No Android hardware is required -- students can use simulators.)",
+        null,
+      ),
+    ).toEqual({
+      restriction: null,
+      other:
+        "Course will be based on the Android platform. (No Android hardware is required -- students can use simulators.)",
+      more: false,
+    });
+    const restriction =
+      "These sections are currently restricted to students with less than 60 credit hours completed.";
+    expect(
+      sectionNoteParts(
+        `${restriction} For further information, please click here.`,
+        restriction,
+      ),
+    ).toEqual({ restriction, other: null, more: true });
+    expect(sectionNoteParts(null, null)).toEqual({
+      restriction: null,
+      other: null,
+      more: false,
+    });
+  });
+});

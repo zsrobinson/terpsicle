@@ -45,3 +45,16 @@ export function SeatsFreshness({ termId }: { termId: TermId }) {
     </WithTooltip>
   );
 }
+
+/**
+ * The freshness line, right-aligned above a list of seat counts: course
+ * details' sections, Courses, Register, a generated plan's courses and
+ * Problems. Every count says when Testudo gave it.
+ */
+export function SeatsFreshnessRow({ termId }: { termId: TermId }) {
+  return (
+    <div className="flex h-7 shrink-0 items-center justify-end px-4">
+      <SeatsFreshness termId={termId} />
+    </div>
+  );
+}

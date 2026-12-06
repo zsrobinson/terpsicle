@@ -161,3 +161,37 @@ export function saysMeetingKinds(course: Course): boolean {
     s.meetings.some((m) => m.kind !== "lecture"),
   );
 }
+
+/**
+ * A section's notes as Testudo shows them, in two parts: the sentences that
+ * limit who can register (`restriction`, the catalog's own split) and the
+ * rest. A sentence that only points at a link ("For further information,
+ * please click here.") is dropped, since the link isn't in the catalog;
+ * `more` says to offer Testudo's page, where it is.
+ */
+export function sectionNoteParts(
+  notes: string | null,
+  restriction: string | null,
+): { restriction: string | null; other: string | null; more: boolean } {
+  if (!notes) return { restriction, other: null, more: false };
+  // Only between an end mark and a capital or "(": every word is kept as
+  // Testudo wrote it, parentheses and all.
+  const split = (text: string) => text.split(/(?<=[.!?)])\s+(?=[A-Z(])/);
+  const restricting = new Set(restriction ? split(restriction) : []);
+  let more = false;
+  const other = split(notes)
+    .map((s) => s.trim())
+    .filter((s) => {
+      if (!s) return false;
+      if (/\bclick here\b/i.test(s)) {
+        more = true;
+        return false;
+      }
+      return (
+        !restricting.has(s) &&
+        !restricting.has(s.replace(/^Restriction:\s*/i, ""))
+      );
+    })
+    .join(" ");
+  return { restriction, other: other || null, more };
+}

@@ -150,10 +150,12 @@ export function PrivacyPage() {
             notification.
           </p>
           <p>
-            A few things stay unencrypted so features can use them: your main
-            plan's sections, which terms you have plans in, your tasks' due
-            dates and courses, what you've checked off or hidden in Todo, your
-            ELMS deadlines and your notification settings.
+            A few things stay unencrypted so features can use them: once you've
+            opened Chat, your main plan's sections, which terms you have plans
+            in, the days your tasks are due (their titles, courses and times are
+            encrypted), when your ELMS deadlines are due (their titles, courses
+            and links are encrypted), what you've checked off or hidden in Todo,
+            and your notification settings.
           </p>
         </LegalSection>
 
@@ -161,9 +163,10 @@ export function PrivacyPage() {
           <p>
             <Lead>Chat</Lead> shows your name and initials to the other students
             in a room. Your rooms come from your main plan and any course chat
-            you follow. Messages are stored, not encrypted, so a room keeps its
-            history; a term's rooms go read-only 10 days after classes end and
-            are deleted 60 days after that.
+            you follow. Until you open a room, nobody sees you in it. Messages
+            are stored, not encrypted, so a room keeps its history; a term's
+            rooms go read-only 10 days after classes end and are deleted 60 days
+            after that.
           </p>
           <p>
             An automated model (Meta's Llama, run on Cloudflare) checks each
@@ -195,10 +198,11 @@ export function PrivacyPage() {
             If you connect ELMS, we keep your calendar link, encrypted with a
             server key rather than your account's, and check it every 20 minutes
             while you use Todo (every 6 hours otherwise). We keep what it lists:
-            titles, courses, due dates and links. Never your grades, submissions
-            or password, and we never sign in to ELMS for you. Disconnecting
-            deletes the link and its deadlines at once. A calendar file you add
-            instead is read in your browser.
+            titles, courses, due dates and links, all but the dates encrypted
+            with your account's key. Never your grades, submissions or password,
+            and we never sign in to ELMS for you. Disconnecting deletes the link
+            and its deadlines at once. A calendar file you add instead is read
+            in your browser.
           </p>
           <p>
             Your calendar feed is a private link your calendar app fetches

@@ -99,7 +99,7 @@ function UsuallyOffered({
   return (
     <Fact label="Usually offered">
       <WithTooltip
-        label={`${record} A pattern from past semesters, not a promise.`}
+        label={`${record} An estimate from past semesters, not a promise.`}
       >
         <div data-testid="plan-usually-offered">
           <p>
@@ -124,9 +124,8 @@ function UsuallyOffered({
       {/* Said, not only in the tooltip: this is our reading of the record,
           and Testudo's own list is the word on a term it has. */}
       <p className="mt-1 text-muted text-xs">
-        Read from the semesters Testudo has listed since{" "}
-        {cells[0] ? fourYearTermLabel(cells[0].termId) : "2018"}. A pattern, not
-        a promise.
+        An estimate from the semesters Testudo has listed since{" "}
+        {cells[0] ? fourYearTermLabel(cells[0].termId) : "2018"}, not a promise.
       </p>
     </Fact>
   );
