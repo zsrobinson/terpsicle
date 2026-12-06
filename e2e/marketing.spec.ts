@@ -250,9 +250,7 @@ test("what search engines and link previews read", async ({
   const preloads = await page
     .locator('head link[rel="preload"][as="font"]')
     .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
-  expect(preloads.some((h) => /bricolage-grotesque-latin-opsz/.test(h))).toBe(
-    true,
-  );
+  expect(preloads.some((h) => /geist-latin-wght/.test(h))).toBe(true);
   expect(preloads.some((h) => /geist-mono-latin-wght/.test(h))).toBe(true);
   const og = await request.get("/og.png");
   expect(og.status()).toBe(200);

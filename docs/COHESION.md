@@ -118,6 +118,14 @@ Easiest to hardest, so the kit is tested before the scheduler takes it on:
 
   Write down everything that confuses, fix it, and repeat. Done means a full round turns up nothing worth fixing, and the orchestrator is genuinely happy with every screen.
 
+### Phase 6: the hybrid (owner, 2026-12-05)
+The approved Rhea × Flexoki direction, built in this order (`docs/design/hybrid.md`). Every product's phone layout keeps every desktop function (`docs/design/phone-parity.md`).
+- [x] The plan and the phone parity checklist (#324).
+- [x] Tokens: Rhea's radius, soft shadows and rings, Geist, rem type sizes, a hue per product (`primary`, `data-product`), soft course tints, the `control-line` outline, the `hit` utility, and the design-token test's contrast checks for each (`v3/hybrid-tokens`).
+- [ ] The kit restyled to Rhea, with hit areas.
+- [ ] The frame: the five-tab bar, pushed pages without it, the Rhea sidebar from `md`, the marks on rounded tiles without offsets.
+- [ ] Home, then Schedule (day agenda, Day | Week, the courses sheet), Plan (stacked terms; GenEds and Samples as pages), Todo and Chat on a phone, each ticking its parity lines.
+
 ## 4. Decisions made here
 
 **The frame: the family bar** (2026-09-27; prototypes: https://claude.ai/artifact/AbCSuunT8MQBgjmn6Rq3o9).
