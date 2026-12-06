@@ -536,7 +536,7 @@ export const ReportRowSchema = z.object({
 export type ReportRow = z.infer<typeof ReportRowSchema>;
 
 /**
- * The daily check that moderation's models still answer
+ * The once-a-day check that moderation's models still answer
  * (src/server/moderation/liveness.ts), published at
  * `MODERATION_STATUS_KEY` for the production monitor: a model Workers AI
  * retires turns the monitor red instead of quietly leaving chat on its

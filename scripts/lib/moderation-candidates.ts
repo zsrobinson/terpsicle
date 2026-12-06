@@ -50,6 +50,13 @@ export function usageOf(result: unknown): Usage | null {
   return Number.isFinite(input) ? { input, output } : null;
 }
 
+/** The neurons Workers AI says a call cost, when it says. */
+export function reportedNeurons(result: unknown): number | null {
+  const usage = (result as { usage?: { neurons?: unknown } } | null)?.usage;
+  const n = Number(usage?.neurons ?? Number.NaN);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function neuronsFor(model: string, usage: Usage): number | null {
   const rate = NEURONS_PER_M[model];
   return rate
@@ -88,8 +95,9 @@ const EXTRAS: Readonly<Record<string, Record<string, unknown>>> = {
   "@cf/google/gemma-4-26b-a4b-it": {
     chat_template_kwargs: { enable_thinking: false },
   },
-  // gpt-oss can't turn reasoning off.
-  "@cf/openai/gpt-oss-20b": { reasoning: { effort: "low" } },
+  // gpt-oss can't turn reasoning off, and reasons before it answers: at
+  // models.ts's 20 to 120 tokens it often runs out before the JSON.
+  "@cf/openai/gpt-oss-20b": { reasoning: { effort: "low" }, max_tokens: 400 },
 };
 
 export const isDecisionModel = (model: string) =>

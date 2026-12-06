@@ -61,6 +61,7 @@ All keys are built by helpers in `src/core/schema/keys.ts`; never concatenate th
 | `geo/route/<from>-<to>-<mode>.json` | `RouteGeometrySchema` | routes script | fixed |
 | `geo/tiles.pmtiles` | PMTiles | script, rarely | fixed |
 | `calendar/<term>.json` | `AcademicCalendarSchema` | calendar job (weekly) | fixed |
+| `status/moderation.json` | `ModerationLivenessSchema` | moderation job (daily; hourly while a model isn't answering) | fixed |
 | `_jobs/…` | owned by M2, §2.6 | jobs (baselines, rotation state, reports) | **not served** |
 | `reviews/manifest.json` (v2) | `ReviewsManifestSchema` | `reviews-publish` job (hourly) | fixed |
 | `reviews/dept/<DEPT>.<hash>.json` (v2) | `ReviewsDeptSchema`: Terpsicle-review ratings per instructor id, and the names PlanetTerp's join doesn't cover (§4.6). Never review text | `reviews-publish` job | hashed |
@@ -102,6 +103,7 @@ The Worker maps `/data/<key>` to R2 and applies `dataCachePolicy(key)` (in `keys
 | `calendar/<term>.json` | `max-age=3600` | 1 h |
 | `geo/route/*.json` | `max-age=86400` | 1 day |
 | `geo/tiles.pmtiles` | `max-age=604800`, Range requests | 1 week |
+| `status/moderation.json` | `public, no-cache` | 5 min |
 | `summaries/*` (review summaries until 2026-09-29), `_jobs/*`, anything else | 404 | — |
 
 ### 2.6 Job state (`_jobs/`, not served)

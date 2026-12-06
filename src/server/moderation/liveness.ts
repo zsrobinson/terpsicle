@@ -1,11 +1,16 @@
 // Whether moderation's models still answer (docs/MODERATION.md §8). Workers
 // AI retires models; when one goes, moderation doesn't break: chat goes out
 // on its rules and Guard, and reviews wait. That's the trouble: nothing
-// would say so. Once a day the daily job asks each model one synthetic
-// question through the same calls and parsers moderation uses, and
-// publishes the outcome for the production monitor (e2e/live/freshness),
-// which fails loudly when one didn't answer.
-import { MODERATION_STATUS_KEY, type ModerationLiveness } from "~/core/schema";
+// would say so. Once a day (hourly while one isn't answering) the
+// moderation job asks each model one synthetic question through the same
+// calls and parsers moderation uses, and publishes the outcome for the
+// production monitor (e2e/live/freshness), which fails loudly when one
+// didn't answer.
+import {
+  MODERATION_STATUS_KEY,
+  type ModerationLiveness,
+  ModerationLivenessSchema,
+} from "~/core/schema";
 import { type ModerationConfig, resolveConfig } from "./classify";
 import {
   type AiRunner,
@@ -74,14 +79,39 @@ export async function probeModerationModels(
   return { checkedAt: now.toISOString(), models };
 }
 
+const HOUR_MS = 60 * 60_000;
+/** A check this old is checked again: the monitor wants one a day. */
+export const LIVENESS_EVERY_MS = 24 * HOUR_MS;
+/** While a model isn't answering, checked again this often, so a blip clears. */
+export const LIVENESS_RETRY_MS = HOUR_MS;
+
+/** Whether it's time to ask the models again. */
+export function livenessDue(
+  previous: ModerationLiveness | null,
+  now: Date,
+): boolean {
+  if (!previous) return true;
+  const age = now.getTime() - Date.parse(previous.checkedAt);
+  if (age < 0) return true;
+  if (age >= LIVENESS_EVERY_MS) return true;
+  return previous.models.some((m) => !m.ok) && age >= LIVENESS_RETRY_MS;
+}
+
 /**
- * The daily job's step: probes the models moderation is configured with,
- * publishes the outcome at `MODERATION_STATUS_KEY`, and returns it.
+ * The moderation job's step: asks the models moderation is configured with
+ * when a check is due, and publishes the outcome at `MODERATION_STATUS_KEY`.
+ * Returns the latest check, and whether this run made it.
  */
-export async function publishModerationLiveness(
+export async function checkModerationLiveness(
   env: Pick<Env, "AI" | "DATA"> & { MODERATION_CONFIG?: string },
   now: Date,
-): Promise<ModerationLiveness> {
+): Promise<{ checked: boolean; status: ModerationLiveness | null }> {
+  const stored = await env.DATA.get(MODERATION_STATUS_KEY);
+  const parsed = stored
+    ? ModerationLivenessSchema.safeParse(await stored.json().catch(() => null))
+    : null;
+  const previous = parsed?.success ? parsed.data : null;
+  if (!livenessDue(previous, now)) return { checked: false, status: previous };
   const status = await probeModerationModels(
     env.AI,
     resolveConfig(env.MODERATION_CONFIG),
@@ -90,5 +120,5 @@ export async function publishModerationLiveness(
   await env.DATA.put(MODERATION_STATUS_KEY, JSON.stringify(status), {
     httpMetadata: { contentType: "application/json; charset=utf-8" },
   });
-  return status;
+  return { checked: true, status };
 }

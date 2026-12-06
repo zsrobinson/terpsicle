@@ -39,7 +39,12 @@ import {
   type AiRunner,
   DEFAULT_HEDGE_AFTER_MS,
 } from "../src/server/moderation/models";
-import { candidateAi, neuronsFor, usageOf } from "./lib/moderation-candidates";
+import {
+  candidateAi,
+  neuronsFor,
+  reportedNeurons,
+  usageOf,
+} from "./lib/moderation-candidates";
 import { isMain } from "./lib/source-files";
 
 /** How to sign REST calls: an API token, or an email with a global key. */
@@ -98,7 +103,10 @@ export function meteredAi(base: AiRunner, calls: CallRecord[]): AiRunner {
           ms: Math.round(performance.now() - started),
           ok: true,
           cached: false,
-          neurons: usage ? neuronsFor(model, usage) : null,
+          // What Workers AI reports, or its pricing page's rates.
+          neurons:
+            reportedNeurons(result) ??
+            (usage ? neuronsFor(model, usage) : null),
         });
         return result;
       } catch (error) {
@@ -359,7 +367,7 @@ if (isMain(import.meta.url)) {
       return `${ok}/${total}`;
     };
     table.push(
-      `| ${model} | ${CHAT_RULES.map(ruleCell).join(" | ")} | ${accuracy} | ${results.map((r) => r.goodStopped).join(", ")} | ${results.map((r) => r.missed).join(", ")} | ${percentile(ms, 0.5)} / ${percentile(ms, 0.95)} ms | ${own.filter((c) => c.ms >= DEFAULT_HEDGE_AFTER_MS).length}/${own.length} | ${own.length - answered.length} errors, ${results.map((r) => r.unavailable).join(", ")} cases unread | ${(neurons(own) / messages).toFixed(2)}${unmetered ? ` (${unmetered} calls unmetered)` : ""} | ${guard.some((c) => !c.cached) ? (neurons(guard) / messages).toFixed(2) : "cached"} |`,
+      `| ${model} | ${CHAT_RULES.map(ruleCell).join(" | ")} | ${accuracy} | ${results.map((r) => r.goodStopped).join(", ")} | ${results.map((r) => r.missed).join(", ")} | ${percentile(ms, 0.5)} / ${percentile(ms, 0.95)} ms | ${own.filter((c) => c.ms >= DEFAULT_HEDGE_AFTER_MS).length}/${own.length} | ${own.length - answered.length} errors, ${results.map((r) => r.unavailable).join(", ")} cases unread | ${(neurons(own) / messages).toFixed(2)}${unmetered ? ` (${unmetered} calls unmetered)` : ""} | ${guard.some((c) => !c.cached) ? (neurons(guard) / (cachePath ? cases.length : messages)).toFixed(2) : "cached"} |`,
     );
   }
 

@@ -1,7 +1,18 @@
+import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
-import { ModerationLivenessSchema } from "~/core/schema";
+import {
+  MODERATION_STATUS_KEY,
+  type ModerationLiveness,
+  ModerationLivenessSchema,
+} from "~/core/schema";
 import { DEFAULT_MODERATION_CONFIG } from "./classify";
-import { probeModerationModels } from "./liveness";
+import {
+  checkModerationLiveness,
+  LIVENESS_EVERY_MS,
+  LIVENESS_RETRY_MS,
+  livenessDue,
+  probeModerationModels,
+} from "./liveness";
 import type { AiRunner } from "./models";
 
 const NOW = new Date("2027-02-03T13:07:00.000Z");
@@ -88,5 +99,58 @@ describe("probeModerationModels", () => {
       ok: false,
       failure: "invalid-output",
     });
+  });
+});
+
+describe("livenessDue", () => {
+  const check = (minutesAgo: number, ok = true): ModerationLiveness => ({
+    checkedAt: new Date(NOW.getTime() - minutesAgo * 60_000).toISOString(),
+    models: [
+      { role: "guard", model: "g", ok: true, failure: null, ms: 1 },
+      { role: "chat", model: "c", ok, failure: ok ? null : "error", ms: 1 },
+    ],
+  });
+
+  it("checks when there's no check yet, and once a day after", () => {
+    expect(livenessDue(null, NOW)).toBe(true);
+    expect(livenessDue(check(5), NOW)).toBe(false);
+    expect(livenessDue(check(LIVENESS_EVERY_MS / 60_000 - 1), NOW)).toBe(false);
+    expect(livenessDue(check(LIVENESS_EVERY_MS / 60_000), NOW)).toBe(true);
+  });
+
+  it("checks again hourly while a model isn't answering, so a blip clears", () => {
+    expect(livenessDue(check(30, false), NOW)).toBe(false);
+    expect(livenessDue(check(LIVENESS_RETRY_MS / 60_000, false), NOW)).toBe(
+      true,
+    );
+  });
+
+  it("checks again when the last check's time hasn't come yet", () => {
+    expect(livenessDue(check(-10), NOW)).toBe(true);
+  });
+});
+
+describe("checkModerationLiveness", () => {
+  it("publishes a check for the monitor, then waits a day before asking again", async () => {
+    const run = vi.fn(up.run);
+    const binding = { run } as unknown as Ai;
+    await env.DATA.delete(MODERATION_STATUS_KEY);
+    const first = await checkModerationLiveness({ ...env, AI: binding }, NOW);
+    expect(first.checked).toBe(true);
+    expect(run).toHaveBeenCalledTimes(3);
+    const stored = await env.DATA.get(MODERATION_STATUS_KEY);
+    expect(
+      ModerationLivenessSchema.parse(await stored?.json()).models.every(
+        (m) => m.ok,
+      ),
+    ).toBe(true);
+
+    const later = new Date(NOW.getTime() + 5 * 60_000);
+    const second = await checkModerationLiveness(
+      { ...env, AI: binding },
+      later,
+    );
+    expect(second).toMatchObject({ checked: false });
+    expect(run).toHaveBeenCalledTimes(3);
   });
 });
