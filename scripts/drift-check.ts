@@ -95,6 +95,11 @@ function previousMetrics(): string | null {
   }
 }
 
+const intervalMinutes = positive(
+  "interval-minutes",
+  values["interval-minutes"],
+  15,
+);
 const started = Date.now();
 try {
   const { report, mismatches } = await runDriftCheck({
@@ -102,12 +107,12 @@ try {
     origin: (values.origin ?? TERPSICLE_ORIGIN).replace(/\/$/, ""),
     now: () => new Date(),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-    intervalMinutes: positive(
-      "interval-minutes",
-      values["interval-minutes"],
-      15,
+    intervalMinutes,
+    // Never wait past the next run: a timer would start one on top of it.
+    recheckMinutes: Math.min(
+      positive("recheck-minutes", values["recheck-minutes"], 8),
+      Math.max(1, intervalMinutes - 2),
     ),
-    recheckMinutes: positive("recheck-minutes", values["recheck-minutes"], 8),
     ...(values.term ? { terms: values.term } : {}),
     ...(values.dept ? { depts: values.dept.map((d) => d.toUpperCase()) } : {}),
   });

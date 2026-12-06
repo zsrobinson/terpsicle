@@ -364,6 +364,10 @@ async function waitForRefresh(
 ): Promise<void> {
   const deadline = o.now().getTime() + o.recheckMinutes * 60_000;
   const terms = [...new Set(pending.map((p) => p.read.term))];
+  // Say so: a re-check is the one part of a run that can take minutes.
+  process.stderr.write(
+    `Re-checking ${pending.length} department(s) in ${terms.join(", ")} after terpsicle.com's next seats refresh (waiting at most ${o.recheckMinutes} min).\n`,
+  );
   const since = new Map<string, number>();
   for (const p of pending) {
     const t = p.read.readAt.getTime();

@@ -70,7 +70,7 @@ pnpm tsx scripts/drift-check.ts --metrics /path/to/terpsicle.prom --interval-min
 | `--interval-minutes <n>` | 15 | How often you run it. Each run takes `ceil(departments / runs per day)` departments per term, after the previous slot's, so a day of runs covers every department |
 | `--term <id>` | every term Testudo lists | Only this term; repeatable |
 | `--dept <code>` | the rotating sample | Only this department; repeatable |
-| `--recheck-minutes <n>` | 8 | How long to wait for terpsicle.com's next seats refresh before re-checking a section difference |
+| `--recheck-minutes <n>` | 8, and never more than the interval less 2 | How long to wait for terpsicle.com's next seats refresh before re-checking a section difference. Kept under the interval so a timer never starts a run on top of one that's waiting |
 | `--origin <url>` | `https://terpsicle.com` | The site to check (a preview, say) |
 | `--delay-ms <n>` | 500 | Pause after each Testudo request |
 | `--concurrency <n>` | 2 | Testudo requests at once (1 or 2) |
@@ -78,10 +78,10 @@ pnpm tsx scripts/drift-check.ts --metrics /path/to/terpsicle.prom --interval-min
 **Contract.**
 
 - stdout: one JSON line per mismatch, `{term, dept, course, section, field, terpsicle, testudo, seenAt, testudoStamp, catalogCrawledAt, seatsFetchedAt}`. Only public catalog data; nothing about any person.
-- stderr: a one-line summary, and any department that couldn't be read.
+- stderr: a one-line summary, a line when a re-check starts waiting, and any department that couldn't be read.
 - Exit 0 when the comparison ran, mismatches or not; 1 when it couldn't (Testudo's or terpsicle.com's term list unreadable, or no department readable from both sides), with `terpsicle_drift_up 0` written and the last success kept; 2 for bad flags.
 - **Timing rule:** a section-level difference (seats, waitlist, holdfile, instructors, meetings, delivery, dates, notes, a section listed on one side only) waits for terpsicle.com's next seats refresh (at most `--recheck-minutes`), then both sides are read again. Gone then: counted in `terpsicle_drift_timing_differences`, not a mismatch. Still there: a mismatch. Course-level fields change only on the catalog crawl, so they're reported at once, with `catalogCrawledAt` beside them.
-- **Cost:** at 15-minute runs, about 25 Testudo requests and 20 seconds a run (about 10 departments over four terms); add up to 8 minutes and a few requests when a re-check waits. About 2,400 Testudo requests a day, a tenth of what Terpsicle's own jobs make (each catalog crawl is about 1,300, and the seats job about 800 an hour).
+- **Cost:** at 15-minute runs, about 25 Testudo requests and 20 seconds a run (about 10 departments over four terms); add up to `--recheck-minutes` (8) and a few requests when a re-check waits. That happens when terpsicle.com hasn't caught up yet: just after Testudo's hourly update, or, for a term without a seats stamp (summer), until its hourly refresh. Give the timer that much room (a 15-minute timer with a 13-minute timeout fits). About 2,400 Testudo requests a day, a tenth of what Terpsicle's own jobs make (each catalog crawl is about 1,300, and the seats job about 800 an hour).
 
 **Metrics** (all gauges, from the last run):
 
