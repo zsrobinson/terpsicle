@@ -157,7 +157,7 @@ function Sheet({
                   setSnap(SNAP.large);
               }}
               className={cn(
-                "relative flex w-full flex-col border-keyline border-t bg-bg text-fg shadow-drawer outline-none",
+                "relative flex w-full flex-col rounded-t-3xl bg-raised text-fg shadow-drawer outline-none ring-1 ring-keyline",
                 "[--sheet-gap:calc(max(var(--safe-top),1.25rem)+0.5rem)]",
                 steps
                   ? "h-[calc(100dvh-var(--sheet-gap))]"
@@ -175,7 +175,7 @@ function Sheet({
                   ? "pb-[calc(max(0px,calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)))+var(--safe-bottom)+var(--drawer-keyboard-inset,0px))]"
                   : "pb-[calc(var(--safe-bottom)+var(--drawer-keyboard-inset,0px))]",
                 // Paper under the sheet when a drag lifts it past the top.
-                "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-bg",
+                "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-raised",
                 // Reduce Motion: it fades in and out where it rests.
                 "motion-reduce:data-starting-style:[transform:translateY(var(--drawer-snap-point-offset,0px))] motion-reduce:data-starting-style:opacity-0",
                 "motion-reduce:data-ending-style:opacity-0",

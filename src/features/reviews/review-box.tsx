@@ -253,7 +253,7 @@ export function ReviewBox({
 
 /** The box: title and words on the left, the one action on the right (a phone stacks them). */
 const BOX =
-  "flex flex-col gap-4 border border-hairline-strong p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
+  "flex flex-col gap-4 rounded-2xl border border-hairline-strong p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
 
 /** The box's size while the page finds out what to say in it. */
 function ReviewBoxPlaceholder() {

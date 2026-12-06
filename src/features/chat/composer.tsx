@@ -178,7 +178,7 @@ export function Composer({
           id={listId}
           role="listbox"
           aria-label="Mention someone in this room"
-          className="absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden border border-keyline bg-raised py-1 shadow-pop"
+          className="absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden rounded-2xl border border-keyline bg-raised py-1 shadow-pop"
         >
           {mentions.matches.map((who, i) => (
             <div

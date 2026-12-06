@@ -210,7 +210,7 @@ export function HomeCallout({
       role="region"
       aria-labelledby={titleId}
       data-home-callout={id}
-      className="flex items-start gap-3 border border-hairline-strong p-4"
+      className="flex items-start gap-3 rounded-2xl bg-raised p-4 shadow-offset ring-1 ring-keyline"
     >
       <IntegrationLabel product={words.mark} iconOnly className="mt-px" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">

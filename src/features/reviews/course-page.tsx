@@ -422,7 +422,7 @@ function TeachingNow({
         {rows.map((row) => (
           <li
             key={row.id ?? row.name}
-            className="flex items-center gap-2 border border-hairline-strong px-3 py-2"
+            className="flex items-center gap-2 rounded-xl border border-hairline-strong px-3 py-2"
           >
             <WithTooltip
               label={

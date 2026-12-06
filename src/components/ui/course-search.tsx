@@ -300,7 +300,7 @@ export function CourseResultRow({
           {genEds?.slice(0, 3).map((g) => (
             <span
               key={g}
-              className="ident rounded border border-hairline px-1 text-2xs text-muted"
+              className="ident rounded-md border border-hairline px-1 text-2xs text-muted"
             >
               {g}
             </span>

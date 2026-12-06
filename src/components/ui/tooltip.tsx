@@ -51,11 +51,8 @@ function TooltipContent({
           role="tooltip"
           className={cn(
             card
-              ? cn(
-                  POPUP_CARD,
-                  "w-72 max-w-(--available-width) rounded-lg p-3 text-sm",
-                )
-              : "flex w-fit items-center gap-1.5 rounded-md bg-fg px-2 py-1 text-bg text-sm",
+              ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-sm")
+              : "flex w-fit items-center gap-1.5 rounded-lg bg-fg px-2 py-1 text-bg text-sm",
             // A fade in only (the `--dur-pop` motion token). No exit: a
             // closing tooltip would stay on screen over what comes next.
             "transition-opacity duration-(--dur-pop) ease-pop data-starting-style:opacity-0 data-instant:transition-none",

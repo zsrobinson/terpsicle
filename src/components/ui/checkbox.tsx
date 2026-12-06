@@ -40,7 +40,7 @@ export function Checkbox({
         <input
           type="checkbox"
           disabled={disabled}
-          className="size-4 shrink-0 cursor-pointer accent-accent disabled:cursor-default"
+          className="size-4 shrink-0 cursor-pointer rounded-sm accent-primary disabled:cursor-default"
           {...input}
         />
       </WithTooltip>

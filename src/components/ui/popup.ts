@@ -1,12 +1,11 @@
 // The look every floating layer shares (menus, context menus, selects,
 // popovers), so a row's right-click menu, its ⋯ menu and a select's list are
-// one card: Ink's hairline, raised fill, offset shadow and soft gray
-// highlight, as they were on Radix (docs/decisions.md, "Base UI for every
-// primitive, styled in Ink").
+// one card: Rhea's rounded paper card with a soft ring and shadow, and the
+// soft gray highlight (docs/DESIGN.md §7.3).
 
 /** A popup's card. */
 export const POPUP_CARD =
-  "border border-keyline bg-raised text-fg shadow-pop outline-none";
+  "rounded-2xl bg-raised text-fg shadow-pop outline-none ring-1 ring-keyline";
 
 /**
  * Enter and exit: a quick fade from 98% (the `--dur-pop` motion token), from
@@ -24,7 +23,7 @@ export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--
 
 /** One row of a menu (32px, 44px on phones), highlighted in soft gray. */
 export const MENU_ITEM =
-  "relative flex min-h-8 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-md px-2 py-1 text-left text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-40 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-8 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1 text-left text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-40 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /** A hairline between groups of items, edge to edge. */
 export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline";

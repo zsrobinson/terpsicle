@@ -205,7 +205,7 @@ export function CourseField({
           id={listId}
           role="listbox"
           aria-label="Suggested courses"
-          className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden border border-keyline bg-raised py-1 shadow-pop"
+          className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-keyline bg-raised py-1 shadow-pop"
         >
           {suggestions.map((s, i) => {
             const shared = {
@@ -259,7 +259,7 @@ export function CourseField({
         <p
           id={`${listId}-hint`}
           role="status"
-          className="absolute inset-x-0 top-full z-20 mt-1 rounded-md border border-hairline bg-raised px-2 py-1.5 text-muted text-sm shadow-pop"
+          className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-hairline bg-raised px-2 py-1.5 text-muted text-sm shadow-pop"
         >
           {hint}
         </p>
