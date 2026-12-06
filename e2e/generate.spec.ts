@@ -117,8 +117,11 @@ test("generate from Plan A's courses, re-rank with a chip, and add one as Plan C
   await expect(sections.getByText("Left out of this plan")).toHaveCount(3);
 
   // Back to the list: the preview goes away with the details. (With the
-  // mouse off the list: over a result, it would preview that one.)
-  await calendar(page).hover();
+  // mouse off the list: over a result, it would preview that one. And off
+  // the classes too: the calendar's middle is a previewed class, whose
+  // tooltip takes the first Escape, as a tooltip should; the grid's empty
+  // corner over the hours has none.)
+  await calendar(page).hover({ position: { x: 4, y: 4 } });
   await page.keyboard.press("Escape");
   await expect(page.getByText("Previewing Option 1.")).toHaveCount(0);
 
