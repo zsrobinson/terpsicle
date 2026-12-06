@@ -12,20 +12,20 @@ _Avoid_: Planet Terpsicle, anything borrowing PlanetTerp's name
 The class scheduler at `/schedule`, red, first in the product order. Older docs call it "the scheduler" or plain "Terpsicle"; copy calls it Schedule.
 
 **Reviews**:
-Terpsicle Reviews, course and professor reviews, purple. While our **Reviews pages** are off, its tab is a way out to PlanetTerp.
+Course and professor reviews, purple. While our **Reviews pages** are off, its tab is a way out to PlanetTerp.
 
 **Reviews pages**:
 Our own `/reviews` pages, with writing and moderation: kept in the code behind `REVIEWS_PAGES_ENABLED` and off in production, where their addresses go to PlanetTerp's.
 
 **Chat**:
-Terpsicle Chat, class chat rooms at `/chat`, blue.
+Class chat rooms at `/chat`, blue.
 
 **Plan**:
-Terpsicle Plan, the four-year planner at `/plan`, green. In code it's `FourYear`, because a scheduler **plan** is something else.
+The four-year planner at `/plan`, green. In code it's `FourYear`, because a scheduler **plan** is something else.
 _Avoid_: degree audit
 
 **Todo**:
-Terpsicle Todo, deadlines from ELMS and your own tasks on a calendar at `/todo`, yellow.
+Deadlines from ELMS and your own tasks on a calendar at `/todo`, yellow.
 
 **Color order**:
 Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, marketing and docs list the products in this order.

@@ -111,7 +111,7 @@ Nobody should have to touch the app when a new semester appears.
 
 ### 3.4 Course details (drill-in)
 - **Header:** code, credits, gen-eds, title; **Bookmark** (bookmark icon) for a course not in the plan, "Bookmarked" once it is, and Remove from plan / Bookmark instead for a placed one.
-- **Usually offered** (`v3/offering-patterns`; changed 2026-10-05, the owner: "i'd like it to be a thing we always display, even if something is offered every semester"): a fact row with Prerequisite, Restriction and Permission, always there once the history is in: "Usually offered  Spring only · Next likely Spring 2028" ("Next Spring 2027" when a later term Testudo lists has it), "Fall and spring", "Rarely", or plainly "Not enough history to tell" / "Too new to tell", with the offering strip under it. Its tooltip counts the record and says it's a pattern, not a promise. From the instructor history (`useCourseOffering`, CONTEXT.md "Offering pattern").
+- **Usually offered** (`v3/offering-patterns`; changed 2026-10-05, the owner: "i'd like it to be a thing we always display, even if something is offered every semester"): a fact row with Prerequisite, Restriction and Permission, always there once the history is in: "Usually offered  Spring only · Next likely Spring 2028" ("Next Spring 2027" when a later term Testudo lists has it), "Fall and spring", "Rarely", or plainly "Not enough history to tell" / "Too new to tell". The offering strip goes under it only when there's a pattern to show (not for a course offered every fall and spring, and never under "Not enough history to tell"). Its tooltip counts the record and says it's a pattern, not a promise. From the instructor history (`useCourseOffering`, CONTEXT.md "Offering pattern").
 - **A course the term doesn't have** (a link, or Search's greyed row): its title, "CMSC473 isn't offered in Spring 2027.", the same Usually offered fact, and "Open Fall 2026" when a term Testudo lists has it (switches term and opens it there).
 - **One section list for every course,** whether it has one section or ninety: a one-section course shows the same row as any other (owner, 2026-09-26).
 - **One level of grouping, by professor,** and only when there's more than one (TBA sections next to a named professor are a group too). Section codes already say which sections share a lecture, so there's no lecture layer.
@@ -121,17 +121,17 @@ Nobody should have to touch the app when a new semester appears.
   - The "Sections" label shows how many fit ("Sections · 2 fit").
 - **Each section row:**
   - code;
-  - **every meeting** on its own line: its kind (Lec, Dis, Lab), days, times, building and room. Never "the lecture once in a header, the discussion in the row";
+  - **every meeting** on its own line: days, times, building and room, led by its kind (Lec, Dis, Lab) when the course has more than lectures. Never "the lecture once in a header, the discussion in the row";
   - **fit label in words:** Fits · Overlaps ENGL393 · Not enough time after CMSC330 · In Plan A · No set times;
-  - seat words ("12 of 36 open", "2 left", "Full · 9 waitlisted"), with the meter on hover;
-  - restriction notes in amber;
+  - seat words ("12 of 36 open", "2 left", "Full · 9 waitlisted", "Full · 3 on holdfile"), with the meter on hover;
+  - Testudo's notes, whole, under the status line: who can register in amber, the rest muted, and a "click here" sentence as "More on Testudo ↗";
   - one **icon button** with a tooltip: plus adds the section, arrows switch the plan's section to it, and the plan's own shows a check (a minus on hover) that takes it back out, undoably;
   - a bell on low or full sections (§3.12): "Watch for a seat", then "Watching" with a filled bell.
 
   Sections that don't fit stay in place, with their label. **Full sections can be added** like any other; the plan then shows the "full" problem, whose fix is to watch for a seat (§3.6).
 - **Many sections** (over 20) add the plan's own section pinned under the Sections bar; "Only fits" appears from 9 sections.
-- **Seat freshness:** "Seats as of 2 minutes ago" above the Sections bar.
-- **Tabs:**
+- **Seat freshness:** "Seats as of 2 minutes ago" above the Sections bar, and on every list of seat counts (Courses, Register, a generated plan's courses, Problems with seat problems); the live dot only while counts are under an hour old; "Offline · seats as of 2 hours ago" offline. Course details add "Course details from 8 hours ago · Check Testudo" while they may be behind Testudo.
+- **One page, no tabs** (the owner's option A): rating, GPA and Reviews sit in each professor group's header, then one Grades section, and the description, prerequisites and cross-listings under "More about this course". What each part shows:
   - **Instructors:** a card per instructor with rating, reviews count, average GPA and % A/B in this course, and a "Reviews" button wearing Reviews' mark that opens a preview of their reviews (a popover, a sheet on phones: the rating, the grades sentence, the three newest reviews, "View reviews"). v3: all PlanetTerp's, credited, and while our Reviews pages are off it leads to PlanetTerp ("Read all 88 on PlanetTerp", "Review on PlanetTerp"; `docs/V2.md` §7.8).
   - **Grades:** a sentence ("64% got an A or B · average GPA 2.93") above **PlanetTerp-style bars**: one bar each for A, B, C, D, F, W and Other. Each letter bar is split into +/plain/− segments, and hovering a segment shows its count and percentage.
   - **About:** description, prerequisites and restrictions as text (not enforced), cross-listings.
@@ -200,19 +200,19 @@ Generating **creates plans**; it doesn't edit one. Entry points: the Generate ta
   - Nothing to pick from is said plainly: the suggestion reads "Spring 2027 has no ARTT courses." and can't be added; after a run, "None of the 37 CMSC 400-level courses fits your filters and required courses." A required wildcard gets the relaxation "Make any … optional".
   - To stay fast, a wildcard offers the search at most 40 section groups: sections that break a must-have or overlap every section of a required course go first, then each course's best section by the ranking, a course at a time. When that leaves some out, the results say so ("Tried the 40 most promising of 408 DSHS courses").
 - **Filters and preferences are chips (owner, 2026-09-28).** Two kinds that must never be mistaken for each other: filters take plans out, preferences put them in order.
-- **Filters** (the must-haves in code) are Search's filter chips: square, filled while on, with a funnel and "No…"/"Only…" words. Each one that's on says how many plans it took out ("No Fridays −38", from a what-if run without it; "−38+" when that run hit its budget; nothing when it took none).
+- **Filters** (the must-haves in code) are Search's filter chips: filled while on, with a funnel and "No…"/"Only…" words. Each one that's on says how many plans it took out ("38 out", from a what-if run without it; "38+ out" when that run hit its budget; nothing when it took none).
   - No classes before a time, and after one (a menu of hours);
   - days off ("No Fridays", "No Mon, Fri");
   - Only open seats;
   - Time to walk: enough time between classes, at your pace in Travel (on by default);
   - Not in my blocks (on; off and dimmed with no blocks);
   - a credit range ("12–16 credits", in a popover).
-- **Preferences** are chips, one per factor (square like every chip; the owner's "pills" meant chips): Compact days, Fewer days (on campus), Later starts, Best-rated (instructors), Higher GPAs, Safest seats. A click, Enter or Space cycles one off → on (the soft gray) → 2× (an ink outline and "2×": it counts double) → off. A funnel is only ever a filter, here as in Search. Compact days starts on. With none on, the plans rank by an even mix. They're stored as the ranking the generator takes: one on is its preset; more are weights, 2× twice 1×.
+- **Preferences** are chips, one per factor (the owner's "pills" meant chips): Compact days, Fewer days (on campus), Later starts, Best-rated (instructors), Higher GPAs, Safest seats. A click, Enter or Space cycles one off → on (the soft gray) → 2× (an ink outline and "2×": it counts double) → off. A funnel is only ever a filter, here as in Search. Compact days starts on. With none on, the plans rank by an even mix. They're stored as the ranking the generator takes: one on is its preset; more are weights, 2× twice 1×.
 - **A chip's card** (owner, 2026-10-05: "hovering should display more information, like that histogram thing"): hovering or focusing a chip, or pressing and holding it on a phone, opens a card under its tooltip's words. A preference's is a histogram of the plans on screen on what it ranks by ("Gaps between classes, a week", "Days on campus", "Average start of a class day", "Average instructor rating", "Average GPA in past sections", "Open seats in the tightest section"), the top plan's bar marked ("Your top plan: 10:30am avg start"), the end it ranks higher named, and plans it can't place counted ("12 plans with no ratings, not shown"). A filter that's on shows what it took out of the run ("Without it, 620 plans", then Kept and Took out on one bar); one that's off charts the plans on what it would look at: the first class of the week (No classes before), when the last one ends (No classes after), days on campus (Days off), open seats (Only open seats) and credits (Credits). Time to walk and Not in my blocks keep a plain tooltip.
 - **The chips are the URL** (`/schedule/generate?prefer=later-starts,best-rated*2&off=F&seats=1`), each absent at its default, so Back undoes a chip and a copied link keeps them.
 - **Results:** a ranked list under one line of the courses asked for ("4 courses · Edit") and both rows of chips, compact, each led by its icon. Changing a chip re-ranks the list in place (**live results**): the run waits for clicks to settle for a moment, runs in the worker, and the last results stay on screen, dimmed, until the new ones land. Only a changed course list waits for "Generate again".
   - Each result has a mini-week thumbnail, what sets it apart, and a mark for each preference that's on: a short bar for its score beside the number behind it ("Starts ~10:30am", "4 days on campus", "★ 4.1", "12 seats left"). With none on, it shows plain stats (average rating, GPA, fewest open seats).
-  - Results that differ only in time-identical sections are merged ("×3 equivalent"). Adding one adds the merged section with the most open seats, and the seats a result shows are that section's.
+  - Results that differ only in time-identical sections are merged ("3 ways", its tooltip "3 ways to get this same week: …"). Adding one adds the merged section with the most open seats, and the seats a result shows are that section's.
   - Hovering a result (with a mouse) previews it on the calendar, as Search does. Its arrow (and a click anywhere on the row) previews it and drills into its details.
 - **A result's details** list every course and section: title, section, instructor with PlanetTerp rating and average GPA (what we have), each meeting's days, times and room, seats, the wildcard it's for, and what changed from the open plan ("New", "Was 0101"). Then the walks between classes with their verdicts, and its problems. The one action, at the bottom, is **Add as Plan C** (the next default plan name): it opens the new plan, with Undo. There's no multi-select.
 - **When nothing fits:** suggested relaxations with the count each would unlock ("Allow classes before 10am → 38 plans"), plus the closest near-misses with their conflicts marked. The chips stay above, so a filter can be turned off right there.
@@ -249,7 +249,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
 - It ships when it's end-to-end tested, and not before (`e2e/seat-watches.spec.ts`).
 
 ### 3.13 Look & feel
-- **Theme:** Tailwind 4 + shadcn/ui (Radix), Geist Sans and Geist Mono (codes, times, numbers).
+- **Theme:** Tailwind 4 + Base UI, Geist Sans and Geist Mono (codes, times, numbers).
 - **Color:**
   - Accent is **black/white** (primary buttons, selection).
   - **UMD red only for the logo.**
