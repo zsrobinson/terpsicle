@@ -161,7 +161,7 @@ function SectionList(props: SectionsProps) {
     <section aria-label="Sections" data-testid="sections">
       {/* Above the bar, so it scrolls away whole instead of sitting half
           under the sticky bar and groups (QA S10). */}
-      <SeatsFreshnessRow termId={props.termId} />
+      <SeatsFreshnessRow termId={props.termId} course={props.course.code} />
       <SectionHeader
         sticky
         title="Sections"
