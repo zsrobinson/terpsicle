@@ -59,7 +59,7 @@ Done once, in the [Google Cloud console](https://console.cloud.google.com/), in 
    ```
 6. **Brand verification** (Google Auth Platform → Verification Center), so the consent screen shows the name and logo. It needs `/privacy` live. Google says the automated review usually takes minutes and a manual one 2–3 business days.
 7. **Try it** with a `@terpmail.umd.edu` and a `@umd.edu` account. Both should land on the same account (Settings shows one directory ID). This also confirms the real `hd` values, which the research couldn't check for TERPmail.
-8. If UMD's Workspace blocks the app for someone (for example users designated under 18), ask DIT to mark "Terpsicle" as a trusted or limited (sign-in only) app. Google shows its own error before our callback in that case; `/signin` says "If Google says your organization blocked Terpsicle, UMD's Google settings stopped it."
+8. If UMD's Workspace blocks the app for someone (for example users designated under 18), ask DIT to mark "Terpsicle" as a trusted or limited (sign-in only) app. Google shows its own error before our callback in that case; `/signin` says "If Google says your organization blocked Terpsicle, UMD's Google settings stopped that account. Try your other UMD account if you have one (@terpmail.umd.edu or @umd.edu), or ask UMD's IT Service Desk to allow Terpsicle. Schedule and Plan work without signing in."
 
 **Local dev with real Google:** put the secrets in `.dev.vars` (git-ignored) and run `pnpm dev` on port 3000:
 ```sh

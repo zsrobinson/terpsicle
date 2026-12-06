@@ -1,5 +1,9 @@
 import { useEffect } from "react";
-import { safeReturnPath, signInErrorMessage } from "~/core/auth";
+import {
+  safeReturnPath,
+  signInErrorMessage,
+  UMD_ACCOUNTS_WORDS,
+} from "~/core/auth";
 import type { SignInError } from "~/core/schema";
 import { track } from "~/lib/analytics";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -46,7 +50,9 @@ export function SignInPage({
       )}
       <p className="text-muted text-sm">
         If Google says your organization blocked Terpsicle, UMD's Google
-        settings stopped it.
+        settings stopped that account. Try your other UMD account if you have
+        one ({UMD_ACCOUNTS_WORDS}), or ask UMD's IT Service Desk to allow
+        Terpsicle. Schedule and Plan work without signing in.
       </p>
       <WithTooltip label="Everything works without signing in">
         <a
