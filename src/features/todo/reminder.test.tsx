@@ -32,6 +32,19 @@ describe("what Due tomorrow will do, in words", () => {
     );
   });
 
+  it("says ELMS's deadlines are left out while ELMS isn't syncing", () => {
+    expect(
+      reminderWords({
+        on: true,
+        devices: [device(true)],
+        device: ok,
+        elmsBehind: true,
+      }),
+    ).toBe(
+      "At 6pm the evening before, on this device. Until ELMS syncs again, it covers only your own tasks.",
+    );
+  });
+
   it("says why it reaches nothing, and what to do", () => {
     expect(reminderWords({ on: true, devices: [], device: ok })).toBe(
       "On, but this device doesn't get notifications yet.",

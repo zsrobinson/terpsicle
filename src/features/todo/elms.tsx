@@ -101,12 +101,16 @@ function syncState(
     feed.lastSuccessAt === null
       ? null
       : `Synced ${relativeWords(feed.lastSuccessAt, now)}`;
-  // The last read stays in view, "last synced", so stale is never silent.
+  // The last read stays in view, "last synced", so stale is never silent,
+  // a phone's short line too: "Synced 3 hours ago" read as healthy.
   if (words.stale)
     return {
       state: "stale",
       line: words.synced ?? "ELMS hasn't synced yet",
-      short: ago ?? "Not synced yet",
+      short:
+        feed.lastSuccessAt === null
+          ? "Not synced yet"
+          : `Last synced ${relativeWords(feed.lastSuccessAt, now)}`,
     };
   return {
     state: "ok",
