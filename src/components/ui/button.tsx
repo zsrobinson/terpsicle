@@ -4,12 +4,11 @@ import { cn } from "cn";
 import type * as React from "react";
 import { HapticTap } from "./haptic";
 
-// shadcn/ui button in the Ink brand (docs/DESIGN.md §7): square, with a hard
-// offset shadow on the filled and outline variants. A press shifts the button
-// into its shadow, the way a key goes down. Ghost and link buttons stay flat,
-// so a row of icon buttons doesn't turn into a row of boxes.
-const PRESS =
-  "active:translate-x-(--ink-offset) active:translate-y-(--ink-offset) active:shadow-none";
+// shadcn/ui button (docs/DESIGN.md §7): a soft shadow on the filled and
+// outline variants, and a press that moves the button down a pixel, as
+// Rhea's do. Ghost and link buttons stay flat, so a row of icon buttons
+// doesn't turn into a row of boxes.
+const PRESS = "active:translate-y-px";
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-colors focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",

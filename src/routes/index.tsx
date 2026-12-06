@@ -1,5 +1,5 @@
 import { INLINE_SCRIPTS } from "virtual:terpsicle/inline-scripts";
-import bricolage from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url";
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import geistMono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SCHEDULE_PATH } from "~/core/routing";
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/")({
       { rel: "canonical", href: `${SITE_ORIGIN}/` },
       {
         rel: "preload",
-        href: bricolage,
+        href: geist,
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",

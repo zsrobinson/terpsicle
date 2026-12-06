@@ -4,11 +4,13 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 // Not the barrel: its settings page pulls the scheduler's stores into every
 // page (scripts/check-bundle.ts keeps them out of `/`).
 import { LazyTabBar } from "~/components/lazy-tab-bar";
+import { productAt } from "~/core/routing/product";
 import { AccountBoot } from "~/features/auth/account-boot";
 import { Pwa } from "~/features/pwa/pwa";
 import { pwaLinks, pwaMeta, themeColorMeta } from "~/features/pwa/pwa-head";
@@ -122,8 +124,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 // the scheduler renders only in the browser (`ssr: false`), while `/` and the
 // other static pages render on the server too.
 function RootDocument({ children }: { children: ReactNode }) {
+  // The product's hue (src/styles.css, `data-product`): on <html>, so menus,
+  // sheets and toasts portaled to the body take it too.
+  const product = useRouterState({
+    select: (state) => productAt(state.location.pathname),
+  });
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-product={product ?? undefined}
+      suppressHydrationWarning
+    >
       <head>
         {/* Ahead of the theme script, which points them at a picked theme
             (syncThemeColor, src/lib/theme.ts). */}

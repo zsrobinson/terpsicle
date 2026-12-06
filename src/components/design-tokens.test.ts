@@ -630,14 +630,69 @@ describe("the palette", () => {
     expect(snapHeights(from - 1).half).toBe(snapHeights(from - 1).full);
   });
 
-  it("draws keylines and offsets that stand off the page (3:1)", () => {
+  // A checkbox's or a radio's outline is the control itself, so it's held
+  // to 3:1 (WCAG 1.4.11) wherever one sits, hovered rows too. A card's or a
+  // menu's ring (`keyline`) only draws an edge, as Rhea's do.
+  it("outlines controls at 3:1 on every surface, and the umbrella's tile off the page", () => {
     expect(
       lowContrast(
         [
-          ["keyline", "bg"],
+          ...["bg", "panel", "raised", "hover", "band", "accent-soft"].map(
+            (bg): [string, string] => ["control-line", bg],
+          ),
           ["umbrella-keyline", "bg"],
         ],
         3,
+      ),
+    ).toEqual([]);
+  });
+
+  it("fills each product's primary actions in a hue its words read on, in both themes", () => {
+    expect(
+      lowContrast(
+        PRODUCTS.map((p): [string, string] => ["hue-fg", `hue-${p}`]),
+        4.5,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps a filled hue apart from the page and the cards it sits on (3:1)", () => {
+    expect(
+      lowContrast(
+        PRODUCTS.flatMap((p): [string, string][] => [
+          [`hue-${p}`, "bg"],
+          [`hue-${p}`, "raised"],
+        ]),
+        3,
+      ),
+    ).toEqual([]);
+  });
+
+  it("sets words in a product's hue at 4.5:1 on every surface, never in yellow's fill", () => {
+    const surfaces = ["bg", "panel", "raised", "hover"];
+    expect(
+      lowContrast(
+        PRODUCTS.flatMap((p) =>
+          surfaces.map((bg): [string, string] => [`product-${p}-text`, bg]),
+        ),
+        4.5,
+      ),
+    ).toEqual([]);
+    // Todo's fill is yellow; its words are a darker step in light.
+    expect(THEMES.light["product-todo-text"]).not.toBe(
+      THEMES.light["hue-todo"],
+    );
+  });
+
+  it("puts a course's ink and the muted words on its tint at 4.5:1", () => {
+    expect(
+      lowContrast(
+        COURSE_COLORS.flatMap((id): [string, string][] => [
+          [`course-${id}-fg`, `course-${id}-bg`],
+          ["muted", `course-${id}-bg`],
+          ["faint", `course-${id}-bg`],
+        ]),
+        4.5,
       ),
     ).toEqual([]);
   });
@@ -717,12 +772,14 @@ describe("the palette", () => {
 // title is larger than its sections' titles, and those are larger than their
 // content. Sizes come straight from styles.css's type scale.
 
-/** Each `--text-*` step in styles.css, in px: `{ base: 13, lg: 15, … }`. */
+/**
+ * Each `--text-*` step in styles.css, in px at the default 16px rem:
+ * `{ base: 13, lg: 15, … }`.
+ */
 const TYPE_SCALE: Record<string, number> = Object.fromEntries(
-  [...STYLES.matchAll(/--text-([a-z0-9]+):\s*(\d+(?:\.\d+)?)px;/g)].map((m) => [
-    m[1],
-    Number(m[2]),
-  ]),
+  [...STYLES.matchAll(/--text-([a-z0-9]+):\s*(\d+(?:\.\d+)?)rem;/g)].map(
+    (m) => [m[1], Number(m[2]) * 16],
+  ),
 );
 
 /** The px size a class list sets with the type scale (`text-lg` → 15). */
@@ -743,6 +800,14 @@ const BODY = TYPE_SCALE.base ?? 0;
 const PROSE = TYPE_SCALE.prose ?? 0;
 
 describe("a reading page's hierarchy", () => {
+  it("sizes every step of the type scale in rem, so text follows the person's setting", () => {
+    const steps = [...STYLES.matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)].map(
+      (m) => m[1],
+    );
+    expect(steps.length).toBeGreaterThanOrEqual(9);
+    expect(steps.filter((v) => !/rem$/.test(v ?? ""))).toEqual([]);
+  });
+
   it("reads the type scale from styles.css", () => {
     expect(BODY).toBe(13);
     expect(PROSE).toBe(16);

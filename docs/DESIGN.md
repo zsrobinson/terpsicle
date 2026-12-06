@@ -134,7 +134,7 @@ Use these when the spec is silent:
 - **Clarity over cleverness.** "One place they should go to look for specific pieces of information." If a thing could live in two places, it lives in one.
 - **Don't yell.** Problems are information, not alarms. No banners, no red outlines on choices a person is still weighing, no confirmation dialogs (use undo). Stopping a seat watch is no exception: it has Undo like everything else (V2.md §6.5).
 - **People arrive cold, a few times a semester.** Text labels on navigation, a numbered first-visit guide, tooltips everywhere, and shortcuts as a bonus rather than a requirement.
-- **Dense and precise, like Linear or Vercel.** Compact type, hairline rules inside panels, an ink accent, square corners. Motion is quick and quiet. A left rail with a boxed active state risks looking "like Slack", so keep it restrained. The brand (§7) dresses this density; it never loosens it.
+- **Dense and precise, like Linear or Vercel.** Compact type, hairline rules inside panels, Rhea's rounded shapes, and each product's hue on its primary actions. Motion is quick and quiet. A left rail with a boxed active state risks looking "like Slack", so keep it restrained. The brand (§7) dresses this density; it never loosens it.
 - **One system, not per-panel taste.** Six type sizes (`text-2xs`…`text-xl`), a 4px spacing rhythm, color tokens only, one hierarchy in two languages (§7.8: bands on workbench pages, type on reading pages), and the shared panel pieces in `src/components/panel.tsx` (`docs/UX-REVIEW.md` §2). `src/components/design-tokens.test.ts` holds the line.
 - **Design for 1, a few, and many sections.** Upper-level courses often have one section; intro courses have dozens. Every section-bearing surface (course details, search results, calendar ghosts, generate results) must be great at both extremes. In the owner's words: "my socy4xx classes all are just one section, but the intro CS and math courses have like a billion sections. our UI should be great in both scenarios."
 - **Don't prefill or over-model.** Blocks are just labeled time. Don't add fields people didn't ask for.
@@ -144,7 +144,7 @@ Use these when the spec is silent:
 - **Returning people land straight in the app.** A marketing page at `/` greets first visits only; anyone with saved plans or a session goes to `/schedule` (`docs/V2.md` §2).
 - **Nothing to babysit.** Terms, buildings and routes are discovered from the data. A new semester needs no code change.
 - **Make each feature excellent rather than adding more.** The owner cut finals, compare, image export and NL input to keep what remains excellent.
-- **Ink, quietly.** The brand (§7) is paper, black ink and hard offsets. Keylines and offsets mark what you can press or what floats above the page; rows, lists and headers stay hairline-quiet. Product color is a tint, never an alarm. Where `docs/V2.md` differs from this list, V2.md wins.
+- **Paper, quietly.** The brand (§7) is Flexoki's paper and ink in Rhea's shapes. Soft shadows and rings mark what floats above the page; rows, lists and headers stay hairline-quiet. A product's hue marks its primary action and what's current, never an alarm. Where `docs/V2.md` differs from this list, V2.md wins.
 
 ---
 
@@ -158,7 +158,9 @@ Use these when the spec is silent:
 
 ---
 
-## 7. The brand: Ink (owner, 2026-09-26)
+## 7. The brand: the hybrid (owner, 2026-12-05), from Ink (2026-09-26)
+
+**Now: the hybrid.** The owner approved the Rhea mockup's direction on 2026-12-05 ("everything i saw in the report looked amazing i want you to go ahead and implement all of it"): `zsrobinson/shell`'s base-rhea shapes (rounded corners, soft shadows, 1px rings, compact controls with 44px hit areas) and Geist, in Flexoki's color, with a hue per product and soft course tints. The pixel marks stay. `docs/design/hybrid.md` is the plan and its rules; the sections below say what the system is. Ink's history follows, since its palette and marks carry on.
 
 The v2 brand came from a prototype track: a "Bulletin" paper round, then six variations of a risograph ("Riso") direction, then an icons-only round. The owner chose the first Riso variation, **Ink**, with paper grain, and the **Pixel star** icons: "after we lock this in, we can implement the design." On buttons: "i really like the effect we have going in the design guide for buttons." The tokens live in `src/styles.css`; `src/components/design-tokens.test.ts` checks their contrast and spacing.
 
@@ -172,7 +174,8 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 | `panel` | base-50 | base-950 |
 | `hover` | base-100 | base-900 |
 | `hairline` / `hairline-strong` | base-200 / base-300 | base-850 / base-700 |
-| `keyline` (ink line) | black | base-300 |
+| `keyline` (a card's or menu's ring) | base-150 | base-850 |
+| `control-line` (a checkbox's outline, 3:1) | base-600 | base-500 |
 | `fg` | black | paper |
 | `muted` | base-700 | base-300 |
 | `faint` | `#605F5C`, between base-600 and 700 (Ink's base-600 is 4.0:1 on `hover`) | base-400 |
@@ -180,31 +183,31 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 | `accent-soft` (the selected row) | `#E0DED3`, between base-100 and 150 | `#2E2D2B`, between base-900 and 850 |
 | `ok` / `warn` / `error` | green-700 / yellow-800 / red-600, on their 50 steps | green-300 / yellow-300 / red-300, on their 900 steps |
 
+- **Each product's hue** (`primary`, set by `data-product` on `<html>` from the route, `src/core/routing/product.ts`): Schedule red, Reviews purple, Chat blue, Plan green, Todo yellow fill that product's primary actions and current things (the current day, the Now line, a selected control), with `primary-fg` on them. Light uses the 600 step, but green and yellow take 700, since their 600s fail under paper text; dark uses 400 with black on it, but red and blue take 300 (red-400 is 4.42:1 on black, blue-400 4.37:1 on a card). Words in a hue are the product's `-text` token, never yellow. Home, Settings and pages outside a product are ink. The design-tokens test checks every pair.
 - **Product colors, in color order:** Terpsicle (the scheduler) red, Reviews purple, Chat blue, Plan green, Todo yellow. `bg-product-<id>` is the 600 step in both themes, `text-product-<id>-fg` white on it, and `bg-product-<id>-soft` the 50 step (dark: 900). Since the owner's marks (2026-09-28), Plan's and Todo's tiles are their 600 steps too, with white glyphs (§7.5).
-- **Where product color goes (Ink: "tint only"):** the marks, the product menu and the marketing page. In the app it is never a button, a heading or a border.
+- **Where product color goes:** the marks, the tab bar, the marketing page, and through `primary`, a product's primary actions and current things. It is never a heading, an error or a border that means something.
 - **The marketing page** (`/`, `src/features/marketing`, §8) is the brand at full volume, so it goes further than the app: the story's section takes on the current step's soft fill (with the grain), product-colored words are `-text` (in `src/styles.css`, held to the same contrast test), and the headings carry a Riso misprint that settles into register.
 - **The selected row is neutral,** a half-step past `hover`, so the current item reads stronger than a hovered one. Ink tinted it with the scheduler's soft red, which is also the error fill, and selection must never read as an error.
-- **Course colors** are Flexoki too: fill 100 (dark 900), border and dot 400, text 900 (dark 150). The text is a step darker than Ink's 700/800 because a block's time and room lines are drawn at 70–80% opacity and must still clear 4.5:1. Flexoki has eight hues and red means an error here, so three of the ten course ids are oklab midpoints of neighbors, in Flexoki's widest hue gaps: green (green + cyan), cyan (cyan + blue) and indigo (blue + purple). The ten sit at least 22° apart, and every line of block text clears 4.5:1, placed, ghosted or dimmed.
+- **Course colors are soft tints** with a readable ink and a bar: the fill is the 50 step (dark: the 950 step, 70% into black), a placed block's ring 150 (dark 900), its code and words 900 (dark 100), and the bar beside it, a ghost's dashed edge and the list dot 500 (dark 400). Ink on tint is 11:1 or better, and muted words on a tint clear 4.5:1. Flexoki has eight hues and red means an error here, so three of the ten course ids are oklab midpoints of neighbors, in Flexoki's widest hue gaps: green (green + cyan), cyan (cyan + blue) and indigo (blue + purple, 52/48). The ten bars sit at least 20° apart, and every line of block text clears 4.5:1, placed, ghosted or dimmed. A course's color always sits beside its code in words, so nothing rests on hue alone.
 
 ### 7.2 Type
 
-- **Bricolage Grotesque** for everything but codes, self-hosted (`@fontsource-variable/bricolage-grotesque`, its optical-size cut). The browser picks the optical size from the font size, so 11px rows get the open text drawing and the wordmark the tight display one. Ink sets it at 13px in dense rows too; it held up in the scheduler's lists, so there is no second text face.
+- **Geist** for everything but codes, self-hosted (`@fontsource-variable/geist`), as the shell's Rhea components set it. (Ink used Bricolage Grotesque until 2026-12-05.)
 - **Geist Mono** for codes (course, section, building, gen-ed), as before (UX-REVIEW §2.7).
-- The UX-REVIEW §2.1 scale and density are unchanged. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the wordmark and the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
-- **The wordmark:** lowercase "terpsicle", Bricolage 700 at optical size 96, 17px, tracking -0.02em (the `wordmark` utility).
+- The UX-REVIEW §2.1 scale and density are unchanged, but **in rem** (13px is `0.8125rem`), so text follows the person's own size setting; layouts hold at 200% text. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
+- **The wordmark:** lowercase "terpsicle", Geist 600, 17px, tracking -0.02em (the `wordmark` utility).
 
 ### 7.3 Shape and elevation
 
-- **Square corners** everywhere: every `rounded-*` step is 0. `rounded-full` stays for things that are round by meaning (the course dot, the switch knob).
-- **Offsets, never blur:** a hard copy of the box, 2px down and right (`shadow-offset`); 3px for menus, popovers and toasts (`shadow-pop`). Tailwind's `shadow-xs`…`2xl` map onto these, so nothing is soft.
-- **Keylines:** menus, popovers, toasts and cards get a 1px ink line (`border-keyline`). Panels, rows and headers keep hairlines.
-- **A black box never gets a black offset** (owner), **and in dark, a light box never gets a light offset.** The ink-filled button's offset is gray (base-500) in light, and every dark offset is base-700.
-- **Buttons** (`src/components/ui/button.tsx`): filled and outline buttons carry the offset. Outline is paper with an ink border. Hover changes the fill only. Pressing moves the button into its shadow (it shifts by the offset, and the shadow goes). Focus is a 2px ink ring, 2px out. Disabled buttons lose the offset and fade. Ghost and link buttons stay flat, so a row of icon buttons isn't a row of boxes. Whatever hovers to the soft gray (ghost buttons, rows, tabs) also presses to it, at once, on every device, and fades out over 150ms when the finger lifts: a phone can't hover, so the press is its only sign (`src/styles.css`, "Press states").
-- **The phone drawer** has an ink top edge and a 2px offset above it.
+- **Rhea's corners:** one base radius, 10px (`--radius: 0.625rem`), with steps around it (`rounded-sm` 6px … `rounded-4xl` 26px). Controls are `rounded-2xl` or pills, cards `rounded-[min(var(--radius-4xl),24px)]`, chips `rounded-md`.
+- **Soft shadows and rings:** what floats casts a small blurred shadow (`shadow-offset` for cards and buttons, `shadow-pop` for menus, popovers and toasts, `shadow-drawer` for a sheet's top edge) and has a 1px ring (`keyline`, a soft base-150; dark base-850). The ring draws an edge, not a meaning. A control whose outline is the control (a checkbox, a radio) uses `control-line`, held to 3:1 on every surface. Panels, rows and headers keep hairlines.
+- **Hit areas:** controls look compact, and the `hit` utility gives each a 44×44 hit area (an invisible box centered on it), so a finger lands on it (docs/ACCESSIBILITY.md, "Touch targets").
+- **Buttons** (`src/components/ui/button.tsx`): filled and outline buttons carry the soft shadow. Hover changes the fill only. Pressing moves the button down a pixel. Focus is a 2px ink ring, 2px out, following the corners. Disabled buttons lose the shadow and fade. Ghost and link buttons stay flat, so a row of icon buttons isn't a row of boxes. Whatever hovers to the soft gray (ghost buttons, rows, tabs) also presses to it, at once, on every device, and fades out over 150ms when the finger lifts: a phone can't hover, so the press is its only sign (`src/styles.css`, "Press states").
+- **The phone drawer** has a hairline top edge and a soft shadow above it (`shadow-drawer`).
 
 ### 7.4 Grain
 
-Ink's "subtle" paper grain: a 220px fractal-noise tile, dark specks at 28% on paper, light specks at 20% on ink. It sits on a fixed layer behind the shell's content: it shows on the page's paper and never under text, and anything with its own fill (panels, menus, blocks) stays clean. It's off under `prefers-reduced-transparency`, `prefers-contrast: more`, forced colors and print. On a phone (390×844, 4× CPU throttle) it adds no paint or raster work while scrolling, and the median frame time is unchanged.
+Since the hybrid, the app's pages are clean paper, as the shell's are; the grain stays on the marketing page alone (`marketing.css`). Ink's "subtle" paper grain: a 220px fractal-noise tile, dark specks at 28% on paper, light specks at 20% on ink. It sits on a fixed layer behind the shell's content: it shows on the page's paper and never under text, and anything with its own fill (panels, menus, blocks) stays clean. It's off under `prefers-reduced-transparency`, `prefers-contrast: more`, forced colors and print. On a phone (390×844, 4× CPU throttle) it adds no paint or raster work while scrolling, and the median frame time is unchanged.
 
 ### 7.5 Marks
 
