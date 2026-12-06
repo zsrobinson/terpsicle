@@ -26,7 +26,9 @@ Production deploys only after the exact main commit passes that same gate.
 Preview and production reuse its build artifact. Production deployments are
 serialized, skip a superseded main commit and smoke-test the public pages
 after deployment. A scheduled read-only monitor checks pages and active-term
-catalog/seats freshness separately from PR validation.
+catalog/seats freshness separately from PR validation, and fails when
+`/data/status/moderation.json` says a moderation model didn't answer or is
+over 30 hours old.
 
 ## Explicit investigations
 

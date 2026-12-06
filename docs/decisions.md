@@ -24,6 +24,11 @@ Revisit if: never on its own (the goal); the reader, if Testudo offers an offici
 Every response carries `X-Robots-Tag: noindex` (`SEARCH_INDEXING` in `src/core/seo/origin.ts`), because Terpsicle isn't polished for the public yet. Page titles, canonicals and the sitemap stay in place for when it is. Don't submit it to Search Console meanwhile.
 Revisit if: the owner says it's ready to advertise.
 
+### The name is plain "Terpsicle"
+2026-12-06 · owner · app-wide
+The site is Terpsicle, and its products go by their plain names: Schedule, Reviews, Chat, Plan and Todo, not "Terpsicle Reviews" and so on. Tab titles read "<page> · Terpsicle". Older docs still say "Terpsicle Reviews" in places; they mean Reviews.
+Revisit if: the owner names a product differently.
+
 ### Academic planning tools, nothing else
 2026-09-26 · owner · app-wide
 Terpsicle is really good academic planning tools. Earshot and Orgs are dropped, not shelved, and degree audit is out of scope (UMD has one).
@@ -184,6 +189,7 @@ Revisit if: Terpsicle launches publicly.
 2026-09-26 · owner · app-wide
 The Ink variation with grain, Flexoki colors and Bricolage Grotesque, square corners with small offset shadows; a black box never gets a black offset. The marks are the owner's pixel drawings (below), kept as swappable data. Tokens are in `docs/DESIGN.md` §7.
 Revisit if: the owner refines the brand.
+(changed 2026-12-05, owner: the hybrid direction, `docs/design/hybrid.md`. Rhea's radius scale and soft shadows replace square corners and offsets, Geist replaces Bricolage, and the app drops its grain; Flexoki colors and the marks stay (#324, #329).)
 
 ### The owner's pixel marks, on Flexoki 600 tiles
 2026-09-28 · owner · app-wide
@@ -720,9 +726,9 @@ Revisit if: never on its own.
 When Workers AI errors, takes over 4 s, or the daily cap is spent, a chat message is posted on the rules alone (slurs, the never-posted blocked words, the spam guard and the send limits still act) and the every-5-minutes cron reads it again, twice at most, taking it down if it shouldn't be up. Chosen over holding it (with nobody to release it, an outage or a spent cap would silently stop every room until midnight UTC) and over refusing it (it blames the student for our outage). Reports stay the backstop. Reviews still hold and retry.
 Revisit if: abuse shows up in the hours a cap or an outage leaves chat on its rules, or the cap is reached on ordinary days.
 
-### Chat keeps the 8B policy model, and says when a model stops answering
+### Chat keeps Llama Guard and the 8B policy model, and says when a model stops answering
 2026-12-06 · owner (swap only for a listed model as accurate and as fast within the free allowance; a loud check otherwise), agent (the eval's verdict, the check's design) · one feature
-`@cf/meta/llama-3.1-8b-instruct-fp8-fast` left Workers AI's public list but still answers. Six listed models with JSON-schema output ran the chat eval: none was both as accurate and as fast (MODERATION.md §8, "Chat's policy model"; Gemma 4 matched its accuracy at three times its latency, Clef-flash beat its speed but let three people's private details through). A daily probe of Guard and both policy models publishes `/data/status/moderation.json`, and the production monitor fails when one didn't answer, so a retired model turns the monitor red instead of quietly leaving chat on its rules.
+Chat's moderation stays Llama Guard plus the 8B policy model. `@cf/meta/llama-3.1-8b-instruct-fp8-fast` left Workers AI's public list but still answers. Six listed models with JSON-schema output ran the chat eval: none was both as accurate and as fast (MODERATION.md §8, "Chat's policy model"; Gemma 4 matched its accuracy at three times its latency, Clef-flash beat its speed but let three people's private details through). A daily probe of Guard and both policy models publishes `/data/status/moderation.json`, and the production monitor fails when one didn't answer, so a retired model turns the monitor red instead of quietly leaving chat on its rules.
 Revisit if: the monitor says the 8B stopped answering, or a listed model matches it on the eval and latency (Clef-flash, once its thresholds are set on new held-out cases).
 
 ### Talk of self-harm goes through in chat
