@@ -3,7 +3,7 @@
 // and C" and "3 hours ago" read the same in Schedule, Reviews, Chat, Plan and
 // Todo (COHESION §1.2).
 
-export { relativeWords, spanWords } from "./relative";
+export { campusTimeWords, relativeWords, spanWords } from "./relative";
 
 /** "1 course", "4 courses", "1,200 reviews"; `many` for nouns that don't just add an s. */
 export function countWords(n: number, one: string, many = `${one}s`): string {

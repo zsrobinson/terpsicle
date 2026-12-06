@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { relativeWords, spanWords } from "./index";
+import { campusTimeWords, relativeWords, spanWords } from "./index";
 
 // 10am on Monday, Sep 28, in New York.
 const NOW = "2026-09-28T14:00:00.000Z";
@@ -65,5 +65,22 @@ describe("spanWords", () => {
     expect(spanWords(HOUR)).toBe("1 hour");
     expect(spanWords(47 * HOUR)).toBe("1 day");
     expect(spanWords(48 * HOUR)).toBe("2 days");
+  });
+});
+
+describe("campusTimeWords", () => {
+  const now = "2026-12-05T20:00:00Z"; // 3:00 PM in College Park
+  it("gives College Park's clock, with the day when it isn't today", () => {
+    expect(campusTimeWords("2026-12-05T19:30:00Z", now)).toBe("2:30 PM");
+    expect(campusTimeWords("2026-12-04T19:30:00Z", now)).toBe(
+      "yesterday at 2:30 PM",
+    );
+    expect(campusTimeWords("2026-12-01T14:05:00Z", now)).toBe(
+      "Dec 1 at 9:05 AM",
+    );
+    expect(campusTimeWords("2025-12-01T14:05:00Z", now)).toBe(
+      "Dec 1, 2025 at 9:05 AM",
+    );
+    expect(campusTimeWords("garbage", now)).toBe("");
   });
 });
