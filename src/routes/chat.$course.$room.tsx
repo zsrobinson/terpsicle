@@ -1,10 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChatRoomSearchSchema } from "~/core/schema";
+import { ChatRoomSearchSchema, CourseCodeSchema } from "~/core/schema";
+import { chatTabTitle } from "~/core/seo/chat-title";
 
 // A room: `/chat/CMSC351/everyone`, `/chat/CMSC351/0101`,
 // `/chat/CMSC351/pedram-sadeghian` (~/core/chat/room-paths), with its
 // thread in `?thread=`. The layout (chat.tsx) draws it beside the list.
 export const Route = createFileRoute("/chat/$course/$room")({
   validateSearch: ChatRoomSearchSchema,
+  // "CMSC351 chat"; a path that isn't a course keeps the layout's "Chat".
+  // The page adds the unread count (chat-page.tsx).
+  head: ({ params }) => {
+    const course = CourseCodeSchema.safeParse(params.course);
+    return course.success
+      ? { meta: [{ title: chatTabTitle(course.data) }] }
+      : {};
+  },
   component: () => null,
 });
