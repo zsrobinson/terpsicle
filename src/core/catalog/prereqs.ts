@@ -6,8 +6,10 @@ import type { CourseCode, Prereqs } from "../schema";
 //
 // Reading: sentences and `;` clauses join left to right, with "and" unless
 // the clause starts with "or" ("A; or B and C; or permission of instructor").
-// Inside a clause, `and` binds tighter than `or`, commas take the list's own
-// conjunction ("A, B, or C"), and "1 course from (A, B)" is a choice. The
+// Inside a clause, commas take the list's own conjunction ("A, B, or C") and
+// split the list before the words inside an item do, so "A or B, C, and D"
+// asks for one of A or B, then C and D. Within an item `and` binds tighter
+// than `or`, and "1 course from (A, B)" is a choice. The
 // result is turned into groups that all apply (an AND of ORs), so
 // "A; or B and C" becomes [[A, B], [A, C]].
 //
@@ -50,6 +52,9 @@ interface Reading {
 export function parsePrerequisite(text: string | null): Prereqs {
   const normalized = (text ?? "")
     .replace(/\s+/g, " ")
+    // "[A or (B and C)]" nests like parentheses.
+    .replace(/\[/g, "(")
+    .replace(/\]/g, ")")
     // "CMSC 131" → "CMSC131".
     .replace(/\b([A-Z]{4}) (\d{3}[A-Z]?)\b/g, "$1$2")
     .trim();
@@ -131,6 +136,9 @@ function parseSequence(
 ): Expr | null {
   const operands: Operand[] = [{ words: [], groups: [] }];
   const ops: Op[] = [];
+  // Whether each op came at a comma (",", ", and", ", or"): those split the
+  // list's items, which bind looser than the words inside an item.
+  const atComma: boolean[] = [];
   while (tokens.length > 0) {
     const token = tokens.shift() as string;
     if (token === ")") {
@@ -155,15 +163,35 @@ function parseSequence(
       continue;
     }
     ops.push(op);
+    atComma.push(op === ",");
     operands.push({ words: [], groups: [] });
   }
 
   const exprs: (Expr | null)[] = operands.map((o) => operandExpr(o, reading));
-  const resolved = resolveCommas(ops);
-  // `and` binds tighter than `or`: split into or-alternatives of and-runs.
+  const resolved = resolveCommas(ops, atComma);
+  // A list's items first, then the words inside each item.
+  const items: (Expr | null)[] = [];
+  const itemOps: ("and" | "or")[] = [];
+  let start = 0;
+  for (let i = 0; i <= resolved.length; i++) {
+    if (i < resolved.length && !atComma[i]) continue;
+    items.push(precedence(exprs.slice(start, i + 1), resolved.slice(start, i)));
+    // biome-ignore lint/style/noNonNullAssertion: i < resolved.length here.
+    if (i < resolved.length) itemOps.push(resolved[i]!);
+    start = i + 1;
+  }
+  return precedence(items, itemOps);
+}
+
+/** Joins `exprs` by `ops` (one between each pair), `and` binding tighter than `or`. */
+function precedence(
+  exprs: readonly (Expr | null)[],
+  ops: readonly ("and" | "or")[],
+): Expr | null {
+  // Split into or-alternatives of and-runs.
   const alternatives: Expr[][] = [[]];
   exprs.forEach((expr, i) => {
-    if (i > 0 && resolved[i - 1] === "or") alternatives.push([]);
+    if (i > 0 && ops[i - 1] === "or") alternatives.push([]);
     // biome-ignore lint/style/noNonNullAssertion: alternatives starts non-empty and only grows.
     if (expr) alternatives[alternatives.length - 1]!.push(expr);
   });
@@ -173,16 +201,31 @@ function parseSequence(
   return ors.length === 0 ? null : join("or", ors);
 }
 
-/** A comma takes the next conjunction in its list, else the previous, else "or" ("from (A, B)"). */
-function resolveCommas(ops: readonly Op[]): ("and" | "or")[] {
+/**
+ * A comma takes its list's conjunction: the next word at a comma ("A, B, and
+ * C"), else the previous one, else the next or previous word anywhere ("A, B
+ * or C"), else "or" ("from (A, B)").
+ */
+function resolveCommas(
+  ops: readonly Op[],
+  atComma: readonly boolean[],
+): ("and" | "or")[] {
+  const word = (i: number, listOnly: boolean) =>
+    ops[i] !== "," && (!listOnly || atComma[i]);
+  const find = (from: number, step: 1 | -1, listOnly: boolean) => {
+    for (let j = from; j >= 0 && j < ops.length; j += step)
+      if (word(j, listOnly)) return ops[j] as "and" | "or";
+    return undefined;
+  };
   return ops.map((op, i) => {
     if (op !== ",") return op;
-    const after = ops.slice(i + 1).find((o) => o !== ",");
-    const before = ops
-      .slice(0, i)
-      .reverse()
-      .find((o) => o !== ",");
-    return (after ?? before ?? "or") as "and" | "or";
+    return (
+      find(i + 1, 1, true) ??
+      find(i - 1, -1, true) ??
+      find(i + 1, 1, false) ??
+      find(i - 1, -1, false) ??
+      "or"
+    );
   });
 }
 

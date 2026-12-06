@@ -54,6 +54,60 @@ describe("parsePrerequisite", () => {
     });
   });
 
+  it("splits a list at its commas before the words inside an item", () => {
+    // COMM363 on Testudo: one of COMM107 or COMM200, then COMM130 and COMM250.
+    expect(
+      parsePrerequisite("COMM107 or COMM200, COMM130, and COMM250."),
+    ).toEqual({
+      groups: [["COMM107", "COMM200"], ["COMM130"], ["COMM250"]],
+      complete: true,
+    });
+    expect(parsePrerequisite("MATH140 or MATH120, and STAT100.")).toEqual({
+      groups: [["MATH140", "MATH120"], ["STAT100"]],
+      complete: true,
+    });
+    // "C- or better in" isn't filler, so the reading is partial.
+    expect(
+      parsePrerequisite(
+        "C- or better in BSCI207, BSCI331 or BSCI330, and MATH140.",
+      ),
+    ).toEqual({
+      groups: [["BSCI207"], ["BSCI331", "BSCI330"], ["MATH140"]],
+      complete: false,
+    });
+    expect(parsePrerequisite("CMSC131, and MATH140 or MATH141.")).toEqual({
+      groups: [["CMSC131"], ["MATH140", "MATH141"]],
+      complete: true,
+    });
+    // BSCI425 on Testudo: square brackets nest like parentheses, and the bare
+    // "332" can't be read, so the reading is partial.
+    expect(
+      parsePrerequisite(
+        "Minimum grade of C- in [BSCI330 or (BSCI 331 and 332)] AND minimum grade of C- in (BSCI222 or HLSC322), AND minimum grade of C- in [CHEM237 or (CHEM231 and CHEM232)].",
+      ),
+    ).toEqual({
+      groups: [
+        ["BSCI330", "BSCI331"],
+        ["BSCI222", "HLSC322"],
+        ["CHEM237", "CHEM231"],
+        ["CHEM237", "CHEM232"],
+      ],
+      complete: false,
+    });
+    // Unchanged where every op sits at a comma, or none does.
+    expect(parsePrerequisite("CMSC131 and CMSC132, or CMSC133.")).toEqual({
+      groups: [
+        ["CMSC131", "CMSC133"],
+        ["CMSC132", "CMSC133"],
+      ],
+      complete: true,
+    });
+    expect(parsePrerequisite("BMGT190, ENES190, ENED290 or BMGT290.")).toEqual({
+      groups: [["BMGT190", "ENES190", "ENED290", "BMGT290"]],
+      complete: true,
+    });
+  });
+
   it("reads `1 course from (…)` as a choice", () => {
     expect(
       parsePrerequisite(
