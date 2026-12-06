@@ -20,6 +20,7 @@ import { GEN_ED_LABELS, planetTerpCourseUrl, type TermId } from "~/core/schema";
 import {
   type FourYearCourseEntry,
   type FourYearEntry,
+  type FourYearProblem,
   type FourYearTerm,
   type FourYearTermStatus,
   WILDCARD_CREDITS,
@@ -109,6 +110,43 @@ function focusBlockMenu(entryId: string, frames = 30): void {
       if (frames > 25) focusBlockMenu(entryId, frames - 1);
     } else if (frames > 0) focusBlockMenu(entryId, frames - 1);
   });
+}
+
+/** The id of a block's problem description (`ProblemDescriptions`). */
+export function problemDescriptionId(entryId: string): string {
+  return `problem-of-${entryId}`;
+}
+
+/** "Note: CMSC351 needs CMSC250 first", "Problem: …, and 1 more in Problems". */
+export function problemDescription(
+  problems: readonly FourYearProblem[],
+): string {
+  const [first] = problems;
+  if (!first) return "";
+  const kind = problems.some((p) => p.severity !== "info") ? "Problem" : "Note";
+  const more =
+    problems.length > 1 ? `, and ${problems.length - 1} more in Problems` : "";
+  return `${kind}: ${messageToText(first.title)}${more}`;
+}
+
+/**
+ * Each block's problem, in words, for the block's `aria-describedby`:
+ * hidden, and drawn once beside the semesters rather than in them, so a
+ * semester's text is only its courses'.
+ */
+export function ProblemDescriptions() {
+  const { problemsByEntry } = useModel();
+  const readOnly = usePlanReadOnly();
+  if (readOnly) return null;
+  return (
+    <div hidden>
+      {[...problemsByEntry].map(([entryId, problems]) => (
+        <p key={entryId} id={problemDescriptionId(entryId)}>
+          {problemDescription(problems)}
+        </p>
+      ))}
+    </div>
+  );
 }
 
 /** Focuses a semester's "Add a course" once it's drawn. */
@@ -589,6 +627,13 @@ export function EntryBlock({
       <WithTooltip label={label}>
         <button
           type="button"
+          // Which problem, not just that there is one: the tooltip that
+          // says it is hover-only, and a phone has no hover. A description
+          // (ProblemDescriptions, outside every semester), not more of its
+          // name, which would say the course's own words twice.
+          aria-describedby={
+            problems.length > 0 ? problemDescriptionId(entry.id) : undefined
+          }
           onClick={() => {
             if (entry.kind !== "wildcard") {
               if (open) nav.back(CLOSE_DRILL);
@@ -620,13 +665,6 @@ export function EntryBlock({
           )}
         >
           {main}
-          {problems.length > 0 ? (
-            // Which problem, not just that there is one: the tooltip that
-            // says it is hover-only, and a phone has no hover.
-            <span className="sr-only">
-              {`, ${serious ? "problem" : "note"}: ${first ? messageToText(first.title) : ""}${problems.length > 1 ? `, and ${problems.length - 1} more in Problems` : ""}`}
-            </span>
-          ) : null}
           {entry.kind === "course" ? (
             <Chips picks={genEds.picks.get(entry.id) ?? []} />
           ) : entry.kind === "credit" ? (

@@ -646,12 +646,17 @@ describe("a saved plan", () => {
     expect(
       await screen.findByRole("button", { name: "CMSC999 isn't in Testudo" }),
     ).toBeVisible();
-    expect(
-      within(column("Spring 2027")).getByRole("button", {
-        // Which problem it is, said with the course.
-        name: /^CMSC999.*, problem: CMSC999 isn't in Testudo$/,
-      }),
-    ).toBeVisible();
+    // Which problem it is, as the block's description; the semester's own
+    // text is only its courses'.
+    const block = within(column("Spring 2027")).getByRole("button", {
+      name: /^CMSC999(?! options)/,
+    });
+    expect(block).toHaveAccessibleDescription(
+      "Problem: CMSC999 isn't in Testudo",
+    );
+    expect(within(column("Spring 2027")).getAllByText(/CMSC999/)).toHaveLength(
+      1,
+    );
   });
 });
 
