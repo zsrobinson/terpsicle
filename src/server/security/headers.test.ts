@@ -20,6 +20,7 @@ describe("contentSecurityPolicy", () => {
     nonce: "abc123==",
     scriptHashes: ["'sha256-one='", "'sha256-two='"],
     reportOnly: true,
+    secure: true,
     reportUrl: "https://terpsicle.com/api/csp-report",
   };
 
@@ -58,11 +59,22 @@ describe("contentSecurityPolicy", () => {
     );
   });
 
-  it("upgrades insecure requests only once enforced", () => {
+  it("upgrades insecure requests only once enforced, and only over HTTPS", () => {
     const enforced = directives(
       contentSecurityPolicy({ ...options, reportOnly: false }),
     );
     expect(enforced.get("upgrade-insecure-requests")).toEqual([]);
+    expect(
+      directives(contentSecurityPolicy(options)).has(
+        "upgrade-insecure-requests",
+      ),
+    ).toBe(false);
+    // Plain HTTP (localhost) has no https: origin to upgrade its files to.
+    expect(
+      directives(
+        contentSecurityPolicy({ ...options, reportOnly: false, secure: false }),
+      ).has("upgrade-insecure-requests"),
+    ).toBe(false);
   });
 
   it("leaves the nonce out for pages the app didn't render", () => {

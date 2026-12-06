@@ -220,20 +220,23 @@ describe("security headers (V2.md §12)", () => {
   const nonceOf = (policy: string | null) =>
     /'nonce-([^']+)'/.exec(policy ?? "")?.[1];
 
-  it("send every page a report-only CSP, with the nonce the app rendered", async () => {
+  it("send every page an enforced CSP, with the nonce the app rendered", async () => {
     app.fetch.mockClear();
     app.fetch.mockResolvedValueOnce(html());
     const response = await get("https://terpsicle.com/", {
       // A client can't choose the nonce.
       headers: { [CSP_NONCE_HEADER]: "chosen-by-client" },
     });
-    const policy = response.headers.get("Content-Security-Policy-Report-Only");
-    expect(response.headers.get("Content-Security-Policy")).toBeNull();
+    const policy = response.headers.get("Content-Security-Policy");
+    expect(
+      response.headers.get("Content-Security-Policy-Report-Only"),
+    ).toBeNull();
     const nonce = nonceOf(policy);
     expect(nonce).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     const seen = app.fetch.mock.calls[0]?.[0];
     expect(seen?.headers.get(CSP_NONCE_HEADER)).toBe(nonce);
     for (const hash of INLINE_SCRIPT_HASHES) expect(policy).toContain(hash);
+    expect(policy).toContain("upgrade-insecure-requests");
     expect(policy).toContain(
       "report-uri https://terpsicle.com/api/csp-report; report-to csp",
     );
@@ -255,9 +258,9 @@ describe("security headers (V2.md §12)", () => {
     app.fetch.mockResolvedValueOnce(html()).mockResolvedValueOnce(html());
     const a = await get("https://terpsicle.com/");
     const b = await get("https://terpsicle.com/");
-    expect(
-      nonceOf(a.headers.get("Content-Security-Policy-Report-Only")),
-    ).not.toBe(nonceOf(b.headers.get("Content-Security-Policy-Report-Only")));
+    expect(nonceOf(a.headers.get("Content-Security-Policy"))).not.toBe(
+      nonceOf(b.headers.get("Content-Security-Policy")),
+    );
   });
 
   it("send API answers the headers for any response, but no CSP", async () => {
@@ -273,6 +276,7 @@ describe("security headers (V2.md §12)", () => {
       "referrer-policy": "strict-origin-when-cross-origin",
       "strict-transport-security": "max-age=31536000",
     });
+    expect(response.headers.has("Content-Security-Policy")).toBe(false);
     expect(response.headers.has("Content-Security-Policy-Report-Only")).toBe(
       false,
     );
