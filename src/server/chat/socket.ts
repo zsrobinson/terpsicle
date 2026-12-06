@@ -12,14 +12,20 @@ import type { AuthEnv } from "../auth/config";
 import { requireUser } from "../auth/guard";
 import { hit, secondsLeft } from "../counters";
 import { findTerm } from "../published";
+import {
+  type AccountKeyBucket,
+  type UserDataEnv,
+  userDataForRequest,
+} from "../security/user-keys";
 import { CHAT_HEADERS, type CourseChatNamespace } from "./course-chat";
+import { openChat } from "./store";
 
 export const CHAT_SOCKET_PATH = "/api/chat/socket";
 
 /** Sockets a person may open per hour: reconnects after sleep, many tabs. */
 export const CHAT_SOCKETS_PER_HOUR = 600;
 
-export interface ChatSocketEnv extends AuthEnv {
+export interface ChatSocketEnv extends AuthEnv, UserDataEnv, AccountKeyBucket {
   COURSE_CHAT: CourseChatNamespace;
   CHAT_ENABLED?: string;
 }
@@ -55,6 +61,9 @@ export async function openChatSocket(
     return apiError("rate-limited", secondsLeft(window, now));
   const { term, course } = query.data;
   if (!(await findTerm(env.DATA, term))) return apiError("not-found");
+  // Opening a room is opening Chat: from now on the person is listed in
+  // their rooms (the first time, their membership is filled).
+  await openChat(userDataForRequest(env, request), user.id, now);
 
   const stub = env.COURSE_CHAT.get(
     env.COURSE_CHAT.idFromName(courseRoomId(term, course)),

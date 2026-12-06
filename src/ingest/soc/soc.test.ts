@@ -192,6 +192,23 @@ describe("course normalization", () => {
     }
   });
 
+  it("reads grading methods printed as plain text as well as abbreviations", () => {
+    // Captured 2026-12-05: TLPL305A prints "NGI" with no <abbr> around it.
+    const tlpl = new Map(
+      parseDepartmentPage(read("soc/202701/grading/TLPL.html")).courses.map(
+        (raw) => [raw.code, normalizeCourse(raw, [])],
+      ),
+    );
+    expect(tlpl.get("TLPL305A")?.gradingMethods).toEqual(["NGI"]);
+    const withAbbr = [...tlpl.values()].find(
+      (c) => c.gradingMethods.length > 1,
+    );
+    expect(withAbbr?.gradingMethods).toContain("Reg");
+    expect(
+      [...tlpl.values()].filter((c) => c.gradingMethods.length === 0),
+    ).toEqual([]);
+  });
+
   it("reads cross-listings and variable credits", () => {
     const aaas = chunkFor("202701", "AAAS").chunk;
     const c234 = aaas.courses.find((c) => c.code === "AAAS234");

@@ -111,7 +111,8 @@ test("Plan notes a spring-only course in a fall, and moves it", async ({
   // can take more than 5 s, so it's waited for as an action would.
   await note.waitFor();
   await expect(note).toContainText(
-    "Offered in 7 of the 8 springs on record since 2019, and in no fall. Last offered Spring 2027.",
+    // Spring 2027 is on Testudo but hasn't run; and a pattern is an estimate.
+    "Offered in 7 of the 8 springs on record since 2019, and in no fall. Testudo lists it for Spring 2027. An estimate from past semesters, not a promise.",
   );
   // Its offering strip, in the row's extra slot.
   await expect(

@@ -718,7 +718,7 @@ describe("courses in a term they usually aren't offered", () => {
         {
           kind: "text",
           // Spring 2027 is listed, not over: it hasn't "last" run yet.
-          text: "Offered in 7 of the 8 springs on record since 2019, and in no fall. Testudo lists it for Spring 2027.",
+          text: "Offered in 7 of the 8 springs on record since 2019, and in no fall. Testudo lists it for Spring 2027. An estimate from past semesters, not a promise.",
         },
       ],
       fix: {
@@ -739,7 +739,7 @@ describe("courses in a term they usually aren't offered", () => {
     expect(p?.detail).toEqual([
       {
         kind: "text",
-        text: "Testudo lists it for Fall 2026. Fall 2028 is likely; Fall 2027 isn't.",
+        text: "Testudo lists it for Fall 2026. Fall 2028 is likely; Fall 2027 isn't. An estimate from past semesters, not a promise.",
       },
     ]);
     expect(p?.fix).toMatchObject({ term: "202808" });

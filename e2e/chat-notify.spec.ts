@@ -11,8 +11,9 @@ import { startPushService } from "./push-service";
 import { signInNewUser } from "./test-user";
 
 // Chat mentions end to end on `pnpm dev:mock` (V2.md §6.1): a fresh person has a
-// device with notifications on and isn't looking at the course's chat;
-// another person types their unique name, picks them from the list and sends.
+// device with notifications on, has opened the course's chat once and isn't
+// looking at it now; another person types their unique name, picks them from
+// the list and sends.
 // Once the message is checked, the CourseChat object pushes to their
 // device. The device is a key pair this test makes, and its push service a
 // local server that decrypts what the Worker sends (push-settings.spec.ts
@@ -138,6 +139,13 @@ test(
       // server's clock is the wall clock here; notifications.test.ts holds
       // a mention through quiet hours with a set one.
       await quietHoursOff(theirs);
+      // Only people who've opened Chat are listed in their rooms and offered
+      // for a mention, so the recipient opens the room once, then leaves:
+      // someone still connected gets no push.
+      await theirs.goto(`/chat?term=${TERM}&course=${course}&room=${room}`);
+      await expect(
+        theirs.getByRole("log", { name: "Messages" }),
+      ).toHaveAttribute("aria-busy", "false");
       await classmate.close();
 
       // The sender mentions them from the room, with the autocomplete.

@@ -331,10 +331,24 @@ class Person {
   }
 }
 
-async function signIn(userId: string, at = new Date()): Promise<Person> {
+/**
+ * Signs the person in. Unless `opened` is false they've opened Chat before
+ * (migrations/0029), so their membership is kept from their first push.
+ */
+async function signIn(
+  userId: string,
+  at = new Date(),
+  { opened = true }: { opened?: boolean } = {},
+): Promise<Person> {
   const user = findTestUser(userId);
   if (!user) throw new Error(`no test user ${userId}`);
   await upsertUser(env.DB, user.identity, at);
+  if (opened)
+    await env.DB.prepare(
+      "UPDATE users SET chat_opened_at = ?2 WHERE id = ?1 AND chat_opened_at IS NULL",
+    )
+      .bind(userId, at.toISOString())
+      .run();
   const setCookie = await startSession(env.DB, userId, at);
   return new Person(userId, setCookie.split(";")[0] ?? "");
 }
@@ -2569,6 +2583,73 @@ describe("chat routes", () => {
     );
     const again = await joins(room0101);
     expect(again.status === "ok" && again.joins[0]?.at).toBe(before);
+  });
+
+  it("lists and keeps nobody who hasn't opened Chat, until they open a room", async () => {
+    const student = await signIn("tstudent");
+    const classmate = await signIn("tclassmate", new Date(), {
+      opened: false,
+    });
+    await student.push([
+      aPlan({
+        id: "plan_student_1",
+        courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0101" })],
+      }),
+    ]);
+    await classmate.push([
+      aPlan({
+        id: "plan_classmate_1",
+        courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0201" })],
+      }),
+    ]);
+    const stored = async (userId: string) =>
+      (
+        await env.DB.prepare(
+          "SELECT course_code, section_code, joined_at FROM chat_members WHERE user_id = ?1",
+        )
+          .bind(userId)
+          .all<{
+            course_code: string;
+            section_code: string;
+            joined_at: string | null;
+          }>()
+      ).results;
+    const listed = async () =>
+      ChatMembersResultSchema.parse(
+        await (
+          await student.api("chat/members", {
+            termId: TERM,
+            courseCode: COURSE,
+            roomId: courseRoom,
+          })
+        ).json(),
+      );
+    // Their plan saved, but nothing about it is kept for Chat.
+    expect(await stored("tclassmate")).toEqual([]);
+    expect(await listed()).toEqual({
+      status: "ok",
+      total: 1,
+      members: [{ directoryId: "tstudent", name: "Test Student" }],
+    });
+
+    // Their own unread counts still come from their plan.
+    const a = await student.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "hello");
+    await a.client.next("moderation", (f) => f.id === ack.message?.id);
+    expect(
+      ChatUnreadResultSchema.parse(
+        await (await classmate.api("chat/unread", { termId: TERM })).json(),
+      ).rooms,
+    ).toMatchObject([{ room: courseRoom, courseCode: COURSE, unread: 1 }]);
+    expect(await stored("tclassmate")).toEqual([]);
+
+    // Opening a room opens Chat: their membership is filled, joined now.
+    await classmate.join([courseRoom]);
+    expect(await stored("tclassmate")).toMatchObject([
+      { course_code: COURSE, section_code: "0201" },
+    ]);
+    expect((await stored("tclassmate"))[0]?.joined_at).not.toBeNull();
+    expect(await listed()).toMatchObject({ status: "ok", total: 2 });
   });
 
   it("lists members of rooms you can read", async () => {
