@@ -7,7 +7,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { LegalMenuItems } from "~/components/legal-menu-items";
+import { AboutItems } from "~/components/product-menu";
 import { ThemeMenuItems } from "~/components/theme-toggle";
 import { signInPitch, signInStartHref } from "~/core/auth";
 import { type MeUser, SIGN_IN_START_PATH } from "~/core/schema";
@@ -167,12 +167,15 @@ function AccountMenu({
       <ThemeMenuItems />
       <InstallAppMenuItem />
       {items}
-      {/* A phone's menu has them in the product menu's foot (`items` on
-          a page with the tab bar), so they're never listed twice. */}
+      {/* About, Privacy, Terms and the early-access note: a phone's menu
+          has them in the product menu's foot (`items` on a page with the
+          tab bar), so they're never listed twice. A desktop's family bar
+          shows About in its product menu only below 1100px, so the
+          account menu holds them at every width. */}
       {phone ? null : (
         <>
           <ActionMenuSeparator />
-          <LegalMenuItems icons />
+          <AboutItems icons />
         </>
       )}
     </ActionMenu>
@@ -217,6 +220,14 @@ function SignInItems() {
         }
       >
         {testMode ? "Sign in (test mode)" : "Sign in with Google"}
+      </ActionMenuLinkItem>
+      {/* Settings works signed out too: your data, in this browser. */}
+      <ActionMenuLinkItem
+        href="/settings"
+        tooltip="Download your data, or add a data file"
+        icon={<Settings aria-hidden="true" className="text-muted" />}
+      >
+        Settings
       </ActionMenuLinkItem>
     </>
   );

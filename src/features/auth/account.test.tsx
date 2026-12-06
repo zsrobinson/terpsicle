@@ -9,6 +9,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AccountCluster } from "~/components/account-cluster";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
 import { api } from "~/server/fns/api";
@@ -195,6 +196,53 @@ describe("the top bar's account button", () => {
     expect(
       within(menu).getByRole("menuitem", { name: "Terms" }),
     ).toHaveAttribute("href", "/terms");
+    // Settings works signed out (your data, in this browser), and About is
+    // here at every desktop width, not only below 1100px.
+    expect(
+      within(menu).getByRole("menuitem", { name: "Settings" }),
+    ).toHaveAttribute("href", "/settings");
+    expect(
+      within(menu).getByRole("menuitem", { name: "About Terpsicle" }),
+    ).toHaveAttribute("href", "/?stay");
+  });
+
+  it("stands in a More menu where sign-in is off, with everything the account menu would hold", async () => {
+    await loaded({ status: "signed-out", flags: flags({ signIn: false }) });
+    const user = userEvent.setup();
+    // A phone's bar (crowded): no room for Feedback's and Support's buttons.
+    wrap(
+      <AccountCluster
+        feedback="schedule"
+        pathname="/home"
+        compact={false}
+        crowded
+        tabbed
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu).getByRole("menuitemradio", { name: "Dark" }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Settings" }),
+    ).toHaveAttribute("href", "/settings");
+    expect(
+      within(menu).getByRole("menuitem", { name: "Send feedback" }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: /coffee/i }),
+    ).toBeInTheDocument();
+    for (const [name, href] of [
+      ["About Terpsicle", "/?stay"],
+      ["Privacy", "/privacy"],
+      ["Terms", "/terms"],
+    ] as const)
+      expect(within(menu).getByRole("menuitem", { name })).toHaveAttribute(
+        "href",
+        href,
+      );
   });
 
   it("tells you on Todo that you'll need your ELMS calendar link", async () => {
