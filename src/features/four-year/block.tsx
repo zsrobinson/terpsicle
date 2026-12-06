@@ -6,7 +6,7 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
-import { entryCredits } from "~/core/four-year/credits";
+import { columnCredits, entryCredits } from "~/core/four-year/credits";
 import { displayTitle } from "~/core/four-year/display-title";
 import type { GenEdPick } from "~/core/four-year/gen-ed";
 import {
@@ -20,6 +20,7 @@ import { GEN_ED_LABELS, planetTerpCourseUrl, type TermId } from "~/core/schema";
 import {
   type FourYearCourseEntry,
   type FourYearEntry,
+  type FourYearProblem,
   type FourYearTerm,
   type FourYearTermStatus,
   WILDCARD_CREDITS,
@@ -111,6 +112,43 @@ function focusBlockMenu(entryId: string, frames = 30): void {
   });
 }
 
+/** The id of a block's problem description (`ProblemDescriptions`). */
+export function problemDescriptionId(entryId: string): string {
+  return `problem-of-${entryId}`;
+}
+
+/** "Note: CMSC351 needs CMSC250 first", "Problem: …, and 1 more in Problems". */
+export function problemDescription(
+  problems: readonly FourYearProblem[],
+): string {
+  const [first] = problems;
+  if (!first) return "";
+  const kind = problems.some((p) => p.severity !== "info") ? "Problem" : "Note";
+  const more =
+    problems.length > 1 ? `, and ${problems.length - 1} more in Problems` : "";
+  return `${kind}: ${messageToText(first.title)}${more}`;
+}
+
+/**
+ * Each block's problem, in words, for the block's `aria-describedby`:
+ * hidden, and drawn once beside the semesters rather than in them, so a
+ * semester's text is only its courses'.
+ */
+export function ProblemDescriptions() {
+  const { problemsByEntry } = useModel();
+  const readOnly = usePlanReadOnly();
+  if (readOnly) return null;
+  return (
+    <div hidden>
+      {[...problemsByEntry].map(([entryId, problems]) => (
+        <p key={entryId} id={problemDescriptionId(entryId)}>
+          {problemDescription(problems)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** Focuses a semester's "Add a course" once it's drawn. */
 function focusAddButton(term: FourYearTerm, frames = 30): void {
   requestAnimationFrame(() => {
@@ -182,7 +220,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
   const at = siblings.findIndex((e) => e.id === entry.id);
   const summaryOf = (t: FourYearTerm) => {
     const s = summaries.get(t);
-    return s ? `${s.credits} cr` : "";
+    return s ? columnCredits(s) : "";
   };
   return (
     <ActionMenu
@@ -458,7 +496,17 @@ export function EntryBlock({
     event.dataTransfer.effectAllowed = "move";
   };
 
-  const creditsText = known ? `${credits} cr` : "– cr";
+  // A variable-credit course says its range until you pick (Testudo's
+  // "Credits: 1 - 3"); it counts the least until then.
+  const range =
+    entry.kind === "course" && entry.credits === null
+      ? lookup.courses.get(entry.code)?.credits
+      : undefined;
+  const creditsText = !known
+    ? "– cr"
+    : range && range.min !== range.max
+      ? `${range.min}–${range.max} cr`
+      : `${credits} cr`;
   const main =
     entry.kind === "course" ? (
       <>
@@ -579,6 +627,13 @@ export function EntryBlock({
       <WithTooltip label={label}>
         <button
           type="button"
+          // Which problem, not just that there is one: the tooltip that
+          // says it is hover-only, and a phone has no hover. A description
+          // (ProblemDescriptions, outside every semester), not more of its
+          // name, which would say the course's own words twice.
+          aria-describedby={
+            problems.length > 0 ? problemDescriptionId(entry.id) : undefined
+          }
           onClick={() => {
             if (entry.kind !== "wildcard") {
               if (open) nav.back(CLOSE_DRILL);
@@ -610,13 +665,6 @@ export function EntryBlock({
           )}
         >
           {main}
-          {problems.length > 0 ? (
-            <span className="sr-only">
-              {serious
-                ? ", has a problem (see Problems)"
-                : ", has a note (see Problems)"}
-            </span>
-          ) : null}
           {entry.kind === "course" ? (
             <Chips picks={genEds.picks.get(entry.id) ?? []} />
           ) : entry.kind === "credit" ? (

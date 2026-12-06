@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { Plus } from "lucide-react";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
-import { columnLabel } from "~/core/four-year/credits";
+import { columnCredits, columnLabel } from "~/core/four-year/credits";
 import {
   academicYearLabel,
   academicYearOf,
@@ -15,7 +15,7 @@ import { Button } from "~/ui/button";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { moveEntry } from "./actions";
-import { ENTRY_DRAG_TYPE, EntryBlock } from "./block";
+import { ENTRY_DRAG_TYPE, EntryBlock, ProblemDescriptions } from "./block";
 import { ViewSchedule, ViewTodos } from "./column-links";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
@@ -297,6 +297,7 @@ export function Board() {
   const ordered = [...years.entries()].sort(([a], [b]) => a - b);
   return (
     <div className="@container space-y-3">
+      <ProblemDescriptions />
       {/* A shared plan with no credit before UMD doesn't say "None". */}
       {readOnly && !hasBefore ? null : <BeforeRow />}
       <div className="grid gap-x-3 gap-y-4 @4xl:grid-cols-2">
@@ -350,6 +351,7 @@ export function PhoneBoard({ selected }: { selected: FourYearTerm }) {
   }, [selected]);
   return (
     <div className="space-y-2">
+      <ProblemDescriptions />
       <nav
         ref={strip}
         aria-label="Semesters"
@@ -384,7 +386,7 @@ export function PhoneBoard({ selected }: { selected: FourYearTerm }) {
                       <TermTag tag={termTagOf(term, tags)} />
                     )}
                     <span className="tnum text-muted">
-                      · {summary?.credits ?? 0} cr
+                      · {summary ? columnCredits(summary) : "0 cr"}
                     </span>
                   </button>
                 </WithTooltip>

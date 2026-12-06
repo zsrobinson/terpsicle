@@ -180,17 +180,18 @@ function lightSemesterProblems({
   const out: FourYearProblem[] = [];
   for (const term of fourYearColumns(doc)) {
     if (!isSemester(term) || statusOf(term) !== "planned") continue;
-    const { credits } = columnSummary(doc, term, lookup);
+    const { credits, creditsMax } = columnSummary(doc, term, lookup);
     if (credits <= 0 || credits >= FULL_TIME_CREDITS) continue;
+    // A variable-credit course with none picked: the range, as the column says.
+    const amount =
+      creditsMax > credits
+        ? `${credits}–${creditsMax} credits`
+        : `${credits} ${credits === 1 ? "credit" : "credits"}`;
     out.push(
       problem(
         "light-semester",
         [{ kind: "term", term }],
-        [
-          text(
-            `${fourYearTermLabel(term)} has ${credits} ${credits === 1 ? "credit" : "credits"}.`,
-          ),
-        ],
+        [text(`${fourYearTermLabel(term)} has ${amount}.`)],
         [text(`Full time is ${FULL_TIME_CREDITS}.`)],
       ),
     );

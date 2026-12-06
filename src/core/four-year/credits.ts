@@ -153,7 +153,10 @@ export function creditsHeadline(totals: Pick<CreditTotals, "total">): string {
 
 export type ColumnSummary = {
   readonly entries: number;
+  /** What it counts: a variable-credit course at its least until one's picked. */
   readonly credits: number;
+  /** With those courses at their most: the top of the range a column shows. */
+  readonly creditsMax: number;
 };
 
 /** What a column holds, as it shows: every block, at its credits. */
@@ -163,13 +166,27 @@ export function columnSummary(
   lookup: FourYearCourses,
 ): ColumnSummary {
   const entries = entriesInTerm(doc, term);
+  const most = (e: FourYearEntry) =>
+    e.kind === "course" && e.credits === null
+      ? (lookup.courses.get(e.code)?.credits.max ?? entryCredits(e, lookup))
+      : entryCredits(e, lookup);
   return {
     entries: entries.length,
     credits: round(entries.reduce((n, e) => n + entryCredits(e, lookup), 0)),
+    creditsMax: round(entries.reduce((n, e) => n + most(e), 0)),
   };
 }
 
+/** "15 cr", or "13–15 cr" while a variable-credit course has none picked. */
+export function columnCredits({
+  credits,
+  creditsMax,
+}: Pick<ColumnSummary, "credits" | "creditsMax">): string {
+  return creditsMax > credits ? `${credits}–${creditsMax} cr` : `${credits} cr`;
+}
+
 /** "5 courses · 15 cr", "1 course · 3 cr". */
-export function columnLabel({ entries, credits }: ColumnSummary): string {
-  return `${entries} ${entries === 1 ? "course" : "courses"} · ${credits} cr`;
+export function columnLabel(summary: ColumnSummary): string {
+  const { entries } = summary;
+  return `${entries} ${entries === 1 ? "course" : "courses"} · ${columnCredits(summary)}`;
 }
