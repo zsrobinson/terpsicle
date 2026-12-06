@@ -140,32 +140,33 @@ test("a reload with /data out of reach starts from what's saved", {
   await expect.poll(() => cut).toBeGreaterThan(0);
 });
 
-test("Terpsicle's review numbers come through the query cache and are saved", async ({
-  page,
-}) => {
+test("an instructor's rating is PlanetTerp's alone, through the query cache, and saved", {
+  // The rating a student picks a section by: in the merge gate.
+  tag: "@critical",
+}, async ({ page }) => {
   await page.goto("/schedule/course/CMSC351");
-  // 88 on PlanetTerp at 4.6, and the mock's 9 on Terpsicle at 3.33.
-  await expect(
-    page.getByRole("button", {
-      name: /^Jada Abernathy ?rated 4\.5 of 5, 97 reviews/,
-    }),
-  ).toBeVisible({ timeout: 15_000 });
+  // PlanetTerp's 4.6 from 88, as the Reviews preview credits it ("From
+  // PlanetTerp"). The mock's 9 Terpsicle reviews at 3.33 never mix in
+  // (docs/decisions.md, "Reviews link out to PlanetTerp"; #260): together
+  // they'd read 4.5 from 97, which the preview beside it would contradict.
+  const rating = page.getByRole("button", {
+    name: /^Jada Abernathy ?rated 4\.6 of 5, 88 reviews/,
+  });
+  await expect(rating).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(readQueryCache), { timeout: 15_000 })
     .toEqual(
       expect.arrayContaining([
-        expect.stringContaining('"mock","reviews/manifest.json"'),
-        expect.stringMatching(/"mock","reviews\/dept\/CMSC\.[0-9a-f]+\.json"/),
+        expect.stringContaining('"mock","planetterp/manifest.json"'),
+        expect.stringMatching(
+          /"mock","planetterp\/dept\/CMSC\.[0-9a-f]+\.json"/,
+        ),
       ]),
     );
 
   // Next visit, the numbers are there with the rest of the page.
   await page.reload();
-  await expect(
-    page.getByRole("button", {
-      name: /^Jada Abernathy ?rated 4\.5 of 5, 97 reviews/,
-    }),
-  ).toBeVisible();
+  await expect(rating).toBeVisible();
 });
 
 /** The query cache's row keys (DATA.md §5.5), without holding its database open. */
