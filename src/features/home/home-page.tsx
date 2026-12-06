@@ -232,7 +232,8 @@ export function HomePage() {
               />
             ) : null}
             {/* Our Reviews, signed in where you write them; while reviews
-                live on PlanetTerp, for anyone with plans. Otherwise a
+                live on PlanetTerp, for anyone with plans. Wherever that has
+                no one to ask about (no classes yet), or doesn't show, a
                 phone, whose tab bar has no Reviews tab, gets its way in. */}
             {local &&
             (flags.reviewsPages ? signedIn && flags.reviews === "on" : true) ? (
@@ -240,6 +241,7 @@ export function HomePage() {
                 local={local}
                 today={clock.today}
                 outside={!flags.reviewsPages}
+                fallback={<ReviewsEntry outside={!flags.reviewsPages} />}
               />
             ) : (
               <ReviewsEntry outside={!flags.reviewsPages} />

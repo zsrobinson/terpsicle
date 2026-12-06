@@ -79,32 +79,42 @@ for (const width of [375, 393])
     await scan(page, `tab bar at ${width}`);
   });
 
+// One page load per test, then only taps: a second `page.goto` while the
+// first page's lazy chunks are still importing makes WebKit report
+// "Importing a module script failed" as the old page unloads.
 test("a tap goes there; the tab you're on goes back to the top", {
   tag: "@phone",
 }, async ({ page }) => {
-  // Reviews' pages keep the bar, with no tab current.
-  await page.goto("/reviews");
+  // A short screen, so Home, which scrolls as a page, runs past it.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto("/home");
   await hydrated(page);
-  await expect(tabBar(page)).toBeVisible();
-  await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
-
-  // Todo's sample week runs past a phone's screen.
-  await page.goto("/todo");
-  await hydrated(page);
+  const home = tabBar(page).getByRole("link", { name: "Home" });
+  await expect(home).toHaveAttribute("aria-current", "page");
   await page.evaluate(() => window.scrollTo(0, 200));
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBeGreaterThan(0);
-  await tabBar(page).getByRole("link", { name: "Todo" }).tap();
+  await home.tap();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page).toHaveURL(/\/todo\/?$/);
-
-  await tabBar(page).getByRole("link", { name: "Home" }).tap();
   await expect(page).toHaveURL(/\/home$/);
+
+  await tabBar(page).getByRole("link", { name: "Chat" }).tap();
+  await expect(page).toHaveURL(/\/chat\/?$/);
   await expect(
-    tabBar(page).getByRole("link", { name: "Home" }),
+    tabBar(page).getByRole("link", { name: "Chat" }),
   ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good /);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /^Chat rooms/,
+  );
+});
+
+test("Reviews' pages keep the bar, with no tab current", async ({ page }) => {
+  await page.goto("/reviews");
+  await hydrated(page);
+  await expect(tabBar(page)).toBeVisible();
+  await expect(tabBar(page).getByRole("link")).toHaveText(TABS);
+  await expect(tabBar(page).locator("[aria-current]")).toHaveCount(0);
 });
 
 test("the drawer rests on the tab bar, and pulled all the way up covers it", async ({
