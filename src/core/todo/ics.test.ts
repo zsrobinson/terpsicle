@@ -13,6 +13,7 @@ import {
   unescapeText,
   unfoldLines,
 } from "./ics";
+import { dueTimeLabel } from "./list";
 
 const feed = (name: string) => {
   const saved = FEEDS[name];
@@ -231,6 +232,32 @@ describe("parseIcs: Canvas's assignments", () => {
       ["event-assignment-1", "2026-12-08T04:59:00.000Z", "2026-12-07"],
       ["event-calendar-event-2", null, "2026-12-07"],
       ["my-own-thing@example.com", null, "2026-12-07"],
+    ]);
+  });
+
+  it("dates 11:59pm on the days the clocks change, in that night's offset", () => {
+    const parse = parseIcs(
+      vcalendar(
+        // Daylight time starts at 2am: by 11:59pm it's EDT.
+        ...assignment("event-assignment-1", "DTSTART;VALUE=DATE:20260308", "A"),
+        // Daylight time ends at 2am: by 11:59pm it's EST.
+        ...assignment("event-assignment-2", "DTSTART;VALUE=DATE:20261101", "B"),
+        // The night before each, still on the old offset.
+        ...assignment("event-assignment-3", "DTSTART;VALUE=DATE:20260307", "C"),
+        ...assignment("event-assignment-4", "DTSTART;VALUE=DATE:20261031", "D"),
+      ),
+    );
+    expect(parse.items.map((i) => [i.uid, i.dueAt, i.dueDate])).toEqual([
+      ["event-assignment-1", "2026-03-09T03:59:00.000Z", "2026-03-08"],
+      ["event-assignment-2", "2026-11-02T04:59:00.000Z", "2026-11-01"],
+      ["event-assignment-3", "2026-03-08T04:59:00.000Z", "2026-03-07"],
+      ["event-assignment-4", "2026-11-01T03:59:00.000Z", "2026-10-31"],
+    ]);
+    expect(parse.items.map(dueTimeLabel)).toEqual([
+      "11:59pm",
+      "11:59pm",
+      "11:59pm",
+      "11:59pm",
     ]);
   });
 

@@ -34,8 +34,9 @@ import { openElmsSettings, useTodoWorkbench } from "./workbench-store";
 // glyph is a calendar, for the ELMS feed it shows the state of: the cloud
 // means your plans with your account, and nothing else.
 
+/** A link in words; on phones a 48px row of its own, as a menu's are. */
 const TEXT_LINK =
-  "text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg";
+  "text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg max-md:inline-block max-md:py-4";
 
 const TOO_SOON =
   "We asked ELMS in the last 5 minutes. Try again in a few minutes.";
@@ -114,14 +115,35 @@ function syncState(
   };
 }
 
+/**
+ * The bar's line as a screen reader hears it: once ELMS's state moves (it
+ * connects, stops sharing, goes stale or offline, or comes back), never as
+ * the clock takes "3 minutes ago" to "4", and not as the page opens.
+ */
+function useSpokenSync(state: SyncState, line: string): string {
+  const [said, setSaid] = useState<{ state: SyncState | null; words: string }>({
+    state: null,
+    words: "",
+  });
+  // Loading and syncing pass through on the way to an answer.
+  const settled = state !== "loading" && state !== "syncing";
+  if (settled && said.state !== state)
+    setSaid({ state, words: said.state === null ? "" : line });
+  return said.words;
+}
+
 /** The bar's line under the week: "ELMS synced 3 minutes ago". */
 export function SyncLine({ now, ready }: { now: number; ready: boolean }) {
-  const { line, short } = useSyncState(now, ready);
+  const { state, line, short } = useSyncState(now, ready);
   const mobile = useIsMobile();
+  const spoken = useSpokenSync(state, line);
   return (
-    <span role="status" className="tnum truncate">
-      {mobile ? short : line}
-    </span>
+    <>
+      <span className="tnum truncate">{mobile ? short : line}</span>
+      <span role="status" className="sr-only">
+        {spoken}
+      </span>
+    </>
   );
 }
 
@@ -143,6 +165,14 @@ function SyncNow({ now }: { now: number }) {
   // and "we asked in the last 5 minutes" beside a button you haven't
   // pressed reads as a contradiction.
   const [pressed, setPressed] = useState(false);
+  const shown =
+    note && pressed
+      ? note === "too-soon"
+        ? TOO_SOON
+        : note === "no-server"
+          ? NO_SERVER
+          : (problem ?? NO_ANSWER)
+      : null;
   return (
     <>
       <WithTooltip label="Read ELMS and your account's tasks again now">
@@ -166,15 +196,18 @@ function SyncNow({ now }: { now: number }) {
           {busy ? "Syncing…" : "Sync now"}
         </Button>
       </WithTooltip>
-      {note && pressed ? (
-        <p role="status" className="emph-secondary basis-full text-sm">
-          {note === "too-soon"
-            ? TOO_SOON
-            : note === "no-server"
-              ? NO_SERVER
-              : (problem ?? NO_ANSWER)}
-        </p>
-      ) : null}
+      {/* Always there, so a screen reader hears the try and its answer;
+          shown only when the answer is a problem (the rows above say a
+          sync that worked). */}
+      <p
+        role="status"
+        className={cn(
+          "emph-secondary basis-full text-sm",
+          (busy || !shown) && "sr-only",
+        )}
+      >
+        {!pressed ? "" : busy ? "Syncing…" : (shown ?? "Synced just now.")}
+      </p>
     </>
   );
 }
@@ -252,7 +285,9 @@ function SyncSettings({
     : "Connected. We haven't read it yet.";
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <div role="status" className="flex flex-col gap-1">
+      {/* Not a live region: its "3 minutes ago" moves with the clock.
+          Sync now says what a press did. */}
+      <div className="flex flex-col gap-1">
         <SyncRow name="ELMS" words={elms} />
         <SyncRow name="Your tasks" words={ours} />
         {/* Sync now's answer says it when the try it made failed. */}
@@ -263,7 +298,9 @@ function SyncSettings({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <SyncNow now={now} />
       </div>
-      <div className="flex flex-col gap-2 border-hairline border-t pt-3">
+      {/* The link's two ways on: on phones, 48px rows one under the other,
+          as a menu's are. */}
+      <div className="flex flex-col gap-2 border-hairline border-t pt-3 max-md:gap-0 max-md:pt-0">
         {changing ? (
           <>
             <p className="emph-secondary">
@@ -287,8 +324,8 @@ function SyncSettings({
             </button>
           </WithTooltip>
         )}
+        <p>{manage}</p>
       </div>
-      <p>{manage}</p>
     </div>
   );
 }
