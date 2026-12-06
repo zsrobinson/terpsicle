@@ -1,13 +1,16 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { showWeek } from "./schedule-calendar";
 
 // How blocks read on the demo plan (`/schedule?demo=1`), on desktop and phones:
 // labels at the top of tall blocks, and course codes that never give way.
 
 let errors: string[] = [];
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, isMobile }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/schedule?demo=1");
+  // What's checked here is the week's grid: a phone's after Day | Week.
+  await showWeek(page, isMobile);
   await expect(
     calendar(page)
       .getByRole("button", { name: /^CMSC351 0301/ })
@@ -56,9 +59,11 @@ test("a class's label sits at the top of its block", async ({ page }) => {
 test("a discussion's course code shows in full, however narrow the day", async ({
   page,
 }) => {
-  const discussions = calendar(page)
-    .locator("button[data-course]")
-    .filter({ hasText: "discussion" });
+  // By its name: a narrow day (a phone's week) leaves the word off the
+  // block, to keep its code whole.
+  const discussions = calendar(page).locator(
+    'button[data-course][aria-label*="discussion"]',
+  );
   const count = await discussions.count();
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {

@@ -174,6 +174,9 @@ export function AppBar({
         </div>
       )}
       <div
+        // Where the bar's status starts, which the context beside it never
+        // runs under (e2e/shell.spec.ts).
+        data-bar-status=""
         className={cn(
           "flex shrink-0 items-center",
           compact ? "gap-1" : "gap-3",

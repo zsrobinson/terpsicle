@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { demoPlanOnScreen, scheduleCalendar } from "./schedule-calendar";
 
 // Terms and the catalog cache on `pnpm dev:mock` (SPEC §3.0, DATA.md §5.1):
 // the switcher with past terms, the remembered term, and the IndexedDB copy
@@ -37,9 +38,7 @@ test("switch to a past term and back; the last one is remembered", async ({
   await menu.getByRole("menuitemradio", { name: /Summer 2026/ }).click();
 
   await expect(switcher(page, "Summer 2026")).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Week calendar" }),
-  ).toBeVisible();
+  await expect(scheduleCalendar(page)).toBeVisible();
 
   await page.reload();
   await expect(switcher(page, "Summer 2026")).toBeVisible();
@@ -59,13 +58,7 @@ async function overHttp(page: Page) {
   );
 }
 
-const planOnScreen = (page: Page) =>
-  expect(
-    page
-      .getByRole("region", { name: "Week calendar" })
-      .getByRole("button", { name: /^CMSC351 0301/ })
-      .first(),
-  ).toBeVisible();
+const planOnScreen = (page: Page) => demoPlanOnScreen(page);
 
 test("the catalog is saved on this device, in the query cache", async ({
   page,

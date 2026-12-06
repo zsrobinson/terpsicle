@@ -342,6 +342,56 @@ function MenuSheet({
   );
 }
 
+/** Whether a finger (or a button) is down now, kept by `useHeldPointer`. */
+let held = false;
+let watching = false;
+
+/** Starts keeping `held`, once for the page. */
+function useHeldPointer(on: boolean): void {
+  useEffect(() => {
+    if (!on || watching) return;
+    watching = true;
+    addEventListener(
+      "pointerdown",
+      () => {
+        held = true;
+      },
+      true,
+    );
+    for (const end of ["pointerup", "pointercancel"])
+      addEventListener(
+        end,
+        () => {
+          held = false;
+        },
+        true,
+      );
+  }, [on]);
+}
+
+/**
+ * A long press opens its sheet under the finger, and lifting it then taps
+ * whatever item it's over: "Bookmark instead" bookmarked a course as its
+ * menu opened. The click that comes with that release is dropped; any
+ * later tap is the person's.
+ */
+function dropReleaseClick(): void {
+  if (!held) return;
+  const drop = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const released = () => {
+    removeEventListener("pointerup", released, true);
+    removeEventListener("pointercancel", released, true);
+    addEventListener("click", drop, { capture: true, once: true });
+    // Only the click the release brings, if the browser sends one.
+    setTimeout(() => removeEventListener("click", drop, true), 400);
+  };
+  addEventListener("pointerup", released, true);
+  addEventListener("pointercancel", released, true);
+}
+
 /**
  * A row's menu: a right click on it opens it at the pointer; on a phone a
  * long press opens the same items as a sheet headed by `title`, as an
@@ -366,6 +416,7 @@ function ActionContextMenu({
 }) {
   const phone = usePhoneMenus();
   const [open, setOpen] = useState(false);
+  useHeldPointer(phone);
   const headingId = useId();
   // Typed as Base UI types its trigger (a div, unless `target` is another).
   const row = useRef<HTMLDivElement>(null);
@@ -379,7 +430,10 @@ function ActionContextMenu({
         // On a phone Base UI only spots the long press (or Android's
         // context menu): its menu stays shut and the sheet opens.
         open={open && !phone}
-        onOpenChange={(next) => setOpen(next)}
+        onOpenChange={(next) => {
+          if (next && phone) dropReleaseClick();
+          setOpen(next);
+        }}
       >
         <ContextMenu.Trigger
           ref={row}

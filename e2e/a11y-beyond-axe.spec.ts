@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { clearGenerateCourses } from "./generate-form";
+import { demoPlanOnScreen } from "./schedule-calendar";
 
 // Accessibility past what axe can see (docs/ACCESSIBILITY.md): the calendar
 // from the keyboard, focus never hidden under sticky headers, forced colors,
@@ -16,22 +17,9 @@ async function open(page: Page, path = "/schedule?demo=1") {
     timeout: 20_000,
   });
   if (path.includes("demo")) {
-    // The demo's calendar: the week's grid, or on a phone the day's
-    // agenda, which opens on today: Monday is a day CMSC351 meets.
-    await scheduleCalendar(page).waitFor({ timeout: 20_000 });
-    const monday = page.getByRole("radio", { name: /^Monday/ });
-    if (await monday.count()) await monday.click();
-    await expect(
-      scheduleCalendar(page)
-        .getByRole("button", { name: /^CMSC351 0301/ })
-        .first(),
-    ).toBeVisible({ timeout: 20_000 });
+    await demoPlanOnScreen(page);
   }
 }
-
-/** The scheduler's calendar in either view: the week, or a phone's day. */
-const scheduleCalendar = (page: Page) =>
-  page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
 test.afterEach(() => {
   expect(errors).toEqual([]);

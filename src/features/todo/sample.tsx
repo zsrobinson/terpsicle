@@ -2,7 +2,6 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 import type { CourseCode, TodoItem } from "~/core/schema";
 import { tintStyle } from "~/features/calendar/tint";
-import { SECTION_BAND } from "~/ui/list-row";
 import { todoCourseColors } from "./course-colors";
 import { DAY_SHADES } from "./day-shade";
 import { TodoItemRow } from "./todo-item";
@@ -73,14 +72,14 @@ function Card({ item }: { item: SampleItem }) {
     <li
       style={color && !item.done ? tintStyle(color) : undefined}
       className={cn(
-        "flex items-start gap-1.5 border px-1.5 py-1.5 text-xs",
+        "flex items-start gap-1.5 rounded-lg border px-1.5 py-1.5 text-xs",
         (item.done || !color) && "border-hairline-strong bg-panel",
         item.done && "text-muted",
       )}
     >
       <span
         className={cn(
-          "mt-px flex size-3.5 shrink-0 items-center justify-center border",
+          "mt-px flex size-3.5 shrink-0 items-center justify-center rounded-sm border",
           item.done
             ? "border-muted bg-muted text-bg"
             : "border-fg/60 bg-raised",
@@ -161,22 +160,22 @@ export function SamplePreview() {
           </div>
         ))}
       </div>
-      {/* Narrower, the list a phone (or a narrow window) shows: each day
-          under its band, rows as the real ones are, nothing to press. */}
-      <div
-        aria-hidden="true"
-        className="-mx-4 border-hairline border-t lg:hidden"
-      >
+      {/* Narrower, the list a phone (or a narrow window) shows: each day's
+          name over a card of its rows, as the real week's day cards are
+          (./calendar), an empty day its name alone. Nothing to press. */}
+      <div aria-hidden="true" className="flex flex-col gap-4 lg:hidden">
         {DAYS.map((day) => (
-          <section key={day.name} className={shadeOf(day.name).body.className}>
-            <div className={cn(SECTION_BAND, shadeOf(day.name).head.className)}>
-              <span className="emph-label min-w-0 flex-1">{day.full}</span>
+          <section key={day.name}>
+            <div className="flex min-h-11 items-center gap-2 pl-1">
+              <span className="emph-heading min-w-0 flex-1 text-base">
+                {day.full}
+              </span>
               {day.items.length === 0 ? (
-                <span className="emph-meta shrink-0">Nothing due</span>
+                <span className="emph-meta shrink-0 text-sm">Nothing due</span>
               ) : null}
             </div>
             {day.items.length > 0 ? (
-              <ul className="px-4">
+              <ul className="rounded-2xl bg-panel px-4 ring-1 ring-hairline">
                 {day.items.map((item, i) => (
                   <TodoItemRow
                     key={item.title}

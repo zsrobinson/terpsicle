@@ -521,6 +521,34 @@ describe("ActionContextMenu", () => {
     }
   });
 
+  it("doesn't take the long press's release as a tap on the item under the finger", async () => {
+    screenIs(true);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const onRemove = vi.fn();
+      render(<Row onRemove={onRemove} />);
+      const row = screen.getByText("CMSC216 row");
+      fireEvent.pointerDown(row);
+      fireEvent.touchStart(row, { touches: [{ clientX: 20, clientY: 20 }] });
+      await vi.advanceTimersByTimeAsync(600);
+      await screen.findByRole("dialog", { name: "CMSC216" });
+      // The finger lifts over Remove, which opened under it: the click the
+      // release brings is dropped, and the sheet stays.
+      const remove = screen.getByRole("menuitem", { name: "Remove" });
+      fireEvent.pointerUp(remove);
+      fireEvent.touchEnd(remove);
+      fireEvent.click(remove);
+      expect(onRemove).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "CMSC216" })).toBeVisible();
+      // A tap of the person's own, after it, is theirs.
+      await vi.advanceTimersByTimeAsync(500);
+      fireEvent.click(remove);
+      expect(onRemove).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens the sheet on a phone's context menu too (Android's long press)", async () => {
     screenIs(true);
     render(<Row />);

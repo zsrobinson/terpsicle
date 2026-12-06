@@ -220,7 +220,9 @@ function MultiChip<T extends string | number>({
         <button
           type="button"
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
-          className={chipClass(active)}
+          // The chevron's own space is the pill's end: the five chips fit
+          // one line at the sidebar's usual width (DESIGN §4).
+          className={cn(chipClass(active), "pr-0.5")}
         >
           <span className={cn(active && label === "Gen-eds" && "ident")}>
             {summary(label, ordered)}
