@@ -13,7 +13,6 @@ import {
   canReadRoom,
   chatListUnread,
   chatPath,
-  chatTabTitle,
   roomIdFromSlug,
   roomSlug,
   roomsForCourse,
@@ -23,6 +22,7 @@ import {
 import { feedbackProduct } from "~/core/feedback/path";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { type CourseCode, parseRoomId, type RoomId } from "~/core/schema";
+import { chatTabTitle } from "~/core/seo/chat-title";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";

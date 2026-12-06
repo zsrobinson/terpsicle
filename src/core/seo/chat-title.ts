@@ -1,5 +1,6 @@
-// Chat's browser tab title. On its own, with no imports, because the room
-// route's head() uses it and route files stay in the tree every page carries.
+// Chat's browser tab title. Here, not in ~/core/chat, and with no imports:
+// the room route's head() uses it, route files are in the tree every page
+// carries, and Chat's code loads only on demand (scripts/check-bundle.ts).
 
 /**
  * "CMSC351 chat · Terpsicle" in a course's room, "Chat · Terpsicle" on the

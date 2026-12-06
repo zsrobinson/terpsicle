@@ -1,3 +1,4 @@
+export * from "./chat-title";
 export * from "./head";
 export * from "./json-ld";
 export * from "./page-head";

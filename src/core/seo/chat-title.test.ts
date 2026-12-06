@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatTabTitle } from "./tab-title";
+import { chatTabTitle } from "./chat-title";
 
 describe("chatTabTitle", () => {
   it("names the course in its room, like the other products' titles", () => {
