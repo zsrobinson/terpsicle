@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { OPEN_VIEW } from "./sidebar";
+import { OPEN_VIEW, openScheduleTool, scheduleTools } from "./sidebar";
 
 // Each rail tab and drill-in is a route (src/features/schedule/README.md, "URL state") on
 // `pnpm dev:mock?demo=1`: the scheduler's old-style URLs redirect to them,
@@ -16,8 +16,17 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
+/** The calendar: the week's grid, or on a phone the day's agenda. */
 const calendar = (page: Page) =>
-  page.getByRole("region", { name: "Week calendar" });
+  page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
+/**
+ * On a phone, the agenda on Monday, when CMSC351 (MWF) meets: it opens on
+ * today, which a test can't count on.
+ */
+async function onMonday(page: Page) {
+  const monday = page.getByRole("radio", { name: /^Monday/ });
+  if (await monday.count()) await monday.click();
+}
 const block = (page: Page, code: string) =>
   calendar(page)
     .getByRole("button", { name: new RegExp(`^${code} \\d{4}`) })
@@ -38,8 +47,11 @@ const param = (page: Page, name: string) =>
 async function arrive(page: Page, url: string, { spring = true } = {}) {
   await page.goto("/privacy");
   await page.goto(url);
-  if (spring)
+  if (spring) {
+    await calendar(page).waitFor({ timeout: 20_000 });
+    await onMonday(page);
     await expect(block(page, "CMSC351")).toBeVisible({ timeout: 20_000 });
+  }
 }
 
 test.describe("old-style URLs redirect to their routes, replacing the entry", () => {
@@ -254,15 +266,22 @@ test("a tab's route loads on hover, before the click", async ({
 test.describe("phone", () => {
   test.skip(({ isMobile }) => !isMobile, "phone layout");
 
-  test("the drawer's tabs and drill-ins follow Back and Forward", async ({
+  test("the strip's tools and drill-ins follow Back and Forward", async ({
     page,
   }) => {
     await arrive(page, "/schedule?demo=1");
     const drawer = page.locator("[data-snap]");
-    await drawer.getByRole("button", { name: "Travel" }).click();
+    const tool = scheduleTools(page).getByRole("button", {
+      name: /Choose a tool$/,
+    });
+    await openScheduleTool(page, true, "Travel");
     await expect(page).toHaveURL(/\/schedule\/travel\?/);
-    // Opening a tab raises a resting drawer.
-    await expect(drawer).toHaveAttribute("data-snap", "half");
+    // A tool is a pushed page: the drawer at full.
+    await expect(drawer).toHaveAttribute("data-snap", "full");
+    // Lowered, the calendar shows: a course read over Travel.
+    await drawer.getByRole("button", { name: "Lower the panel" }).click();
+    await expect(drawer).toHaveAttribute("data-snap", "peek");
+    await onMonday(page);
     await block(page, "CMSC351").click();
     await expect(openView(page)).toHaveText("CMSC351");
     await expect(
@@ -272,9 +291,7 @@ test.describe("phone", () => {
     // The phone's back gesture is the browser's Back.
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
-    await expect(
-      drawer.getByRole("button", { name: "Travel" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(tool).toHaveAttribute("aria-label", /^Travel[.,]/);
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC351");
     await drawer.getByRole("button", { name: "Back to Travel" }).click();
@@ -284,18 +301,18 @@ test.describe("phone", () => {
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
   });
 
-  test("a link straight to a tab raises the drawer to show it; Courses keeps the calendar", async ({
+  test("a link straight to a tool opens it as a pushed page; Courses keeps the calendar", async ({
     page,
   }) => {
-    await arrive(page, "/schedule/search?demo=1&q=CMSC330");
+    await arrive(page, "/schedule/search?demo=1&q=CMSC330", { spring: false });
     const drawer = page.locator("[data-snap]");
-    await expect(drawer).toHaveAttribute("data-snap", "half");
+    await expect(drawer).toHaveAttribute("data-snap", "full");
     await expect(
       page.getByRole("option", { name: /^CMSC330/ }).first(),
     ).toBeInViewport();
 
-    await arrive(page, "/schedule/problems?demo=1");
-    await expect(drawer).toHaveAttribute("data-snap", "half");
+    await arrive(page, "/schedule/problems?demo=1", { spring: false });
+    await expect(drawer).toHaveAttribute("data-snap", "full");
 
     // A plan with classes on Courses: the calendar is what you came for.
     await arrive(page, "/schedule/courses?demo=1");

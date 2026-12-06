@@ -25,9 +25,11 @@ export const COURSE_COLOR_LABELS = {
  * defines each token for both themes and maps it to a Tailwind class.
  */
 export type CourseColorTokens = {
-  /** Block fill. */
+  /** Block fill: the soft tint. */
   readonly bg: string;
-  /** Block border. */
+  /** A placed block's 1px edge, a step past the tint. */
+  readonly ring: string;
+  /** The bar down a block's left edge, and a ghost's dashed edge. */
   readonly border: string;
   /** Text on the fill. */
   readonly fg: string;
@@ -39,6 +41,7 @@ export function courseColorTokens(color: CourseColor): CourseColorTokens {
   const base = `course-${color}`;
   return {
     bg: `${base}-bg`,
+    ring: `${base}-ring`,
     border: `${base}-border`,
     fg: `${base}-fg`,
     dot: `${base}-dot`,

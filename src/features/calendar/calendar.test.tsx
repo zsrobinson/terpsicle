@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
@@ -128,6 +134,23 @@ describe("calendar", () => {
     await user.click(ghost);
     expect(placedSection("CMSC351")).toBe("0201");
     expect(await screen.findByText("Switched CMSC351 to 0201")).toBeVisible();
+  });
+
+  it("previews a ghost when the pointer moves onto it, not when the page moves under a still one", async () => {
+    const { calendar } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    const [ghost] = within(calendar).getAllByRole("button", {
+      name: /^Switch to 0201/,
+    });
+    if (!ghost) throw new Error("no ghost");
+    // A phone's drawer coming down under a resting pointer: the browser
+    // says it entered, but nothing moved.
+    fireEvent.pointerEnter(ghost);
+    expect(useUi.getState().previewSection).toBeNull();
+    fireEvent.pointerMove(ghost);
+    expect(useUi.getState().previewSection).toBe("CMSC351-0201");
+    fireEvent.pointerLeave(ghost);
+    expect(useUi.getState().previewSection).toBeNull();
   });
 
   it("says tap, not click, on a touch screen", async () => {

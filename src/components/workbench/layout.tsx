@@ -7,12 +7,12 @@ import {
   Suspense,
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
-import { PEEK_HEIGHT } from "~/lib/drawer-heights";
+import { PEEK_REM } from "~/lib/drawer-heights";
 import { ChunkLoadError, PanelLoadBoundary } from "../panel-load-boundary";
 import { SidebarResizeHandle } from "./sidebar-resize";
 
 /** The drawer at peek: its strip, then the tab bar and the home indicator's inset. */
-const PEEK_CSS = `calc(${PEEK_HEIGHT}px + var(--tab-bar-height) + var(--safe-bottom))`;
+const PEEK_CSS = `calc(${PEEK_REM}rem + var(--tab-bar-height) + var(--safe-bottom))`;
 
 // The workbench (CONTEXT.md; docs/COHESION.md §4): a product laid out like
 // the scheduler. The family bar; a rail of the product's views, one sidebar

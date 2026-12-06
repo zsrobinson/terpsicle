@@ -171,7 +171,7 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border py-1 text-left transition-colors duration-150",
+          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border border-l-[3px] py-1 text-left transition-colors duration-150",
           tight ? "px-0.5" : "px-1.5",
           (selected || changed) && "ring-2 ring-fg/70",
         )}
@@ -366,13 +366,21 @@ export function Ghost({
     );
 
   // Pointing at a ghost previews it, and so does focusing it: the keyboard
-  // compares sections the way the pointer does.
-  const show = () => setPreview(entry.sectionKey);
+  // compares sections the way the pointer does. Only a pointer that moves
+  // onto it, as Search's rows do: when the page moves under a still one (a
+  // phone's drawer coming down to half after a tap opened a course), the
+  // browser says the pointer entered whatever is under it now, which
+  // previewed a section and scrolled its row half under the panel's
+  // sticky band.
+  const show = () => {
+    if (useUi.getState().previewSection !== entry.sectionKey)
+      setPreview(entry.sectionKey);
+  };
   const hide = () => {
     if (useUi.getState().previewSection === entry.sectionKey) setPreview(null);
   };
   const hover = {
-    onPointerEnter: show,
+    onPointerMove: show,
     onPointerLeave: hide,
     onFocus: show,
     onBlur: hide,
@@ -465,8 +473,11 @@ export function Ghost({
                 onClick={() =>
                   switchSection(parsed.courseCode, sectionCode, "ghost")
                 }
-                // The calendar shows the row's section while it's pointed at.
-                onPointerEnter={() => setPreview(key)}
+                // The calendar shows the row's section while it's pointed
+                // at, by a pointer that moved there (see `show`, above).
+                onPointerMove={() => {
+                  if (useUi.getState().previewSection !== key) setPreview(key);
+                }}
                 onPointerLeave={() => {
                   if (useUi.getState().previewSection === key) setPreview(null);
                 }}

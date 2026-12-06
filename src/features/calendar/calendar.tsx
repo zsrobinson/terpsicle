@@ -32,17 +32,18 @@ import {
 import { useTermSearch } from "~/features/search/search-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import {
-  PEEK_HEIGHT,
+  peekHeight,
   snapHeights,
   tabBarHeight,
   topBarHeight,
 } from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
-import { useActiveTerm, useTravel } from "~/state/hooks";
+import { useActiveTerm, useTermCatalog, useTravel } from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { Kbd } from "~/ui/kbd";
 import { quietTooltips } from "~/ui/tooltip";
+import { CalendarViewSwitch, DayAgenda } from "./agenda";
 import {
   BusyBlock,
   ClassBlock,
@@ -118,6 +119,13 @@ export function Calendar() {
   useGhostKeys(view);
   useClearStalePreview(model);
   const bottomInset = useDrawerInset();
+  // A phone's day (./agenda): the default, and the only view when large
+  // text leaves the week's five columns no room. A course's sections and a
+  // previewed plan are drawn on the grid, so those show the week.
+  const mobile = useIsMobile();
+  const calendarView = useUi((s) => s.calendarView);
+  const weekFits = useWeekFits();
+  const catalog = useTermCatalog(current?.termId ?? null);
   // What the plan on screen has marked Registered (not a previewed plan's).
   const registeredKeys = view.previewing ? null : current?.plan.registered;
   const registered = useMemo(
@@ -141,6 +149,26 @@ export function Calendar() {
   const empty = model.columns.every(
     (c) => c.entries.length === 0 && c.ghosts.length === 0,
   );
+
+  if (
+    mobile &&
+    !view.previewing &&
+    !model.ghost &&
+    (calendarView === "day" || !weekFits)
+  )
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <UntimedStrip sections={model.untimed} onOpen={openCourse} />
+        <DayAgenda
+          model={model}
+          titleOf={(code) => catalog?.index.courses.get(code)?.title ?? null}
+          registered={registered}
+          watched={watched}
+          weekFits={weekFits}
+          bottomInset={bottomInset}
+        />
+      </div>
+    );
 
   const ghostColor = model.ghost?.color ?? null;
   const hint = view.previewing ? (
@@ -168,7 +196,16 @@ export function Calendar() {
       // Floating over the grid while there's something to say: no second
       // bar under the family bar (docs/decisions.md, "One bar at the top").
       overlay={hint ? <CanvasHint>{hint}</CanvasHint> : null}
-      top={<UntimedStrip sections={model.untimed} onOpen={openCourse} />}
+      top={
+        <>
+          {mobile && weekFits && !view.previewing && !model.ghost ? (
+            <div className="flex justify-end px-3 pt-2 pb-1">
+              <CalendarViewSwitch />
+            </div>
+          ) : null}
+          <UntimedStrip sections={model.untimed} onOpen={openCourse} />
+        </>
+      }
     >
       {(layout) => (
         <Grid
@@ -186,6 +223,27 @@ export function Calendar() {
 }
 
 /**
+ * Whether the week's grid has room: about 22rem, five columns of codes. At
+ * 200% text a phone has half that, and the day's agenda takes its place.
+ */
+function useWeekFits(): boolean {
+  const [fits, setFits] = useState(true);
+  useEffect(() => {
+    const measure = () => {
+      const rem =
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).fontSize,
+        ) || 16;
+      setFits(window.innerWidth / rem >= 22);
+    };
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, []);
+  return fits;
+}
+
+/**
  * On a phone, how much of the calendar the drawer covers beyond its peek
  * (the calendar's own bottom padding). The grid gets that much room below
  * it, so anything under the drawer at half can scroll into view.
@@ -194,7 +252,7 @@ function useDrawerInset(): number {
   const mobile = useIsMobile();
   const snap = useUi((s) => s.drawerSnap);
   if (!mobile || snap !== "half" || typeof window === "undefined") return 0;
-  return Math.max(0, snapHeights(window.innerHeight).half - PEEK_HEIGHT);
+  return Math.max(0, snapHeights(window.innerHeight).half - peekHeight());
 }
 
 /**
@@ -266,6 +324,7 @@ function useScrollToGhosts(
       ? snapHeights(window.innerHeight, {
           tabBar: tabBarHeight(),
           topBar: topBarHeight(),
+          peek: peekHeight(),
         })[snap]
       : 0;
   // A phone's drawer at full covers the whole calendar: nothing to bring

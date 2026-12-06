@@ -1,0 +1,309 @@
+import { cn } from "cn";
+import { Footprints, MapPin, TriangleAlert } from "lucide-react";
+import type { Connection, CourseCode, Day } from "~/core/schema";
+import {
+  DAY_LONG_NAMES,
+  DAY_SHORT_NAMES,
+  formatTime,
+  formatTimeRange,
+  spokenTimeRange,
+} from "~/core/time/format";
+import { VERDICT_WORDS } from "~/core/travel";
+import { chooseTool } from "~/features/schedule/drawer-strip";
+import { openDrill } from "~/features/schedule/schedule-nav";
+import { useUi } from "~/state/ui-store";
+import { SegmentedControl } from "~/ui/segmented-control";
+import { WithTooltip } from "~/ui/tooltip";
+import { classLabel } from "./labels";
+import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
+import { tintStyle } from "./tint";
+
+// A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
+// one day, in time order, with the walk between back-to-back classes. The
+// week's grid is a tap away (Day | Week); a course's sections, a previewed
+// plan and large text are the week's own, so the calendar shows the grid
+// for those (calendar.tsx). Times, rooms and buildings are Testudo's, as the
+// grid draws them; walks are Terpsicle's estimate and say so.
+
+/** The phone calendar's view switch: Day (the default) or Week. */
+export function CalendarViewSwitch({ className }: { className?: string }) {
+  const view = useUi((s) => s.calendarView);
+  const setView = useUi((s) => s.setCalendarView);
+  return (
+    <SegmentedControl
+      label="Calendar view"
+      value={view}
+      onValueChange={setView}
+      options={[
+        { value: "day", label: "Day", hint: "One day's classes, in order" },
+        { value: "week", label: "Week", hint: "The whole week on a grid" },
+      ]}
+      className={className}
+    />
+  );
+}
+
+/** Today's weekday, or Monday on a weekend: where the agenda opens. */
+export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
+  const today = (["Su", "M", "Tu", "W", "Th", "F", "Sa"] as const)[
+    now.getDay()
+  ];
+  if (today && days.includes(today)) return today;
+  return days[0] ?? "M";
+}
+
+interface AgendaProps {
+  model: CalendarModel;
+  /** Whether the week's grid has room (large text leaves it none). */
+  weekFits: boolean;
+  /** How much a half-open drawer covers, so the last class can scroll clear. */
+  bottomInset: number;
+  /** Course titles, from the term's catalog. */
+  titleOf: (code: CourseCode) => string | null;
+  registered: ReadonlySet<string>;
+  watched: ReadonlySet<string> | null;
+}
+
+export function DayAgenda({
+  model,
+  titleOf,
+  registered,
+  watched,
+  weekFits,
+  bottomInset,
+}: AgendaProps) {
+  const chosen = useUi((s) => s.agendaDay);
+  const setDay = useUi((s) => s.setAgendaDay);
+  const today = defaultAgendaDay(model.days, new Date());
+  const day = chosen && model.days.includes(chosen) ? chosen : today;
+  const column = model.columns.find((c) => c.day === day);
+  const items = [...(column?.entryItems ?? [])].sort(
+    (a, b) => a.start - b.start || a.end - b.end,
+  );
+  const count = (d: Day) =>
+    model.columns
+      .find((c) => c.day === d)
+      ?.entryItems.filter((e) => e.kind === "class").length ?? 0;
+  return (
+    <section
+      aria-label={`${DAY_LONG_NAMES[day]}'s classes`}
+      data-agenda=""
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2 pb-2">
+        <SegmentedControl
+          label="Day"
+          value={day}
+          onValueChange={setDay}
+          className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+          options={model.days.map((d) => {
+            const n = count(d);
+            return {
+              value: d,
+              label: d === today ? "Today" : DAY_SHORT_NAMES[d],
+              ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${n} ${n === 1 ? "class" : "classes"}`,
+            };
+          })}
+        />
+        {/* At large text the week has no room: Day is the only view. */}
+        {weekFits ? <CalendarViewSwitch /> : null}
+      </div>
+      <div
+        data-agenda-scroll=""
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
+      >
+        {items.length === 0 ? (
+          <p className="emph-secondary py-6 text-center text-base">
+            Nothing on {DAY_LONG_NAMES[day]}.
+          </p>
+        ) : (
+          <ol className="flex flex-col">
+            {items.map((item, i) => {
+              const prev = items[i - 1];
+              const walk =
+                prev && prev.kind === "class" && item.kind === "class"
+                  ? walkBetween(column?.pills ?? [], prev, item)
+                  : null;
+              return (
+                <li key={item.key} className="flex flex-col">
+                  {walk ? <WalkLine connection={walk} /> : null}
+                  {i > 0 && !walk ? <span className="h-2" /> : null}
+                  {item.kind === "class" ? (
+                    <ClassCard
+                      entry={item}
+                      title={titleOf(item.courseCode)}
+                      registered={registered.has(item.sectionKey)}
+                      watching={watched?.has(item.sectionKey) ?? false}
+                    />
+                  ) : (
+                    <BlockCard entry={item} />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <p className="emph-meta pt-4 text-center">
+          Times and rooms as Testudo lists them. Walk times are Terpsicle
+          estimates.
+        </p>
+        {bottomInset > 0 ? (
+          <div aria-hidden="true" style={{ height: bottomInset }} />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** The connection the grid draws between two back-to-back classes, if any. */
+function walkBetween(
+  pills: readonly Pill[],
+  from: ClassEntry,
+  to: ClassEntry,
+): Connection | null {
+  return (
+    pills.find((p) => p.at >= from.end && p.at <= to.start)?.connection ?? null
+  );
+}
+
+/** The time column's two lines: "11:30", "am" (the clock words, `formatTime`). */
+function TimeColumn({ start }: { start: number }) {
+  const words = formatTime(start);
+  const clock = words.slice(0, -2);
+  const half = words.slice(-2);
+  return (
+    <span
+      aria-hidden="true"
+      className="tnum w-12 shrink-0 pt-2 text-right leading-tight"
+    >
+      <span className="block font-semibold text-base">{clock}</span>
+      <span className="block text-muted text-xs">{half}</span>
+    </span>
+  );
+}
+
+function ClassCard({
+  entry,
+  title,
+  registered,
+  watching,
+}: {
+  entry: ClassEntry;
+  title: string | null;
+  registered: boolean;
+  watching: boolean;
+}) {
+  const place = entry.online
+    ? "Online"
+    : [entry.building, entry.room].filter(Boolean).join(" ");
+  const kind =
+    entry.meetingKind === "discussion"
+      ? "Discussion"
+      : entry.meetingKind === "lab"
+        ? "Lab"
+        : null;
+  return (
+    <div className="flex gap-2">
+      <TimeColumn start={entry.start} />
+      <WithTooltip label={`See ${entry.courseCode}'s sections`}>
+        <button
+          type="button"
+          onClick={() =>
+            openDrill({ kind: "course", courseCode: entry.courseCode })
+          }
+          aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
+          data-course={entry.courseCode}
+          className="flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl border border-l-4 px-3 py-2 text-left"
+          style={tintStyle(entry.color)}
+        >
+          <span className="flex items-baseline gap-2">
+            <span className="ident font-semibold text-base">
+              {entry.courseCode}
+            </span>
+            <span className="ident text-sm opacity-80">
+              {entry.sectionCode}
+            </span>
+            {kind ? (
+              <span className="ml-auto text-sm opacity-80">{kind}</span>
+            ) : null}
+          </span>
+          {title ? <span className="truncate text-sm">{title}</span> : null}
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm opacity-80">
+            <span className="tnum whitespace-nowrap">
+              {formatTimeRange(entry.start, entry.end)}
+            </span>
+            {place ? (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <MapPin size={12} aria-hidden="true" />
+                <span className="ident">{place}</span>
+              </span>
+            ) : null}
+            {registered ? <span>Registered</span> : null}
+            {watching ? <span>Watching for a seat</span> : null}
+          </span>
+        </button>
+      </WithTooltip>
+    </div>
+  );
+}
+
+function BlockCard({ entry }: { entry: BlockEntry }) {
+  return (
+    <div className="flex gap-2">
+      <TimeColumn start={entry.start} />
+      <WithTooltip label="Edit in Blocks">
+        <button
+          type="button"
+          onClick={() => chooseTool("blocks")}
+          aria-label={`${entry.label}, ${spokenTimeRange(entry.start, entry.end)}, a block`}
+          className="stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-xl border border-hairline-strong px-3 py-2 text-left"
+        >
+          <span className="font-medium text-base">{entry.label}</span>
+          <span className="tnum text-muted text-sm">
+            {formatTimeRange(entry.start, entry.end)}
+          </span>
+        </button>
+      </WithTooltip>
+    </div>
+  );
+}
+
+/**
+ * The walk between two classes: "~8 min walk · 15 min between", and in
+ * words when it's tight or can't be made (never color alone). An estimate,
+ * so "~" and "About". Opens the connection's details, as the grid's pill does.
+ */
+function WalkLine({ connection: c }: { connection: Connection }) {
+  const known = c.walkMinutes !== null;
+  const worry = c.verdict === "tight" || c.verdict === "insufficient";
+  const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
+  return (
+    // Under the cards, past the time column.
+    <div className="flex gap-2">
+      <span aria-hidden="true" className="w-12 shrink-0" />
+      <button
+        type="button"
+        onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
+        className={cn(
+          "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-sm",
+          worry ? "font-medium text-warn" : "text-muted",
+        )}
+      >
+        {worry ? <TriangleAlert size={14} aria-hidden="true" /> : null}
+        <Footprints size={14} aria-hidden="true" />
+        {known ? (
+          <span>
+            <span aria-hidden="true">~</span>
+            <span className="sr-only">About </span>
+            {c.walkMinutes} min walk · {c.gapMinutes} min between
+            {verdict ? ` · ${verdict}` : ""}
+          </span>
+        ) : (
+          <span>
+            {c.from.building} to {c.to.building}: no walk time
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}

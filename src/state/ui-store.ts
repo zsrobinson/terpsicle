@@ -4,6 +4,7 @@ import {
   type CourseCode,
   clampSidebarWidth,
   DEFAULT_UI_PREFS,
+  type Day,
   type DrawerSnap,
   type DrillTarget,
   type Plan,
@@ -44,6 +45,13 @@ export interface UiState {
   /** The desktop sidebar's width in px, 320–480 (`--sidebar-width`). */
   sidebarWidth: number;
   focusRequest: FocusRequest | null;
+  /**
+   * A phone's calendar: the day's agenda (the default) or the week's grid,
+   * and the day the agenda shows (null: today, or Monday on a weekend).
+   * Not persisted.
+   */
+  calendarView: "day" | "week";
+  agendaDay: Day | null;
   /** Mobile bottom drawer position (not persisted). */
   drawerSnap: DrawerSnap;
   /**
@@ -77,6 +85,8 @@ export interface UiState {
   setSidebarWidth: (px: number) => void;
   requestFocus: (tab: RailTab) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
+  setCalendarView: (view: "day" | "week") => void;
+  setAgendaDay: (day: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setPreviewSection: (key: SectionKey | null) => void;
   setPreviewPlan: (preview: PlanPreview | null) => void;
@@ -101,6 +111,8 @@ export const INITIAL_UI_STATE = {
   sidebarWidth: DEFAULT_UI_PREFS.sidebarWidth,
   focusRequest: null,
   drawerSnap: "peek",
+  calendarView: "day",
+  agendaDay: null,
   restored: false,
   hoverCourse: null,
   previewSection: null,
@@ -133,6 +145,8 @@ export const useUi = create<UiState>()((set, get) => ({
   },
   requestFocus: (tab) => set({ focusRequest: { tab, seq: ++focusSeq } }),
   setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
+  setCalendarView: (calendarView) => set({ calendarView }),
+  setAgendaDay: (agendaDay) => set({ agendaDay }),
   setHoverCourse: (hoverCourse) => {
     if (get().hoverCourse !== hoverCourse) set({ hoverCourse });
   },

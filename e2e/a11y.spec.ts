@@ -109,7 +109,12 @@ for (const scheme of ["light", "dark"] as const) {
       }
     });
 
-    test("search results and course details", async ({ page, isMobile }) => {
+    // In the phone gate (light only, to keep it quick): a course opened
+    // from Search once left a section row half under the sticky band, when
+    // the drawer moved under a still pointer and previewed a ghost.
+    test("search results and course details", {
+      tag: scheme === "light" ? ["@phone"] : [],
+    }, async ({ page, isMobile }) => {
       await open(page);
       await openTab(page, isMobile, "Search");
       const box = page.getByRole("combobox", { name: "Search courses" });
