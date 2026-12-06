@@ -43,7 +43,7 @@ export interface AnalyticsEvents {
   sidebar_collapsed: NoProperties;
   term_switched: { status: TermStatus };
   theme_changed: { theme: Theme };
-  undo_used: { via: "shortcut" | "toast" };
+  undo_used: { via: "shortcut" | "toast" | "menu" };
   shared_link_opened: { outcome: "ok" | "invalid" | "newer-version" };
   shared_plan_saved: { droppedSections: number };
   section_switched: { via: "ghost" | "list" | "keyboard" };

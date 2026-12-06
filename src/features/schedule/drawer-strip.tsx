@@ -1,15 +1,18 @@
-import { ChevronDown, ChevronLeft, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, Redo2, Search, Undo2 } from "lucide-react";
 import type { RailTab } from "~/core/schema";
 import { useProblemCounts } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
+import { useWorkspace } from "~/state/workspace-store";
 import {
   ActionMenu,
+  ActionMenuItem,
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
+  ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
-import { openTab } from "./actions";
+import { openTab, redo, undo } from "./actions";
 import { ProblemBadge } from "./rail";
 import { preloadView } from "./schedule-nav";
 import { useSidebarStack } from "./sidebar-stack";
@@ -39,6 +42,10 @@ function problemsHint(errors: number, warnings: number): string | undefined {
 export function ScheduleDrawerStrip() {
   const tab = useSidebarStack().view.tab;
   const counts = useProblemCounts();
+  // Undo and Redo's lasting place on a phone, where ⌘Z isn't, and the
+  // toast's Undo lasts ten seconds: what each would change, as its hint.
+  const undoLabel = useWorkspace((s) => s.past.at(-1)?.label ?? null);
+  const redoLabel = useWorkspace((s) => s.future.at(-1)?.label ?? null);
   const current = tabById(tab);
   const Icon = current.icon;
   const problems = counts.error + counts.warning;
@@ -51,7 +58,7 @@ export function ScheduleDrawerStrip() {
   const tools = (
     <ActionMenu
       title="Tools"
-      tooltip="Courses, Search, Problems and the rest"
+      tooltip="Courses, Search, Problems and the rest, then Undo and Redo"
       align="start"
       trigger={
         <button
@@ -98,6 +105,23 @@ export function ScheduleDrawerStrip() {
           );
         })}
       </ActionMenuRadioGroup>
+      <ActionMenuSeparator />
+      <ActionMenuItem
+        icon={<Undo2 aria-hidden="true" className="text-muted" />}
+        hint={undoLabel ?? "Nothing to undo"}
+        disabled={undoLabel === null}
+        onSelect={() => undo("menu")}
+      >
+        Undo
+      </ActionMenuItem>
+      <ActionMenuItem
+        icon={<Redo2 aria-hidden="true" className="text-muted" />}
+        hint={redoLabel ?? "Nothing to redo"}
+        disabled={redoLabel === null}
+        onSelect={() => redo()}
+      >
+        Redo
+      </ActionMenuItem>
     </ActionMenu>
   );
   return (

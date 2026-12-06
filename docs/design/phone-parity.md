@@ -98,7 +98,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [x] **Rename** — desktop: double-click or ▾ — phone: plans sheet — `plan-tabs.tsx:598` (390 ✓ 360 ✓)
 - [x] **Delete, with Undo** — desktop: ▾ — phone: plans sheet — `plan-tabs.tsx:585` (390 ✓ 360 ✓)
 - [ ] **Make main plan; open the main plan from a draft** — both: plans sheet and the courses sheet's draft line — `features/courses/main-plan-line.tsx`
-- [ ] **Main-plan mark, with its explanation** — desktop: tooltip — phone: the plans sheet says it in words — `plan-tabs.tsx:493`
+- [x] **Main-plan mark, with its explanation** — desktop: tooltip — phone: the plans sheet says it in words — `plan-tabs.tsx:493` (390 ✓ 360 ✓)
 - [x] **Switch term (active, past)** — desktop: term switcher — phone: plans sheet's Term group — `term-switcher.tsx` (390 ✓ 360 ✓)
 - [ ] **Open the next term that lists a course** — both: course page — `course-details.tsx:282`
 - [ ] **Shared link: read-only view, Save a copy, Close, bad-link toast** — both: a pill under the header on a phone — `shared-pill.tsx`, `app-shell.tsx:212-289`
@@ -110,15 +110,15 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [x] **Row ⋯: See sections and details, Bookmark instead, Remove** — desktop: ⋯ or right-click — phone: ⋯ (sheet) or long-press — `courses-panel.tsx:385-464` (390 ✓ 360 ✓)
 - [ ] **Bookmarked: pick a section, remove** — both — `courses-panel.tsx:324`
 - [x] **Seat meter, Watching mark, problem words; the full problem text** — desktop: tooltip — phone: the problem's words on the row — `courses-panel.tsx:201-322` (390 ✓ 360 ✓)
-- [ ] **First visit: Search for a course, Generate plans** — both — `courses/first-visit.tsx`
+- [x] **First visit: Search for a course, Generate plans** — both — `courses/first-visit.tsx` (390 ✓ 360 ✓)
 - [x] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88` (390 ✓ 360 ✓)
 
 ### Day and Week
-- [ ] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap** — phone default; desktop keeps Week — new `features/calendar/agenda`
-- [ ] **Week grid** — both; at large text sizes Day replaces it — `features/calendar/calendar.tsx`
-- [ ] **Open a class → course; tap again or empty time closes** — both — `calendar.tsx:671-746`
-- [ ] **Class context menu: See details, Bookmark instead, Remove** — desktop: right-click — phone: long-press, and the same items on the course page — `calendar.tsx:730`
-- [ ] **Ghost sections: tap to add or switch; "Pick one of N sections"** — both (Week) — `entries.tsx:405-502`
+- [x] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap, and "Tight" or "Not enough time" in words** — phone default (Day | Week); desktop keeps Week — `features/calendar/agenda.tsx` (390 ✓ 360 ✓)
+- [x] **Week grid** — both; the class blocks are soft tints with a ring and a bar (`tint.ts`); at large text sizes Day replaces it — `features/calendar/calendar.tsx` (390 ✓ 360 ✓)
+- [x] **Open a class → course; tap again or empty time closes** — both — `calendar.tsx:671-746` (390 ✓ 360 ✓)
+- [x] **Class context menu: See details, Bookmark instead, Remove** — desktop: right-click — phone: long-press, and the same items on the course page — `calendar.tsx:730` (390 ✓ 360 ✓)
+- [x] **Ghost sections: tap to add or switch; "Pick one of N sections"** — both (the calendar shows the week whenever a course's sections are on it) — `entries.tsx:405-502` (390 ✓ 360 ✓)
 - [ ] **Hover previews (search result, ghost, section row, Generate result, Travel fix)** — desktop: hover — phone: a tap opens or switches, with Undo (by design) — various
 - [ ] **↑ ↓ ↵ section preview, roving arrows** — desktop: keys — phone: taps — `calendar.tsx:339-631`
 - [ ] **Ghost hint card; Previewing a generated plan; untimed strip "See X's sections"; registered and watching marks** — both — `strips.tsx`, `entries.tsx:145`
@@ -128,12 +128,12 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 ### Search (page)
 - [x] **Search text with typed chips; `/`** — desktop: field, `/` — phone: the strip's Search, and the Tools menu — `search-panel.tsx:144` (390 ✓ 360 ✓)
-- [ ] **Filter chips: GenEds, Credits, Level, Fits my plan, Open seats; Clear; drop one or all filters** — both — `filter-chips.tsx`, `search-panel.tsx:216, 762`
+- [x] **Filter chips: GenEds, Credits, Level, Fits my plan, Open seats; Clear; drop one or all filters** — both — `filter-chips.tsx`, `search-panel.tsx:216, 762` (390 ✓ 360 ✓)
 - [ ] **Sort** — both (sheet on a phone) — `search-panel.tsx:251`
-- [ ] **Example queries; open a result; In plan / Bookmarked; sort note** — both — `search-panel.tsx:404-733`
+- [x] **Example queries; open a result; In plan / Bookmarked; sort note** — both — `search-panel.tsx:404-733` (390 ✓ 360 ✓)
 
 ### Course page (`/schedule/course/$code`)
-- [ ] **Back** — both — `sidebar.tsx:124`
+- [x] **Back** — both — `sidebar.tsx:124` (390 ✓ 360 ✓)
 - [ ] **Color dot; More about this course; cross-listed links; Usually offered (a Terpsicle estimate)** — both — `header.tsx`, `about.tsx`, `offering.tsx`
 - [ ] **Bookmark, Remove, Bookmark instead** — both — `header.tsx:177`
 - [ ] **Course chat ("Join CMSC351 chat")** — both: the header's chat button and the row — `header.tsx:146`
@@ -146,20 +146,20 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 - [ ] **Deep links `?tab=`** — both — `course-details.tsx:96`
 
 ### Generate (page; result page)
-- [ ] **Add a course, wildcard, GenEd or words; required ⇄ optional; remove; Add <Plan>'s courses; pick-one-of groups; from the four-year plan** — both — `generate/course-list.tsx`
-- [ ] **Filters and preferences** — both (sheets, press-and-hold cards) — `generate/chips.tsx`
+- [x] **Add a course, wildcard, GenEd or words; required ⇄ optional; remove; Add <Plan>'s courses; pick-one-of groups; from the four-year plan** — both — `generate/course-list.tsx` (390 ✓ 360 ✓)
+- [x] **Filters and preferences** — both (sheets, press-and-hold cards) — `generate/chips.tsx` (390 ✓ 360 ✓)
 - [ ] **Generate, again, Stop, See N plans, earlier plans, Edit courses; Includes chips; Show 50 more; open a result; result details; Add as Plan X; nothing fits** — both — `generate-panel.tsx`, `results.tsx`, `result-details.tsx`, `nothing-fits.tsx`
 
 ### Blocks (page)
-- [ ] **Add a block (presets, label, days, times); edit; remove with Undo** — both — `blocks/blocks-panel.tsx`, `block-form.tsx`
+- [x] **Add a block (presets, label, days, times); edit; remove with Undo** — both — `blocks/blocks-panel.tsx`, `block-form.tsx` (390 ✓ 360 ✓)
 - [ ] **Drag on empty time to block it** — desktop: drag — phone: the form (by design) — `calendar.tsx:508`
 
 ### Travel (page; connection page)
-- [ ] **Connections list; settings: pace, Accessible routes, extra time; connection details with route map and See the math; fixes with Switch and Undo** — both — `travel/*`
+- [x] **Connections list; settings: pace, Accessible routes, extra time; connection details with route map and See the math; fixes with Switch and Undo** — both — `travel/*` (390 ✓ 360 ✓)
 
 ### Register (page)
-- [ ] **Checklist: Mark as registered, copy codes, backup section, seat bell; Copy all; Watching list with Stop and Undo** — both — `register/*`, `alerts/watching-list.tsx`
-- [ ] **Add to your calendar (.ics)** — both — `register-panel.tsx:107`
+- [x] **Checklist: Mark as registered, copy codes, backup section, seat bell; Copy all; Watching list with Stop and Undo** — both — `register/*`, `alerts/watching-list.tsx` (390 ✓ 360 ✓)
+- [x] **Add to your calendar (.ics)** — both — `register-panel.tsx:107` (390 ✓ 360 ✓)
 
 ### Problems (page)
 - [x] **Problems list, open a subject, apply a fix with Undo, links inside a message** — both — `problems/*` (390 ✓ 360 ✓)
@@ -167,7 +167,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 ### Share, undo, shortcuts, the rest
 - [ ] **Share** (native share on touch, popover otherwise) — both: ⋯ → Share on a phone — `features/share/*`
-- [ ] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts and ⋯ → Undo / Redo (a lasting way, new) — `undo-toasts.tsx`, `app-shell.tsx:159`
+- [x] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts, and Undo and Redo in the strip's Tools menu, each naming the change (a lasting way, new) — `undo-toasts.tsx`, `drawer-strip.tsx` (390 ✓ 360 ✓)
 - [x] **Shortcuts `/`, `1`–`7`, Esc** — desktop — phone: each has a control (the strip's Search, the Tools menu, Back to Courses) — `app-shell.tsx:145` (390 ✓ 360 ✓)
 - [ ] **Skip links** — both — `schedule/skip-links.tsx`
 - [ ] **Resize the sidebar** — desktop only (no sidebar on a phone) — `sidebar-resize.tsx`

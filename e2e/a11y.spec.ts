@@ -21,13 +21,23 @@ async function open(page: Page, path = "/schedule?demo=1") {
   await expect(page.locator('[data-slot="app-bar"]')).toBeVisible({
     timeout: 20_000,
   });
-  if (path.includes("demo"))
+  if (path.includes("demo")) {
+    // The demo's calendar: the week's grid, or on a phone the day's
+    // agenda, which opens on today: Monday is a day CMSC351 meets.
+    await scheduleCalendar(page).waitFor({ timeout: 20_000 });
+    const monday = page.getByRole("radio", { name: /^Monday/ });
+    if (await monday.count()) await monday.click();
     await expect(
-      calendar(page)
+      scheduleCalendar(page)
         .getByRole("button", { name: /^CMSC351 0301/ })
         .first(),
     ).toBeVisible({ timeout: 20_000 });
+  }
 }
+
+/** The scheduler's calendar in either view: the week, or a phone's day. */
+const scheduleCalendar = (page: Page) =>
+  page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
 test.afterEach(() => {
   expect(errors).toEqual([]);
@@ -109,7 +119,12 @@ for (const scheme of ["light", "dark"] as const) {
       }
     });
 
-    test("search results and course details", async ({ page, isMobile }) => {
+    // In the phone gate (light only, to keep it quick): a course opened
+    // from Search once left a section row half under the sticky band, when
+    // the drawer moved under a still pointer and previewed a ghost.
+    test("search results and course details", {
+      tag: scheme === "light" ? ["@phone"] : [],
+    }, async ({ page, isMobile }) => {
       await open(page);
       await openTab(page, isMobile, "Search");
       const box = page.getByRole("combobox", { name: "Search courses" });

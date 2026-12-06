@@ -6,12 +6,14 @@ import type { DrawerSnap } from "~/core/schema";
 // screen. Where it rests is on `<html data-drawer-snap>` while it's up.
 
 /**
- * Handle + tab strip + the panel's header line. At peek the drawer is this
- * much plus the tab bar and the home indicator's inset under it, which it
- * rests on: `calc(124px + var(--tab-bar-height) + var(--safe-bottom))` in
- * CSS.
+ * Handle + strip + the panel's header line, at the default text size. They
+ * are sized in rem, so it's `PEEK_REM`rem in CSS and grows with the
+ * person's text size (`peekHeight()` measures it). At peek the drawer is
+ * this much plus the tab bar and the home indicator's inset under it, which
+ * it rests on: `calc(7.75rem + var(--tab-bar-height) + var(--safe-bottom))`.
  */
-export const PEEK_HEIGHT = 124;
+export const PEEK_REM = 7.75;
+export const PEEK_HEIGHT = PEEK_REM * 16;
 /**
  * The family bar, under the status bar's inset (`--safe-top`), at the
  * default text size: it's 3rem, so it grows with the person's text size
@@ -19,8 +21,10 @@ export const PEEK_HEIGHT = 124;
  */
 export const TOP_BAR_HEIGHT = 48;
 /**
- * The phone's tab bar over the home indicator (~/components/tab-bar):
- * styles.css's `--tab-bar-height` on pages that have it, 0 on the rest.
+ * The phone's tab bar over the home indicator (~/components/tab-bar), at the
+ * default text size: styles.css's `--tab-bar-height` (3.125rem, so it grows
+ * with the text as the bar's own rows do) on pages that have it, 0 on the
+ * rest.
  */
 export const TAB_BAR_HEIGHT = 50;
 
@@ -41,6 +45,8 @@ export interface SafeInsets {
   tabBar: number;
   /** The family bar's height, when measured (large text makes it taller). */
   topBar?: number;
+  /** The resting strip's height, when measured (`peekHeight()`). */
+  peek?: number;
 }
 
 /**
@@ -54,7 +60,8 @@ export function snapHeights(
   safe: Partial<SafeInsets> = {},
 ): Record<DrawerSnap, number> {
   const full = viewport - (safe.topBar ?? TOP_BAR_HEIGHT) - (safe.top ?? 0);
-  const peek = PEEK_HEIGHT + (safe.tabBar ?? 0) + (safe.bottom ?? 0);
+  const peek =
+    (safe.peek ?? PEEK_HEIGHT) + (safe.tabBar ?? 0) + (safe.bottom ?? 0);
   return {
     peek,
     half: viewport < SHORT_VIEWPORT ? full : Math.round(viewport * 0.5),
@@ -62,20 +69,32 @@ export function snapHeights(
   };
 }
 
-/** The family bar's height at the root's text size: 3rem. */
-export function topBarHeight(): number {
-  if (typeof document === "undefined") return TOP_BAR_HEIGHT;
+/** The root's font size in px: 16 unless the person set their own. */
+function remPx(): number {
+  if (typeof document === "undefined") return 16;
   const rem = Number.parseFloat(
     getComputedStyle(document.documentElement).fontSize,
   );
-  return rem > 0 ? 3 * rem : TOP_BAR_HEIGHT;
+  return rem > 0 ? rem : 16;
+}
+
+/** The family bar's height at the root's text size: 3rem. */
+export function topBarHeight(): number {
+  return (TOP_BAR_HEIGHT / 16) * remPx();
+}
+
+/** The resting strip's height at the root's text size: `PEEK_REM`rem. */
+export function peekHeight(): number {
+  return PEEK_REM * remPx();
 }
 
 /** The tab bar's height on this page, from styles.css: 0 where it has none. */
 export function tabBarHeight(): number {
   if (typeof document === "undefined") return 0;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(
-    "--tab-bar-height",
-  );
-  return Number.parseFloat(value) || 0;
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue("--tab-bar-height")
+    .trim();
+  const n = Number.parseFloat(value) || 0;
+  // A custom property comes back as written: rem on a phone, 0px elsewhere.
+  return value.endsWith("rem") ? n * remPx() : n;
 }

@@ -332,8 +332,12 @@ test.describe("phone", () => {
     await expect(page.getByRole("menuitemradio")).toHaveText(TAB_LABELS);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
+    // A phone's calendar opens on the day's agenda (Day | Week).
     await expect(
-      page.getByRole("region", { name: "Week calendar" }),
+      page.getByRole("region", { name: /^\w+day's classes$/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: "Calendar view" }),
     ).toBeVisible();
     // A first visit's plan is empty: the drawer opens to half, far enough to
     // show the first-visit guide's two ways in.

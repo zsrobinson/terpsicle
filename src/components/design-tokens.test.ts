@@ -3,7 +3,12 @@ import { COURSE_COLORS } from "~/core/schema";
 import { DAY_SHADES, type Shade } from "~/features/todo/day-shade";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
-import { PEEK_HEIGHT, snapHeights, TAB_BAR_HEIGHT } from "~/lib/drawer-heights";
+import {
+  PEEK_HEIGHT,
+  PEEK_REM,
+  snapHeights,
+  TAB_BAR_HEIGHT,
+} from "~/lib/drawer-heights";
 import { PAGE_TITLE } from "~/ui/page-header";
 import { PAGE_SECTION_TITLE } from "~/ui/page-section";
 
@@ -607,17 +612,37 @@ describe("the palette", () => {
     expect(used.filter((name) => SONNER.includes(name ?? ""))).toEqual([]);
   });
 
-  it("lifts toasts just above a workbench drawer's resting strip, the tab bar and the home indicator", () => {
+  // The drawer's resting strip and the tab bar are sized in rem, so they
+  // grow with the person's text size (200% text left the strip under a
+  // taller bar): CSS says rem, and at the default 16px it's the JS heights.
+  it("lifts toasts just above a workbench drawer's resting strip, the tab bar and the home indicator, in rem", () => {
     const lift =
-      /--toast-lift:\s*calc\((\d+)px \+ var\(--tab-bar-height\) \+ var\(--safe-bottom\)\);/.exec(
+      /--toast-lift:\s*calc\(\s*([\d.]+)rem\s+\+\s+8px\s+\+\s+var\(--tab-bar-height\)\s+\+\s+var\(--safe-bottom\)\s*\);/.exec(
         STYLES,
       )?.[1];
-    expect(Number(lift)).toBe(PEEK_HEIGHT + 8);
+    expect(Number(lift)).toBe(PEEK_REM);
+    expect(Number(lift) * 16).toBe(PEEK_HEIGHT);
   });
 
-  it("sizes the tab bar in CSS as the drawer's heights do", () => {
-    const bar = /--tab-bar-height:\s*([1-9]\d*)px;/.exec(STYLES)?.[1];
-    expect(Number(bar)).toBe(TAB_BAR_HEIGHT);
+  it("sizes the tab bar in CSS, in rem, as the drawer's heights do", () => {
+    const bar = /--tab-bar-height:\s*([\d.]+)rem;/.exec(STYLES)?.[1];
+    expect(Number(bar) * 16).toBe(TAB_BAR_HEIGHT);
+    // No other phone height is in px: the bar's is the one the drawer and
+    // toasts rest on.
+    expect(STYLES).not.toMatch(/--tab-bar-height:\s*[1-9]\d*px/);
+  });
+
+  it("rests toasts near the bottom over a full drawer, where the tab bar has stepped aside", () => {
+    const full =
+      /:root:has\(\[data-workbench-drawer\]\[data-snap="full"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
+        STYLES,
+      );
+    expect(full?.[1]).toBe("calc(var(--safe-bottom) + 16px)");
+    // After the resting and half rules, so it wins over them.
+    const at = (needle: string) => STYLES.indexOf(needle);
+    expect(at('[data-snap="full"]) {\n  --toast-lift')).toBeGreaterThan(
+      at('[data-snap="half"]) {'),
+    );
   });
 
   it("lifts toasts just above a half-open drawer, where half is half the screen", () => {

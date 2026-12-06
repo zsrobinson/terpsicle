@@ -1,7 +1,12 @@
 import { create } from "zustand";
 import { clampSidebarWidth, type DrawerSnap } from "~/core/schema";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
-import { snapHeights, tabBarHeight, topBarHeight } from "~/lib/drawer-heights";
+import {
+  peekHeight,
+  snapHeights,
+  tabBarHeight,
+  topBarHeight,
+} from "~/lib/drawer-heights";
 import { writeSidebarWidth } from "~/state/sidebar-width-pref";
 
 import { fourYearDb } from "./data";
@@ -112,6 +117,7 @@ export function showAdded(entryId: string | null): void {
         snapHeights(window.innerHeight, {
           tabBar: tabBarHeight(),
           topBar: topBarHeight(),
+          peek: peekHeight(),
         })[snap]) +
       8;
     let by = under(planDrawerSnap());

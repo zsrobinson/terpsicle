@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PEEK_HEIGHT,
+  PEEK_REM,
   snapHeights,
   TAB_BAR_HEIGHT,
   TOP_BAR_HEIGHT,
@@ -13,6 +14,12 @@ describe("snapHeights", () => {
       half: 422,
       full: 844 - TOP_BAR_HEIGHT,
     });
+  });
+
+  it("rests on a taller strip and tab bar when the text is large", () => {
+    // At 200% text the strip's 7.75rem is 248px and the bar's 3.125rem 100px.
+    expect(snapHeights(844, { peek: 248, tabBar: 100 }).peek).toBe(348);
+    expect(PEEK_REM * 16).toBe(PEEK_HEIGHT);
   });
 
   it("reaches a taller family bar at full when the text is large", () => {

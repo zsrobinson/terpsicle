@@ -162,6 +162,15 @@ async function searchResults(page: Page) {
   return results;
 }
 
+/** The week's grid, which a phone's calendar shows after Day | Week. */
+async function showWeek(page: Page) {
+  await page
+    .getByRole("radiogroup", { name: "Calendar view" })
+    .getByRole("radio", { name: "Week" })
+    .tap();
+  await page.locator("[data-calendar-scroll]").waitFor();
+}
+
 /** A snap slides for `--dur-sheet` (450ms): let it land before the next drag. */
 const settle = (page: Page) => page.waitForTimeout(600);
 
@@ -190,6 +199,9 @@ test("the page can't scroll, rubber-band or pull to refresh", async ({
   expect(
     (await style("[data-workbench-drawer] [data-panel-body]")).overscroll,
   ).toBe("contain");
+  // The day's agenda, a phone's calendar at first, and the week's grid.
+  expect((await style("[data-agenda-scroll]")).overscroll).toBe("contain");
+  await showWeek(page);
   expect((await style("[data-calendar-scroll]")).overscroll).toBe("contain");
   await searchResults(page);
   expect((await style("#search-results")).overscroll).toBe("contain");
@@ -370,6 +382,7 @@ test("the calendar scrolls, and a pull at its top goes nowhere", async ({
     await settle(page);
   }
   await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+  await showWeek(page);
   const scroller = page.locator("[data-calendar-scroll]");
   const box = await scroller.boundingBox();
   if (!box) throw new Error("no calendar");

@@ -20,8 +20,9 @@ const marketingHeading = (page: Page) =>
     level: 1,
   });
 /** The scheduler's calendar: on screen on desktop and phones alike. */
+/** The scheduler's calendar: the week, or on a phone the day's agenda. */
 const scheduler = (page: Page) =>
-  page.getByRole("region", { name: "Week calendar" });
+  page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
 
 /** Resolves once the scheduler has saved its first plan and set the flag. */
 async function returning(page: Page): Promise<void> {

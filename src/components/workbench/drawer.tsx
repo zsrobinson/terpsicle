@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { DrawerSnap } from "~/core/schema";
 import {
-  PEEK_HEIGHT,
+  peekHeight,
   type SafeInsets,
   snapHeights,
   topBarHeight,
@@ -226,7 +226,14 @@ export function WorkbenchDrawer({
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
   // At full it reaches the family bar, which large text makes taller.
-  const heights = snapHeights(viewport, { ...safe, topBar: topBarHeight() });
+  // Its resting strip, and the bars it reaches and rests on, grow with large
+  // text: all three are measured at the root's size.
+  const strip = peekHeight();
+  const heights = snapHeights(viewport, {
+    ...safe,
+    topBar: topBarHeight(),
+    peek: strip,
+  });
   // What the panel ends above: the tab bar and the indicator, or at full,
   // where the tab bar has stepped aside, the indicator alone.
   const cover = safe.bottom + (snap === "full" ? 0 : safe.tabBar);
@@ -411,7 +418,7 @@ export function WorkbenchDrawer({
                     // when it's up (the paper runs on under them). Never
                     // less than the header.
                     style={{
-                      height: `max(calc(${heights[snap]}px - max(var(--drawer-keyboard-inset, 0px), ${cover}px)), ${Math.min(heights[snap], PEEK_HEIGHT)}px)`,
+                      height: `max(calc(${heights[snap]}px - max(var(--drawer-keyboard-inset, 0px), ${cover}px)), ${Math.min(heights[snap], strip)}px)`,
                     }}
                   >
                     <Grabber snap={snap} onSnap={setSnap} />

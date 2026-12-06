@@ -8,12 +8,17 @@ import type { CourseColor } from "~/core/schema";
 
 const cssVar = (token: string) => `var(--${token})`;
 
-/** Soft fill, darker text and a matching border: a placed class. */
+/**
+ * A placed class (docs/design/hybrid.md §1): the soft tint, its readable
+ * ink, a 1px ring a step past the tint, and the course's bar down the left
+ * edge (the block's wider left border).
+ */
 export function tintStyle(color: CourseColor): CSSProperties {
   const t = courseColorTokens(color);
   return {
     backgroundColor: cssVar(t.bg),
-    borderColor: cssVar(t.border),
+    borderColor: cssVar(t.ring),
+    borderLeftColor: cssVar(t.border),
     color: cssVar(t.fg),
   };
 }

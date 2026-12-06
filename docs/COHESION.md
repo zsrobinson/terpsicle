@@ -126,7 +126,8 @@ The approved Rhea × Flexoki direction, built in this order (`docs/design/hybrid
 - [x] The frame: the five-tab bar (Reviews through Home), the marks on rounded tiles without offsets, the scheduler's bar and the drawers' tabs at 200% text (`v3/hybrid-frame`).
 - [ ] Pushed pages without the tab bar for Schedule's and Plan's tools (with those products' phone layouts).
 - [ ] The Rhea sidebar from `md`.
-- [ ] Home, then Schedule (day agenda, Day | Week, the courses sheet), Plan (stacked terms; GenEds and Samples as pages), Todo and Chat on a phone, each ticking its parity lines.
+- [x] Schedule on a phone: the courses sheet, the Tools menu and tools as pushed pages (#341); the Day agenda by default with Day | Week, class blocks as soft tints with a ring and a bar, Undo and Redo in the Tools menu, and the drawer and tab bar in rem so they grow with text (`v3/hybrid-schedule-day`).
+- [ ] Home, Plan (stacked terms; GenEds and Samples as pages), Todo and Chat on a phone, each ticking its parity lines.
 
 ## 4. Decisions made here
 

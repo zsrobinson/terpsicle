@@ -16,6 +16,7 @@ describe("course colors", () => {
   it("names theme tokens, never raw colors", () => {
     expect(courseColorTokens("blue")).toEqual({
       bg: "course-blue-bg",
+      ring: "course-blue-ring",
       border: "course-blue-border",
       fg: "course-blue-fg",
       dot: "course-blue-dot",

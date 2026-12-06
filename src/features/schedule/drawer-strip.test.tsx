@@ -2,6 +2,8 @@ import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { useUi } from "~/state/ui-store";
+import { useWorkspace } from "~/state/workspace-store";
+import { switchSection } from "./actions";
 import { closeToTab, currentView, openDrill } from "./schedule-nav";
 import { renderShell, settle } from "./test-utils";
 
@@ -81,5 +83,40 @@ describe("a phone's schedule strip", () => {
     await settle();
     expect(currentView()).toMatchObject({ tab: "search", drill: null });
     expect(snap()).toBe("full");
+  });
+
+  it("keeps Undo and Redo in the Tools menu, naming the change", async () => {
+    const { user } = await renderShell();
+    const menu = async () => {
+      await user.click(
+        within(await tools()).getByRole("button", { name: /Choose a tool$/ }),
+      );
+      return screen.findByRole("menu");
+    };
+    // Nothing yet: both there, and neither does anything.
+    let open = await menu();
+    expect(
+      within(open).getByRole("menuitem", { name: /^Undo/ }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Escape}");
+
+    await act(async () => {
+      await switchSection("CMSC131", "0101", "list");
+    });
+    const placed = () =>
+      useWorkspace
+        .getState()
+        .plans.flatMap((p) => p.courses)
+        .find((c) => c.courseCode === "CMSC131")?.sectionCode ?? null;
+    expect(placed()).toBe("0101");
+    open = await menu();
+    const undoItem = within(open).getByRole("menuitem", { name: /^Undo/ });
+    expect(undoItem).not.toHaveAttribute("aria-disabled", "true");
+    await user.click(undoItem);
+    expect(placed()).toBeNull();
+
+    open = await menu();
+    await user.click(within(open).getByRole("menuitem", { name: /^Redo/ }));
+    expect(placed()).toBe("0101");
   });
 });
