@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { OPEN_VIEW } from "./sidebar";
+import { OPEN_VIEW, scheduleTools } from "./sidebar";
 
 // Navigations animate through the router's view transitions
 // (docs/decisions.md, "Motion through view transitions"): a push going
@@ -95,12 +95,10 @@ test("another rail tab cross-fades", async ({ page, isMobile }) => {
   test.skip(!isMobile, PHONE_ONLY);
   await openSearch(page);
   const start = (await types(page)).length;
-  const tabs = isMobile
-    ? page.locator("[data-workbench-drawer]").getByRole("navigation", {
-        name: "Tabs",
-      })
-    : page.getByRole("navigation", { name: "Sidebar tabs" });
-  await tabs.getByRole("button", { name: "Courses", exact: true }).click();
+  // A phone's strip: Back from Search's page to Courses.
+  await scheduleTools(page)
+    .getByRole("button", { name: "Back to Courses" })
+    .click();
   await expect(page).toHaveURL(/\/schedule\/courses/);
   expect(await nextType(page, start)).toBe("tab");
 });
@@ -254,12 +252,9 @@ test.describe("under Reduce Motion", () => {
     test.skip(!isMobile, PHONE_ONLY);
     await openSearch(page);
     const start = (await types(page)).length;
-    const tabs = isMobile
-      ? page.locator("[data-workbench-drawer]").getByRole("navigation", {
-          name: "Tabs",
-        })
-      : page.getByRole("navigation", { name: "Sidebar tabs" });
-    await tabs.getByRole("button", { name: "Courses", exact: true }).click();
+    await scheduleTools(page)
+      .getByRole("button", { name: "Back to Courses" })
+      .click();
     await expect(page).toHaveURL(/\/schedule\/courses/);
     expect(await nextType(page, start)).toBe("none");
   });

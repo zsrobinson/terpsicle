@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { scheduleTools } from "./sidebar";
 
 // The phone drawer with the on-screen keyboard up. The owner: "typing into
 // the search box makes everything on the drawer disappear". Headless
@@ -9,8 +10,9 @@ import { expect, type Page, test } from "@playwright/test";
 test.skip(({ isMobile }) => !isMobile, "phone layout");
 
 const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
-const tabs = (page: Page) =>
-  page.getByRole("navigation", { name: "Tabs", exact: true });
+/** The strip's Search, which opens Search as a pushed page (full). */
+const searchButton = (page: Page) =>
+  scheduleTools(page).getByRole("button", { name: "Search", exact: true });
 
 /** Shows (px > 0) or hides (0) a keyboard `px` tall. */
 async function keyboard(page: Page, px: number): Promise<void> {
@@ -40,7 +42,7 @@ test.beforeEach(async ({ page }) => {
 test("typing a search with the keyboard up shows the results above it", async ({
   page,
 }) => {
-  await tabs(page).getByRole("button", { name: "Search" }).tap();
+  await searchButton(page).tap();
   const box = page.getByRole("combobox", { name: "Search courses" });
   await box.tap();
   // Up at once, before the keyboard: a phone pans the page to the field if
@@ -100,7 +102,7 @@ test("a tapped field is already at the top when the keyboard opens", async ({
   // the drawer carried it on up, out of the panned view (the mobile lab's
   // keyboard-at-half on Android Chrome). Now it jumps: right after the tap,
   // the drawer is at full and the field under the tab strip.
-  await tabs(page).getByRole("button", { name: "Search" }).tap();
+  await searchButton(page).tap();
   const grabber = drawer(page).getByRole("button", { name: /the panel$/ });
   for (
     let i = 0;

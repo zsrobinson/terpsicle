@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { OPEN_VIEW } from "./sidebar";
+import { OPEN_VIEW, scheduleTools } from "./sidebar";
 
 // Search and course details on `pnpm dev:mock?demo=1`: hover a result for
 // its ghosts, open it, switch from the section list; filter chips; course
@@ -35,11 +35,9 @@ const calendar = (page: Page) =>
   page.getByRole("region", { name: "Week calendar" });
 const searchBox = (page: Page) =>
   page.getByRole("combobox", { name: "Search courses" });
-/** The phone drawer's Search tab. */
+/** The phone strip's Search, which opens Search as a pushed page. */
 const searchTab = (page: Page) =>
-  page
-    .getByRole("navigation", { name: "Tabs", exact: true })
-    .getByRole("button", { name: "Search" });
+  scheduleTools(page).getByRole("button", { name: "Search", exact: true });
 /**
  * The demo plan's rows: the scheduler is up with the demo in. On a cold page
  * that alone can take most of 5 s (the app's modules, unbundled), so it's

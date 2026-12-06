@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { clearGenerateCourses } from "./generate-form";
-import { OPEN_VIEW } from "./sidebar";
+import { OPEN_VIEW, openScheduleTool } from "./sidebar";
 
 // WCAG 2.2 AA with axe on `pnpm dev:mock?demo=1`: every tab and drill-in, in
 // both themes, on desktop and (the `mobile` project) a phone with the
@@ -47,24 +47,7 @@ const TABS = [
 ] as const;
 
 async function openTab(page: Page, isMobile: boolean, label: string) {
-  if (isMobile) {
-    const tabs = page.getByRole("navigation", { name: "Tabs", exact: true });
-    const button = tabs.getByRole("button", { name: label });
-    if ((await button.getAttribute("aria-pressed")) !== "true")
-      await button.tap();
-  } else {
-    const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
-    const button = rail.getByRole("button", { name: label });
-    if ((await button.getAttribute("aria-pressed")) !== "true")
-      await button.click();
-  }
-  const nav = isMobile
-    ? page.getByRole("navigation", { name: "Tabs", exact: true })
-    : page.getByRole("navigation", { name: "Sidebar tabs" });
-  await expect(nav.getByRole("button", { name: label })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await openScheduleTool(page, isMobile, label);
   // Every panel has a heading; Courses is headed by the plan's name.
   await expect(
     page

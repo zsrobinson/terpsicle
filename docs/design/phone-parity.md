@@ -88,28 +88,30 @@ New phone layout: the mock's Home. A date line and greeting; Today (the next cla
 
 ## Schedule
 
-New phone layout: the header's title is the term and plan (it opens the plans sheet), then the Day | Week control, then ⋯ (the tools). Day is the default: a day picker (today first, each day with class-count dots), then the day's classes as an agenda with "~N min walk" between them, labelled an estimate. Week is today's grid, restyled; at large text sizes Week shows Day. A courses tray sits above the tab bar: "5 courses · 18 cr" opens the courses sheet (today's Courses tab), beside Search for a course. The rail's tools (Search, Problems, Travel, Blocks, Generate, Register) are their routes, pushed over the schedule with Back and no tab bar, and listed in ⋯ with Problems' count; the drawer goes.
+New phone layout: the header's title is the term and plan (it opens the plans sheet), then the Day | Week control, then ⋯ (the tools).
+
+As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its strip, where the seven-tab rail was, names the tool you're in and opens the Tools menu (every tool, Problems with its count), with Search beside it; at rest the strip and the plan's header are the tray. A tool is a pushed page (the drawer at full, the tab bar stepped aside) led by Back to Courses; a course's details and a generated plan stay at half, over the calendar, where their sections show as ghosts. Day is the default: a day picker (today first, each day with class-count dots), then the day's classes as an agenda with "~N min walk" between them, labelled an estimate. Week is today's grid, restyled; at large text sizes Week shows Day. A courses tray sits above the tab bar: "5 courses · 18 cr" opens the courses sheet (today's Courses tab), beside Search for a course. The rail's tools (Search, Problems, Travel, Blocks, Generate, Register) are their routes, pushed over the schedule with Back and no tab bar, and listed in ⋯ with Problems' count; the drawer goes.
 
 ### Plans and term (the plans sheet)
-- [ ] **Switch plan** — desktop: plan tabs — phone: plans sheet — `features/schedule/plan-tabs.tsx:423`, `plans-menu.tsx:859`
-- [ ] **New plan; Copy the current plan; Generate plans…** — desktop: `+` menu — phone: plans sheet — `plan-tabs.tsx:710-732`
-- [ ] **Rename** — desktop: double-click or ▾ — phone: plans sheet — `plan-tabs.tsx:598`
-- [ ] **Delete, with Undo** — desktop: ▾ — phone: plans sheet — `plan-tabs.tsx:585`
+- [x] **Switch plan** — desktop: plan tabs — phone: plans sheet — `features/schedule/plan-tabs.tsx:423`, `plans-menu.tsx:859` (390 ✓ 360 ✓)
+- [x] **New plan; Copy the current plan; Generate plans…** — desktop: `+` menu — phone: plans sheet — `plan-tabs.tsx:710-732` (390 ✓ 360 ✓)
+- [x] **Rename** — desktop: double-click or ▾ — phone: plans sheet — `plan-tabs.tsx:598` (390 ✓ 360 ✓)
+- [x] **Delete, with Undo** — desktop: ▾ — phone: plans sheet — `plan-tabs.tsx:585` (390 ✓ 360 ✓)
 - [ ] **Make main plan; open the main plan from a draft** — both: plans sheet and the courses sheet's draft line — `features/courses/main-plan-line.tsx`
 - [ ] **Main-plan mark, with its explanation** — desktop: tooltip — phone: the plans sheet says it in words — `plan-tabs.tsx:493`
-- [ ] **Switch term (active, past)** — desktop: term switcher — phone: plans sheet's Term group — `term-switcher.tsx`
+- [x] **Switch term (active, past)** — desktop: term switcher — phone: plans sheet's Term group — `term-switcher.tsx` (390 ✓ 360 ✓)
 - [ ] **Open the next term that lists a course** — both: course page — `course-details.tsx:282`
 - [ ] **Shared link: read-only view, Save a copy, Close, bad-link toast** — both: a pill under the header on a phone — `shared-pill.tsx`, `app-shell.tsx:212-289`
 - [ ] **Four-year handoff (`?from=plan`); "Add them"; View four-year plan** — both: courses sheet — `plan-handoff/four-year-line.tsx`
 
 ### Courses (the courses sheet)
-- [ ] **Open a course** — desktop: Courses row — phone: courses sheet row, or a class in Day or Week → course page — `courses-panel.tsx:241`
+- [x] **Open a course** — desktop: Courses row — phone: courses sheet row, or a class on the calendar → course details at half, over the calendar — `courses-panel.tsx:241` (390 ✓ 360 ✓)
 - [ ] **Change course color** — both: the row's dot and the course page's header — `courses/color-picker.tsx`
-- [ ] **Row ⋯: See sections and details, Bookmark instead, Remove** — desktop: ⋯ or right-click — phone: ⋯ (sheet) or long-press — `courses-panel.tsx:385-464`
+- [x] **Row ⋯: See sections and details, Bookmark instead, Remove** — desktop: ⋯ or right-click — phone: ⋯ (sheet) or long-press — `courses-panel.tsx:385-464` (390 ✓ 360 ✓)
 - [ ] **Bookmarked: pick a section, remove** — both — `courses-panel.tsx:324`
-- [ ] **Seat meter, Watching mark, problem words; the full problem text** — desktop: tooltip — phone: the problem's words on the row — `courses-panel.tsx:201-322`
+- [x] **Seat meter, Watching mark, problem words; the full problem text** — desktop: tooltip — phone: the problem's words on the row — `courses-panel.tsx:201-322` (390 ✓ 360 ✓)
 - [ ] **First visit: Search for a course, Generate plans** — both — `courses/first-visit.tsx`
-- [ ] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88`
+- [x] **"N courses · N credits"** — both: the tray and the sheet's header — `courses-panel.tsx:88` (390 ✓ 360 ✓)
 
 ### Day and Week
 - [ ] **Day agenda (new): classes in time order, room, Testudo's times, walk between classes labelled "~N min walk", the gap** — phone default; desktop keeps Week — new `features/calendar/agenda`
@@ -125,7 +127,7 @@ New phone layout: the header's title is the term and plan (it opens the plans sh
 - [ ] **Weekend days and hours appear when something meets then** — both — `calendar/layout.ts:729`
 
 ### Search (page)
-- [ ] **Search text with typed chips; `/`** — desktop: field, `/` — phone: tray's Search button and ⋯ → Search — `search-panel.tsx:144`
+- [x] **Search text with typed chips; `/`** — desktop: field, `/` — phone: the strip's Search, and the Tools menu — `search-panel.tsx:144` (390 ✓ 360 ✓)
 - [ ] **Filter chips: GenEds, Credits, Level, Fits my plan, Open seats; Clear; drop one or all filters** — both — `filter-chips.tsx`, `search-panel.tsx:216, 762`
 - [ ] **Sort** — both (sheet on a phone) — `search-panel.tsx:251`
 - [ ] **Example queries; open a result; In plan / Bookmarked; sort note** — both — `search-panel.tsx:404-733`
@@ -160,13 +162,13 @@ New phone layout: the header's title is the term and plan (it opens the plans sh
 - [ ] **Add to your calendar (.ics)** — both — `register-panel.tsx:107`
 
 ### Problems (page)
-- [ ] **Problems list, open a subject, apply a fix with Undo, links inside a message** — both — `problems/*`
-- [ ] **Problem count** — desktop: bar and rail badge — phone: the count on ⋯ and on its Problems item — `top-bar.tsx:436`
+- [x] **Problems list, open a subject, apply a fix with Undo, links inside a message** — both — `problems/*` (390 ✓ 360 ✓)
+- [x] **Problem count** — desktop: bar and rail badge — phone: the bar's count, the badge on the strip's tool name and the Tools menu's Problems item — `top-bar.tsx:436` (390 ✓ 360 ✓)
 
 ### Share, undo, shortcuts, the rest
 - [ ] **Share** (native share on touch, popover otherwise) — both: ⋯ → Share on a phone — `features/share/*`
 - [ ] **Undo / Redo** — desktop: ⌘Z / ⇧⌘Z and toasts — phone: toasts and ⋯ → Undo / Redo (a lasting way, new) — `undo-toasts.tsx`, `app-shell.tsx:159`
-- [ ] **Shortcuts `/`, `1`–`7`, Esc** — desktop — phone: each has a control (tray's Search, ⋯ items, Back) — `app-shell.tsx:145`
+- [x] **Shortcuts `/`, `1`–`7`, Esc** — desktop — phone: each has a control (the strip's Search, the Tools menu, Back to Courses) — `app-shell.tsx:145` (390 ✓ 360 ✓)
 - [ ] **Skip links** — both — `schedule/skip-links.tsx`
 - [ ] **Resize the sidebar** — desktop only (no sidebar on a phone) — `sidebar-resize.tsx`
 - [ ] **Offline note; catalog error with Try again / Reload** — both — `top-bar.tsx:408`, `catalog-error.tsx`

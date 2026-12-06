@@ -173,7 +173,7 @@ test("the drawer rests on the tab bar, and pulled all the way up covers it", asy
   await expect
     .poll(async () => {
       const strip = await page
-        .getByRole("navigation", { name: "Tabs", exact: true })
+        .getByRole("navigation", { name: "Tools", exact: true })
         .boundingBox();
       return strip ? strip.y + strip.height <= bar.y : false;
     })

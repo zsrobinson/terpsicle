@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { clearGenerateCourses } from "./generate-form";
-import { OPEN_VIEW } from "./sidebar";
+import { OPEN_VIEW, openScheduleTool } from "./sidebar";
 
 // Wildcards in Generate on `pnpm dev:mock?demo=1`, on desktop and in the
 // phone drawer: type CMSC4XX and DSHS, generate, and see which course each
@@ -26,22 +26,13 @@ test.afterEach(() => {
 });
 
 async function openGenerate(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page
-      .getByRole("navigation", { name: "Tabs", exact: true })
-      .getByRole("button", { name: "Generate" })
-      .tap();
-    const drawer = page.locator("[data-workbench-drawer]");
-    if ((await drawer.getAttribute("data-snap")) === "peek") {
-      await page.getByRole("button", { name: "Raise the panel" }).tap();
-      await expect(drawer).toHaveAttribute("data-snap", "half");
-    }
-  } else {
-    await page
-      .getByRole("navigation", { name: "Sidebar tabs" })
-      .getByRole("button", { name: "Generate" })
-      .click();
-  }
+  await openScheduleTool(page, isMobile, "Generate");
+  if (isMobile)
+    // A tool is a pushed page on a phone: the drawer at full.
+    await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
+      "data-snap",
+      "full",
+    );
   await expect(
     page.getByRole("heading", { name: "Generate" }).first(),
   ).toBeVisible();

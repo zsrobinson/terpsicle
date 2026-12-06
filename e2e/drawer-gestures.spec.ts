@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { scheduleTools } from "./sidebar";
 
 // The phone drawer under a finger. A downward drag in the drawer, or on the
 // calendar at its top, used to run on into the page and pull it to refresh
@@ -96,8 +97,9 @@ interface TouchWatch {
 }
 
 const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
-const tabs = (page: Page) =>
-  page.getByRole("navigation", { name: "Tabs", exact: true });
+/** The strip's Search, which opens Search as a pushed page (full). */
+const searchButton = (page: Page) =>
+  scheduleTools(page).getByRole("button", { name: "Search", exact: true });
 
 interface Point {
   x: number;
@@ -150,7 +152,7 @@ async function centerOf(page: Page, selector: string): Promise<Point> {
  * drawer all the way (e2e/drawer-keyboard.spec.ts).
  */
 async function searchResults(page: Page) {
-  await tabs(page).getByRole("button", { name: "Search" }).tap();
+  await searchButton(page).tap();
   await page.getByRole("combobox", { name: "Search courses" }).fill("cmsc");
   const results = page.locator("#search-results");
   // Results wait for the term's whole catalog, which a cold page may still
@@ -357,8 +359,16 @@ test("scrolling a list back up leaves the drawer where it is", async ({
 test("the calendar scrolls, and a pull at its top goes nowhere", async ({
   page,
 }) => {
-  // The open tab again lowers the drawer, leaving the calendar the screen.
-  await tabs(page).getByRole("button", { name: "Courses" }).tap();
+  // The handle lowers the drawer to peek, leaving the calendar the screen.
+  const grabber = drawer(page).getByRole("button", { name: /the panel$/ });
+  for (
+    let i = 0;
+    i < 3 && (await drawer(page).getAttribute("data-snap")) !== "peek";
+    i++
+  ) {
+    await grabber.tap();
+    await settle(page);
+  }
   await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
   const scroller = page.locator("[data-calendar-scroll]");
   const box = await scroller.boundingBox();

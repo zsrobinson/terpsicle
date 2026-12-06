@@ -1,23 +1,20 @@
 import { useEffect, useRef } from "react";
-import {
-  DrawerTab,
-  DrawerTabs,
-  WorkbenchDrawer,
-} from "~/components/workbench/drawer";
+import { WorkbenchDrawer } from "~/components/workbench/drawer";
 import type { RailTab } from "~/core/schema";
 import { useCurrentPlan } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
-import { openTab } from "./actions";
-import { ProblemBadge } from "./rail";
-import { closeToTab, currentView, preloadView } from "./schedule-nav";
+import { ScheduleDrawerStrip } from "./drawer-strip";
+import { currentView } from "./schedule-nav";
 import { SIDEBAR_PANEL_ID, SidebarContent } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
-import { TABS } from "./tabs";
 
-// Phones (SPEC §2): the scheduler's sidebar in the workbench's bottom drawer,
-// with the rail as its tab strip. What moves it on its own is the
-// scheduler's: opening a tab or a drill-in raises it, reading a course on
-// the calendar keeps the calendar in view, and a first visit shows its guide.
+// Phones (SPEC §2; docs/design/hybrid.md §2): the scheduler's sidebar in
+// the workbench's bottom drawer, which is the courses sheet: resting, its
+// strip and the plan's header are the tray; raised, the Courses panel.
+// What moves it on its own is the scheduler's: a tool (Search, Problems, …)
+// is a pushed page, at full with the tab bar stepped aside; Courses rests
+// at half; a drill-in raises a resting drawer; reading a course on the
+// calendar keeps the calendar in view; and a first visit shows its guide.
 
 const getSnap = (): DrawerSnap => useUi.getState().drawerSnap;
 
@@ -29,20 +26,35 @@ export function MobileDrawer() {
   const depth = stack.length;
   useCalendarStaysVisible(depth, stack.at(-1)?.kind);
 
-  // Opening a tab or drilling in from elsewhere (a shortcut, the calendar)
-  // raises a resting drawer so the result is visible. So does arriving on
+  // A tool, however it opens (the Tools menu, a shortcut, a link to Search
+  // with its text, or to Problems), is a pushed page: full, the tab bar
+  // stepped aside. Back on Courses, a full drawer comes down to half, so
+  // the calendar shows again. Drilling in from elsewhere (the calendar)
+  // raises a resting drawer so the result is visible; so does arriving on
   // a drill-in (a seat-alert email's link), which the URL names from the
-  // first render: from nothing drilled in, that's deeper too. So does
-  // arriving on any tab but Courses (a link to Search with its text, or to
-  // Problems): the link named it to show it. Courses keeps the calendar.
+  // first render.
   const last = useRef<{ tab: RailTab; depth: number }>({
     tab: "courses",
     depth: 0,
   });
   useEffect(() => {
-    const changed = last.current.tab !== tab || depth > last.current.depth;
+    const tabChanged = last.current.tab !== tab;
+    const deeper = depth > last.current.depth;
+    const shallower = depth < last.current.depth;
     last.current = { tab, depth };
-    if (changed && useUi.getState().drawerSnap === "peek") setSnap("half");
+    const now = useUi.getState().drawerSnap;
+    if (tabChanged && depth === 0) {
+      if (tab !== "courses") setSnap("full");
+      else if (now === "full") setSnap("half");
+      return;
+    }
+    // Back from a course read over a tool's page (Search's result): the
+    // tool's page again.
+    if (shallower && depth === 0 && tab !== "courses" && now === "half") {
+      setSnap("full");
+      return;
+    }
+    if ((tabChanged || deeper) && now === "peek") setSnap("half");
   }, [tab, depth, setSnap]);
 
   // A plan with nothing placed has nothing on its calendar, and the Courses
@@ -116,24 +128,11 @@ export function MobileDrawer() {
       getSnap={getSnap}
       onSnap={setSnap}
       title="Sidebar"
-      tabs={<ScheduleDrawerTabs />}
+      tabs={<ScheduleDrawerStrip />}
     >
       <SidebarContent />
     </WorkbenchDrawer>
   );
-}
-
-/** A tap on the open tab lowers the drawer, like the rail collapsing the sidebar. */
-function tapTab(tab: RailTab): void {
-  const ui = useUi.getState();
-  const view = currentView();
-  if (tab === view.tab && ui.drawerSnap !== "peek") {
-    if (view.drill) closeToTab();
-    else ui.setDrawerSnap("peek");
-    return;
-  }
-  openTab(tab, "click");
-  if (useUi.getState().drawerSnap === "peek") ui.setDrawerSnap("half");
 }
 
 /**
@@ -152,28 +151,4 @@ function useCalendarStaysVisible(depth: number, top: string | undefined) {
     if (deeper && top && READ_ON_THE_CALENDAR.has(top))
       if (ui.drawerSnap === "full") ui.setDrawerSnap("half");
   }, [depth, top]);
-}
-
-function ScheduleDrawerTabs() {
-  const current = useSidebarStack().view.tab;
-  return (
-    <DrawerTabs label="Tabs">
-      {TABS.map((t) => (
-        <DrawerTab
-          key={t.id}
-          icon={t.icon}
-          label={t.label}
-          shortcut={t.shortcut}
-          selected={t.id === current}
-          onClick={() => tapTab(t.id)}
-          // A touch fires pointerdown well before the tap's click: the
-          // router starts loading the tab's route chunk then.
-          onPreload={() => preloadView({ tab: t.id, drill: null })}
-          badge={
-            t.id === "problems" ? <ProblemBadge className="right-1" /> : null
-          }
-        />
-      ))}
-    </DrawerTabs>
-  );
 }
