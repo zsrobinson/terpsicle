@@ -794,9 +794,10 @@ describe("offline", () => {
     expect(s.byTerm[ACTIVE]?.seats).not.toBeNull();
     expect(events).toEqual([expect.objectContaining({ fromCache: true })]);
     const { result } = renderHook(() => useSeatsFreshness(ACTIVE));
+    // Saved seats say how old they are, offline too.
     expect(result.current).toMatchObject({
       state: "offline",
-      text: "Offline · showing saved data",
+      text: expect.stringMatching(/^Offline · seats as of \S/),
     });
   });
 

@@ -30,6 +30,8 @@ describe("Courses tab", () => {
       await screen.findByRole("heading", { name: /^Plan A/ }),
     ).toBeInTheDocument();
     expect(screen.getByText("5 courses · 16 credits")).toBeInTheDocument();
+    // Its seat counts say when Testudo gave them.
+    expect(await screen.findByText(/^Seats as of /)).toBeInTheDocument();
     const row = await screen.findByTestId("course-row-CMSC351");
     expect(row).toHaveTextContent("CMSC351");
     expect(row).toHaveTextContent("0301");
