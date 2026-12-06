@@ -85,16 +85,23 @@ for (const width of [375, 393])
 test("a tap goes there; the tab you're on goes back to the top", {
   tag: "@phone",
 }, async ({ page }) => {
-  // A short screen, so Home, which scrolls as a page, runs past it.
+  // A short screen, so Home, which scrolls as a page (the window), runs
+  // past it once its parts have rendered: until then it's exactly the
+  // screen's height, and a scroll would do nothing.
   await page.setViewportSize({ width: 390, height: 480 });
   await page.goto("/home");
   await hydrated(page);
   const home = tabBar(page).getByRole("link", { name: "Home" });
   await expect(home).toHaveAttribute("aria-current", "page");
-  await page.evaluate(() => window.scrollTo(0, 200));
   await expect
-    .poll(() => page.evaluate(() => window.scrollY))
-    .toBeGreaterThan(0);
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+      ),
+    )
+    .toBeGreaterThan(200);
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(200);
   await home.tap();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page).toHaveURL(/\/home$/);
@@ -107,6 +114,38 @@ test("a tap goes there; the tab you're on goes back to the top", {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     /^Chat rooms/,
   );
+});
+
+test("the tab you're on scrolls a workbench's own scroller back to the top", {
+  tag: "@phone",
+}, async ({ page }) => {
+  // Todo is a workbench: the page doesn't scroll, its week does, inside
+  // <main>. Signed out, the week is the sample one, longer than this screen.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto("/todo");
+  await hydrated(page);
+  // Whatever scrolls inside <main>, as the tab finds it: waited for until
+  // the week has rendered and runs 200px past it.
+  const week = (
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("main, main *")].find((el) => {
+        const { overflowY } = getComputedStyle(el);
+        return (
+          /auto|scroll/.test(overflowY) &&
+          el.scrollHeight - el.clientHeight > 200
+        );
+      }),
+    )
+  ).asElement();
+  if (!week) throw new Error("nothing scrolls inside <main>");
+  await week.evaluate((el) => {
+    el.scrollTop = 200;
+  });
+  await expect.poll(() => week.evaluate((el) => el.scrollTop)).toBe(200);
+  await tabBar(page).getByRole("link", { name: "Todo" }).tap();
+  await expect.poll(() => week.evaluate((el) => el.scrollTop)).toBe(0);
+  // The page itself never moved.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("Reviews' pages keep the bar, with no tab current", async ({ page }) => {
