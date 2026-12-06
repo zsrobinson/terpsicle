@@ -291,7 +291,7 @@ export function CoursePage({
                         to="/schedule/course/$code"
                         params={{ code }}
                         onClick={() => crossLinkClicked("reviews", "schedule")}
-                        className="inline-flex items-center gap-1 text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+                        className="hit inline-flex items-center gap-1 text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
                       >
                         <IntegrationLabel product="schedule" />
                       </Link>
@@ -396,7 +396,7 @@ function AboutInstructor({
           to="/reviews/$slug"
           params={{ slug: instructorSlug(id) }}
           search={{ course: code }}
-          className="font-medium text-fg hover:underline"
+          className="hit font-medium text-fg hover:underline"
         >
           {name ?? "this instructor"}
         </Link>
@@ -433,12 +433,14 @@ function TeachingNow({
             >
               <Link
                 {...rowLink(row, code)}
-                className="font-medium text-lg hover:underline"
+                className="hit font-medium text-lg hover:underline"
               >
                 {row.name}
               </Link>
             </WithTooltip>
-            <CombinedRatingBadge combined={rowRating(row)} />
+            {/* On its own here, beside the link, not in it: the math opens
+                on a tap (./rating). */}
+            <CombinedRatingBadge combined={rowRating(row)} about={row.name} />
           </li>
         ))}
       </ul>

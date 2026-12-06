@@ -212,7 +212,7 @@ function AccountActions() {
             type="button"
             disabled={working !== null}
             onClick={() => void run("remove")}
-            className="text-fg underline decoration-hairline-strong underline-offset-2 transition-colors hover:decoration-fg disabled:opacity-50"
+            className="hit text-fg underline decoration-hairline-strong underline-offset-2 transition-colors hover:decoration-fg disabled:opacity-50"
           >
             {working === "remove"
               ? "Saving and removing…"

@@ -22,6 +22,7 @@ import type {
 } from "~/core/schema";
 import { formatTime, formatTimeRange, spokenTimeRange } from "~/core/time";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
+import { tintStyle } from "~/features/calendar/tint";
 import { meetingKindWords } from "~/features/course-details/words";
 import { CourseTag } from "~/features/todo/todo-item";
 import { ListRow } from "~/ui/list-row";
@@ -216,7 +217,16 @@ function ClassRow({
     <ListRow
       as="li"
       align="start"
-      className="px-0"
+      // The class under way, or the next one, is a card in its course's
+      // tint (docs/design/hybrid.md §2, Home): the one thing a glance is
+      // for. The rest of the day stays rows.
+      className={cn(
+        "px-0",
+        soon &&
+          "my-1 rounded-xl border border-l-4 px-3 [li:not(:last-child)>&]:border-b",
+        soon && !color && "border-hairline-strong bg-panel",
+      )}
+      style={soon && color ? tintStyle(color) : undefined}
       data-class-status={typeof status === "object" ? "next" : status}
       lead={
         <span
@@ -271,7 +281,7 @@ function StatusTag({ status }: { status: Status }) {
     );
   if (typeof status === "object")
     return (
-      <span className="inline-flex h-[18px] items-center bg-accent-soft px-1.5 font-medium text-fg text-xs">
+      <span className="inline-flex h-[18px] items-center rounded-full bg-accent-soft px-1.5 font-medium text-fg text-xs">
         {status.next ? `Next · ${status.next}` : "Next"}
       </span>
     );

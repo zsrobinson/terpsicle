@@ -329,7 +329,7 @@ function About({
         <WithTooltip label="What reviews can and can't say, and how checks work">
           <Link
             to="/reviews/policy"
-            className="font-medium text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
+            className="hit font-medium text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
           >
             What's allowed
           </Link>
@@ -338,7 +338,7 @@ function About({
           <WithTooltip label="Everything you've written, and where each stands">
             <Link
               to="/reviews/mine"
-              className="font-medium text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
+              className="hit font-medium text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
             >
               Your reviews
             </Link>
