@@ -1052,6 +1052,33 @@ describe("on a phone", () => {
     expect(await screen.findByText("Saved in this browser.")).toBeVisible();
   });
 
+  it("keeps Undo and Redo in the plan sheet, past the toast", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    const sheet = async () => {
+      // The plan's name: "My plan", or its copy while that's the one open.
+      await user.click(
+        await screen.findByRole("button", { name: /^(Copy of )?My plan/ }),
+      );
+      return {
+        undo: await screen.findByRole("menuitem", { name: "Undo" }),
+        redo: screen.getByRole("menuitem", { name: "Redo" }),
+      };
+    };
+    let items = await sheet();
+    expect(items.undo).toHaveAttribute("aria-disabled", "true");
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Duplicate" }),
+    );
+    expect(await screen.findByText("Made a copy of My plan")).toBeVisible();
+    items = await sheet();
+    await user.click(items.undo);
+    // The one change is undone: nothing left to undo, and Redo brings it back.
+    items = await sheet();
+    expect(items.undo).toHaveAttribute("aria-disabled", "true");
+    expect(items.redo).not.toHaveAttribute("aria-disabled", "true");
+  });
+
   it("offers Sync now in the plan sheet while signed in", async () => {
     const syncNow = vi.fn();
     useSyncStatus.setState({
@@ -1072,18 +1099,52 @@ describe("on a phone", () => {
     }
   });
 
-  it("rests the drawer at GenEd, and a tab raises it; the open tab lowers it", async () => {
+  it("rests the drawer at GenEd; a view from the Views menu is a pushed page, and Back returns to GenEd at half", async () => {
     await seed(PLAN);
     const user = renderPlan();
     const { tabs, content } = await drawer();
     expect(content).toHaveAttribute("data-snap", "peek");
-    await user.click(within(tabs).getByRole("button", { name: "Problems" }));
+    await user.click(
+      within(tabs).getByRole("button", { name: /^GenEd.*Choose a view$/ }),
+    );
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitemradio")
+        .map((i) => i.textContent?.replace(/\d+ to look at$/, "")),
+    ).toEqual(["GenEd", "Problems", "Search", "Samples", "Import"]);
+    await user.click(
+      within(menu).getByRole("menuitemradio", { name: /^Problems/ }),
+    );
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/plan/problems"),
     );
+    expect(content).toHaveAttribute("data-snap", "full");
+    await user.click(
+      within(tabs).getByRole("button", { name: "Back to GenEd" }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
     expect(content).toHaveAttribute("data-snap", "half");
-    await user.click(within(tabs).getByRole("button", { name: "Problems" }));
-    expect(content).toHaveAttribute("data-snap", "peek");
+  });
+
+  it("shows every semester at once on a phone, each with its own Add", async () => {
+    await seed(PLAN);
+    renderPlan();
+    await drawer();
+    const terms = await screen.findAllByRole("region", {
+      name: /^(Fall|Spring) \d{4}$/,
+    });
+    expect(terms.length).toBeGreaterThan(1);
+    for (const term of terms) {
+      const name = term.getAttribute("aria-labelledby")
+        ? document.getElementById(term.getAttribute("aria-labelledby") ?? "")
+            ?.textContent
+        : null;
+      expect(
+        within(term).getByRole("button", { name: `Add a course to ${name}` }),
+      ).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("navigation", { name: "Semesters" })).toBeNull();
   });
 
   it("opens a link to a view with the drawer raised, and Samples all the way", async () => {

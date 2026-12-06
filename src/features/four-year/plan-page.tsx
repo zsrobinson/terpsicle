@@ -38,10 +38,11 @@ import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
+import { Card } from "~/ui/card";
 import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { createDocForImport, createDocForTemplates } from "./actions";
-import { Board, PhoneBoard } from "./board";
+import { Board } from "./board";
 import { fourYearDb, startFourYear, useReloadWhenIndexStale } from "./data";
 import { ImportCheck, useImportRecognized } from "./import-panel";
 import { resetTranscriptImport } from "./import-state";
@@ -55,6 +56,7 @@ import {
 } from "./model";
 import { PlanBar } from "./plan-bar";
 import {
+  CreditsSummary,
   DegreeAuditNote,
   PLAN_SIDEBAR_FRAME_ID,
   PlanSidebarContent,
@@ -188,8 +190,9 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
 /**
  * A place the URL names is one you can see, as in the scheduler: a view or
  * a course a link opens starts in view, and moving to another opens a
- * collapsed sidebar and raises a resting drawer. Importing, or picking a
- * sample plan, is the task at hand, so on a phone it takes the screen.
+ * collapsed sidebar and raises a resting drawer. On a phone every view but
+ * GenEd is a pushed page (docs/design/hybrid.md §2): it takes the screen,
+ * and back on GenEd a full drawer comes down to half.
  */
 /** Lowest to highest: a move only ever raises the drawer. */
 const SNAP_ORDER: readonly DrawerSnap[] = ["peek", "half", "full"];
@@ -202,8 +205,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     const first = last.current === null;
     const moved = last.current !== place;
     last.current = place;
-    const task = tab === "import" || tab === "templates";
-    const raised = task ? "full" : "half";
+    const drilled = Boolean(course || credit);
+    const raised = tab !== "gened" && !drilled ? "full" : "half";
     if (first) {
       // Each visit starts with the sidebar open.
       usePlanWorkbench.setState({
@@ -219,6 +222,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     const ui = usePlanWorkbench.getState();
     if (!ui.sidebarOpen) ui.setSidebarOpen(true);
     if (ui.keepDrawer) usePlanWorkbench.setState({ keepDrawer: false });
+    else if (tab === "gened" && !drilled && ui.drawerSnap === "full")
+      ui.setDrawerSnap("half");
     else if (SNAP_ORDER.indexOf(ui.drawerSnap) < SNAP_ORDER.indexOf(raised))
       ui.setDrawerSnap(raised);
   }, [place, tab, course, credit]);
@@ -308,8 +313,15 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               {/* Share and the credits are in the family bar: nothing sits
                   under it (docs/decisions.md, "One bar at the top"). */}
               {mobile ? (
+                // Stacked term cards (docs/design/hybrid.md §2): the
+                // credits, then every semester, each with its own Add, View
+                // schedule and View todos. The board stacks on its own below
+                // 36rem; the semester Search aims at is ringed.
                 <div className="space-y-4 px-4 pt-3 pb-4">
-                  <PhoneBoard selected={model.target} />
+                  <Card className="p-4">
+                    <CreditsSummary />
+                  </Card>
+                  <Board />
                   <DegreeAuditNote />
                 </div>
               ) : checking ? (

@@ -178,51 +178,53 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 New phone layout: the plan's name is the header's title and opens the plan sheet; the header's end holds Share and a ⋯ menu. The page is the credits card, then one card per term stacked down the page (the current term open, done terms folded). The rail's views become pages pushed over it (GenEds, Problems, Search, Samples, Import, a course, a credit), each with Back and no tab bar. The drawer goes.
 
+As built in `v3/hybrid-plan`: the page is the credits card (earned solid, in progress hatched, planned outlined, each named in words), then every semester as its own card, stacked down the page (no Semesters switcher, no sideways strip), then the degree-audit note. The drawer stays, as Schedule's does: it rests at GenEd, and its strip names the view you're in, opens the Views menu (GenEd, Problems with its count, Search, Samples, Import) and has Search beside it. Any view but GenEd is a pushed page (the drawer at full, the tab bar stepped aside) led by Back to GenEd; a course's or a credit's details open at half, over the semesters. The plan's name opens the plan sheet, which also holds Undo and Redo: at large text the bar gives their buttons' room to the name. Toasts sit under an open sheet, not over its rows.
+
 ### Views and navigation
-- [ ] **GenEd view** — desktop: rail tab (`1`) — phone: "GenEds 10 of 11" row in the credits card → GenEds page (`/plan` view → `/plan/gen-eds` page on a phone) — `features/four-year/views.tsx:29`
-- [ ] **Problems view, with its count** — desktop: rail tab (`2`) and the bar's problem count — phone: the count in the header's status → Problems page; also ⋯ → Problems — `features/four-year/views.tsx:29`, `plan-bar.tsx:389`
-- [ ] **Search view** — desktop: rail tab (`3`), `/` — phone: each term card's "Add course" → Search page aimed at that term; ⋯ → Search courses — `features/four-year/search-panel.tsx`
-- [ ] **Samples view** — desktop: rail tab (`4`) — phone: ⋯ → Sample plans → Samples page; first visit's "Start from a sample plan" — `features/four-year/template-panel.tsx`
-- [ ] **Import view** — desktop: rail tab (`5`) — phone: ⋯ → Import transcript → Import page; first visit's button — `features/four-year/import-panel.tsx`
-- [ ] **Collapse the sidebar** (click the current rail tab) — desktop only by nature; phone: pages close with Back — `features/four-year/view-nav.ts:30`
-- [ ] **Shortcuts `1`–`5`, `/`, ⌘Z, ⇧⌘Z, Esc** — desktop: keys — phone: each has a control (⋯ items, Undo/Redo, Back) — `features/four-year/plan-page.tsx:159-184`
+- [x] **GenEd view** — desktop: rail tab (`1`) — phone: the drawer's resting view; the Views menu's GenEd, and Back to GenEd from any other — `features/four-year/plan-drawer.tsx` (390 ✓ 360 ✓)
+- [x] **Problems view, with its count** — desktop: rail tab (`2`) and the bar's problem count — phone: the bar's count, and the Views menu's Problems with its count, a pushed page — `features/four-year/plan-drawer.tsx`, `plan-bar.tsx` (390 ✓ 360 ✓)
+- [x] **Search view** — desktop: rail tab (`3`), `/` — phone: the strip's Search and each semester's "Add a course", a pushed page aimed at that semester — `features/four-year/search-panel.tsx` (390 ✓ 360 ✓)
+- [x] **Samples view** — desktop: rail tab (`4`) — phone: the Views menu's Samples, a pushed page; first visit's "Start from a sample plan" — `features/four-year/template-panel.tsx` (390 ✓ 360 ✓)
+- [x] **Import view** — desktop: rail tab (`5`) — phone: the Views menu's Import, a pushed page; first visit's button — `features/four-year/import-panel.tsx` (390 ✓ 360 ✓)
+- [x] **Collapse the sidebar** (click the current rail tab) — desktop only by nature; phone: pages close with Back — `features/four-year/view-nav.ts:30` (390 ✓ 360 ✓)
+- [x] **Shortcuts `1`–`5`, `/`, ⌘Z, ⇧⌘Z, Esc** — desktop: keys — phone: each has a control (the Views menu, Search, Undo and Redo in the bar and the plan sheet, Back to GenEd) — `features/four-year/plan-page.tsx` (390 ✓ 360 ✓)
 - [ ] **Skip links** — desktop and phone: kept, pointing at the term list — `components/workbench/skip-links.tsx`
 - [ ] **Resize the sidebar** — desktop only (no sidebar on a phone; nothing to resize) — `components/workbench/sidebar-resize.tsx`
 
 ### Plan documents (the plan sheet)
 - [ ] **Switch plan** (2+ plans) — desktop: name ▾ menu — phone: title → plan sheet, radio list — `features/four-year/plan-bar.tsx:119`
-- [ ] **Rename** (inline field) — desktop: ▾ → Rename — phone: plan sheet → Rename — `plan-bar.tsx:61-93`
-- [ ] **Duplicate** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:136`
-- [ ] **New four-year plan** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:139`
-- [ ] **Starts in** (first term) — desktop: ▾ submenu — phone: plan sheet's radio group; also on the Samples page — `plan-bar.tsx:142`
+- [x] **Rename** (inline field) — desktop: ▾ → Rename — phone: plan sheet → Rename — `plan-bar.tsx:61-93` (390 ✓ 360 ✓)
+- [x] **Duplicate** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:136` (390 ✓ 360 ✓)
+- [x] **New four-year plan** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:139` (390 ✓ 360 ✓)
+- [x] **Starts in** (first term) — desktop: ▾ submenu — phone: plan sheet's radio group; also on the Samples page — `plan-bar.tsx:142` (390 ✓ 360 ✓)
 - [ ] **Remove grades** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:158`
-- [ ] **Delete, with Undo** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:163`
-- [ ] **First visit** ("I started at UMD in", Import, Sample plan, add courses yourself, the example) — desktop and phone: the kit's first-visit page — `features/four-year/first-visit.tsx`
+- [x] **Delete, with Undo** — desktop: ▾ — phone: plan sheet — `plan-bar.tsx:163` (390 ✓ 360 ✓)
+- [x] **First visit** ("I started at UMD in", Import, Sample plan, add courses yourself, the example) — desktop and phone: the kit's first-visit page — `features/four-year/first-visit.tsx` (390 ✓ 360 ✓)
 
 ### Undo, saving and sync
-- [ ] **Undo / Redo** — desktop: bar buttons, ⌘Z / ⇧⌘Z — phone: ⋯ → Undo / Redo, and every change's toast — `plan-bar.tsx:168-198`, `toasts.tsx`
-- [ ] **Saved in this browser / Not saved** — desktop: the bar's sync slot — phone: a line under the credits card (today it's screen-reader text only) — `plan-bar.tsx:207-230`
+- [x] **Undo / Redo** — desktop: bar buttons, ⌘Z / ⇧⌘Z — phone: the bar's buttons (at default text), the plan sheet's Undo and Redo, and every change's toast — `plan-bar.tsx`, `toasts.tsx` (390 ✓ 360 ✓)
+- [x] **Saved in this browser / Not saved** — desktop: the bar's sync slot — phone: the top of the plan sheet — `plan-bar.tsx` (390 ✓ 360 ✓)
 - [ ] **Account sync, press to sync now** — desktop: the bar's cloud slot — phone: the same line opens the sync sheet with Sync now (missing on phones today) — `features/sync/status-view.tsx:39`
 
 ### Credits and progress
-- [ ] **Credits headline** — desktop: bar from 1024px — phone: the credits card ("14 earned · Graduating Spring 2030") — `plan-bar.tsx:382`
-- [ ] **Credits bar: earned, in progress, planned** — desktop: sidebar foot — phone: the credits card's bar, segments told apart by fill (solid, hatched, outline) and named in text (hidden on phones today) — `features/four-year/plan-sidebar.tsx:37-97`
-- [ ] **Per-term credits and Done / Now / Next** — desktop: column header — phone: each term card's header, in words — `features/four-year/board.tsx:171-182`
-- [ ] **Degree-audit note (uAchieve)** — desktop: sidebar foot — phone: under the last term card — `plan-sidebar.tsx:100`
+- [x] **Credits headline** — desktop: bar from 1024px — phone: the credits card, and under the plan's name in the bar — `plan-bar.tsx`, `plan-sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Credits bar: earned, in progress, planned** — desktop: sidebar foot — phone: the credits card's bar, segments told apart by fill (solid, hatched, outline) and named in text — `features/four-year/plan-sidebar.tsx` (390 ✓ 360 ✓)
+- [x] **Per-term credits and Done / Now / Next** — desktop: column header — phone: each term card's header, in words — `features/four-year/board.tsx:171-182` (390 ✓ 360 ✓)
+- [x] **Degree-audit note (uAchieve)** — desktop: sidebar foot — phone: under the last term card — `plan-sidebar.tsx:100` (390 ✓ 360 ✓)
 
 ### Terms and courses
-- [ ] **See every term** — desktop: the board — phone: stacked term cards (replaces the sideways strip) — `board.tsx:287-403`
-- [ ] **Add a course to a term** — desktop: the column's button → Search — phone: the card's "Add course" → Search page — `board.tsx:85-125`
-- [ ] **Open a course's or a credit's details** — desktop: click — phone: tap → course page — `features/four-year/block.tsx:580`
+- [x] **See every term** — desktop: the board — phone: stacked term cards (replaces the sideways strip) — `board.tsx:287-403` (390 ✓ 360 ✓)
+- [x] **Add a course to a term** — desktop: the column's button → Search — phone: the card's "Add course" → Search page — `board.tsx:85-125` (390 ✓ 360 ✓)
+- [x] **Open a course's or a credit's details** — desktop: click — phone: tap → its details at half, over the semesters — `features/four-year/block.tsx` (390 ✓ 360 ✓)
 - [ ] **Pick a course for a placeholder** — desktop: click or ⋯ — phone: tap or ⋯ — `block.tsx:254`
-- [ ] **Move to another term** — desktop: drag, or ⋯ → Move to… (with Summer and winter) — phone: ⋯ → Move to… — `block.tsx:287-311`
-- [ ] **Reorder within a term** — desktop: drag, or ⋯ → Move up / down — phone: ⋯ → Move up / down — `block.tsx:273`
+- [x] **Move to another term** — desktop: drag, or ⋯ → Move to… (with Summer and winter) — phone: ⋯ → Move to… — `block.tsx:287-311` (390 ✓ 360 ✓)
+- [x] **Reorder within a term** — desktop: drag, or ⋯ → Move up / down — phone: ⋯ → Move up / down — `block.tsx:273` (390 ✓ 360 ✓)
 - [ ] **Credits for a variable-credit course** — desktop and phone: ⋯ → Credits — `block.tsx:312`
 - [ ] **Counts as … (an either/or GenEd)** — desktop and phone: ⋯ — `block.tsx:326`
-- [ ] **About / Add or edit course info / What it counts as** — desktop and phone: ⋯ — `block.tsx:205`
-- [ ] **View reviews (or PlanetTerp ↗)** — desktop and phone: ⋯ — `block.tsx:227`
-- [ ] **Remove from term, with Undo** — desktop and phone: ⋯ — `block.tsx:363`
-- [ ] **A course's facts** (code, credits, grade, title, GenEd chips, placeholder look) — both — `block.tsx:63-98`
+- [x] **About / Add or edit course info / What it counts as** — desktop and phone: ⋯ — `block.tsx:205` (390 ✓ 360 ✓)
+- [x] **View reviews (or PlanetTerp ↗)** — desktop and phone: ⋯ — `block.tsx:227` (390 ✓ 360 ✓)
+- [x] **Remove from term, with Undo** — desktop and phone: ⋯ — `block.tsx:363` (390 ✓ 360 ✓)
+- [x] **A course's facts** (code, credits, grade, title, GenEd chips, placeholder look) — both — `block.tsx:63-98` (390 ✓ 360 ✓)
 - [ ] **Problem marker on a course, with its words** — desktop: edge + tooltip — phone: edge + the problem's words on the row (the tooltip is hover-only today) — `block.tsx:531`
 - [ ] **Add, remove or reorder a term** — no UI at any size today; summer and winter appear through Move to… (nothing to carry over) — `core/four-year/terms.ts:60`
 
@@ -237,10 +239,10 @@ New phone layout: the plan's name is the header's title and opens the plan sheet
 - [ ] **"Showing N of M", Retry, Reload** — both — `search-panel.tsx:436`
 
 ### Course and credit details
-- [ ] **Back** — both — `plan-sidebar.tsx:145`
+- [x] **Back** — both — `plan-sidebar.tsx:145` (390 ✓ 360 ✓)
 - [ ] **Add to <term>; too-early warning with "Add to <first OK term>"; Use for <placeholder>** — both — `course-panel.tsx:151-286`
-- [ ] **Facts: in your plan, GenEds, prerequisites, restrictions, Worth knowing** — both, Testudo's words verbatim — `course-panel.tsx:288`
-- [ ] **Usually offered (labelled a Terpsicle estimate)** — both — `course-panel.tsx:64-133`
+- [x] **Facts: in your plan, GenEds, prerequisites, restrictions, Worth knowing** — both, Testudo's words verbatim — `course-panel.tsx:288` (390 ✓ 360 ✓)
+- [x] **Usually offered (labelled a Terpsicle estimate)** — both — `course-panel.tsx:64-133` (390 ✓ 360 ✓)
 - [ ] **Course info form / credit's "What it counts as" form** — both — `course-details-form.tsx`, `credit-panel.tsx`
 
 ### GenEds, Problems, Samples and Import pages
@@ -250,8 +252,8 @@ New phone layout: the plan's name is the header's title and opens the plan sheet
 - [ ] **Import: paste, Clear, check step, untick a row, either/or GenEd, map AP/transfer credit, unreadable lines, Keep grades, Pick a GenEd for N, Import N courses with Undo** — both (the check step sits under the paste on a phone) — `import-panel.tsx`
 
 ### Handoff, share
-- [ ] **View schedule on a term** ("From Plan A: N of M placed", "Not on Testudo yet") — both: on the term card — `column-links.tsx:32`
-- [ ] **View todos on the current term** — both: on the term card — `column-links.tsx:91`
+- [x] **View schedule on a term** ("From Plan A: N of M placed", "Not on Testudo yet") — both: on the term card — `column-links.tsx:32` (390 ✓ 360 ✓)
+- [x] **View todos on the current term** — both: on the term card — `column-links.tsx:91` (390 ✓ 360 ✓)
 - [ ] **Share** (link, Copy; grades left out) — desktop: bar — phone: header's Share — `share.tsx`
 - [ ] **Shared plan page, Save a copy, bad-link error with Reload** — both; the shared page gets the stacked term cards on a phone — `shared-page.tsx`
 

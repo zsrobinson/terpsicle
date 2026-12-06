@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { showPlanBoard } from "./plan-drawer";
 
 // Offering patterns (docs/decisions.md, "Offering patterns from the
 // history") on `pnpm dev:mock`, whose history has real records for a few
@@ -19,17 +20,21 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-/** A semester's column; on a phone, picked from the strip first. */
+/**
+ * A semester's card. A phone stacks every semester on the page
+ * (docs/design/hybrid.md §2): it's brought into view, as a person scrolls.
+ */
 async function semester(page: Page, isMobile: boolean, name: string) {
+  const region = page.getByRole("region", { name, exact: true });
+  // To the top of the board, as a person scrolls a semester up to use it:
+  // low on the screen, its Add would sit under the drawer's resting strip.
   if (isMobile)
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name })
-      .click();
-  return page.getByRole("region", { name, exact: true });
+    await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  return region;
 }
 
 async function add(page: Page, isMobile: boolean, term: string, code: string) {
+  if (isMobile) await showPlanBoard(page);
   const column = await semester(page, isMobile, term);
   await column.getByRole("button", { name: `Add a course to ${term}` }).click();
   await page.getByRole("searchbox", { name: "Search courses" }).fill(code);

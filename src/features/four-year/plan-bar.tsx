@@ -1,4 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
+import { cn } from "cn";
 import {
   ChevronDown,
   Copy,
@@ -172,12 +173,12 @@ function DocMenu({ onRename }: { onRename: () => void }) {
   );
 }
 
-function UndoRedo() {
+function UndoRedo({ className }: { className?: string }) {
   const history = useFourYear((s) => s.history);
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
   return (
-    <div className="flex shrink-0 items-center">
+    <div className={cn("flex shrink-0 items-center", className)}>
       <WithTooltip label="Undo" shortcut={modKey("Z")}>
         <Button
           variant="ghost"
@@ -303,6 +304,9 @@ function DocSheet({ onRename }: { onRename: () => void }) {
   const { doc, today, totals } = useModel();
   const docs = useFourYear((s) => s.history.present.docs);
   const setActive = useFourYear((s) => s.setActive);
+  const history = useFourYear((s) => s.history);
+  const undo = useFourYear((s) => s.undo);
+  const redo = useFourYear((s) => s.redo);
   // Rename puts a field where the button was: the sheet leaves focus there.
   const renaming = useRef(false);
   return (
@@ -339,6 +343,23 @@ function DocSheet({ onRename }: { onRename: () => void }) {
       }
     >
       <SheetSavedState />
+      {/* Their lasting place on a phone: the bar's buttons give way to the
+          plan's name at large text, and a toast's Undo goes with the toast. */}
+      <ActionMenuItem
+        icon={<Undo2 aria-hidden="true" />}
+        disabled={!canUndo(history)}
+        onSelect={undo}
+      >
+        Undo
+      </ActionMenuItem>
+      <ActionMenuItem
+        icon={<Redo2 aria-hidden="true" />}
+        disabled={!canRedo(history)}
+        onSelect={redo}
+      >
+        Redo
+      </ActionMenuItem>
+      <ActionMenuSeparator />
       {docs.length > 1 ? (
         <>
           <ActionMenuRadioGroup value={doc.id} onValueChange={setActive}>
@@ -423,10 +444,13 @@ export function PlanBar({
       feedback="plan"
       pathname={pathname}
       context={
-        <>
+        // At large text a phone's bar has no room for the plan's name and
+        // both buttons: the name keeps it, and Undo and Redo are in its
+        // sheet (DocSheet). In rem, so it follows the text size.
+        <div className="@container flex min-w-0 flex-1 items-center gap-2">
           <PlanName />
-          <UndoRedo />
-        </>
+          <UndoRedo className="@max-[12rem]:hidden" />
+        </div>
       }
       share={<PlanShare />}
       status={

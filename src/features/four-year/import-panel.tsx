@@ -364,7 +364,9 @@ function TermGroup({
   const credits = read.reduce((n, r) => n + r.line.credits, 0);
   const inProgress = rows.some((r) => r.line.inProgress);
   return (
-    <section aria-label={name}>
+    // Named for what it is, a semester as the transcript read it: on a
+    // phone the board's own semester cards are on the page too.
+    <section aria-label={`${name}, from your transcript`}>
       <GroupHeader
         headingLevel={3}
         title={name}
@@ -566,11 +568,11 @@ export function ImportPanel() {
       return;
     }
     resetTranscriptImport();
-    // A phone shows one semester: the latest imported one, not Now's
-    // (likely empty), so what just arrived is what you see.
+    // A phone scrolls to the latest semester imported, not Now's (likely
+    // empty), so what just arrived is what you see.
     const latest = wide ? null : latestTermOf(entries);
     nav.go(latest ? { tab: undefined, semester: latest } : { tab: undefined });
-    showBoard();
+    showBoard(latest ?? undefined);
   };
 
   return (

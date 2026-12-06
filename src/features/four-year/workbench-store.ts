@@ -62,15 +62,26 @@ export const PLAN_BOARD_ID = "plan-board";
 /**
  * Shows the semesters, which are the result of what was just done (a
  * sample plan added, a transcript imported): on a phone, the drawer goes
- * down and the board back to its top. Call it with the move to GenEd that
- * goes with it, which then leaves the drawer down.
+ * down and the board back to its top, or to `term`'s card (the latest
+ * semester an import brought in) once the stacked board has laid out. Call
+ * it with the move to GenEd that goes with it, which then leaves the
+ * drawer down.
  */
-export function showBoard(): void {
+export function showBoard(term?: string): void {
   // Focus goes with it: the button that did it is gone.
   focusOnceShown(PLAN_BOARD_ID);
   if (!window.matchMedia(MOBILE_QUERY).matches) return;
   usePlanWorkbench.setState({ drawerSnap: "peek", keepDrawer: true });
-  document.getElementById(PLAN_BOARD_ID)?.scrollTo({ top: 0 });
+  const board = document.getElementById(PLAN_BOARD_ID);
+  board?.scrollTo({ top: 0 });
+  if (!term) return;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      board
+        ?.querySelector(`[data-term="${term}"]`)
+        ?.scrollIntoView({ block: "start" }),
+    ),
+  );
 }
 
 /** The sidebar's panel: skip links and focus land there. */

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
-import { lowerPlanDrawer } from "./plan-drawer";
+import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
 
 // Terpsicle Plan (docs/V3.md §2.13) on `pnpm dev:mock`: the first visit,
 // adding a course and a placeholder from Search, moving a block with the
@@ -37,14 +37,17 @@ async function aboveDrawer(page: Page, what: ReturnType<Page["getByText"]>) {
   return !drawer || box.y + box.height <= drawer.y;
 }
 
-/** A semester's column; on a phone, picked from the strip first. */
+/**
+ * A semester's card. A phone stacks every semester on the page
+ * (docs/design/hybrid.md §2): it's brought into view, as a person scrolls.
+ */
 async function semester(page: Page, isMobile: boolean, name: string) {
+  const region = page.getByRole("region", { name, exact: true });
+  // To the top of the board, as a person scrolls a semester up to use it:
+  // low on the screen, its Add would sit under the drawer's resting strip.
   if (isMobile)
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name })
-      .click();
-  return page.getByRole("region", { name, exact: true });
+    await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  return region;
 }
 
 test("starts a plan, adds a course and a placeholder, moves with the keyboard, and undoes", async ({
@@ -162,6 +165,8 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
 
   // Saved in this browser.
   await page.reload();
+  // The reload keeps Search, a pushed page over the semesters on a phone.
+  if (isMobile) await showPlanBoard(page);
   const again = await semester(page, isMobile, "Spring 2027");
   await expect(again.getByText("CMSC351")).toBeVisible();
   await expect(again.getByText("Any CMSC 400-level")).toBeVisible();

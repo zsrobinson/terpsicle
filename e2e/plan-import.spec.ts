@@ -33,16 +33,17 @@ async function axe(page: Page, what: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-/** A semester's column; on a phone, picked from the strip first. */
+/**
+ * A semester's card. A phone stacks every semester on the page
+ * (docs/design/hybrid.md §2): it's brought into view, as a person scrolls.
+ */
 async function semester(page: Page, isMobile: boolean, name: string) {
-  if (isMobile) {
-    const label = name === "Before UMD" ? "Before" : name;
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name: new RegExp(`^${label}`) })
-      .click();
-  }
-  return page.getByRole("region", { name, exact: true });
+  const region = page.getByRole("region", { name, exact: true });
+  // To the top of the board, as a person scrolls a semester up to use it:
+  // low on the screen, its Add would sit under the drawer's resting strip.
+  if (isMobile)
+    await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  return region;
 }
 
 test("pastes a transcript, checks it, imports in one step, undoes, redoes and removes grades", {
@@ -118,13 +119,11 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
     gened.getByRole("listitem").filter({ hasText: "Humanities" }),
   ).toContainText("Done");
 
-  // A phone opens on the latest semester that came in, not Now's empty one.
+  // A phone scrolls to the latest semester that came in, not Now's empty one.
   if (isMobile)
     await expect(
-      page
-        .getByRole("navigation", { name: "Semesters" })
-        .getByRole("button", { name: /^Summer 2025/ }),
-    ).toHaveAttribute("aria-current", "true");
+      page.getByRole("region", { name: "Summer 2025", exact: true }),
+    ).toBeInViewport();
 
   const fall = await semester(page, isMobile, "Fall 2024");
   await expect(fall.getByText("CMSC131")).toBeVisible();

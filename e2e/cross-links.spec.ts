@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { addDays } from "../src/core/ics/dates";
 import { newYorkClock } from "../src/core/todo/list";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
-import { lowerPlanDrawer } from "./plan-drawer";
+import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
 
 // The "View …" links between products (docs/V3.md §1.2) on `pnpm dev:mock`,
 // followed to where they lead: Plan → Reviews and Todo, and Todo → Chat and
@@ -30,12 +30,11 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page.getByRole("button", { name: "or add courses yourself" }).click();
-  if (isMobile)
-    await page
-      .getByRole("navigation", { name: "Semesters" })
-      .getByRole("button", { name: "Fall 2026" })
-      .click();
+  // A phone stacks every semester on the page: its card, scrolled to the
+  // top of the board, as a person would to use it.
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
+  if (isMobile)
+    await fall.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await fall.getByRole("button", { name: "Add a course to Fall 2026" }).click();
   await page.getByRole("searchbox", { name: "Search courses" }).fill("CMSC351");
   await page
@@ -52,7 +51,13 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   ).toBeVisible();
 
   await page.goBack();
-  await fall.getByRole("link", { name: "View todos" }).click();
+  // Back is to Search, a pushed page over the semesters on a phone.
+  if (isMobile) await showPlanBoard(page);
+  const todos = fall.getByRole("link", { name: "View todos" });
+  // The card's foot, scrolled clear of a phone's resting drawer.
+  if (isMobile)
+    await todos.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await todos.click();
   await expect(page).toHaveURL(/\/todo$/);
   // Todo's front door says what it does before signing in.
   await expect(

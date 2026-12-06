@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openScheduleTool } from "./sidebar";
 
 // Every control has a tooltip (CLAUDE.md), and the kit's `WithTooltip` is
 // the one way to give it one: it marks its trigger with `data-tooltip`. This
@@ -122,17 +123,14 @@ async function audit(page: Page, paths: readonly string[]) {
 
 test("every control in the scheduler has a tooltip, on every tab", async ({
   page,
+  isMobile,
 }) => {
   const missing: string[] = [];
   await page.goto("/schedule?demo=1");
   await settle(page);
   for (const tab of TABS) {
-    // The rail's tab on desktop, the drawer's on phones: one of them shows.
-    await page
-      .getByRole("button", { name: new RegExp(`^${tab}`) })
-      .filter({ visible: true })
-      .first()
-      .click();
+    // The rail's tab on desktop, the strip's Tools menu on phones.
+    await openScheduleTool(page, isMobile, tab);
     await settle(page);
     for (const control of await untipped(page))
       missing.push(`${tab}: ${control}`);
