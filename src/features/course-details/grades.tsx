@@ -285,7 +285,10 @@ export function Bars({ bars }: { bars: readonly GradeBar[] }) {
                     <div
                       data-grade={segment.key}
                       className={cn(
-                        "forced-fill w-full transition-opacity hover:opacity-80",
+                        // Hovered, a keyline in the text's color inside the
+                        // segment: fading it toward the track muddied its
+                        // shade (the owner, 2026-12-07).
+                        "forced-fill w-full outline-fg outline-offset-[-2px] hover:outline-2",
                         bar.letter === "W" || bar.letter === "Other"
                           ? "bg-fg/20"
                           : SHADE[segment.modifier],
