@@ -333,7 +333,7 @@ function ReplyQuote({
       <span
         aria-hidden="true"
         data-reply-line=""
-        className="mt-2.5 ml-[15px] h-2.5 w-[25px] shrink-0 self-start rounded-tl-md border-hairline-strong border-t-2 border-l-2"
+        className="ml-4 -translate-x-px h-2.5 w-[25px] shrink-0 self-end rounded-tl-md border-hairline-strong border-t-2 border-l-2"
       />
       {quote.deleted ? (
         <p className="min-w-0 truncate italic">{REPLY_UNAVAILABLE_WORDS}</p>
