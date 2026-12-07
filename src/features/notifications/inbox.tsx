@@ -353,7 +353,7 @@ export function InboxSurface({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   anchor: RefObject<HTMLButtonElement | null>;
-  /** Under the bell, or beside it (the desktop sidebar's foot). */
+  /** Under the bell, or beside it. */
   side?: "bottom" | "right";
   /** Hands focus back to the bell as the list closes (./bell.tsx). */
   returnFocus: () => void;

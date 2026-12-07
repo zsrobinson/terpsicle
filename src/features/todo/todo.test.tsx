@@ -24,7 +24,6 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppSidebar } from "~/components/app-sidebar";
 import type {
   Flags,
   TodoDeleteTaskInput,
@@ -802,23 +801,17 @@ describe("the week", () => {
   it("keeps the family bar, and focus in the frame, as the account and the week load", async () => {
     fakeClient({ items });
     useAccount.setState({ status: "loading", flags: FLAGS_OFF, user: null });
-    // The page in the app's frame: from md, Feedback is at the sidebar's
-    // foot (~/components/app-sidebar).
-    wrap(
-      <>
-        <AppSidebar />
-        <TodoPage />
-      </>,
-    );
+    wrap(<TodoPage />);
     const bar = await waitFor(() => {
       const found = document.querySelector('[data-slot="app-bar"]');
       if (!found) throw new Error("no bar yet");
       return found;
     });
-    const feedback = within(
-      screen.getByRole("complementary", { name: "Terpsicle" }),
-    ).getByRole("button", { name: "Feedback" });
-    feedback.focus();
+    // A product's mark in the bar (~/components/product-tabs).
+    const schedule = within(
+      within(bar as HTMLElement).getByRole("navigation", { name: "Products" }),
+    ).getByRole("link", { name: "Schedule" });
+    schedule.focus();
     act(() => signedIn());
     expect(await screen.findByText("ELMS synced 14 minutes ago")).toBeVisible();
     // The same bar, not a new one, now holding the week's sync; and focus
@@ -827,7 +820,7 @@ describe("the week", () => {
     expect(
       within(bar as HTMLElement).getByText("ELMS synced 14 minutes ago"),
     ).toBeVisible();
-    expect(feedback).toHaveFocus();
+    expect(schedule).toHaveFocus();
   });
 
   it("is the page's title, Monday to Sunday, with each item on its day", async () => {

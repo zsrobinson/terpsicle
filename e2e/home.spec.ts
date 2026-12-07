@@ -176,9 +176,9 @@ test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
     await expect(
       accountArea(page).getByRole("button", { name: "Sign in" }),
     ).toBeVisible();
-    // The desktop sidebar's wordmark.
+    // The top bar's wordmark.
     const home = page
-      .getByRole("complementary", { name: "Terpsicle" })
+      .locator('[data-slot="app-bar"]')
       .locator('a[href="/home"]')
       .first();
     await expect(home).toBeVisible();

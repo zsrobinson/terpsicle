@@ -107,7 +107,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       ...pwaLinks,
       // The text face, fetched with the page rather than once the stylesheet
       // asks: a page drawn in the fallback swapped to it after, and "Sign
-      // in" and every label beside it moved (e2e/app-sidebar.spec.ts). The
+      // in" and every label beside it moved (e2e/frame-shift.spec.ts). The
       // Latin file only: the rest load if a page needs them.
       {
         rel: "preload",
@@ -188,7 +188,7 @@ function RootLayout() {
     <TooltipProvider>
       {/* A page's skip links come first of all (~/components/workbench/skip-links). */}
       <div id={SKIP_LINKS_SLOT_ID} />
-      {/* The sidebar and the tab bar, before the page: the keyboard and a
+      {/* The tab bar, before the page: the keyboard and a
           screen reader's landmarks reach the products first. */}
       <LazyFrame />
       {/* The page scales back behind a sheet; the frame and toasts stay put

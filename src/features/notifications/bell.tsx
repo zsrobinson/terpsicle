@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Bell } from "lucide-react";
 import {
   lazy,
@@ -111,8 +112,11 @@ export function useBellShown(): boolean {
 export function NotificationsBell({
   showButton = true,
   side = "bottom",
+  className,
 }: {
   showButton?: boolean;
+  /** The button's own: a page with the tab bar hides it on phones by CSS. */
+  className?: string;
   /** Where its tooltip and list open: under it, or beside it (the sidebar's foot). */
   side?: "bottom" | "right";
 }) {
@@ -149,7 +153,10 @@ export function NotificationsBell({
             onPointerEnter={prefetch}
             onFocus={prefetch}
             onClick={() => setOpen(!open)}
-            className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg max-[380px]:size-7"
+            className={cn(
+              "relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg max-[380px]:size-7",
+              className,
+            )}
           >
             <Bell size={16} aria-hidden="true" />
             {unread > 0 ? <BellCount unread={unread} /> : null}

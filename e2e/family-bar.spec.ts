@@ -1,14 +1,12 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
 
-// The family bar's product tabs and the account cluster (the owner,
-// 2026-09-29 and 2026-09-30). A product's pages switch products from the
-// desktop sidebar since the hybrid (~/components/app-sidebar); the bar's
-// tabs stay on the pages without it (/privacy, sign-in, admin), where the
-// products are marks and hovering or tabbing to a tab opens that one tab's
-// name without moving the tab under the pointer. The same cluster on every
-// product page, at the sidebar's foot: Feedback (labeled), the bell,
-// Support and the account.
+// The top bar on every page (the owner, 2026-09-29, 2026-09-30 and
+// 2026-12-07: docs/decisions.md "One top bar on every page"): the products
+// are marks, and hovering or tabbing to a tab opens that one tab's name
+// without moving the tab under the pointer. Then where you are: the
+// product's name in its color and its context, or Home, or Settings ›
+// Notifications. The same end on every page: the bell and the account.
 
 let errors: string[] = [];
 
@@ -35,8 +33,8 @@ const nameWidth = (link: Locator) =>
     .locator("[data-tab-name]")
     .evaluate((el) => Math.round(el.getBoundingClientRect().width));
 
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Terpsicle" });
+/** Where you are, from md (~/components/app-bar's `Crumb`). */
+const crumb = (page: Page) => bar(page).locator("[data-crumb]");
 
 /** The page's code is running: the account answers once /api/me does. */
 async function hydrated(page: Page) {
@@ -94,29 +92,33 @@ async function center(link: Locator) {
   return { x: box.x + 16, y: box.y + box.height / 2 };
 }
 
-test("every product page marks its product in the sidebar, and its bar has no tabs", async ({
+test("every page marks its product in the bar and says where you are", async ({
   page,
 }) => {
-  for (const [path, current] of [
-    ["/reviews", "Reviews"],
-    ["/chat", "Chat"],
-    ["/todo", "Todo"],
-    ["/schedule?demo=1", "Schedule"],
-    ["/home", "Home"],
+  for (const [path, current, where] of [
+    ["/reviews", "Reviews", "Reviews"],
+    ["/chat", "Chat", "Chat"],
+    ["/todo", "Todo", "Todo"],
+    ["/schedule?demo=1", "Schedule", "Schedule"],
+    ["/home", null, "Home"],
+    ["/settings/notifications", null, "SettingsNotifications"],
   ] as const) {
     await page.goto(path);
     await hydrated(page);
-    await expect(
-      sidebar(page)
-        .getByRole("navigation", { name: "Products" })
-        .locator("[aria-current=page]"),
-      path,
-    ).toHaveText(current);
-    await expect(tabs(page), path).toHaveCount(0);
+    const marked = tabs(page).locator("[aria-current=page]");
+    if (current) {
+      await expect(marked, path).toHaveAttribute(
+        "data-product-tab",
+        current.toLowerCase(),
+      );
+      // The crumb names it, so the tab stays a mark until it's hovered.
+      expect(await nameWidth(marked), path).toBe(0);
+    } else await expect(marked, path).toHaveCount(0);
+    await expect(crumb(page), path).toHaveText(where);
   }
 });
 
-test("without the sidebar, the products are marks with their names in tooltips", async ({
+test("the products are marks with their names in tooltips", async ({
   page,
 }) => {
   await page.goto("/privacy");
@@ -155,12 +157,12 @@ test("hovering a tab opens only its name, and the tab under the pointer never ch
   await expect.poll(() => openNames(page)).toEqual([]);
 });
 
-test("switching products from the sidebar leaves every product where it was", async ({
+test("switching products from the bar leaves every product where it was", async ({
   page,
 }) => {
   await page.goto("/reviews");
   await hydrated(page);
-  const todo = sidebar(page).getByRole("link", { name: "Todo" });
+  const todo = tab(page, "Todo");
   const before = await todo.boundingBox();
   await todo.click();
   await expect(page).toHaveURL(/\/todo/);
@@ -202,7 +204,7 @@ test("with Reduce Motion, a name opens at once", async ({ page }) => {
   expect(await nameWidth(tab(page, "Chat"))).toBe(open);
 });
 
-test("every product page ends its sidebar with the same cluster: Feedback, the bell, Support and the account", async ({
+test("every page ends its bar the same way: the bell and the account", async ({
   page,
 }) => {
   // Seven bars, at two widths.
@@ -236,7 +238,7 @@ test("every product page ends its sidebar with the same cluster: Feedback, the b
     await page.setViewportSize({ width, height: 900 });
     for (const path of paths) {
       await page.goto(path);
-      const cluster = sidebar(page).locator('[data-slot="account-cluster"]');
+      const cluster = accountArea(page);
       await expect(
         cluster.getByRole("button", { name: /^Account: / }),
       ).toBeVisible();
@@ -249,12 +251,10 @@ test("every product page ends its sidebar with the same cluster: Feedback, the b
           ),
         );
       expect(names, `${path} at ${width}px`).toEqual([
-        "Feedback",
         expect.stringMatching(/^Notifications/),
-        "Support Terpsicle",
         expect.stringMatching(/^Account: /),
       ]);
-      // The last thing in the sidebar, whatever the page adds.
+      // The last thing in the bar, whatever the page adds.
       const end = await cluster.evaluate(
         (el) => el.parentElement?.lastElementChild === el,
       );

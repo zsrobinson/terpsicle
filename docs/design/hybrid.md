@@ -33,7 +33,7 @@ One tab bar, **Home, Schedule, Chat, Plan, Todo**, in color order (the mockup's 
 - **Headers** are the page's title and context (the term and plan, a room), with at most two controls at the end. On Home the end is the account; elsewhere the account sheet is one tap further, in ⋯.
 - **Pushed pages** (a course, a chat room or thread, a Schedule or Plan tool, a Plan course) hide the tab bar and lead with Back.
 - **Sheets** for choosing (plans, courses, menus), **pages** for working (Search, Generate, Import), **segmented controls** for views (Day | Week), **⋯ menus** for the rest. Nothing is dropped: every desktop function has a place, listed in `phone-parity.md`.
-- From `md` up, a **Rhea sidebar** takes the tab bar's place: the umbrella, Home and the five products (Reviews included) with marks and names, and the account at its foot; it collapses to marks. The pages themselves keep today's desktop density, restyled.
+- From `md` up, the **top bar** takes the tab bar's place: the umbrella (Home), the five products (Reviews included) as marks whose names slide open on hover, where you are, and the bell and the account at its end. (Changed 2026-12-07 from a Rhea sidebar: docs/decisions.md "One top bar on every page".) The pages themselves keep today's desktop density, restyled.
 
 ### Each product on a phone
 - **Home**: the date and a greeting; Today (the next class as a card with its room and building, then the rest of the day); Due soon with check boxes; rows for Chat, Plan, Reviews and next term's Schedule. Signed out, a first screen that says what each product does, with one action each.

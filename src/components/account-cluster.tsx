@@ -3,7 +3,7 @@ import { MessageSquareText, Settings } from "lucide-react";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { AccountButton } from "~/features/auth/account-button";
 import { useAccount } from "~/features/auth/account-store";
-import { CoffeeButton, CoffeeMenuItem } from "~/features/coffee/coffee-button";
+import { CoffeeMenuItem } from "~/features/coffee/coffee-button";
 import {
   FeedbackButton,
   openFeedbackSheet,
@@ -24,14 +24,14 @@ import {
 import { AboutItems } from "./product-menu";
 import { ThemeToggle } from "./theme-toggle";
 
-// The account cluster (the owner, 2026-09-30): the end of the family bar,
-// the same on every page, so no page reorders it or drops a label. Feedback
-// (its icon and "Feedback" from 1100px), the bell (signed in), Support (the
-// coffee button) and the account. Whatever a page adds (its status, its
-// tools, Share) sits to the left of it (docs/COHESION.md §4). On phones,
-// and on the scheduler's measured phone layout, the bell, Feedback and
-// Support are items in the account menu, and the avatar wears the dot for
-// what's unread.
+// The account cluster (the owner, 2026-09-30; its end trimmed 2026-12-07,
+// docs/decisions.md "One top bar on every page"): the end of the bar, the
+// same on every page, so no page reorders it. The bell (signed in) and the
+// account, nothing else: Feedback, Support, the theme, Settings and About
+// are the account menu's. Whatever a page adds (its status, its tools,
+// Share) sits to the left of it (docs/COHESION.md §4). On phones, and on
+// the scheduler's measured phone layout, the bell is an item in the menu
+// too, and the avatar wears the dot for what's unread.
 
 export function AccountCluster({
   feedback,
@@ -39,7 +39,6 @@ export function AccountCluster({
   compact,
   crowded,
   tabbed,
-  accountOnly = false,
   side = "bottom",
   className,
 }: {
@@ -53,48 +52,43 @@ export function AccountCluster({
   crowded: boolean;
   /** The page has the phone's tab bar, which took the product menu's place. */
   tabbed: boolean;
-  /**
-   * The account button alone, with Feedback, Notifications and Support as
-   * its menu's items: a page with the desktop sidebar, whose foot holds
-   * them and hosts their sheets (one host, so one sheet opens), so the
-   * bar is the same on the server as on a phone and nothing in it moves.
-   */
-  accountOnly?: boolean;
-  /**
-   * Where its tooltips, the list, Support's card and the account menu open:
-   * under the bar, or beside the desktop sidebar's foot, where opening up
-   * would cover the controls above.
-   */
+  /** Where its tooltips, the list and the account menu open. */
   side?: "bottom" | "right";
-  /** The desktop sidebar's foot lays it out its own way. */
   className?: string;
 }) {
   const phoneMenus = usePhoneMenus();
-  // Until /api/me answers, a phone's Feedback doesn't show, so nothing
-  // flashes before it moves into the menu.
+  // Until /api/me answers, the bell holds its place (below).
   const accountLoading = useAccount((s) => s.status === "loading");
   const bellShown = useBellShown();
-  const bellButton = !accountOnly && !crowded;
+  // On a page with the tab bar, the bell is drawn at every width and CSS
+  // hides it on phones, so the server's bar is a phone's and a desktop's
+  // alike and nothing moves as it hydrates; the menu's item and the
+  // avatar's dot take its place there once the page knows it's a phone.
+  const bellByCss = tabbed && !compact;
+  const bellButton = bellByCss || !crowded;
   const unreadNote = useUnreadNote();
-  const folded = crowded || accountOnly;
-  const inMenu = folded && feedback !== null;
+  const folded = crowded;
+  // Feedback and Support are the menu's at every width (7B).
+  const inMenu = feedback !== null;
   return (
     <div
       data-slot="account-cluster"
       className={cn("flex shrink-0 items-center gap-1", className)}
     >
-      {feedback && !accountOnly ? (
+      {feedback ? (
         <FeedbackButton
           product={feedback}
           pathname={pathname}
           compact={compact}
-          showButton={!inMenu && !(crowded && accountLoading)}
+          showButton={false}
           side={side}
         />
       ) : null}
-      {accountOnly ? null : (
-        <NotificationsBell showButton={!crowded} side={side} />
-      )}
+      <NotificationsBell
+        showButton={bellButton}
+        side={side}
+        className={bellByCss ? "max-md:hidden" : undefined}
+      />
       {bellButton && accountLoading ? (
         // The bell's place while the account answers, where this browser
         // was last signed in (the head script's mark, ~/lib/boot-hints):
@@ -102,10 +96,12 @@ export function AccountCluster({
         <span
           aria-hidden="true"
           data-testid="bell-placeholder"
-          className="hidden size-8 shrink-0 [:root[data-boot-account=in]_&]:block"
+          className={cn(
+            "hidden size-8 shrink-0 [:root[data-boot-account=in]_&]:block",
+            bellByCss && "max-md:hidden!",
+          )}
         />
       ) : null}
-      {feedback && !inMenu ? <CoffeeButton side={side} /> : null}
       <AccountButton
         compact={compact}
         // Where signing in is off there's no account menu: its stand-in

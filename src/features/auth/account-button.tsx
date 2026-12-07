@@ -47,7 +47,7 @@ export function AccountButton({
   side = "bottom",
 }: {
   compact?: boolean;
-  /** Where its menu opens: under it, or beside it (the desktop sidebar's foot). */
+  /** Where its menu opens: under it, or beside it. */
   side?: "bottom" | "right";
   fallback?: ReactNode;
   /**
@@ -177,13 +177,9 @@ function AccountMenu({
             <LogIn size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : (
-          <button
-            type="button"
-            className={cn(triggerClass, "@max-[8rem]:px-1.5")}
-          >
+          <button type="button" className={triggerClass}>
             <LogIn size={14} aria-hidden="true" />
-            {/* Its name, even in the desktop sidebar folded to its marks. */}
-            <span className="@max-[8rem]:sr-only">Sign in</span>
+            Sign in
           </button>
         )
       }
