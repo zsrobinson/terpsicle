@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openClassBlock } from "./schedule-calendar";
 
 // The app without a mouse (M8): skip links, drill-ins that take focus and
 // give it back on Esc, the calendar's blocks and ghosts, menus, the color
@@ -88,8 +89,7 @@ test("a calendar block opens its course; arrows preview, Enter switches, Esc goe
   const block = calendar(page)
     .getByRole("button", { name: /^CMSC351 0301, Monday/ })
     .first();
-  await block.focus();
-  await page.keyboard.press("Enter");
+  await openClassBlock(page, block, "keyboard");
   await expect(drillIn(page, "CMSC351")).toBeFocused();
   await expect(calendar(page).locator("[data-ghost]").first()).toBeVisible();
   // Ghosts are options, named as such.

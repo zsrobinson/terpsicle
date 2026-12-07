@@ -121,7 +121,14 @@ describe("calendar", () => {
       name: /^CMSC351 0301/,
     });
     if (!block) throw new Error("no CMSC351 block");
+    // On a computer a click pops the block's tools; Sections opens the course.
     await user.click(block);
+    await user.click(
+      within(screen.getByRole("toolbar", { name: "CMSC351 tools" })).getByRole(
+        "button",
+        { name: /Sections/ },
+      ),
+    );
     expect(screen.getByText(/Showing every section of/)).toHaveTextContent(
       "Showing every section of CMSC351. Click one to switch.",
     );

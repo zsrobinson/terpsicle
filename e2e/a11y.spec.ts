@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { clearGenerateCourses } from "./generate-form";
-import { demoPlanOnScreen } from "./schedule-calendar";
+import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
 import { OPEN_VIEW, openScheduleTool } from "./sidebar";
 
 // WCAG 2.2 AA with axe on `pnpm dev:mock?demo=1`: every tab and drill-in, in
@@ -170,10 +170,12 @@ for (const scheme of ["light", "dark"] as const) {
     }) => {
       test.skip(isMobile, "keyboard on desktop");
       await open(page);
-      await calendar(page)
-        .getByRole("button", { name: /^CMSC351 0301, Monday/ })
-        .first()
-        .click();
+      await openClassBlock(
+        page,
+        calendar(page)
+          .getByRole("button", { name: /^CMSC351 0301, Monday/ })
+          .first(),
+      );
       await calendar(page).locator("[data-nav-key][tabindex='0']").focus();
       await page.keyboard.press("ArrowDown");
       await expect(page.locator(":focus")).toHaveAttribute("data-ghost", /.+/);
