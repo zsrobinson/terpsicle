@@ -6,13 +6,11 @@
 // answer as if every table were empty and the schema is made on first write.
 import { z } from "zod";
 import {
-  type ChatMessageId,
   HeldReasonSchema,
   type Reaction,
   ReactionSchema,
   type Reactions,
   type RoomId,
-  type ThreadSummary,
 } from "~/core/schema";
 
 /**
@@ -32,6 +30,9 @@ CREATE TABLE IF NOT EXISTS hides (
 CREATE INDEX IF NOT EXISTS hides_by_user ON hides (user_id);
 `;
 
+// `messages_by_thread` is named for the threads that replies replaced
+// (2026-12-07): objects already have it, and it still finds a message's
+// replies.
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rooms (
@@ -183,6 +184,23 @@ export class ObjectStore {
     return row ? toRow(row) : null;
   }
 
+  /** Several messages by id, for the quotes over replies; missing ones are left out. */
+  messages(ids: readonly string[]): Map<string, MessageRow> {
+    const out = new Map<string, MessageRow>();
+    if (!this.#ready || ids.length === 0) return out;
+    const rows = this.sql
+      .exec(
+        "SELECT * FROM messages WHERE id IN (SELECT value FROM json_each(?))",
+        JSON.stringify([...new Set(ids)]),
+      )
+      .toArray();
+    for (const r of rows) {
+      const row = toRow(r);
+      out.set(row.id, row);
+    }
+    return out;
+  }
+
   /** The author's message sent with this request id, if any (idempotent sends). */
   messageByRequest(authorId: string, req: string): MessageRow | null {
     if (!this.#ready) return null;
@@ -322,14 +340,13 @@ export class ObjectStore {
   }
 
   /**
-   * A page of a room, oldest first: top-level messages, or one thread's
-   * replies. Visible ones, plus the viewer's own that are still checking
-   * or held, less any the viewer reported. `more`: older ones remain.
+   * A page of a room, oldest first, replies included. Visible ones, plus
+   * the viewer's own that are still checking or held, less any the viewer
+   * reported. `more`: older ones remain.
    */
   page(
     room: RoomId,
     opts: {
-      thread: ChatMessageId | null;
       beforeSeq: number | null;
       limit: number;
       viewer: string;
@@ -340,13 +357,11 @@ export class ObjectStore {
       .exec(
         `SELECT * FROM messages
          WHERE room_id = ?1
-           AND (?2 IS NULL AND reply_to IS NULL OR reply_to = ?2)
-           AND (?3 IS NULL OR seq < ?3)
-           AND (status = 'visible' OR (author_id = ?4 AND status IN ('checking', 'held')))
-           AND NOT EXISTS (SELECT 1 FROM hides h WHERE h.message_id = messages.id AND h.user_id = ?4)
-         ORDER BY seq DESC LIMIT ?5`,
+           AND (?2 IS NULL OR seq < ?2)
+           AND (status = 'visible' OR (author_id = ?3 AND status IN ('checking', 'held')))
+           AND NOT EXISTS (SELECT 1 FROM hides h WHERE h.message_id = messages.id AND h.user_id = ?3)
+         ORDER BY seq DESC LIMIT ?4`,
         room,
-        opts.thread,
         opts.beforeSeq,
         opts.viewer,
         opts.limit + 1,
@@ -382,26 +397,6 @@ export class ObjectStore {
       ];
       out.set(id, reactions);
     }
-    return out;
-  }
-
-  /** Reply counts and the last reply's time, for top-level messages that have visible replies. */
-  threadsFor(ids: readonly string[]): Map<string, ThreadSummary> {
-    const out = new Map<string, ThreadSummary>();
-    if (!this.#ready || ids.length === 0) return out;
-    const rows = this.sql
-      .exec(
-        `SELECT reply_to, COUNT(*) AS n, MAX(created_at) AS last FROM messages
-         WHERE status = 'visible' AND reply_to IN (SELECT value FROM json_each(?))
-         GROUP BY reply_to`,
-        JSON.stringify(ids),
-      )
-      .toArray();
-    for (const r of rows)
-      out.set(String(r.reply_to), {
-        count: Number(r.n),
-        lastAt: String(r.last),
-      });
     return out;
   }
 

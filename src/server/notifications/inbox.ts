@@ -112,6 +112,7 @@ export interface InboxRow {
   /** Chat: the message it's about. D1 never holds its text. */
   chat?: {
     roomId: string;
+    /** The message a reply answers (stored as `thread_id`, from when replies were in threads); null otherwise. */
     threadId: string | null;
     seq: number;
     messageId: string;
