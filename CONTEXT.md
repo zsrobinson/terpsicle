@@ -544,7 +544,7 @@ A four-year plan opened from its share link at `/plan/shared`: read-only, readab
 Where a term in a four-year plan stands: done, in progress or planned, worked out from the academic calendar. Not the catalog's active or archived.
 
 **Placeholder**:
-A wildcard in a four-year plan ("CMSC4XX", "Any DSHS course"), dashed, counting 3 credits by default until you pick a real course.
+A wildcard in a four-year plan ("CMSC4XX", "Any DSHS course"), its department's dot hollow, counting 3 credits by default until you pick a real course.
 
 **View schedule (from a semester)**:
 Opens the term's main plan in Schedule (or makes "Plan A" with the semester's courses when the term has none). Never a copy; "From Plan A: 4 of 5 placed" counts it ("From Plan A, main · 4 of 5 placed" when the term has drafts too).
@@ -554,7 +554,7 @@ _Avoid_: linked plan (it's the main plan, since 2026-09-28)
 One of Plan's five views on its rail: GenEd, Problems, Search, Samples and Import (`1` to `5`). Each is a route (`/plan`, `/plan/problems`, …), and a course opens over it as a drill-in.
 
 **Before UMD**:
-The four-year plan's column before the first semester: AP, exam and transfer credit, however many schools it came from. It always counts as done.
+The four-year plan's column before the first semester: AP, exam and transfer credit, however many schools it came from. It always counts as done. Once it has credit it folds to one line ("Before UMD · 12 credits · AP, exam and transfer") that opens in place.
 _Avoid_: Transfer column, semester 0
 
 **Transfer credit**:
@@ -585,7 +585,11 @@ The GPA with what-if grades typed into planned terms counted too.
 _Avoid_: target GPA, expected GPA
 
 **Department color**:
-The palette color a department's blocks wear in Plan ("CMSC is violet"). One you pick follows you to every four-year plan; the others are worked out from the plan.
+The palette color a department's blocks wear in Plan ("CMSC is violet"), as a dot before each line's code, never a stripe. One you pick follows you to every four-year plan; the others are worked out from the plan. Change it from the summary line's legend or a course's "Color for CMSC".
+
+**Plan summary**:
+The line over Plan's semesters: GPA (and projected GPA), credits toward 120, GenEds covered, and the department colors' legend. A shared four-year plan's has no GPA. Code says `PlanSummary`.
+_Avoid_: dashboard, stats bar
 _Avoid_: course color (Schedule colors each course on its own)
 
 ## Todo

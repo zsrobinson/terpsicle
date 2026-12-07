@@ -38,7 +38,6 @@ import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
-import { Card } from "~/ui/card";
 import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { createDocForImport, createDocForTemplates } from "./actions";
@@ -56,7 +55,6 @@ import {
 } from "./model";
 import { PlanBar } from "./plan-bar";
 import {
-  CreditsSummary,
   DegreeAuditNote,
   PLAN_SIDEBAR_FRAME_ID,
   PlanSidebarContent,
@@ -313,14 +311,11 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               {/* Share and the credits are in the family bar: nothing sits
                   under it (docs/decisions.md, "One bar at the top"). */}
               {mobile ? (
-                // Stacked term cards (docs/design/hybrid.md §2): the
-                // credits, then every semester, each with its own Add, View
-                // schedule and View todos. The board stacks on its own below
-                // 36rem; the semester Search aims at is ringed.
+                // Stacked semesters (docs/design/hybrid.md §2): the
+                // board's summary line, then every semester, each with its
+                // own Add, View schedule and View todos. The board stacks on
+                // its own below 36rem; the semester Search aims at is ringed.
                 <div className="space-y-4 px-4 pt-3 pb-4">
-                  <Card className="p-4">
-                    <CreditsSummary />
-                  </Card>
                   <Board />
                   <DegreeAuditNote />
                 </div>

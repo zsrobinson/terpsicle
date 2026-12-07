@@ -28,7 +28,6 @@ import {
   PlanReadOnlyProvider,
   usePlanModel,
 } from "./model";
-import { CreditsSummary } from "./plan-sidebar";
 import { useFourYear, whenSaved } from "./store";
 
 // `/plan/shared?plan=1.…` (docs/V3.md §2.14): a four-year plan someone
@@ -136,10 +135,6 @@ function Shared({ share }: { share: FourYearShare }) {
               }
               actions={<SaveCopy share={share} ready={ready} />}
             />
-            {/* As wide as a GenEd column below, so the two line up. */}
-            <div className="md:w-1/2 md:pr-4">
-              <CreditsSummary />
-            </div>
             <PageSection title="Semesters">
               <Board />
             </PageSection>

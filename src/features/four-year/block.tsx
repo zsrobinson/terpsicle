@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { MoreHorizontal } from "lucide-react";
+import { Info, MoreHorizontal, TriangleAlert } from "lucide-react";
 import type { DragEvent } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
 import { columnCredits, entryCredits } from "~/core/four-year/credits";
+import { entryDepartment } from "~/core/four-year/department-colors";
 import { displayTitle } from "~/core/four-year/display-title";
-import type { GenEdPick } from "~/core/four-year/gen-ed";
 import {
   entriesInTerm,
   fourYearTermLabel,
@@ -49,54 +49,20 @@ import {
   setGenEdChoice,
 } from "./actions";
 import { creditKind } from "./credit-panel";
+import { DepartmentColorItems, DepartmentDot } from "./department-colors";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
 
 // A block: one course, placeholder or transfer credit in a semester (V3
-// §2.13). Code, credits (and the grade, once taken), title and GenEd chips.
-// Drag it to another semester, or use its menu ("Move to…"), which is also
-// the keyboard's and touch's way. A problem shows as a thin warning inset,
-// never a red outline (DESIGN §5); the Problems tab says what it is.
+// §2.13), as one line of a list: its department's dot, the code, the title
+// cut to fit, the grade once taken and the credits. Its GenEds are on its
+// course panel. Drag it to another semester, or use its menu ("Move to…"),
+// which is also the keyboard's and touch's way. A problem shows as a small
+// warning mark, never a red outline or a stripe down its edge (DESIGN §5;
+// decisions.md, "No accent bars"); the Problems tab says what it is.
 
 /** The drag's payload type: an entry id, only between Plan's own columns. */
 export const ENTRY_DRAG_TYPE = "application/x-terpsicle-four-year-entry";
-
-function Chips({ picks }: { picks: readonly GenEdPick[] }) {
-  const shown = picks.filter((p) => p.code !== null);
-  if (shown.length === 0) return null;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {shown.map((p) => (
-        <span
-          key={p.group}
-          className={cn(
-            "ident rounded-sm border border-hairline px-1 text-2xs leading-[14px]",
-            p.counts ? "text-muted" : "text-faint line-through",
-          )}
-        >
-          {p.code}
-          {p.condition ? "*" : ""}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function CodeChips({ codes }: { codes: readonly string[] }) {
-  if (codes.length === 0) return null;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {codes.map((code) => (
-        <span
-          key={code}
-          className="ident rounded-sm border border-hairline px-1 text-2xs text-muted leading-[14px]"
-        >
-          {code}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 /** Focuses a block's ⋯ button once it's drawn (after a move), for a few frames. */
 function focusBlockMenu(entryId: string, frames = 30): void {
@@ -207,6 +173,8 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           .filter(({ group }) => group.length > 1)
       : [];
   const picks = genEds.picks.get(entry.id) ?? [];
+  // Every CMSC row's color, from any one of them.
+  const dept = entryDepartment(entry);
   // Moved to another semester, the block is drawn again there: focus goes
   // with it, so the keyboard doesn't start over at the top of the page
   // (the toast says where it went). On a phone it's in a semester that
@@ -398,6 +366,11 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           </ActionMenuSub>
         );
       })}
+      {dept ? (
+        <ActionMenuSub label={`Color for ${dept}`} className="w-[200px]">
+          <DepartmentColorItems dept={dept} />
+        </ActionMenuSub>
+      ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
         onSelect={() => {
@@ -421,50 +394,53 @@ function range(min: number, max: number): number[] {
   return out;
 }
 
-/** "Counts as CHEM131", under a block Testudo can't match. */
-function CountsAsLine({ code }: { code: string | null }) {
+/** " · Counts as CHEM131", after what a row says Testudo can't match. */
+function CountsAs({ code }: { code: string | null }) {
   if (!code) return null;
   return (
-    <span className="block truncate text-muted text-xs">
-      Counts as <span className="ident">{code}</span>
-    </span>
+    <>
+      {" · Counts as "}
+      <span className="ident">{code}</span>
+    </>
   );
 }
 
-/** The second line: the catalog's title, or what we know instead. */
+/** The muted middle of a course's line: the catalog's title, or what we know instead. */
 function CourseTitle({ entry }: { entry: FourYearCourseEntry }) {
   const { lookup, deptsFailed } = useModel();
   const { code } = entry;
   const failed = deptsFailed.has(code.slice(0, 4));
   const course = lookup.courses.get(code);
-  // Two lines before it's cut: the title is how you know a course, and
-  // "Introduction to Computer Sys…" lost it in a 240px column.
-  if (course)
-    return (
-      <span className="line-clamp-2 block text-muted text-sm">
-        {course.title}
-      </span>
-    );
+  if (course) return <>{course.title}</>;
   if (isUnknownCourse(lookup, code)) {
     // The person's title, then the transcript's, then what's missing.
     const raw = entry.details?.title ?? entry.transcript?.title ?? null;
     const title = raw === null ? null : displayTitle(raw);
     return (
       <>
-        <span className="line-clamp-2 block text-muted text-sm">
-          {title ?? "Not in Testudo's course list"}
-        </span>
-        <CountsAsLine code={entry.details?.countsAs ?? null} />
+        {title ?? "Not in Testudo's course list"}
+        <CountsAs code={entry.details?.countsAs ?? null} />
       </>
     );
   }
-  if (failed)
-    return (
-      <span className="block truncate text-muted text-sm">
-        Couldn't load its title
-      </span>
-    );
-  return <Skeleton className="my-0.5 h-3 w-3/4" />;
+  if (failed) return <>Couldn't load its title</>;
+  return <Skeleton className="inline-block h-3 w-3/4 align-middle" />;
+}
+
+/** The problem's quiet mark: a warning glyph, or for a note, an outline one. */
+function ProblemMark({ problems }: { problems: readonly FourYearProblem[] }) {
+  if (problems.length === 0) return null;
+  const serious = problems.some((p) => p.severity !== "info");
+  const Icon = serious ? TriangleAlert : Info;
+  return (
+    <Icon
+      aria-hidden="true"
+      className={cn(
+        "size-3.5 shrink-0 self-center",
+        serious ? "text-warn" : "text-muted",
+      )}
+    />
+  );
 }
 
 export function EntryBlock({
@@ -474,17 +450,19 @@ export function EntryBlock({
   entry: FourYearEntry;
   status: FourYearTermStatus;
 }) {
-  const { doc, lookup, genEds, problemsByEntry } = useModel();
+  const { doc, lookup, problemsByEntry } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
-  // A shared plan's reader has no Problems view to say what an inset means.
+  // A shared plan's reader has no Problems view to say what a mark means.
   const problems = readOnly ? [] : (problemsByEntry.get(entry.id) ?? []);
   const credits = entryCredits(entry, lookup);
   const known =
     entry.kind !== "course" ||
     lookup.courses.has(entry.code) ||
     entry.credits !== null;
-  const grade = entry.kind === "course" ? doc.grades[entry.id] : undefined;
+  // A shared plan never carries grades; this keeps it so if one ever did.
+  const grade =
+    entry.kind === "course" && !readOnly ? doc.grades[entry.id] : undefined;
   const open =
     entry.kind === "course"
       ? nav.search.course === entry.code
@@ -507,67 +485,68 @@ export function EntryBlock({
     : range && range.min !== range.max
       ? `${range.min}–${range.max} cr`
       : `${credits} cr`;
-  const main =
-    entry.kind === "course" ? (
-      <>
-        <span className="flex items-baseline gap-2">
-          <span className="ident min-w-0 truncate font-semibold">
-            {entry.code}
-          </span>
-          <span className="ml-auto flex shrink-0 items-baseline gap-1.5 text-sm">
-            {grade ? (
-              <span data-private className="font-semibold">
-                {grade}
-              </span>
-            ) : null}
-            <span className="tnum text-muted">{creditsText}</span>
-          </span>
-        </span>
-        <CourseTitle entry={entry} />
-      </>
-    ) : entry.kind === "wildcard" ? (
-      <>
-        <span className="flex items-baseline gap-2">
-          <span className="truncate font-semibold">
-            {entry.wildcard.kind === "pattern" ? (
-              <span className="ident">{entry.wildcard.pattern}</span>
-            ) : (
-              <>
-                Any <span className="ident">{entry.wildcard.code}</span> course
-              </>
-            )}
-          </span>
-          <span className="tnum ml-auto shrink-0 text-muted text-sm">
-            {creditsText}
-          </span>
-        </span>
-        <span className="block truncate text-muted text-sm">
-          {entry.wildcard.kind === "pattern"
-            ? wildcardLabel(entry.wildcard)
-            : (wildcardDetail(entry.wildcard) ?? "Any course with that GenEd")}
-        </span>
-      </>
-    ) : (
-      <>
-        <span className="flex items-baseline gap-2">
-          <span className="truncate font-semibold">
-            {displayTitle(entry.title)}
-          </span>
-          <span className="tnum ml-auto shrink-0 text-muted text-sm">
-            {creditsText}
-          </span>
-        </span>
-        <span className="block truncate text-muted text-sm">
-          {creditKind(entry)}
-          {entry.equivalentPattern ? (
+
+  // One line: the department's dot, the code (or what stands for it), the
+  // title muted and cut to fit, the grade, and the credits at the end.
+  const line = (
+    <>
+      <DepartmentDot entry={entry} className="self-center" />
+      {entry.kind === "course" ? (
+        <span className="ident shrink-0 font-medium">{entry.code}</span>
+      ) : entry.kind === "wildcard" ? (
+        <span className="max-w-[60%] shrink-0 truncate font-medium">
+          {entry.wildcard.kind === "pattern" ? (
+            <span className="ident">{entry.wildcard.pattern}</span>
+          ) : (
             <>
-              {" · "}
-              <span className="ident">{entry.equivalentPattern}</span>
+              Any <span className="ident">{entry.wildcard.code}</span> course
             </>
-          ) : null}
+          )}
         </span>
-        <CountsAsLine code={entry.countsAs ?? null} />
-      </>
+      ) : (
+        <span className="min-w-0 max-w-[60%] shrink-0 truncate font-medium">
+          {displayTitle(entry.title)}
+        </span>
+      )}
+      <span className="min-w-0 flex-1 truncate text-muted">
+        {entry.kind === "course" ? (
+          <CourseTitle entry={entry} />
+        ) : entry.kind === "wildcard" ? (
+          entry.wildcard.kind === "pattern" ? (
+            wildcardLabel(entry.wildcard)
+          ) : (
+            (wildcardDetail(entry.wildcard) ?? "Any course with that GenEd")
+          )
+        ) : (
+          <>
+            {creditKind(entry)}
+            {entry.equivalentPattern ? (
+              <>
+                {" · "}
+                <span className="ident">{entry.equivalentPattern}</span>
+              </>
+            ) : null}
+            <CountsAs code={entry.countsAs ?? null} />
+          </>
+        )}
+      </span>
+      <ProblemMark problems={problems} />
+      {grade ? (
+        <span data-private="" className="shrink-0 font-medium">
+          {grade}
+        </span>
+      ) : null}
+      <span className="tnum shrink-0 text-muted">{creditsText}</span>
+    </>
+  );
+  const lineClass =
+    "flex min-w-0 flex-1 items-baseline gap-2 px-2 py-1.5 text-left text-sm max-md:min-h-11 max-md:items-center";
+
+  if (readOnly)
+    return (
+      <li data-entry-id={entry.id} className={cn("flex", done && "text-muted")}>
+        <span className={lineClass}>{line}</span>
+      </li>
     );
 
   const action =
@@ -576,32 +555,10 @@ export function EntryBlock({
       : entry.kind === "wildcard"
         ? `Pick a course for ${entryName(entry)}`
         : `What ${displayTitle(entry.title)} counts as`;
-  // The inset says there's a problem; the tooltip says which, so a glance
+  // The mark says there's a problem; the tooltip says which, so a glance
   // doesn't need the Problems tab ("CMSC452 is usually spring only").
   const first = problems[0];
-  const serious = problems.some((p) => p.severity !== "info");
   const label = first ? `${action}. ${messageToText(first.title)}` : action;
-
-  if (readOnly)
-    return (
-      <li
-        data-entry-id={entry.id}
-        className={cn(
-          "space-y-0.5 rounded-xl border px-2 py-1.5",
-          entry.kind === "wildcard"
-            ? "border-hairline-strong border-dashed"
-            : "border-hairline",
-          done ? "text-muted" : "bg-raised",
-        )}
-      >
-        {main}
-        {entry.kind === "course" ? (
-          <Chips picks={genEds.picks.get(entry.id) ?? []} />
-        ) : entry.kind === "credit" ? (
-          <CodeChips codes={entry.genEds} />
-        ) : null}
-      </li>
-    );
 
   return (
     <li
@@ -609,18 +566,8 @@ export function EntryBlock({
       draggable
       onDragStart={onDragStart}
       className={cn(
-        "group/block flex items-start gap-1 rounded-xl border bg-raised transition-colors",
-        entry.kind === "wildcard"
-          ? "border-hairline-strong border-dashed"
-          : "border-hairline",
-        done && "bg-transparent",
+        "group/block flex items-center rounded-lg",
         open && "bg-accent-soft",
-        // A problem in the warning color; a note, quietly, as the bar
-        // calls it ("1 note", with no warning icon).
-        problems.length > 0 &&
-          (serious
-            ? "shadow-[inset_2px_0_0_var(--color-warn)]"
-            : "shadow-[inset_2px_0_0_var(--color-hairline-strong)]"),
         "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -659,20 +606,16 @@ export function EntryBlock({
             focusSearch();
           }}
           className={cn(
-            // Lit while the block's ⋯ menu is open, as under the pointer.
-            "min-w-0 flex-1 space-y-0.5 px-2 py-1.5 text-left hover:bg-hover group-menu-open/block:bg-hover",
+            lineClass,
+            // Lit while the row's ⋯ menu is open, as under the pointer.
+            "rounded-lg hover:bg-hover group-menu-open/block:bg-hover",
             done && "text-muted",
           )}
         >
-          {main}
-          {entry.kind === "course" ? (
-            <Chips picks={genEds.picks.get(entry.id) ?? []} />
-          ) : entry.kind === "credit" ? (
-            <CodeChips codes={entry.genEds} />
-          ) : null}
+          {line}
         </button>
       </WithTooltip>
-      <div className="py-0.5 pr-0.5 md:py-1 md:pr-1">
+      <div className="shrink-0 pr-0.5">
         <BlockMenu entry={entry} />
       </div>
     </li>
