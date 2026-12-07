@@ -2,11 +2,17 @@
 // between tests, and a query client around everything rendered.
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
 });
+
+// A toast that's dismissed or times out leaves sonner a 200 ms timer that
+// sets state after it's gone. If a file's last test ends inside that
+// window, the timer fires after the DOM is torn down ("window is not
+// defined", an unhandled error that fails the run). Let it fire first.
+afterAll(() => new Promise<void>((done) => setTimeout(done, 250)));
 
 // In the app, every page renders inside the router's QueryClientProvider
 // (src/router.tsx), so the bar's bell and any other query reads have a
