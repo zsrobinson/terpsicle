@@ -15,11 +15,18 @@ import {
   DEFAULT_TRAVEL_SETTINGS,
   type PlanCourse,
   type SeatTuple,
+  type SectionKey,
   seatCountsFromTuple,
 } from "../schema";
 import { EMPTY_CAMPUS } from "../travel/campus";
 import { backupSection, registrationOrder } from "./registration";
-import { canWatchSeats, seatCounts, seatLevel, seatStatus } from "./seats";
+import {
+  canWatchSeats,
+  courseSeatTotals,
+  seatCounts,
+  seatLevel,
+  seatStatus,
+} from "./seats";
 
 /** A plan course placed in one of `course`'s sections, snapshotted as it is now. */
 function placed(course: Course, sectionCode: string): PlanCourse {
@@ -187,5 +194,26 @@ describe("backup section", () => {
   it("is null when nothing else fits", () => {
     const single = aCourse({ code: "CMSC351", sections: [current] });
     expect(backupSection(ctx, single, current, null)).toBeNull();
+  });
+});
+
+describe("courseSeatTotals", () => {
+  it("adds up Testudo's counts over the sections that have them", () => {
+    const seats = {
+      "CMSC420-0101": aSeatTuple({ open: 71, total: 140 }),
+      "CMSC420-0201": aSeatTuple({ open: 0, total: 140, waitlist: 4 }),
+    } as const;
+    expect(
+      courseSeatTotals(seats, [
+        "CMSC420-0101",
+        "CMSC420-0201",
+        "CMSC420-0301",
+      ] as SectionKey[]),
+    ).toEqual({ open: 71, total: 280, sections: 2 });
+  });
+
+  it("is null when no section has counts", () => {
+    expect(courseSeatTotals(null, ["CMSC420-0101"] as SectionKey[])).toBe(null);
+    expect(courseSeatTotals({}, [])).toBe(null);
   });
 });

@@ -176,6 +176,9 @@ function Details({
           if (open) track("course_details_tab", { tab: "about" });
           setAboutOpen(open);
         }}
+        planetTerp={planetTerp.data}
+        ptLoading={ptLoading}
+        seats={seats}
       />
       {/* After a watch starts here: notifications on this device? (V2 §6.7) */}
       <PushAskCard moment="seat-watch" className="mx-4 mt-3" />

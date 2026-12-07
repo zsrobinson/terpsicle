@@ -62,7 +62,6 @@ import { WithTooltip } from "~/ui/tooltip";
 import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
 import { SeatBell } from "./seat-bell";
-import { SeatsFreshnessRow } from "./seats-freshness";
 import {
   deliveryWords,
   fitTone,
@@ -159,9 +158,7 @@ function SectionList(props: SectionsProps) {
 
   return (
     <section aria-label="Sections" data-testid="sections">
-      {/* Above the bar, so it scrolls away whole instead of sitting half
-          under the sticky bar and groups (QA S10). */}
-      <SeatsFreshnessRow termId={props.termId} course={props.course.code} />
+      {/* When the seats are from is on the facts card above (./facts). */}
       <SectionHeader
         sticky
         title="Sections"
@@ -315,7 +312,7 @@ function GroupNote({
   const one = group.instructors.length === 1 ? group.name : null;
   const open = one !== null && props.openReviews.has(one);
   return (
-    <div className="flex items-center gap-2 border-hairline border-b px-4 py-1.5 text-xs text-muted">
+    <div className="mx-2 flex min-h-9 items-center gap-2 px-2 py-1 text-xs text-muted">
       {group.name ? (
         <InstructorLine
           name={group.name}
@@ -326,7 +323,7 @@ function GroupNote({
         "Testudo hasn't named a professor for these sections yet."
       )}
       {one && (open || hasReviews(props.planetTerp, one)) ? (
-        <span className="ml-auto">
+        <span className="ml-auto shrink-0">
           <ReviewsButton {...props} name={one} open={open} />
         </span>
       ) : null}

@@ -961,15 +961,12 @@ describe("Course details", () => {
     // The strip only where it shows a pattern: filled squares alone would
     // repeat "Fall and spring", and under "Not enough history to tell"
     // squares only look like one.
+    // On the facts card: the label, the words, then the next term.
     const cases: [string, string, boolean][] = [
-      ["CMSC351", "Usually offered Fall and spring", false],
-      [
-        "CMSC452",
-        "Usually offered Spring only · Next likely Spring 2028",
-        true,
-      ],
-      ["CMSC498A", "Usually offered Rarely", true],
-      ["CMSC498E", "Usually offered Not enough history to tell", false],
+      ["CMSC351", "OfferedFall and spring", false],
+      ["CMSC452", "OfferedSpring onlyNext likely Spring 2028", true],
+      ["CMSC498A", "OfferedRarely", true],
+      ["CMSC498E", "OfferedNot enough history to tell", false],
     ];
     await renderPlanTab([searchPanels, panels], "search");
     for (const [code, words, strip] of cases) {

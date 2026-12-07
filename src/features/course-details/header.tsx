@@ -3,9 +3,11 @@ import { lazy, type ReactNode, Suspense } from "react";
 import {
   type Course,
   type CourseColor,
+  type PlanetTerpDept,
   type TermId,
   testudoCourseUrl,
 } from "~/core/schema";
+import type { SeatsMap } from "~/core/seats";
 import { useAccount } from "~/features/auth/account-store";
 import { dotStyle } from "~/features/calendar/tint";
 import {
@@ -20,12 +22,15 @@ import { OutsideLink } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { AboutMore } from "./about";
 import { bookmarkCourse } from "./actions";
-import { UsuallyOffered, useCourseOffering } from "./offering";
+import { CourseFacts } from "./facts";
+import { useCourseOffering } from "./offering";
 import { genEdGroupWords, permissionWords } from "./words";
 
-// The top of course details (UX review §3.4): who the course is, then the
-// facts that could rule it out (prerequisite, restriction) before anything
-// else, the description clamped to two lines, and the actions.
+// The top of course details (UX review §3.4, rebuilt on the Rhea
+// foundations): who the course is and what you can do with it, then the
+// three facts most choices turn on, on one card (./facts), then the facts
+// that could rule it out (prerequisite, restriction), and the description
+// clamped to two lines.
 
 // Chat's way in (V2.md §8.2), loaded only while Chat is on and only for
 // Chat's term (the one in session): the scheduler's first load never
@@ -51,6 +56,9 @@ export function DetailsHeader({
   readOnly,
   aboutOpen,
   onAbout,
+  planetTerp,
+  ptLoading,
+  seats,
 }: {
   course: Course;
   termId: TermId;
@@ -60,6 +68,9 @@ export function DetailsHeader({
   readOnly: boolean;
   aboutOpen: boolean;
   onAbout: (open: boolean) => void;
+  planetTerp: PlanetTerpDept | null;
+  ptLoading: boolean;
+  seats: SeatsMap | null;
 }) {
   const chatTermId = useChatTerm();
   const offering = useCourseOffering(
@@ -107,17 +118,39 @@ export function DetailsHeader({
           {genEds.map((code) => (
             <span
               key={code}
-              className="rounded border border-hairline px-1 ident text-xs text-muted"
+              className="rounded-md bg-hover px-1.5 ident text-xs text-muted"
             >
               {code}
             </span>
           ))}
         </div>
-        <h2 className="emph-title mt-1 text-balance text-base leading-5">
+        <h2 className="emph-title mt-1 text-balance text-lg leading-6">
           {course.title}
         </h2>
       </div>
-      <div className="mt-2 space-y-1 text-xs leading-4">
+      {readOnly || !current ? null : (
+        <Actions course={course} current={current} />
+      )}
+      {chatOn ? (
+        <div className="mt-2">
+          <Suspense fallback={null}>
+            <CourseChatEntry
+              termId={termId}
+              courseCode={course.code}
+              inPlan={inPlan}
+            />
+          </Suspense>
+        </div>
+      ) : null}
+      <CourseFacts
+        course={course}
+        termId={termId}
+        offering={offering}
+        planetTerp={planetTerp}
+        ptLoading={ptLoading}
+        seats={seats}
+      />
+      <div className="mt-3 space-y-1.5 text-xs leading-4">
         {facts.map(([label, text]) =>
           text ? (
             <Fact key={label} label={label}>
@@ -125,7 +158,6 @@ export function DetailsHeader({
             </Fact>
           ) : null,
         )}
-        {offering ? <UsuallyOffered offering={offering} /> : null}
         {aboutOpen ? (
           <div className="pt-1" data-testid="about-course">
             <AboutMore course={course} onOpenCourse={openCourse} />
@@ -178,20 +210,6 @@ export function DetailsHeader({
           </WithTooltip>
         </p>
       </div>
-      {readOnly || !current ? null : (
-        <Actions course={course} current={current} />
-      )}
-      {chatOn ? (
-        <div className="mt-2">
-          <Suspense fallback={null}>
-            <CourseChatEntry
-              termId={termId}
-              courseCode={course.code}
-              inPlan={inPlan}
-            />
-          </Suspense>
-        </div>
-      ) : null}
     </header>
   );
 }

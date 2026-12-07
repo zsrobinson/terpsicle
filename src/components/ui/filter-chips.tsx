@@ -139,6 +139,7 @@ export function FilterChips({
       {show.includes("open-seats") ? (
         <ToggleChip
           label="Open seats"
+          shown="Open"
           tooltip="Only courses with a section that has a seat open"
           on={filters.openSeats}
           onToggle={() =>
@@ -166,11 +167,14 @@ export function FilterChips({
 
 function ToggleChip({
   label,
+  shown = label,
   tooltip,
   on,
   onToggle,
 }: {
   label: string;
+  /** A shorter word on the chip; its name stays `label`, which starts with it (WCAG 2.5.3). */
+  shown?: string;
   tooltip: string;
   on: boolean;
   onToggle: () => void;
@@ -180,10 +184,11 @@ function ToggleChip({
       <button
         type="button"
         aria-pressed={on}
+        aria-label={shown === label ? undefined : label}
         onClick={onToggle}
-        className={chipClass(on)}
+        className={cn(chipClass(on), "px-1.5")}
       >
-        {label}
+        {shown}
       </button>
     </WithTooltip>
   );
@@ -220,9 +225,10 @@ function MultiChip<T extends string | number>({
         <button
           type="button"
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
-          // The chevron's own space is the pill's end: the five chips fit
-          // one line at the sidebar's usual width (DESIGN §4).
-          className={cn(chipClass(active), "pr-0.5")}
+          // The chevron's own space is the pill's end, and every chip here
+          // is 2px tighter than the kit's, so the five fit one line in the
+          // 360px sidebar (DESIGN §4): about 320px of its 328px.
+          className={cn(chipClass(active), "pr-0.5 pl-1.5")}
         >
           <span className={cn(active && label === "Gen-eds" && "ident")}>
             {summary(label, ordered)}
