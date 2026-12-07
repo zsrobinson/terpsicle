@@ -193,7 +193,18 @@ export type FourYearAction =
       grades: Readonly<Record<LocalId, Grade>>;
       now: IsoDateTime;
     }
-  | { type: "remove-grades"; docId: LocalId; now: IsoDateTime };
+  | { type: "remove-grades"; docId: LocalId; now: IsoDateTime }
+  /**
+   * One course's grade, typed in the plan (null clears it). A planned term's
+   * grade is a what-if, for the projected GPA. Only courses take a grade.
+   */
+  | {
+      type: "set-grade";
+      docId: LocalId;
+      entryId: LocalId;
+      grade: Grade | null;
+      now: IsoDateTime;
+    };
 
 /** Entries in column order; stable, so positions within a column keep. */
 export function sortEntries(
@@ -250,6 +261,22 @@ export function moveEntry(
     entry.term === term &&
     entries.indexOf(moved) === doc.entries.indexOf(entry);
   return same ? doc : { ...doc, entries };
+}
+
+/** Sets or clears a course entry's grade; the same doc when nothing changes. */
+export function setGrade(
+  doc: FourYearDoc,
+  entryId: LocalId,
+  grade: Grade | null,
+): FourYearDoc {
+  const entry = doc.entries.find((e) => e.id === entryId);
+  if (entry?.kind !== "course") return doc;
+  if ((doc.grades[entryId] ?? null) === grade) return doc;
+  const { [entryId]: _old, ...rest } = doc.grades;
+  return {
+    ...doc,
+    grades: grade === null ? rest : { ...rest, [entryId]: grade },
+  };
 }
 
 /** Removes an entry and its grade. */
@@ -618,6 +645,10 @@ export function fourYearReducer(
     case "remove-grades":
       return updateDoc(state, action.docId, action.now, (doc) =>
         Object.keys(doc.grades).length === 0 ? doc : { ...doc, grades: {} },
+      );
+    case "set-grade":
+      return updateDoc(state, action.docId, action.now, (doc) =>
+        setGrade(doc, action.entryId, action.grade),
       );
   }
 }

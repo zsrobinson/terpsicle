@@ -875,6 +875,16 @@ Revisit if: the owner wants a later reminder time, or people with own tasks only
 `parseFeedLink` still takes a feed link on `elms.umd.edu`, but moves it to the same path on `umd.instructure.com` before anything fetches or stores it: `elms.umd.edu` is UMD's landing page and answers 404 for every feed. Redirects and item links still pass on either host (`isElmsUrl`). Connecting waits 25 seconds for the first fetch, since the person is watching and Canvas builds a whole feed as it's asked; the cron and refresh keep 10.
 Revisit if: UMD moves Canvas to another host, or `elms.umd.edu` starts serving feeds.
 
+### Plan's GPA counts every attempt, as UMD's does
+2026-12-07 · agent (on the owner's ask: "calculating GPA would be nice … double check with UMD policies") · one feature
+Plan's GPA follows UMD policy III-6.30(A) and the Registrar's repeat policy: letter grades' quality points over GPA credits, XF as an F, P, S, I, NG and AUD left out of both, "Before UMD" and transfer credit never counted, and every graded attempt at a repeated course counted, unlike credits, where the later attempt replaces the earlier. UMD's exceptions for repeats in a first semester or the first 24 credits need records a plan doesn't have. "Projected" adds grades typed for planned terms. Shown to two places, like Terpsicle's other GPAs (`src/core/four-year/gpa.ts`).
+Revisit if: people find Plan's GPA differs from their transcript's, or the import starts reading which repeats UMD excludes.
+
+### Department colors: your picks follow you, the rest are worked out
+2026-12-07 · agent (on the owner's ask: "color coding for different departments maybe like my own google sheet has, and ability to change them?") · one feature
+Plan's blocks wear their department's color from the course palette. Only the colors you pick are saved, in synced prefs' `plan` key, so CMSC is your color in every four-year plan and on every device; the rest are never stored and come from the plan, the biggest departments first, each the least-used palette color (`departmentColors`). Not in the doc, since a color is how you like to see a department, not part of any one plan, and shared links carry no prefs.
+Revisit if: people want different colors per plan, or a shared plan should show its owner's colors.
+
 ## Feedback
 
 ### Feedback without surveillance

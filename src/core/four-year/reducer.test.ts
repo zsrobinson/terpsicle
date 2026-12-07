@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import type { Grade } from "~/core/schema";
 import { FourYearDocSchema, type FourYearEntry } from "~/core/schema/four-year";
 import {
   aFourYear,
@@ -950,6 +951,65 @@ describe("import", () => {
     expect(run(s, { type: "remove-grades", docId: doc.id, now: LATER })).toBe(
       s,
     );
+  });
+});
+
+describe("set-grade", () => {
+  const graded = run(
+    state,
+    {
+      type: "add",
+      docId: doc.id,
+      entry: aFourYearEntry({ id: "entry_g" }),
+      now: FIXTURE_NOW,
+    },
+    {
+      type: "add",
+      docId: doc.id,
+      entry: aFourYearWildcardEntry({ id: "entry_w" }),
+      now: FIXTURE_NOW,
+    },
+    {
+      type: "add",
+      docId: doc.id,
+      entry: aFourYearCreditEntry({ id: "entry_cr" }),
+      now: FIXTURE_NOW,
+    },
+  );
+  const set = (entryId: string, grade: Grade | null): FourYearAction => ({
+    type: "set-grade",
+    docId: doc.id,
+    entryId,
+    grade,
+    now: LATER,
+  });
+
+  it("sets, changes and clears a course's grade", () => {
+    const a = run(graded, set("entry_g", "A-"));
+    expect(only(a).grades).toEqual({ entry_g: "A-" });
+    expect(only(a).updatedAt).toBe(LATER);
+    expect(only(run(a, set("entry_g", "B+"))).grades).toEqual({
+      entry_g: "B+",
+    });
+    expect(only(run(a, set("entry_g", null))).grades).toEqual({});
+  });
+
+  it("changes nothing for the same grade, another kind of entry or a missing one", () => {
+    const a = run(graded, set("entry_g", "A"));
+    expect(run(a, set("entry_g", "A"))).toBe(a);
+    expect(run(graded, set("entry_g", null))).toBe(graded);
+    expect(run(graded, set("entry_w", "A"))).toBe(graded);
+    expect(run(graded, set("entry_cr", "A"))).toBe(graded);
+    expect(run(graded, set("entry_nope", "A"))).toBe(graded);
+  });
+
+  it("is one undo step", () => {
+    let h = createHistory(graded);
+    h = applyWithHistory(h, fourYearReducer, set("entry_g", "B"));
+    h = applyWithHistory(h, fourYearReducer, set("entry_g", "B"));
+    expect(h.past).toHaveLength(1);
+    expect(undo(h).present).toBe(graded);
+    expect(only(redo(undo(h)).present).grades).toEqual({ entry_g: "B" });
   });
 });
 

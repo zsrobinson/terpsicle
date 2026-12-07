@@ -576,6 +576,18 @@ Pasting Testudo's unofficial transcript into Plan: Paste, Check, Import. The pas
 A hand-made starting four-year plan for a major, credited to its source. Copy calls it a **sample plan**, in Plan's Samples view, and adding one fills only empty semesters.
 _Avoid_: roadmap, preset
 
+**GPA**:
+A four-year plan's grade point average, worked out as UMD does from the grades in it: done and in-progress terms by default, for one term or through a term. Every attempt at a repeated course counts; AP and transfer credit never do.
+_Avoid_: GPA estimate
+
+**Projected GPA**:
+The GPA with what-if grades typed into planned terms counted too.
+_Avoid_: target GPA, expected GPA
+
+**Department color**:
+The palette color a department's blocks wear in Plan ("CMSC is violet"). One you pick follows you to every four-year plan; the others are worked out from the plan.
+_Avoid_: course color (Schedule colors each course on its own)
+
 ## Todo
 
 **ELMS feed**:
