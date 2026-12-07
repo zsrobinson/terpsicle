@@ -58,17 +58,19 @@ function Switch({
       <span
         aria-hidden="true"
         className={cn(
-          "flex h-4.5 w-7.5 shrink-0 items-center rounded-full p-0.5 transition-colors",
-          // Off is an outline in muted ink, not a pale fill: a hairline gray
-          // on paper is under the 3:1 a control's shape needs (WCAG 1.4.11),
-          // and an off switch read as no switch at all.
-          on ? "bg-primary" : "ring-1 ring-control-line ring-inset",
+          "flex h-5 w-8 shrink-0 items-center rounded-full border-2 transition-colors",
+          // Rhea's: off is a solid gray track (control-line, over the 3:1 a
+          // control's shape needs, WCAG 1.4.11) with a paper thumb; on is the
+          // product's hue.
+          on
+            ? "border-primary bg-primary"
+            : "border-transparent bg-control-line",
         )}
       >
         <SwitchPrimitive.Thumb
           className={cn(
-            "size-3.5 rounded-full transition-transform",
-            on ? "translate-x-3 bg-primary-fg shadow-xs" : "bg-control-line",
+            "size-4 rounded-full bg-bg shadow-sm transition-transform",
+            on ? "translate-x-3 dark:bg-primary-fg" : "translate-x-0",
           )}
         />
       </span>

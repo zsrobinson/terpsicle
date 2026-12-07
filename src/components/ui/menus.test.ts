@@ -76,6 +76,10 @@ describe("menus", () => {
       "/src/features/chat/message-row.tsx": "function Toolbar",
       // The room's Options in its top bar; opening it marks it read.
       "/src/features/chat/room-menu.tsx": "export function RoomMenu",
+      // A Plan course's ⋯ (BlockMenu) holds the same BlockMenuItems.
+      "/src/features/four-year/block.tsx": "function BlockMenu(",
+      // A semester's ⋯ in its header holds the same SemesterMenuItems.
+      "/src/features/four-year/board.tsx": "function SemesterMenu(",
       // The kit's own showcase.
       "/src/features/admin/kit-page.tsx": "ActionMenu",
       // A plan course's ⋯ (BlockMenu), built from the same BlockMenuItems.

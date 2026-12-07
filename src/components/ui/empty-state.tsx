@@ -121,7 +121,8 @@ export function EmptyState(props: EmptyStateProps) {
         "flex max-w-[460px] flex-col items-start gap-3",
         center && "m-auto items-center text-center",
         example
-          ? "w-full rounded-xl border border-keyline bg-panel p-6 shadow-offset"
+          ? // Positioned, so it paints over the example behind it.
+            "relative w-full rounded-xl border border-keyline bg-panel p-6 shadow-offset"
           : className,
       )}
     >
