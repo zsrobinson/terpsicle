@@ -9,7 +9,7 @@ export const Route = createFileRoute("/agents")({
       {
         name: "description",
         content:
-          "Connect Claude, ChatGPT or Cursor to Terpsicle's free MCP server to search UMD courses, read live seats and build schedules.",
+          "How to connect Claude, ChatGPT, Codex, VS Code, Grok Build or Antigravity to Terpsicle's free MCP server, to search UMD courses, read live seats and build schedules.",
       },
     ],
   }),
