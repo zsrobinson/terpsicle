@@ -81,10 +81,10 @@ describe("FilterChipsForGenerate's cards", () => {
     );
     await userEvent.setup().tab();
     const card = await screen.findByRole("tooltip");
-    expect(card).toHaveTextContent("Takes out 306 plans");
+    expect(card).toHaveTextContent("Hides 306 more plans");
     expect(card).toHaveTextContent("Without it, 1,224 plans");
     expect(within(card).getByRole("img")).toHaveAccessibleName(
-      "Kept 918 plans, took out 306",
+      "Kept 918 plans, hid 306",
     );
   });
 

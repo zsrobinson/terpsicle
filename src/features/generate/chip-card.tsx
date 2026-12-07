@@ -155,7 +155,7 @@ export function RemovalBar({ removal }: { removal: FilterRemoval }) {
       </figcaption>
       <div
         role="img"
-        aria-label={`Kept ${plansWord(kept)}, took out ${removedText}`}
+        aria-label={`Kept ${plansWord(kept)}, hid ${removedText}`}
         className="flex h-2.5 gap-0.5"
       >
         {kept > 0 ? (
@@ -180,7 +180,7 @@ export function RemovalBar({ removal }: { removal: FilterRemoval }) {
           {kept.toLocaleString()}
         </span>
         <span>
-          <span className="text-muted">Took out </span>
+          <span className="text-muted">Hid </span>
           {atLeast ? "≥ " : ""}
           {removed.toLocaleString()}
         </span>
