@@ -49,10 +49,19 @@ function TooltipContent({
           // Base UI leaves a tooltip without a role; ours is a `tooltip` that
           // describes its trigger (WithTooltip), and screen readers read it.
           role="tooltip"
+          // The chip, not a card: a shortcut's key is drawn for it (./kbd).
+          data-chip={card ? undefined : ""}
           className={cn(
             card
               ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-sm")
-              : "flex w-fit items-center gap-1.5 rounded-lg bg-fg px-2 py-1 text-bg text-sm",
+              : cn(
+                  "flex w-fit items-center gap-1.5 rounded-lg bg-fg px-2 py-1 text-bg text-sm",
+                  // Ink on paper in light. In dark, paper on ink glared
+                  // (a cream slab over the dark cards; the owner,
+                  // 2026-12-07): it takes the raised surface the app's other
+                  // popups use, with their keyline and shadow.
+                  "dark:bg-raised dark:text-fg dark:shadow-pop dark:ring-1 dark:ring-keyline",
+                ),
             // A fade in only (the `--dur-pop` motion token). No exit: a
             // closing tooltip would stay on screen over what comes next.
             "transition-opacity duration-(--dur-pop) ease-pop data-starting-style:opacity-0 data-instant:transition-none",
