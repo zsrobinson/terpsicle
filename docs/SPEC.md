@@ -257,6 +257,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
   - Light and dark themes both first-class, following the system setting with a toggle.
 - **Density:** compact, on Rhea's 14px base (`text-sm`; docs/decisions.md, "Rhea's own type scale").
 - **Tooltips on everything interactive.** Shortcuts appear in tooltips: `/` search, `1`–`7` tabs, `↑`/`↓` preview section, `↵` switch, `Esc` back/close, `⌘Z` undo.
+- **Keys on request:** holding ⌘ (Ctrl off Apple) alone for half a second shows each on-screen control's key as a badge, gone the moment it's let go, another key is pressed or the window loses focus, and never while typing; `?` opens Keyboard shortcuts, every shortcut grouped by product (docs/decisions.md, "Hold ⌘ to see the keys").
 - **Remember** the open tab and drilled-in item between visits (per browser).
 - **Microcopy:** plain words, active voice, specific errors. The sparkles icon marks LLM output only; no student-facing page has any (owner, 2026-09-29).
 - **Times in words (owner, 2026-09-28):** a relative time reads "just now", "1 minute ago", "3 hours ago", then by College Park's calendar "yesterday" and "3 days ago", and past six days the date ("Sep 21"; "Dec 30, 2025" in another year), from `relativeWords` in `~/core/words`. A span of time reads "3 hours" (`spanWords`). Whole words everywhere, never "3 hr", "3 h" or "2m". Clock times ("2:14pm") and walking times ("18 min walk") are times of day and distances, not relative times, and keep their own words.

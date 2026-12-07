@@ -101,6 +101,14 @@ _Avoid_: modal, bottom sheet
 A menu written once that's a menu under its button from 768px up and a sheet of the same items on a phone, headed by the menu's title (the plans, the account, the term, a sort). A submenu ("Move to…") opens beside its item on a desktop and takes the sheet's list's place on a phone, under a row that goes back. A row's right-click menu is one too: on a phone a long press opens it as the same sheet. Every menu in the products is one. Code says `ActionMenu`, `ActionMenuSub` and `ActionContextMenu`.
 _Avoid_: dropdown
 
+**Key badges**:
+The small keys that show on each control with a shortcut while ⌘ (Ctrl off Apple) is held, the same key its tooltip shows. Code says `KeyBadges`.
+_Avoid_: hints, key hints, overlay
+
+**Keyboard shortcuts** (the list):
+What `?` opens: every shortcut in Terpsicle, grouped by where it works, everywhere first and then the products in color order. Code says `ShortcutsDialog`, and the list it reads `SHORTCUTS`.
+_Avoid_: cheat sheet, help, hotkeys
+
 **Push, pop and tab**:
 How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) cross-fades with the bars still. Under Reduce Motion every one is **none**: a short fade, nothing moves. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
 _Avoid_: animation (for these), slide-over

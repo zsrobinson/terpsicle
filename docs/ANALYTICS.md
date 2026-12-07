@@ -51,6 +51,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `generate_relaxation_applied` | `constraint` | Which suggested relaxations people take when nothing fits. |
   | `travel_settings_changed` | `setting`: `pace` · `accessible` · `extraMinutes`, and its new `value` | Which travel settings people change, and whether Accessible routes gets used. |
   | `travel_how_opened` | | Whether people want to see how estimates are made ("How?"). |
+  | `keys_shown` | `via`: `hold` (⌘ or Ctrl held for the key badges) · `list` (`?` for every shortcut) | Whether anyone finds the keyboard layer beyond tooltips, and which way in: the case for keeping the badges. Never which keys were pressed. |
   | `connection_opened` | `verdict` | How often people look into a connection, and which kinds (tight, not enough time, fine). Counted once its verdict is known, from any way in: a pill, the Travel list, Problems. |
   | `route_map_shown` | `mode`, `hasGeometry` | How often a connection has a route to draw, per mode: missing geometry hides the map. |
   | `install_prompt_shown` | `trigger`: `first-sign-in` · `chat-joined` · `alert-on` · `menu`; `platform`: `ios` · `chromium` | How often the install prompt opens, and at which key moment (or from the "Install app" item). |

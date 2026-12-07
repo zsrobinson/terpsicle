@@ -402,6 +402,11 @@ Revisit if: `v2/schedule-routes` makes route splitting handle it.
 Every control on a page has a tooltip through `WithTooltip`, and `e2e/tooltips.spec.ts` fails on one without. The items of an open menu or listbox don't need one: their text is their whole label, the trigger that opened them has the tooltip, and one per option would cover the next. An item whose label doesn't say enough still gets one (side `left`).
 Revisit if: people hover menu items looking for more, or the owner wants tooltips on every option.
 
+### Hold ⌘ to see the keys, and ? for all of them
+2026-12-07 · owner · app-wide
+The owner picked 13C: holding ⌘ (Ctrl off Apple) alone for half a second shows a key badge on every control on screen that has a shortcut; letting go, any other key or press, or the window losing focus takes them away at once, and a hold in a text field never shows them. `?` (not while typing) opens Keyboard shortcuts, every shortcut grouped by product, closed with Esc. Tooltips keep their keys. A control's badge comes from its tooltip's `shortcut`, so the two never disagree; the list reads one registry (`src/features/keys/shortcut-list.ts`), which takes the scheduler's tabs and Plan's views from their own lists. Badges are a visual aid, hidden from assistive tech; the list is the accessible way in.
+Revisit if: a held ⌘ shows badges people didn't ask for (⌘-heavy work in the app), or nobody opens either (`keys_shown`).
+
 ### Every kit control is 44px on phones
 2026-09-27 · agent · app-wide
 Below `md`, `Button` (every size), `SelectTrigger` and menu and select items are 44px, like `Input` and `SegmentedControl` already were. Pages don't add `max-md:h-11`. Chat, Todo and Plan had each hand-rolled this, and Schedule and Settings had 28–32px targets, so one product felt roomy and the next cramped. The cost is taller rows on phones (Problems' Switch, Generate's fields).
