@@ -405,7 +405,6 @@ export function importTranscript(
     replace: readonly FourYearTerm[];
     entries: readonly FourYearEntry[];
     grades: Readonly<Record<LocalId, Grade>>;
-    keptGrades: boolean;
   },
   /** A second sentence for the toast, from the plan as the import leaves it. */
   note?: (after: FourYearDoc) => string | null,
@@ -427,9 +426,31 @@ export function importTranscript(
   if (changed)
     track("transcript_imported", {
       lines: imported.entries.length,
-      keptGrades: imported.keptGrades,
     });
   return changed;
+}
+
+/**
+ * One course's grade, typed or changed from its panel or its right-click menu,
+ * with Undo. The toast names the course, never the grade.
+ */
+export function setGrade(
+  doc: FourYearDoc,
+  entry: FourYearEntry,
+  grade: Grade | null,
+): void {
+  dispatch(
+    {
+      type: "set-grade",
+      docId: doc.id,
+      entryId: entry.id,
+      grade,
+      now: nowIso(),
+    },
+    grade === null
+      ? `Cleared ${entryName(entry)}'s grade`
+      : `Changed ${entryName(entry)}'s grade`,
+  );
 }
 
 /** The ▾ menu's "Remove grades" (V3 §2.5): every grade in the plan, with Undo. */

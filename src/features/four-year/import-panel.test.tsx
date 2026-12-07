@@ -40,7 +40,7 @@ import { activeDoc, INITIAL_FOUR_YEAR_STORE, useFourYear } from "./store";
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
 // The Import tab (docs/V3.md §2.10) at phone width, where the check list sits
-// under the paste: paste, check (skip, "or", mapping, Keep grades), import.
+// under the paste: paste, check (skip, "or", mapping), import.
 
 const TODAY = "2026-09-26";
 
@@ -305,25 +305,19 @@ describe("check", () => {
     ).toBeInTheDocument();
   });
 
-  it("hides grades when they won't be kept", async () => {
-    const { paste: type, user } = renderPanel();
+  it("shows each grade it will bring in, with no box to leave them out", async () => {
+    const { paste: type } = renderPanel();
     await type(paste("synthetic-ap-transfer"));
     const fall = screen.getByRole("region", {
       name: "Fall 2024, from your transcript",
     });
     expect(within(fall).getByText("A-")).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Keep grades" }));
-    expect(within(fall).queryByText("A-")).toBeNull();
-    expect(
-      screen.getByText(
-        /Grades stay in your four-year plan. If you're signed in, they sync/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Keep grades" })).toBeNull();
   });
 });
 
 describe("import", () => {
-  async function checked(options: { keepGrades?: boolean } = {}) {
+  async function checked() {
     const panel = renderPanel();
     await panel.paste(paste("synthetic-ap-transfer"));
     for (const [course, code] of [
@@ -334,10 +328,6 @@ describe("import", () => {
         within(
           screen.getByRole("radiogroup", { name: new RegExp(course) }),
         ).getByRole("radio", { name: code }),
-      );
-    if (options.keepGrades === false)
-      await panel.user.click(
-        screen.getByRole("checkbox", { name: "Keep grades" }),
       );
     return panel;
   }
@@ -430,17 +420,15 @@ describe("import", () => {
     }
   });
 
-  it("sends analytics a count and a boolean, never what was imported", async () => {
-    const { user } = await checked({ keepGrades: false });
+  it("sends analytics a count, never what was imported", async () => {
+    const { user } = await checked();
     vi.mocked(track).mockClear();
     await user.click(screen.getByRole("button", { name: "Import 21 courses" }));
     await waitFor(() =>
       expect(track).toHaveBeenCalledWith("transcript_imported", {
         lines: 21,
-        keptGrades: false,
       }),
     );
-    expect(openDoc().grades).toEqual({});
   });
 
   it("keeps planned semesters and the courses people added themselves", async () => {

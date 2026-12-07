@@ -44,18 +44,18 @@ const set = useTranscriptImport.setState;
 const updateChecks = (change: (c: TranscriptChecks) => TranscriptChecks) =>
   set((s) => ({ checks: change(s.checks) }));
 
-/** Parses as you paste. A new paste starts its decisions over, all but "Keep grades". */
+/** Parses as you paste. A new paste starts its decisions over. */
 export function setTranscriptText(text: string): void {
   const parse = text.trim() === "" ? null : parseTranscript(text);
   const { rows, unreadable } = parse
     ? transcriptRows(parse)
     : { rows: [], unreadable: [] };
-  set((s) => ({
+  set(() => ({
     text,
     parse,
     rows,
     unreadable,
-    checks: { ...EMPTY_TRANSCRIPT_CHECKS, keepGrades: s.checks.keepGrades },
+    checks: EMPTY_TRANSCRIPT_CHECKS,
     mappingText: {},
     error: null,
   }));
@@ -90,10 +90,6 @@ export function mapRow(key: string, typed: string): void {
       },
     };
   });
-}
-
-export function setKeepGrades(keepGrades: boolean): void {
-  updateChecks((c) => ({ ...c, keepGrades }));
 }
 
 export function setImportStatus(busy: boolean, error: string | null): void {

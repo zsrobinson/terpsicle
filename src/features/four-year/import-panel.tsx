@@ -44,7 +44,6 @@ import {
   mapRow,
   resetTranscriptImport,
   setImportStatus,
-  setKeepGrades,
   setTranscriptText,
   toggleRow,
   useTranscriptImport,
@@ -246,7 +245,7 @@ function Row({
   const catalog = line.code ? search?.get(line.code) : undefined;
   const unknown = line.code !== null && search !== null && !catalog;
   const catalogTitle = catalog?.[1] ?? null;
-  const grade = checks.keepGrades ? line.grade : null;
+  const grade = line.grade;
   const groups = line.genEds
     .map((g, i) => (g.length > 1 ? i : -1))
     .filter((i) => i !== -1);
@@ -604,7 +603,6 @@ export function ImportPanel() {
         replace: importReplaceTerms(columns, statusOf),
         entries,
         grades,
-        keptGrades: checks.keepGrades,
       },
       (after) => afterImportNote(after, lookup, statusOf),
     );
@@ -690,27 +688,6 @@ export function ImportPanel() {
             </div>
           )}
           <div className="space-y-3 border-hairline border-t bg-raised px-4 py-3">
-            <div className="space-y-1">
-              <WithTooltip label="Show each course's grade in your four-year plan">
-                <label className="flex w-fit cursor-pointer items-center gap-2 font-medium max-md:min-h-11">
-                  <input
-                    type="checkbox"
-                    checked={checks.keepGrades}
-                    onChange={(event) => setKeepGrades(event.target.checked)}
-                    // Native, not the kit's Checkbox: that one has no
-                    // visible label, and "Keep grades" needs its words.
-                    className="size-4 accent-accent"
-                  />
-                  Keep grades
-                </label>
-              </WithTooltip>
-              {/* Under the words "Keep grades", past the box. */}
-              <p className="pl-6 text-muted text-xs max-md:-mt-2">
-                Grades stay in your four-year plan. If you're signed in, they
-                sync to your other devices through Terpsicle's server. Nobody
-                else can see them.
-              </p>
-            </div>
             {error ? <InlineError message={error} className="py-0" /> : null}
             {/* What importing does, right over the button that does it. */}
             {replacing ? (
