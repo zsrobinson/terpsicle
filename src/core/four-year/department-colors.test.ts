@@ -101,11 +101,11 @@ describe("departmentColors", () => {
   it("keeps colors when a course is added", () => {
     const before = departmentColors(plan, {});
     const more = aFourYear({
-      entries: [...plan.entries, course("CMSC250"), course("ENGL101")],
+      entries: [...plan.entries, course("CMSC250"), course("ZOOL101")],
     });
     const after = departmentColors(more, {});
     for (const [dept, color] of before) expect(after.get(dept)).toBe(color);
-    expect(after.has("ENGL")).toBe(true);
+    expect(after.has("ZOOL")).toBe(true);
   });
 
   it("counts placeholders and transfer credit toward their department", () => {
@@ -148,6 +148,20 @@ describe("departmentColors", () => {
         },
       ),
     );
+  });
+
+  it("keeps a plan's few departments in far-apart hues", () => {
+    const doc = aFourYear({
+      entries: [
+        ...["CMSC131", "CMSC132", "CMSC216", "CMSC250"].map(course),
+        ...["MATH140", "MATH141", "MATH240"].map(course),
+        ...["ENGL101", "ENGL394"].map(course),
+        course("STAT400"),
+      ],
+    });
+    const colors = [...departmentColors(doc, {}).values()];
+    const close = new Set(["violet", "indigo", "blue"]);
+    expect(colors.filter((c) => close.has(c)).length).toBeLessThanOrEqual(1);
   });
 
   it("spreads over the whole palette before repeating a color", () => {

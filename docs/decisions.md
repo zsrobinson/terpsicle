@@ -890,6 +890,11 @@ Revisit if: people find Plan's GPA differs from their transcript's, or the impor
 Plan's blocks wear their department's color from the course palette. Only the colors you pick are saved, in synced prefs' `plan` key, so CMSC is your color in every four-year plan and on every device; the rest are never stored and come from the plan, the biggest departments first, each the least-used palette color (`departmentColors`). Not in the doc, since a color is how you like to see a department, not part of any one plan, and shared links carry no prefs.
 Revisit if: people want different colors per plan, or a shared plan should show its owner's colors.
 
+### Plan: years as rows (layout A)
+2026-12-07 · owner (picked layout A of the options) · one feature
+The owner on the old board: "feels pretty shitty and information overload. just really doesn't make sense", and it should feel designed by the same person as the rest of the app. Plan's canvas is now a four-year spreadsheet: a summary line (GPA with projected, credits toward 120, GenEds, the departments' colors), "Before UMD" folded to one line once it has credit, then one school year per row across the canvas's whole width, each semester a quiet list of one line per course (department dot, code, title, grade, credits) with "N cr · GPA" in its header. A department's color is a dot or tinted text, never a stripe (the owner). The agent's calls: GenEd chips left the lines for the course's panel; a problem's mark is a small glyph rather than the old left-edge inset, per "No accent bars down a block's left edge"; the phone keeps its stacked semesters, with the summary line in place of the credits card.
+Revisit if: a semester's titles are cut too short at common widths, or people miss GenEd chips on the lines.
+
 ## Feedback
 
 ### Feedback without surveillance

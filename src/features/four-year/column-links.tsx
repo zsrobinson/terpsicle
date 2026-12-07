@@ -24,8 +24,10 @@ import { useModel } from "./model";
 // in another tab updates the count here. The semester in progress: "View
 // todos".
 
+// Quiet rows under "Add a course", with no rule above them: the semester's
+// list ends where its links begin.
 const FOOT =
-  "flex min-h-9 flex-wrap items-center gap-x-2 gap-y-0.5 border-hairline border-t px-2 py-1.5 text-xs";
+  "flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 pb-1.5 text-xs";
 const LINK =
   "ml-auto inline-flex h-7 shrink-0 items-center gap-1 font-medium text-fg underline-offset-2 hover:underline max-md:h-11";
 

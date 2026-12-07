@@ -26,10 +26,15 @@ import {
   PLAN_BOARD_ID,
   PLAN_SIDEBAR_ID,
 } from "~/features/four-year/workbench-store";
+import {
+  resetSyncedPrefsForTests,
+  syncedPrefs,
+} from "~/features/prefs/synced-prefs";
 import { useSyncStatus } from "~/features/sync/status";
 import { SYNC_STATUS_LOOK } from "~/features/sync/view";
 import {
   aFourYear,
+  aFourYearCreditEntry,
   aFourYearEntry,
   aFourYearWildcardEntry,
   aPlan,
@@ -160,6 +165,10 @@ function toastButton(text: string, name: string): HTMLElement {
 const column = (name: string) =>
   screen.getByRole("region", { name: new RegExp(`^${name}$`) });
 
+/** A semester's list of courses, without its header's credits. */
+const courseList = (name: string) =>
+  screen.getByRole("list", { name: `${name} courses` });
+
 /** A plan from Fall 2025 with CMSC351 in Spring 2027 and a placeholder in Fall 2027. */
 const PLAN = aFourYear({
   firstTermId: "202508",
@@ -182,6 +191,8 @@ beforeEach(async () => {
   useFourYear.setState(INITIAL_FOUR_YEAR_STORE);
   connectPublished(null);
   resetFourYearStart();
+  window.localStorage.clear();
+  resetSyncedPrefsForTests();
   await Dexie.delete(LOCAL_DB_NAME);
 });
 
@@ -288,7 +299,7 @@ describe("a saved plan", () => {
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(within(spring).getByText("CMSC351")).toBeVisible();
     expect(await within(spring).findByText("Algorithms")).toBeVisible();
-    expect(within(spring).getByText("3 cr")).toBeVisible();
+    expect(within(courseList("Spring 2027")).getByText("3 cr")).toBeVisible();
     const fall = column("Fall 2027");
     expect(within(fall).getByText("CMSC4XX")).toBeVisible();
     expect(within(fall).getByText("Any CMSC 400-level")).toBeVisible();
@@ -306,14 +317,18 @@ describe("a saved plan", () => {
     );
     const user = renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
-    expect(await within(spring).findByText("1–3 cr")).toBeVisible();
+    expect(
+      await within(courseList("Spring 2027")).findByText("1–3 cr"),
+    ).toBeVisible();
     within(spring).getByRole("button", { name: "ANTH358A options" }).focus();
     await user.keyboard("{Enter}");
     (await screen.findByRole("menuitem", { name: /^Credits/ })).focus();
     await user.keyboard("{ArrowRight}");
     (await screen.findByRole("menuitemradio", { name: /^2/ })).focus();
     await user.keyboard("{Enter}");
-    expect(await within(spring).findByText("2 cr")).toBeVisible();
+    expect(
+      await within(courseList("Spring 2027")).findByText("2 cr"),
+    ).toBeVisible();
   });
 
   it("adds a course from Search to the semester you picked, with Undo", async () => {
@@ -549,7 +564,9 @@ describe("a saved plan", () => {
     expect(within(spring).getByText("CMSC4XX")).toBeVisible();
 
     await user.click(
-      within(spring).getByRole("button", { name: /^CMSC4XX 3 cr/ }),
+      within(spring).getByRole("button", {
+        name: /^CMSC4XX Any CMSC 400-level 3 cr/,
+      }),
     );
     expect(await screen.findByText(/Picking a course for/)).toBeVisible();
     await user.click(
@@ -673,6 +690,185 @@ describe("a saved plan", () => {
     expect(within(column("Spring 2027")).getAllByText(/CMSC999/)).toHaveLength(
       1,
     );
+  });
+});
+
+describe("the semesters, a year to a row", () => {
+  /**
+   * Fall 2025 and Spring 2026 are done on 2026-09-26, Spring 2027 planned.
+   * Invented grades: an A and a B done, and a what-if A planned.
+   */
+  const GRADED = aFourYear({
+    firstTermId: "202508",
+    entries: [
+      aFourYearEntry({ id: "entry_351", term: "202508", code: "CMSC351" }),
+      aFourYearEntry({ id: "entry_420", term: "202601", code: "CMSC420" }),
+      aFourYearEntry({ id: "entry_330", term: "202701", code: "CMSC330" }),
+    ],
+    grades: { entry_351: "A", entry_420: "B", entry_330: "A" },
+  });
+
+  it("sums up the plan's GPA over the semesters, with the projected one beside it", async () => {
+    await seed(GRADED);
+    renderPlan();
+    const summary = await screen.findByRole("region", { name: "Plan summary" });
+    const gpa = await within(summary).findByTestId("plan-gpa");
+    await waitFor(() => expect(gpa).toHaveTextContent("3.50"));
+    expect(gpa).toHaveAttribute("data-private", "");
+    expect(within(summary).getByText(/^projected/)).toHaveTextContent(
+      "projected 3.67",
+    );
+    expect(within(summary).getByText("of 120")).toBeVisible();
+    expect(within(summary).getByText("of 11")).toBeVisible();
+  });
+
+  it("says — for a plan with no grades", async () => {
+    await seed(PLAN);
+    renderPlan();
+    const summary = await screen.findByRole("region", { name: "Plan summary" });
+    expect(within(summary).getByTestId("plan-gpa")).toHaveTextContent("—");
+    expect(within(summary).queryByText(/^projected/)).toBeNull();
+  });
+
+  it("gives each graded semester its own GPA in its header, and the grades on their lines", async () => {
+    await seed(GRADED);
+    renderPlan();
+    const fall = await screen.findByRole("region", { name: /^Fall 2025$/ });
+    await waitFor(() =>
+      expect(within(fall).getByTestId("term-gpa")).toHaveTextContent("4.00"),
+    );
+    expect(within(fall).getByTestId("term-gpa")).toHaveAttribute(
+      "data-private",
+      "",
+    );
+    expect(
+      within(column("Spring 2026")).getByTestId("term-gpa"),
+    ).toHaveTextContent("3.00");
+    // A planned semester's what-if grade gives it one the same way.
+    expect(
+      within(column("Spring 2027")).getByTestId("term-gpa"),
+    ).toHaveTextContent("4.00");
+    // A semester with no grades has none.
+    expect(within(column("Fall 2026")).queryByTestId("term-gpa")).toBeNull();
+    expect(within(courseList("Fall 2025")).getByText("A")).toHaveAttribute(
+      "data-private",
+      "",
+    );
+  });
+
+  it("puts each year on a row of its own", async () => {
+    await seed(PLAN);
+    renderPlan();
+    const year = await screen.findByRole("region", {
+      name: "Year 2, 2026–27",
+    });
+    expect(
+      within(year)
+        .getAllByRole("region")
+        .map((r) => r.getAttribute("data-term")),
+    ).toEqual(["202608", "202701"]);
+  });
+
+  it("folds Before UMD to one line, and opens it in place", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          aFourYearCreditEntry({
+            id: "entry_ap",
+            title: "AP CHEMISTRY",
+            credits: 4,
+          }),
+        ],
+      }),
+    );
+    const user = renderPlan();
+    const before = await screen.findByRole("region", { name: "Before UMD" });
+    const toggle = within(before).getByRole("button", {
+      name: "Before UMD 4 credits · AP, exam and transfer",
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(before).getByText(/4 credits · AP, exam and transfer/),
+    ).toBeVisible();
+    expect(within(before).queryByText("AP Chemistry")).toBeNull();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(before).getByText("AP Chemistry")).toBeVisible();
+    expect(
+      within(before).getByRole("button", {
+        name: "Add a course to Before UMD",
+      }),
+    ).toBeVisible();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(before).queryByText("AP Chemistry")).toBeNull();
+  });
+
+  it("keeps an empty Before UMD open, with its Add, and no toggle", async () => {
+    await seed(PLAN);
+    renderPlan();
+    const before = await screen.findByRole("region", { name: "Before UMD" });
+    expect(
+      within(before).queryByRole("button", { name: /^Before UMD/ }),
+    ).toBeNull();
+    expect(
+      within(before).getByRole("button", {
+        name: "Add a course to Before UMD",
+      }),
+    ).toBeVisible();
+  });
+
+  it("changes a department's color from the legend, everywhere, and back", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    const legend = await screen.findByRole("list", {
+      name: "Department colors",
+    });
+    const button = within(legend).getByRole("button", {
+      name: /^CMSC color: /,
+    });
+    const dot = () => {
+      const row = courseList("Spring 2027").querySelector(
+        '[data-entry-id="entry_cmsc351"] [data-dept-color]',
+      );
+      return row?.getAttribute("data-dept-color");
+    };
+    const before = dot();
+    expect(before).toBeTruthy();
+    const pick = before === "teal" ? "Pink" : "Teal";
+    await user.click(button);
+    await user.click(await screen.findByRole("menuitemradio", { name: pick }));
+    await waitFor(() => expect(dot()).toBe(pick.toLowerCase()));
+    expect(syncedPrefs().plan?.departmentColors).toEqual({
+      CMSC: pick.toLowerCase(),
+    });
+    // The placeholder's hollow dot is CMSC's too.
+    expect(
+      courseList("Fall 2027")
+        .querySelector("[data-dept-color]")
+        ?.getAttribute("data-dept-color"),
+    ).toBe(pick.toLowerCase());
+
+    await user.click(
+      within(legend).getByRole("button", { name: /^CMSC color: / }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Reset to automatic" }),
+    );
+    await waitFor(() => expect(dot()).toBe(before));
+    expect(syncedPrefs().plan?.departmentColors).toEqual({});
+  });
+
+  it("offers a department's color in a course's own menu too", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "CMSC351 options" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: /^Color for CMSC/ }),
+    ).toBeVisible();
   });
 });
 

@@ -1,0 +1,170 @@
+import { cn } from "cn";
+import {
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  useContext,
+  useMemo,
+} from "react";
+import { COURSE_COLOR_LABELS, courseColorTokens } from "~/core/color";
+import {
+  departmentColorOverrides,
+  departmentColors,
+  entryDepartment,
+  withDepartmentColor,
+} from "~/core/four-year/department-colors";
+import { COURSE_COLORS, type CourseColor, type DeptCode } from "~/core/schema";
+import type { FourYearEntry } from "~/core/schema/four-year";
+import { saveSyncedPrefs, useSyncedPrefs } from "~/features/prefs/synced-prefs";
+import {
+  ActionMenuItem,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
+  ActionMenuSeparator,
+} from "~/ui/action-menu";
+import { useModel } from "./model";
+
+/**
+ * A department's dot, from the palette's dot token. Plan's own copy of the
+ * scheduler's `dotStyle` (calendar/tint.ts), which /plan may not load
+ * (scripts/check-bundle.ts).
+ */
+export function dotStyle(color: CourseColor): CSSProperties {
+  return { backgroundColor: `var(--${courseColorTokens(color).dot})` };
+}
+
+// Department colors on the semesters (docs/decisions.md, "Department colors:
+// your picks follow you, the rest are worked out"): a dot before each row's
+// code, never a stripe down its edge. The board reads the colors once and
+// hands them down; the legend and a row's menu change one with the same
+// items, written once here.
+
+export type DepartmentColorsValue = {
+  /** Every department in the plan, most rows first (`departmentColors`). */
+  readonly colors: ReadonlyMap<DeptCode, CourseColor>;
+  /** The departments whose color you picked. */
+  readonly picked: ReadonlySet<DeptCode>;
+};
+
+const EMPTY: DepartmentColorsValue = { colors: new Map(), picked: new Set() };
+const DepartmentColorsContext = createContext<DepartmentColorsValue>(EMPTY);
+
+/** Works out the plan's department colors from the doc and your picks. */
+export function DepartmentColorsProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { doc } = useModel();
+  // Null while the page hydrates: the worked-out colors until it reads.
+  const prefs = useSyncedPrefs();
+  const value = useMemo(() => {
+    const overrides = prefs ? departmentColorOverrides(prefs) : {};
+    return {
+      colors: departmentColors(doc, overrides),
+      picked: new Set(Object.keys(overrides)),
+    };
+  }, [doc, prefs]);
+  return (
+    <DepartmentColorsContext.Provider value={value}>
+      {children}
+    </DepartmentColorsContext.Provider>
+  );
+}
+
+export function useDepartmentColors(): DepartmentColorsValue {
+  return useContext(DepartmentColorsContext);
+}
+
+/** Picks a department's color, or with null puts it back to the worked-out one. */
+export function setDepartmentColor(
+  dept: DeptCode,
+  color: CourseColor | null,
+): void {
+  void saveSyncedPrefs((prefs) => withDepartmentColor(prefs, dept, color));
+}
+
+/**
+ * The department's dot. A placeholder's is hollow, like its dashed edge
+ * used to be; an entry with no department keeps the dot's room, so codes
+ * line up down a semester.
+ */
+export function DepartmentDot({
+  entry,
+  className,
+}: {
+  entry: FourYearEntry;
+  className?: string;
+}) {
+  const { colors } = useDepartmentColors();
+  const dept = entryDepartment(entry);
+  const color = dept === null ? undefined : colors.get(dept);
+  const hollow = entry.kind === "wildcard";
+  return (
+    <span
+      aria-hidden="true"
+      data-dept-color={color}
+      className={cn(
+        "block size-2 shrink-0 rounded-full",
+        hollow && color && "border-[1.5px]",
+        className,
+      )}
+      style={
+        color
+          ? hollow
+            ? { borderColor: dotStyle(color).backgroundColor }
+            : dotStyle(color)
+          : undefined
+      }
+    />
+  );
+}
+
+/** A palette color's dot, for a menu's rows. */
+export function ColorDot({ color }: { color: CourseColor }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="block size-3 shrink-0 rounded-full"
+      style={dotStyle(color)}
+    />
+  );
+}
+
+/**
+ * The ten palette colors and "Reset to automatic", for an action menu (the
+ * legend's) or a submenu (a row's "Color for CMSC").
+ */
+export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
+  const { colors, picked } = useDepartmentColors();
+  const current = colors.get(dept);
+  return (
+    <>
+      <ActionMenuRadioGroup
+        value={current ?? ""}
+        onValueChange={(value) => {
+          const color = COURSE_COLORS.find((c) => c === value);
+          if (color) setDepartmentColor(dept, color);
+        }}
+      >
+        {COURSE_COLORS.map((color) => (
+          <ActionMenuRadioItem
+            key={color}
+            value={color}
+            icon={<ColorDot color={color} />}
+          >
+            {COURSE_COLOR_LABELS[color]}
+          </ActionMenuRadioItem>
+        ))}
+      </ActionMenuRadioGroup>
+      <ActionMenuSeparator />
+      <ActionMenuItem
+        disabled={!picked.has(dept)}
+        tooltip="The color Plan works out from your plan"
+        onSelect={() => setDepartmentColor(dept, null)}
+      >
+        Reset to automatic
+      </ActionMenuItem>
+    </>
+  );
+}

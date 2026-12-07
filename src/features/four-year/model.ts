@@ -8,6 +8,7 @@ import {
   creditTotals,
 } from "~/core/four-year/credits";
 import { allocateGenEds, type GenEdAllocation } from "~/core/four-year/gen-ed";
+import { type GpaResult, gpaByTerm, planGpa } from "~/core/four-year/gpa";
 import { handoffTerm } from "~/core/four-year/handoff";
 import {
   type FourYearOfferings,
@@ -62,6 +63,12 @@ export type PlanModel = {
   readonly handoffTerm: TermId | null;
   /** Now and Next (V2 §5.5), from the same calendars as the status. */
   readonly tags: TermTags;
+  /** The plan's GPA from done and in-progress terms (`planGpa`). */
+  readonly gpa: GpaResult;
+  /** With what-if grades in planned terms too; null while none are typed. */
+  readonly projectedGpa: GpaResult | null;
+  /** Each term's own GPA, by term ("Before UMD" never has one). */
+  readonly termGpas: ReadonlyMap<FourYearTerm, GpaResult>;
 };
 
 export function usePlanModel(
@@ -114,6 +121,8 @@ export function usePlanModel(
             ...(problemsByEntry.get(s.entryId) ?? []),
             p,
           ]);
+    const gpa = planGpa(doc, lookup, statusOf);
+    const projected = planGpa(doc, lookup, statusOf, { include: "all" });
     return {
       doc,
       today,
@@ -132,6 +141,10 @@ export function usePlanModel(
       problemsByEntry,
       handoffTerm: handoffTerm(columns, statusOf),
       tags: termTags(today, calendars),
+      gpa,
+      // Only when a planned term's grades add something to it.
+      projectedGpa: projected.credits > gpa.credits ? projected : null,
+      termGpas: gpaByTerm(doc, lookup),
       target:
         picked !== undefined && columns.includes(picked)
           ? picked
