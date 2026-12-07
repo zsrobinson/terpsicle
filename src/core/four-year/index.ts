@@ -3,6 +3,7 @@ export * from "./course-lookup";
 export * from "./credits";
 export * from "./display-title";
 export * from "./gen-ed";
+export * from "./gpa";
 export * from "./handoff";
 export * from "./prereqs";
 export * from "./problems";
