@@ -200,6 +200,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           <ActionMenuItem
             variant="destructive"
             icon={<Trash2 aria-hidden="true" />}
+            confirm={`Delete ${active.name}?`}
             onSelect={() => deletePlan(active.id)}
           >
             Delete {active.name}

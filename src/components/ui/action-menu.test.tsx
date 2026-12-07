@@ -714,3 +714,62 @@ describe("A row with its own menu open", () => {
     expect(row.matches(MENU_OPEN)).toBe(false);
   });
 });
+
+describe("a press-twice item (big deletes)", () => {
+  function Deleting({ onDelete }: { onDelete: () => void }) {
+    return (
+      <TooltipProvider delayDuration={0}>
+        <ActionMenu
+          title="Plan A"
+          tooltip="Plan A options"
+          trigger={<button type="button">Plan A options</button>}
+        >
+          <ActionMenuItem
+            variant="destructive"
+            confirm="Delete Plan A?"
+            onSelect={onDelete}
+          >
+            Delete
+          </ActionMenuItem>
+        </ActionMenu>
+      </TooltipProvider>
+    );
+  }
+
+  for (const phone of [false, true])
+    it(`asks in place on the first press and deletes on the second (${phone ? "sheet" : "menu"})`, async () => {
+      screenIs(phone);
+      const onDelete = vi.fn();
+      const user = userEvent.setup();
+      render(<Deleting onDelete={onDelete} />);
+      await user.click(screen.getByRole("button", { name: "Plan A options" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+      expect(onDelete).not.toHaveBeenCalled();
+      const asking = screen.getByRole("menuitem", { name: "Delete Plan A?" });
+      expect(asking).toHaveAttribute("data-armed");
+      expect(screen.queryByRole("dialog", { name: /delete/i })).toBeNull();
+      await user.click(asking);
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    });
+
+  it("calms down when the second press doesn't come", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      screenIs(false);
+      const onDelete = vi.fn();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<Deleting onDelete={onDelete} />);
+      await user.click(screen.getByRole("button", { name: "Plan A options" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+      expect(
+        screen.getByRole("menuitem", { name: "Delete Plan A?" }),
+      ).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(4100);
+      const calm = await screen.findByRole("menuitem", { name: "Delete" });
+      expect(calm).not.toHaveAttribute("data-armed");
+      expect(onDelete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

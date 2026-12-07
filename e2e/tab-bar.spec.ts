@@ -328,12 +328,14 @@ test("the term and the plan are one control, opening the plans sheet", async ({
   await expect(sheet).toBeHidden();
   await expect(bar.getByRole("button", { name: /Plan B/ })).toBeVisible();
 
-  // A new plan opens, and Delete has Undo.
+  // A new plan opens, and Delete (pressed twice) has Undo.
   await bar.getByRole("button", { name: /Plan B/ }).tap();
   await page.getByRole("menuitem", { name: /^New plan/ }).tap();
   await expect(bar.getByRole("button", { name: /Plan C/ })).toBeVisible();
   await bar.getByRole("button", { name: /Plan C/ }).tap();
+  // Press twice: the first tap asks in place.
   await page.getByRole("menuitem", { name: /^Delete Plan C/ }).tap();
+  await page.getByRole("menuitem", { name: "Delete Plan C?" }).tap();
   await expect(bar.getByRole("button", { name: /Plan C/ })).toHaveCount(0);
   await expect(
     liveToasts(page).getByRole("button", { name: "Undo" }),

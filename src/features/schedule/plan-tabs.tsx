@@ -304,6 +304,7 @@ function PlanTab({
           ) : null}
           <ActionMenuItem
             variant="destructive"
+            confirm={`Delete ${plan.name}?`}
             onSelect={() => deletePlan(plan.id)}
           >
             Delete

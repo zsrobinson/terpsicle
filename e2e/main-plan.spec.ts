@@ -62,6 +62,7 @@ test("the main plan is marked, a draft says so, and Make main plan has Undo", as
   await planA.click();
   await page.getByRole("button", { name: "Plan A options" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("menuitem", { name: "Delete Plan A?" }).click();
   await expect(toast(page)).toContainText("Deleted Plan A");
   await expect(toast(page)).toContainText(
     "Plan B is your main plan for Spring 2027 now.",

@@ -1000,3 +1000,8 @@ Revisit if: Reviews' pages come back on, which would fold their reviews into thi
 2026-12-07 · owner (Round 5, 18B) · every page
 "just do everything", taking Round 5's 18B: ⌘K (Ctrl K elsewhere), or the magnifier in the top bar, opens one box over any page, the whole screen on a phone. Results come grouped in one order: Actions (add the named course to the plan the page has loaded, try its sections in Schedule), Courses with the term's open seats, the named course's Sections, Instructors, Chat rooms, To-dos and Pages. Courses go through the one course engine (`src/core/search`) over the course index; seats come from the term's seats file, people from PlanetTerp's index, to-dos only from what the device already has. It reads published data through the shared queries and boots no product, so it works on every page; each product keeps its own search. A course opens its course page.
 Revisit if: people want to search instructors who aren't on PlanetTerp, or sections by time, which would need the term's full catalog in the box.
+
+### Press twice for big deletes
+2026-12-07 · owner (14B) · app-wide
+"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`.
+Revisit if: people report deleting by accident anyway, or find the second press a chore.
