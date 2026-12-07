@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Ellipsis, Plus } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
@@ -27,7 +27,7 @@ import {
   renamePlan,
 } from "./actions";
 
-// Plan tabs in the top bar (SPEC §2, §3.1): the open tab has a ▾ menu
+// Plan tabs in the top bar (SPEC §2, §3.1): the open tab has a … menu
 // (Rename, Duplicate, Make main plan, Delete), double-click renames in
 // place, tabs past `maxVisible` go into a menu, and `+` offers Empty / Copy
 // / Generate. With two or more plans, the main plan's tab carries a small
@@ -103,12 +103,12 @@ export function PlanTabs({
   );
   const { visible, overflow } = splitTabs(plans, activeId, room.fit);
   const active = plans.find((p) => p.id === activeId);
-  // Room for the open tab alone (a phone): the other plans go in its ▾
+  // Room for the open tab alone (a phone): the other plans go in its …
   // menu rather than a menu of their own, so its name keeps the room.
   const folded = room.fit <= 1 && overflow.length > 0;
 
   return (
-    // A list of buttons, not an ARIA tablist: the open plan's ▾ menu button
+    // A list of buttons, not an ARIA tablist: the open plan's … menu button
     // sits beside its tab, and a tablist may hold nothing but tabs. The open
     // plan is `aria-current`.
     <nav
@@ -117,7 +117,7 @@ export function PlanTabs({
       className="flex min-w-0 items-center gap-0.5"
     >
       {/* Never narrower than its tabs' own least (a thumb's width and the
-          ▾): squeezed past that, the open tab's ▾ slid under the +. */}
+          …): squeezed past that, the open tab's … slid under the +. */}
       <ul className="flex items-center gap-0.5">
         {visible.map((plan) =>
           editing?.id === plan.id ? (
@@ -179,7 +179,7 @@ function PlanTab({
   active: boolean;
   /** The id of the words that say it's the main plan. */
   mainNote: string;
-  /** The open tab's ▾ menu lists these first, when there's no room for their tabs. */
+  /** The open tab's … menu lists these first, when there's no room for their tabs. */
   others: readonly Plan[];
   /** The marked main plan's id, for `others`. */
   mainId: string | undefined;
@@ -252,7 +252,11 @@ function PlanTab({
               aria-label={`${plan.name} options`}
               className="mr-1 flex size-6 shrink-0 max-sm:mr-0.5 items-center justify-center rounded text-muted transition-colors hover:bg-raised hover:text-fg data-popup-open:bg-raised data-popup-open:text-fg"
             >
-              <ChevronDown size={13} aria-hidden="true" />
+              {/* An ellipsis, not a chevron: the term beside the tabs has
+                  the bar's one chevron, which switches, and this is the
+                  plan's own options (the owner, 2026-12-07: two chevrons
+                  that did different things "doesn't feel congruent"). */}
+              <Ellipsis size={14} aria-hidden="true" />
             </button>
           }
         >
