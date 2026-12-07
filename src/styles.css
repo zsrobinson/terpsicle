@@ -766,6 +766,36 @@
   }
 }
 
+/*
+ * Rhea's checkbox on a native input (~/ui/checkbox): the box drops the
+ * system's look and draws a check, in the primary's text color, when on.
+ * Forced colors draw it in the system's own colors.
+ */
+@utility rhea-check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  &::before {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    background-color: var(--primary-fg);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transform: scale(0);
+  }
+  &:checked::before {
+    transform: scale(1);
+  }
+  @media (forced-colors: active) {
+    border-color: CanvasText;
+    &::before {
+      background-color: CanvasText;
+    }
+  }
+}
+
 /* The focus ring, for a box whose field inside draws none (the search box). */
 @utility focus-outline {
   outline: 2px solid var(--ring);

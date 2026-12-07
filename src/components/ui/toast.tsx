@@ -1,6 +1,8 @@
+import { cn } from "cn";
 import { Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
+import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
 import { RELOAD_TOOLTIP, type ReloadTarget, reloadPage } from "~/ui/reload";
 import { WithTooltip } from "~/ui/tooltip";
@@ -101,7 +103,10 @@ export function ToastAction({
         onFocus={onFocus}
         onBlur={onBlur}
         // 44px on phones, where the toast is a thumb's reach from the edge.
-        className="relative ml-auto flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-2.5 font-medium text-base text-fg transition-colors hover:bg-hover md:h-7"
+        className={cn(
+          buttonVariants({ variant: "outline", size: "sm" }),
+          "relative ml-auto h-11 md:h-7",
+        )}
       >
         {icon}
         {label}
