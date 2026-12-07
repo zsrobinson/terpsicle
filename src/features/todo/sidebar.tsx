@@ -144,7 +144,7 @@ export function ProgressBar({
         style={fill}
         className={cn(
           "h-full transition-[width] duration-(--dur-sheet) ease-sheet motion-reduce:transition-none",
-          !tokens && "bg-fg",
+          !tokens && "bg-product-todo",
         )}
       />
     </div>
@@ -349,7 +349,7 @@ function WeekSection({
         </p>
       ) : (
         <>
-          <div className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4">
+          <div className="flex flex-col gap-2 px-4 pt-3 pb-2">
             <div className="flex h-5 items-center gap-3">
               <span className="emph-label flex-1 text-xs">All courses</span>
               {total.total === 0 ? (
