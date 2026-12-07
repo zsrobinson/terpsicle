@@ -1,5 +1,4 @@
-import { SEARCH_EVERYTHING_LABEL } from "~/components/search-everything";
-import type { KeyChord, Shortcut } from "~/core/keys";
+import type { KeyChord, Shortcut, ShortcutArea } from "~/core/keys";
 import { PLAN_VIEWS } from "~/features/four-year/views";
 import { TABS } from "~/features/schedule/tabs";
 
@@ -10,15 +9,23 @@ import { TABS } from "~/features/schedule/tabs";
 // its `WithTooltip` (`shortcut`), where the control is.
 
 const UNDO: readonly KeyChord[] = [{ key: "Z", mod: true }];
+const SEARCH_KEY: readonly KeyChord[] = [{ key: "K", mod: true }];
+
+/**
+ * ⌘K, in each product that binds it to its own search (~/lib/shortcuts,
+ * `useSearchKey`; docs/PRODUCT-MODEL.md §2.4). Todo and the pages outside
+ * the products have none.
+ */
+export const SEARCH_THIS_PRODUCT = "Search this product";
+const searchThisProduct = (area: ShortcutArea): Shortcut => ({
+  id: `${area}-search-key`,
+  label: SEARCH_THIS_PRODUCT,
+  area,
+  keys: SEARCH_KEY,
+});
 const REDO: readonly KeyChord[] = [{ key: "Z", mod: true, shift: true }];
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  {
-    id: "search-everything",
-    label: SEARCH_EVERYTHING_LABEL,
-    area: "everywhere",
-    keys: [{ key: "K", mod: true }],
-  },
   {
     id: "keys",
     label: "Show the keys on the page",
@@ -45,6 +52,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     area: "schedule",
     keys: [{ key: "/" }],
   },
+  searchThisProduct("schedule"),
   ...TABS.map(
     (tab): Shortcut => ({
       id: `schedule-tab-${tab.id}`,
@@ -73,6 +81,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: [{ key: "↵" }],
   },
 
+  searchThisProduct("reviews"),
+
+  searchThisProduct("chat"),
   { id: "chat-send", label: "Send", area: "chat", keys: [{ key: "↵" }] },
   {
     id: "chat-new-line",
@@ -87,6 +98,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     area: "plan",
     keys: [{ key: "/" }],
   },
+  searchThisProduct("plan"),
   ...PLAN_VIEWS.map(
     (view): Shortcut => ({
       id: `plan-view-${view.tab}`,

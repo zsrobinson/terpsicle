@@ -256,7 +256,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
   - Semantic colors: green ok, amber warning, red error.
   - Light and dark themes both first-class, following the system setting with a toggle.
 - **Density:** compact, on Rhea's 14px base (`text-sm`; docs/decisions.md, "Rhea's own type scale").
-- **Tooltips on everything interactive.** Shortcuts appear in tooltips: `/` search, `1`–`7` tabs, `↑`/`↓` preview section, `↵` switch, `Esc` back/close, `⌘Z` undo.
+- **Tooltips on everything interactive.** Shortcuts appear in tooltips: `/` search (and `⌘K`, the product's search, from anywhere in it), `1`–`7` tabs, `↑`/`↓` preview section, `↵` switch, `Esc` back/close, `⌘Z` undo.
 - **Keys on request:** holding ⌘ (Ctrl off Apple) alone for half a second shows each on-screen control's key as a badge, gone the moment it's let go, another key is pressed or the window loses focus, and never while typing; `?` opens Keyboard shortcuts, every shortcut grouped by product (docs/decisions.md, "Hold ⌘ to see the keys").
 - **Remember** the open tab and drilled-in item between visits (per browser).
 - **Microcopy:** plain words, active voice, specific errors. The sparkles icon marks LLM output only; no student-facing page has any (owner, 2026-09-29).

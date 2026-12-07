@@ -89,8 +89,12 @@ export function CourseSearchField({
   label?: string;
   placeholder: string;
   tooltip: string;
-  /** The page's key for the box (`/`), shown in its tooltip and inside it. */
-  shortcut?: { key: string; label: string };
+  /**
+   * The page's key for the box (`/`), drawn inside it with its own tooltip.
+   * `field` is the key the box's tooltip shows instead, where the product
+   * has one for its search from anywhere (⌘K); else it shows `key`.
+   */
+  shortcut?: { key: string; label: string; field?: string };
   /**
    * The results are a listbox of options: the box is its combobox. Rows
    * with their own buttons (Plan's Add) can't be options, so their box says
@@ -234,7 +238,11 @@ export function CourseSearchField({
   return (
     <>
       {/* Above the field, so it never covers the filters or results. */}
-      <WithTooltip label={tooltip} shortcut={shortcut?.key} side="top">
+      <WithTooltip
+        label={tooltip}
+        shortcut={shortcut?.field ?? shortcut?.key}
+        side="top"
+      >
         {field}
       </WithTooltip>
       <p className="sr-only" aria-live="polite" aria-atomic="true">

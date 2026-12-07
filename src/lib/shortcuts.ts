@@ -92,3 +92,19 @@ export function useShortcut(
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [signature, enabled]);
 }
+
+/**
+ * ⌘K (Ctrl K): the search of the product you're in (docs/PRODUCT-MODEL.md
+ * §2.4). Each product with a search binds it to its own box; products
+ * without one bind nothing, so the key does nothing there. It works from a
+ * text field too, since a ⌘ chord types nothing.
+ */
+export const SEARCH_KEY: Chord = { key: "k", mod: true, whileTyping: true };
+
+/** How the search key reads in a tooltip: "⌘K", or "Ctrl+K". */
+export const searchKeyWords = (): string => modKey("K");
+
+/** Binds ⌘K to this product's search; `focus` returns true when it acted. */
+export function useSearchKey(focus: ShortcutHandler, enabled = true): void {
+  useShortcut(SEARCH_KEY, focus, enabled);
+}

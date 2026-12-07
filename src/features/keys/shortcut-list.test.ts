@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chordWords, groupShortcuts } from "~/core/keys";
 import { PLAN_VIEWS } from "~/features/four-year/views";
 import { TABS } from "~/features/schedule/tabs";
-import { SHORTCUTS } from "./shortcut-list";
+import { SEARCH_THIS_PRODUCT, SHORTCUTS } from "./shortcut-list";
 
 describe("SHORTCUTS", () => {
   it("names each shortcut once", () => {
@@ -24,9 +24,22 @@ describe("SHORTCUTS", () => {
     expect(groupShortcuts(SHORTCUTS).map((g) => g.name)).toEqual([
       "Everywhere",
       "Schedule",
+      "Reviews",
       "Chat",
       "Plan",
       "Todo",
+    ]);
+  });
+
+  it("lists ⌘K as each product's own search, where it's bound", () => {
+    const areas = SHORTCUTS.filter((s) =>
+      s.keys.some((k) => k.mod && k.key === "K"),
+    ).map((s) => [s.area, s.label]);
+    expect(areas).toEqual([
+      ["schedule", SEARCH_THIS_PRODUCT],
+      ["reviews", SEARCH_THIS_PRODUCT],
+      ["chat", SEARCH_THIS_PRODUCT],
+      ["plan", SEARCH_THIS_PRODUCT],
     ]);
   });
 

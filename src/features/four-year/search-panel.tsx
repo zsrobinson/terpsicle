@@ -22,6 +22,7 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
+import { searchKeyWords } from "~/lib/shortcuts";
 import { useSearchEngine } from "~/state/search-engine";
 import {
   ActionMenu,
@@ -325,6 +326,7 @@ export function SearchPanel() {
             label: resolving
               ? "Search every course in Testudo from anywhere. Enter picks the top one"
               : "Search every course in Testudo from anywhere. Enter adds the top one",
+            field: searchKeyWords(),
           }}
         />
         <p className="sr-only" aria-live="polite" aria-atomic="true">
