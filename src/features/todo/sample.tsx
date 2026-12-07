@@ -134,13 +134,13 @@ export function SamplePreview() {
       </figcaption>
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 border-hairline border-t border-l max-lg:hidden"
+        className="grid grid-cols-7 overflow-hidden rounded-xl border border-hairline max-lg:hidden"
       >
         {DAYS.map((day) => (
           <div
             key={day.name}
             className={cn(
-              "min-h-40 min-w-0 border-hairline border-r border-b",
+              "min-h-40 min-w-0 border-hairline border-r last:border-r-0",
               shadeOf(day.name).body.className,
             )}
           >
