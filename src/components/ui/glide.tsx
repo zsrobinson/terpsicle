@@ -40,32 +40,57 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       let pointerIn = false;
       let shown: Element | null = null;
 
+      // An item that changes size or place under the fill (a top bar tab
+      // whose name slides open) takes the fill with it, frame by frame.
+      // Only a real change: observing an item reports it once at the start,
+      // which mustn't cut short the slide onto it.
+      let placed = "";
+      const follow =
+        typeof ResizeObserver === "undefined"
+          ? null
+          : new ResizeObserver(() => {
+              if (shown && rect(shown) !== placed) place(shown, true);
+            });
+      const rect = (item: Element) => {
+        const box = item.getBoundingClientRect();
+        return `${box.left},${box.top},${box.width},${box.height}`;
+      };
+
       const hide = () => {
         const fill = fillRef.current;
+        if (shown) follow?.unobserve(shown);
         shown = null;
         if (fill) fill.dataset.shown = "false";
       };
-      const show = (item: Element) => {
+      /** Puts the fill over `item`: in a slide, or at once. */
+      const place = (item: Element, instant: boolean) => {
         const fill = fillRef.current;
-        if (!fill || item === shown) return;
+        if (!fill) return;
         const box = item.getBoundingClientRect();
         const home = group.getBoundingClientRect();
         const x = box.left - home.left + group.scrollLeft;
         const y = box.top - home.top + group.scrollTop;
-        // From nothing, it appears in place (a fade); from another item, it
-        // slides.
-        const from = shown;
-        if (!from) fill.dataset.instant = "";
+        if (instant) fill.dataset.instant = "";
         fill.style.transform = `translate(${x}px, ${y}px)`;
         fill.style.width = `${box.width}px`;
         fill.style.height = `${box.height}px`;
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
-        if (!from) {
-          // Lands in place before the fade starts, then slides from there.
+        placed = rect(item);
+        if (instant) {
+          // Lands in place before the next change, which slides from there.
           void fill.offsetWidth;
           delete fill.dataset.instant;
         }
+      };
+      const show = (item: Element) => {
+        const fill = fillRef.current;
+        if (!fill || item === shown) return;
+        // From nothing, it appears in place (a fade); from another item, it
+        // slides.
+        place(item, !shown);
         fill.dataset.shown = "true";
+        if (shown) follow?.unobserve(shown);
+        follow?.observe(item);
         shown = item;
       };
       const itemAt = (target: EventTarget | null): Element | null => {
@@ -111,6 +136,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       group.addEventListener("focusin", onFocusIn);
       group.addEventListener("focusout", onFocusOut);
       cleanup.current = () => {
+        follow?.disconnect();
         delete group.dataset.glide;
         group.removeEventListener("pointermove", onMove);
         group.removeEventListener("pointerleave", onLeave);

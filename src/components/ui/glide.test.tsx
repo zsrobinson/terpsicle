@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GLIDE_GROUP, GlideFill } from "./glide";
 
 function Group() {
@@ -56,5 +56,37 @@ describe("GlideFill", () => {
     const nav = screen.getByRole("navigation");
     rerender(<nav aria-label="Views" />);
     expect(nav).not.toHaveAttribute("data-glide");
+  });
+
+  describe("an item that grows under it", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("grows with the item, and ignores the observer's first report", () => {
+      const observer = { report: () => {} };
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            observer.report = callback;
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      const { container } = render(<Group />);
+      const one = screen.getByRole("button", { name: "One" });
+      let width = 40;
+      one.getBoundingClientRect = () =>
+        ({ left: 0, top: 0, width, height: 32 }) as DOMRect;
+      fireEvent.pointerMove(one, { pointerType: "mouse" });
+      expect(fill(container)?.style.width).toBe("40px");
+      // Unchanged: the report on observing does nothing.
+      observer.report();
+      expect(fill(container)?.style.width).toBe("40px");
+      width = 96;
+      observer.report();
+      expect(fill(container)?.style.width).toBe("96px");
+    });
   });
 });
