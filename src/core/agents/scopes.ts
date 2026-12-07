@@ -16,11 +16,7 @@ export type AgentScope = (typeof AGENT_SCOPES)[number];
  * goes in once its tools exist, so nobody allows something that does
  * nothing yet and gains power later.
  */
-export const OFFERED_SCOPES: readonly AgentScope[] = [
-  "read",
-  "todo:write",
-  "alerts",
-];
+export const OFFERED_SCOPES: readonly AgentScope[] = AGENT_SCOPES;
 
 /** What any connection needs, so apps ask for it first; more comes by step-up. */
 export const BASE_SCOPES: readonly AgentScope[] = ["read"];

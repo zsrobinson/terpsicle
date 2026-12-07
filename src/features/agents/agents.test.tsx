@@ -57,6 +57,7 @@ describe("ConsentPage", () => {
     const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.map((b) => [b.value, b.checked, b.disabled])).toEqual([
       ["read", true, true],
+      ["plans:write", false, false],
       ["todo:write", true, false],
       ["alerts", false, false],
     ]);
