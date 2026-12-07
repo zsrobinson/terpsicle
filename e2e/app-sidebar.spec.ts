@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { pageHydrated } from "./account";
+import { frameHydrated, pageHydrated } from "./account";
 import { scan } from "./axe";
 
 // The desktop sidebar (docs/design/hybrid.md §2) and a frame that doesn't
@@ -157,28 +157,65 @@ test.describe("on a desktop", () => {
       },
     );
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/reviews");
-    const row = page.locator('main a[href^="/reviews/"]').first();
+    // From Home to another product, Schedule, by a link in the page.
+    await page.goto("/home");
+    const row = page.locator('main a[href^="/schedule"]').first();
     await expect(row).toBeVisible();
     await expect(
       page
         .locator('[data-slot="app-bar"]')
         .getByRole("button", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
-    const to = await row.getAttribute("href");
     await row.click();
-    await expect(page).toHaveURL(
-      (url) => `${url.pathname}${url.search}` === to,
-    );
-    // The new page's frame, drawn for it.
+    await expect(page).toHaveURL(/\/schedule/);
+    // The new page's frame, drawn for it: Schedule current.
+    const products = sidebar(page).getByRole("navigation", {
+      name: "Products",
+    });
+    await expect(products.getByRole("link")).toHaveCount(6, {
+      timeout: 20_000,
+    });
+    await expect(
+      products.getByRole("link", { name: "Schedule" }),
+    ).toHaveAttribute("aria-current", "page");
+    // The page kept its place beside the sidebar all along.
+    expect(await pageStart(page)).toBe(224);
+    expect(hydration).toEqual([]);
+  });
+
+  test("a frame whose code doesn't arrive leaves the page standing, and comes back online", async ({
+    page,
+    context,
+  }) => {
+    // The tab bar's code cut off, as offline before it loaded.
+    const cut = /\/(tab-bar|ui\/tab-bar-item)[^/]*\.(tsx|js)(\?|$)/;
+    await page.route(cut, (route) => route.abort("internetdisconnected"));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/home");
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toBeVisible();
+    // The page's own code is running (its bar's account has answered).
+    await expect(
+      page
+        .locator('[data-slot="app-bar"]')
+        .getByRole("button", { name: /^Sign in/, includeHidden: true }),
+    ).toBeAttached({ timeout: 20_000 });
+    // The page stands, not the router's failure state, and the frame is
+    // the server's still: its links work as links.
+    await expect(page.getByText("This page didn't load")).toHaveCount(0);
     await expect(
       sidebar(page)
         .getByRole("navigation", { name: "Products" })
         .getByRole("link"),
-    ).toHaveCount(6, { timeout: 20_000 });
-    // The page kept its place beside the sidebar all along.
+    ).toHaveCount(6);
     expect(await pageStart(page)).toBe(224);
-    expect(hydration).toEqual([]);
+    // Back online, the frame is asked for again and comes alive.
+    await page.unroute(cut);
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await frameHydrated(page);
+    await expect(heading).toBeVisible();
+    await expect(page.getByText("This page didn't load")).toHaveCount(0);
   });
 
   test("sends Reviews to PlanetTerp while our pages are off", async ({
