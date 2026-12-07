@@ -99,14 +99,56 @@ function userId(ctx: UserContext): string {
   return ctx.session.user.id;
 }
 
-export async function watch(
+/**
+ * Whose watches, however they reached us: the app's signed-in session, or
+ * (once the signed-in MCP lands) an agent acting under the person's grant.
+ * Both open the person's watches with their own key.
+ */
+export interface WatchOwner {
+  userId: string;
+  data: UserData;
+  now: Date;
+  via: "app" | "agent";
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+function ownerFromRequest(env: AlertsEnv, ctx: UserContext): WatchOwner {
+  return {
+    userId: userId(ctx),
+    data: keysFor(env, ctx),
+    now: ctx.now,
+    via: "app",
+    ...(ctx.waitUntil ? { waitUntil: ctx.waitUntil } : {}),
+  };
+}
+
+export const watch = (
   env: AlertsEnv,
   input: SeatWatchInput,
   ctx: UserContext,
+): Promise<SeatWatchResult> => watchFor(env, ownerFromRequest(env, ctx), input);
+
+export const unwatch = (
+  env: AlertsEnv,
+  input: SeatWatchInput,
+  ctx: UserContext,
+): Promise<SeatUnwatchResult> =>
+  unwatchFor(env, ownerFromRequest(env, ctx), input);
+
+export const list = (
+  env: AlertsEnv,
+  input: SeatWatchListInput,
+  ctx: UserContext,
+): Promise<SeatWatchListResult> =>
+  listFor(env, ownerFromRequest(env, ctx), input);
+
+export async function watchFor(
+  env: AlertsEnv,
+  owner: WatchOwner,
+  input: SeatWatchInput,
 ): Promise<SeatWatchResult> {
   if (!alertsEnabled(env)) return { status: "unavailable" };
-  const user = userId(ctx);
-  const data = keysFor(env, ctx);
+  const { userId: user, data } = owner;
   const existing = await getWatch(data, user, input.termId, input.sectionKey);
   if (existing)
     return { status: "watching", watch: seatWatchFromRow(existing) };
@@ -122,49 +164,51 @@ export async function watch(
     user_id: user,
     term_id: input.termId,
     section_key: input.sectionKey,
-    created_at: ctx.now.toISOString(),
+    created_at: owner.now.toISOString(),
     last_open: open,
   });
   const row = await getWatch(data, user, input.termId, input.sectionKey);
   if (!row) throw new Error("seat watch insert failed");
   if (inserted)
-    ctx.waitUntil?.(
-      captureServerEvent(env, "alert_watched", { termId: input.termId }),
+    owner.waitUntil?.(
+      captureServerEvent(env, "alert_watched", {
+        termId: input.termId,
+        via: owner.via,
+      }),
     );
   return { status: "watching", watch: seatWatchFromRow(row) };
 }
 
-export async function unwatch(
+export async function unwatchFor(
   env: AlertsEnv,
+  owner: WatchOwner,
   input: SeatWatchInput,
-  ctx: UserContext,
 ): Promise<SeatUnwatchResult> {
-  const user = userId(ctx);
   const existing = await getWatch(
-    keysFor(env, ctx),
-    user,
+    owner.data,
+    owner.userId,
     input.termId,
     input.sectionKey,
   );
   if (existing) {
-    await deleteWatch(env.DB, user, input.termId, existing.stored_key);
-    ctx.waitUntil?.(
+    await deleteWatch(env.DB, owner.userId, input.termId, existing.stored_key);
+    owner.waitUntil?.(
       captureServerEvent(env, "alert_unwatched", {
         termId: input.termId,
-        via: "app",
+        via: owner.via,
       }),
     );
   }
   return { status: "stopped" };
 }
 
-export async function list(
+export async function listFor(
   env: AlertsEnv,
+  owner: WatchOwner,
   input: SeatWatchListInput,
-  ctx: UserContext,
 ): Promise<SeatWatchListResult> {
   if (!alertsEnabled(env)) return { status: "unavailable" };
-  const rows = await listWatches(keysFor(env, ctx), userId(ctx), input.termId);
+  const rows = await listWatches(owner.data, owner.userId, input.termId);
   return {
     status: "ok",
     watches: rows.slice(0, SEAT_WATCH_MAX_PER_USER).map(seatWatchFromRow),
