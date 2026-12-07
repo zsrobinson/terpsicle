@@ -246,14 +246,8 @@ export function planetTerpManifestQuery(source: DataSource | null) {
     "planetterp",
     {
       staleTime: REFERENCE_STALE_MS,
-      lists: (m) => [
-        ...m.departments.map((d) => planetTerpDeptKey(d.code, d.hash)),
-        ...(m.index ? [planetTerpIndexKey(m.index.hash)] : []),
-      ],
-      fileSchema: (key) =>
-        key.startsWith("planetterp/index.")
-          ? PlanetTerpIndexSchema
-          : PlanetTerpDeptSchema,
+      lists: (m) => m.departments.map((d) => planetTerpDeptKey(d.code, d.hash)),
+      fileSchema: () => PlanetTerpDeptSchema,
     },
   );
 }
