@@ -30,24 +30,27 @@ import {
   CHAT_REPORT_REASON_WORDS,
   type ChatItem,
   chatErrorWords,
-  clockWords,
   DELETED_MESSAGE_WORDS,
   HELP_LINE_LINKS,
   HELP_LINE_WORDS,
   heldWords,
   linkPieces,
+  messageTimeWords,
   REACTION_WORDS,
+  REPLY_UNAVAILABLE_WORDS,
+  replyQuoteLabel,
   roomPath,
-  threadWords,
   whenWords,
 } from "~/core/chat";
 import {
   CHAT_TEXT_MAX,
   type ChatAuthor,
+  type ChatMessageId,
   type ChatReportReason,
   ChatReportReasonSchema,
   REACTIONS,
   type Reaction,
+  type ReplyPreview,
 } from "~/core/schema";
 import { Avatar } from "~/features/auth/avatar";
 import {
@@ -65,8 +68,10 @@ import { WithTooltip } from "~/ui/tooltip";
 import { showNote } from "./undo";
 
 // One message (V2.md §8.6): the author's name and initials, the text as
-// plain text (never HTML), reactions, the thread under it, and what only its
-// author sees. A message that wasn't posted is tinted yellow (the warn
+// plain text (never HTML), reactions, and what only its author sees. A reply
+// has the quote of what it answers over it, as Discord does (the owner,
+// 2026-12-07): a curved line from its initials, the original's author and
+// one line of their words, which takes you to the original. A message that wasn't posted is tinted yellow (the warn
 // tokens) with one plain line saying why, so it's clear at a glance (the
 // owner, 2026-09-28), and never red. A message still being checked looks
 // sent (the owner, 2026-09-27). Hover, focus or a tap shows its actions; a
@@ -85,7 +90,10 @@ export const REACTION_ICONS: Readonly<Record<Reaction, LucideIcon>> = {
 };
 
 export interface MessageActions {
-  openThread: (item: ChatItem) => void;
+  /** Puts "Replying to" over the composer: the next send answers it. */
+  reply: (item: ChatItem) => void;
+  /** Scrolls to a message (a reply's original) and lights it briefly. */
+  jumpTo: (id: ChatMessageId) => void;
   edit: (item: ChatItem, text: string) => Promise<boolean>;
   remove: (item: ChatItem) => void;
   react: (item: ChatItem, reaction: Reaction, on: boolean) => void;
@@ -100,7 +108,8 @@ export const MessageRow = memo(function MessageRow({
   you,
   now,
   showHeader,
-  inThread,
+  quote = null,
+  highlighted = false,
   writable,
   help = false,
   actions,
@@ -108,10 +117,12 @@ export const MessageRow = memo(function MessageRow({
   item: ChatItem;
   you: ChatAuthor | null;
   now: number;
-  /** First of a run by one person: name, initials and time. */
+  /** First of a run by one person, or a reply: name, initials and time. */
   showHeader: boolean;
-  /** In a thread view: replies have no thread of their own. */
-  inThread: boolean;
+  /** What it answers, as the quote over it shows it; null if it answers none. */
+  quote?: ReplyPreview | null;
+  /** Just jumped to: lit for a moment. */
+  highlighted?: boolean;
   writable: boolean;
   /** The help line goes under it (yours, and up). */
   help?: boolean;
@@ -124,6 +135,7 @@ export const MessageRow = memo(function MessageRow({
   const held = mine && !item.local ? heldWords(item.moderation) : null;
   const nowIso = new Date(now).toISOString();
   const when = whenWords(item.createdAt, nowIso);
+  const canReply = writable && visible;
 
   const menu = !item.local && !item.deleted && mode === "read";
   const article = (
@@ -140,18 +152,25 @@ export const MessageRow = memo(function MessageRow({
         setSelected((was) => !was);
       }}
       data-held={held !== null ? "" : undefined}
+      data-highlighted={highlighted ? "" : undefined}
+      // A jump moves focus here, so a keyboard carries on from the original.
+      tabIndex={-1}
+      // A jump's highlight fades only where motion is welcome.
       className={cn(
-        "group relative flex gap-3 px-4 transition-colors",
+        "group relative px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-safe:transition-colors motion-safe:duration-700",
         showHeader ? "pt-2 pb-1" : "py-0.5",
         held !== null
           ? // Only you see it: tinted, with a warn edge, in both themes.
             "bg-warn-soft"
-          : cn(
-              // Lit while its ⋯ menu, reaction picker or right-click menu
-              // is open.
-              "hover:bg-hover menu-open:bg-hover",
-              selected && "bg-hover",
-            ),
+          : highlighted
+            ? // Jumped to: a soft gray, never a product tint.
+              "bg-accent-soft"
+            : cn(
+                // Lit while its ⋯ menu, reaction picker or right-click menu
+                // is open.
+                "hover:bg-hover menu-open:bg-hover",
+                selected && "bg-hover",
+              ),
       )}
     >
       {held !== null ? (
@@ -161,82 +180,73 @@ export const MessageRow = memo(function MessageRow({
           className="absolute inset-y-0 left-0 w-0.5 bg-warn"
         />
       ) : null}
-      <div className="w-8 shrink-0 pt-0.5">
-        {showHeader ? <Avatar name={item.author.name} size="md" /> : null}
-      </div>
-      <div className="min-w-0 flex-1">
-        {showHeader ? (
-          <div className="flex items-baseline gap-2">
-            <span className="truncate font-semibold" data-private="">
-              {item.author.name}
-            </span>
-            <WithTooltip label={new Date(item.createdAt).toLocaleString()}>
-              <time
-                dateTime={item.createdAt}
-                className="tnum shrink-0 text-muted text-xs"
-              >
-                {clockWords(item.createdAt)}
-              </time>
-            </WithTooltip>
-          </div>
-        ) : null}
-        {item.deleted ? (
-          <p data-message-body="" className="text-muted italic">
-            {DELETED_MESSAGE_WORDS}
-          </p>
-        ) : mode === "edit" ? (
-          <EditBox
-            text={item.text}
-            onCancel={() => setMode("read")}
-            onSave={async (text) => {
-              if (await actions.edit(item, text)) setMode("read");
-            }}
-          />
-        ) : (
-          <p
-            data-message-body=""
-            // A classmate's words: boxed out of feedback screenshots.
-            data-private=""
-            className={cn(
-              // A readable measure on a wide screen.
-              "max-w-[72ch] whitespace-pre-wrap break-words",
-              item.local?.state === "failed" && "text-muted",
-            )}
-          >
-            <MessageText text={item.text} />
-            {item.editedAt ? (
-              <WithTooltip label={`Edited ${whenWords(item.editedAt, nowIso)}`}>
-                <span className="ml-1 text-muted text-xs">(edited)</span>
+      {quote ? <ReplyQuote quote={quote} onJump={actions.jumpTo} /> : null}
+      <div className="flex gap-3">
+        <div className="w-8 shrink-0 pt-0.5">
+          {showHeader ? <Avatar name={item.author.name} size="md" /> : null}
+        </div>
+        <div className="min-w-0 flex-1">
+          {showHeader ? (
+            <div className="flex items-baseline gap-2">
+              <span className="truncate font-semibold" data-private="">
+                {item.author.name}
+              </span>
+              <WithTooltip label={new Date(item.createdAt).toLocaleString()}>
+                <time
+                  dateTime={item.createdAt}
+                  className="tnum shrink-0 text-muted text-xs"
+                >
+                  {messageTimeWords(item.createdAt, nowIso)}
+                </time>
               </WithTooltip>
-            ) : null}
-          </p>
-        )}
-        <LocalState item={item} held={held} actions={actions} />
-        {help && mine && visible && !item.deleted && mode === "read" ? (
-          <HelpLine />
-        ) : null}
-        {Object.keys(item.reactions).length > 0 ? (
-          <Reactions
-            item={item}
-            you={you}
-            canReact={writable && visible}
-            onReact={actions.react}
-          />
-        ) : null}
-        {!inThread && item.thread ? (
-          <WithTooltip label="Open the thread">
-            <button
-              type="button"
-              onClick={() => actions.openThread(item)}
-              // On a phone the 44px target grows downward, so the words stay
-              // by their message, not halfway to the next.
-              className="mt-1 flex items-center gap-1.5 text-xs font-medium text-fg underline-offset-2 hover:underline max-md:min-h-11 max-md:items-start max-md:pt-1"
+            </div>
+          ) : null}
+          {item.deleted ? (
+            <p data-message-body="" className="text-muted italic">
+              {DELETED_MESSAGE_WORDS}
+            </p>
+          ) : mode === "edit" ? (
+            <EditBox
+              text={item.text}
+              onCancel={() => setMode("read")}
+              onSave={async (text) => {
+                if (await actions.edit(item, text)) setMode("read");
+              }}
+            />
+          ) : (
+            <p
+              data-message-body=""
+              // A classmate's words: boxed out of feedback screenshots.
+              data-private=""
+              className={cn(
+                // A readable measure on a wide screen.
+                "max-w-[72ch] whitespace-pre-wrap break-words",
+                item.local?.state === "failed" && "text-muted",
+              )}
             >
-              <Reply size={13} aria-hidden="true" className="text-muted" />
-              {threadWords(item.thread, nowIso)}
-            </button>
-          </WithTooltip>
-        ) : null}
+              <MessageText text={item.text} />
+              {item.editedAt ? (
+                <WithTooltip
+                  label={`Edited ${whenWords(item.editedAt, nowIso)}`}
+                >
+                  <span className="ml-1 text-muted text-xs">(edited)</span>
+                </WithTooltip>
+              ) : null}
+            </p>
+          )}
+          <LocalState item={item} held={held} actions={actions} />
+          {help && mine && visible && !item.deleted && mode === "read" ? (
+            <HelpLine />
+          ) : null}
+          {Object.keys(item.reactions).length > 0 ? (
+            <Reactions
+              item={item}
+              you={you}
+              canReact={writable && visible}
+              onReact={actions.react}
+            />
+          ) : null}
+        </div>
       </div>
       {item.local || item.deleted || mode !== "read" ? null : (
         <Toolbar
@@ -244,7 +254,7 @@ export const MessageRow = memo(function MessageRow({
           mine={mine}
           visible={visible}
           writable={writable}
-          inThread={inThread}
+          canReply={canReply}
           shown={selected}
           you={you}
           actions={actions}
@@ -262,7 +272,7 @@ export const MessageRow = memo(function MessageRow({
         writable={writable}
         you={you}
         canReact={writable && visible}
-        canReply={writable && visible && !inThread && item.replyTo === null}
+        canReply={canReply}
         actions={actions}
         onEdit={() => setMode("edit")}
       />
@@ -299,9 +309,53 @@ function MessageText({ text }: { text: string }) {
   );
 }
 
-/** A message's link, its thread's link if it's a reply (which opens it). */
+/** A message's link: its room, which scrolls to it. */
 function messageLink(item: ChatItem): string {
-  return `${window.location.origin}${roomPath(item.room, item.replyTo ?? item.id)}`;
+  return `${window.location.origin}${roomPath(item.room, item.id)}`;
+}
+
+/**
+ * The quote over a reply (Discord's): a curved line from the reply's
+ * initials up to the original's author and one line of their words, muted
+ * and small. It's a button that jumps to the original; an original that
+ * isn't there to show is words alone.
+ */
+function ReplyQuote({
+  quote,
+  onJump,
+}: {
+  quote: ReplyPreview;
+  onJump: (id: ChatMessageId) => void;
+}) {
+  return (
+    <div className="flex h-5 min-w-0 items-center gap-1 text-muted text-xs">
+      {/* From the middle of the initials below, up and over to the quote. */}
+      <span
+        aria-hidden="true"
+        data-reply-line=""
+        className="mt-2.5 ml-[15px] h-2.5 w-[25px] shrink-0 self-start rounded-tl-md border-hairline-strong border-t-2 border-l-2"
+      />
+      {quote.deleted ? (
+        <p className="min-w-0 truncate italic">{REPLY_UNAVAILABLE_WORDS}</p>
+      ) : (
+        <WithTooltip label="Jump to the original message">
+          <button
+            type="button"
+            aria-label={replyQuoteLabel(quote)}
+            onClick={() => onJump(quote.id)}
+            className="flex min-w-0 items-baseline gap-1.5 text-left transition-colors hover:text-fg max-md:hit"
+          >
+            <span className="shrink-0 font-semibold text-fg" data-private="">
+              {quote.authorName}
+            </span>
+            <span className="min-w-0 truncate" data-private="">
+              {quote.text}
+            </span>
+          </button>
+        </WithTooltip>
+      )}
+    </div>
+  );
 }
 
 /** Copies a message's link, and says so. */
@@ -317,9 +371,9 @@ function messageTitle(item: ChatItem, mine: boolean): string {
 
 /**
  * A message's right-click (or long-press) menu: react, as the toolbar's
- * picker does (a phone's long press had no way to), reply in a thread, copy
- * its text or a link to it (its thread's link, which opens it), and edit
- * and delete for your own or report for someone else's.
+ * picker does (a phone's long press had no way to), reply, copy its text or
+ * a link to it, and edit and delete for your own or report for someone
+ * else's.
  */
 function MessageMenu({
   item,
@@ -369,9 +423,9 @@ function MessageMenu({
       {canReply ? (
         <ActionMenuItem
           icon={<Reply aria-hidden="true" />}
-          onSelect={() => actions.openThread(item)}
+          onSelect={() => actions.reply(item)}
         >
-          Reply in a thread
+          Reply
         </ActionMenuItem>
       ) : null}
       <ActionMenuItem
@@ -686,7 +740,7 @@ function Toolbar({
   mine,
   visible,
   writable,
-  inThread,
+  canReply,
   shown,
   you,
   actions,
@@ -696,7 +750,7 @@ function Toolbar({
   mine: boolean;
   visible: boolean;
   writable: boolean;
-  inThread: boolean;
+  canReply: boolean;
   shown: boolean;
   you: ChatAuthor | null;
   actions: MessageActions;
@@ -711,7 +765,6 @@ function Toolbar({
     toField.current = true;
     run();
   };
-  const canReply = writable && visible && !inThread && item.replyTo === null;
   return (
     <div
       className={cn(
@@ -731,12 +784,12 @@ function Toolbar({
         />
       ) : null}
       {canReply ? (
-        <WithTooltip label="Reply in a thread">
+        <WithTooltip label="Reply">
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Reply in a thread"
-            onClick={() => actions.openThread(item)}
+            aria-label="Reply"
+            onClick={() => actions.reply(item)}
           >
             <Reply />
           </Button>

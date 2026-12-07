@@ -165,13 +165,6 @@ describe("isFreshMessage", () => {
       isFreshMessage(aChatMessage({ replyTo: "msg_root_001" }), false),
     ).toBe(true);
     expect(isFreshMessage(aChatMessage(), true)).toBe(false);
-    // A thread's first message comes again whenever its count moves.
-    expect(
-      isFreshMessage(
-        aChatMessage({ thread: { count: 2, lastAt: FIXTURE_NOW } }),
-        false,
-      ),
-    ).toBe(false);
     expect(isFreshMessage(aChatMessage({ editedAt: FIXTURE_NOW }), false)).toBe(
       false,
     );

@@ -10,7 +10,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatItem } from "~/core/chat";
-import { aChatAuthor, aChatMessage, FIXTURE_NOW } from "~/fixtures";
+import {
+  aChatAuthor,
+  aChatMessage,
+  aReplyPreview,
+  FIXTURE_NOW,
+} from "~/fixtures";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import {
@@ -25,7 +30,8 @@ const NOW = Date.parse(FIXTURE_NOW);
 
 function actions(): MessageActions & Record<string, ReturnType<typeof vi.fn>> {
   return {
-    openThread: vi.fn(),
+    reply: vi.fn(),
+    jumpTo: vi.fn(),
     edit: vi.fn(async () => true),
     remove: vi.fn(),
     react: vi.fn(),
@@ -50,7 +56,7 @@ function row(item: ChatItem, a = actions(), writable = true, help = false) {
       you={me}
       now={NOW}
       showHeader
-      inThread={false}
+      quote={item.replyPreview}
       writable={writable}
       help={help}
       actions={a}
@@ -97,7 +103,6 @@ describe("MessageRow", () => {
         author: me,
         text: "",
         deleted: true,
-        thread: { count: 2, lastAt: FIXTURE_NOW },
       }),
     );
     const article = screen.getByRole("article");
@@ -105,16 +110,14 @@ describe("MessageRow", () => {
       within(article).getByText("Message deleted by author"),
     ).toBeInTheDocument();
     expect(within(article).getByText(me.name)).toBeInTheDocument();
-    // No edit, delete, react or report, a right click included; its thread
-    // still opens.
+    // No edit, delete, react, reply or report, a right click included.
     fireEvent.contextMenu(article);
     expect(screen.queryByRole("menu")).toBeNull();
     expect(
-      within(article).queryByRole("button", { name: /Delete|Edit|More/ }),
+      within(article).queryByRole("button", {
+        name: /Delete|Edit|More|Reply/,
+      }),
     ).toBeNull();
-    expect(
-      within(article).getByRole("button", { name: /2 replies/ }),
-    ).toBeInTheDocument();
   });
 
   it("opens its actions on a right click: react, reply, copy, copy link, and delete for your own", async () => {
@@ -125,18 +128,11 @@ describe("MessageRow", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
-    ).toEqual([
-      "React",
-      "Reply in a thread",
-      "Copy text",
-      "Copy link",
-      "Edit",
-      "Delete",
-    ]);
+    ).toEqual(["React", "Reply", "Copy text", "Copy link", "Edit", "Delete"]);
     await user.click(within(menu).getByRole("menuitem", { name: "Copy link" }));
     // user-event puts its own clipboard in place: read the link back from it.
     expect(await navigator.clipboard.readText()).toBe(
-      `${window.location.origin}/chat/CMSC351/everyone?thread=msg_fixture_01`,
+      `${window.location.origin}/chat/CMSC351/everyone?message=msg_fixture_01`,
     );
     fireEvent.contextMenu(screen.getByRole("article"));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
@@ -324,12 +320,66 @@ describe("MessageRow", () => {
     expect(a.react).toHaveBeenCalledWith(expect.anything(), "laugh", true);
   });
 
-  it("opens a thread from its summary", async () => {
-    const { a, user } = row(
-      aChatMessage({ thread: { count: 3, lastAt: FIXTURE_NOW } }),
+  it("replies from its hover action and its right-click menu", async () => {
+    const { a, user } = row(aChatMessage({ text: "anyone at office hours?" }));
+    const reply = screen.getByRole("button", { name: "Reply" });
+    // It has a tooltip, as every control does (e2e/tooltips.spec.ts).
+    expect(reply).toHaveAttribute("data-tooltip");
+    await user.click(reply);
+    expect(a.reply).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "msg_fixture_01" }),
     );
-    await user.click(screen.getByRole("button", { name: /^3 replies · last/ }));
-    expect(a.openThread).toHaveBeenCalled();
+    fireEvent.contextMenu(screen.getByRole("article"));
+    await user.click(await screen.findByRole("menuitem", { name: "Reply" }));
+    expect(a.reply).toHaveBeenCalledTimes(2);
+  });
+
+  it("quotes what a reply answers, and the quote jumps to it", async () => {
+    const { a, user } = row(
+      aChatMessage({
+        id: "msg_fixture_02",
+        replyTo: "msg_fixture_01",
+        replyPreview: aReplyPreview({
+          id: "msg_fixture_01",
+          authorName: "Sam Park",
+          text: "is the midterm cumulative?",
+        }),
+        text: "yes, all of it",
+      }),
+    );
+    const quote = screen.getByRole("button", {
+      name: "Jump to Sam Park's message: is the midterm cumulative?",
+    });
+    expect(quote).toHaveTextContent("Sam Parkis the midterm cumulative?");
+    // Plain text: the quote's words are never HTML.
+    expect(quote.querySelector("b")).toBeNull();
+    await user.click(quote);
+    expect(a.jumpTo).toHaveBeenCalledWith("msg_fixture_01");
+  });
+
+  it("says when what a reply answers is gone, with nowhere to jump", () => {
+    row(
+      aChatMessage({
+        replyTo: "msg_fixture_00",
+        replyPreview: {
+          id: "msg_fixture_00",
+          authorName: "",
+          text: "",
+          deleted: true,
+        },
+      }),
+    );
+    expect(
+      screen.getByText("Original message was deleted"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Jump to/ })).toBeNull();
+  });
+
+  it("heads a message with its day and time, as Discord does", () => {
+    row(aChatMessage({ createdAt: FIXTURE_NOW }));
+    const time = screen.getByRole("article").querySelector("time");
+    expect(time?.textContent).toMatch(/^Today at \d{1,2}:\d{2}(am|pm)$/);
+    expect(time).toHaveAttribute("dateTime", FIXTURE_NOW);
   });
 
   it("reports someone else's message in one choice of reason, with no form", async () => {
@@ -392,9 +442,7 @@ describe("MessageRow", () => {
   it("leaves out reacting and replying where you can't write", () => {
     row(aChatMessage(), actions(), false);
     expect(screen.queryByRole("button", { name: "React" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Reply in a thread" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowUp, Info } from "lucide-react";
+import { ArrowUp, Info, X } from "lucide-react";
 import {
   type KeyboardEvent,
   useEffect,
@@ -31,7 +31,10 @@ import { WithTooltip } from "~/ui/tooltip";
 // It's there while the room connects too: a send then waits in the session
 // and goes once the room's open. Typing "@" offers the room's members
 // (loaded the first time), and picking one writes their full name, which is
-// how the object finds who to notify.
+// how the object finds who to notify. A message's Reply puts "Replying to"
+// over the field, as Discord does (the owner, 2026-12-07): × or Esc takes it
+// back, and sending clears it. It's part of the composer, so on a phone it
+// rides above the keyboard with the field.
 
 /** Show how much room is left once it's this little. */
 const SHOW_LEFT = 200;
@@ -68,6 +71,8 @@ export function Composer({
   allowedOpen,
   onAllowedOpenChange,
   toastsAbove = null,
+  replyingTo = null,
+  onCancelReply,
 }: {
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
@@ -86,6 +91,10 @@ export function Composer({
    * (the room's Posting here and reminder cards), while it shows.
    */
   toastsAbove?: HTMLElement | null;
+  /** The message your next send answers, by its author's name and id. */
+  replyingTo?: { id: string; name: string } | null;
+  /** × or Esc on "Replying to": the next send answers nothing. */
+  onCancelReply?: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [caret, setCaret] = useState(0);
@@ -111,6 +120,11 @@ export function Composer({
   // Before the read-only return: hooks run in the same order every time.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   useToastsAbove(box, toastsAbove);
+  // Reply goes straight to the field, as Discord's does.
+  const replyId = replyingTo?.id ?? null;
+  useEffect(() => {
+    if (replyId) field.current?.focus();
+  }, [replyId]);
 
   if (disabledReason)
     return (
@@ -163,6 +177,12 @@ export function Composer({
         return;
       }
     }
+    if (e.key === "Escape" && replyingTo && onCancelReply) {
+      e.preventDefault();
+      e.stopPropagation();
+      onCancelReply();
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
@@ -210,9 +230,38 @@ export function Composer({
           ))}
         </div>
       ) : null}
+      {replyingTo ? (
+        <div
+          data-testid="replying-to"
+          className="mb-1.5 flex items-center gap-2 text-muted text-xs"
+        >
+          <p className="min-w-0 flex-1 truncate">
+            Replying to{" "}
+            <span className="font-semibold text-fg" data-private="">
+              {replyingTo.name}
+            </span>
+          </p>
+          {onCancelReply ? (
+            <WithTooltip label="Cancel reply" shortcut="Esc">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Cancel reply"
+                className="shrink-0"
+                onClick={() => {
+                  onCancelReply();
+                  field.current?.focus();
+                }}
+              >
+                <X />
+              </Button>
+            </WithTooltip>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex items-end gap-2">
         <label htmlFor={id} className="sr-only">
-          {label}
+          {replyingTo ? `Reply to ${replyingTo.name}` : label}
         </label>
         <WithTooltip
           label={
