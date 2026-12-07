@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A workbench's labeled rail (SPEC §2; docs/COHESION.md §4): its views, one
@@ -24,7 +25,12 @@ export function WorkbenchRail({
   // past the bottom: the rail scrolls, with no scrollbar eating its width.
   return (
     <div className="flex w-[62px] shrink-0 flex-col items-center overflow-y-auto border-hairline border-r bg-panel py-2 [scrollbar-width:none]">
-      <nav aria-label={label} className="flex flex-col items-center gap-0.5">
+      <nav
+        aria-label={label}
+        className={cn("flex flex-col items-center gap-0.5", GLIDE_GROUP)}
+      >
+        {/* Hover glides from view to view (4B). */}
+        <GlideFill />
         {children}
       </nav>
       <div className="mt-auto flex flex-col items-center gap-1">{footer}</div>
@@ -88,10 +94,10 @@ export function RailButton({
           "relative flex w-[54px] flex-col items-center gap-1 rounded-lg py-2 transition-colors",
           // Selected: the kit's one selected fill (accent-soft, as a selected
           // row or segment), and a 2px bar at the rail's edge, so a hovered
-          // tab never reads as selected.
+          // tab never reads as selected. Hover is the rail's gliding fill.
           selected
             ? "bg-accent-soft text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-full before:bg-fg"
-            : "text-muted hover:bg-hover/50 hover:text-fg",
+            : "text-muted hover:text-fg",
           current && !open && "text-fg",
         )}
       >

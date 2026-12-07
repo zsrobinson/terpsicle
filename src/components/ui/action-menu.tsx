@@ -22,6 +22,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
   MENU_ITEM,
@@ -197,6 +198,7 @@ function ActionMenu({
               }}
               className={cn(MENU_POPUP, className)}
             >
+              <GlideFill />
               <span id={headingId} hidden>
                 {title}
               </span>
@@ -469,6 +471,7 @@ function ActionContextMenu({
                 finalFocus={backToPage}
                 className={cn(MENU_POPUP, className)}
               >
+                <GlideFill />
                 <span id={headingId} hidden>
                   {title}
                 </span>
@@ -1052,6 +1055,7 @@ function ActionMenuSub({
               data-slot="action-submenu"
               className={cn(MENU_POPUP, className)}
             >
+              <GlideFill />
               {children}
             </Menu.Popup>
           </Menu.Positioner>

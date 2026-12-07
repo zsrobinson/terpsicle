@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useAccount } from "~/features/auth/account-store";
 import { listedProducts, type ProductId, productLink } from "~/lib/products";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { Mark } from "./brand/mark";
@@ -183,7 +184,7 @@ export function ProductTabs({
     <nav
       ref={nav}
       aria-label="Products"
-      className="ml-1 flex items-center gap-0.5"
+      className={cn("ml-1 flex items-center gap-0.5", GLIDE_GROUP)}
       onPointerMove={(e) => {
         lastPoint = { x: e.clientX, y: e.clientY };
       }}
@@ -192,6 +193,9 @@ export function ProductTabs({
         if (e.pointerType !== "touch") leave();
       }}
     >
+      {/* One hover fill glides between the tabs (4B), and grows with a
+          tab as its name opens. */}
+      <GlideFill items="[data-product-tab]" />
       {products.map((p) => {
         const shown = open(p.id);
         const link = productLink(p, flags, current);
@@ -205,7 +209,7 @@ export function ProductTabs({
           onFocus: (e: FocusEvent<HTMLAnchorElement>) => onFocus(p.id, e),
           onBlur: () => setFocused((f) => (f === p.id ? null : f)),
           className: cn(
-            "flex h-8 items-center rounded-md px-1.5 font-medium text-base text-muted transition-colors hover:bg-hover hover:text-fg aria-[current=page]:text-fg",
+            "flex h-8 items-center rounded-md px-1.5 font-medium text-base text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
             CURRENT[p.id],
           ),
         };
