@@ -38,7 +38,7 @@ export function courseUrl(origin: string, ref: SectionRef): string {
 }
 
 /** Where people see and stop their watches. */
-export const watchesUrl = (origin: string) => `${origin}/settings#watching`;
+export const watchesUrl = (origin: string) => `${origin}/settings/seat-alerts`;
 
 const testudoUrl = (ref: SectionRef) =>
   `https://app.testudo.umd.edu/soc/${ref.termId}/${ref.courseCode.slice(0, 4)}/${ref.courseCode}`;

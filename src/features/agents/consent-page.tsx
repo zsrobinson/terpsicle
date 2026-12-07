@@ -212,9 +212,9 @@ function ConsentForm({
           It never sees your grades, Chat or reviews, your ELMS link or your
           devices, and it can't delete your account. You can disconnect it any
           time in{" "}
-          <WithTooltip label="Your account and connected apps">
+          <WithTooltip label="The apps that can act for you, in Settings">
             <Link
-              to="/settings"
+              to="/settings/connected-apps"
               className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
             >
               Settings

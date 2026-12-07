@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import type { FeedbackProduct } from "~/core/schema/feedback";
+import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
 import { PRODUCTS, type ProductId } from "~/lib/products";
@@ -24,7 +25,7 @@ import { SearchEverything } from "./search-everything";
 // 2026-12-07: "i liked when the label showed for whatever the current thing
 // is"). Then, after a divider, the product's context (the term and plan, a
 // course, the room), the same way on every page; off the products, Home or
-// Settings › Notifications.
+// Settings › Seat alerts.
 // Then the page's own controls in one order (its status, its tools, then
 // Share), the magnifier for one search from anywhere (./search-everything,
 // ⌘K), and at the end the bell and the account (./account-cluster),
@@ -222,11 +223,12 @@ export function AppBar({
   );
 }
 
-/** Where you are off the products: Home, and Settings with its page. */
+/** Where you are off the products: Home, Settings and its section, a course. */
 function pageTrail(pathname: string): readonly string[] | null {
   if (pathname === HOME_PATH) return ["Home"];
-  if (pathname === "/settings/notifications")
-    return ["Settings", "Notifications"];
+  // Settings' sections, from the one list of them: Settings › Seat alerts.
+  const section = settingsSectionAt(pathname);
+  if (section) return ["Settings", section.title];
   if (pathname === "/settings" || pathname.startsWith("/settings/"))
     return ["Settings"];
   // A course's page: Courses › CMSC131.
@@ -249,7 +251,7 @@ function Step() {
 }
 
 /**
- * Where you are off the products, from md: Home, or Settings › Notifications.
+ * Where you are off the products, from md: Home, or Settings › Seat alerts.
  * On a product the named tab says it (docs/decisions.md, "One top bar on
  * every page").
  */

@@ -61,7 +61,7 @@ describe("AgentsPage", () => {
     expect(screen.getByText(/never sees your grades/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
       "href",
-      "/settings",
+      "/settings/connected-apps",
     );
   });
 });

@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { SettingsPage } from "~/features/auth/settings-account";
+import { useOldSettingsLink } from "~/features/settings/old-settings-link";
+import { SettingsPage } from "~/features/settings/settings-page";
 import { initAnalytics } from "~/lib/analytics";
 
-// Account settings (V2.md §1.1): your Google name, the email and
-// directory ID, sign out, delete the account.
+// Settings (docs/decisions.md, "Settings is a list of sections"): the list
+// of its sections, each its own page beside this one (/settings/account,
+// …). A link to a part of the old one long page (`/settings#watching`, in
+// older seat-alert emails) goes on to that part's page, replacing this one
+// in history (./old-settings-link).
 export const Route = createFileRoute("/settings")({
   ssr: false,
   head: () => ({
@@ -17,10 +21,11 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsRoute() {
+  const old = useOldSettingsLink();
   // Counted like the products' pages; autocapture stays off here
   // (~/core/analytics).
   useEffect(() => {
     void initAnalytics();
   }, []);
-  return <SettingsPage />;
+  return old ? null : <SettingsPage />;
 }

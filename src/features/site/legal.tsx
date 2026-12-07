@@ -38,7 +38,12 @@ export function ProseLink({
   tooltip,
   children,
 }: {
-  to: "/privacy" | "/terms" | "/settings";
+  to:
+    | "/privacy"
+    | "/terms"
+    | "/settings"
+    | "/settings/your-data"
+    | "/settings/connected-apps";
   tooltip: string;
   children: ReactNode;
 }) {

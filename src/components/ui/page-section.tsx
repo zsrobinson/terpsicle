@@ -33,7 +33,7 @@ export function PageSection({
   className,
 }: {
   /**
-   * A link target (`/settings#watching`). On the section itself: a wrapper
+   * A link target (`/page#part`). On the section itself: a wrapper
    * would make it its parent's first child, which drops its rule.
    */
   id?: string;

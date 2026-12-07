@@ -45,8 +45,9 @@ export function useLiveQuery<T>(
     if (key === null) return;
     const subscription = liveQuery(() => latest.current()).subscribe({
       next: (value) => setAnswer({ key, value }),
-      // A browser that refuses IndexedDB reads as no link at all.
-      error: (error: unknown) => console.warn("four-year link", error),
+      // A browser that refuses IndexedDB reads as no answer at all (no
+      // link, the default travel settings).
+      error: (error: unknown) => console.warn("live query", key, error),
     });
     return () => subscription.unsubscribe();
   }, [key]);

@@ -78,9 +78,14 @@ for (const scheme of ["light", "dark"] as const) {
         "/reviews",
         "/home",
         "/schedule/nowhere",
+        "/settings",
+        "/settings/travel-times",
       ]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        if (path === "/settings/travel-times")
+          // Its form, once this browser's settings are loaded.
+          await expect(page.getByText("Your pace")).toBeVisible();
         if (path === "/")
           // Hydrated: the scan sees the page as a visitor does, with the
           // account's state settled in the hero.

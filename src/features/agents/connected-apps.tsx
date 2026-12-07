@@ -7,18 +7,16 @@ import { retryApi } from "~/server/fns/api";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
-import { PageSection } from "~/ui/page-section";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 
-// Settings → "Connected apps" (`/settings#connected-apps`): every app the
+// Settings › Connected apps (`/settings/connected-apps`): every app the
 // person let act for them through the signed-in MCP server (docs/MCP.md,
 // "Signed-in server"), with what it may do and when it was last used.
 // Disconnect ends it at once. It has no undo, unlike the rest of the app
 // (DESIGN §5): the app's tokens are gone, so only the app can ask again.
 
-const CONNECTED_APPS_ID = "connected-apps";
 const agentsKey = ["agents", "list"] as const;
 
 const DAY = new Intl.DateTimeFormat("en-US", {
@@ -40,11 +38,7 @@ export function ConnectedAppsSection() {
     retry: retryApi,
   });
   return (
-    <PageSection
-      id={CONNECTED_APPS_ID}
-      title="Connected apps"
-      className="scroll-mt-4"
-    >
+    <div className="flex flex-col gap-2">
       {list.data ? (
         list.data.grants.length === 0 ? (
           <p className="text-muted text-xs">
@@ -77,7 +71,7 @@ export function ConnectedAppsSection() {
           label="Loading your connected apps"
         />
       )}
-    </PageSection>
+    </div>
   );
 }
 

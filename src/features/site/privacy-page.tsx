@@ -313,7 +313,7 @@ export function PrivacyPage() {
           <p>
             Under Your data in{" "}
             <ProseLink
-              to="/settings"
+              to="/settings/your-data"
               tooltip="Download your data, or delete your account"
             >
               Settings

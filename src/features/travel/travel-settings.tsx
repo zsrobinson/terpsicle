@@ -12,9 +12,9 @@ import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
 import { setAccessible, setExtraMinutes, setPace } from "./actions";
 
-// Pace, Accessible routes and extra time per trip (SPEC §3.7). Every change
-// applies at once: the calendar's pills and the list below update as you
-// click.
+// Pace, Accessible routes and extra time per trip (SPEC §3.7), in the
+// Travel tab and on Settings › Travel times. Every change applies at once:
+// the calendar's pills and the list below update as you click.
 
 const PACES: readonly { pace: Pace; label: string }[] = [
   { pace: "slower", label: "Slower" },
@@ -37,10 +37,17 @@ const EXTRAS: readonly { minutes: ExtraMinutes; label: string; tip: string }[] =
     },
   ];
 
-export function TravelSettingsForm({ travel }: { travel: TravelSettings }) {
+export function TravelSettingsForm({
+  travel,
+  className,
+}: {
+  travel: TravelSettings;
+  /** Settings' page sets it flush with its column; the Travel tab's panel insets it. */
+  className?: string;
+}) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-3 px-4 pt-2">
+    <div className={cn("flex flex-col gap-3 px-4 pt-2", className)}>
       <Field label="Your pace" labelId={`${id}-pace`}>
         <fieldset
           aria-labelledby={`${id}-pace`}

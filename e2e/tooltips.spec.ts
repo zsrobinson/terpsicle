@@ -37,6 +37,8 @@ const SIGNED_OUT = [
   "/terms",
   "/signin",
   "/home",
+  "/settings",
+  "/settings/travel-times",
 ];
 
 const SIGNED_IN = [
@@ -45,7 +47,12 @@ const SIGNED_IN = [
   "/todo",
   "/todo/connect",
   "/settings",
+  "/settings/account",
   "/settings/notifications",
+  "/settings/seat-alerts",
+  "/settings/travel-times",
+  "/settings/connected-apps",
+  "/settings/your-data",
   "/reviews/mine",
   "/home",
 ];
