@@ -15,6 +15,15 @@ import { TooltipProvider } from "~/ui/tooltip";
 import { WithSeatWatches } from "./seat-watches";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
+// The bell outside a router: the explainer's own tests are with the course
+// panel's (course-details.test.tsx). Here it only needs its button.
+vi.mock("~/features/course-details/watch-explainer", () => ({
+  WatchExplainer: ({ onWatch }: { onWatch: () => void }) => (
+    <button type="button" onClick={onWatch}>
+      Watch for a seat
+    </button>
+  ),
+}));
 
 beforeEach(() => {
   resetSeatWatches();
@@ -64,6 +73,10 @@ describe("Home's seat watches", () => {
 
     await user.click(
       screen.getByRole("button", { name: /^Watch for a seat.*0101$/ }),
+    );
+    // The term's first watch explains itself; its own button starts it.
+    await user.click(
+      await screen.findByRole("button", { name: "Watch for a seat" }),
     );
     expect(homeSays()).toHaveTextContent("CMSC351-0101");
     expect(api.list).toHaveBeenCalledOnce();

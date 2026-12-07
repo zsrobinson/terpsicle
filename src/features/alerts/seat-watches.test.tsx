@@ -44,6 +44,15 @@ import {
 } from "./testing";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
+// The bell outside a router: the explainer's own tests are with the course
+// panel's (course-details.test.tsx). Here it only needs its button.
+vi.mock("~/features/course-details/watch-explainer", () => ({
+  WatchExplainer: ({ onWatch }: { onWatch: () => void }) => (
+    <button type="button" onClick={onWatch}>
+      Watch for a seat
+    </button>
+  ),
+}));
 
 const NOW = new Date("2026-09-26T12:00:00.000Z");
 const KEY = "CMSC351-0101";
@@ -227,6 +236,10 @@ describe("one list, every place", () => {
     await user.click(
       screen.getByRole("button", { name: /^Watch for a seat.*0101$/ }),
     );
+    // The term's first watch explains itself; its own button starts it.
+    await user.click(
+      await screen.findByRole("button", { name: "Watch for a seat" }),
+    );
     // The server hasn't answered: the bell, the term's watched sections
     // and Settings' list all say so already.
     expect(api.watch).toHaveBeenCalledOnce();
@@ -256,6 +269,10 @@ describe("one list, every place", () => {
     await user.click(
       screen.getByRole("button", { name: /^Watch for a seat.*0101$/ }),
     );
+    // The term's first watch explains itself; its own button starts it.
+    await user.click(
+      await screen.findByRole("button", { name: "Watch for a seat" }),
+    );
     expect(
       await screen.findByText(
         "You're watching 30 sections, the most at once. Stop one to watch CMSC351 0101.",
@@ -276,6 +293,10 @@ describe("one list, every place", () => {
 
     await user.click(
       screen.getByRole("button", { name: /^Watch for a seat.*0101$/ }),
+    );
+    // The term's first watch explains itself; its own button starts it.
+    await user.click(
+      await screen.findByRole("button", { name: "Watch for a seat" }),
     );
     expect(
       await screen.findByText(
