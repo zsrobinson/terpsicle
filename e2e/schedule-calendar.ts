@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // The scheduler's calendar on `pnpm dev:mock`'s demo plan, in either view:
 // the week's grid, or on a phone the day's agenda it opens on (Day is a
@@ -39,4 +39,29 @@ export async function showWeek(page: Page, isMobile: boolean): Promise<void> {
   await expect(page.getByRole("region", { name: "Week calendar" })).toBeVisible(
     { timeout: 20_000 },
   );
+}
+
+/**
+ * Opens a class's course from its block on the calendar: on a computer a
+ * click pops the block's tool strip (8B), and Sections opens the course; on
+ * a phone a tap opens it straight away.
+ */
+export async function openClassBlock(
+  page: Page,
+  block: Locator,
+  via: "click" | "keyboard" = "click",
+): Promise<void> {
+  const strip = (await block.getAttribute("aria-haspopup")) === "dialog";
+  if (via === "keyboard") {
+    await block.focus();
+    await page.keyboard.press("Enter");
+  } else await block.click();
+  if (!strip) return;
+  const sections = page
+    .getByRole("toolbar", { name: / tools$/ })
+    .getByRole("button", { name: "Sections" });
+  if (via === "keyboard") {
+    await expect(sections).toBeFocused();
+    await page.keyboard.press("Enter");
+  } else await sections.click();
 }

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { showWeek } from "./schedule-calendar";
+import { openClassBlock, showWeek } from "./schedule-calendar";
 
 // How blocks read on the demo plan (`/schedule?demo=1`), on desktop and phones:
 // labels at the top of tall blocks, and course codes that never give way.
@@ -76,10 +76,12 @@ test("a discussion's course code shows in full, however narrow the day", async (
 test("side-by-side ghosts keep their section codes readable", async ({
   page,
 }) => {
-  await calendar(page)
-    .getByRole("button", { name: /^CMSC351 0301/ })
-    .first()
-    .click();
+  await openClassBlock(
+    page,
+    calendar(page)
+      .getByRole("button", { name: /^CMSC351 0301/ })
+      .first(),
+  );
   const ghosts = calendar(page).locator("[data-ghost]");
   await expect(ghosts.first()).toBeVisible();
   const count = await ghosts.count();

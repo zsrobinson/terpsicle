@@ -74,7 +74,7 @@ export function CourseColorPicker({
   );
 }
 
-function Swatch({
+export function Swatch({
   color,
   selected,
   onPick,
