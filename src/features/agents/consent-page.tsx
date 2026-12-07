@@ -157,10 +157,10 @@ function ConsentForm({
       <input type="hidden" name="handle" value={handle} />
       <PageSection title="Who's asking">
         <div className="flex flex-col gap-1 text-fg">
-          <p className="font-medium text-base" data-testid="consent-client">
+          <p className="font-medium text-sm" data-testid="consent-client">
             {consent.clientName}
           </p>
-          <p className="text-muted text-sm">
+          <p className="text-muted text-xs">
             {consent.clientDomain ? (
               <>
                 From <span className="text-fg">{consent.clientDomain}</span>,
@@ -173,7 +173,7 @@ function ConsentForm({
             <span className="ident text-fg">{consent.redirectHost}</span>.
           </p>
           {consent.redirectIsLoopback ? (
-            <p className="text-muted text-sm">
+            <p className="text-muted text-xs">
               That's an app on this computer. Allow it only if you just started
               connecting from it.
             </p>
@@ -208,7 +208,7 @@ function ConsentForm({
         </ul>
         {/* A disabled box isn't sent with the form. */}
         <input type="hidden" name="scope" value="read" />
-        <p className="mt-3 text-muted text-sm">
+        <p className="mt-3 text-muted text-xs">
           It never sees your grades, Chat or reviews, your ELMS link or your
           devices, and it can't delete your account. You can disconnect it any
           time in{" "}
@@ -232,7 +232,7 @@ function ConsentForm({
               <p data-private="" className="truncate font-medium text-fg">
                 {user.name}
               </p>
-              <p data-private="" className="truncate text-muted text-sm">
+              <p data-private="" className="truncate text-muted text-xs">
                 {user.email}
               </p>
             </div>
