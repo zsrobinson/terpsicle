@@ -31,7 +31,7 @@ export function PlanHeading({
     <span className="flex min-w-0 items-center gap-2">
       <span className="truncate">{planLabel(current)}</span>
       {standing?.isMain ? (
-        <span className="inline-flex h-[18px] shrink-0 items-center gap-1 border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs">
+        <span className="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-md border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs">
           <MainPlanMark className="size-1.5" />
           Main plan
         </span>

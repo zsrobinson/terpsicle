@@ -139,7 +139,7 @@ function Shared({ share }: { share: FourYearShare }) {
               <Board />
             </PageSection>
             <PageSection title="GenEds" aside={<GenEdStatus />}>
-              <div className="-mx-4 md:mx-0 md:border md:border-hairline">
+              <div className="-mx-4 md:mx-0 md:overflow-hidden md:rounded-xl md:border md:border-hairline">
                 <GenEdPanel columns />
               </div>
             </PageSection>

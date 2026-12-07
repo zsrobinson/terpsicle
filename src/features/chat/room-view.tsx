@@ -411,7 +411,7 @@ function PostingHere({ onClose }: { onClose: () => void }) {
   return (
     <section
       aria-label="Posting here"
-      className="mx-4 mb-2 flex items-start gap-3 border border-hairline bg-panel px-3 py-2 text-xs"
+      className="mx-4 mb-2 flex items-start gap-3 rounded-xl border border-hairline bg-panel px-3 py-2 text-xs"
     >
       <div className="min-w-0 flex-1">
         <h3 className="emph-heading">Posting here</h3>

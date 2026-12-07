@@ -79,7 +79,7 @@ export function CountsAsField({
     return (
       <div className="space-y-1">
         <p className="font-medium text-xs">Counts as</p>
-        <div className="flex items-center gap-2 border border-hairline bg-raised px-2.5 py-1.5">
+        <div className="flex items-center gap-2 rounded-lg border border-hairline bg-raised px-2.5 py-1.5">
           <div className="min-w-0 flex-1">
             <span className="ident font-semibold">{value}</span>
             {row ? (
@@ -136,7 +136,7 @@ export function CountsAsField({
           id={listId}
           role="listbox"
           aria-label="Courses it could count as"
-          className="border border-hairline bg-raised"
+          className="overflow-hidden rounded-lg border border-hairline bg-raised"
         >
           {results.map((row, i) => (
             <CourseResultRow

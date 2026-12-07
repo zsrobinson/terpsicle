@@ -664,7 +664,7 @@ function Shot({ src, label }: { src: string; label: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="overflow-hidden border border-hairline bg-panel"
+          className="overflow-hidden rounded-xl border border-hairline bg-panel"
         >
           <img
             src={src}

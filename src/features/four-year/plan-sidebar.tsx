@@ -73,9 +73,14 @@ export function CreditsSummary({ size = "page" }: { size?: "page" | "foot" }) {
           {creditsHeadline(totals)}
         </p>
       </WithTooltip>
+      {/* The foot leaves the bar to the plan summary's Credits, right
+          beside it, so a page doesn't draw the same credits three times. */}
       <div
         aria-hidden="true"
-        className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-hover"
+        className={cn(
+          "flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-hover",
+          size === "foot" && "hidden",
+        )}
       >
         {segments.map((s) =>
           s.value > 0 ? (
@@ -87,12 +92,7 @@ export function CreditsSummary({ size = "page" }: { size?: "page" | "foot" }) {
           ) : null,
         )}
       </div>
-      <p
-        className={cn(
-          "tnum text-muted",
-          size === "page" ? "text-xs" : "text-xs",
-        )}
-      >
+      <p className="tnum text-muted text-xs">
         {totals.earned} earned · {totals.inProgress} in progress ·{" "}
         {totals.planned} planned
       </p>

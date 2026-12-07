@@ -31,14 +31,14 @@ import { showBoard } from "./workbench-store";
 function Chip({ entry }: { entry: FourYearTemplateEntry }) {
   if (entry.kind === "course")
     return (
-      <li className="ident border border-hairline-strong bg-panel px-1 text-xs">
+      <li className="ident rounded-md border border-hairline-strong bg-panel px-1 text-xs">
         {entry.code}
       </li>
     );
   // As the board writes it: a pattern's code, or "Any DSHU course" in
   // words with the GenEd's code in mono (a sentence never is).
   return (
-    <li className="border border-hairline-strong border-dashed px-1 text-muted text-xs">
+    <li className="rounded-md border border-hairline-strong border-dashed px-1 text-muted text-xs">
       {entry.wildcard.kind === "pattern" ? (
         <span className="ident">{entry.wildcard.pattern}</span>
       ) : (
