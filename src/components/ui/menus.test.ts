@@ -82,10 +82,6 @@ describe("menus", () => {
       "/src/features/four-year/board.tsx": "function SemesterMenu(",
       // The kit's own showcase.
       "/src/features/admin/kit-page.tsx": "ActionMenu",
-      // A plan course's ⋯ (BlockMenu), built from the same BlockMenuItems.
-      "/src/features/four-year/block.tsx": "function BlockMenu(",
-      // A semester's ⋯ at its header's right end, the same SemesterMenuItems.
-      "/src/features/four-year/board.tsx": "function SemesterMenu(",
     };
     const users = Object.entries(SOURCES)
       .filter(([path]) => path !== ACTION_MENU)
