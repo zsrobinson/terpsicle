@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { Copy, Share2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Button } from "~/ui/button";
+import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { noteToast } from "~/ui/toast";
@@ -79,7 +79,7 @@ export function ShareButton({
               data-share-button=""
               className={cn(
                 // The family bar's icons: Feedback's and the bell's size.
-                "flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg max-[380px]:size-7",
+                BAR_ICON_BUTTON,
                 className,
               )}
             />
@@ -95,7 +95,7 @@ export function ShareButton({
         aria-describedby={noteId}
         className="w-[380px] max-w-[calc(100vw-16px)] space-y-3"
       >
-        <h2 id={`${fieldId}-title`} className="emph-heading text-base">
+        <h2 id={`${fieldId}-title`} className="emph-heading text-sm">
           {title}
         </h2>
         <div className="flex gap-2">
@@ -112,7 +112,7 @@ export function ShareButton({
               value={url}
               // The whole link at once, ready for ⌘C, if the button can't.
               onFocus={(e) => e.currentTarget.select()}
-              className="ident flex-1 md:text-sm"
+              className="ident flex-1 md:text-xs"
             />
           </WithTooltip>
           <WithTooltip label="Copy the link">
@@ -122,7 +122,7 @@ export function ShareButton({
             </Button>
           </WithTooltip>
         </div>
-        <p id={noteId} className="text-muted text-sm">
+        <p id={noteId} className="text-muted text-xs">
           {note}
         </p>
       </PopoverContent>

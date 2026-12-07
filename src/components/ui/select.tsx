@@ -102,10 +102,11 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-xl border border-hairline-strong bg-raised text-fg transition-colors",
-        "hover:bg-hover focus-visible:border-fg/40 aria-expanded:bg-hover disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
+        // Rhea's: the field's soft fill, no outline, and its focus ring.
+        "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-2xl border border-transparent bg-input/50 text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
+        "hover:bg-input/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
-        "data-[size=default]:h-8 data-[size=default]:px-2 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-1.5 data-[size=sm]:text-sm",
+        "data-[size=default]:h-8 data-[size=default]:px-3 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm",
         // On phones, 44px, and small is 36px with a 44px hit area, like the
         // Button sizes beside it. Scoped by size like the heights above, so
         // it outranks them.
@@ -117,7 +118,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon className="flex shrink-0">
-        <ChevronDownIcon className="size-3.5 text-muted" />
+        <ChevronDownIcon className="size-4 text-muted" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -178,8 +179,8 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl py-1 pr-7 pl-2 text-base outline-none",
-        "data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-40",
+        "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl py-1.5 pr-8 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
+        "data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-50",
         className,
       )}
       {...props}

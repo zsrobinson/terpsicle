@@ -7,12 +7,18 @@ import {
   SignOutInputSchema,
   TestSignInInputSchema,
 } from "~/core/schema";
+import {
+  AgentDisconnectInputSchema,
+  AgentGrantsInputSchema,
+  ConsentViewInputSchema,
+} from "~/core/schema/agents";
 import { AccountExportInputSchema } from "~/core/schema/data-export";
 import { alertsEnabled } from "../alerts/service";
 import { apiError } from "../api/http";
 import { type ApiEnv, route } from "../api/route";
 import { pushConfig } from "../push/config";
 import { todoAvailable } from "../todo/config";
+import { consent, disconnectAgent, listAgents } from "./agents-api";
 import { deleteAccount, me, signOut, testSignIn } from "./api";
 import { isTestMode } from "./config";
 import { accountData } from "./export";
@@ -49,6 +55,26 @@ export const AUTH_ROUTES = {
     auth: "user",
     handle: async (env, _input, ctx) =>
       (await accountData(env, ctx)) ?? apiError("unauthorized"),
+  }),
+  // Connected apps (docs/MCP.md, "Signed-in server"): the consent page's
+  // facts, and Settings' list and Disconnect.
+  "agents/consent": route({
+    input: ConsentViewInputSchema,
+    perUserPerHour: 120,
+    auth: "user",
+    handle: (env, input, ctx) => consent(env, input, ctx),
+  }),
+  "agents/list": route({
+    input: AgentGrantsInputSchema,
+    perUserPerHour: 300,
+    auth: "user",
+    handle: (env, _input, ctx) => listAgents(env, ctx),
+  }),
+  "agents/disconnect": route({
+    input: AgentDisconnectInputSchema,
+    perUserPerHour: 120,
+    auth: "user",
+    handle: (env, input, ctx) => disconnectAgent(env, input, ctx),
   }),
   "auth/test-sign-in": route({
     input: TestSignInInputSchema,

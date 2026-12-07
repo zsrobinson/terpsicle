@@ -158,7 +158,7 @@ export function CourseFinder({
                   onClick={() => void open(code)}
                   className={cn(
                     ROW_LINK,
-                    "block w-full truncate text-left text-sm",
+                    "block w-full truncate text-left text-xs",
                   )}
                 >
                   <span className="ident font-semibold">{code}</span>

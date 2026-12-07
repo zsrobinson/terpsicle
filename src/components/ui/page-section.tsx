@@ -12,14 +12,14 @@ import type { ReactNode } from "react";
 /**
  * Each size's title, a step up from what it heads: on a reading page, larger
  * type carries the hierarchy (docs/DESIGN.md §7.8). A page's sections sit
- * between its `h1` (`text-xl`) and their 13px content. One nested in another
+ * between its `h1` (`text-lg`) and their 14px content. One nested in another
  * (`h3`) is its content's size, set apart by weight alone.
  * `src/components/design-tokens.test.ts` holds these to the type scale.
  */
 export const PAGE_SECTION_TITLE = {
-  page: "emph-heading text-lg",
-  nested: "emph-heading text-base",
-  side: "emph-title text-xl",
+  page: "emph-heading text-base",
+  nested: "emph-heading text-sm",
+  side: "emph-title text-lg",
   display: "emph-title text-2xl",
 } as const;
 
@@ -88,7 +88,7 @@ export function PageSection({
         {aside ? (
           <div
             className={cn(
-              size === "page" ? "emph-meta" : "emph-secondary text-base",
+              size === "page" ? "emph-meta" : "emph-secondary text-sm",
               // Under the title, it has the column's width to fill.
               size === "display" && "max-sm:self-stretch",
             )}

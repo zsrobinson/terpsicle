@@ -458,7 +458,7 @@ export function RatingSummary({ combined }: { combined: CombinedRating }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-product-reviews-soft px-6 py-6">
       {combined.rating === null ? (
-        <p className="text-lg">No reviews yet.</p>
+        <p className="text-base">No reviews yet.</p>
       ) : (
         <>
           <WithTooltip label={words}>
@@ -468,10 +468,7 @@ export function RatingSummary({ combined }: { combined: CombinedRating }) {
           </WithTooltip>
           <div className="flex min-w-0 flex-col gap-1">
             <Stars rating={combined.rating} size={22} />
-            <span
-              className="tnum text-base text-muted"
-              data-testid="rating-math"
-            >
+            <span className="tnum text-sm text-muted" data-testid="rating-math">
               from {count.toLocaleString("en-US")} review
               {count === 1 ? "" : "s"}
             </span>

@@ -182,7 +182,7 @@ export function CalendarFeedSection() {
         />
       ) : null}
       {message ? (
-        <p role="status" className="text-fg text-sm">
+        <p role="status" className="text-fg text-xs">
           {message}
         </p>
       ) : null}

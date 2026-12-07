@@ -178,18 +178,18 @@ export function ReminderSection() {
         className="py-3"
       >
         <div className="flex min-h-5 items-center justify-between gap-2">
-          <span className="emph-label text-sm">Due tomorrow</span>
+          <span className="emph-label text-xs">Due tomorrow</span>
           <WithTooltip label="Change reminders, quiet hours and devices in Settings">
             <Link
               to={NOTIFICATION_SETTINGS_PATH}
               // On phones its padding makes it a 48px target.
-              className="emph-secondary text-sm underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg max-md:-my-4 max-md:py-4"
+              className="emph-secondary text-xs underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg max-md:-my-4 max-md:py-4"
             >
               Settings
             </Link>
           </WithTooltip>
         </div>
-        <p className="emph-secondary mt-0.5 text-sm">
+        <p className="emph-secondary mt-0.5 text-xs">
           {reminderWords(state)}
           {problem ? <span className="block pt-1">{problem}</span> : null}
         </p>

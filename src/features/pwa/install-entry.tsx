@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { ActionMenuItem, ActionMenuSeparator } from "~/ui/action-menu";
+import { BAR_ICON_BUTTON } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   INSTALL_HINT,
@@ -25,9 +26,9 @@ export function InstallAppButton({ side }: { side: "right" | "bottom" }) {
         type="button"
         aria-label="Install app"
         onClick={openInstallPrompt}
-        className="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg max-[380px]:size-7"
+        className={BAR_ICON_BUTTON}
       >
-        <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+        <Download size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
     </WithTooltip>
   );

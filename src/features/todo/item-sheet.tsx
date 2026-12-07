@@ -31,7 +31,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
           {/* Its title heads what's under it (DESIGN §7.8). */}
           <SheetTitle
             data-private=""
-            className="emph-title break-words text-base"
+            className="emph-title break-words text-sm"
           >
             {shown.title}
           </SheetTitle>

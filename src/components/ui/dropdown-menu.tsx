@@ -14,7 +14,7 @@ import {
 import { focusBackQuietly } from "./popup-focus";
 
 // The kit's dropdown menu, on Base UI's Menu, in Ink: a raised card with a
-// hairline, 13px items and a quick pop-in (reference prototype `Menu`).
+// hairline, 14px items and a quick pop-in (reference prototype `Menu`).
 
 function DropdownMenu({ modal = false, ...props }: MenuPrimitive.Root.Props) {
   // Not modal: a modal menu locks the page's scroll and blocks the rest of
@@ -206,7 +206,7 @@ function DropdownMenuLabel({
   return (
     <div
       data-slot="dropdown-menu-label"
-      className={cn("emph-heading px-2 pt-1.5 pb-1 text-xs", className)}
+      className={cn("px-2 py-1 text-xs text-muted", className)}
       {...props}
     />
   );
@@ -232,7 +232,7 @@ function DropdownMenuShortcut({
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn("ml-auto font-mono text-xs text-faint", className)}
+      className={cn("ml-auto text-xs tracking-widest text-muted", className)}
       {...props}
     />
   );

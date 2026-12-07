@@ -206,7 +206,7 @@ function InboxRow({
           href={item.url}
           onClick={(event) => onOpen(event, item)}
           className={cn(
-            "block text-base after:absolute after:inset-0",
+            "block text-sm after:absolute after:inset-0",
             unread ? "font-semibold" : "text-muted",
           )}
         >
@@ -217,7 +217,7 @@ function InboxRow({
       {/* Read rows are their title and when, as in the design: the words
           were seen. Text people wrote stays text (CLAUDE.md). */}
       {unread && item.body ? (
-        <p className="mt-0.5 text-pretty text-base">{item.body}</p>
+        <p className="mt-0.5 text-pretty text-sm">{item.body}</p>
       ) : null}
     </ListRow>
   );

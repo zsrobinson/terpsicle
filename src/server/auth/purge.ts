@@ -8,6 +8,9 @@
 //   1. Chat: `purgeAuthor` on every course object in `chat_author_courses`,
 //      each row deleted only once its object has answered. A run that dies
 //      midway leaves the rest for tomorrow.
+//   1b. Connected apps: every OAuth grant of theirs in KV revoked (the
+//      library's records). Their agent_grants rows already stopped working
+//      when the account began deleting, and go in step 3.
 //   2. The account's key: one D1 batch deletes what it sealed (synced docs,
 //      own tasks) while the account is still due, then the key's object in
 //      R2 goes for good (docs/DATA.md §7.7). From here on nothing it sealed
@@ -17,6 +20,7 @@
 // so the next run picks it up again and finishes.
 import { z } from "zod";
 import { courseRoomId } from "~/core/schema";
+import { APEX_HOST } from "../apex";
 import type { CourseChatNamespace } from "../chat/course-chat";
 import { forgetReporterStatement } from "../moderation/store";
 import { forgetAuthorStatement } from "../reviews/store";
@@ -25,6 +29,7 @@ import {
   assertAccountKeyBucket,
   deleteAccountKey,
 } from "../security/user-keys";
+import { revokeGrants } from "./oauth";
 
 /**
  * Every table in `migrations/`, and what the purge does to a person's rows
@@ -104,6 +109,9 @@ export const PURGE_LEDGER = {
   // PURGE_BUCKETS)
   user_keys:
     "deleted in step 2: an account's data key from before keys moved to R2, if it hasn't been moved yet",
+  // 0031_agent_grants
+  agent_grants:
+    "deleted in step 3, after step 1b revoked every grant and token of theirs in KV OAUTH_KV",
 } as const satisfies Record<string, string>;
 
 /**
@@ -126,6 +134,8 @@ export const SYSTEM_TABLES = ["d1_migrations", "_cf_KV", "_cf_METADATA"];
 
 export interface PurgeEnv extends AccountKeyBucket {
   DB: D1Database;
+  /** The signed-in MCP server's OAuth records (./oauth.ts). */
+  OAUTH_KV: KVNamespace;
   COURSE_CHAT: CourseChatNamespace;
 }
 
@@ -199,6 +209,8 @@ export async function purgeDueAccounts(
       report.chatMessages += chat.messages;
       // Signed in since the run started: the account stays.
       if (!chat.due) continue;
+      step = "agents";
+      await revokeGrants(env, `https://${APEX_HOST}`, userId, "all");
       step = "key";
       if (!(await purgeKey(env, userId, now))) continue;
       step = "rows";
@@ -366,6 +378,8 @@ export function accountStatements(
     byUser("chat_read_markers"),
     byUser("chat_room_prefs"),
     byUser("chat_author_courses"),
+    // Connected apps (their KV grants went in step 1b).
+    byUser("agent_grants"),
     byUser("chat_send_hashes"),
     // The owner's stops on them (the users columns go with the row).
     byUser("author_stops"),

@@ -3,7 +3,7 @@ import { createLucideIcon } from "lucide-react";
 import { useState } from "react";
 import { track } from "~/lib/analytics";
 import { ActionMenuLinkItem } from "~/ui/action-menu";
-import { Button } from "~/ui/button";
+import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -69,9 +69,8 @@ export function CoffeeButton({
               aria-label="Support Terpsicle"
               data-testid="coffee-button"
               className={cn(
-                "flex shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg",
                 // The bell's box beside it.
-                "size-8",
+                BAR_ICON_BUTTON,
                 // Phones (MOBILE_QUERY) before the page's code knows it's one:
                 // from `md` the account menu no longer lists it.
                 "max-md:hidden",
@@ -83,7 +82,7 @@ export function CoffeeButton({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent side={side} align="end" className="w-[272px]">
-        <p className="text-base">{COFFEE_PITCH}</p>
+        <p className="text-sm">{COFFEE_PITCH}</p>
         <WithTooltip label="Opens Buy Me a Coffee in a new tab" side="bottom">
           <Button
             size="sm"

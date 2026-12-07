@@ -88,13 +88,13 @@ export function PrivacyPage() {
       <PageHeader title="Privacy" status={`Updated ${LEGAL_UPDATED}`} />
       <article className="flex flex-col gap-6 leading-relaxed">
         <div className="flex flex-col gap-4">
-          <p className="text-base text-fg">
+          <p className="text-sm text-fg">
             What Terpsicle keeps about you, why, who else handles it, how long
             it stays and how to delete it.
           </p>
           <ul aria-label="In short" className="flex flex-col gap-2">
             {SUMMARY.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex gap-3 text-base text-fg">
+              <li key={text} className="flex gap-3 text-sm text-fg">
                 <Icon
                   size={16}
                   aria-hidden="true"
@@ -267,14 +267,14 @@ export function PrivacyPage() {
               {
                 name: "AI apps",
                 children:
-                  "can read Terpsicle's public course data at /mcp. What they ask about isn't kept or tied to anyone.",
+                  "can read Terpsicle's public course data at /mcp. What they ask about isn't kept or tied to anyone. An app you connect to your account at /mcp/account (you choose it on a page that says what it may do) reads and changes what you allowed, never your grades; we keep which app, what you allowed and when it was last used, with its keys stored only as hashes, until you disconnect it in Settings or delete your account. What it does with your data is up to that app.",
               },
             ]}
           />
         </LegalSection>
 
         <LegalSection title="How long we keep things">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead>
               <tr className="border-hairline border-b">
                 <th scope="col" className={HEAD_CELL}>

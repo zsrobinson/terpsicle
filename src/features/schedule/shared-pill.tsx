@@ -22,7 +22,7 @@ export function SharedPill({
     // words for a screen reader): the drawer's header says "Shared plan"
     // right under it, and "Shar…" read as broken.
     <div className="flex min-w-0 items-center gap-1.5">
-      <span className="flex h-7 min-w-0 shrink-0 items-center gap-1.5 bg-shared-soft px-2 font-medium text-base text-shared">
+      <span className="flex h-7 min-w-0 shrink-0 items-center gap-1.5 bg-shared-soft px-2 font-medium text-sm text-shared">
         <Share2 size={13} aria-hidden="true" className="shrink-0" />
         <span className="max-md:sr-only">Shared plan</span>
       </span>

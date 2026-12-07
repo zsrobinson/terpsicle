@@ -237,7 +237,7 @@ export function CourseField({
                 aria-disabled={s.empty ? true : undefined}
                 className={cn(shared.className, "px-2")}
               >
-                <span className="flex min-w-0 items-baseline gap-2 text-sm">
+                <span className="flex min-w-0 items-baseline gap-2 text-xs">
                   <span
                     className={cn(
                       "shrink-0 font-semibold",
@@ -259,7 +259,7 @@ export function CourseField({
         <p
           id={`${listId}-hint`}
           role="status"
-          className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-hairline bg-raised px-2 py-1.5 text-muted text-sm shadow-pop"
+          className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-hairline bg-raised px-2 py-1.5 text-muted text-xs shadow-pop"
         >
           {hint}
         </p>

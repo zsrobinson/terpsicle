@@ -20,7 +20,7 @@ export function InstallAppSetting() {
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <div className="font-medium">Install app</div>
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           {installed
             ? "You're using the installed app."
             : method === null

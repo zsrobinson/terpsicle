@@ -14,6 +14,7 @@ import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { ActionMenuItem } from "~/ui/action-menu";
+import { BAR_ICON_BUTTON } from "~/ui/button";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 import { useUnread, useUnreadPolling } from "./queries";
 
@@ -153,10 +154,7 @@ export function NotificationsBell({
             onPointerEnter={prefetch}
             onFocus={prefetch}
             onClick={() => setOpen(!open)}
-            className={cn(
-              "relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg max-[380px]:size-7",
-              className,
-            )}
+            className={cn(BAR_ICON_BUTTON, "relative", className)}
           >
             <Bell size={16} aria-hidden="true" />
             {unread > 0 ? <BellCount unread={unread} /> : null}

@@ -85,7 +85,7 @@ function Settings({
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
-          className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors hover:bg-hover"
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition-colors hover:bg-hover"
         >
           <span className={cn("min-w-0 flex-1 truncate", TEXT.secondary)}>
             {settingsSummary(travel)}
@@ -228,7 +228,7 @@ export function ConnectionRow({
           // The whole row opens the connection.
           className="block w-full text-left after:absolute after:inset-0"
         >
-          <span className="flex items-baseline gap-3 text-base">
+          <span className="flex items-baseline gap-3 text-sm">
             <span className="min-w-0 flex-1 truncate">
               <span className="ident font-semibold">{from}</span>
               <span className="text-muted"> → </span>
@@ -236,14 +236,14 @@ export function ConnectionRow({
             </span>
             <span
               className={cn(
-                "shrink-0 font-medium text-sm",
+                "shrink-0 font-medium text-xs",
                 verdictText(c.verdict),
               )}
             >
               {verdictShort(c)}
             </span>
           </span>
-          <span className="tnum block truncate text-muted text-sm">
+          <span className="tnum block truncate text-muted text-xs">
             {days}
             <MetaSep />
             <span className="ident">{c.from.building}</span> →{" "}

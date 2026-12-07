@@ -45,10 +45,7 @@ export function DrillBackBar({
       </WithTooltip>
       <span
         aria-current="page"
-        className={cn(
-          "min-w-0 truncate font-medium text-base",
-          mono && "ident",
-        )}
+        className={cn("min-w-0 truncate font-medium text-sm", mono && "ident")}
       >
         {name}
       </span>

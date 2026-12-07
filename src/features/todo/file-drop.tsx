@@ -110,7 +110,7 @@ export function FileDrop() {
         </label>
       </WithTooltip>
       {message ? (
-        <p role="status" className="text-fg text-sm">
+        <p role="status" className="text-fg text-xs">
           {message}
         </p>
       ) : null}

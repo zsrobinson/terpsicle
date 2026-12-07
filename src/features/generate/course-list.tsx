@@ -213,7 +213,7 @@ export function CourseList({
             <Button
               variant="outline"
               size="sm"
-              className="min-w-0 text-sm"
+              className="min-w-0 text-xs"
               onClick={() =>
                 setItems((xs) => [...xs, ...planCourseItems(fromPlan)])
               }
@@ -227,7 +227,7 @@ export function CourseList({
           <Button
             variant="outline"
             size="sm"
-            className="min-w-0 text-sm"
+            className="min-w-0 text-xs"
             onClick={() =>
               setItems((xs) => [
                 ...xs,
@@ -276,7 +276,7 @@ function FromFourYear({
         <Button
           variant="outline"
           size="sm"
-          className="w-full text-sm"
+          className="w-full text-xs"
           onClick={onGenerate}
         >
           <IntegrationLabel product="plan">
@@ -341,7 +341,7 @@ function CourseChip({
     </>
   );
   const chipClass = cn(
-    "flex h-7 items-center gap-1.5 rounded-l-md border border-r-0 pr-1 pl-2 ident text-sm",
+    "flex h-7 items-center gap-1.5 rounded-l-md border border-r-0 pr-1 pl-2 ident text-xs",
     required === false
       ? "border-hairline-strong border-dashed text-muted"
       : "border-hairline-strong bg-hover font-semibold",
@@ -458,7 +458,7 @@ function WildcardChip({
           aria-label={`${label}${item.count > 1 ? ` ×${item.count}` : ""}, ${item.required ? "required" : "optional"}`}
           onClick={onToggle}
           className={cn(
-            "flex h-7 items-center gap-1.5 rounded-l-md border border-r-0 pr-1 pl-2 text-sm hover:border-fg/40",
+            "flex h-7 items-center gap-1.5 rounded-l-md border border-r-0 pr-1 pl-2 text-xs hover:border-fg/40",
             border,
             item.required ? "font-semibold" : "text-muted",
             status.missing && "text-faint line-through",
@@ -513,7 +513,7 @@ function PickGroup({
       aria-label={`Pick ${count} of these`}
       className="flex flex-col gap-1.5 rounded-md border border-hairline p-2"
     >
-      <div className="flex items-center gap-1 text-sm">
+      <div className="flex items-center gap-1 text-xs">
         <span className="text-muted">Pick</span>
         <WithTooltip label="One fewer">
           <Button

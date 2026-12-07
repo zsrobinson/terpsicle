@@ -102,8 +102,8 @@ export function DetailsHeader({
               style={dotStyle(color)}
             />
           )}
-          <span className="ident font-semibold text-base">{course.code}</span>
-          <span className="tnum text-sm text-muted">{creditWords(course)}</span>
+          <span className="ident font-semibold text-sm">{course.code}</span>
+          <span className="tnum text-xs text-muted">{creditWords(course)}</span>
           {genEds.map((code) => (
             <span
               key={code}
@@ -113,11 +113,11 @@ export function DetailsHeader({
             </span>
           ))}
         </div>
-        <h2 className="emph-title mt-1 text-balance text-lg leading-5">
+        <h2 className="emph-title mt-1 text-balance text-base leading-5">
           {course.title}
         </h2>
       </div>
-      <div className="mt-2 space-y-1 text-sm leading-4">
+      <div className="mt-2 space-y-1 text-xs leading-4">
         {facts.map(([label, text]) =>
           text ? (
             <Fact key={label} label={label}>
@@ -160,7 +160,7 @@ export function DetailsHeader({
               aria-expanded={aboutOpen}
               onClick={() => onAbout(!aboutOpen)}
               // A thumb's height on a phone, its line's elsewhere.
-              className="text-sm text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
+              className="text-xs text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
             >
               {aboutOpen ? "Less about this course" : "More about this course"}
             </button>
@@ -171,7 +171,7 @@ export function DetailsHeader({
           >
             <OutsideLink
               href={testudoCourseUrl(termId, course.code)}
-              className="text-sm text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
+              className="text-xs text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
             >
               On Testudo
             </OutsideLink>
@@ -259,7 +259,7 @@ function Actions({
             Bookmarked
           </Button>
         </WithTooltip>
-        <span className="text-sm text-muted">Pick a section below</span>
+        <span className="text-xs text-muted">Pick a section below</span>
       </div>
     );
   return (

@@ -245,7 +245,7 @@ function Strip({
                 if (e.currentTarget.matches(":focus-visible")) point(index);
               }}
               className={cn(
-                "flex h-7 items-center rounded-md px-1.5 font-medium text-sm transition-colors",
+                "flex h-7 items-center rounded-md px-1.5 font-medium text-xs transition-colors",
                 tool.danger
                   ? "text-muted hover:text-error"
                   : "text-muted hover:text-fg",

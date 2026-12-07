@@ -28,7 +28,7 @@ export function creditKind(entry: Pick<FourYearCreditEntry, "via">): string {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-0.5">
-      <dt className="emph-secondary text-sm">{label}</dt>
+      <dt className="emph-secondary text-xs">{label}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -53,8 +53,8 @@ export function CreditPanel({ entryId }: { entryId: LocalId }) {
   return (
     <div className="space-y-3 px-4 py-3">
       <div>
-        <h2 className="emph-title text-lg">{displayTitle(entry.title)}</h2>
-        <p className="text-muted text-sm">
+        <h2 className="emph-title text-base">{displayTitle(entry.title)}</h2>
+        <p className="text-muted text-xs">
           {creditKind(entry)} · {credits}
         </p>
       </div>
@@ -74,7 +74,7 @@ export function CreditPanel({ entryId }: { entryId: LocalId }) {
           <Fact label="Worth knowing">
             <ul className="space-y-1">
               {mine.map((p) => (
-                <li key={p.id} className="text-sm">
+                <li key={p.id} className="text-xs">
                   <MessageText message={p.title} />
                 </li>
               ))}

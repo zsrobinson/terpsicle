@@ -86,7 +86,7 @@ export function Grades({
     );
   if (!grades?.all)
     return (
-      <p className="text-sm text-muted">
+      <p className="text-xs text-muted">
         PlanetTerp has no grades for {course.code} yet.
       </p>
     );
@@ -158,7 +158,7 @@ export function Grades({
         </div>
       ) : null}
       {sentence ? (
-        <p className="tnum text-base">
+        <p className="tnum text-sm">
           <span className="font-semibold">{sentence.split(" · ")[0]}</span>
           <span className="text-muted"> · {sentence.split(" · ")[1]}</span>
         </p>
@@ -199,7 +199,7 @@ function WhoMenu({
         <button
           type="button"
           className={cn(
-            "flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm transition-colors",
+            "flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs transition-colors",
             chosen
               ? "bg-hover font-medium"
               : "text-muted hover:text-fg data-popup-open:text-fg",
@@ -242,7 +242,7 @@ function WhoChip({
         aria-checked={on}
         onClick={onPick}
         className={cn(
-          "h-7 shrink-0 rounded-md px-2.5 text-sm transition-colors",
+          "h-7 shrink-0 rounded-md px-2.5 text-xs transition-colors",
           on ? "bg-hover font-medium" : "text-muted hover:text-fg",
         )}
       >
@@ -301,7 +301,7 @@ export function Bars({ bars }: { bars: readonly GradeBar[] }) {
                 ) : null,
               )}
             </div>
-            <span className="font-medium ident text-sm">{bar.letter}</span>
+            <span className="font-medium ident text-xs">{bar.letter}</span>
           </div>
         ))}
       </div>

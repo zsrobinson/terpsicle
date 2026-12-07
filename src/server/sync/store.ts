@@ -12,6 +12,7 @@
 // build before sealing, between the migration and the deploy) is never read
 // as data: it's deleted on sight, and the account's devices start over.
 import { z } from "zod";
+import type { FourYearWithoutGrades } from "~/core/agents/views";
 import {
   type MainPlans,
   type Plan,
@@ -31,6 +32,7 @@ import {
   syncDocFromRow,
   type TermId,
 } from "~/core/schema";
+import { type FourYearDoc, FourYearDocSchema } from "~/core/schema/four-year";
 import { isSealed, UNSEALED } from "../security/seal";
 import {
   type AccountKey,
@@ -433,15 +435,14 @@ const BodyRowSchema = z.object({
 });
 
 /**
- * Opens live rows' bodies and checks each against its kind's schema. A
- * plain-text body is left out, and deleted.
+ * Opens live rows' bodies, as JSON not yet checked. A plain-text body is
+ * left out, and deleted; so are bodies under a key that's gone.
  */
-async function openLive(
+async function openRows<R extends z.infer<typeof BodyRowSchema>>(
   data: UserData,
   userId: string,
-  results: readonly unknown[],
-): Promise<{ plans: Plan[]; settings: SettingsDoc | null }> {
-  const all = results.map((r) => BodyRowSchema.parse(r));
+  all: readonly R[],
+): Promise<{ row: R; body: unknown }[]> {
   const plain = unsealed(all);
   if (plain.length > 0)
     await dropUnreadable(data.db, userId, plain, "plain text");
@@ -450,13 +451,45 @@ async function openLive(
   const lost = orphaned(account, sealed);
   if (lost.length > 0) await dropUnreadable(data.db, userId, lost, "key gone");
   const rows = lost.length > 0 ? [] : sealed;
+  return Promise.all(
+    rows.map(async (row) => ({
+      row,
+      body: JSON.parse(
+        await openBody(account, row.kind, row.doc_id, row.body),
+      ) as unknown,
+    })),
+  );
+}
+
+/**
+ * Opens live rows' bodies and checks each against its kind's schema. A
+ * plain-text body is left out, and deleted. A four-year body loses its
+ * grades map first (only an agent's read selects those rows).
+ */
+async function openLive(
+  data: UserData,
+  userId: string,
+  results: readonly unknown[],
+): Promise<{
+  plans: Plan[];
+  settings: SettingsDoc | null;
+  fourYear: FourYearWithoutGrades[];
+}> {
+  const opened = await openRows(
+    data,
+    userId,
+    results.map((r) => BodyRowSchema.parse(r)),
+  );
   const plans: Plan[] = [];
   let settings: SettingsDoc | null = null;
-  for (const row of rows) {
-    const body: unknown = JSON.parse(
-      await openBody(account, row.kind, row.doc_id, row.body),
-    );
-    if (row.kind === "plan") {
+  const fourYear: FourYearWithoutGrades[] = [];
+  for (const { row, body } of opened) {
+    if (row.kind === "four-year") {
+      // The grades map goes before anything else touches the body: nothing
+      // on the server reads grades (V3.md §2.5).
+      const parsed = FourYearWithoutGradesSchema.safeParse(withoutGrades(body));
+      if (parsed.success) fourYear.push(parsed.data);
+    } else if (row.kind === "plan") {
       const plan = PlanDocSchema.safeParse(body);
       if (plan.success) plans.push(plan.data);
     } else if (row.kind === "settings") {
@@ -464,7 +497,92 @@ async function openLive(
       if (parsed.success) settings = parsed.data;
     }
   }
-  return { plans, settings };
+  return { plans, settings, fourYear };
+}
+
+const FourYearWithoutGradesSchema = FourYearDocSchema.omit({ grades: true });
+
+/** A four-year body with its `grades` map gone, whatever else it holds. */
+function withoutGrades(body: unknown): unknown {
+  if (typeof body !== "object" || body === null || Array.isArray(body))
+    return body;
+  const { grades: _, ...rest } = body as Record<string, unknown>;
+  return rest;
+}
+
+/**
+ * Everything a connected app with `read` sees (docs/MCP.md, "Signed-in
+ * server"): the person's live plans, settings doc and four-year docs, the
+ * last without their grades.
+ */
+export async function agentDocsOf(
+  data: UserData,
+  userId: string,
+): Promise<{
+  plans: Plan[];
+  settings: SettingsDoc | null;
+  fourYear: FourYearWithoutGrades[];
+}> {
+  const { results } = await data.db
+    .prepare(
+      "SELECT kind, doc_id, body FROM sync_docs WHERE user_id = ?1 AND deleted = 0",
+    )
+    .bind(userId)
+    .all();
+  return openLive(data, userId, results);
+}
+
+/** A doc as stored, with the rev a push names as its base. */
+export interface StoredDoc<T> {
+  doc: T;
+  rev: number;
+}
+
+const RevBodyRowSchema = BodyRowSchema.extend({ rev: RevSchema });
+
+/**
+ * For a connected app's change to plans (plans:write): every live plan and
+ * four-year doc and the settings doc, whole, each with its rev, to apply
+ * one change to and push back with that rev as the base, as another device
+ * would. Four-year bodies keep their grades here only so the push doesn't
+ * drop them: the change goes through Plan's reducer, which carries them
+ * along, and nothing reads them.
+ */
+export async function docsForChange(
+  data: UserData,
+  userId: string,
+): Promise<{
+  plans: StoredDoc<Plan>[];
+  settings: StoredDoc<SettingsDoc> | null;
+  fourYear: StoredDoc<FourYearDoc>[];
+}> {
+  const { results } = await data.db
+    .prepare(
+      "SELECT kind, doc_id, rev, body FROM sync_docs WHERE user_id = ?1 AND deleted = 0",
+    )
+    .bind(userId)
+    .all();
+  const opened = await openRows(
+    data,
+    userId,
+    results.map((r) => RevBodyRowSchema.parse(r)),
+  );
+  const plans: StoredDoc<Plan>[] = [];
+  let settings: StoredDoc<SettingsDoc> | null = null;
+  const fourYear: StoredDoc<FourYearDoc>[] = [];
+  for (const { row, body } of opened) {
+    if (row.kind === "plan") {
+      const plan = PlanDocSchema.safeParse(body);
+      if (plan.success) plans.push({ doc: plan.data, rev: row.rev });
+    } else if (row.kind === "settings") {
+      const parsed = SettingsDocSchema.safeParse(body);
+      if (parsed.success) settings = { doc: parsed.data, rev: row.rev };
+    } else if (row.kind === "four-year") {
+      const parsed = FourYearDocSchema.safeParse(body);
+      if (parsed.success) fourYear.push({ doc: parsed.data, rev: row.rev });
+    }
+  }
+  return { plans, settings, fourYear };
 }
 
 /** The person's live plans in these terms. */

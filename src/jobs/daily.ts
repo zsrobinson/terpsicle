@@ -1,5 +1,6 @@
 import { endPastTermWatches } from "~/server/alerts/service";
 import { sealLegacyWatches } from "~/server/alerts/store";
+import { sweepIdleGrants } from "~/server/auth/agent-grants";
 import { sweepLegacyPictures } from "~/server/auth/legacy-pictures";
 import { deleteExpiredSessions, purgeDueAccounts } from "~/server/auth/purge";
 import { groupOpenFeedback } from "~/server/feedback/group";
@@ -54,6 +55,9 @@ export const runDailyJob: Job = async (context) => {
     // An account that fails partway is reported and resumed tomorrow.
     const purged = await purgeDueAccounts(env, now);
     const sessionsExpired = await deleteExpiredSessions(env.DB, now);
+    // Connected apps unused past their refresh token's idle lifetime: KV
+    // has already let their grants lapse.
+    const idleAgentGrants = await sweepIdleGrants(env.DB, now);
     const tombstonesPruned = await pruneTombstones(env.DB, now);
     const reviews = await pruneReviews(env.DB, now);
     const todo = await pruneTodo(env.DB, now);
@@ -138,6 +142,7 @@ export const runDailyJob: Job = async (context) => {
         chatCoursesPurged: purged.chatCourses,
         chatMessagesPurged: purged.chatMessages,
         sessionsExpired,
+        idleAgentGrants,
         tombstonesPruned,
         rejectedReviewsBlanked: reviews.blanked,
         deletedReviewsRemoved: reviews.removed,

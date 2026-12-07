@@ -10,7 +10,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // (docs/decisions.md, "Privacy and terms: plain words, nothing to accept").
 
 /** When either page last changed in substance. Change it with the words. */
-export const LEGAL_UPDATED = "December 5, 2026";
+export const LEGAL_UPDATED = "December 7, 2026";
 
 /** A link inside a paragraph: underlined, in the paragraph's ink. */
 export const PROSE_LINK =

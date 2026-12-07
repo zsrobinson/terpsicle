@@ -12,6 +12,7 @@ import {
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
 } from "~/ui/action-menu";
+import { BAR_ICON_BUTTON } from "~/ui/button";
 
 const OPTIONS: readonly { theme: Theme; label: string; icon: typeof Sun }[] = [
   { theme: "system", label: "System", icon: Monitor },
@@ -52,9 +53,9 @@ export function ThemeToggle({
         <button
           type="button"
           aria-label={more ? "More" : "Theme"}
-          className="flex size-8 items-center max-[380px]:size-7 justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className={BAR_ICON_BUTTON}
         >
-          <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
+          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
         </button>
       }
     >

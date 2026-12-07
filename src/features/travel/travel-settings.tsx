@@ -66,7 +66,7 @@ export function TravelSettingsForm({ travel }: { travel: TravelSettings }) {
                       : "text-muted hover:text-fg",
                   )}
                 >
-                  <span className="text-base">{label}</span>
+                  <span className="text-sm">{label}</span>
                   <span className="tnum text-muted text-xs">
                     {mph.toFixed(1)} mph
                   </span>
@@ -90,11 +90,11 @@ export function TravelSettingsForm({ travel }: { travel: TravelSettings }) {
           className="-mx-2 items-start gap-3 rounded-md px-2 py-1 hover:bg-hover"
         >
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 font-medium text-base">
+            <span className="flex items-center gap-1.5 font-medium text-sm">
               <Accessibility size={13} aria-hidden />
               Accessible routes
             </span>
-            <span className="mt-0.5 block text-muted text-sm">
+            <span className="mt-0.5 block text-muted text-xs">
               Ramps, elevators and accessible entrances, from UMD's campus map.
             </span>
           </span>
@@ -116,7 +116,7 @@ export function TravelSettingsForm({ travel }: { travel: TravelSettings }) {
                   aria-label={minutes === 0 ? "No extra time" : label}
                   onClick={() => setExtraMinutes(minutes)}
                   className={cn(
-                    "tnum h-7 rounded-md text-sm transition-colors",
+                    "tnum h-7 rounded-md text-xs transition-colors",
                     on
                       ? "bg-raised text-fg shadow-xs ring-1 ring-hairline"
                       : "text-muted hover:text-fg",
@@ -144,7 +144,7 @@ function Field({
 }) {
   return (
     <div>
-      <div id={labelId} className="emph-label mb-1.5 text-sm">
+      <div id={labelId} className="emph-label mb-1.5 text-xs">
         {label}
       </div>
       {children}

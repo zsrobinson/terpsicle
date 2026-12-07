@@ -23,6 +23,7 @@ import {
   ActionMenuText,
   usePhoneMenus,
 } from "~/ui/action-menu";
+import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
 import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
@@ -99,7 +100,7 @@ export function AccountButton({
             "invisible hidden [:root[data-boot-account=out]_&]:flex",
           )}
         >
-          <LogIn size={compact ? 15 : 14} />
+          <LogIn size={16} />
           {compact ? null : "Sign in"}
         </span>
       </span>
@@ -122,8 +123,7 @@ export function useAccountButtonShown(): boolean {
   );
 }
 
-const triggerClass =
-  "flex h-7 items-center gap-1.5 rounded-md px-2 text-base text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg";
+const triggerClass = BAR_BUTTON;
 
 function AccountMenu({
   compact,
@@ -172,13 +172,13 @@ function AccountMenu({
           <button
             type="button"
             aria-label="Sign in"
-            className="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg max-[380px]:size-7"
+            className={BAR_ICON_BUTTON}
           >
-            <LogIn size={15} strokeWidth={1.75} aria-hidden="true" />
+            <LogIn size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : (
           <button type="button" className={triggerClass}>
-            <LogIn size={14} aria-hidden="true" />
+            <LogIn size={16} aria-hidden="true" />
             Sign in
           </button>
         )
@@ -287,11 +287,11 @@ function AccountItems({
         <span className="min-w-0">
           <span
             data-private=""
-            className="block truncate font-medium text-base text-fg"
+            className="block truncate font-medium text-sm text-fg"
           >
             {user.name}
           </span>
-          <span data-private="" className="block truncate text-muted text-sm">
+          <span data-private="" className="block truncate text-muted text-xs">
             {user.email}
           </span>
         </span>

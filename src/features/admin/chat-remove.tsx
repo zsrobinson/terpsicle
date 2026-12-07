@@ -76,7 +76,7 @@ export function ChatRemoveForm({
     >
       <Card>
         <div className="flex items-center gap-2">
-          <label htmlFor={inputId} className="font-medium text-base">
+          <label htmlFor={inputId} className="font-medium text-sm">
             Message link or id
           </label>
           <WithTooltip label="Close (Esc)">
@@ -106,17 +106,17 @@ export function ChatRemoveForm({
           />
         </WithTooltip>
         {note ? (
-          <p id={noteId} role="status" className="text-muted text-sm">
+          <p id={noteId} role="status" className="text-muted text-xs">
             {note}
           </p>
         ) : target ? (
-          <p className="text-muted text-sm">A message in {target.courseCode}</p>
+          <p className="text-muted text-xs">A message in {target.courseCode}</p>
         ) : null}
         <fieldset
           aria-label="Remove because"
           className="flex flex-wrap items-center gap-1"
         >
-          <span aria-hidden="true" className="mr-1 text-muted text-sm">
+          <span aria-hidden="true" className="mr-1 text-muted text-xs">
             Remove because
           </span>
           {REMOVE_REASONS.map((reason) => (

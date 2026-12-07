@@ -123,7 +123,7 @@ function SameTimes({ others }: { others: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const n = others.length;
   return (
-    <div className="text-muted text-sm">
+    <div className="text-muted text-xs">
       {n === 1 ? "1 other section meets" : `${n} other sections meet`} at the
       same times ·{" "}
       <WithTooltip
@@ -132,7 +132,7 @@ function SameTimes({ others }: { others: readonly string[] }) {
         <Button
           variant="link"
           size="sm"
-          className="h-auto p-0 text-sm"
+          className="h-auto p-0 text-xs"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -236,7 +236,7 @@ export function ResultDetails() {
 
   if (!found || !catalog || !current)
     return (
-      <PanelBody className="px-4 py-3 text-base text-muted">
+      <PanelBody className="px-4 py-3 text-sm text-muted">
         This plan isn't in the latest results. Go back to see them.
       </PanelBody>
     );
@@ -261,8 +261,8 @@ export function ResultDetails() {
     <>
       <PanelBody className="pb-6">
         <div className="px-4 pt-4 pb-4">
-          <h2 className="emph-title text-lg">{optionLabel(found.rank)}</h2>
-          <p className="tnum mt-1 text-base text-muted">
+          <h2 className="emph-title text-base">{optionLabel(found.rank)}</h2>
+          <p className="tnum mt-1 text-sm text-muted">
             {problems.length === 1
               ? "1 problem"
               : `${problems.length} problems`}{" "}
@@ -277,7 +277,7 @@ export function ResultDetails() {
               marks={marks}
             />
           </div>
-          <p className="tnum mt-2 text-muted text-sm">
+          <p className="tnum mt-2 text-muted text-xs">
             {s.firstClass !== null && s.lastClass !== null
               ? `${formatTime(s.firstClass)} to ${formatTime(s.lastClass)} · `
               : ""}
@@ -286,7 +286,7 @@ export function ResultDetails() {
           {why.length > 0 ? (
             <ul
               aria-label="How it ranks"
-              className="mt-2 flex flex-col gap-0.5 text-sm"
+              className="mt-2 flex flex-col gap-0.5 text-xs"
             >
               {why.map((f) => {
                 const m = preferenceMark(f, result.breakdown, s);
@@ -335,7 +335,7 @@ export function ResultDetails() {
                 key={key}
                 align="start"
                 data-testid={`result-section-${key}`}
-                className="text-base"
+                className="text-sm"
                 lead={<Code code={course.code} />}
               >
                 {/* The title has the row's width; what changed sits by the
@@ -346,7 +346,7 @@ export function ResultDetails() {
                 </div>
                 {/* Wraps rather than truncating: its end is the rating
                     and GPA, numbers a cut-off "3…" made useless. */}
-                <div className="tnum text-muted text-sm">
+                <div className="tnum text-muted text-xs">
                   <span className="ident text-fg">{section.code}</span>
                   {change ? (
                     <span className="ml-1.5 rounded-sm bg-accent-soft px-1 text-muted text-xs">
@@ -360,7 +360,7 @@ export function ResultDetails() {
                   {q?.rating != null ? ` · ★ ${q.rating.toFixed(1)}` : ""}
                   {q?.gpa != null ? ` · ${q.gpa.toFixed(2)} GPA` : ""}
                 </div>
-                <div className="mt-0.5 flex flex-col text-sm">
+                <div className="mt-0.5 flex flex-col text-xs">
                   {section.meetings.length > 0 ? (
                     section.meetings.map((m, i) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: meetings are positional and never reorder
@@ -372,7 +372,7 @@ export function ResultDetails() {
                     </span>
                   )}
                 </div>
-                <div className="text-sm">
+                <div className="text-xs">
                   {/* The seat words course details and Register show, in their colors. */}
                   <SeatMeter
                     seats={catalog.seats?.seats ?? null}
@@ -394,7 +394,7 @@ export function ResultDetails() {
             <ListRow
               as="li"
               key={c.courseCode}
-              className="text-base text-muted"
+              className="text-sm text-muted"
               lead={<Code code={c.courseCode} />}
             >
               {c.kind === "unplaced"
@@ -413,7 +413,7 @@ export function ResultDetails() {
                   as="li"
                   key={c.id}
                   align="start"
-                  className="text-base"
+                  className="text-sm"
                   lead={
                     <span className="block w-16 text-muted">
                       {DAY_SHORT_NAMES[c.day]}
@@ -425,7 +425,7 @@ export function ResultDetails() {
                   </div>
                   <div
                     className={cn(
-                      "text-sm",
+                      "text-xs",
                       c.verdict === "insufficient" || c.verdict === "tight"
                         ? "text-warn"
                         : "text-muted",
@@ -444,11 +444,11 @@ export function ResultDetails() {
             <SectionHeader title="Problems" count={problems.length} />
             <ul aria-label="Problems">
               {problems.map((p) => (
-                <ListRow as="li" key={p.id} className="text-base">
+                <ListRow as="li" key={p.id} className="text-sm">
                   <div>
                     <MessageText message={p.title} />
                   </div>
-                  <div className="text-muted text-sm">
+                  <div className="text-muted text-xs">
                     <MessageText message={p.detail} />
                   </div>
                 </ListRow>

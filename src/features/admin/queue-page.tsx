@@ -375,21 +375,21 @@ export function QueueRow({
       <article aria-labelledby={titleId} data-queue-item={item.id}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {item.urgent ? (
-            <span className="bg-warn-soft px-1.5 font-medium text-sm text-warn">
+            <span className="bg-warn-soft px-1.5 font-medium text-xs text-warn">
               Urgent
             </span>
           ) : null}
-          <h3 id={titleId} className="emph-heading text-base">
+          <h3 id={titleId} className="emph-heading text-sm">
             {itemTitle(item)}
           </h3>
-          <span className="tnum ml-auto text-muted text-sm">
+          <span className="tnum ml-auto text-muted text-xs">
             {item.status === "closed" && item.closedAt
               ? `decided ${relativeWords(item.closedAt, now)}`
               : `waiting ${waitedFor(item.createdAt, now)}`}
           </span>
         </div>
         {item.review ? (
-          <p className="mt-1 text-muted text-sm">
+          <p className="mt-1 text-muted text-xs">
             {reviewContextWords(item.review)}
           </p>
         ) : null}
@@ -419,7 +419,7 @@ export function QueueRow({
         )}
 
         {reasons.length > 0 ? (
-          <div className="mt-3 text-sm">
+          <div className="mt-3 text-xs">
             <h4 className="emph-heading">Why it was held</h4>
             <ul className="mt-1 space-y-0.5">
               {reasons.map((r, i) => (
@@ -438,7 +438,7 @@ export function QueueRow({
         ) : null}
 
         {scores.length > 0 ? (
-          <p className="mt-2 text-muted text-sm">
+          <p className="mt-2 text-muted text-xs">
             Policy check:{" "}
             {scores
               .map(
@@ -470,7 +470,7 @@ export function QueueRow({
             </>
           ) : (
             <>
-              <span className="text-sm">
+              <span className="text-xs">
                 {item.resolution?.decision === "publish"
                   ? `${publishWord(item)}ed`
                   : item.resolution?.decision === "remove"
@@ -563,7 +563,7 @@ function RemoveMenu({
           }}
         >
           {/* The fieldset's name already says it. */}
-          <span aria-hidden="true" className="mr-1 text-muted text-sm">
+          <span aria-hidden="true" className="mr-1 text-muted text-xs">
             Remove because
           </span>
           {choice(suggested, true)}

@@ -135,7 +135,7 @@ function TodayBody({
       <HomeNote>{note}</HomeNote>
       {later ? (
         <div className="flex flex-col">
-          <h3 className="emph-heading pt-1 text-sm">
+          <h3 className="emph-heading pt-1 text-xs">
             {laterDayWords(later.date, clock.today)}
           </h3>
           <ul
@@ -230,7 +230,7 @@ function ClassRow({
       lead={
         <span
           className={cn(
-            "tnum block w-14 pt-px text-sm",
+            "tnum block w-14 pt-px text-xs",
             soon ? "font-semibold text-fg" : "text-muted",
           )}
         >

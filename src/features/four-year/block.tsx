@@ -591,7 +591,7 @@ export function EntryBlock({
     </>
   );
   const lineClass =
-    "flex min-w-0 flex-1 items-baseline gap-2 px-2 py-1.5 text-left text-sm max-md:min-h-11 max-md:items-center";
+    "flex min-w-0 flex-1 items-baseline gap-2 px-2 py-1.5 text-left text-xs max-md:min-h-11 max-md:items-center";
 
   if (readOnly)
     return (

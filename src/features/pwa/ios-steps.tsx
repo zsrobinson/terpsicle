@@ -129,7 +129,7 @@ export function IosStepRows({
           className="min-h-12 px-0"
           lead={
             numbered ? (
-              <span className="block w-4 text-muted text-sm tabular-nums">
+              <span className="block w-4 text-muted text-xs tabular-nums">
                 {i + 1}
               </span>
             ) : undefined

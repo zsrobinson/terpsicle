@@ -236,13 +236,13 @@ function Step({
             </li>
           ))}
         </ul>
-        <p className="mk-try text-muted text-base">{step.tryIt}</p>
+        <p className="mk-try text-muted text-sm">{step.tryIt}</p>
         <div>
           <LazyTooltip label={view.tooltip}>
             <a
               href={view.to}
               {...(view.outside ? OUTSIDE_TAB : {})}
-              className={`mk-link inline-flex items-center gap-0.5 font-semibold text-lg ${paint.text}`}
+              className={`mk-link inline-flex items-center gap-0.5 font-semibold text-base ${paint.text}`}
             >
               {view.label}
               {view.outside ? <OutsideArrow /> : null}

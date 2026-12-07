@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Rhea's own type scale
+2026-12-07 · owner · app-wide
+"It should excellently follow this new design language … completely auditing the entire app for this and making it feel way better is very important." Text uses Rhea's sizes, which are Tailwind's defaults: 12px meta (`text-xs`), 14px body, rows and controls (`text-sm`), 16px section titles, 18px page titles, 20px first-visit headlines. The custom 11/12/13/15/18 scale is gone; `text-2xs` (10px) stays for calendar blocks and badges, and the display sizes stay for Reviews. Every class moved down one name in one pass (`xl→lg, lg→base, base→sm, sm→xs`), so a page keeps its hierarchy one size larger. This replaces the "compact, 13px base" line in SPEC.md §3.13.
+Revisit if: dense lists (the scheduler's sections, Plan's grid) stop fitting at 1280px.
+
 ### Click first, right-click as a shortcut
 2026-12-07 · owner · app-wide
 "make sure both clicking and seeing quick actions makes sense in the context of also having a right click menu, follow best conventions for UI/UX design for what to do. and what should go where. people are likely not used to custom right click menus on the web, so that's more of an extra thing for people." So a right-click menu (a long press on a phone) never holds the only way to do something: each of its actions is also on something visible, a ⋯, a tool strip, a toolbar or the item's own page, by the same names in the same order, and the right-click menu may hold a few more. Where each action goes: docs/COHESION.md, "Click first, right-click as a shortcut"; `src/components/ui/menus.test.ts` keeps every right-click menu paired with its visible twin.
@@ -42,7 +47,12 @@ Revisit if: the owner sets a new direction.
 ### A public MCP server over what /data serves
 2026-11-05 · owner (the server), agent (SDK, prefix, limit) · app-wide
 `/mcp` gives agents the public data (catalog, seats, history and offering patterns, PlanetTerp ratings and grades) and the scheduler's checker and generator, with no sign-in and nothing anyone wrote or saved. Agent defaults inside it: the official MCP SDK, stateless; `umd_`-prefixed tools; 600 calls a minute per address (docs/MCP.md).
-Revisit if: agents need someone's own plans or Todo, which needs sign-in for agents (OAuth) first.
+Revisit if: agents need someone's own plans or Todo, which needs sign-in for agents (OAuth) first. (Changed 2026-12-07: they do; see the next entry.)
+
+### A signed-in MCP server, with Terpsicle as the OAuth server
+2026-12-07 · owner (the design), agent (library, storage, lifetimes) · app-wide
+"Go through with the changes that would allow for signing in in order to access your own account stuff." `/mcp/account` serves one person's plans, four-year plan (grades stripped), settings, Todo and seat watches to an app they allowed, behind the same UMD-only Google sign-in; public `/mcp` is unchanged. Four coarse scopes (`read`, `plans:write`, `todo:write`, `alerts`); every tool works on the token's account only, and no tool takes an account id. Excluded, each written in the parity ledger (`src/server/mcp/account/ledger.ts`): grades, Chat, reviews, reports, account delete and export, the ELMS feed, push devices, sign-out and admin. Agent defaults: `@cloudflare/workers-oauth-provider` (no nodejs_compat; Web Crypto and KV `OAUTH_KV`, tokens hashed); D1 `agent_grants` checked on every call, so Disconnect and account deletion stop an app at once; access tokens an hour, refresh tokens rotating, 30 days idle and 180 at most; Disconnect has no undo, since the tokens are gone; deleting the account revokes every app at its start, and Undo doesn't bring them back; a new Allow for an app replaces its earlier grant; a scope is offered only once its tools exist; PKCE is required of every client.
+Revisit if: an app needs Chat or notification settings, people want a grace period on Disconnect, or KV's consistency makes the library's revocation lag matter (D1 already cuts calls off).
 
 ### Five products in color order
 2026-09-26 · owner · app-wide

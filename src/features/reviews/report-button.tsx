@@ -154,7 +154,7 @@ export function ReportForm({
           </ul>
         </fieldset>
         <div className="flex flex-col gap-1">
-          <label htmlFor={noteId} className="emph-label text-sm">
+          <label htmlFor={noteId} className="emph-label text-xs">
             Anything a moderator should know? (optional)
           </label>
           <WithTooltip label="A note for the moderator; the author never sees it">
@@ -186,7 +186,7 @@ export function ReportForm({
           </WithTooltip>
         </div>
         {SENT_WORDS[sent] ? (
-          <p className="text-fg text-sm" role="status">
+          <p className="text-fg text-xs" role="status">
             {SENT_WORDS[sent]}
           </p>
         ) : null}

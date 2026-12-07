@@ -28,7 +28,7 @@ export function HomeMeter({
       className={cn("inline-flex flex-col items-end gap-1", className)}
       data-home-meter=""
     >
-      <span className="tnum text-sm">{words}</span>
+      <span className="tnum text-xs">{words}</span>
       <span
         aria-hidden="true"
         className="forced-track h-1.5 w-16 overflow-hidden rounded-full bg-hover"

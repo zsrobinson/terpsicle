@@ -6,11 +6,14 @@ import { WithTooltip } from "./tooltip";
 // One field for every product (docs/COHESION.md §3, Phase 2), replacing five
 // text inputs and four search boxes: one height scale (32px on a desktop,
 // 44px on phones, where the text is 16px so iOS doesn't zoom; styles.css),
-// one border (hairline-strong), Rhea's rounded corners and one focus rule
-// (the 2px ink ring).
+// Rhea's soft filled field (no outline at rest, a light gray fill), its
+// rounded corners and its focus ring: the border turns `ring` with a soft
+// halo around it.
 
-const FIELD =
-  "h-11 w-full min-w-0 rounded-xl border border-hairline-strong bg-raised text-base text-fg placeholder:text-muted disabled:opacity-50 md:h-8";
+const FIELD_LOOK =
+  "rounded-2xl border border-transparent bg-input/50 text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
+
+const FIELD = `h-11 w-full min-w-0 ${FIELD_LOOK} md:h-8`;
 
 /** A text field. Label it: a `<label>`, or `aria-label` when there's no room. */
 function Input({
@@ -37,7 +40,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "w-full min-w-0 rounded-xl border border-hairline-strong bg-raised px-2.5 py-1.5 text-base text-fg leading-5 placeholder:text-muted disabled:opacity-50",
+        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK}`,
         className,
       )}
       {...props}
@@ -69,16 +72,16 @@ function SearchField({
       data-slot="search-field"
       className={cn(
         FIELD,
-        "flex items-center gap-2 pl-2.5 focus-within:focus-outline has-disabled:opacity-50",
+        "flex items-center gap-2 pl-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 has-disabled:opacity-50",
         className,
       )}
     >
-      <Search size={14} aria-hidden="true" className="shrink-0 text-muted" />
+      <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
       <input
         type="search"
         value={value}
         // A placeholder longer than a phone's field ends in "…", not mid-word.
-        className="h-full min-w-0 flex-1 text-ellipsis bg-transparent outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 text-ellipsis bg-transparent outline-hidden placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         {...props}
       />
       {onClear && hasText ? (
@@ -89,7 +92,7 @@ function SearchField({
             onClick={onClear}
             className="flex size-11 shrink-0 items-center justify-center text-muted hover:text-fg md:size-7"
           >
-            <X size={14} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </WithTooltip>
       ) : hint ? (

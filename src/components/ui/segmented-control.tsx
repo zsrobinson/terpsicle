@@ -7,15 +7,15 @@ import { WithTooltip } from "./tooltip";
 
 // One selected look for every row of choices (docs/COHESION.md §3, Phase 2):
 // text labels on a soft gray track, the current one lifted onto paper with a
-// small shadow, as Rhea's tabs are. `SegmentedControl` is for choices inside a page (travel
+// no shadow, as Rhea's tabs are. `SegmentedControl` is for choices inside a page (travel
 // pace); `ViewSwitch` is its link form, for views that are URLs.
 
 /**
- * The track: 28px on a desktop, 40px on phones, where each segment's hit
- * area is 44px (`hit`).
+ * The track, Rhea's tabs list: 32px on a desktop, 40px on phones, where
+ * each segment's hit area is 44px (`hit`).
  */
 export const SEGMENTS =
-  "inline-flex h-10 max-w-full shrink-0 gap-0.5 rounded-full bg-hover p-0.5 md:h-7";
+  "inline-flex h-10 max-w-full shrink-0 gap-0.5 rounded-2xl bg-hover p-0.5 md:h-8";
 
 /**
  * One segment. The current one is `aria-current` (a view) or
@@ -24,10 +24,12 @@ export const SEGMENTS =
 export const SEGMENT = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
-  "relative inline-flex h-full min-w-0 items-center justify-center whitespace-nowrap rounded-full px-3 font-medium text-muted text-sm transition-colors max-md:hit",
-  "hover:text-fg",
-  "aria-[current=page]:bg-raised aria-[current=page]:text-fg aria-[current=page]:shadow-offset",
-  "aria-checked:bg-raised aria-checked:text-fg aria-checked:shadow-offset",
+  "relative inline-flex h-full min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-transparent px-3 font-medium text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit",
+  "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
+  // The current one lifts to the page's paper, with no shadow, as Rhea's
+  // active tab; in dark, a soft fill with the field's edge.
+  "aria-[current=page]:bg-raised aria-[current=page]:text-fg dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-input/30",
+  "aria-checked:bg-raised aria-checked:text-fg dark:aria-checked:border-input dark:aria-checked:bg-input/30",
   // Neighbors paint over an outline drawn outside the box.
   "focus-visible:z-10",
 );

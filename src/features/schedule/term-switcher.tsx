@@ -33,7 +33,7 @@ export function TermSwitcher() {
   if (!terms || !term) return <Skeleton className="h-4 w-20" />;
   if (sharing)
     return (
-      <span className="flex items-center gap-1.5 px-1.5 text-base text-muted">
+      <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">
         {term.name}
         <TermTag tag={termTagOf(term.id, tags)} />
       </span>
@@ -48,7 +48,7 @@ export function TermSwitcher() {
         <button
           type="button"
           aria-label={term.name}
-          className="flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-base text-muted max-2xl:px-1 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className="flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-sm text-muted max-2xl:px-1 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
         >
           {/* "Spring ’27" until the bar is wide (1536px, where the Early
               access chip comes back), so the tag and the plans' names fit. */}

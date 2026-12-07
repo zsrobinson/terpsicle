@@ -168,7 +168,7 @@ function KindPicker({ admin }: { admin: boolean }) {
               onClick={() => set({ mode: m.id })}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
-                "flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 font-medium text-sm transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                "flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 font-medium text-xs transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
                 m.id === "pin" && "col-span-2",
                 checked
                   ? "border-fg bg-hover text-fg"
@@ -186,7 +186,7 @@ function KindPicker({ admin }: { admin: boolean }) {
 }
 
 const FIELD =
-  "w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-base leading-5 placeholder:text-faint focus:border-fg/40";
+  "w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40";
 
 function TextField({
   label,
@@ -213,7 +213,7 @@ function TextField({
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="flex items-baseline gap-1.5">
-        <span className="font-medium text-sm">{label}</span>
+        <span className="font-medium text-xs">{label}</span>
         {optional ? <span className="text-faint text-xs">Optional</span> : null}
       </label>
       <WithTooltip label={tip}>
@@ -259,7 +259,7 @@ function Check({
   return (
     <div>
       <WithTooltip label={tip}>
-        <label className="flex w-fit items-center gap-2 text-base">
+        <label className="flex w-fit items-center gap-2 text-sm">
           <input
             type="checkbox"
             data-testid={testId}
@@ -271,7 +271,7 @@ function Check({
         </label>
       </WithTooltip>
       {!checked && off ? (
-        <p className="mt-0.5 pl-6 text-muted text-sm">{off}</p>
+        <p className="mt-0.5 pl-6 text-muted text-xs">{off}</p>
       ) : null}
     </div>
   );
@@ -341,7 +341,7 @@ function ScreenshotPreview() {
   if (shot.status === "failed")
     return (
       <div className="space-y-1 pl-6">
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           {shot.reason === "too-big"
             ? TOO_BIG
             : shot.reason === "unreadable"
@@ -395,7 +395,7 @@ function PinModeFields({ onStartPin }: { onStartPin: () => void }) {
   const setVisible = usePins((s) => s.setVisible);
   return (
     <div className="space-y-3">
-      <p className="text-muted text-sm">
+      <p className="text-muted text-xs">
         Pick any part of this page to leave a note on it. Pinned notes go to the
         feedback inbox, and only admins see their dots.
       </p>
@@ -594,7 +594,7 @@ function FeedbackDrawer({
     // The kit's sheet; the screenshot leaves it, its backdrop and the page's
     // scale-back out (./screenshot.ts).
     <Sheet open={open} onOpenChange={onOpenChange} data-feedback-ui="">
-      <SheetTitle className="px-4 pt-3 pb-2 font-semibold text-lg tracking-tight">
+      <SheetTitle className="px-4 pt-3 pb-2 font-semibold text-base tracking-tight">
         Send feedback
       </SheetTitle>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-6">
@@ -646,7 +646,7 @@ function FeedbackPopover({
         }}
         finalFocus={anchor}
       >
-        <h2 className="emph-title mb-3 text-lg">Send feedback</h2>
+        <h2 className="emph-title mb-3 text-base">Send feedback</h2>
         <FeedbackForm
           product={product}
           onSent={() => onOpenChange(false)}

@@ -4,12 +4,14 @@ import { CSP_NONCE_HEADER, CSP_REPORT_PATH } from "~/core/schema";
 import { runScheduled } from "~/jobs/index";
 import { APEX_HOST } from "./apex";
 import { API_PREFIX, handleApi } from "./api/router";
+import { handleOAuth, isOAuthPath } from "./auth/oauth";
 import { type PageAccess, pageAccess } from "./auth/pages";
 import { serveCalendarFeed } from "./calendar/feed";
 import { CALENDAR_FEED_PREFIX } from "./calendar/token";
 import { CHAT_SOCKET_PATH, openChatSocket } from "./chat/socket";
 import { DATA_PREFIX, serveData } from "./data";
 import { FEEDBACK_SHOT_PREFIX, serveFeedbackShot } from "./feedback/shots";
+import { handleAccountMcp, isAccountMcpPath } from "./mcp/account/handler";
 import { handleMcp, MCP_PATH } from "./mcp/handler";
 import { pageContext } from "./pages/context";
 import {
@@ -215,6 +217,14 @@ export function createWorker(
     }
     if (url.pathname.startsWith(API_PREFIX)) {
       return handleApi(request, env, ctx);
+    }
+    // The signed-in MCP server and its authorization server (docs/MCP.md,
+    // "Signed-in server"), before the public /mcp/* they sit under.
+    if (isOAuthPath(url.pathname)) {
+      return handleOAuth(request, env, ctx, new Date());
+    }
+    if (isAccountMcpPath(url.pathname)) {
+      return handleAccountMcp(request, env, ctx);
     }
     if (url.pathname === MCP_PATH || url.pathname.startsWith(`${MCP_PATH}/`)) {
       // The public MCP server: the published data, for agents (docs/MCP.md).

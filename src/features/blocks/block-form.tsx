@@ -133,7 +133,7 @@ export function BlockForm({
                   setDays(on ? days.filter((d) => d !== day) : [...days, day])
                 }
                 className={cn(
-                  "h-7 flex-1 rounded-md border text-sm transition-colors",
+                  "h-7 flex-1 rounded-md border text-xs transition-colors",
                   CHIP_TOUCH,
                   on
                     ? CHIP_SELECTED
@@ -146,7 +146,7 @@ export function BlockForm({
           );
         })}
       </fieldset>
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex items-center gap-2 text-xs">
         <TimeSelect label="Starts" value={start} onChange={setStart} />
         <span className="text-muted">to</span>
         <TimeSelect label="Ends" value={end} onChange={setEnd} />
@@ -173,7 +173,7 @@ export function BlockForm({
         ) : null}
       </div>
       {problem && label.trim() !== "" ? (
-        <p className="text-muted text-sm">{problem}</p>
+        <p className="text-muted text-xs">{problem}</p>
       ) : null}
     </form>
   );

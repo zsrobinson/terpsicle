@@ -776,6 +776,14 @@ The design is `docs/V2.md` §6.7 (its "As built"). Routes: `calendar/feed` and `
 - **What's in it**: for this term and next (`feedTermIds`: today's term through the next fall or spring), the placed sections of the term's first synced plan (`feedPlanFor`), as the catalog in R2 has them now, on the term's academic calendar; and Todo's items and own tasks with a date, not marked done, each with a `VALARM` a day before. UIDs come from the section and meeting (the download's `eventUid`) or the Todo uid, so calendars update in place.
 - **Deleting an account** stops the feed at once (the lookup needs an active account); the purge deletes the row.
 
+### 7.13 Connected apps (landed: `migrations/0031_agent_grants.sql`)
+
+The signed-in MCP server's grants (docs/MCP.md, "Signed-in server"). The OAuth records (registered apps, grants, codes and tokens) live in KV `OAUTH_KV` (`terpsicle-oauth`; previews `terpsicle-oauth-preview`), kept by `@cloudflare/workers-oauth-provider`: tokens, codes and secrets only as SHA-256 hashes, each grant's props (just the D1 row's id) sealed under its token. Grant keys carry the directory ID, which the library needs to list a person's grants. Our own keys there are `terpsicle:resume:<id>` (an authorize request waiting on sign-in) and `terpsicle:consent:<hash of the handle>` (what the consent page shows, and for which account), each for ten minutes.
+
+| Table | Key | Columns | Notes |
+|---|---|---|---|
+| `agent_grants` | `id` | `user_id`, `client_id`, `client_name`, `client_domain`, `redirect_host`, `scopes`, `created_at`, `last_used_at` | One row per Allow. `/mcp/account` serves a token only while its row is there and the account is active. `client_domain` is the verified domain of an app with a Client ID Metadata Document, null for one that registered itself. `last_used_at` is written at most every five minutes. The daily job deletes rows unused for 30 days (KV's grant has lapsed by then); the purge deletes the rest. |
+
 ## 8. Share links
 
 `/schedule?plan=<base64url(deflate-raw(UTF-8 JSON))>`. The link carries a `SharePayloadSchema` payload:

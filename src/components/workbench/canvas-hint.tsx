@@ -22,7 +22,7 @@ export function CanvasHint({
     <div
       data-canvas-hint=""
       className={cn(
-        "@container/canvas pointer-events-auto flex w-[min(100%,44rem)] items-center rounded-2xl border border-keyline bg-raised px-3 py-1.5 text-sm shadow-pop max-md:px-2.5",
+        "@container/canvas pointer-events-auto flex w-[min(100%,44rem)] items-center rounded-2xl border border-keyline bg-raised px-3 py-1.5 text-xs shadow-pop max-md:px-2.5",
         className,
       )}
     >

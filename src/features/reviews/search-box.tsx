@@ -215,7 +215,7 @@ export function SearchBox({
                   render={<Link {...hitLink(hit)} />}
                   className={cn(
                     "flex min-h-9 w-full cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none data-highlighted:bg-hover max-md:min-h-11",
-                    variant === "page" ? "text-lg" : "text-base",
+                    variant === "page" ? "text-base" : "text-sm",
                   )}
                 >
                   <HitRow hit={hit} />
@@ -259,7 +259,7 @@ export function SearchBox({
           onClear={() => {
             setQuery("");
           }}
-          className={cn(variant === "page" && "h-12 pl-4 text-lg md:h-12")}
+          className={cn(variant === "page" && "h-12 pl-4 text-base md:h-12")}
         />
       )}
     />
@@ -345,7 +345,7 @@ function HitRow({ hit }: { hit: Hit }) {
       <>
         <span className="min-w-0 flex-1 truncate font-medium">{hit.name}</span>
         {hit.depts.length > 0 ? (
-          <span className="ident shrink-0 text-muted text-sm">
+          <span className="ident shrink-0 text-muted text-xs">
             {hit.depts.slice(0, 3).join(" · ")}
           </span>
         ) : null}
@@ -359,7 +359,7 @@ function HitRow({ hit }: { hit: Hit }) {
         className="flex min-w-0 flex-1 items-baseline gap-2"
       >
         <span className="ident shrink-0 font-medium">{hit.code}</span>
-        <span className="truncate text-base text-muted">{hit.title}</span>
+        <span className="truncate text-sm text-muted">{hit.title}</span>
       </span>
     );
   return (

@@ -302,7 +302,7 @@ export function Composer({
             <div
               ref={layer}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre border border-transparent px-2.5 text-base text-transparent"
+              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre border border-transparent px-2.5 text-sm text-transparent"
             >
               {/* One run of text, so its kerning and spaces are the field's. */}
               <span>
@@ -349,7 +349,7 @@ export function Composer({
               align="end"
               className="w-72 max-w-[calc(100vw-16px)]"
             >
-              <p className="text-sm">{HINT}</p>
+              <p className="text-xs">{HINT}</p>
             </PopoverContent>
           </Popover>
         </span>
@@ -359,7 +359,7 @@ export function Composer({
       </p>
       <div hidden={!open} className="grid grid-cols-[1fr_auto] gap-2">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="flex min-w-0 items-baseline gap-1 text-sm">
+          <span className="flex min-w-0 items-baseline gap-1 text-xs">
             <label htmlFor={dateId} className="emph-label">
               Due date
             </label>
@@ -385,7 +385,7 @@ export function Composer({
           </WithTooltip>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="flex min-w-0 items-baseline gap-1 text-sm">
+          <span className="flex min-w-0 items-baseline gap-1 text-xs">
             <label htmlFor={timeId} className="emph-label">
               Time
             </label>
@@ -420,7 +420,7 @@ export function Composer({
           </WithTooltip>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={courseId} className="emph-label text-sm">
+          <label htmlFor={courseId} className="emph-label text-xs">
             Course
           </label>
           <Select

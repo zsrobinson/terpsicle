@@ -54,7 +54,7 @@ export function ConnectionDetails() {
 
   if (!connection)
     return (
-      <PanelBody className="px-4 py-4 text-muted text-sm">
+      <PanelBody className="px-4 py-4 text-muted text-xs">
         {catalog?.complete ? (
           "This connection isn't in the plan anymore. It changed when the plan did."
         ) : (
@@ -94,7 +94,7 @@ function Details({
     <PanelBody className="pb-6">
       <div className="px-4 pt-3">
         <div className="text-muted text-xs">Every {daysInWords(days)}</div>
-        <h2 className="emph-title mt-0.5 flex items-center gap-2 text-lg">
+        <h2 className="emph-title mt-0.5 flex items-center gap-2 text-base">
           <span className="ident">{from}</span>
           <ArrowRight size={14} className="text-muted" aria-label="to" />
           <span className="ident">{to}</span>
@@ -111,13 +111,13 @@ function Details({
           >
             <div
               className={cn(
-                "font-medium text-base",
+                "font-medium text-sm",
                 c.verdict === "ok" ? TEXT.primary : verdictText(c.verdict),
               )}
             >
               {VERDICT_WORDS[c.verdict]}
             </div>
-            <p className="tnum mt-0.5 text-sm">
+            <p className="tnum mt-0.5 text-xs">
               <MessageText message={verdictBody(c)} />
             </p>
           </div>
@@ -129,7 +129,7 @@ function Details({
           </div>
         ) : null}
 
-        <dl className="tnum mt-3 grid grid-cols-[5rem_1fr] items-baseline gap-x-2 gap-y-2 text-base">
+        <dl className="tnum mt-3 grid grid-cols-[5rem_1fr] items-baseline gap-x-2 gap-y-2 text-sm">
           <Row term="Leave">
             <Place end={c.from} name={nameOf(c.from.building)} verb="at" />
           </Row>
@@ -146,7 +146,7 @@ function Details({
           ) : null}
           {math ? (
             <Row term="Estimate">
-              <span className="text-sm">{estimateLine(math)}</span>
+              <span className="text-xs">{estimateLine(math)}</span>
             </Row>
           ) : null}
         </dl>
@@ -158,7 +158,7 @@ function Details({
               useTravelSettingsOpen.getState().setOpen(true);
               openTab("travel", "click");
             }}
-            className="mt-3 text-muted text-sm underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
+            className="mt-3 text-muted text-xs underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
           >
             Change your pace or use accessible routes
           </button>
@@ -193,7 +193,7 @@ function verdictBody(c: Connection): Message {
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <>
-      <dt className="emph-secondary text-sm">{term}</dt>
+      <dt className="emph-secondary text-xs">{term}</dt>
       <dd className="min-w-0">{children}</dd>
     </>
   );
@@ -211,7 +211,7 @@ function Place({
   return (
     <>
       <span className="block">{name}</span>
-      <span className="block text-muted text-sm">
+      <span className="block text-muted text-xs">
         <span className="ident">
           {end.building}
           {end.room ? ` ${end.room}` : ""}

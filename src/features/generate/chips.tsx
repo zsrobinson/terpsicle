@@ -441,8 +441,8 @@ function CreditsFilter({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent className="w-60">
-        <p className="emph-label mb-2 text-sm">Credits</p>
-        <div className="flex items-center gap-1.5 text-sm">
+        <p className="emph-label mb-2 text-xs">Credits</p>
+        <div className="flex items-center gap-1.5 text-xs">
           <WithTooltip label="At least this many credits">
             <Input
               type="number"

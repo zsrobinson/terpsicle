@@ -60,7 +60,7 @@ export function PushAskSheet({
       <div className="flex flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4">
         <div className="flex flex-col gap-2">
           <Mark id={MARK[moment]} size={40} />
-          <SheetTitle className="font-semibold text-lg tracking-tight">
+          <SheetTitle className="font-semibold text-base tracking-tight">
             {setup
               ? "Get notifications on your iPhone"
               : "Turn on notifications"}
@@ -112,7 +112,7 @@ export function PushAskSheet({
             </WithTooltip>
           </div>
         )}
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           {setup
             ? "Rather not install? Everything also lands in the bell, and dates can go to your calendar."
             : "You can change them anytime in Settings."}

@@ -257,7 +257,7 @@ export function CoursePage({
           </div>
         )}
         {rows.some((r) => r.overallGpa !== null) ? (
-          <p className="text-faint text-sm">
+          <p className="text-faint text-xs">
             Each GPA is the average across all their courses.
           </p>
         ) : null}
@@ -417,7 +417,7 @@ function TeachingNow({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="emph-heading text-base">Teaching in {term}</h2>
+      <h2 className="emph-heading text-sm">Teaching in {term}</h2>
       <ul className="flex flex-wrap gap-2">
         {rows.map((row) => (
           <li
@@ -433,7 +433,7 @@ function TeachingNow({
             >
               <Link
                 {...rowLink(row, code)}
-                className="hit font-medium text-lg hover:underline"
+                className="hit font-medium text-base hover:underline"
               >
                 {row.name}
               </Link>
@@ -513,7 +513,7 @@ function WriteMenu({
           >
             {row.name}
             {row.teaching && term ? (
-              <span className="ml-auto pl-3 text-muted text-sm">{term}</span>
+              <span className="ml-auto pl-3 text-muted text-xs">{term}</span>
             ) : null}
           </DropdownMenuItem>
         ))}
@@ -543,10 +543,10 @@ function TermGroup({
     <div className="flex flex-col gap-1">
       {/* The term over its names, a rule filling the rest of its line, so
           one term reads apart from the next (owner, 2026-09-29). */}
-      <h3 className="emph-heading flex items-center gap-3 text-lg">
+      <h3 className="emph-heading flex items-center gap-3 text-base">
         <span className="shrink-0">{label}</span>
         {now ? (
-          <span className="shrink-0 font-normal text-muted text-sm">
+          <span className="shrink-0 font-normal text-muted text-xs">
             Teaching now
           </span>
         ) : null}

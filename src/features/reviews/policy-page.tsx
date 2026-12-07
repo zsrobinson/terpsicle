@@ -49,7 +49,7 @@ export function ReviewsPolicyPage() {
           read its reviews there. We don't show PlanetTerp's review text here.
         </p>
       </PageSection>
-      <p className="text-faint text-sm">
+      <p className="text-faint text-xs">
         Terpsicle isn't affiliated with the University of Maryland.
       </p>
     </ReviewsFrame>

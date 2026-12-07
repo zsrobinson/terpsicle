@@ -386,7 +386,7 @@ export function SortControl({ sort }: { sort: ReviewSort }) {
         }}
       >
         <WithTooltip label="Sort the reviews by date or by rating">
-          <SelectTrigger id={id} className="h-9 w-40 text-sm max-sm:w-full">
+          <SelectTrigger id={id} className="h-9 w-40 text-xs max-sm:w-full">
             <SelectValue />
           </SelectTrigger>
         </WithTooltip>
@@ -449,7 +449,7 @@ export function ReviewFilter({
         onOpenChange={onOpenChange}
       >
         <WithTooltip label={tooltip}>
-          <SelectTrigger id={id} className="h-9 w-44 text-sm max-sm:w-full">
+          <SelectTrigger id={id} className="h-9 w-44 text-xs max-sm:w-full">
             <SelectValue />
           </SelectTrigger>
         </WithTooltip>

@@ -36,7 +36,7 @@ export function BlocksPanel() {
       {/* Facts, not a definition: the line under it says what blocks do. */}
       <PanelHeader title="Blocks" sub={blocksSummary(blocks)} />
       <PanelBody className="pb-6">
-        <p className="px-4 py-3 text-muted text-sm">
+        <p className="px-4 py-3 text-muted text-xs">
           {readOnly
             ? "The shared plan's blocks. Yours stay as they are."
             : "Blocks count as busy time for Fits my plan, Problems and Generate. You can also drag on an empty part of the calendar."}
@@ -104,7 +104,7 @@ export function BlocksPanel() {
             <WithTooltip label="Add time you want to keep free">
               <Button
                 variant="outline"
-                className="h-7 px-2.5 text-sm"
+                className="h-7 px-2.5 text-xs"
                 onClick={() => setAdding(true)}
               >
                 <Plus size={13} aria-hidden="true" />
@@ -140,10 +140,10 @@ function BlockRow({
   const main = (
     <>
       {/* The person's own words (docs/ANALYTICS.md "Privacy"). */}
-      <span data-private="" className="block truncate font-medium text-base">
+      <span data-private="" className="block truncate font-medium text-sm">
         {block.label}
       </span>
-      <span className="tnum block text-muted text-sm">{blockWhen(block)}</span>
+      <span className="tnum block text-muted text-xs">{blockWhen(block)}</span>
     </>
   );
   return (

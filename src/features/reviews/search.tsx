@@ -40,7 +40,7 @@ function StandIn(
       onBlur={() => props.onFocused(false)}
       autoComplete="off"
       spellCheck={false}
-      className={cn(variant === "page" && "h-12 pl-4 text-lg md:h-12")}
+      className={cn(variant === "page" && "h-12 pl-4 text-base md:h-12")}
     />
   );
   const tip = SEARCH_TIP[variant];

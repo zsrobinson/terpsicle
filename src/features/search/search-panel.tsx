@@ -699,7 +699,7 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(q)}
-                className="rounded-md border border-hairline px-1.5 py-0.5 text-fg text-sm transition-colors hover:bg-hover"
+                className="rounded-md border border-hairline px-1.5 py-0.5 text-fg text-xs transition-colors hover:bg-hover"
               >
                 {q}
               </button>
@@ -773,7 +773,7 @@ function NoResults({
   const what = q ? `No courses match "${q}"` : "No courses match these filters";
   const only = on.length === 1 ? on[0] : undefined;
   return (
-    <div className="px-4 py-3 text-base" role="status">
+    <div className="px-4 py-3 text-sm" role="status">
       <p>
         {what}
         {q && only ? ` with ${FILTER_WORDS[only]} on.` : "."}
@@ -783,7 +783,7 @@ function NoResults({
           <button
             type="button"
             onClick={() => onClearFilter(without(filters, only))}
-            className="mt-1 text-muted text-sm underline underline-offset-2 hover:text-fg"
+            className="mt-1 text-muted text-xs underline underline-offset-2 hover:text-fg"
           >
             Turn it off
           </button>
@@ -793,13 +793,13 @@ function NoResults({
           <button
             type="button"
             onClick={() => onClearFilter(NO_FILTERS)}
-            className="mt-1 text-muted text-sm underline underline-offset-2 hover:text-fg"
+            className="mt-1 text-muted text-xs underline underline-offset-2 hover:text-fg"
           >
             Turn the filters off
           </button>
         </WithTooltip>
       ) : (
-        <p className="mt-1 text-muted text-sm">
+        <p className="mt-1 text-muted text-xs">
           {q
             ? "Check the spelling, or try the course code (like CMSC351) or an instructor's last name."
             : "Turn a filter off to see more."}

@@ -947,7 +947,7 @@ function Grid({
       {hint ? (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-40 flex items-center gap-1.5 rounded-md border border-transparent bg-fg px-2 py-1 text-bg text-sm"
+          className="pointer-events-none absolute z-40 flex items-center gap-1.5 rounded-md border border-transparent bg-fg px-2 py-1 text-bg text-xs"
           style={{ left: hint.x + 12, top: hint.y + 14 }}
         >
           {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). */}

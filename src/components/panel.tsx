@@ -161,7 +161,7 @@ export function PanelNote({
   className?: string;
 }) {
   return (
-    <div className={cn("emph-secondary px-4 py-3 text-sm", className)}>
+    <div className={cn("emph-secondary px-4 py-3 text-xs", className)}>
       <div>{children}</div>
       {action ? <div className="mt-2">{action}</div> : null}
     </div>

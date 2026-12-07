@@ -138,8 +138,8 @@
   --color-muted-foreground: var(--muted);
   --color-destructive: var(--error);
   --color-border: var(--hairline);
-  --color-input: var(--hairline-strong);
-  --color-ring: var(--fg);
+  --color-input: var(--keyline);
+  --color-ring: var(--ring);
 
   /*
    * Soft shadows, Rhea's: what floats casts a small blurred shadow, and a
@@ -214,18 +214,17 @@
 }
 
 /*
- * The type scale (docs/UX-REVIEW.md §2.1): six steps, replacing per-component
- * `text-[12.5px]` values. These override Tailwind's default xs…xl, so
- * `text-sm` here is 12px, not 14px. Weights: 400 body, 500 labels and names,
- * 600 titles, codes and buttons (`font-medium`, `font-semibold`); 700 only in
- * the wordmark.
+ * The type scale: Rhea's own, which is Tailwind's default xs…xl ("it should
+ * excellently follow this new design language", owner 2026-12-07; see
+ * docs/decisions.md). Weights: 400 body, 500 labels, names and buttons
+ * (`font-medium`), 600 titles (`font-semibold`); 700 only in the wordmark.
  *
  *   text-2xs   10/13  calendar blocks, rail labels, badges only
- *   text-xs    11/14  meta: counts, freshness, footnotes, chips
- *   text-sm    12/16  secondary lines in rows, labels, row buttons
- *   text-base  13/18  primary text, codes, body, panel titles, buttons
- *   text-lg    15/20  the drill-in title, a page's section titles (PageSection)
- *   text-xl    18/24  titles: a page's h1 (PageHeader) and the first-visit headline (EmptyState)
+ *   text-xs    12/16  meta: counts, freshness, footnotes, chips, menu labels
+ *   text-sm    14/20  primary text, body, rows, controls, buttons
+ *   text-base  16/24  the drill-in title, a page's section titles (PageSection)
+ *   text-lg    18/24  titles: a page's h1 (PageHeader), dialog titles
+ *   text-xl    20/28  the first-visit headline (EmptyState)
  *
  * Public reading pages (Reviews, "a public facing website rather than a
  * dashboard", owner 2026-09-28) read larger, through the kit's `display`
@@ -248,16 +247,16 @@
   --text-3xl--line-height: 2.375rem;
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.8125rem;
-  --text-xs: 0.6875rem;
-  --text-xs--line-height: 0.875rem;
-  --text-sm: 0.75rem;
-  --text-sm--line-height: 1rem;
-  --text-base: 0.8125rem;
-  --text-base--line-height: 1.125rem;
-  --text-lg: 0.9375rem;
-  --text-lg--line-height: 1.25rem;
-  --text-xl: 1.125rem;
-  --text-xl--line-height: 1.5rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
 }
 
 :root {
@@ -287,6 +286,11 @@
    */
   --keyline: #dad8ce; /* base-150 */
   --control-line: #6f6e69; /* base-600: 4.0:1 on hover, 5.0:1 on paper */
+  /*
+   * The focus ring's edge. Rhea's is base-500, which falls under 3:1 on the
+   * hover fill; control-line's step clears it everywhere.
+   */
+  --ring: var(--control-line);
   --fg: #100f0f; /* black */
   /*
    * WCAG AA: muted, faint and the semantic colors are text, so each clears
@@ -323,15 +327,6 @@
   /* Behind a page scaled back under a sheet: ink, in both themes, as iOS. */
   --indent: #100f0f; /* black */
 
-  /*
-   * Offsets: 2px of ink; an ink-filled box takes a gray one instead. Not
-   * `--offset`: the shadow utilities read this where they're used, and
-   * sonner sets its own `--offset` on every toast (its place in the stack),
-   * which drew a dark bar under the front toast when three stacked.
-   */
-  --ink-offset: 2px;
-  --offset-ink: #100f0f; /* black */
-  --offset-ink-filled: #878580; /* base-500 */
   /* The soft shadows' ink (--shadow-offset, --shadow-pop). */
   --shadow-ink: rgb(16 15 15 / 0.1);
 
@@ -423,6 +418,7 @@
   --hairline-strong: #575653; /* base-700 */
   --keyline: #343331; /* base-850 */
   --control-line: #878580; /* base-500: 4.1:1 on hover, 4.7:1 on a card */
+  --ring: var(--control-line);
   --fg: #fffcf0; /* paper */
   --muted: #b7b5ac; /* base-300 */
   --faint: #9f9d96; /* base-400 */
@@ -441,9 +437,6 @@
   --shared-soft: #3e1715; /* red-900 */
   --grid: #282726; /* base-900 */
 
-  /* A light box never gets a light offset: dark gray under everything. */
-  --offset-ink: #575653; /* base-700 */
-  --offset-ink-filled: #575653; /* base-700 */
   --shadow-ink: rgb(0 0 0 / 0.5);
 
   --hue-schedule: #e8705f; /* red-300 */
@@ -670,9 +663,9 @@
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
-    /* SPEC.md §3.13: compact, 13px base, in rem so it follows the
-       person's text size. */
-    font-size: 0.8125rem;
+    /* Rhea's 14px body (`text-sm`), in rem so it follows the person's
+       text size. */
+    font-size: 0.875rem;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     /*
@@ -737,11 +730,14 @@
     background: var(--accent-soft);
   }
   /*
-   * The focus ring: a solid 2px ink line, 2px out, following the control's
-   * own corners. Ink in both themes, so it clears 3:1 on every surface.
+   * The focus ring. Kit controls draw Rhea's: their border turns `ring` and
+   * a soft 3px halo of it grows around them (`focus-visible:ring-3`), with
+   * the outline off. Anything else falls back to a 2px `ring` line, 2px out,
+   * following its own corners. `ring` is control-line's gray, which clears
+   * 3:1 on every surface, the hover fill included.
    */
   :focus-visible {
-    outline: 2px solid var(--fg);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -769,9 +765,39 @@
   }
 }
 
+/*
+ * Rhea's checkbox on a native input (~/ui/checkbox): the box drops the
+ * system's look and draws a check, in the primary's text color, when on.
+ * Forced colors draw it in the system's own colors.
+ */
+@utility rhea-check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  &::before {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    background-color: var(--primary-fg);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transform: scale(0);
+  }
+  &:checked::before {
+    transform: scale(1);
+  }
+  @media (forced-colors: active) {
+    border-color: CanvasText;
+    &::before {
+      background-color: CanvasText;
+    }
+  }
+}
+
 /* The focus ring, for a box whose field inside draws none (the search box). */
 @utility focus-outline {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
 
@@ -847,8 +873,8 @@
 @utility emph-meta {
   color: var(--muted);
   font-weight: 400;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
   font-variant-numeric: tabular-nums;
 }
 
