@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsePrerequisite } from "~/core/catalog";
+import { COURSE_INDEX_BUILD, parsePrerequisite } from "~/core/catalog";
 import {
   COURSE_INDEX_MANIFEST_KEY,
   CourseIndexDeptSchema,
@@ -155,6 +156,50 @@ describe("prerequisites (golden)", () => {
   });
 });
 
+/**
+ * The golden files above and the readings below, as the build that made them.
+ * When they change, what
+ * the index makes from unchanged chunks changed with them, and R2 only gets it
+ * if `COURSE_INDEX_BUILD` moves (the catalog job skips a department whose
+ * chunks didn't change). Bump it and set both here. If only the saved pages
+ * changed (a new fixture), set the fingerprint alone.
+ */
+const GOLDEN_BUILD = { build: 2, fingerprint: "7e78c383f2fd03e4" };
+
+/**
+ * Sentences the saved pages don't have whose reading once changed (#331),
+ * read into the fingerprint too. Add a sentence here with each new rule.
+ */
+const READINGS = [
+  "COMM107 or COMM200, COMM130, and COMM250.",
+  "MATH140 or MATH120, and STAT100.",
+  "C- or better in BSCI207, BSCI331 or BSCI330, and MATH140.",
+  "CMSC131, and MATH140 or MATH141.",
+  "Minimum grade of C- in [BSCI330 or (BSCI 331 and 332)] AND minimum grade of C- in (BSCI222 or HLSC322), AND minimum grade of C- in [CHEM237 or (CHEM231 and CHEM232)].",
+  "CMSC131 and CMSC132, or CMSC133.",
+  "BMGT190, ENES190, ENED290 or BMGT290.",
+];
+
+describe("course index build", () => {
+  it("names a new build whenever the golden output or a reading changes", () => {
+    const files = [
+      "prerequisites.json",
+      "courses-CMSC.json",
+      "courses-GEOL.json",
+    ];
+    const hash = createHash("sha256");
+    for (const file of files) hash.update(read(`golden/${file}`));
+    hash.update(JSON.stringify(READINGS.map((t) => parsePrerequisite(t))));
+    expect(
+      {
+        build: COURSE_INDEX_BUILD,
+        fingerprint: hash.digest("hex").slice(0, 16),
+      },
+      "The course index's golden output changed: bump COURSE_INDEX_BUILD in src/core/catalog/course-index.ts so the catalog job rebuilds every department, then set GOLDEN_BUILD here to match",
+    ).toEqual(GOLDEN_BUILD);
+  });
+});
+
 describe("course index", () => {
   it("matches the golden department files", async () => {
     const store = createMemoryBlobStore();
@@ -274,6 +319,25 @@ describe("course index", () => {
       CourseIndexManifestSchema,
     );
     expect(manifest?.generatedAt).toBe("2026-09-26T00:00:00.000Z");
+  });
+
+  it("rebuilds every department once when the build changes", async () => {
+    const store = createMemoryBlobStore();
+    await seed(store, allChunks());
+    const first = await publish(store);
+    // State as an earlier build left it: the same chunks, an older build.
+    const saved = await store.get(COURSE_INDEX_STATE_KEY);
+    const state = JSON.parse(new TextDecoder().decode(saved ?? undefined));
+    const older: Record<string, string> = {};
+    for (const [dept, inputs] of Object.entries<string>(state.inputs))
+      older[dept] = inputs.replace(/^build \d+: /, "build 1: ");
+    await writeJson(store, COURSE_INDEX_STATE_KEY, { ...state, inputs: older });
+
+    const rebuilt = await publish(store, "2026-09-25T18:00:00Z");
+    expect(rebuilt.errors).toEqual([]);
+    expect(rebuilt.rebuilt).toBe(first.departments);
+    const again = await publish(store, "2026-09-26T00:00:00Z");
+    expect(again.rebuilt).toBe(0);
   });
 
   it("keeps a department's last file when a chunk is missing, and retries next run", async () => {

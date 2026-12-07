@@ -49,6 +49,16 @@ export function courseIndexTermOrder(terms: readonly Term[]): TermId[] {
 }
 
 /**
+ * What `buildCourseIndexDept` makes from the same chunks, as a version. The
+ * catalog job rebuilds a department only when its chunks change, so a change
+ * to the build alone (how prerequisites are read, say) would never reach R2.
+ * Bump this with any such change, and the next crawl rebuilds every department
+ * once. The fingerprint test in `src/ingest/course-index.test.ts` fails until
+ * you do.
+ */
+export const COURSE_INDEX_BUILD = 2;
+
+/**
  * One department's index file. `sources` are that department's chunks in
  * `courseIndexTermOrder`; each term a course appears in joins its `offered`.
  */
