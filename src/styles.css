@@ -82,6 +82,10 @@
   --color-primary-fg: var(--primary-fg);
   --color-primary-text: var(--primary-text);
   --color-primary-soft: var(--primary-soft);
+  /* Google's sign-in button (ui/google-button.tsx): Google's colors, not ours. */
+  --color-google-fill: var(--google-fill);
+  --color-google-stroke: var(--google-stroke);
+  --color-google-text: var(--google-text);
   /* A control's own outline (a checkbox, a radio): 3:1 on every surface. */
   --color-control-line: var(--control-line);
   /* Behind the page when a sheet scales it back (ui/sheet-indent.tsx). */
@@ -626,6 +630,31 @@
   --course-pink-fg: #fccfda;
   --course-pink-border: #ce5d97;
   --course-pink-dot: #ce5d97;
+}
+
+/*
+ * Google's sign-in button (src/components/ui/google-button.tsx), in Google's
+ * own colors from its branding guidelines
+ * (developers.google.com/identity/branding-guidelines): light, a white fill
+ * with a 1px #747775 stroke and #1F1F1F words; dark, a #131314 fill with a
+ * #8E918F stroke and #E3E3E3 words. The "G" keeps its four standard colors
+ * in both themes and sits only on that fill, never on one of our hues. A
+ * third party's mark, so never retinted to Flexoki.
+ */
+:root {
+  --google-fill: #ffffff;
+  --google-stroke: #747775;
+  --google-text: #1f1f1f;
+  --google-g-red: #ea4335;
+  --google-g-blue: #4285f4;
+  --google-g-yellow: #fbbc05;
+  --google-g-green: #34a853;
+}
+
+.dark {
+  --google-fill: #131314;
+  --google-stroke: #8e918f;
+  --google-text: #e3e3e3;
 }
 
 /*

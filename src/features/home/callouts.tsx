@@ -11,7 +11,7 @@ import {
 } from "~/core/home";
 import { HOME_PATH } from "~/core/routing";
 import type { IsoDate, TermId } from "~/core/schema";
-import { GoogleButton } from "~/features/auth/sign-in-panel";
+import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import {
   saveSyncedPrefs,
   useAccountPrefsSettled,
@@ -171,13 +171,10 @@ function wordsFor(
         title: "Sign in for more",
         line: "Sign in and Home also shows what's due in each class, your class chats and instructors to review, and your schedules follow you to every device.",
         action: (
-          <GoogleButton
+          <GoogleSignIn
             returnTo={HOME_PATH}
             from="home"
             onStart={() => track("home_callout_followed", { callout: id })}
-            // One suggestion among Home's others: the same outline button.
-            quiet
-            className="w-fit"
           />
         ),
       };

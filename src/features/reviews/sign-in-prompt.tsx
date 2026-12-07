@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { GoogleButton } from "~/features/auth/sign-in-panel";
+import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { Card } from "~/ui/card";
 
 /**
@@ -15,7 +15,7 @@ export function SignInPrompt({ children }: { children: ReactNode }) {
   return (
     <Card className="max-w-sm gap-3">
       <p className="text-muted">{children}</p>
-      <GoogleButton returnTo={here} from="reviews" />
+      <GoogleSignIn returnTo={here} from="reviews" />
     </Card>
   );
 }
