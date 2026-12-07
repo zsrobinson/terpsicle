@@ -174,18 +174,6 @@ export function WeekFrame({
     >
       {top}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {overlay ? (
-          <div
-            ref={setOverlayBox}
-            className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
-            style={{
-              top: DAY_HEADER_HEIGHT + OVERLAY_GAP,
-              paddingLeft: GUTTER_WIDTH,
-            }}
-          >
-            {overlay}
-          </div>
-        ) : null}
         <div
           ref={scrollRef}
           data-calendar-scroll=""
@@ -282,6 +270,21 @@ export function WeekFrame({
             <div aria-hidden="true" style={{ height: bottomInset }} />
           ) : null}
         </div>
+        {/* After the grid in the page's order, though it floats over its
+            top: the calendar's first Tab stop stays the week's first class,
+            and a hint's button comes after it. */}
+        {overlay ? (
+          <div
+            ref={setOverlayBox}
+            className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
+            style={{
+              top: DAY_HEADER_HEIGHT + OVERLAY_GAP,
+              paddingLeft: GUTTER_WIDTH,
+            }}
+          >
+            {overlay}
+          </div>
+        ) : null}
       </div>
     </section>
   );
