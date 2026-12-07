@@ -137,10 +137,6 @@ _Avoid_: current term, upcoming, this semester (as a label)
 **Course**:
 A catalog course, named by its code (`CMSC351`).
 
-**Course page**:
-A course's own page, at Courses › CMSC131 (`/courses/CMSC131`): its header with Add to plan, the facts card (usually offered, average GPA, open seats), then Sections, Instructors, Grades and About, each its own URL. The one canonical page for a course; opened from Plan, Chat, Schedule's course details and search. Schedule keeps its **Course details** drill-in, where a section shows on the calendar.
-_Avoid_: course profile, Reviews' course page (for this)
-
 **Search everything**:
 The one box over any page (⌘K, or the bar's magnifier): courses, sections, instructors, chat rooms, to-dos and pages, grouped, plus actions like adding a course to the plan. Each product keeps its own **Search**.
 _Avoid_: command palette, spotlight, global search (in copy)
@@ -327,7 +323,8 @@ _Avoid_: breadcrumb
 The tab's own view, put under a drill-in that was opened straight from a link (an email, a bookmark), so Back from it stays in Schedule.
 
 **Course details**:
-The one view of a course, the same from everywhere: header, section list, and the Instructors, Grades and About tabs.
+The one view of a course, opened in the panel of the workbench that can act on it: Schedule's drill-in (`/schedule/course/CMSC351`) or the four-year plan's (`/plan/course/CMSC351`). One scroll, no tabs: the header with the product's one action, the facts card, prerequisites and the description, Schedule's sections (the four-year plan shows who taught it), grades, then On Testudo and On PlanetTerp. Elsewhere a course code links to Schedule's, in that course's term; an old `/courses/CMSC351` link lands there too. Code says `CourseDetails`, `CourseCode`.
+_Avoid_: course page, course profile (for this)
 
 **Professor group**:
 A course's sections grouped by who teaches them, the only grouping there is, shown only when there's more than one professor.
