@@ -237,7 +237,7 @@ Guardrails: a hard monthly spend cap; the summary endpoint is rate-limited and c
 - **Density and motion:** 13–14px base UI text; tight, information-dense rows like Linear's issue list; motion that's fast (120–180 ms) and purposeful.
 - **Course colors:** a curated, muted palette checked for contrast in both themes and assigned consistently per course.
 - **Built for poking around, not power users.** People build a schedule once a semester, so every control has to be obvious on first sight. Shortcuts are a light layer on top: `/` search, `1`–`6` tabs, `↑`/`↓` preview sections, `↵` switch, `Esc` close, `⌘Z` undo. **Hovering anything that has a shortcut shows it** in the tooltip. No command palette.
-- **Data displays: words first, charts only when they're clearer.** Seats read "11 of 120 open", "2 left" or "Full · 14 waitlisted". Grades lead with a sentence ("59% got an A or B · average GPA 2.71") above five plain labeled bars. Ratings are "★ 4.6 (88)". No sparklines or unlabeled mini-charts.
+- **Data displays: words first, charts only when they're clearer.** Seats read as Testudo gives them, "Seats 120 · Open 11 · Waitlist 0" (changed Dec 2026 from "11 of 120 open" to match Testudo). Grades lead with a sentence ("59% got an A or B · average GPA 2.71") above five plain labeled bars. Ratings are "★ 4.6 (88)". No sparklines or unlabeled mini-charts.
 - **Skeletons and optimistic UI** everywhere; never a blocking spinner after first load.
 - **Mobile:** a *viewer* first (your schedule, today's classes, walk times, seat alerts). Full editing on mobile comes later and needs its own layout; don't squeeze the three panes onto a phone.
 

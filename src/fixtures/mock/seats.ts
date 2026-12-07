@@ -17,10 +17,10 @@ export const MOCK_SEATS_FETCHED_AT = "2026-09-25T07:35:00.000Z";
  * Everything else is generated.
  */
 export const PINNED_SEATS: Readonly<Record<string, SeatTuple>> = {
-  // Full, with a waitlist: the "Full · 14 waitlisted" state and a bell.
+  // Full, with a waitlist: the "Seats 120 · Open 0 · Waitlist 14" state and a bell.
   "CMSC351-0101": [0, 120, 14, null],
   "CMSC351-0201": [11, 120, 0, null],
-  // Low: "3 left", a few-seats warning in the demo plan.
+  // Low: "Open 3", a few-seats warning in the demo plan.
   "CMSC351-0301": [3, 90, 0, null],
   "CMSC351-0401": [24, 90, 0, null],
   "CMSC131-0101": [0, 36, 9, null],

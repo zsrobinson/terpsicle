@@ -155,7 +155,7 @@ function Row({
       }
     >
       {/* Seats sit on the codes' line, so the backup below gets the row's
-          width ("Full · 14 waitlisted" beside it cut the instructor off). */}
+          width ("Seats 120 · Open 0 · Waitlist 14" beside it cut the instructor off). */}
       <span className="flex items-baseline gap-2">
         <span
           className={cn(

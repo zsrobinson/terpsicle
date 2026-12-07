@@ -50,7 +50,7 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 - With WCAG 1.4.12 text spacing (letter 0.12em, word 0.16em, line 1.5) nothing overlaps; long lines truncate with an ellipsis, and the full text is in the control's tooltip, including the Add/Switch button's tooltip in a section row.
 
 ### Color and forced colors
-- **Color is never the only signal (1.4.1):** fit labels are words ("Fits", "Overlaps ENGL393"); seats are words plus a meter ("2 left"); problems have an icon and words; travel pills swap the route icon for a warning triangle (tight) or a crossed circle (not enough time), and say so in their names.
+- **Color is never the only signal (1.4.1):** fit labels are words ("Fits", "Overlaps ENGL393"); seats are words plus a meter ("Open 2"); problems have an icon and words; travel pills swap the route icon for a warning triangle (tight) or a crossed circle (not enough time), and say so in their names.
 - **Windows High Contrast / forced colors:** pressed and current controls get a `Highlight` outline (rail tabs, plan tabs, chips, day toggles, the current and previewed section rows). The open course's class gets a thicker border in place of its ring (a box-shadow, which forced colors drop). Ghosts keep their dashed border. Tooltips and toasts get a border. Seat meters, grade bars and generate's mini-weeks keep a `CanvasText` fill. Course tints are lost there, but every block carries its course code.
 
 ### Motion

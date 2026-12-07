@@ -527,9 +527,9 @@ describe("the tools", () => {
       asOfUtc: "2026-09-25T02:30:00.000Z",
     });
     expect(value.sections[0].seats).toMatchObject({
-      status: "Full · 5 waitlisted",
+      status: "Seats 40 · Open 0 · Waitlist 5",
     });
-    expect(value.sections[1].seats.status).toBe("12 of 40 open");
+    expect(value.sections[1].seats.status).toMatch(/^Seats 40 · Open 12\b/);
   });
 
   it("finds what fits around sections someone has", async () => {

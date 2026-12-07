@@ -7,8 +7,8 @@ import {
   seatStatus,
 } from "~/core/seats";
 
-// Seats as a meter plus words (SPEC §3.4): "12 of 36 open", "2 left",
-// "Full · 9 waitlisted". Color only says how close to full it is; the words
+// Seats as a meter plus Testudo's own words (SPEC §3.4): "Seats 36 · Open 12 ·
+// Waitlist 0", "Seats 36 · Open 0 · Waitlist 9". Color only says how close to full it is; the words
 // carry the meaning.
 
 const BAR: Record<SeatStatus["level"], string> = {

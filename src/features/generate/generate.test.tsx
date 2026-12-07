@@ -350,7 +350,7 @@ describe("Generate", () => {
       expect(row).toHaveTextContent(
         section?.instructors[0] ?? "Instructor TBA",
       );
-      expect(row).toHaveTextContent(/open|left|Full|Seats unknown/);
+      expect(row).toHaveTextContent(/Seats \d+ · Open \d+|Seats unknown/);
     }
 
     const before = termPlans().length;
