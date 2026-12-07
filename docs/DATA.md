@@ -531,6 +531,8 @@ A signed-in person watches a section; the seats cron emails them when it reopens
 
 Statuses: `pending` · `sent` · `retry` · `dead` · `expired` · `dropped`, and `failed` for rows from before `0030`. Every row counts toward the daily cap, as it did. The job's counts (`due`, `sent`, `failed`, `dead`, `expired`, `dropped`) and the seats run's (`alertsSent`, `alertsHeld`, `alertsFailed`) go to the job log.
 
+**Agents** (`src/server/alerts/agent-tools.ts`, backend only). `watchFor`, `unwatchFor` and `listFor` take a `WatchOwner` (the person's id and keys, `via` `app` or `agent`) instead of a request, so the app's routes and an agent acting for someone make the same watches under the same limits. `SEAT_WATCH_TOOLS` (`umd_watch_section`, `umd_unwatch_section`, `umd_list_watches`, scope `alerts`) is what the signed-in MCP server registers once it exists (the design waiting on the owner, docs/MCP.md); the public `/mcp` never has them. Each watch answer has `tellThem`: where the person will hear (from their own settings, never their address), the seats now, the limits and how it stops, for the agent to pass on.
+
 **Monitoring.** `GET /api/ops/metrics` answers Prometheus text for the owner's Grafana on home-dev, which scrapes it with the Worker secret `OPS_METRICS_TOKEN` (32 or more characters) as a bearer token; without the secret it's a 404, with a wrong token a 401. Aggregates only, never a person, address or section: `terpsicle_seat_alerts_enabled`, `terpsicle_seat_watches`, `terpsicle_seat_alerts_24h{status}`, `terpsicle_seat_alerts_waiting`, `terpsicle_seat_alerts_oldest_waiting_seconds` and `terpsicle_seats_fetched_age_seconds{term}` (each active term). Grafana alerts on dead alerts, on alerts waiting too long and on stale seats, to the owner's agents and never by email (fleet repo).
 
 **Migration** (`migrations/0007_seat_watches.sql`, applied by `deploy.yml` to production and by ci.yml's preview job to `terpsicle-preview`):
@@ -576,7 +578,7 @@ Removed on 2026-09-29 (owner: "let's remove all AI features for reviews"). `summ
 ### 7.3 Analytics
 
 Server events (`src/server/analytics.ts`, `docs/ANALYTICS.md`):
-- seat watches: `alert_watched`, `alert_sent`, `alert_unwatched` (`via`: `app` or `email`), `alert_watches_ended`;
+- seat watches: `alert_watched`, `alert_sent`, `alert_unwatched` (`via`: `app`, `agent` or `email`; `alert_watched` has `app` or `agent`), `alert_watches_ended`;
 - identity: `signin_result` (`outcome`, and `hd` on success).
 
 They carry counts, reasons and term ids only. They never carry an address, token, IP or review text, not even hashed.

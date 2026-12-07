@@ -125,9 +125,9 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   |---|---|---|
   | `cron_job_finished` | `job`, `durationMs` (wall time), `counts` (what the run did: departments written, sections, changes, grade requests, …), `errorCount`, `firstError` | Jobs that run long, do nothing, or keep recovering from the same error. |
   | `cron_job_failed` | `job`, `durationMs`, `error`; when a source answered with data we won't publish (PlanetTerp's list came back empty or more than 10% short, DATA.md §4.1), also `firstError` (the specific reason) and `counts` (what this run saw against the last good run) | Runs that gave up (Cloudflare marks the cron failed too), and sources that are breaking while the last good data stays up. |
-  | `alert_watched` | `termId` | New seat watches. |
+  | `alert_watched` | `termId`, `via` (`app`, `agent`) | New seat watches, and how many an agent started for someone. |
   | `alert_sent` | `termId`, `count` | Alert volume per seats run. |
-  | `alert_unwatched` | `termId`, `via` (`app`, `email`) | Whether alerts are wanted, and how often the email's one-click stop is used. |
+  | `alert_unwatched` | `termId`, `via` (`app`, `agent`, `email`) | Whether alerts are wanted, and how often the email's one-click stop is used. |
   | `alert_watches_ended` | `terms`, `watches` | Watches the daily job ended with their term. |
   | `signin_result` | `outcome` (`signed-in`, a `SignInError` code, or `sub-conflict`), `hd` (the domain only, on success) | Server-side truth for sign-in success and failure, including failures the browser never reports, and the TERPmail versus UMD Gmail split. |
   | `sync_push` | `docs`, `fourYearDocs`, `conflicts` | Plan sync's load (and how much of it is Terpsicle Plan's four-year plans) and how often two devices change the same doc (a conflict makes a "(copy)" plan). Counts only. |

@@ -29,9 +29,9 @@ export interface ServerEvents {
     counts?: Record<string, number>;
   };
   // Seat watches. Never who, an address or an IP, not even hashed.
-  alert_watched: { termId: string };
+  alert_watched: { termId: string; via: "app" | "agent" };
   alert_sent: { termId: string; count: number };
-  alert_unwatched: { termId: string; via: "app" | "email" };
+  alert_unwatched: { termId: string; via: "app" | "agent" | "email" };
   alert_watches_ended: { terms: number; watches: number };
   // Identity. Never an address, name, directory ID, token or IP, not even
   // hashed: the outcome and the domain only (V2.md §11).
