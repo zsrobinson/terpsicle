@@ -25,6 +25,7 @@ import { chatTabTitle } from "~/core/seo/chat-title";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
+import { useSearchKey } from "~/lib/shortcuts";
 import { ExampleRoom } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
@@ -230,6 +231,24 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   // On a phone the open room covers the list, which stays mounted (hidden)
   // so its scroll and loaded rooms are there when you come back.
   const listHidden = mobile && room !== null;
+
+  // ⌘K, Chat's search (docs/PRODUCT-MODEL.md §2.4): the course finder,
+  // focused. With no classes it's the list's own; with classes it comes in
+  // above them, until another room opens.
+  const [topFinder, setTopFinder] = useState<{
+    at: RoomId | null;
+    seq: number;
+  } | null>(null);
+  useSearchKey(() => {
+    if (homeStatus !== "ready" || listHidden) return false;
+    if (noClasses) findCourse();
+    else setTopFinder((was) => ({ at: room, seq: (was?.seq ?? 0) + 1 }));
+    return true;
+  });
+  const finder =
+    topFinder && topFinder.at === room && !noClasses ? (
+      <CourseFinder go={go} focus={topFinder.seq} />
+    ) : null;
   const [listWidth, setListWidth] = useSidebarWidth();
 
   return (
@@ -251,7 +270,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
             : "relative w-sidebar shrink-0 border-hairline border-r",
         )}
       >
-        <RoomList currentRoom={room} go={go} empty={empty} />
+        <RoomList currentRoom={room} go={go} empty={empty} finder={finder} />
         {/* Resized like Schedule's and Plan's sidebars, to the same width. */}
         {mobile || listWidth === null ? null : (
           <SidebarResizeHandle

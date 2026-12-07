@@ -654,6 +654,49 @@ describe("ChatPage", () => {
     );
   });
 
+  it("⌘K focuses the finder that's there with no classes yet", async () => {
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    const { user } = await page();
+    const box = await screen.findByRole("searchbox", {
+      name: "Find a course's chat",
+    });
+    expect(box).not.toHaveFocus();
+    expect(box).toHaveAttribute("data-shortcut", "Ctrl+K");
+    await user.keyboard("{Control>}k{/Control}");
+    expect(box).toHaveFocus();
+  });
+
+  it("⌘K brings the finder in above your classes, focused, until a room opens", async () => {
+    signedIn();
+    fakeClient();
+    const { go, user } = await page();
+    const nav = screen.getByRole("navigation", { name: "Rooms" });
+    const list = await within(nav).findByRole("list", { name: "Your classes" });
+    expect(within(nav).queryByRole("searchbox")).toBeNull();
+    await user.keyboard("{Control>}k{/Control}");
+    const box = within(nav).getByRole("searchbox", {
+      name: "Find a course's chat",
+    });
+    expect(box).toHaveFocus();
+    expect(
+      box.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.type(box, "algorithms{Enter}");
+    await vi.waitFor(() =>
+      expect(go).toHaveBeenCalledWith({
+        course: "CMSC351",
+        room: courseRoomId(fixtureTermId, "CMSC351"),
+      }),
+    );
+  });
+
   it("says so when a course found has no rooms this term", async () => {
     signedIn();
     const client = fakeClient();

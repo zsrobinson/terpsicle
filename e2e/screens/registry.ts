@@ -314,6 +314,20 @@ export const SCREENS: readonly ScreenState[] = [
       );
     },
   },
+  // ⌘K from another tool: Search, its box focused (docs/PRODUCT-MODEL.md
+  // §2.4). Phones with a keyboard get it too.
+  {
+    route: "/schedule/search",
+    state: "search focused by ⌘K",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page) => {
+      await scheduleView(page);
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(page.getByLabel("Search courses")).toBeFocused(LOAD);
+      await scheduleView(page);
+    },
+  },
   {
     route: "/schedule/course/$code",
     state: "CMSC351",
@@ -402,6 +416,19 @@ export const SCREENS: readonly ScreenState[] = [
     clock: PLAN_CLOCK,
     setup: samplePlan,
     ready: text("ZZZZ999 isn't in Testudo's course list."),
+  },
+  {
+    route: "/plan/search",
+    state: "search focused by ⌘K",
+    kind: "filled",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page) => {
+      await text("104 of 120 credits")(page);
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(page.locator("#plan-search")).toBeFocused(LOAD);
+    },
   },
 
   // Todo

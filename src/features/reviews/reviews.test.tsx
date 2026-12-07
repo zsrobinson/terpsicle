@@ -1044,6 +1044,33 @@ describe("/reviews search", () => {
       within(instructors).getByRole("link", { name: "Jo Canada" }),
     ).toHaveAttribute("href", "/reviews/canada-jo");
   });
+
+  it("⌘K (Ctrl K off a Mac) focuses the search box, which shows the key", async () => {
+    setAccount({ reviews: "on" });
+    fakeReviewsClient();
+    publishFiles({
+      "planetterp/manifest.json": aPlanetTerpManifest({
+        index: { hash: FIXTURE_HASH },
+      }),
+      [planetTerpIndexKey(FIXTURE_HASH)]: aPlanetTerpIndex(),
+    });
+    const data = await loadReviewsHome("");
+    await renderPage(<ReviewsHomePage data={data} q="" />);
+    const user = userEvent.setup();
+    // The stand-in or the box it hands over to: the same field to the eye.
+    const box = screen.getByLabelText("Search instructors and courses");
+    expect(box).not.toHaveFocus();
+    expect(box.closest("[data-shortcut]")).toHaveAttribute(
+      "data-shortcut",
+      "Ctrl+K",
+    );
+    await user.keyboard("{Control>}k{/Control}");
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Search instructors and courses"),
+      ).toHaveFocus(),
+    );
+  });
 });
 
 describe("addresses", () => {
