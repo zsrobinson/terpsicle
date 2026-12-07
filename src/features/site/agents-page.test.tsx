@@ -2,7 +2,12 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderInRouter } from "~/ui/test-utils";
-import { AGENT_APPS, AgentsPage, MCP_URL } from "./agents-page";
+import {
+  AGENT_APPS,
+  AgentsPage,
+  MCP_ACCOUNT_URL,
+  MCP_URL,
+} from "./agents-page";
 
 // The page that makes the MCP server findable: how to connect, with each
 // line one Copy away, and what it can and can't do.
@@ -48,5 +53,15 @@ describe("AgentsPage", () => {
       expect(guide).toHaveAttribute("href", app.guide);
       expect(guide).toHaveAttribute("target", "_blank");
     }
+  });
+
+  it("gives the signed-in address and says what it never sees", async () => {
+    renderInRouter(<AgentsPage />);
+    expect(await screen.findByText(MCP_ACCOUNT_URL)).toBeVisible();
+    expect(screen.getByText(/never sees your grades/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
   });
 });
