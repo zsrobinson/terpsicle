@@ -504,13 +504,13 @@ A signed-in person watches a section; the seats cron emails them when it reopens
 
 **Flow** (`src/server/alerts/`):
 1. **Watch.** `alerts/watch` checks the section exists in an active term (the published catalog in R2), counts the person's watches (at most `SEAT_WATCH_MAX_PER_USER`, 30, across terms), and inserts the row with `last_open` from the current seats file, so only a reopening after now emails. Watching twice answers the same watch.
-2. **Alert.** The seats cron calls `notifySeatChanges(env, before, after, {now})` (`notify.ts`) after publishing a term's seats file. For each watch in that term whose person is `active` and whose section has counts, it sends "A seat opened" (or "3 seats opened") to the account's address (`users.email`, the one used last) when all of these hold:
-   - the section had 0 open seats before (the previous file, or else `last_open`);
+2. **Alert.** The seats cron calls `notifySeatChanges(env, before, after, {now})` (`notify.ts`) after publishing a term's seats file. For each watch in that term whose person is `active` and whose section has counts, it alerts them, "A seat opened" (or "3 seats opened"), in the inbox, by push and to the account's address (`users.email`, the one used last), as their settings say, when all of these hold:
+   - the section had 0 open seats at the watch's last check (`last_open`; the previous file only for a watch never checked), so a run that published the seats but failed before the watches doesn't lose the reopening;
    - it has more than 0 now;
    - there was no alert for this watch in the last 30 min;
    - the person got fewer than 20 alerts in 24 h (`seat_alert_sends`).
 
-   It records `last_open`, `last_checked_at` and `last_notified_*`, and prunes counters and week-old send rows. Web push joins here once `v2/push` lands (V2.md §6.4).
+   A reopening the cooldown or the cap holds back keeps the watch's `last_open` at 0, so a later run that still finds the seats open sends it then (`held` in the run's counts). It records `last_open`, `last_checked_at` and `last_notified_*`, and prunes counters and week-old send rows.
 3. **Stop.** In the app: `alerts/unwatch`, from the bell, the problem's button, or the Watching list, with Undo (no confirmation, DESIGN §5). From the email: its one-click unsubscribe (below).
 4. **The end of a term.** The daily job (`endPastTermWatches`) deletes watches whose term isn't `active` in `terms.json` any more (archived or gone): seats stop updating then. Deleting an account deletes its watches (`ON DELETE CASCADE`).
 
@@ -523,7 +523,13 @@ A signed-in person watches a section; the seats cron emails them when it reopens
 - `GET` (a person, or a link scanner) changes nothing and redirects to `/settings#watching`, where Stop has Undo;
 - a bad key is `400`; at most 60 per IP per hour.
 
-**Dedupe.** `seat_alert_sends.dedupe_key` is unique, so a retried cron sends nothing twice: `seat-open:<userId>:<term>:<section>:<seats asOf, or the 30-min window>:email` (V2.md §6.5's key).
+**Delivery** (`0030_seat_alert_outbox`, 2026-12-07). `seat_alert_sends` is an outbox: a run decides first and sends after, so an alert can't be lost between the two or sent twice.
+1. **Decide.** One D1 batch marks the watch notified and inserts the alert's row, `pending`, keyed `seat-open:<user>:<term>:<watch index>:<snapshot>:<channel>`: `email` while the person's `seatOpen.email` is on, else `app` (the inbox, and push if on). The key is unique, so a rerun of the same snapshot inserts nothing and delivers nothing.
+2. **Deliver.** Only rows still `pending` go out: the inbox row and push (each idempotent on its own key, §7.11), then the email. An `email` row is `sent` once the Email Service took it, with its id; an `app` row once its inbox row is in.
+3. **Retry.** A failed email is `retry`, with `attempts`, `error_code` (the binding's code, e.g. `E_RATE_LIMIT_EXCEEDED`; never the address or the message) and `next_attempt_at`: 5, 10, 20, then 40 minutes later. The `seat-alerts` job (every 5 minutes, beside the seats cron) delivers what's due, and a `pending` row older than 10 minutes too (a run that stopped between deciding and sending; at least once, so a rare second email beats none). It checks each again first: a watch or account that ended makes the row `dropped`; a section that's full again (or gone) from the published seats makes it `expired`, so nobody is told about a seat that's gone.
+4. **Give up.** A permanent error (a suppressed or refused address, a bad message: codes with `RECIPIENT`, `SUPPRESS`, `INVALID`, `TOO_*`, `FIELD_MISSING`) or a fifth failed try makes it `dead`, kept as the record of what failed. Push stays best-effort: a failed push isn't tried again, since the email and the inbox carry the alert.
+
+Statuses: `pending` · `sent` · `retry` · `dead` · `expired` · `dropped`, and `failed` for rows from before `0030`. Every row counts toward the daily cap, as it did. The job's counts (`due`, `sent`, `failed`, `dead`, `expired`, `dropped`) and the seats run's (`alertsSent`, `alertsHeld`, `alertsFailed`) go to the job log.
 
 **Migration** (`migrations/0007_seat_watches.sql`, applied by `deploy.yml` to production and by ci.yml's preview job to `terpsicle-preview`):
 
@@ -614,6 +620,7 @@ The full SQL, and what each column means, is in `docs/V2.md`; once a migration l
 | `0027_sealed_push_and_watches` | `push_subscriptions.sealed`, `seat_watches.sealed` | Push devices and seat watches sealed with the account's key (§7.6, §7.11) |
 | `0028_sealed_todo_items` | `todo_items.sealed`, `digest`, `assignment` | ELMS deadlines and imported items sealed with the account's key (§7.10) |
 | `0029_chat_members_opt_in` | adds `users.chat_opened_at` (set for anyone with a read marker, follow, mute or message); deletes everyone else's `chat_members` | Chat membership kept only for people who open Chat (§7.9, decisions.md) |
+| `0030_seat_alert_outbox` | rebuilds `seat_alert_sends` with `channel` `email` · `app`, statuses `pending` · `sent` · `retry` · `failed` · `dead` · `expired` · `dropped`, `batch_key`, `attempts`, `next_attempt_at`, `error_code`, and the index `seat_alert_sends_due`; old rows kept (attempts 1) | Seat alerts delivered from an outbox with retries (§7.1) |
 
 `counters` (§7.1) stays and also holds per-user limits (`user:<id>:<route>`).
 
@@ -746,7 +753,7 @@ The design is `docs/V2.md` §6 (its "As built" under §6.4). Routes: `src/server
 - **Deleting an account** drops every push subscription at once (`account/delete`); the purge deletes settings, subscriptions and `notifications`, and sets deliveries' `user_id` to null.
 - **Signing out** with `pushEndpoint` deletes that device's row.
 - **Chat's dedupe keys** (`v2/chat-notify`): `chat-mention:<user>:<message>` and `chat-reply:<user>:<message>` (`…:push`), and `chat-digest:<user>:<College Park date>` (`…:email`). No cap on chat pushes (V2.md §6.7): a room's mentions and a thread's replies are one notification each.
-- **Seat openings' keys** (V2.md §6.7): each section's row is `seat-open:<user>:<term>:<watch index>:<snapshot>` (the watch's blind index, §7.1; a watch from before sealing, its section) (its email row in `seat_alert_sends` adds `:email`); one seats run's push for a person is `seat-open:<user>:<term>:<snapshot>:push`.
+- **Seat openings' keys** (V2.md §6.7): each section's row is `seat-open:<user>:<term>:<watch index>:<snapshot>` (the watch's blind index, §7.1; a watch from before sealing, its section) (its outbox row in `seat_alert_sends` adds `:email` or `:app`, §7.1 Delivery); one seats run's push for a person is `seat-open:<user>:<term>:<snapshot>:push`.
 - **One-click off** (RFC 8058): `POST /api/notifications/email-off?u&t&k` turns off type `t`'s email for person `u`; `k` is `keyedHash("email-off:<u>:<t>")`. The chat digest carries it, and so does a seats run's email about several sections (one header can't stop several watches); an email about one section keeps `alerts/one-click`, which stops the watch.
 - **Quiet hours** (V2.md §6.7): a held push claims no delivery row; the 8am push for its group is `quiet:<user>:<group_key>:<run time>:push`.
 - **Owner alerts** (V2.md §6.7): one `admin-urgent` row per admin per queue item, id `admin-urgent:<admin>:<queue item id>`, `group_key` `admin-urgent`, `url` `/admin`, and `label` `<reason>|<surface>|<course>` ("spam|chat|CMSC351"), so a group's words ("Held for you: spam in 3 courses") come from its rows. Never the text or the author. The alert's push and email are `admin-urgent:<admin>:<run time>` (`…:push`, `…:email`); the newest row's `created_at` keeps alerts to one an hour.
