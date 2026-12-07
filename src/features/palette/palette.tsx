@@ -12,7 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Mark } from "~/components/brand/mark";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import {
   courseSeatsWords,
   PALETTE_GROUP_LABELS,
@@ -321,7 +321,7 @@ function rowParts(
       const mark = PAGE_MARKS[item.to];
       return {
         lead: mark ? (
-          <Mark id={mark} size={16} />
+          <IntegrationLabel product={mark} iconOnly />
         ) : (
           icon(item.to === "/settings/notifications" ? Bell : Settings)
         ),
