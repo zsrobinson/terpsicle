@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openClassBlock } from "./schedule-calendar";
 import { OPEN_VIEW } from "./sidebar";
 
 // The calendar on `pnpm dev:mock?demo=1` (the fixtures' demo plans): ghosts
@@ -27,10 +28,12 @@ const calendar = (page: Page) =>
 test("open a course, see every section, and switch with a ghost", async ({
   page,
 }) => {
-  await calendar(page)
-    .getByRole("button", { name: /^CMSC351 0301/ })
-    .first()
-    .click();
+  await openClassBlock(
+    page,
+    calendar(page)
+      .getByRole("button", { name: /^CMSC351 0301/ })
+      .first(),
+  );
   await expect(
     page.getByText("Showing every section of CMSC351. Click one to switch."),
   ).toBeVisible();
@@ -104,10 +107,12 @@ async function emptyPoint(page: Page, day: string) {
 test("while a course's sections show, a click on empty time closes them instead of blocking time", async ({
   page,
 }) => {
-  await calendar(page)
-    .getByRole("button", { name: /^CMSC351 0301/ })
-    .first()
-    .click();
+  await openClassBlock(
+    page,
+    calendar(page)
+      .getByRole("button", { name: /^CMSC351 0301/ })
+      .first(),
+  );
   await expect(
     page.getByText(/Showing every section of CMSC351/),
   ).toBeVisible();
@@ -135,20 +140,22 @@ test("while a course's sections show, a click on empty time closes them instead 
   await expect(page.getByRole("dialog", { name: "New block" })).toHaveCount(0);
 });
 
-test("change a course's color, then undo it", async ({ page }) => {
-  await calendar(page)
+test("change a course's color from its block's tool strip, then undo it", async ({
+  page,
+}) => {
+  const block = calendar(page)
     .getByRole("button", { name: /^CMSC351 0301/ })
-    .first()
-    .click();
-  // Course details has the same dot; this is the one over the calendar.
-  await calendar(page)
-    .getByRole("button", { name: "CMSC351 color: Violet" })
-    .click();
+    .first();
+  await block.click();
+  const strip = page.getByRole("toolbar", { name: "CMSC351 tools" });
+  await expect(strip).toBeVisible();
+  // The block keeps the sidebar as it was: no course opened under you.
+  await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
+  await strip.getByRole("button", { name: "Color" }).click();
   await page.getByRole("button", { name: "Teal" }).click();
   await expect(page.getByText("Changed CMSC351's color")).toBeVisible();
-  await expect(
-    calendar(page).getByRole("button", { name: "CMSC351 color: Teal" }),
-  ).toBeVisible();
+  await expect(strip).toHaveCount(0);
+  await expect(block).toBeFocused();
   await expect(
     page
       .getByRole("complementary", { name: "Sidebar" })
@@ -157,8 +164,30 @@ test("change a course's color, then undo it", async ({ page }) => {
 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(
-    calendar(page).getByRole("button", { name: "CMSC351 color: Violet" }),
+    page
+      .getByRole("complementary", { name: "Sidebar" })
+      .getByRole("button", { name: "CMSC351 color: Violet" }),
   ).toBeVisible();
+});
+
+test("a block's tool strip: names open on hover, a second click shuts it, a double click opens the course", async ({
+  page,
+}) => {
+  const block = calendar(page)
+    .getByRole("button", { name: /^CMSC351 0301/ })
+    .first();
+  await block.click();
+  const strip = page.getByRole("toolbar", { name: "CMSC351 tools" });
+  const bookmark = strip.getByRole("button", { name: "Bookmark" });
+  await expect(bookmark).not.toHaveAttribute("data-open");
+  await bookmark.hover();
+  await expect(bookmark).toHaveAttribute("data-open", "");
+  await block.click();
+  await expect(strip).toHaveCount(0);
+
+  await block.dblclick();
+  await expect(page.locator(OPEN_VIEW)).toContainText("CMSC351");
+  await expect(strip).toHaveCount(0);
 });
 
 test("a travel pill marks the demo's tight connection", async ({ page }) => {
@@ -178,10 +207,12 @@ test("travel pills step aside while a course's sections show", async ({
 }) => {
   const pills = calendar(page).locator("[data-verdict]");
   await expect(pills.first()).toBeVisible();
-  await calendar(page)
-    .getByRole("button", { name: /^CMSC351 0301/ })
-    .first()
-    .click();
+  await openClassBlock(
+    page,
+    calendar(page)
+      .getByRole("button", { name: /^CMSC351 0301/ })
+      .first(),
+  );
   await expect(calendar(page).locator("[data-ghost]").first()).toBeVisible();
   await expect(pills).toHaveCount(0);
   await page.keyboard.press("Escape");

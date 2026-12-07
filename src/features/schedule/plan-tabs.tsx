@@ -15,6 +15,7 @@ import {
   ActionMenuItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -114,8 +115,10 @@ export function PlanTabs({
     <nav
       ref={room.ref}
       aria-label="Plans"
-      className="flex min-w-0 items-center gap-0.5"
+      className={cn("flex min-w-0 items-center gap-0.5", GLIDE_GROUP)}
     >
+      {/* Hover glides from tab to tab (4B). */}
+      <GlideFill items="[data-glide-item]" />
       {/* Never narrower than its tabs' own least (a thumb's width and the
           …): squeezed past that, the open tab's … slid under the +. */}
       <ul className="flex items-center gap-0.5">
@@ -195,10 +198,12 @@ function PlanTab({
   const term = termLabel(plan.termId);
   return (
     <li
+      data-glide-item=""
       className={cn(
         "flex h-8 shrink items-center rounded-md transition-colors",
-        // The kit's one selected fill (accent-soft), deeper than hover's.
-        active ? "bg-accent-soft" : "hover:bg-hover/60",
+        // The kit's one selected fill (accent-soft), over the plans'
+        // gliding hover fill.
+        active && "bg-accent-soft",
       )}
     >
       <WithTooltip
@@ -367,7 +372,8 @@ function OverflowMenu({
         <button
           type="button"
           aria-label={`${plans.length} more ${plans.length === 1 ? "plan" : "plans"}`}
-          className="tnum flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-base text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          data-glide-item=""
+          className="tnum flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-base text-muted transition-colors hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
         >
           {plans.length} more
           <ChevronDown size={12} aria-hidden="true" />
@@ -416,7 +422,8 @@ function NewPlanMenu({
         <button
           type="button"
           aria-label="New plan"
-          className="flex size-8 shrink-0 items-center max-[380px]:size-7 justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          data-glide-item=""
+          className="flex size-8 shrink-0 items-center max-[380px]:size-7 justify-center rounded-md text-muted transition-colors hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
         >
           <Plus size={15} aria-hidden="true" />
         </button>

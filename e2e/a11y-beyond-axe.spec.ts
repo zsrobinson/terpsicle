@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { clearGenerateCourses } from "./generate-form";
-import { demoPlanOnScreen } from "./schedule-calendar";
+import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
 
 // Accessibility past what axe can see (docs/ACCESSIBILITY.md): the calendar
 // from the keyboard, focus never hidden under sticky headers, forced colors,
@@ -120,8 +120,7 @@ test.describe("desktop", () => {
     const block = calendar(page)
       .getByRole("button", { name: /^CMSC351 0301, Monday/ })
       .first();
-    await block.focus();
-    await page.keyboard.press("Enter");
+    await openClassBlock(page, block, "keyboard");
     await expect(
       page.getByRole("region", { name: "CMSC351", exact: true }),
     ).toBeFocused();

@@ -519,6 +519,22 @@ describe("a saved plan", () => {
     ).toBeVisible();
   });
 
+  it("types a grade from a course's panel, and Undo takes it back", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan?semester=202701&course=CMSC351");
+    await user.click(
+      await screen.findByRole("button", {
+        name: "CMSC351's grade in Spring 2027",
+      }),
+    );
+    await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
+    const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
+    expect(grades()).toEqual({ entry_cmsc351: "B+" });
+    expect(within(column("Spring 2027")).getByText("B+")).toBeVisible();
+    await user.click(toastButton("Changed CMSC351's grade", "Undo"));
+    expect(grades()).toEqual({});
+  });
+
   it("shows a course in another semester as addable here", async () => {
     await seed(PLAN);
     const user = renderPlan("/plan/search?semester=202608");

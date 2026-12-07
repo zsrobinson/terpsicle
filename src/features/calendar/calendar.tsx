@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
-import type { Connection, CourseCode, Day } from "~/core/schema";
+import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
 import { parseSectionKey } from "~/core/schema";
 import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
@@ -45,6 +45,7 @@ import { useUi } from "~/state/ui-store";
 import { Kbd } from "~/ui/kbd";
 import { quietTooltips } from "~/ui/tooltip";
 import { CalendarViewSwitch, DayAgenda } from "./agenda";
+import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
   ClassBlock,
@@ -56,6 +57,7 @@ import {
 import { moveFocus, NAV_KEYS, type NavItem, tabStop } from "./keyboard";
 import {
   type CalendarModel,
+  type ClassEntry,
   ghostLanesFor,
   ghostScrollDelta,
   MAX_GHOST_LANES,
@@ -512,6 +514,34 @@ function Grid({
   const [learned, setLearned] = useState(false);
   /** The calendar item that has focus, while one does. */
   const focused = useRef<Element | null>(null);
+  const mobile = useIsMobile();
+  // The class whose tool strip is open (8B), and its block to pop from.
+  const [tools, setTools] = useState<{
+    key: string;
+    courseCode: CourseCode;
+    color: CourseColor;
+  } | null>(null);
+  const toolsAnchor = useRef<HTMLElement | null>(null);
+  // A click on a class pops its tool strip, or toggles it shut. On a phone,
+  // and on a class whose sections already show, it opens or closes the
+  // course as before.
+  const clickClass = (entry: ClassEntry, block: HTMLButtonElement) => {
+    if (mobile || openCode === entry.courseCode) {
+      setTools(null);
+      openCourse(entry.courseCode);
+      return;
+    }
+    if (tools?.key === entry.key) {
+      setTools(null);
+      return;
+    }
+    toolsAnchor.current = block;
+    setTools({
+      key: entry.key,
+      courseCode: entry.courseCode,
+      color: entry.color,
+    });
+  };
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -805,7 +835,17 @@ function Grid({
                     watching={watched.has(entry.sectionKey)}
                     registered={registered.has(entry.sectionKey)}
                     open={openCode === entry.courseCode}
-                    onOpen={() => openCourse(entry.courseCode)}
+                    onOpen={(block) => clickClass(entry, block)}
+                    tools={mobile ? undefined : tools?.key === entry.key}
+                    onSections={
+                      mobile
+                        ? undefined
+                        : () => {
+                            setTools(null);
+                            if (openCode !== entry.courseCode)
+                              openCourse(entry.courseCode);
+                          }
+                    }
                     style={style}
                     width={width}
                     nav={nav(`c:${entry.key}`)}
@@ -882,6 +922,16 @@ function Grid({
           </div>
         );
       })}
+      {tools ? (
+        <BlockTools
+          anchor={toolsAnchor}
+          courseCode={tools.courseCode}
+          color={tools.color}
+          placed
+          onSections={() => openCourse(tools.courseCode)}
+          onClose={() => setTools(null)}
+        />
+      ) : null}
       {hint ? (
         <div
           role="tooltip"

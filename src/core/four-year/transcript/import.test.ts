@@ -259,16 +259,6 @@ describe("buildTranscriptImport", () => {
     expect(entries[2]).not.toHaveProperty("details");
   });
 
-  it("leaves grades out when they aren't kept", () => {
-    const { rows } = transcriptRows(parse("synthetic-four-semesters"));
-    const result = buildTranscriptImport(rows, checks({ keepGrades: false }), {
-      lookup,
-      newId: ids(),
-    });
-    expect(result.entries.length).toBeGreaterThan(0);
-    expect(result.grades).toEqual({});
-  });
-
   it("keeps the transcript's credits only where the index would count differently", () => {
     const { rows } = transcriptRows({
       recognized: true,

@@ -44,15 +44,12 @@ export type TranscriptChecks = {
   >;
   /** Per row, the UMD course credit without one counts as ("Counts as"). */
   readonly mappings: Readonly<Record<string, CourseCode>>;
-  /** "Keep grades" (V3 §2.5): on unless the person turns it off. */
-  readonly keepGrades: boolean;
 };
 
 export const EMPTY_TRANSCRIPT_CHECKS: TranscriptChecks = {
   toggled: new Set(),
   choices: {},
   mappings: {},
-  keepGrades: true,
 };
 
 /**
@@ -248,8 +245,7 @@ export function buildTranscriptImport(
       });
       // A skipped line brought back never carries a grade (V3 §2.5), even
       // when the parser saw a grade-shaped mark on it.
-      if (checks.keepGrades && row.skipped === null && line.grade !== null)
-        grades[id] = line.grade;
+      if (row.skipped === null && line.grade !== null) grades[id] = line.grade;
     } else if (line.term === "before") {
       // Credit keeps its own title, credits and GenEds; "Counts as" adds
       // the course it stands for (V3 §2.10), and the block shows both.

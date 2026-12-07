@@ -19,11 +19,14 @@ export const POPUP_MOTION =
   "origin-(--transform-origin) transition-[opacity,scale] duration-(--dur-pop) ease-pop data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-instant:transition-none motion-reduce:transition-opacity! motion-reduce:duration-(--dur-pop)! motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100 motion-reduce:data-instant:transition-none!";
 
 /** A menu's card: at least 180px wide, scrolling past the screen's edge. */
-export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1`;
+export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;
 
-/** One row of a menu (32px, 44px on phones), highlighted in soft gray. */
+/**
+ * One row of a menu (32px, 44px on phones). Its highlight is the menu's
+ * gliding fill (`GlideFill`); a finger, which the fill skips, gets its own.
+ */
 export const MENU_ITEM =
-  "relative flex min-h-8 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1 text-left text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-40 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-8 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1 text-left text-base outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-40 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /** A hairline between groups of items, edge to edge. */
 export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline";

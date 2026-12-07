@@ -2,6 +2,7 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
+import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
   MENU_ITEM,
@@ -47,6 +48,7 @@ function DropdownMenuContent({
   alignOffset,
   collisionPadding = 8,
   finalFocus,
+  children,
   ...props
 }: ContentProps) {
   const popup = React.useRef<HTMLDivElement>(null);
@@ -70,7 +72,10 @@ function DropdownMenuContent({
           finalFocus={focusBackQuietly(finalFocus, popup)}
           className={cn(MENU_POPUP, className)}
           {...props}
-        />
+        >
+          <GlideFill />
+          {children}
+        </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );
@@ -266,6 +271,7 @@ function DropdownMenuSubContent({
   sideOffset,
   alignOffset,
   collisionPadding = 8,
+  children,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
@@ -285,7 +291,10 @@ function DropdownMenuSubContent({
           data-slot="dropdown-menu-sub-content"
           className={cn(MENU_POPUP, className)}
           {...props}
-        />
+        >
+          <GlideFill />
+          {children}
+        </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );

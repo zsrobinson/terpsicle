@@ -875,6 +875,11 @@ Revisit if: the owner wants a later reminder time, or people with own tasks only
 `parseFeedLink` still takes a feed link on `elms.umd.edu`, but moves it to the same path on `umd.instructure.com` before anything fetches or stores it: `elms.umd.edu` is UMD's landing page and answers 404 for every feed. Redirects and item links still pass on either host (`isElmsUrl`). Connecting waits 25 seconds for the first fetch, since the person is watching and Canvas builds a whole feed as it's asked; the cron and refresh keep 10.
 Revisit if: UMD moves Canvas to another host, or `elms.umd.edu` starts serving feeds.
 
+### Grades are plan data
+2026-12-07 · owner · one feature
+"grade data shouldn't necessarily be treated differently than anything else since everything should be encrypted, etc." Grades come in with every import (the "Keep grades" box is gone) and can be typed or changed per course with Undo; they still stay out of share links, analytics, logs and every server computation (V3 §2.5), and keep `data-private` so feedback screenshots black them out.
+Revisit if: a feature ever shows one person's plan to someone else with grades in it.
+
 ### Plan's GPA counts every attempt, as UMD's does
 2026-12-07 · agent (on the owner's ask: "calculating GPA would be nice … double check with UMD policies") · one feature
 Plan's GPA follows UMD policy III-6.30(A) and the Registrar's repeat policy: letter grades' quality points over GPA credits, XF as an F, P, S, I, NG and AUD left out of both, "Before UMD" and transfer credit never counted, and every graded attempt at a repeated course counted, unlike credits, where the later attempt replaces the earlier. UMD's exceptions for repeats in a first semester or the first 24 credits need records a plan doesn't have. "Projected" adds grades typed for planned terms. Shown to two places, like Terpsicle's other GPAs (`src/core/four-year/gpa.ts`).

@@ -87,6 +87,8 @@ export function ClassBlock({
   watching = false,
   registered = false,
   onOpen,
+  onSections,
+  tools,
   open,
   style,
   width = null,
@@ -110,7 +112,15 @@ export function ClassBlock({
    * goes (it wins over the bell), and "Registered" in the tooltip.
    */
   registered?: boolean;
-  onOpen: () => void;
+  /** A click: the block itself is passed, for a strip to pop from. */
+  onOpen: (block: HTMLButtonElement) => void;
+  /** A double click goes straight to the course's sections, past its strip. */
+  onSections?: () => void;
+  /**
+   * A click pops its tool strip (./block-tools): whether that strip is
+   * open now. Undefined where a click opens the course instead.
+   */
+  tools?: boolean;
   open: boolean;
   style: CSSProperties;
 }) {
@@ -128,7 +138,9 @@ export function ClassBlock({
     ? `Your current section, ${entry.sectionCode}`
     : open
       ? `Close ${entry.courseCode}`
-      : `See ${entry.courseCode}'s sections`;
+      : tools !== undefined
+        ? `Tools for ${entry.courseCode}`
+        : `See ${entry.courseCode}'s sections`;
   // Summer sessions (and some fall and spring sections) meet for part of the
   // term; two can share a weekday and time without overlapping.
   const dates = entry.dates ? formatDateSpan(entry.dates) : null;
@@ -161,7 +173,10 @@ export function ClassBlock({
     >
       <button
         type="button"
-        onClick={onOpen}
+        onClick={(e) => onOpen(e.currentTarget)}
+        onDoubleClick={onSections}
+        aria-haspopup={tools !== undefined && !open ? "dialog" : undefined}
+        aria-expanded={tools !== undefined && !open ? tools : undefined}
         data-course={entry.courseCode}
         // Forced colors drop the ring (a box-shadow); styles.css draws a
         // thicker border instead.
