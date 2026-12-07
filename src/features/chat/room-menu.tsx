@@ -157,7 +157,10 @@ export function RoomMenu({
 
 /**
  * A room row's right-click (or long-press) menu in the list: mark it read,
- * mute or unmute it, and leave a course you joined (from its Everyone).
+ * mute or unmute it, and leave a course you joined (from its Everyone). The
+ * room's own Options has the same Mute and Leave, by the same names in the
+ * same order, and opening the room marks it read: nothing is only here
+ * (docs/COHESION.md, "Click first, right-click as a shortcut").
  */
 export function RoomContextMenu({
   courseCode,
@@ -187,18 +190,15 @@ export function RoomContextMenu({
         }
         onSelect={() => void mute(!muted)}
       >
-        {muted ? "Unmute" : "Mute"}
+        {muted ? "Unmute this room" : "Mute this room"}
       </ActionMenuItem>
       {leave && room.kind === "course" ? (
-        <>
-          <ActionMenuSeparator />
-          <ActionMenuItem
-            icon={<LogOut aria-hidden="true" />}
-            onSelect={() => void leave()}
-          >
-            Leave {courseCode} chat
-          </ActionMenuItem>
-        </>
+        <ActionMenuItem
+          icon={<LogOut aria-hidden="true" />}
+          onSelect={() => void leave()}
+        >
+          Leave {courseCode} chat
+        </ActionMenuItem>
       ) : null}
     </ActionContextMenu>
   );

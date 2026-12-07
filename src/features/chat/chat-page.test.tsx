@@ -368,7 +368,7 @@ describe("ChatPage", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
-    ).toEqual(["Mark read", "Mute"]);
+    ).toEqual(["Mark read", "Mute this room"]);
     await user.click(within(menu).getByRole("menuitem", { name: "Mark read" }));
     await waitFor(() =>
       expect(row(section0101).querySelector("[data-unread-mark]")).toBeNull(),
@@ -376,7 +376,9 @@ describe("ChatPage", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     fireEvent.contextMenu(row(section0101));
     menu = await screen.findByRole("menu");
-    await user.click(within(menu).getByRole("menuitem", { name: "Mute" }));
+    await user.click(
+      within(menu).getByRole("menuitem", { name: "Mute this room" }),
+    );
     expect(client.chat.mute).toHaveBeenCalledWith({
       termId: fixtureTermId,
       courseCode: "CMSC351",

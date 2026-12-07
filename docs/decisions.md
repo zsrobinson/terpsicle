@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Click first, right-click as a shortcut
+2026-12-07 · owner · app-wide
+"make sure both clicking and seeing quick actions makes sense in the context of also having a right click menu, follow best conventions for UI/UX design for what to do. and what should go where. people are likely not used to custom right click menus on the web, so that's more of an extra thing for people." So a right-click menu (a long press on a phone) never holds the only way to do something: each of its actions is also on something visible, a ⋯, a tool strip, a toolbar or the item's own page, by the same names in the same order, and the right-click menu may hold a few more. Where each action goes: docs/COHESION.md, "Click first, right-click as a shortcut"; `src/components/ui/menus.test.ts` keeps every right-click menu paired with its visible twin.
+Revisit if: a right-click menu needs an action that has no sensible visible home.
+
 ### Exactly what Testudo shows, checked by a reader of its own
 2026-12-05 · owner (the goal), agent (how it's checked) · app-wide
 "I want people to get exactly what they would if they were viewing things officially through the schedule of classes." Catalog fields are Testudo's words, not our rewording, and where Terpsicle can lag it says so. Accuracy is checked by a Testudo reader that shares no code with ingest (`scripts/lib/drift`, happy-dom), so a parser bug shows as a disagreement; `scripts/drift-check.ts` runs it on a rotating sample (docs/ACCURACY.md).

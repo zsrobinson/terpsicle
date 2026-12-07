@@ -55,20 +55,26 @@ export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
   };
 }
 
-export function TaskContextMenu({
+/**
+ * An item's actions, the same in its right-click (or long-press) menu and
+ * its ⋯ (./todo-lists, TaskMenu), in the same order: check it off, open it
+ * in ELMS, and for your own task Edit, a day earlier or later, and Delete.
+ * Each also shows without a menu: the checkbox, the row's ELMS link, and a
+ * phone's details sheet (docs/COHESION.md, "Click first, right-click as a
+ * shortcut").
+ */
+export function TaskMenuItems({
   item,
   props,
   via,
   onEdit,
-  children,
+  onDelete = () => props.onDeleteTask(item),
 }: {
   item: TodoItem;
   props: ViewProps;
   via: CheckedVia;
-  /** Opens the task's fields: in its details on a desktop, in its row on a phone. */
   onEdit: () => void;
-  /** The card or row, which the menu opens from. */
-  children: ReactElement<Record<string, unknown>>;
+  onDelete?: () => void;
 }) {
   const done = props.done.has(item.uid);
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
@@ -76,7 +82,7 @@ export function TaskContextMenu({
   const move = useMoveTask(item);
 
   return (
-    <ActionContextMenu target={children} title={item.title}>
+    <>
       <ActionMenuItem
         icon={done ? <Undo2 aria-hidden /> : <Check aria-hidden />}
         onSelect={() => props.onToggle(item, via)}
@@ -115,14 +121,33 @@ export function TaskContextMenu({
             </>
           ) : null}
           <ActionMenuSeparator />
-          <ActionMenuItem
-            icon={<Trash2 aria-hidden />}
-            onSelect={() => props.onDeleteTask(item)}
-          >
+          <ActionMenuItem icon={<Trash2 aria-hidden />} onSelect={onDelete}>
             Delete
           </ActionMenuItem>
         </>
       ) : null}
+    </>
+  );
+}
+
+export function TaskContextMenu({
+  item,
+  props,
+  via,
+  onEdit,
+  children,
+}: {
+  item: TodoItem;
+  props: ViewProps;
+  via: CheckedVia;
+  /** Opens the task's fields: in its details on a desktop, in its row on a phone. */
+  onEdit: () => void;
+  /** The card or row, which the menu opens from. */
+  children: ReactElement<Record<string, unknown>>;
+}) {
+  return (
+    <ActionContextMenu target={children} title={item.title}>
+      <TaskMenuItems item={item} props={props} via={via} onEdit={onEdit} />
     </ActionContextMenu>
   );
 }

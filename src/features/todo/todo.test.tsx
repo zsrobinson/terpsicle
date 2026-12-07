@@ -1810,6 +1810,18 @@ describe("your own tasks", () => {
     await user.click(
       await screen.findByRole("button", { name: "Office hours options" }),
     );
+    // The ⋯ holds the right-click menu's actions, in its order.
+    expect(
+      within(await screen.findByRole("menu", { name: "Office hours" }))
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent),
+    ).toEqual([
+      "Mark done",
+      "Edit",
+      "Move a day earlier",
+      "Move a day later",
+      "Delete",
+    ]);
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     const title = await screen.findByRole("textbox", { name: "Title" });
     await user.clear(title);

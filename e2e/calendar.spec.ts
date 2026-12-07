@@ -178,7 +178,7 @@ test("a block's tool strip: names open on hover, a second click shuts it, a doub
     .first();
   await block.click();
   const strip = page.getByRole("toolbar", { name: "CMSC351 tools" });
-  const bookmark = strip.getByRole("button", { name: "Bookmark" });
+  const bookmark = strip.getByRole("button", { name: "Bookmark instead" });
   await expect(bookmark).not.toHaveAttribute("data-open");
   await bookmark.hover();
   await expect(bookmark).toHaveAttribute("data-open", "");
@@ -230,12 +230,12 @@ test("a class's right-click menu is its row's, and Remove has Undo", async ({
     .click({ button: "right" });
   const menu = page.getByRole("menu");
   await expect(
-    menu.getByRole("menuitem", { name: "See sections and details" }),
+    menu.getByRole("menuitem", { name: "Sections", exact: true }),
   ).toBeVisible();
   await expect(
     menu.getByRole("menuitem", { name: "Bookmark instead" }),
   ).toBeVisible();
-  await menu.getByRole("menuitem", { name: "Remove from plan" }).click();
+  await menu.getByRole("menuitem", { name: "Remove", exact: true }).click();
   await expect(
     calendar(page).getByRole("button", { name: /^ECON200 0101/ }),
   ).toHaveCount(0);

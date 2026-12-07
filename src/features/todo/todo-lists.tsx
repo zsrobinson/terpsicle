@@ -2,15 +2,15 @@ import { MoreHorizontal } from "lucide-react";
 import { useRef, useState } from "react";
 import type { CourseCode, CourseColor, IsoDate, TodoItem } from "~/core/schema";
 import { relativeDue, taskFieldsOf } from "~/core/todo";
-import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
+import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { ListRow } from "~/ui/list-row";
 import { TaskEditor } from "./task-form";
-import { TaskContextMenu } from "./task-menu";
+import { TaskContextMenu, TaskMenuItems } from "./task-menu";
 import { TodoItemRow } from "./todo-item";
 
 // Items as rows (docs/V3.md §3.9): a phone's days, and No date in the
-// sidebar. An own task's row has Edit and Delete.
+// sidebar. An own task's row has a ⋯ with its right-click menu's actions.
 
 export interface ItemLook {
   course: CourseCode | null;
@@ -52,23 +52,30 @@ export interface ViewProps {
   openDetails?: (item: TodoItem) => void;
 }
 
-/** An own task's ⋯: Edit and Delete. */
+/**
+ * An own task's ⋯: its right-click menu's actions, the same ones in the same
+ * order (./task-menu), for whoever doesn't right-click.
+ */
 export function TaskMenu({
   item,
+  props,
+  via,
   onEdit,
   onDelete,
   className,
 }: {
   item: TodoItem;
+  props: ViewProps;
+  via: CheckedVia;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   className?: string;
 }) {
   const editing = useRef(false);
   return (
     <ActionMenu
       title={item.title}
-      tooltip="Edit or delete this task"
+      tooltip="Actions for this task"
       align="end"
       // Edit's fields take focus, in the row's place: not back to the ⋯.
       finalFocus={() => {
@@ -87,15 +94,16 @@ export function TaskMenu({
         </Button>
       }
     >
-      <ActionMenuItem
-        onSelect={() => {
+      <TaskMenuItems
+        item={item}
+        props={props}
+        via={via}
+        onEdit={() => {
           editing.current = true;
           onEdit();
         }}
-      >
-        Edit
-      </ActionMenuItem>
-      <ActionMenuItem onSelect={onDelete}>Delete</ActionMenuItem>
+        onDelete={onDelete}
+      />
     </ActionMenu>
   );
 }
@@ -141,8 +149,9 @@ function OwnTaskRow({
         menu={
           <TaskMenu
             item={item}
+            props={props}
+            via="list"
             onEdit={() => setEditing(true)}
-            onDelete={() => props.onDeleteTask(item)}
             className="-my-3 md:-my-1.5"
           />
         }
