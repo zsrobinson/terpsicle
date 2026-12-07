@@ -6,10 +6,10 @@ export function ScoreBar({ score }: { score: number }) {
   return (
     <span
       aria-hidden="true"
-      className="relative h-1 w-5 shrink-0 overflow-hidden rounded-full bg-fg/15"
+      className="relative h-1 w-5 shrink-0 overflow-hidden rounded-full bg-hairline-strong"
     >
       <span
-        className="absolute inset-y-0 left-0 rounded-full bg-fg"
+        className="absolute inset-y-0 left-0 rounded-full bg-muted"
         style={{
           width: `${Math.round(Math.min(1, Math.max(0, score)) * 100)}%`,
         }}
