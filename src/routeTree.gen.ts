@@ -26,6 +26,7 @@ import { Route as AdminGradesRouteImport } from './routes/admin.grades'
 import { Route as AdminKitRouteImport } from './routes/admin.kit'
 import { Route as AuthTestRouteImport } from './routes/auth/test'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as PlanIndexRouteImport } from './routes/plan.index'
 import { Route as PlanImportRouteImport } from './routes/plan.import'
 import { Route as PlanProblemsRouteImport } from './routes/plan.problems'
@@ -140,6 +141,11 @@ const ChatIndexRoute = ChatIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ChatRoute,
+} as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PlanIndexRoute = PlanIndexRouteImport.update({
   id: '/',
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/admin/grades': typeof AdminGradesRoute
   '/admin/kit': typeof AdminKitRoute
   '/auth/test': typeof AuthTestRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/plan/import': typeof PlanImportRoute
   '/plan/problems': typeof PlanProblemsRoute
   '/plan/samples': typeof PlanSamplesRoute
@@ -349,6 +356,7 @@ export interface FileRoutesByTo {
   '/admin/grades': typeof AdminGradesRoute
   '/admin/kit': typeof AdminKitRoute
   '/auth/test': typeof AuthTestRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/plan/import': typeof PlanImportRoute
   '/plan/problems': typeof PlanProblemsRoute
   '/plan/samples': typeof PlanSamplesRoute
@@ -398,6 +406,7 @@ export interface FileRoutesById {
   '/admin/grades': typeof AdminGradesRoute
   '/admin/kit': typeof AdminKitRoute
   '/auth/test': typeof AuthTestRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/plan/import': typeof PlanImportRoute
   '/plan/problems': typeof PlanProblemsRoute
   '/plan/samples': typeof PlanSamplesRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/admin/grades'
     | '/admin/kit'
     | '/auth/test'
+    | '/oauth/consent'
     | '/plan/import'
     | '/plan/problems'
     | '/plan/samples'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/admin/grades'
     | '/admin/kit'
     | '/auth/test'
+    | '/oauth/consent'
     | '/plan/import'
     | '/plan/problems'
     | '/plan/samples'
@@ -541,6 +552,7 @@ export interface FileRouteTypes {
     | '/admin/grades'
     | '/admin/kit'
     | '/auth/test'
+    | '/oauth/consent'
     | '/plan/import'
     | '/plan/problems'
     | '/plan/samples'
@@ -590,6 +602,7 @@ export interface RootRouteChildren {
   AdminGradesRoute: typeof AdminGradesRoute
   AdminKitRoute: typeof AdminKitRoute
   AuthTestRoute: typeof AuthTestRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   PlanSharedRoute: typeof PlanSharedRoute
   ReviewsSlugRoute: typeof ReviewsSlugRoute
   ReviewsMineRoute: typeof ReviewsMineRoute
@@ -723,6 +736,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/chat/'
       preLoaderRoute: typeof ChatIndexRouteImport
       parentRoute: typeof ChatRoute
+    }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/plan/': {
       id: '/plan/'
@@ -1012,6 +1032,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminGradesRoute: AdminGradesRoute,
   AdminKitRoute: AdminKitRoute,
   AuthTestRoute: AuthTestRoute,
+  OauthConsentRoute: OauthConsentRoute,
   PlanSharedRoute: PlanSharedRoute,
   ReviewsSlugRoute: ReviewsSlugRoute,
   ReviewsMineRoute: ReviewsMineRoute,
@@ -1027,12 +1048,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

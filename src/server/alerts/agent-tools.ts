@@ -1,8 +1,8 @@
 // Seat watches for agents (DATA.md §7.1 Agents): the tools a signed-in
 // MCP server offers once the person has granted an agent the `alerts`
 // scope. Not on the public /mcp: it can't know who anyone is. The signed-in
-// server (docs/MCP.md, the owner's design of 2026-12-05) registers these
-// unchanged; until then they run only in tests.
+// server (/mcp/account, docs/MCP.md "Signed-in server") registers these
+// unchanged.
 //
 // Seat alerts happen rarely, a few times a semester, so each answer carries
 // what the person should hear: what they'll be told, where, and how it

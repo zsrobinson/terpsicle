@@ -37,7 +37,12 @@ Revisit if: the owner sets a new direction.
 ### A public MCP server over what /data serves
 2026-11-05 · owner (the server), agent (SDK, prefix, limit) · app-wide
 `/mcp` gives agents the public data (catalog, seats, history and offering patterns, PlanetTerp ratings and grades) and the scheduler's checker and generator, with no sign-in and nothing anyone wrote or saved. Agent defaults inside it: the official MCP SDK, stateless; `umd_`-prefixed tools; 600 calls a minute per address (docs/MCP.md).
-Revisit if: agents need someone's own plans or Todo, which needs sign-in for agents (OAuth) first.
+Revisit if: agents need someone's own plans or Todo, which needs sign-in for agents (OAuth) first. (Changed 2026-12-07: they do; see the next entry.)
+
+### A signed-in MCP server, with Terpsicle as the OAuth server
+2026-12-07 · owner (the design), agent (library, storage, lifetimes) · app-wide
+"Go through with the changes that would allow for signing in in order to access your own account stuff." `/mcp/account` serves one person's plans, four-year plan (grades stripped), settings, Todo and seat watches to an app they allowed, behind the same UMD-only Google sign-in; public `/mcp` is unchanged. Four coarse scopes (`read`, `plans:write`, `todo:write`, `alerts`); every tool works on the token's account only, and no tool takes an account id. Excluded, each written in the parity ledger (`src/server/mcp/account/ledger.ts`): grades, Chat, reviews, reports, account delete and export, the ELMS feed, push devices, sign-out and admin. Agent defaults: `@cloudflare/workers-oauth-provider` (no nodejs_compat; Web Crypto and KV `OAUTH_KV`, tokens hashed); D1 `agent_grants` checked on every call, so Disconnect and account deletion stop an app at once; access tokens an hour, refresh tokens rotating, 30 days idle and 180 at most; Disconnect has no undo, since the tokens are gone.
+Revisit if: an app needs Chat or notification settings, people want a grace period on Disconnect, or KV's consistency makes the library's revocation lag matter (D1 already cuts calls off).
 
 ### Five products in color order
 2026-09-26 · owner · app-wide

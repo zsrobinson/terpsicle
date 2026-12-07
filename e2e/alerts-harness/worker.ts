@@ -45,6 +45,8 @@ function apiEnv(env: HarnessEnv): ApiEnv {
     AUTH_TEST_MODE: "true",
     // Moderation isn't part of this harness.
     AI: { run: async () => ({}) } as unknown as Ai,
+    // Nor are connected apps (the signed-in MCP server's OAuth records).
+    OAUTH_KV: {} as KVNamespace,
   };
 }
 

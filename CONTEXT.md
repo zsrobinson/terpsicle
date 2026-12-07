@@ -63,6 +63,17 @@ _Avoid_: landing page (in copy), the atom, the tangle or detangle (rejected desi
 `/mcp`: Terpsicle's public data for AI agents over the Model Context Protocol, read-only and with no sign-in. Its tools are named `umd_*` (`umd_search_courses`, `umd_check_offerings`, …). It's a way in for agents, not a sixth product: no page, mark or color (docs/MCP.md).
 _Avoid_: API (that's `/api`, the app's own), plugin, connector (that's the client's word for it)
 
+**Signed-in MCP server**:
+`/mcp/account`: the MCP server that acts for one person, for an app they allowed on the consent page. Its own tools are named `terpsicle_*` (`terpsicle_list_plans`, `terpsicle_save_task`, …); seat watches keep their `umd_*` names (docs/MCP.md, "Signed-in server").
+_Avoid_: private API, user MCP
+
+**Connected app**:
+An app someone allowed to use the signed-in MCP server: Claude, ChatGPT and the like. Settings lists them under "Connected apps", each with what it may do and when it was last used, and Disconnect ends one at once. In code, a grant (`agent_grants`).
+_Avoid_: integration, authorized client (in copy)
+
+**Scope** (connected apps):
+What a connected app may do: `read`, `plans:write`, `todo:write` or `alerts`. The consent page and Settings say each in plain words ("Change your schedule plans and four-year plan").
+
 **Family bar**:
 The one bar on every page: the wordmark, the Early access chip and the five products as tabs (folded into the product menu on narrow screens, and into the tab bar on phones, where the bar keeps only the product's context), the product's context, then the page's own controls (its status, its tools, Share) and the account cluster. The product you're on shows its mark and name, the others just their marks (Home and Settings show only marks), and hovering or tabbing to a tab opens that one tab's name. The Early access chip shows from 1536px, on every bar alike, so the product tabs sit in the same place on every product; narrower, the product menu says it. Code says `AppBar` and `ProductTabs`.
 

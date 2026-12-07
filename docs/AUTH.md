@@ -19,6 +19,7 @@ How Terpsicle knows who someone is. The plan is `docs/V2.md` §4; this is how th
 | `requireUser`, `requireAdmin`, the origin check | `src/server/auth/guard.ts` |
 | `me`, `auth/sign-out`, `account/delete`, `auth/test-sign-in` | `src/server/auth/api.ts`, registered in `src/server/auth/api-routes.ts` |
 | The old pictures' cleanup (R2 `avatars/`) | `src/server/auth/legacy-pictures.ts` |
+| Apps that act for you: the OAuth server, consent, connected apps | `src/server/auth/oauth.ts`, `agent-grants.ts`, `agents-api.ts`; the page `src/features/agents/` (docs/MCP.md, "Signed-in server") |
 | Admins | `config/admins.txt`, read by `src/server/auth/admin.ts` |
 | The account purge | `src/server/auth/purge.ts` (`PURGE_LEDGER` lists every table), run by `src/jobs/daily.ts` (`7 13 * * *`) |
 | Top bar button and menu, `/settings`, `/signin`, `/auth/test` | `src/features/auth/`, `src/routes/{settings,signin}.tsx`, `src/routes/auth/test.tsx`. On phones one top-bar button holds both the account (or Sign in) and the theme, so the plan's name keeps a tappable width. |
@@ -166,6 +167,16 @@ These never refresh sessions or set cookies. For a GET that only reads (like an 
 - Show the stored name, never your own copy: it changes when the person signs in again.
 - Never log, track or put in an event a name, email, directory ID, token, cookie or `sub`. Log check names and statuses only.
 - A reviewer's identity never reaches readers, moderation or the admin view (V2.md §7.5).
+
+## Apps that act for you
+
+The signed-in MCP server (`/mcp/account`, docs/MCP.md "Signed-in server") lets an app such as Claude act for someone. Terpsicle is its OAuth 2.1 authorization server (`src/server/auth/oauth.ts`, on `@cloudflare/workers-oauth-provider`), and this sign-in is its identity step: `GET /oauth/authorize` reads the session here like any page, sends someone signed out through `/signin` and back, then opens the consent page. Allowing writes a D1 `agent_grants` row that `/mcp/account` checks on every call, together with `users.status = 'active'`, so:
+
+- **Delete account** stops every connected app at once, with the sessions; the purge then revokes the grants in KV and deletes the rows (`purge.ts`, step 1b).
+- **Disconnect** (Settings > Connected apps) deletes the row and revokes the grant. There's no undo: the app has to ask again.
+- **Signing out** doesn't touch connected apps: they're separate from the browser's session.
+
+The OAuth routes need no secret of their own: KV `OAUTH_KV` holds tokens only as hashes, and the library seals each grant's props under its token. Previews have their own KV namespace and sign in with test mode as usual.
 
 ## Admins
 

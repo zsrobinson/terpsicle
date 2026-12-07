@@ -7,7 +7,12 @@
   // Newest date the pinned workerd supports; bump it together with wrangler.
   "compatibility_date": "2026-09-23",
   // TanStack Start's request handler uses AsyncLocalStorage from node:async_hooks.
-  "compatibility_flags": ["nodejs_compat"],
+  // global_fetch_strictly_public: a fetch to one of our own hosts goes out
+  // to the internet, not straight to this Worker; the signed-in MCP server's
+  // OAuth library needs it before it fetches an app's Client ID Metadata
+  // Document, so a client can't point it at an address only we can reach
+  // (docs/MCP.md, "Signed-in server").
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Workers Logs keep what we log ourselves (errors, cron outcomes), never
   // the addresses of requests: an address can hold a share link's plan, a
   // calendar feed's token or an email-off key. Invocation logs (one entry
@@ -145,6 +150,13 @@
     "USER_DATA_KEY_ID": "k1"
   },
   "ai": { "binding": "AI" },
+  // The signed-in MCP server's OAuth records (docs/MCP.md, "Signed-in
+  // server"): apps, grants, and tokens by hash only, kept by
+  // @cloudflare/workers-oauth-provider. Who's connected, and whether a grant
+  // still holds, is D1's agent_grants, which the server checks on every call.
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "4eba7343677146c9be41f4564ce4306e" }
+  ],
   // The public MCP server's limit per address (docs/MCP.md): 600 calls a
   // minute, counted per Cloudflare location. Generous because hosted
   // clients (Claude's connectors) call from a few shared addresses for all
@@ -228,6 +240,11 @@
         "migrations_dir": "migrations"
       }
     ],
-    "ai": { "binding": "AI" }
+    "ai": { "binding": "AI" },
+    // Previews' own OAuth records, shared by every preview: a token names
+    // its preview's address as its audience, so it works nowhere else.
+    "kv_namespaces": [
+      { "binding": "OAUTH_KV", "id": "4ebf39c6db65459ebefa2d4b5ed3f579" }
+    ]
   }
 }
