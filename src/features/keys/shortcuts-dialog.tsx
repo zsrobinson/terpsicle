@@ -24,19 +24,16 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent size="wide">
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <div className="mt-4 gap-x-8 sm:columns-2">
           {GROUPS.map((group) => (
             <section
               key={group.area}
               aria-labelledby={`shortcuts-${group.area}`}
-              className="mb-5 break-inside-avoid"
+              className="mb-6 break-inside-avoid"
             >
-              <h3
-                id={`shortcuts-${group.area}`}
-                className="font-medium text-muted text-xs"
-              >
+              <h3 id={`shortcuts-${group.area}`} className="emph-label text-xs">
                 {group.name}
               </h3>
               <dl className="mt-1 divide-y divide-hairline">
