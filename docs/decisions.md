@@ -519,6 +519,11 @@ Revisit if: it annoys people.
 Sharing moves out of the Export tab to an outlined "Share" button at the top left of the calendar (Plan's semesters too), opening a popover with the link, Copy link and a note that the link is a copy held in the URL. The owner: "[icon Share] … opens a popover thing right below it". It opens from the family bar as an icon (see "One bar at the top"). (changed 2026-09-28: it was in a canvas bar of its own; the owner wanted one bar.)
 Revisit if: people don't find it.
 
+### Share: link, picture or calendar
+2026-12-07 · owner (Round 5, 20B) · one feature
+Schedule's Share popover keeps the link, Copy link and the note, and adds the week under them: a small preview, "Copy picture" (a PNG of the week in the theme on screen, plan name and term on top, drawn on a canvas from `weekPictureLayout` in core) and "Add to calendar" (the Register tab's .ics, disabled with a tooltip until the term's dates are published and the plan has a class). The popover now opens on phones too, instead of the share sheet straight away: there "Share link" and "Share picture" hand off to the sheet. Agent defaults: the picture is drawn as the popover opens, so a phone's sheet gets the file within the press; Copy hands the clipboard a promise of the PNG (Safari takes nothing else); where the clipboard can't take a picture, or refuses it, the PNG downloads. Plan's four-year share gets the phone behavior only. This brings back the image export SPEC §1 once left out.
+Revisit if: people still want the sheet on the first tap, or ask for blocks or rooms in the picture.
+
 ### Export is now Register
 2026-09-28 · agent · one feature
 With Share gone, the tab is registration day's checklist (the owner: "the registration/alerts checklist"), so it's "Register", `/schedule/register`, id `register`. Saved prefs and old links saying `export` read as `register`, and `/schedule/export` redirects. The .ics stays, as its second part.

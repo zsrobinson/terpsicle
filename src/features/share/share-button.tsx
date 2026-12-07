@@ -14,9 +14,11 @@ import { openShareSheet, prefersShareSheet } from "./native-share";
 // top"). It opens a popover right below it: the link in a read-only field,
 // "Copy link", and one sentence saying the link is a copy of the plan, held
 // in the URL itself, so it won't follow later edits. The link is made when
-// the popover opens, from the plan as it is then. On a phone or tablet, the
-// same press opens the system's share sheet with the link instead
-// (./native-share), and the popover is the fallback where there's none.
+// the popover opens, from the plan as it is then. A product can add more
+// under it (Schedule's picture and calendar file: docs/decisions.md, "Share:
+// link, picture or calendar"). On a phone or tablet with a share sheet the
+// popover still opens, and its button says "Share link" and hands the link
+// to the sheet (./native-share).
 
 export function ShareButton({
   link,
@@ -24,6 +26,8 @@ export function ShareButton({
   note,
   onCopied,
   onShared,
+  tooltip = "Share a link to this plan",
+  children,
   className,
 }: {
   /** The link, made fresh each time the popover opens. */
@@ -36,10 +40,16 @@ export function ShareButton({
   onCopied?: () => void;
   /** After the share sheet sent the link somewhere: count it. */
   onShared?: () => void;
+  /** The Share icon's tooltip. */
+  tooltip?: string;
+  /** More ways to share, under the note; mounted only while it's open. */
+  children?: ReactNode;
   className?: string;
 }) {
   const [url, setUrl] = useState("");
   const [open, setOpen] = useState(false);
+  // Decided as it opens, with the link: a phone's sheet, or the clipboard.
+  const [sheet, setSheet] = useState(false);
   const fieldId = useId();
   const noteId = useId();
 
@@ -47,6 +57,14 @@ export function ShareButton({
     if (!(await copyText(url))) return;
     noteToast("Copied link", { id: "share" });
     onCopied?.();
+  };
+
+  const shareLink = () => {
+    // Still inside the press, which the share sheet needs.
+    void openShareSheet({ url }).then((result) => {
+      if (result === "shared") onShared?.();
+      else if (result === "failed") void copy();
+    });
   };
 
   return (
@@ -59,18 +77,11 @@ export function ShareButton({
         }
         const made = link();
         setUrl(made);
-        if (!prefersShareSheet(made)) {
-          setOpen(true);
-          return;
-        }
-        // Still inside the press, which the share sheet needs.
-        void openShareSheet(made).then((result) => {
-          if (result === "shared") onShared?.();
-          else if (result === "failed") setOpen(true);
-        });
+        setSheet(prefersShareSheet(made));
+        setOpen(true);
       }}
     >
-      <WithTooltip label="Share a link to this plan">
+      <WithTooltip label={tooltip}>
         <PopoverTrigger
           render={
             <button
@@ -115,16 +126,26 @@ export function ShareButton({
               className="ident flex-1 md:text-xs"
             />
           </WithTooltip>
-          <WithTooltip label="Copy the link">
-            <Button onClick={() => void copy()}>
-              <Copy aria-hidden="true" />
-              Copy link
-            </Button>
-          </WithTooltip>
+          {sheet ? (
+            <WithTooltip label="Send the link from your share sheet">
+              <Button onClick={shareLink}>
+                <Share2 aria-hidden="true" />
+                Share link
+              </Button>
+            </WithTooltip>
+          ) : (
+            <WithTooltip label="Copy the link">
+              <Button onClick={() => void copy()}>
+                <Copy aria-hidden="true" />
+                Copy link
+              </Button>
+            </WithTooltip>
+          )}
         </div>
         <p id={noteId} className="text-muted text-xs">
           {note}
         </p>
+        {children}
       </PopoverContent>
     </Popover>
   );

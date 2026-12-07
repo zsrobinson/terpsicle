@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import type { CourseCode, CourseColor } from "~/core/schema";
 import { sharePayloadFromPlan, shareUrl } from "~/core/share";
 import { track } from "~/lib/analytics";
@@ -6,7 +7,14 @@ import { ShareButton } from "./share-button";
 
 // Schedule's Share button in its bar (DATA.md §8): the plan on screen as a
 // share link, with its term's blocks and its courses' colors. A shared plan
-// open read-only shares the same way, so a link can be passed on.
+// open read-only shares the same way, so a link can be passed on. Under the
+// link, the week itself: a picture of it to paste into a group chat, and
+// the term's .ics, as the Register tab makes it (docs/decisions.md, "Share:
+// link, picture or calendar").
+
+const WeekShare = lazy(() =>
+  import("./week-share").then((m) => ({ default: m.WeekShare })),
+);
 
 export function ScheduleShare() {
   const current = useCurrentPlan();
@@ -15,6 +23,7 @@ export function ScheduleShare() {
   return (
     <ShareButton
       title={`Share ${plan.name}`}
+      tooltip="Share this plan: a link, a picture or a calendar file"
       link={() => {
         const planColors: Record<CourseCode, CourseColor> = {};
         for (const [code, color] of Object.entries(colors))
@@ -27,6 +36,13 @@ export function ScheduleShare() {
       note="The link holds a copy of this plan in the URL itself, so it won't change when you edit the plan later."
       onCopied={() => track("share_link_copied", { product: "schedule" })}
       onShared={() => track("share_link_shared", { product: "schedule" })}
-    />
+    >
+      {/* Its height held while it loads, so the popover doesn't jump. */}
+      <Suspense
+        fallback={<div className="h-33 border-hairline border-t max-md:h-36" />}
+      >
+        <WeekShare current={current} />
+      </Suspense>
+    </ShareButton>
   );
 }

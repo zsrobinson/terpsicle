@@ -206,27 +206,38 @@ test.describe("Share", () => {
     await expect(shareButton(page)).toBeVisible();
   }
 
-  test("a phone hands the link to the share sheet; a desktop keeps the popover", async ({
+  test("a phone's popover hands the link to the share sheet; a desktop's copies it", async ({
     page,
     isMobile,
   }) => {
     await shareSheet(page, true);
     await openSchedule(page);
     await shareButton(page).click();
+    // The popover opens either way, so they see what they're sending.
     const popover = page.getByRole("dialog", { name: "Share Plan A" });
+    await expect(popover).toBeVisible();
+    await expect(
+      popover.getByRole("img", { name: "Plan A's week" }),
+    ).toBeVisible();
     if (isMobile) {
+      expect(await shared(page)).toEqual([]);
+      await popover.getByRole("button", { name: "Share link" }).click();
       await expect.poll(() => shared(page)).toHaveLength(1);
       const [link = ""] = await shared(page);
       expect(new URL(link).pathname).toBe("/schedule");
       expect(new URL(link).searchParams.has("plan")).toBe(true);
-      await expect(popover).toHaveCount(0);
     } else {
-      await expect(popover).toBeVisible();
       await expect(
         popover.getByRole("button", { name: "Copy link" }),
       ).toBeVisible();
+      await expect(
+        popover.getByRole("button", { name: "Copy picture" }),
+      ).toBeVisible();
       expect(await shared(page)).toEqual([]);
     }
+    await expect(
+      popover.getByRole("button", { name: "Add to calendar" }),
+    ).toBeVisible();
   });
 
   test("without a share sheet, a phone gets the popover and Copy link", async ({
