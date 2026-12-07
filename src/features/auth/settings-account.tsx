@@ -6,6 +6,7 @@ import { SettingsSectionPage } from "~/features/settings/section-page";
 import { settingsSection } from "~/features/settings/sections";
 import { DataRow } from "~/features/your-data/your-data-section";
 import { track } from "~/lib/analytics";
+import { usePressTwice } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -184,12 +185,15 @@ function AccountActions() {
 
 /**
  * "Delete your account", in Your data: no confirmation dialog (DESIGN §5).
- * The account waits a week, and Undo signs back in, which keeps it.
+ * It takes two presses on the same spot, like every big delete (docs/
+ * decisions.md, "Press twice for big deletes"). The account waits a week,
+ * and Undo signs back in, which keeps it.
  */
 export function DeleteAccount() {
   const deleteAccount = useAccount((s) => s.deleteAccount);
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { armed, press } = usePressTwice("Delete your account?");
 
   const run = async () => {
     setWorking(true);
@@ -221,14 +225,35 @@ export function DeleteAccount() {
       title="Delete your account"
       description="Signs you out everywhere, then waits a week: signing in before then keeps it. After that, your profile, synced plans, four-year plans, settings, Todo tasks, seat watches and chat messages are gone for good, and what was encrypted can't be read again, even from a backup. Reviews you posted stay up with no name on them. Plans in this browser stay."
       action={
-        <WithTooltip label="Signs you out everywhere. The account goes after a week unless you sign in again.">
+        <WithTooltip
+          label={
+            armed
+              ? "Press again to delete"
+              : "Signs you out everywhere. The account goes after a week unless you sign in again."
+          }
+        >
           <Button
             variant="outline"
             size="sm"
             disabled={working}
-            onClick={() => void run()}
+            data-armed={armed || undefined}
+            className={
+              armed
+                ? "border-transparent bg-error-soft text-error hover:bg-error-soft"
+                : undefined
+            }
+            onClick={() => {
+              if (press()) void run();
+            }}
           >
-            {working ? "Deleting…" : "Delete account"}
+            {working ? (
+              "Deleting…"
+            ) : armed ? (
+              // Said aloud as it changes, like a press-twice menu item.
+              <span aria-live="assertive">Delete your account?</span>
+            ) : (
+              "Delete account"
+            )}
           </Button>
         </WithTooltip>
       }

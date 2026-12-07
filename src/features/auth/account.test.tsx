@@ -586,7 +586,13 @@ describe("/settings", () => {
     const client = await loaded(signedIn());
     const user = userEvent.setup();
     await yourData();
+    // Press twice (docs/decisions.md, "Press twice for big deletes"): the
+    // first asks in place, the second deletes.
     await user.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(client.account.delete).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: "Delete your account?" }),
+    );
     expect(client.account.delete).toHaveBeenCalledOnce();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(
