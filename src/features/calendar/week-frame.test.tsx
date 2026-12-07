@@ -79,4 +79,36 @@ describe("WeekFrame", () => {
     expect(document.querySelector("[data-overlay-room]")).toBeNull();
     height.mockRestore();
   });
+
+  it("holds a one-line hint's room, so a hint appearing never moves the grid", () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(34);
+    const { rerender } = render(
+      <WeekFrame
+        days={["M"]}
+        startMinute={8 * 60}
+        endMinute={17 * 60}
+        holdOverlayRoom
+      />,
+    );
+    // No hint yet: the room is already there.
+    expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
+      height: "50px",
+    });
+    rerender(
+      <WeekFrame
+        days={["M"]}
+        startMinute={8 * 60}
+        endMinute={17 * 60}
+        holdOverlayRoom
+        overlay={<div>CMSC351 has no other sections.</div>}
+      />,
+    );
+    // A one-line hint fits the room it held: nothing moved.
+    expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
+      height: "50px",
+    });
+    height.mockRestore();
+  });
 });

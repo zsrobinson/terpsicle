@@ -223,7 +223,7 @@ function ClassCard({
           }
           aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
           data-course={entry.courseCode}
-          className="flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl border border-l-4 px-3 py-2 text-left"
+          className="flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl border px-3 py-2 text-left"
           style={tintStyle(entry.color)}
         >
           <span className="flex items-baseline gap-2">

@@ -47,6 +47,12 @@ export interface WeekFrameProps {
    * the first hour's classes, and the hours still fit the height.
    */
   overlay?: ReactNode;
+  /**
+   * Keeps a one-line hint's room at the top of the grid even while there's
+   * no hint, so one appearing (a course opened, a result hovered) never
+   * moves the grid or changes the hours' height.
+   */
+  holdOverlayRoom?: boolean;
   /** Positioned over the hour grid, right of the gutter. */
   children?: (layout: CalendarLayout) => ReactNode;
   /**
@@ -71,6 +77,12 @@ export function hourLabel(minute: number): string {
 
 /** The space between the day names and the hint, and the hint and the grid. */
 const OVERLAY_GAP = 8;
+
+/**
+ * A one-line hint's room (`CanvasHint`: a 20px line, 6px padding above and
+ * below, a 1px border) with its gaps: what `holdOverlayRoom` keeps.
+ */
+const ONE_LINE_ROOM = 20 + 2 * 6 + 2 + 2 * OVERLAY_GAP;
 
 /**
  * The room the floating hint takes at the top of the grid: its height and a
@@ -111,6 +123,7 @@ export function WeekFrame({
   minHourHeight = MIN_HOUR_HEIGHT,
   top,
   overlay,
+  holdOverlayRoom = false,
   children,
   bottomInset = 0,
   emptyLabel,
@@ -133,7 +146,10 @@ export function WeekFrame({
     return () => observer.disconnect();
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
-  const reserved = useOverlayRoom(overlayBox);
+  const measured = useOverlayRoom(overlayBox);
+  const reserved = holdOverlayRoom
+    ? Math.max(measured, ONE_LINE_ROOM)
+    : measured;
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 
   const hourHeight = fitHourHeight(available, hours, minHourHeight);
@@ -204,7 +220,7 @@ export function WeekFrame({
             ))}
           </div>
           {/* The hint's room: at the top, the grid starts below the card. */}
-          {overlay && reserved > 0 ? (
+          {reserved > 0 ? (
             <div
               aria-hidden="true"
               data-overlay-room=""

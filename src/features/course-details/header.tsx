@@ -131,8 +131,20 @@ export function DetailsHeader({
             <AboutMore course={course} onOpenCourse={openCourse} />
           </div>
         ) : course.description ? (
-          <WithTooltip label={course.description}>
-            <p className="line-clamp-2 text-muted">{course.description}</p>
+          // The clamp is only visual: a click or tap on it opens the whole
+          // description in place, as "More about this course" does. It's
+          // out of the tab order because that button sits right under it,
+          // and a screen reader already reads the full text.
+          <WithTooltip label="Read it all">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-expanded={false}
+              onClick={() => onAbout(true)}
+              className="block w-full cursor-pointer text-left text-muted hover:text-fg"
+            >
+              <span className="line-clamp-2">{course.description}</span>
+            </button>
           </WithTooltip>
         ) : null}
         <p className="flex flex-wrap items-center gap-x-3">

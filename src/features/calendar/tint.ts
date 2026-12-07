@@ -10,15 +10,15 @@ const cssVar = (token: string) => `var(--${token})`;
 
 /**
  * A placed class (docs/design/hybrid.md §1): the soft tint, its readable
- * ink, a 1px ring a step past the tint, and the course's bar down the left
- * edge (the block's wider left border).
+ * ink, and a 1px ring a step past the tint. No accent bar down the left
+ * edge: the owner finds it reads as generic (docs/decisions.md, "No
+ * accent bars down a block's left edge").
  */
 export function tintStyle(color: CourseColor): CSSProperties {
   const t = courseColorTokens(color);
   return {
     backgroundColor: cssVar(t.bg),
     borderColor: cssVar(t.ring),
-    borderLeftColor: cssVar(t.border),
     color: cssVar(t.fg),
   };
 }
