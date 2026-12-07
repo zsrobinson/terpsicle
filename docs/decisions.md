@@ -417,6 +417,11 @@ Revisit if: never on its own.
 Called "Seat watch" ("Watch for a seat", "Watching"), signed in, by push and email; signing in is part of the fix when signed out.
 Revisit if: signed-out people ask for it.
 
+### Seat alerts are decided once, then delivered from an outbox
+2026-12-07 · owner (the goal), agent (how) · one feature
+"now that agents could just do that work on behalf of a user, having alerts be really solid and dependable would be nice." A run records each alert as a `pending` row before sending, then delivers; failed emails are tried again 5, 10, 20 and 40 minutes later and then kept as `dead`; a retry first checks the watch still stands and the seats are still open (DATA.md §7.1 Delivery). At least once: a run that dies after sending but before recording can send a second email, which beats none. Push stays best-effort.
+Revisit if: people get duplicate seat emails, or the Email Service offers its own idempotency key.
+
 ### Wildcards, one matcher
 2026-09-26 · owner · one feature
 Generate and Plan take `CMSC4XX`-style patterns and GenEd wildcards ("any DSHS"), through one shared matcher in core. (changed 2026-09-28: every course search box reads patterns through it too, and a short one is a prefix, so "cmsc4x" is CMSC4XX; owner: "x's should be treated like wildcards".)

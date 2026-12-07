@@ -14,6 +14,7 @@ export type Job = (context: JobContext) => Promise<void>;
 
 export type JobName =
   | "seats"
+  | "seat-alerts"
   | "catalog"
   | "history"
   | "planetterp"

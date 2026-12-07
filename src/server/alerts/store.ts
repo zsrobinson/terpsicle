@@ -147,6 +147,24 @@ export async function getWatch(
   return openWatch(account, StoredWatchSchema.parse(row));
 }
 
+/** The watch whose row has this key (an outbox row's `section_key`), opened. */
+export async function getWatchByStoredKey(
+  data: UserData,
+  userId: string,
+  termId: string,
+  storedKey: string,
+): Promise<WatchRow | null> {
+  const row = await data.db
+    .prepare(
+      "SELECT * FROM seat_watches WHERE user_id = ?1 AND term_id = ?2 AND section_key = ?3",
+    )
+    .bind(userId, termId, storedKey)
+    .first();
+  if (!row) return null;
+  const [opened] = await openRows(data, userId, [StoredWatchSchema.parse(row)]);
+  return opened ?? null;
+}
+
 /** Adds the watch, sealed, unless it's on already; false when it was. */
 export async function insertWatch(
   data: UserData,
@@ -332,7 +350,7 @@ export async function deleteTermWatches(
   return result.meta.changes;
 }
 
-/** Seat-open alerts this person got since `since` (the daily cap). */
+/** Seat-open alerts decided for this person since `since` (the daily cap). */
 export async function countSends(
   db: D1Database,
   userId: string,
@@ -347,43 +365,188 @@ export async function countSends(
   return row?.n ?? 0;
 }
 
-/** Claims a dedupe key: the new row id, or null when it was sent (or tried) already. */
-export async function claimSend(
+// ---------- the alert outbox (0030, DATA.md §7.1 "Delivery") ----------
+
+/** Where an alert stands. `failed` is only on rows from before 0030. */
+export const OutboxStatusSchema = z.enum([
+  "pending",
+  "sent",
+  "retry",
+  "failed",
+  "dead",
+  "expired",
+  "dropped",
+]);
+export type OutboxStatus = z.infer<typeof OutboxStatusSchema>;
+
+/** `email`: the inbox, push and an email. `app`: the inbox and push only. */
+export const OutboxChannelSchema = z.enum(["email", "app"]);
+export type OutboxChannel = z.infer<typeof OutboxChannelSchema>;
+
+export const OutboxRowSchema = z.object({
+  id: z.number().int(),
+  user_id: z.string().min(1),
+  term_id: z.string().min(1),
+  /** The watch's stored key (its blind index), never the section. */
+  section_key: z.string().min(1),
+  channel: OutboxChannelSchema,
+  dedupe_key: z.string().min(1),
+  status: OutboxStatusSchema,
+  sent_at: z.string(),
+  batch_key: z.string().nullable(),
+  attempts: z.number().int().min(0),
+  next_attempt_at: z.string().nullable(),
+});
+export type OutboxRow = z.infer<typeof OutboxRowSchema>;
+
+/**
+ * One section alert, decided: written `pending` in the same batch that marks
+ * its watch notified. The unique dedupe key keeps a retried run from
+ * deciding it twice.
+ */
+export function insertOutboxRow(
   db: D1Database,
   row: {
     userId: string;
     termId: string;
-    sectionKey: string;
+    storedKey: string;
+    channel: OutboxChannel;
     dedupeKey: string;
-    sentAt: string;
+    batchKey: string;
+    decidedAt: string;
   },
-): Promise<number | null> {
-  const result = await db
+): D1PreparedStatement {
+  return db
     .prepare(
       `INSERT OR IGNORE INTO seat_alert_sends
-         (user_id, term_id, section_key, channel, dedupe_key, status, sent_at)
-       VALUES (?1, ?2, ?3, 'email', ?4, 'sent', ?5)`,
+         (user_id, term_id, section_key, channel, dedupe_key, status, sent_at, batch_key, attempts)
+       VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6, ?7, 0)`,
     )
-    .bind(row.userId, row.termId, row.sectionKey, row.dedupeKey, row.sentAt)
-    .run();
-  return result.meta.changes > 0 ? result.meta.last_row_id : null;
+    .bind(
+      row.userId,
+      row.termId,
+      row.storedKey,
+      row.channel,
+      row.dedupeKey,
+      row.decidedAt,
+      row.batchKey,
+    );
 }
 
-export async function finishSend(
+/** The outbox rows of these dedupe keys (what one run just decided). */
+export async function outboxRowsByKey(
+  db: D1Database,
+  dedupeKeys: readonly string[],
+): Promise<OutboxRow[]> {
+  if (dedupeKeys.length === 0) return [];
+  const placeholders = dedupeKeys.map((_, i) => `?${i + 1}`).join(", ");
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM seat_alert_sends WHERE dedupe_key IN (${placeholders})`,
+    )
+    .bind(...dedupeKeys)
+    .all();
+  return results.map((r) => OutboxRowSchema.parse(r));
+}
+
+/**
+ * Alerts to deliver again, oldest first: failed ones whose time has come,
+ * and pending ones a run decided but never finished (it stopped between the
+ * decision and the send).
+ */
+export async function dueOutboxRows(
+  db: D1Database,
+  now: Date,
+  options: { staleAfterMs: number; limit: number },
+): Promise<OutboxRow[]> {
+  const stale = new Date(now.getTime() - options.staleAfterMs).toISOString();
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM seat_alert_sends
+       WHERE (status = 'retry' AND next_attempt_at <= ?1)
+          OR (status = 'pending' AND sent_at <= ?2)
+       ORDER BY sent_at ASC, id ASC LIMIT ?3`,
+    )
+    .bind(now.toISOString(), stale, options.limit)
+    .all();
+  return results.map((r) => OutboxRowSchema.parse(r));
+}
+
+/** What became of one delivery attempt of an outbox row. */
+export type OutboxOutcome =
+  | { status: "sent"; providerId: string | null }
+  | { status: "retry"; nextAttemptAt: string; errorCode: string }
+  | { status: "dead"; errorCode: string }
+  | { status: "expired" | "dropped" };
+
+/** Records an attempt: `attempts` counts every delivery tried. */
+export function finishOutboxRow(
   db: D1Database,
   id: number,
-  outcome: { status: "sent"; providerId: string } | { status: "failed" },
-): Promise<void> {
-  await db
+  outcome: OutboxOutcome,
+): D1PreparedStatement {
+  const tried = outcome.status === "expired" || outcome.status === "dropped";
+  return db
     .prepare(
-      "UPDATE seat_alert_sends SET status = ?2, provider_id = ?3 WHERE id = ?1",
+      `UPDATE seat_alert_sends
+       SET status = ?2,
+           provider_id = COALESCE(?3, provider_id),
+           next_attempt_at = ?4,
+           error_code = ?5,
+           attempts = attempts + ?6
+       WHERE id = ?1`,
     )
     .bind(
       id,
       outcome.status,
       outcome.status === "sent" ? outcome.providerId : null,
-    )
-    .run();
+      outcome.status === "retry" ? outcome.nextAttemptAt : null,
+      outcome.status === "retry" || outcome.status === "dead"
+        ? outcome.errorCode.slice(0, 64)
+        : null,
+      tried ? 0 : 1,
+    );
+}
+
+/**
+ * The outbox in numbers, for the ops metrics and the admin page: rows
+ * decided since `since` by status, and what's still waiting to go.
+ */
+export async function outboxStats(
+  db: D1Database,
+  since: string,
+): Promise<{
+  byStatus: Record<OutboxStatus, number>;
+  waiting: number;
+  oldestWaitingAt: string | null;
+}> {
+  const [byStatus, waiting] = await db.batch<{
+    status?: string;
+    n: number;
+    oldest?: string | null;
+  }>([
+    db
+      .prepare(
+        "SELECT status, COUNT(*) AS n FROM seat_alert_sends WHERE sent_at >= ?1 GROUP BY status",
+      )
+      .bind(since),
+    db.prepare(
+      "SELECT COUNT(*) AS n, MIN(sent_at) AS oldest FROM seat_alert_sends WHERE status IN ('pending', 'retry')",
+    ),
+  ]);
+  const counts = Object.fromEntries(
+    OutboxStatusSchema.options.map((s) => [s, 0]),
+  ) as Record<OutboxStatus, number>;
+  for (const r of byStatus?.results ?? []) {
+    const status = OutboxStatusSchema.safeParse(r.status);
+    if (status.success) counts[status.data] = r.n;
+  }
+  const w = waiting?.results[0];
+  return {
+    byStatus: counts,
+    waiting: w?.n ?? 0,
+    oldestWaitingAt: w?.oldest ?? null,
+  };
 }
 
 /** Drops send records older than a week (the cap looks back one day). */

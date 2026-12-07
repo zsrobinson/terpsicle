@@ -13,11 +13,13 @@ import {
   toBase64url,
 } from "~/core/push";
 import {
+  manifestKey,
   SEAT_WATCH_MAX_PER_USER,
   type SeatsFile,
   SeatUnwatchResultSchema,
   SeatWatchListResultSchema,
   SeatWatchResultSchema,
+  seatsKey,
   TERMS_KEY,
   TermsFileSchema,
 } from "~/core/schema";
@@ -37,7 +39,7 @@ import { TEST_VAPID_KEYS } from "../push/config";
 import { saveSubscription } from "../push/store";
 import { payloadOf } from "../push/testing";
 import { userDataForJob } from "../security/user-keys";
-import { notifySeatChanges } from "./notify";
+import { ALERT_RETRY, notifySeatChanges, retrySeatAlerts } from "./notify";
 import { endPastTermWatches, oneClickStopUrl } from "./service";
 
 const ORIGIN = "https://terpsicle.com";
@@ -177,6 +179,8 @@ describe("seat watches", () => {
     expect(await run(testEnv, mockSeats, after)).toEqual({
       checked: 1,
       sent: 1,
+      held: 0,
+      failed: 0,
     });
     expect(sent).toHaveLength(1);
     expect(sent[0]?.to).toBe("tstudent@terpmail.umd.edu");
@@ -198,7 +202,7 @@ describe("seat watches", () => {
     tick(60);
     expect(
       await run(testEnv, mockSeats, reopen(SECTION, 5, now().toISOString())),
-    ).toEqual({ checked: 0, sent: 0 });
+    ).toEqual({ checked: 0, sent: 0, held: 0, failed: 0 });
   });
 
   it("keeps each person's watches their own", async () => {
@@ -220,33 +224,39 @@ describe("seat watches", () => {
     expect(sent.map((m) => m.to)).toEqual(["tclassmate@terpmail.umd.edu"]);
   });
 
-  it("only emails when a full section reopens, with a cooldown and a daily cap", async () => {
+  it("only emails when a full section reopens, holding a reopening back for the cooldown and the daily cap", async () => {
     const { testEnv, sent } = makeEnv();
     const student = await signIn("tstudent", testEnv);
     await student.watch(SECTION);
+    const at = (minute: number) =>
+      new Date(
+        Date.parse("2026-10-01T15:00:00.000Z") + minute * 60_000,
+      ).toISOString();
+    const full = (asOf: string): SeatsFile => ({ ...mockSeats, asOf });
 
-    // Open to open: nothing.
-    const open3 = reopen(SECTION, 3, "2026-10-01T15:05:00.000Z");
-    expect(await run(testEnv, open3, open3)).toMatchObject({ sent: 0 });
-    // Full → open: sent; full again and open again inside 30 min: cooldown.
-    await run(
-      testEnv,
-      mockSeats,
-      reopen(SECTION, 2, "2026-10-01T15:06:00.000Z"),
-    );
+    // Full → open: sent. Open → open: nothing.
+    const open2 = reopen(SECTION, 2, at(5));
+    expect(await run(testEnv, mockSeats, open2)).toMatchObject({ sent: 1 });
+    expect(await run(testEnv, open2, reopen(SECTION, 3, at(6)))).toMatchObject({
+      sent: 0,
+      held: 0,
+    });
+    // Full again, then open again inside 30 minutes: held by the cooldown.
     tick(10);
-    await run(
-      testEnv,
-      mockSeats,
-      reopen(SECTION, 2, "2026-10-01T15:16:00.000Z"),
-    );
+    await run(testEnv, open2, full(at(10)));
+    expect(
+      await run(testEnv, full(at(10)), reopen(SECTION, 2, at(16))),
+    ).toMatchObject({ sent: 0, held: 1 });
     expect(sent).toHaveLength(1);
+    // Still open once the cooldown is over: the held reopening goes out.
     tick(31);
-    await run(
-      testEnv,
-      mockSeats,
-      reopen(SECTION, 1, "2026-10-01T15:47:00.000Z"),
-    );
+    expect(
+      await run(
+        testEnv,
+        reopen(SECTION, 2, at(16)),
+        reopen(SECTION, 1, at(47)),
+      ),
+    ).toMatchObject({ sent: 1, held: 0 });
     expect(sent).toHaveLength(2);
     expect(sent[1]?.subject).toBe("A seat opened in CMSC351 0101");
 
@@ -259,12 +269,29 @@ describe("seat watches", () => {
         .bind(fixtureTermId, OTHER, `filler-${i}`, now().toISOString())
         .run();
     tick(31);
-    await run(
-      testEnv,
-      mockSeats,
-      reopen(SECTION, 1, "2026-10-01T16:20:00.000Z"),
-    );
+    await run(testEnv, reopen(SECTION, 1, at(47)), full(at(78)));
+    expect(
+      await run(testEnv, full(at(78)), reopen(SECTION, 1, at(80))),
+    ).toMatchObject({ sent: 0, held: 1 });
     expect(sent).toHaveLength(2);
+    // The next day the cap has room again.
+    tick(24 * 60);
+    expect(
+      await run(testEnv, full(at(80)), reopen(SECTION, 1, at(24 * 60 + 80))),
+    ).toMatchObject({ sent: 1 });
+    expect(sent).toHaveLength(3);
+  });
+
+  it("doesn't lose a reopening when the run that saw it failed to notify", async () => {
+    const { testEnv, sent } = makeEnv();
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    // A run published the open seats but never got to the watches; the next
+    // run's "before" is already open. The watch's own count (0) decides.
+    const open3 = reopen(SECTION, 3, "2026-10-01T15:05:00.000Z");
+    const open4 = reopen(SECTION, 4, "2026-10-01T15:10:00.000Z");
+    expect(await run(testEnv, open3, open4)).toMatchObject({ sent: 1 });
+    expect(sent).toHaveLength(1);
   });
 
   it("starts from today's count, so a section that's open when watched waits to fill and reopen", async () => {
@@ -342,7 +369,13 @@ describe("seat watches", () => {
       expect(await student.unwatch(SECTION)).toEqual({ status: "stopped" });
       expect(
         await run(testEnv, mockSeats, reopen(SECTION, 3, now().toISOString())),
-      ).toEqual({ checked: 0, sent: 0, skipped: "disabled" });
+      ).toEqual({
+        checked: 0,
+        sent: 0,
+        held: 0,
+        failed: 0,
+        skipped: "disabled",
+      });
       expect(sent).toHaveLength(0);
     }
   });
@@ -395,7 +428,7 @@ describe("seat watches by push (V2.md §6.5)", () => {
         now: now(),
         fetch: phone.fetcher,
       });
-    expect(await go()).toEqual({ checked: 1, sent: 1 });
+    expect(await go()).toEqual({ checked: 1, sent: 1, held: 0, failed: 0 });
     expect(sent).toHaveLength(1);
     expect(phone.received).toEqual([
       {
@@ -443,7 +476,7 @@ describe("seat watches by push (V2.md §6.5)", () => {
         now: now(),
         fetch: phone.fetcher,
       });
-    expect(await go()).toEqual({ checked: 2, sent: 2 });
+    expect(await go()).toEqual({ checked: 2, sent: 2, held: 0, failed: 0 });
     expect(phone.received).toHaveLength(1);
     expect(phone.received[0]).toMatchObject({
       type: "seat-open",
@@ -545,6 +578,8 @@ describe("seat watches by push (V2.md §6.5)", () => {
     expect(phone.received).toHaveLength(1);
 
     tick(60);
+    // Full again, so the next opening is a reopening.
+    await notifySeatChanges(testEnv, mockSeats, mockSeats, { now: now() });
     await writeSettings(
       env.DB,
       "tstudent",
@@ -554,9 +589,233 @@ describe("seat watches by push (V2.md §6.5)", () => {
       },
       now(),
     );
-    expect(await run(now().toISOString())).toMatchObject({ sent: 0 });
+    expect(await run(now().toISOString())).toMatchObject({
+      checked: 1,
+      sent: 0,
+    });
     expect(sent).toEqual([]);
     expect(phone.received).toHaveLength(1);
+  });
+});
+
+describe("delivering seat alerts dependably (DATA.md §7.1)", () => {
+  /** An EMAIL binding that fails with `fail()`'s code, or sends on null. */
+  function flakyEnv(fail: () => string | null) {
+    const made = makeEnv();
+    const send = vi.fn(async (message: Sent) => {
+      const code = fail();
+      if (code) throw Object.assign(new Error("send failed"), { code });
+      made.sent.push(message);
+      return { messageId: `msg-${made.sent.length}` };
+    });
+    made.testEnv.EMAIL = { send } as unknown as SendEmail;
+    return made;
+  }
+
+  /** Publishes `file` as the term's newest seats; returns the undo. */
+  async function publishSeats(file: SeatsFile) {
+    const key = manifestKey(fixtureTermId);
+    const original = await (await env.DATA.get(key))?.text();
+    if (!original) throw new Error("no manifest");
+    const manifest = JSON.parse(original);
+    const hash = "00000000000000ab";
+    await env.DATA.put(seatsKey(fixtureTermId, hash), JSON.stringify(file));
+    await env.DATA.put(
+      key,
+      JSON.stringify({ ...manifest, seats: { ...manifest.seats, hash } }),
+    );
+    return () => env.DATA.put(key, original);
+  }
+
+  const outbox = () =>
+    env.DB.prepare(
+      "SELECT channel, status, attempts, next_attempt_at, error_code FROM seat_alert_sends ORDER BY id",
+    ).all<{
+      channel: string;
+      status: string;
+      attempts: number;
+      next_attempt_at: string | null;
+      error_code: string | null;
+    }>();
+  const retry = (testEnv: ApiEnv) => retrySeatAlerts(testEnv, { now: now() });
+  const AS_OF = "2026-10-01T15:05:00.000Z";
+
+  it("tries a failed email again after its backoff, and sends it once", async () => {
+    let failures = 1;
+    const { testEnv, sent } = flakyEnv(() =>
+      failures-- > 0 ? "E_RATE_LIMIT_EXCEEDED" : null,
+    );
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    const after = reopen(SECTION, 3, AS_OF);
+    const undo = await publishSeats(after);
+    try {
+      expect(await run(testEnv, mockSeats, after)).toEqual({
+        checked: 1,
+        sent: 0,
+        held: 0,
+        failed: 1,
+      });
+      expect((await outbox()).results).toEqual([
+        {
+          channel: "email",
+          status: "retry",
+          attempts: 1,
+          next_attempt_at: new Date(clock + 5 * 60_000).toISOString(),
+          error_code: "E_RATE_LIMIT_EXCEEDED",
+        },
+      ]);
+      // Not before its time, and a rerun of the same snapshot adds nothing.
+      expect(await retry(testEnv)).toMatchObject({ due: 0 });
+      expect(await run(testEnv, mockSeats, after)).toMatchObject({ sent: 0 });
+      tick(5);
+      expect(await retry(testEnv)).toEqual({
+        due: 1,
+        sent: 1,
+        failed: 0,
+        dead: 0,
+        expired: 0,
+        dropped: 0,
+      });
+      expect(sent).toHaveLength(1);
+      expect(sent[0]?.subject).toBe("3 seats opened in CMSC351 0101");
+      expect((await outbox()).results[0]).toMatchObject({
+        status: "sent",
+        attempts: 2,
+      });
+      tick(60);
+      expect(await retry(testEnv)).toMatchObject({ due: 0 });
+      expect(sent).toHaveLength(1);
+    } finally {
+      await undo();
+    }
+  });
+
+  it("gives up after its last try, or at once on a permanent error", async () => {
+    let code = "E_RATE_LIMIT_EXCEEDED";
+    const { testEnv, sent } = flakyEnv(() => code);
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    const after = reopen(SECTION, 3, AS_OF);
+    const undo = await publishSeats(after);
+    try {
+      await run(testEnv, mockSeats, after);
+      // 5, 10, 20 and 40 minutes apart; the fifth try is the last.
+      for (const [wait, outcome] of [
+        [5, { failed: 1 }],
+        [10, { failed: 1 }],
+        [20, { failed: 1 }],
+        [40, { dead: 1 }],
+      ] as const) {
+        tick(wait - 1);
+        expect(await retry(testEnv)).toMatchObject({ due: 0 });
+        tick(1);
+        expect(await retry(testEnv)).toMatchObject({ due: 1, ...outcome });
+      }
+      expect((await outbox()).results[0]).toMatchObject({
+        status: "dead",
+        attempts: ALERT_RETRY.maxAttempts,
+      });
+      tick(24 * 60);
+      expect(await retry(testEnv)).toMatchObject({ due: 0 });
+      expect(sent).toHaveLength(0);
+
+      // A suppressed address won't take mail: no retries at all.
+      await env.DB.prepare("DELETE FROM seat_alert_sends").run();
+      code = "E_RECIPIENT_SUPPRESSED";
+      await run(testEnv, mockSeats, mockSeats);
+      const later = reopen(SECTION, 2, now().toISOString());
+      expect(await run(testEnv, mockSeats, later)).toMatchObject({
+        failed: 1,
+      });
+      expect((await outbox()).results).toMatchObject([
+        { status: "dead", attempts: 1, error_code: "E_RECIPIENT_SUPPRESSED" },
+      ]);
+    } finally {
+      await undo();
+    }
+  });
+
+  it("doesn't send a retry once the seats are gone or the watch stopped", async () => {
+    let failing = true;
+    const { testEnv, sent } = flakyEnv(() =>
+      failing ? "E_RATE_LIMIT_EXCEEDED" : null,
+    );
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    // The published seats are full again by the retry.
+    await run(testEnv, mockSeats, reopen(SECTION, 3, AS_OF));
+    failing = false;
+    tick(5);
+    expect(await retry(testEnv)).toMatchObject({ due: 1, expired: 1 });
+    expect((await outbox()).results[0]?.status).toBe("expired");
+
+    // Open, but the watch stopped first.
+    await env.DB.prepare("DELETE FROM seat_alert_sends").run();
+    failing = true;
+    tick(60);
+    const after = reopen(SECTION, 2, now().toISOString());
+    const undo = await publishSeats(after);
+    try {
+      await run(testEnv, mockSeats, mockSeats);
+      await run(testEnv, mockSeats, after);
+      await student.unwatch(SECTION);
+      failing = false;
+      tick(5);
+      expect(await retry(testEnv)).toMatchObject({ due: 1, dropped: 1 });
+      expect(sent).toHaveLength(0);
+    } finally {
+      await undo();
+    }
+  });
+
+  it("finishes an alert a run decided but never delivered", async () => {
+    const { testEnv, sent } = makeEnv();
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    const after = reopen(SECTION, 3, AS_OF);
+    const undo = await publishSeats(after);
+    try {
+      await run(testEnv, mockSeats, after);
+      // As if the run stopped between deciding and sending.
+      sent.length = 0;
+      await env.DB.prepare(
+        "UPDATE seat_alert_sends SET status = 'pending', attempts = 0",
+      ).run();
+      tick(5);
+      expect(await retry(testEnv)).toMatchObject({ due: 0 });
+      tick(6);
+      expect(await retry(testEnv)).toMatchObject({ due: 1, sent: 1 });
+      expect(sent).toHaveLength(1);
+      expect((await outbox()).results[0]?.status).toBe("sent");
+    } finally {
+      await undo();
+    }
+  });
+
+  it("records an in-app alert as delivered once it's in the inbox", async () => {
+    const { testEnv, sent } = makeEnv();
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    await writeSettings(
+      env.DB,
+      "tstudent",
+      {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        seatOpen: { push: false, email: false },
+      },
+      now(),
+    );
+    await run(testEnv, mockSeats, reopen(SECTION, 2, AS_OF));
+    expect(sent).toHaveLength(0);
+    expect((await outbox()).results).toMatchObject([
+      { channel: "app", status: "sent", attempts: 1 },
+    ]);
+  });
+
+  it("does nothing while alerts are off", async () => {
+    const { testEnv } = makeEnv({ SEAT_ALERTS_ENABLED: "false" });
+    expect(await retry(testEnv)).toMatchObject({ skipped: "disabled" });
   });
 });
 

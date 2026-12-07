@@ -1,5 +1,5 @@
 import { runSeats } from "~/ingest/seats";
-import { notifySeatChanges } from "~/server/alerts/notify";
+import { notifySeatChanges, retrySeatAlerts } from "~/server/alerts/notify";
 import { type Job, jobHttp, jobLog, runJob } from "./job";
 import { createR2BlobStore } from "./r2-blob-store";
 
@@ -12,6 +12,8 @@ import { createR2BlobStore } from "./r2-blob-store";
 export const runSeatsJob: Job = async (context) => {
   await runJob("seats", context, async () => {
     let alertsSent = 0;
+    let alertsHeld = 0;
+    let alertsFailed = 0;
     const result = await runSeats({
       http: jobHttp(context),
       store: createR2BlobStore(context.env.DATA),
@@ -22,10 +24,14 @@ export const runSeatsJob: Job = async (context) => {
           now: context.now,
         });
         alertsSent += result.sent;
+        alertsHeld += result.held;
+        alertsFailed += result.failed;
       },
     });
     const counts = {
       alertsSent,
+      alertsHeld,
+      alertsFailed,
       refreshed: result.terms.filter((t) => t.status === "refreshed").length,
       unchanged: result.terms.filter((t) => t.status === "unchanged").length,
       skipped: result.terms.filter((t) => t.status === "skipped").length,
@@ -41,3 +47,19 @@ export const runSeatsJob: Job = async (context) => {
 };
 
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
+
+/**
+ * The seat-alert outbox's retry pass (DATA.md §7.1 "Delivery"): its own job
+ * on the seats cron, so alerts that failed still go when the seats job
+ * itself fails.
+ */
+export const runSeatAlertsJob: Job = async (context) => {
+  await runJob("seat-alerts", context, async () => {
+    const result = await retrySeatAlerts(context.env, {
+      now: context.now,
+      ...(context.fetch ? { fetch: context.fetch } : {}),
+    });
+    const { skipped: _, ...counts } = result;
+    return { counts, errors: [] };
+  });
+};

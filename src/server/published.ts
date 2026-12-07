@@ -146,6 +146,20 @@ export async function currentOpenSeats(
   termId: string,
   sectionKey: string,
 ): Promise<number | null> {
+  return (await currentSeats(from, termId, sectionKey))?.open ?? null;
+}
+
+/** A section's counts in its term's newest seats file, with Testudo's "as of". */
+export async function currentSeats(
+  from: Published,
+  termId: string,
+  sectionKey: string,
+): Promise<{
+  open: number;
+  total: number;
+  waitlist: number | null;
+  asOf: string | null;
+} | null> {
   const read = readerOf(from);
   const manifest = await readPublished(
     read,
@@ -158,7 +172,10 @@ export async function currentOpenSeats(
     seatsKey(termId, manifest.seats.hash),
     SeatsFileSchema,
   );
-  return seats?.seats[sectionKey]?.[0] ?? null;
+  const tuple = seats?.seats[sectionKey];
+  if (!seats || !tuple) return null;
+  const [open, total, waitlist] = tuple;
+  return { open, total, waitlist, asOf: seats.asOf };
 }
 
 // ---------- PlanetTerp ----------

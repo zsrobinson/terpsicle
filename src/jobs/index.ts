@@ -7,7 +7,7 @@ import { runModerationJob } from "./moderation";
 import { runNotificationsJob } from "./notifications";
 import { runPlanetTerpJob } from "./planetterp";
 import { runReviewsPublishJob } from "./reviews-publish";
-import { runSeatsJob } from "./seats";
+import { runSeatAlertsJob, runSeatsJob } from "./seats";
 import { runTodoFeedsJob } from "./todo-feeds";
 
 // One entry per cron in wrangler.jsonc `triggers.crons`; a worker test fails
@@ -17,7 +17,12 @@ export const CRON_JOBS: Readonly<Record<string, { name: JobName; run: Job }>> =
   {
     "*/5 * * * *": {
       name: "seats",
-      run: allOf(runSeatsJob, runModerationJob, runNotificationsJob),
+      run: allOf(
+        runSeatsJob,
+        runSeatAlertsJob,
+        runModerationJob,
+        runNotificationsJob,
+      ),
     },
     "0 */2 * * *": { name: "catalog", run: runCatalogJob },
     "41 */6 * * *": { name: "history", run: runHistoryJob },
