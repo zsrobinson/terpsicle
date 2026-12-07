@@ -91,7 +91,7 @@ async function pull(page: Page) {
 
 async function removeCourse(page: Page, code: string) {
   await page.getByTestId(`course-row-${code}`).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Remove from plan" }).click();
+  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
   await expect(page.getByTestId(`course-row-${code}`)).toHaveCount(0);
 }
 

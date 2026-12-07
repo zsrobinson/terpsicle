@@ -18,7 +18,7 @@ import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
 import { DAY_LONG_NAMES } from "~/core/time";
 import { CourseContextMenu } from "~/features/courses/courses-panel";
-import { switchSection } from "~/features/schedule/actions";
+import { switchSection, undo } from "~/features/schedule/actions";
 import {
   closeToTab,
   currentView,
@@ -52,6 +52,7 @@ import {
   Ghost,
   laneStyle,
   type NavProps,
+  RemovedSlot,
   TravelPill,
 } from "./entries";
 import { moveFocus, NAV_KEYS, type NavItem, tabStop } from "./keyboard";
@@ -798,6 +799,15 @@ function Grid({
                   dimmed={ghostCourse !== null}
                   style={style}
                   width={width}
+                  nav={nav(`c:${entry.key}`)}
+                />
+              ) : entry.removed ? (
+                <RemovedSlot
+                  key={entry.key}
+                  entry={entry}
+                  width={width}
+                  style={style}
+                  onUndo={() => undo("place")}
                   nav={nav(`c:${entry.key}`)}
                 />
               ) : readOnly ? (

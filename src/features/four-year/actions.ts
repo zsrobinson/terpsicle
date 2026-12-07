@@ -453,11 +453,16 @@ export function setGrade(
   );
 }
 
-/** The ▾ menu's "Remove grades" (V3 §2.5): every grade in the plan, with Undo. */
-export function removeGrades(doc: FourYearDoc): void {
+/**
+ * The plan menu's "Remove grades" (V3 §2.5): every grade in the plan, with
+ * Undo; or a semester menu's "Clear grades", that semester's.
+ */
+export function removeGrades(doc: FourYearDoc, term?: FourYearTerm): void {
   dispatch(
-    { type: "remove-grades", docId: doc.id, now: nowIso() },
-    `Removed the grades from ${doc.name}`,
+    { type: "remove-grades", docId: doc.id, term, now: nowIso() },
+    term === undefined
+      ? `Removed the grades from ${doc.name}`
+      : `Cleared ${fourYearTermLabel(term)}'s grades`,
   );
 }
 

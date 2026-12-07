@@ -97,7 +97,7 @@ test("remove a course from the plan, then undo", { tag: "@critical" }, async ({
     .first()
     .waitFor();
   await row.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Remove from plan" }).click();
+  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
   await expect(row).toHaveCount(0);
   await expect(
     calendar(page).getByRole("button", { name: /^ENGL393/ }),

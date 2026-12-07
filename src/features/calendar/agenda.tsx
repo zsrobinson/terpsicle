@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Footprints, MapPin, TriangleAlert } from "lucide-react";
+import { Footprints, MapPin, TriangleAlert, Undo2 } from "lucide-react";
 import type { Connection, CourseCode, Day } from "~/core/schema";
 import {
   DAY_LONG_NAMES,
@@ -9,14 +9,16 @@ import {
   spokenTimeRange,
 } from "~/core/time/format";
 import { VERDICT_WORDS } from "~/core/travel";
+import { undo } from "~/features/schedule/actions";
 import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
+import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 import { classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
-import { tintStyle } from "./tint";
+import { removedStyle, tintStyle } from "./tint";
 
 // A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
 // one day, in time order, with the walk between back-to-back classes. The
@@ -92,7 +94,7 @@ export function DayAgenda({
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
-      ?.entryItems.filter((e) => e.kind === "class").length ?? 0;
+      ?.entryItems.filter((e) => e.kind === "class" && !e.removed).length ?? 0;
   return (
     <section
       aria-label={`${DAY_LONG_NAMES[day]}'s classes`}
@@ -131,14 +133,19 @@ export function DayAgenda({
             {items.map((item, i) => {
               const prev = items[i - 1];
               const walk =
-                prev && prev.kind === "class" && item.kind === "class"
+                prev?.kind === "class" &&
+                !prev.removed &&
+                item.kind === "class" &&
+                !item.removed
                   ? walkBetween(column?.pills ?? [], prev, item)
                   : null;
               return (
                 <li key={item.key} className="flex flex-col">
                   {walk ? <WalkLine connection={walk} /> : null}
                   {i > 0 && !walk ? <span className="h-2" /> : null}
-                  {item.kind === "class" ? (
+                  {item.kind === "class" && item.removed ? (
+                    <RemovedCard entry={item} />
+                  ) : item.kind === "class" ? (
                     <ClassCard
                       entry={item}
                       title={titleOf(item.courseCode)}
@@ -253,6 +260,41 @@ function ClassCard({
           </span>
         </button>
       </WithTooltip>
+    </div>
+  );
+}
+
+/** A class just removed (10C): its place in the day, with Undo. */
+function RemovedCard({ entry }: { entry: ClassEntry }) {
+  return (
+    <div className="flex gap-2">
+      <TimeColumn start={entry.start} />
+      <div
+        data-removed={entry.courseCode}
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed px-3 py-2"
+        style={removedStyle(entry.color)}
+      >
+        <span className="min-w-0 flex-1 text-muted text-sm">
+          <span className="ident font-semibold line-through">
+            {entry.courseCode}
+          </span>{" "}
+          removed
+        </span>
+        <WithTooltip
+          label={`Put ${entry.courseCode} back`}
+          shortcut={modKey("Z")}
+        >
+          <button
+            type="button"
+            onClick={() => undo("place")}
+            aria-label={`Undo removing ${entry.courseCode}`}
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-3 font-medium text-base text-fg transition-colors hover:bg-hover"
+          >
+            <Undo2 size={13} aria-hidden="true" />
+            Undo
+          </button>
+        </WithTooltip>
+      </div>
     </div>
   );
 }

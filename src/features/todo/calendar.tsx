@@ -248,6 +248,8 @@ export function ItemDetails({
         {item.source === "own" ? (
           <TaskMenu
             item={item}
+            props={props}
+            via={via}
             onEdit={() => setEditing(true)}
             onDelete={() => {
               onClose();

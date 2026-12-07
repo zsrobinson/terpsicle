@@ -1,4 +1,8 @@
 import type { CourseCode, Plan } from "~/core/schema";
+import {
+  hasSlot,
+  markRemovedInPlace,
+} from "~/features/calendar/removed-in-place";
 import { openTab, startGenerate } from "~/features/schedule/actions";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
@@ -28,19 +32,28 @@ export function openCourse(courseCode: CourseCode): void {
   openDrill({ kind: "course", courseCode });
 }
 
-/** Removes a course (placed or bookmarked) from the open plan. Undoable. */
+/**
+ * Removes a course (placed or bookmarked) from the open plan. Undoable.
+ * From the calendar (`inPlace`), a class with a slot leaves a dashed outline
+ * there with Undo, in place of the toast (./calendar/removed-in-place).
+ */
 export function removeCourse(
   courseCode: CourseCode,
   via: "menu" | "details",
+  options: { inPlace?: boolean } = {},
 ): boolean {
   const plan = editablePlan();
-  if (!plan?.courses.some((c) => c.courseCode === courseCode)) return false;
+  const entry = plan?.courses.find((c) => c.courseCode === courseCode);
+  if (!plan || !entry) return false;
+  const inPlace = options.inPlace === true && hasSlot(entry);
   useWorkspace
     .getState()
     .dispatch(
       { type: "course/remove", planId: plan.id, courseCode, now: nowIso() },
       `Removed ${courseCode} from ${plan.name}`,
+      { toast: !inPlace },
     );
+  if (inPlace) markRemovedInPlace(plan.id, entry);
   track("course_removed", { via });
   return true;
 }

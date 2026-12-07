@@ -1,6 +1,6 @@
 # The MCP server
 
-`https://terpsicle.com/mcp` is a public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server. It lets AI agents (Claude, ChatGPT, Cursor, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes. It has no sign-in and touches no one's data: every answer comes from the files under `/data` (`docs/DATA.md` §2). Someone's own plans and Todo are on the signed-in server at `/mcp/account` ("Signed-in server", below).
+`https://terpsicle.com/mcp` is a public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server. It lets AI agents (Claude, ChatGPT, Codex, Copilot, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes. It has no sign-in and touches no one's data: every answer comes from the files under `/data` (`docs/DATA.md` §2). Someone's own plans and Todo are on the signed-in server at `/mcp/account` ("Signed-in server", below).
 
 ## Connecting
 

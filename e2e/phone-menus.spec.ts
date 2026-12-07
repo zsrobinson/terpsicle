@@ -117,6 +117,6 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
   await longPress(page, page.getByTestId("course-row-STAT400"));
   await expect(page.getByRole("dialog", { name: "STAT400" })).toBeVisible();
   await expect(
-    page.getByRole("menuitem", { name: "Remove from plan" }),
+    page.getByRole("menuitem", { name: "Remove", exact: true }),
   ).toBeVisible();
 });

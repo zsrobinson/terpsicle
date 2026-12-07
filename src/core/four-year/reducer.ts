@@ -193,7 +193,13 @@ export type FourYearAction =
       grades: Readonly<Record<LocalId, Grade>>;
       now: IsoDateTime;
     }
-  | { type: "remove-grades"; docId: LocalId; now: IsoDateTime }
+  /** Every grade in the plan, or with `term` only that semester's. */
+  | {
+      type: "remove-grades";
+      docId: LocalId;
+      term?: FourYearTerm;
+      now: IsoDateTime;
+    }
   /**
    * One course's grade, typed in the plan (null clears it). A planned term's
    * grade is a what-if, for the projected GPA. Only courses take a grade.
@@ -264,6 +270,23 @@ export function moveEntry(
 }
 
 /** Sets or clears a course entry's grade; the same doc when nothing changes. */
+/** The doc without its grades, or without one semester's; the same doc when none go. */
+export function removeGrades(
+  doc: FourYearDoc,
+  term?: FourYearTerm,
+): FourYearDoc {
+  const kept = Object.fromEntries(
+    Object.entries(doc.grades).filter(
+      ([id]) =>
+        term !== undefined &&
+        doc.entries.find((e) => e.id === id)?.term !== term,
+    ),
+  );
+  return Object.keys(kept).length === Object.keys(doc.grades).length
+    ? doc
+    : { ...doc, grades: kept };
+}
+
 export function setGrade(
   doc: FourYearDoc,
   entryId: LocalId,
@@ -644,7 +667,7 @@ export function fourYearReducer(
       );
     case "remove-grades":
       return updateDoc(state, action.docId, action.now, (doc) =>
-        Object.keys(doc.grades).length === 0 ? doc : { ...doc, grades: {} },
+        removeGrades(doc, action.term),
       );
     case "set-grade":
       return updateDoc(state, action.docId, action.now, (doc) =>

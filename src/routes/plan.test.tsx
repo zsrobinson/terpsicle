@@ -7,7 +7,14 @@ import {
   RouterProvider,
   stringifySearchWith,
 } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -533,6 +540,42 @@ describe("a saved plan", () => {
     expect(within(column("Spring 2027")).getByText("B+")).toBeVisible();
     await user.click(toastButton("Changed CMSC351's grade", "Undo"));
     expect(grades()).toEqual({});
+  });
+
+  it("right-clicks a course for its menu, grade included", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan");
+    const spring = await screen.findByRole("region", { name: "Spring 2027" });
+    const row = (await within(spring).findByText("CMSC351")).closest("li");
+    if (!row) throw new Error("CMSC351 has no row");
+    fireEvent.contextMenu(row);
+    const menu = await screen.findByRole("menu", { name: "CMSC351" });
+    // The same items as its ⋯ button.
+    expect(
+      within(menu).getByRole("menuitem", { name: /Move to/ }),
+    ).toBeVisible();
+    // The page under a context menu takes no pointer: the keyboard, then.
+    within(menu).getByRole("menuitem", { name: "Grade" }).focus();
+    await user.keyboard("{ArrowRight}");
+    (await screen.findByRole("menuitemradio", { name: "A-" })).focus();
+    await user.keyboard("{Enter}");
+    const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
+    expect(grades()).toEqual({ entry_cmsc351: "A-" });
+  });
+
+  it("clears a semester's grades from its menu, with Undo", async () => {
+    await seed({ ...PLAN, grades: { entry_cmsc351: "B+" } });
+    const user = renderPlan("/plan");
+    await user.click(
+      await screen.findByRole("button", { name: "Spring 2027 options" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Clear grades" }),
+    );
+    const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
+    expect(grades()).toEqual({});
+    await user.click(toastButton("Cleared Spring 2027's grades", "Undo"));
+    expect(grades()).toEqual({ entry_cmsc351: "B+" });
   });
 
   it("shows a course in another semester as addable here", async () => {
@@ -1090,7 +1133,7 @@ describe("reordering", () => {
     );
     expect(screen.queryByRole("menuitem", { name: "Move down" })).toBeNull();
     await user.click(await screen.findByRole("menuitem", { name: "Move up" }));
-    const codes = within(column("Spring 2027"))
+    const codes = within(courseList("Spring 2027"))
       .getAllByRole("button", { name: /options$/ })
       .map((b) => b.getAttribute("aria-label"));
     expect(codes).toEqual(["CMSC420 options", "CMSC351 options"]);
