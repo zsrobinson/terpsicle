@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { scopeList } from "~/core/agents/scopes";
 import type { AgentGrant } from "~/core/schema/agents";
 import { agentsApi } from "~/server/fns/agents";
@@ -48,17 +47,10 @@ export function ConnectedAppsSection() {
       {list.data ? (
         list.data.grants.length === 0 ? (
           <p className="text-muted text-sm">
-            No apps can act for you. AI apps like Claude or ChatGPT can connect
-            to your Terpsicle;{" "}
-            <WithTooltip label="How to connect an AI app">
-              <Link
-                to="/agents"
-                className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
-              >
-                here's how
-              </Link>
-            </WithTooltip>
-            .
+            No apps can act for you. An AI app like Claude or ChatGPT can
+            connect to your Terpsicle at{" "}
+            <span className="ident text-fg">terpsicle.com/mcp/account</span>,
+            after you say what it may do.
           </p>
         ) : (
           <ul className="flex flex-col">

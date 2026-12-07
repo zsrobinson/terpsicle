@@ -172,7 +172,7 @@ These never refresh sessions or set cookies. For a GET that only reads (like an 
 
 The signed-in MCP server (`/mcp/account`, docs/MCP.md "Signed-in server") lets an app such as Claude act for someone. Terpsicle is its OAuth 2.1 authorization server (`src/server/auth/oauth.ts`, on `@cloudflare/workers-oauth-provider`), and this sign-in is its identity step: `GET /oauth/authorize` reads the session here like any page, sends someone signed out through `/signin` and back, then opens the consent page. Allowing writes a D1 `agent_grants` row that `/mcp/account` checks on every call, together with `users.status = 'active'`, so:
 
-- **Delete account** stops every connected app at once, with the sessions; the purge then revokes the grants in KV and deletes the rows (`purge.ts`, step 1b).
+- **Delete account** ends every connected app at once, with the sessions: its rows go and its grants are revoked in KV. Signing in again within the week (Undo) keeps the account but not the apps, which need a new Allow. The purge revokes anything left (`purge.ts`, step 1b).
 - **Disconnect** (Settings > Connected apps) deletes the row and revokes the grant. There's no undo: the app has to ask again.
 - **Signing out** doesn't touch connected apps: they're separate from the browser's session.
 

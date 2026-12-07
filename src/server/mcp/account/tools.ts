@@ -15,7 +15,12 @@ import { addDays } from "~/core/ics/dates";
 import { CourseCodeSchema, IsoDateSchema } from "~/core/schema";
 import {
   TODO_LIST_MAX_DAYS,
+  TodoDeleteTaskInputSchema,
+  TodoDoneInputSchema,
   TodoDueTimeSchema,
+  TodoHideCourseInputSchema,
+  TodoListInputSchema,
+  TodoSaveTaskInputSchema,
   TodoTaskUidSchema,
 } from "~/core/schema/todo-api";
 import { newYorkDateOf } from "~/core/todo/zones";
@@ -108,6 +113,22 @@ async function answerOf<T>(result: T | Response): Promise<T> {
   const code = body.success ? body.data.error : "unavailable";
   throw new ToolInputError(
     ROUTE_ERRORS[code] ?? "Terpsicle couldn't do that just now.",
+  );
+}
+
+/**
+ * A tool's input held to its route's own schema, so a tool never accepts
+ * more than the app's route would (ranges, lengths, formats).
+ */
+function routeInput<S extends z.ZodType>(
+  schema: S,
+  value: unknown,
+): z.infer<S> {
+  const parsed = schema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  const issue = parsed.error.issues[0];
+  throw new ToolInputError(
+    `Terpsicle didn't accept that${issue ? `: ${issue.message}` : ""}.`,
   );
 }
 
@@ -216,7 +237,13 @@ export const ACCOUNT_TOOLS = [
     run: async (ctx, input) => {
       const from = input.from ?? newYorkDateOf(ctx.now.getTime());
       const to = input.to ?? addDays(from, 13);
-      return answerOf(await todoList(ctx.env, { from, to }, routeContext(ctx)));
+      return answerOf(
+        await todoList(
+          ctx.env,
+          routeInput(TodoListInputSchema, { from, to }),
+          routeContext(ctx),
+        ),
+      );
     },
   }),
   tool({
@@ -234,13 +261,13 @@ export const ACCOUNT_TOOLS = [
       const result = await answerOf(
         await saveTask(
           ctx.env,
-          {
+          routeInput(TodoSaveTaskInputSchema, {
             uid: input.uid ?? `own-${crypto.randomUUID()}`,
             title: input.title,
             courseCode: input.course ?? null,
             dueDate: input.dueDate ?? null,
             dueTime: input.dueTime ? minutesOf(input.dueTime) : null,
-          },
+          }),
           routeContext(ctx),
         ),
       );
@@ -268,7 +295,13 @@ export const ACCOUNT_TOOLS = [
     }),
     annotations: WRITE,
     run: async (ctx, input) =>
-      answerOf(await done(ctx.env, input, routeContext(ctx))),
+      answerOf(
+        await done(
+          ctx.env,
+          routeInput(TodoDoneInputSchema, input),
+          routeContext(ctx),
+        ),
+      ),
   }),
   tool({
     name: "terpsicle_delete_task",
@@ -280,7 +313,13 @@ export const ACCOUNT_TOOLS = [
     inputSchema: z.object({ uid: TodoTaskUidSchema }),
     annotations: { ...WRITE, destructiveHint: true },
     run: async (ctx, input) =>
-      answerOf(await deleteTask(ctx.env, input, routeContext(ctx))),
+      answerOf(
+        await deleteTask(
+          ctx.env,
+          routeInput(TodoDeleteTaskInputSchema, input),
+          routeContext(ctx),
+        ),
+      ),
   }),
   tool({
     name: "terpsicle_hide_todo_course",
@@ -295,6 +334,12 @@ export const ACCOUNT_TOOLS = [
     }),
     annotations: WRITE,
     run: async (ctx, input) =>
-      answerOf(await hideCourse(ctx.env, input, routeContext(ctx))),
+      answerOf(
+        await hideCourse(
+          ctx.env,
+          routeInput(TodoHideCourseInputSchema, input),
+          routeContext(ctx),
+        ),
+      ),
   }),
 ] as const satisfies readonly AccountTool[];

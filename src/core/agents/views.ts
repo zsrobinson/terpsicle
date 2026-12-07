@@ -114,12 +114,7 @@ export function settingsView(settings: SettingsDoc | null) {
   return {
     saved: true as const,
     travel: settings.travel,
-    mainPlans: Object.fromEntries(
-      Object.entries(settings.mainPlans).map(([termId, planId]) => [
-        termId,
-        planId,
-      ]),
-    ),
+    mainPlans: { ...settings.mainPlans },
     blocks: settings.blocks.map((b) => ({
       term: term(b.termId),
       label: b.label,

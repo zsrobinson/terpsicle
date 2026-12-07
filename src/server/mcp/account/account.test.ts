@@ -122,8 +122,9 @@ function authorizeUrl(
 async function connect(
   person: Person,
   scopes: string[] = ["read"],
+  existingClient?: string,
 ): Promise<{ access: string; refresh: string; clientId: string }> {
-  const clientId = await register();
+  const clientId = existingClient ?? (await register());
   const { verifier, challenge } = await pkce();
   const start = await send(
     authorizeUrl(clientId, challenge, { scope: scopes.join(" ") }),
@@ -260,12 +261,8 @@ describe("discovery", () => {
     expect(meta.issuer).toBe(ORIGIN);
     expect(meta.authorization_endpoint).toBe(`${ORIGIN}/oauth/authorize`);
     expect(meta.code_challenge_methods_supported).toEqual(["S256"]);
-    expect(meta.scopes_supported).toEqual([
-      "read",
-      "plans:write",
-      "todo:write",
-      "alerts",
-    ]);
+    // Scopes are offered once their tools exist.
+    expect(meta.scopes_supported).toEqual(["read", "todo:write", "alerts"]);
 
     const prm = await send(
       `${ORIGIN}/.well-known/oauth-protected-resource/mcp/account`,
@@ -411,6 +408,82 @@ describe("the OAuth flow", () => {
     );
   });
 
+  it("refuses a confidential client with no PKCE, too", async () => {
+    const reg = await send(`${ORIGIN}/oauth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Secret Agent",
+        redirect_uris: [REDIRECT],
+        token_endpoint_auth_method: "client_secret_post",
+      }),
+    });
+    expect(reg.status).toBe(201);
+    const { client_id } = (await reg.json()) as { client_id: string };
+    const person = await signIn("secretive");
+    const response = await send(authorizeUrl(client_id, null), {
+      headers: { Cookie: person.cookie },
+    });
+    expect(response.status).toBe(302);
+    const back = new URL(response.headers.get("Location") ?? "");
+    expect(`${back.origin}${back.pathname}`).toBe(REDIRECT);
+    expect(back.searchParams.get("error")).toBe("invalid_request");
+    expect(back.searchParams.get("code")).toBeNull();
+    expect(
+      new URL(response.headers.get("Location") ?? "").searchParams.get("h"),
+    ).toBeNull();
+  });
+
+  it("replaces an app's earlier grant when it steps up", async () => {
+    const person = await signIn("stepper");
+    const first = await connect(person, ["read"]);
+    const second = await connect(
+      person,
+      ["read", "todo:write"],
+      first.clientId,
+    );
+    expect((await rpc(first.access, "tools/list")).status).toBe(401);
+    const old = await send(`${ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: first.refresh,
+        client_id: first.clientId,
+      }),
+    });
+    expect(old.status).toBe(400);
+    expect((await call(second.access, "terpsicle_list_todo")).isError).toBe(
+      false,
+    );
+    const rows = await env.DB.prepare(
+      "SELECT scopes FROM agent_grants WHERE user_id = ?1",
+    )
+      .bind(person.id)
+      .all<{ scopes: string }>();
+    expect(rows.results.map((r) => r.scopes)).toEqual(["read todo:write"]);
+  });
+
+  it("counts a refresh as use", async () => {
+    const person = await signIn("refreshuse");
+    const { refresh, clientId } = await connect(person);
+    await send(`${ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refresh,
+        client_id: clientId,
+      }),
+    });
+    const row = await env.DB.prepare(
+      "SELECT last_used_at FROM agent_grants WHERE user_id = ?1",
+    )
+      .bind(person.id)
+      .first<{ last_used_at: string | null }>();
+    expect(row?.last_used_at).not.toBeNull();
+  });
+
   it("refreshes, rotating the refresh token", async () => {
     const person = await signIn("refresher");
     const { refresh, clientId } = await connect(person);
@@ -500,6 +573,17 @@ describe("what a connected app can reach", () => {
     );
   });
 
+  it("holds Todo's range to the route's own limit", async () => {
+    const person = await signIn("ranger");
+    const { access } = await connect(person);
+    const wide = await call(access, "terpsicle_list_todo", {
+      from: "2000-01-01",
+      to: "2100-12-31",
+    });
+    expect(wide.isError).toBe(true);
+    expect(wide.text).toMatch(/didn't accept/);
+  });
+
   it("asks for a scope the token doesn't have, keeping the ones it does", async () => {
     const person = await signIn("readonly");
     const { access } = await connect(person, ["read"]);
@@ -542,6 +626,65 @@ describe("what a connected app can reach", () => {
 });
 
 describe("ending a connection", () => {
+  it("doesn't bring an app back when someone deletes their account and signs in again", async () => {
+    const person = await signIn("undoer");
+    const { access, refresh, clientId } = await connect(person);
+    const deleted = await handleApi(
+      new Request(`${ORIGIN}/api/account/delete`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: ORIGIN,
+          Cookie: person.cookie,
+        },
+        body: "{}",
+      }),
+      testEnv,
+      createExecutionContext(),
+    );
+    expect(deleted.status).toBe(200);
+    // Undo: signing in again keeps the account.
+    await signIn("undoer");
+    expect((await rpc(access, "tools/list")).status).toBe(401);
+    const refreshed = await send(`${ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refresh,
+        client_id: clientId,
+      }),
+    });
+    expect(refreshed.status).toBe(400);
+  });
+
+  it("refuses a tool past its scope even inside a batch", async () => {
+    const person = await signIn("batcher");
+    const { access } = await connect(person, ["read"]);
+    const response = await send(`${ORIGIN}/mcp/account`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-06-18",
+        Authorization: `Bearer ${access}`,
+      },
+      body: JSON.stringify([
+        { jsonrpc: "2.0", id: 1, method: "tools/list" },
+        {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: {
+            name: "terpsicle_delete_task",
+            arguments: { uid: "own-abcdefgh" },
+          },
+        },
+      ]),
+    });
+    expect(response.status).toBe(403);
+  });
+
   it("stops a token at once on Disconnect", async () => {
     const person = await signIn("disconnects");
     const { access } = await connect(person);

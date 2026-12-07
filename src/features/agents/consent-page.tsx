@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { z } from "zod";
+import { useRef, useState } from "react";
 import {
-  AGENT_SCOPES,
   type AgentScope,
+  OFFERED_SCOPES,
   SCOPE_WORDS,
 } from "~/core/agents/scopes";
-import type { ConsentView } from "~/core/schema/agents";
+import {
+  ConsentDecidedSchema,
+  type ConsentError,
+  type ConsentView,
+} from "~/core/schema/agents";
 import { useAccount } from "~/features/auth/account-store";
 import { Avatar } from "~/features/auth/avatar";
 import { SitePage } from "~/features/site/site-page";
@@ -33,12 +36,7 @@ export const leave = {
   to: (location: string) => window.location.assign(location),
 };
 
-/** Where /oauth/authorize says to go next: the app, or this page with an error. */
-const DecidedSchema = z.object({ location: z.url() });
-
-export type ConsentPageError = "invalid" | "unverified" | "expired";
-
-const ERROR_WORDS: Record<ConsentPageError, string> = {
+const ERROR_WORDS: Record<ConsentError, string> = {
   invalid:
     "That app's request didn't check out, so there's nothing to allow. Start connecting again from the app.",
   unverified:
@@ -52,7 +50,7 @@ export function ConsentPage({
   error,
 }: {
   handle: string | undefined;
-  error: ConsentPageError | undefined;
+  error: ConsentError | undefined;
 }) {
   const status = useAccount((s) => s.status);
   return (
@@ -108,7 +106,28 @@ function ConsentForm({
   const [failed, setFailed] = useState(false);
   // Posted with fetch: the app's CSP (`form-action 'self'`) would stop a
   // plain form's redirect back to the app (src/server/auth/oauth.ts).
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const lastSent = useRef<URLSearchParams | null>(null);
+  const send = async (body: URLSearchParams) => {
+    lastSent.current = body;
+    setSending(true);
+    setFailed(false);
+    try {
+      const response = await fetch("/oauth/authorize", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body,
+      });
+      const answer = ConsentDecidedSchema.safeParse(
+        await response.json().catch(() => null),
+      );
+      if (!response.ok || !answer.success) throw new Error("not decided");
+      leave.to(answer.data.location);
+    } catch {
+      setSending(false);
+      setFailed(true);
+    }
+  };
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const body = new URLSearchParams();
@@ -118,23 +137,7 @@ function ConsentForm({
       "decision",
       submitter instanceof HTMLButtonElement ? submitter.value : "deny",
     );
-    setSending(true);
-    setFailed(false);
-    try {
-      const response = await fetch("/oauth/authorize", {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body,
-      });
-      const answer = DecidedSchema.safeParse(
-        await response.json().catch(() => null),
-      );
-      if (!response.ok || !answer.success) throw new Error("not decided");
-      leave.to(answer.data.location);
-    } catch {
-      setSending(false);
-      setFailed(true);
-    }
+    void send(body);
   };
   const toggle = (scope: AgentScope, on: boolean) =>
     setScopes((now) => {
@@ -148,7 +151,7 @@ function ConsentForm({
     <form
       method="post"
       action="/oauth/authorize"
-      onSubmit={(e) => void submit(e)}
+      onSubmit={submit}
       className="flex flex-col gap-6"
     >
       <input type="hidden" name="handle" value={handle} />
@@ -180,7 +183,7 @@ function ConsentForm({
 
       <PageSection title="What it can do">
         <ul className="flex flex-col gap-3">
-          {AGENT_SCOPES.map((scope) => (
+          {OFFERED_SCOPES.map((scope) => (
             <li key={scope} className="flex items-start gap-3">
               <Checkbox
                 name="scope"
@@ -238,9 +241,12 @@ function ConsentForm({
       ) : null}
 
       {failed ? (
-        <p className="text-fg">
-          That didn't go through. Check your connection and try again.
-        </p>
+        <InlineError
+          message="That didn't go through. Check your connection and try again."
+          onRetry={() => {
+            if (lastSent.current) void send(lastSent.current);
+          }}
+        />
       ) : null}
       <div className="flex flex-wrap gap-2">
         <WithTooltip label={`Let ${consent.clientName} act for you`}>

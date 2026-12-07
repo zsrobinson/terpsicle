@@ -57,7 +57,6 @@ describe("ConsentPage", () => {
     const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.map((b) => [b.value, b.checked, b.disabled])).toEqual([
       ["read", true, true],
-      ["plans:write", false, false],
       ["todo:write", true, false],
       ["alerts", false, false],
     ]);
@@ -131,9 +130,6 @@ describe("ConnectedAppsSection", () => {
     vi.spyOn(agentsApi, "list").mockResolvedValue({ grants: [] });
     renderInRouter(withQuery(<ConnectedAppsSection />));
     expect(await screen.findByText(/No apps can act for you/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "here's how" })).toHaveAttribute(
-      "href",
-      "/agents",
-    );
+    expect(screen.getByText("terpsicle.com/mcp/account")).toBeVisible();
   });
 });
