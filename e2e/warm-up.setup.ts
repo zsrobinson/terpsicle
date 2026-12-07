@@ -37,20 +37,22 @@ test("the dev server has compiled the scheduler, its views and the marketing pag
       ),
     ).toHaveCount(0, { timeout: 60_000 });
   }
-  // The other products' pages, and the code that only loads once someone
-  // is signed in (plan sync, synced prefs): the journeys that sign in then
-  // wait 5 s for "Saved", which a first compile can take on its own.
-  for (const path of ["/plan", "/todo", "/reviews", "/chat", "/settings"]) {
+  // The other products' pages, and code that only loads once someone is
+  // signed in (plan sync, synced prefs, Settings' sections): journeys that
+  // sign in then wait 5 s for "Saved" can't also wait for a first compile.
+  // Asking for a module compiles it and what it imports; whether it runs
+  // here doesn't matter.
+  for (const path of ["/plan", "/todo", "/reviews", "/chat", "/settings"])
     await page.goto(path);
-    // Every module the page asks for has been compiled and sent.
-    await page.waitForLoadState("networkidle", { timeout: 60_000 });
-  }
   await page.evaluate(() =>
-    Promise.all(
+    Promise.allSettled(
       [
         "/src/features/sync/boot.ts",
         "/src/features/four-year/sync.ts",
         "/src/features/prefs/account-sync.ts",
+        "/src/routes/settings_.seat-alerts.tsx",
+        "/src/routes/settings_.account.tsx",
+        "/src/routes/plan.index.tsx",
       ].map((url) => import(/* @vite-ignore */ url)),
     ),
   );
