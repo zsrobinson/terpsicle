@@ -531,6 +531,8 @@ A signed-in person watches a section; the seats cron emails them when it reopens
 
 Statuses: `pending` · `sent` · `retry` · `dead` · `expired` · `dropped`, and `failed` for rows from before `0030`. Every row counts toward the daily cap, as it did. The job's counts (`due`, `sent`, `failed`, `dead`, `expired`, `dropped`) and the seats run's (`alertsSent`, `alertsHeld`, `alertsFailed`) go to the job log.
 
+**Monitoring.** `GET /api/ops/metrics` answers Prometheus text for the owner's Grafana on home-dev, which scrapes it with the Worker secret `OPS_METRICS_TOKEN` (32 or more characters) as a bearer token; without the secret it's a 404, with a wrong token a 401. Aggregates only, never a person, address or section: `terpsicle_seat_alerts_enabled`, `terpsicle_seat_watches`, `terpsicle_seat_alerts_24h{status}`, `terpsicle_seat_alerts_waiting`, `terpsicle_seat_alerts_oldest_waiting_seconds` and `terpsicle_seats_fetched_age_seconds{term}` (each active term). Grafana alerts on dead alerts, on alerts waiting too long and on stale seats, to the owner's agents and never by email (fleet repo).
+
 **Migration** (`migrations/0007_seat_watches.sql`, applied by `deploy.yml` to production and by ci.yml's preview job to `terpsicle-preview`):
 
 ```sql
