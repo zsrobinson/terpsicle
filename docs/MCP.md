@@ -1,6 +1,6 @@
 # The MCP server
 
-`https://terpsicle.com/mcp` is a public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server. It lets AI agents (Claude, ChatGPT, Codex, Copilot, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes. It has no sign-in and touches no one's data: every answer comes from the files under `/data` (`docs/DATA.md` §2).
+`https://terpsicle.com/mcp` is a public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server. It lets AI agents (Claude, ChatGPT, Codex, Copilot, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes. It has no sign-in and touches no one's data: every answer comes from the files under `/data` (`docs/DATA.md` §2). Someone's own plans and Todo are on the signed-in server at `/mcp/account` ("Signed-in server", below).
 
 ## Connecting
 
@@ -70,6 +70,50 @@ To try it by hand against production data, point any MCP client at a preview (`h
 - Course and section resources (`terpsicle://course/CMSC351`) if clients start reading resources well.
 - Plan's requirement data, if Plan grows any: degree audit stays out of scope (`docs/decisions.md`).
 
-## Signed-in tools (not live)
+## Signed-in server
 
-Seat watches for agents are built but not served: `umd_watch_section`, `umd_unwatch_section` and `umd_list_watches` (`src/server/alerts/agent-tools.ts`, DATA.md §7.1 Agents) need to know who the person is, so they wait for the signed-in server at its own URL. This public server stays read-only.
+`https://terpsicle.com/mcp/account` acts for one person, for an app they allowed. It serves their own Terpsicle: plans, four-year plan (never grades), settings, Todo and seat watches. Public `/mcp` stays as above: no sign-in, `umd_` tools only.
+
+### Connecting
+
+Add `https://terpsicle.com/mcp/account` as a Streamable HTTP server. The first call gets `401` with a challenge naming the resource's metadata, and a client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones) opens Terpsicle's sign-in by itself: UMD-only Google sign-in, then the consent page (`/oauth/consent`), which shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once.
+
+### Authorization
+
+Terpsicle is the OAuth 2.1 authorization server, with [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) 1.x (`src/server/auth/oauth.ts`). It needs no nodejs_compat (Web Crypto and KV only), so it fits beside the rest of the Worker; it does need the `global_fetch_strictly_public` flag, so a Client ID Metadata Document's fetch can't reach one of our own hosts.
+
+- **Discovery:** `/.well-known/oauth-protected-resource/mcp/account` (RFC 9728; `scopes_supported: ["read"]`, the baseline) and `/.well-known/oauth-authorization-server` (RFC 8414; every scope). The issuer is the request's own origin when it's ours (production, a PR preview, localhost), so a preview's tokens name the preview.
+- **Clients:** Client ID Metadata Documents first (the app's `client_id` is an https URL whose document names it), Dynamic Client Registration at `/oauth/register` as the fallback. PKCE S256 required of every client (the library asks it only of public ones; `/oauth/authorize` refuses any request without it, confidential clients included), exact redirect URIs, `iss` on every redirect (RFC 9207), resource indicators (RFC 8707: tokens are for `/mcp/account` alone).
+- **Tokens:** access tokens last an hour; refresh tokens rotate on use and end after 30 days unused (`refreshTokenIdleTTL`) or 180 days in all. A refresh counts as use for "last used" and the daily idle sweep.
+- **Scopes offered:** `read`, `todo:write` and `alerts`. A scope is offered (consent page, `scopes_supported`) only once its tools exist, so nobody allows something that gains power later without a new yes; `plans:write` joins with its tools. KV `OAUTH_KV` keeps tokens, codes and secrets only as hashes; the token's props hold only the grant's id.
+- **Consent:** `GET /oauth/authorize` checks the request, sends someone signed out through `/signin` and back (the request waits in KV ten minutes, since its URL is too long for a return path), and opens `/oauth/consent?h=<handle>`. The handle works once, for ten minutes, in that browser (the library's `__Host-` cookie) and for that account. The page posts Allow or Don't allow with fetch and gets `{ location }` back, because the app's CSP (`form-action 'self'`) would stop a plain form's redirect to the app.
+- **Grants:** each Allow writes a row in D1 `agent_grants` (DATA.md §7.13), which `/mcp/account` checks on every call along with the account being active. Disconnect and deleting the account (at its start, not a week later) delete the rows and revoke the grants in KV, so an app stops on its next call and can't refresh; cancelling a deletion doesn't bring apps back (people connect them again). The purge revokes anything left. A new Allow for the same app (a step-up, or connecting again) replaces its earlier grant: the old tokens stop and Settings lists the app once, so a second device on the same app takes over from the first.
+- **Step-up:** a tool whose scope the token lacks answers `403` with `error="insufficient_scope"` and every scope to ask for (what the token has, plus the missing one), before anything runs.
+
+### Tools
+
+Every tool works on the account its token was granted by; the tool context is built from the grant's row, and no tool takes an account, user or directory ID. Each calls the same service function as the app's route, with the token's account as the session. Annotations on every tool (`readOnlyHint`, `destructiveHint` on deletes, `idempotentHint` where it holds).
+
+| Tool | Scope | Stands in for |
+|---|---|---|
+| `terpsicle_list_plans` | read | `sync/pull` (plans, main plans) |
+| `terpsicle_get_four_year_plan` | read | `sync/pull` (four-year docs, without `grades`) |
+| `terpsicle_get_settings` | read | `sync/pull` (travel, blocks, main plans) |
+| `terpsicle_get_notification_settings` | read | `notifications/settings` |
+| `terpsicle_list_todo` | read | `todo/list` |
+| `terpsicle_save_task`, `terpsicle_set_task_done`, `terpsicle_delete_task`, `terpsicle_hide_todo_course` | todo:write | `todo/save-task`, `todo/done`, `todo/delete-task`, `todo/hide-course` |
+| `umd_watch_section`, `umd_unwatch_section`, `umd_list_watches` | alerts | `alerts/*` (`src/server/alerts/agent-tools.ts`, unchanged) |
+
+Plan writes (`plans:write`) come next, through sync as another device.
+
+**Grades** never reach a tool: `agentDocsOf` in `src/server/sync/store.ts` drops a four-year body's `grades` map as it opens it, before anything else reads the body, and the views' type has no `grades` (`src/core/agents/views.ts`). A worker test checks no tool's answer carries one.
+
+**The parity ledger** (`src/server/mcp/account/ledger.ts`): every `auth: "user"` route is a tool's (`routes` on each tool) or a written exclusion, and `ledger.test.ts` fails on one that's neither. Excluded by the owner: grades, Chat posts, reviews, reports, account delete and export, the ELMS feed (connect, disconnect, refresh, import: the link is a secret), push devices, sign-out and admin. Excluded by us, for the owner to revisit: the rest of Chat (other people's names and messages), notification settings changes and the inbox, and the calendar feed's link (a secret).
+
+### Limits and logs
+
+600 calls a minute per address (the public server's binding, its own key) and 1,200 tool calls an hour per connected app (D1 counters). `GET /oauth/authorize` (a person's browser) allows 120 an hour per address; `/oauth/register` 600 an hour per address and `/oauth/token` 6,000 an hour per client id, since hosted apps call both from a few shared addresses. The consent POST needs the session and our origin. Each tool call logs its name, how it ended and how long it took; never its arguments, its answer or who called it. The OAuth library's errors log their code and status only.
+
+### Testing
+
+`src/server/mcp/account/account.test.ts` runs the whole flow through the Worker: registration, sign-in and back, consent, the code for tokens, refresh with rotation, and tool calls; then a wrong redirect URI, no PKCE, Don't allow, another account's consent page, token A against B's data, grades in no answer, scope step-up, Disconnect, account deletion and the purge. On a preview, sign in with test mode's users (`/auth/test`) to try a real client; a real Google sign-in on production needs a person.

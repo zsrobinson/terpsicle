@@ -4,6 +4,7 @@
 import type { z } from "zod";
 import { type FeatureLevel, FeatureVarsSchema } from "~/core/schema";
 import type { AlertsContext, AlertsEnv } from "../alerts/service";
+import type { AgentsEnv } from "../auth/agents-api";
 import type { IdentityRouteContext } from "../auth/api";
 import type { AuthEnv } from "../auth/config";
 import type { ChatApiEnv } from "../chat/api";
@@ -16,6 +17,7 @@ import type { TodoEnv } from "../todo/config";
 
 export type ApiEnv = AlertsEnv &
   AuthEnv &
+  AgentsEnv &
   ModerationEnv &
   ChatApiEnv &
   ReviewsEnv &

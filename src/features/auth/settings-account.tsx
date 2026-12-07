@@ -33,6 +33,12 @@ const SeatWatches = lazy(() =>
   })),
 );
 
+const ConnectedApps = lazy(() =>
+  import("~/features/agents/connected-apps").then((m) => ({
+    default: m.ConnectedAppsSection,
+  })),
+);
+
 /** "Saturday, October 3" in the reader's time zone. */
 export function deletionDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
@@ -91,6 +97,11 @@ export function SettingsPage() {
         {status === "signed-in" && seatAlerts ? (
           <Suspense fallback={null}>
             <SeatWatches />
+          </Suspense>
+        ) : null}
+        {status === "signed-in" ? (
+          <Suspense fallback={null}>
+            <ConnectedApps />
           </Suspense>
         ) : null}
         {status === "loading" ? null : (

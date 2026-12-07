@@ -106,6 +106,7 @@ export default defineConfig({
                 compatibilityFlags: wrangler.compatibility_flags,
                 r2Buckets: ["DATA", "USER_CONTENT", "USER_KEYS"],
                 d1Databases: ["DB"],
+                kvNamespaces: ["OAUTH_KV"],
                 durableObjects: {
                   COURSE_CHAT: { className: "CourseChat", useSQLite: true },
                 },

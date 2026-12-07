@@ -12,6 +12,7 @@
 // build before sealing, between the migration and the deploy) is never read
 // as data: it's deleted on sight, and the account's devices start over.
 import { z } from "zod";
+import type { FourYearWithoutGrades } from "~/core/agents/views";
 import {
   type MainPlans,
   type Plan,
@@ -31,6 +32,7 @@ import {
   syncDocFromRow,
   type TermId,
 } from "~/core/schema";
+import { FourYearDocSchema } from "~/core/schema/four-year";
 import { isSealed, UNSEALED } from "../security/seal";
 import {
   type AccountKey,
@@ -440,7 +442,11 @@ async function openLive(
   data: UserData,
   userId: string,
   results: readonly unknown[],
-): Promise<{ plans: Plan[]; settings: SettingsDoc | null }> {
+): Promise<{
+  plans: Plan[];
+  settings: SettingsDoc | null;
+  fourYear: FourYearWithoutGrades[];
+}> {
   const all = results.map((r) => BodyRowSchema.parse(r));
   const plain = unsealed(all);
   if (plain.length > 0)
@@ -452,10 +458,20 @@ async function openLive(
   const rows = lost.length > 0 ? [] : sealed;
   const plans: Plan[] = [];
   let settings: SettingsDoc | null = null;
+  const fourYear: FourYearWithoutGrades[] = [];
   for (const row of rows) {
     const body: unknown = JSON.parse(
       await openBody(account, row.kind, row.doc_id, row.body),
     );
+    if (row.kind === "four-year") {
+      // Only an agent's read selects these rows (`agentDocsOf`). The grades
+      // map goes before anything else touches the body: nothing on the
+      // server reads grades (V3.md §2.5).
+      const parsed = FourYearWithoutGradesSchema.safeParse(withoutGrades(body));
+
+      if (parsed.success) fourYear.push(parsed.data);
+      continue;
+    }
     if (row.kind === "plan") {
       const plan = PlanDocSchema.safeParse(body);
       if (plan.success) plans.push(plan.data);
@@ -464,7 +480,39 @@ async function openLive(
       if (parsed.success) settings = parsed.data;
     }
   }
-  return { plans, settings };
+  return { plans, settings, fourYear };
+}
+
+const FourYearWithoutGradesSchema = FourYearDocSchema.omit({ grades: true });
+
+/** A four-year body with its `grades` map gone, whatever else it holds. */
+function withoutGrades(body: unknown): unknown {
+  if (typeof body !== "object" || body === null || Array.isArray(body))
+    return body;
+  const { grades: _, ...rest } = body as Record<string, unknown>;
+  return rest;
+}
+
+/**
+ * Everything a connected app with `read` sees (docs/MCP.md, "Signed-in
+ * server"): the person's live plans, settings doc and four-year docs, the
+ * last without their grades.
+ */
+export async function agentDocsOf(
+  data: UserData,
+  userId: string,
+): Promise<{
+  plans: Plan[];
+  settings: SettingsDoc | null;
+  fourYear: FourYearWithoutGrades[];
+}> {
+  const { results } = await data.db
+    .prepare(
+      "SELECT kind, doc_id, body FROM sync_docs WHERE user_id = ?1 AND deleted = 0",
+    )
+    .bind(userId)
+    .all();
+  return openLive(data, userId, results);
 }
 
 /** The person's live plans in these terms. */
