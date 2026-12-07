@@ -1,6 +1,6 @@
 import { cn } from "cn";
-import { ChevronRight, Plus } from "lucide-react";
-import { type DragEvent, useState } from "react";
+import { ChevronRight, MoreHorizontal, Plus } from "lucide-react";
+import { type DragEvent, type ReactNode, useState } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { columnCredits } from "~/core/four-year/credits";
 import { formatPlanGpa } from "~/core/four-year/gpa";
@@ -11,11 +11,22 @@ import {
   fourYearTermLabel,
 } from "~/core/four-year/terms";
 import type { FourYearTerm, FourYearTermStatus } from "~/core/schema/four-year";
+import {
+  ActionContextMenu,
+  ActionMenu,
+  ActionMenuItem,
+  ActionMenuSeparator,
+} from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
-import { moveEntry } from "./actions";
-import { ENTRY_DRAG_TYPE, EntryBlock, ProblemDescriptions } from "./block";
+import { moveEntry, removeGrades } from "./actions";
+import {
+  draggingEntryId,
+  ENTRY_DRAG_TYPE,
+  EntryBlock,
+  ProblemDescriptions,
+} from "./block";
 import { ViewSchedule, ViewTodos } from "./column-links";
 import { DepartmentColorsProvider } from "./department-colors";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
@@ -51,28 +62,34 @@ function dropIndex(
   return i === -1 ? blocks.length : i;
 }
 
+/**
+ * A semester as a drop target. `at` is where a drop would land, among the
+ * semester's blocks less the one dragged, so the column draws a line there.
+ */
 function useDrop(term: FourYearTerm) {
   const { doc } = useModel();
-  const [over, setOver] = useState(false);
+  const [at, setAt] = useState<number | null>(null);
   const accepts = (event: DragEvent) =>
     event.dataTransfer.types.includes(ENTRY_DRAG_TYPE);
   return {
-    over,
+    at,
     handlers: {
-      onDragEnter: (event: DragEvent) => {
-        if (accepts(event)) setOver(true);
-      },
-      onDragOver: (event: DragEvent) => {
+      onDragOver: (event: DragEvent<HTMLElement>) => {
         if (!accepts(event)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
+        const list = event.currentTarget.querySelector("ul");
+        const next = list
+          ? dropIndex(list, event.clientY, draggingEntryId())
+          : 0;
+        if (next !== at) setAt(next);
       },
       onDragLeave: (event: DragEvent) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setOver(false);
+          setAt(null);
       },
       onDrop: (event: DragEvent<HTMLElement>) => {
-        setOver(false);
+        setAt(null);
         const id = event.dataTransfer.getData(ENTRY_DRAG_TYPE);
         const entry = doc.entries.find((e) => e.id === id);
         if (!entry) return;
@@ -83,6 +100,20 @@ function useDrop(term: FourYearTerm) {
       },
     },
   };
+}
+
+/** Search, pointed at a semester: what "Add a course" opens. */
+function addCourseSearch(term: FourYearTerm) {
+  return {
+    tab: "search",
+    semester: term,
+    ...CLOSE_DRILL,
+    wildcard: undefined,
+    gened: undefined,
+    credits: undefined,
+    level: undefined,
+    q: undefined,
+  } as const;
 }
 
 function AddButton({ term }: { term: FourYearTerm }) {
@@ -96,16 +127,7 @@ function AddButton({ term }: { term: FourYearTerm }) {
         aria-label={label}
         data-add-course=""
         onClick={() => {
-          nav.go({
-            tab: "search",
-            semester: term,
-            ...CLOSE_DRILL,
-            wildcard: undefined,
-            gened: undefined,
-            credits: undefined,
-            level: undefined,
-            q: undefined,
-          });
+          nav.go(addCourseSearch(term));
           focusSearch("column");
         }}
         className="w-full justify-start px-2 font-normal text-muted hover:text-fg"
@@ -114,6 +136,69 @@ function AddButton({ term }: { term: FourYearTerm }) {
         Add a course
       </Button>
     </WithTooltip>
+  );
+}
+
+/** Where a drop would land: a line between two rows, in ink. */
+function DropLine() {
+  return (
+    <li
+      aria-hidden="true"
+      data-testid="drop-line"
+      className="pointer-events-none mx-2 h-0.5 rounded-full bg-fg"
+    />
+  );
+}
+
+/** A semester's own items: on its ⋯ button and a right click on it. */
+function SemesterMenuItems({ term }: { term: FourYearTerm }) {
+  const { doc } = useModel();
+  const nav = usePlanNav();
+  const graded = entriesInTerm(doc, term).some((e) => doc.grades[e.id]);
+  return (
+    <>
+      <ActionMenuItem
+        icon={<Plus aria-hidden="true" />}
+        onSelect={() => {
+          nav.go(addCourseSearch(term));
+          focusSearch("column");
+        }}
+      >
+        Add a course
+      </ActionMenuItem>
+      {graded ? (
+        <>
+          <ActionMenuSeparator />
+          <ActionMenuItem onSelect={() => removeGrades(doc, term)}>
+            Clear grades
+          </ActionMenuItem>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function SemesterMenu({ term }: { term: FourYearTerm }) {
+  const label = fourYearTermLabel(term);
+  return (
+    <ActionMenu
+      title={label}
+      tooltip={`Add to or change ${label}`}
+      align="end"
+      className="w-[200px]"
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`${label} options`}
+          className="-my-1 size-6 shrink-0 self-center"
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      }
+    >
+      <SemesterMenuItems term={term} />
+    </ActionMenu>
   );
 }
 
@@ -126,7 +211,7 @@ function TermFigures({ term }: { term: FourYearTerm }) {
   // A planned term's what-if grades make its GPA the same way.
   const gpa = readOnly ? null : (termGpas.get(term)?.gpa ?? null);
   return (
-    <span className="tnum ml-auto shrink-0 text-muted text-xs">
+    <span className="tnum shrink-0 text-muted text-xs">
       {columnCredits(summary)}
       {gpa === null ? null : (
         <>
@@ -155,12 +240,46 @@ export function TermColumn({
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   const drop = useDrop(term);
-  const { over, handlers } = readOnly ? { over: false, handlers: {} } : drop;
+  const { at, handlers } = readOnly ? { at: null, handlers: {} } : drop;
   const entries = entriesInTerm(doc, term);
   const status = statusOf(term);
   const tag = termTagOf(term, tags);
   const picked = nav.search.tab === "search" && nav.search.semester === term;
   const id = `term-${term}`;
+  // The rows, with the drop line where a drop would land (the dragged row
+  // itself left out of the count, as the drop leaves it out).
+  const dragged = at === null ? null : draggingEntryId();
+  const rows: ReactNode[] = [];
+  let shown = 0;
+  for (const entry of entries) {
+    if (at !== null && entry.id !== dragged && shown === at)
+      rows.push(<DropLine key="drop-line" />);
+    if (entry.id !== dragged) shown += 1;
+    rows.push(<EntryBlock key={entry.id} entry={entry} status={status} />);
+  }
+  if (at !== null && shown <= at) rows.push(<DropLine key="drop-line" />);
+  // The header is the semester's own: a right click there opens its menu
+  // (one on a course opens the course's).
+  const header = (
+    <header className="flex min-w-0 items-baseline gap-2 px-3 pt-3 pb-1">
+      <Heading id={id} className="emph-heading min-w-0 truncate">
+        {fourYearTermLabel(term)}
+      </Heading>
+      {tag ? (
+        // Now and Next, as every product tags them; the status says the rest.
+        <TermTag tag={tag} className="self-center" />
+      ) : status === "done" && entries.length === 0 ? null : (
+        // A past semester with nothing in it isn't "Done": the name is enough.
+        <span className="min-w-0 truncate text-muted text-xs">
+          {STATUS_WORDS[status]}
+        </span>
+      )}
+      {/* Credits, GPA and the ⋯ at the right end, the figures or not. */}
+      <span className="flex-1" />
+      <TermFigures term={term} />
+      {readOnly ? null : <SemesterMenu term={term} />}
+    </header>
+  );
   return (
     <section
       aria-labelledby={id}
@@ -173,34 +292,23 @@ export function TermColumn({
         "flex min-w-0 flex-col rounded-xl bg-panel ring-1 ring-hairline",
         status === "in-progress" && "ring-2 ring-primary",
         picked && "ring-2 ring-fg",
-        over && "outline-2 outline-fg outline-dashed -outline-offset-2",
         className,
       )}
     >
       {/* Name and tag on the left, credits and GPA on the right; anything
           too wide ends in an ellipsis inside the column. */}
-      <header className="flex min-w-0 items-baseline gap-2 px-3 pt-3 pb-1">
-        <Heading id={id} className="emph-heading min-w-0 truncate">
-          {fourYearTermLabel(term)}
-        </Heading>
-        {tag ? (
-          // Now and Next, as every product tags them; the status says the rest.
-          <TermTag tag={tag} className="self-center" />
-        ) : status === "done" && entries.length === 0 ? null : (
-          // A past semester with nothing in it isn't "Done": the name is enough.
-          <span className="min-w-0 truncate text-muted text-xs">
-            {STATUS_WORDS[status]}
-          </span>
-        )}
-        <TermFigures term={term} />
-      </header>
+      {readOnly ? (
+        header
+      ) : (
+        <ActionContextMenu target={header} title={fourYearTermLabel(term)}>
+          <SemesterMenuItems term={term} />
+        </ActionContextMenu>
+      )}
       <ul
         aria-label={`${fourYearTermLabel(term)} courses`}
         className="flex flex-col px-1"
       >
-        {entries.map((entry) => (
-          <EntryBlock key={entry.id} entry={entry} status={status} />
-        ))}
+        {rows}
       </ul>
       {readOnly ? (
         entries.length === 0 ? (
@@ -234,7 +342,9 @@ function BeforeRow() {
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   const drop = useDrop("before");
-  const { over, handlers } = readOnly ? { over: false, handlers: {} } : drop;
+  const { at, handlers } = readOnly ? { at: null, handlers: {} } : drop;
+  // Its courses wrap in a grid, so a drop rings the row, not a line.
+  const over = at !== null;
   const entries = entriesInTerm(doc, "before");
   const summary = summaries.get("before");
   const picked =

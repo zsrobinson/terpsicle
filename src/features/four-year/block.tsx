@@ -25,9 +25,11 @@ import {
   type FourYearTermStatus,
   WILDCARD_CREDITS,
 } from "~/core/schema/four-year";
+import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { useAccount } from "~/features/auth/account-store";
 import { crossLinkClicked } from "~/lib/cross-link";
 import {
+  ActionContextMenu,
   ActionMenu,
   ActionMenuGroup,
   ActionMenuItem,
@@ -47,6 +49,7 @@ import {
   removeEntry,
   setCredits,
   setGenEdChoice,
+  setGrade,
 } from "./actions";
 import { creditKind } from "./credit-panel";
 import { DepartmentColorItems, DepartmentDot } from "./department-colors";
@@ -63,6 +66,15 @@ import { focusSearch } from "./search-panel";
 
 /** The drag's payload type: an entry id, only between Plan's own columns. */
 export const ENTRY_DRAG_TYPE = "application/x-terpsicle-four-year-entry";
+
+// The block being dragged: a drag's data can't be read until the drop, and
+// the drop line has to leave the dragged row out of its count.
+let dragging: string | null = null;
+
+/** The id of the block being dragged, while a drag is on. */
+export function draggingEntryId(): string | null {
+  return dragging;
+}
 
 /** Focuses a block's ⋯ button once it's drawn (after a move), for a few frames. */
 function focusBlockMenu(entryId: string, frames = 30): void {
@@ -148,7 +160,38 @@ function moveTargets(
   };
 }
 
+/**
+ * A block's ⋯ button, and the same items on a right click or a long press
+ * on its row (`BlockContextMenu`): one list, so the two never drift.
+ */
 function BlockMenu({ entry }: { entry: FourYearEntry }) {
+  const name = entryName(entry);
+  return (
+    <ActionMenu
+      title={name}
+      tooltip={`Move, remove or change ${name}`}
+      align="end"
+      className="w-[220px]"
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`${name} options`}
+          data-block-menu=""
+          className="size-6 shrink-0"
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      }
+    >
+      <BlockMenuItems entry={entry} />
+    </ActionMenu>
+  );
+}
+
+const NO_GRADE = "none";
+
+function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
   const { doc, columns, lookup, genEds, summaries } = useModel();
   const nav = usePlanNav();
   // Our Reviews pages, or PlanetTerp's course page while they're off.
@@ -158,7 +201,6 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
   const course =
     entry.kind === "course" ? lookup.courses.get(entry.code) : null;
   const targets = moveTargets(columns, entry);
-  const name = entryName(entry);
   const variable = course && course.credits.min !== course.credits.max;
   const creditChoices =
     entry.kind === "wildcard"
@@ -190,24 +232,12 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
     const s = summaries.get(t);
     return s ? columnCredits(s) : "";
   };
+  // A placed course's grade, as in its panel: a planned semester's is an
+  // expected grade, counted in the projected GPA only.
+  const grade: Grade | null =
+    entry.kind === "course" ? (doc.grades[entry.id] ?? null) : null;
   return (
-    <ActionMenu
-      title={name}
-      tooltip={`Move, remove or change ${name}`}
-      align="end"
-      className="w-[220px]"
-      trigger={
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`${name} options`}
-          data-block-menu=""
-          className="size-6 shrink-0"
-        >
-          <MoreHorizontal aria-hidden="true" />
-        </Button>
-      }
-    >
+    <>
       {entry.kind === "credit" ? (
         <ActionMenuItem
           onSelect={() =>
@@ -366,6 +396,26 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           </ActionMenuSub>
         );
       })}
+      {entry.kind === "course" ? (
+        <ActionMenuSub label="Grade" className="w-[160px]">
+          <ActionMenuRadioGroup
+            value={grade ?? NO_GRADE}
+            onValueChange={(picked) => {
+              const next =
+                picked === NO_GRADE ? null : GradeSchema.parse(String(picked));
+              if (next !== grade) setGrade(doc, entry, next);
+            }}
+          >
+            <ActionMenuRadioItem value={NO_GRADE}>No grade</ActionMenuRadioItem>
+            <ActionMenuSeparator />
+            {GRADES.map((g) => (
+              <ActionMenuRadioItem key={g} value={g}>
+                {g}
+              </ActionMenuRadioItem>
+            ))}
+          </ActionMenuRadioGroup>
+        </ActionMenuSub>
+      ) : null}
       {dept ? (
         <ActionMenuSub label={`Color for ${dept}`} className="w-[200px]">
           <DepartmentColorItems dept={dept} />
@@ -384,7 +434,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
       >
         Remove from {fourYearTermLabel(entry.term)}
       </ActionMenuItem>
-    </ActionMenu>
+    </>
   );
 }
 
@@ -472,6 +522,7 @@ export function EntryBlock({
   const onDragStart = (event: DragEvent) => {
     event.dataTransfer.setData(ENTRY_DRAG_TYPE, entry.id);
     event.dataTransfer.effectAllowed = "move";
+    dragging = entry.id;
   };
 
   // A variable-credit course says its range until you pick (Testudo's
@@ -561,63 +612,73 @@ export function EntryBlock({
   const label = first ? `${action}. ${messageToText(first.title)}` : action;
 
   return (
-    <li
-      data-entry-id={entry.id}
-      draggable
-      onDragStart={onDragStart}
-      className={cn(
-        "group/block flex items-center rounded-lg",
-        open && "bg-accent-soft",
-        "cursor-grab active:cursor-grabbing",
-      )}
-    >
-      <WithTooltip label={label}>
-        <button
-          type="button"
-          // Which problem, not just that there is one: the tooltip that
-          // says it is hover-only, and a phone has no hover. A description
-          // (ProblemDescriptions, outside every semester), not more of its
-          // name, which would say the course's own words twice.
-          aria-describedby={
-            problems.length > 0 ? problemDescriptionId(entry.id) : undefined
-          }
-          onClick={() => {
-            if (entry.kind !== "wildcard") {
-              if (open) nav.back(CLOSE_DRILL);
-              else
-                nav.go(
-                  entry.kind === "course"
-                    ? { course: entry.code, credit: undefined }
-                    : { credit: entry.id, course: undefined },
-                  { drill: true },
-                );
-              return;
-            }
-            nav.go({
-              tab: "search",
-              wildcard: entry.id,
-              gened: undefined,
-              credits: undefined,
-              level: undefined,
-              semester: entry.term,
-              ...CLOSE_DRILL,
-              q: undefined,
-            });
-            focusSearch();
+    <ActionContextMenu
+      title={entryName(entry)}
+      target={
+        <li
+          data-entry-id={entry.id}
+          draggable
+          onDragStart={onDragStart}
+          onDragEnd={() => {
+            dragging = null;
           }}
           className={cn(
-            lineClass,
-            // Lit while the row's ⋯ menu is open, as under the pointer.
-            "rounded-lg hover:bg-hover group-menu-open/block:bg-hover",
-            done && "text-muted",
+            "group/block flex items-center rounded-lg",
+            open && "bg-accent-soft",
+            "cursor-grab active:cursor-grabbing",
           )}
         >
-          {line}
-        </button>
-      </WithTooltip>
-      <div className="shrink-0 pr-0.5">
-        <BlockMenu entry={entry} />
-      </div>
-    </li>
+          <WithTooltip label={label}>
+            <button
+              type="button"
+              // Which problem, not just that there is one: the tooltip that
+              // says it is hover-only, and a phone has no hover. A description
+              // (ProblemDescriptions, outside every semester), not more of its
+              // name, which would say the course's own words twice.
+              aria-describedby={
+                problems.length > 0 ? problemDescriptionId(entry.id) : undefined
+              }
+              onClick={() => {
+                if (entry.kind !== "wildcard") {
+                  if (open) nav.back(CLOSE_DRILL);
+                  else
+                    nav.go(
+                      entry.kind === "course"
+                        ? { course: entry.code, credit: undefined }
+                        : { credit: entry.id, course: undefined },
+                      { drill: true },
+                    );
+                  return;
+                }
+                nav.go({
+                  tab: "search",
+                  wildcard: entry.id,
+                  gened: undefined,
+                  credits: undefined,
+                  level: undefined,
+                  semester: entry.term,
+                  ...CLOSE_DRILL,
+                  q: undefined,
+                });
+                focusSearch();
+              }}
+              className={cn(
+                lineClass,
+                // Lit while the row's ⋯ menu is open, as under the pointer.
+                "rounded-lg hover:bg-hover group-menu-open/block:bg-hover",
+                done && "text-muted",
+              )}
+            >
+              {line}
+            </button>
+          </WithTooltip>
+          <div className="shrink-0 pr-0.5">
+            <BlockMenu entry={entry} />
+          </div>
+        </li>
+      }
+    >
+      <BlockMenuItems entry={entry} />
+    </ActionContextMenu>
   );
 }
