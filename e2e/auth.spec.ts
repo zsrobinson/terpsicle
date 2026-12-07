@@ -110,6 +110,12 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
 
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  // The list says who's signed in under Account, which opens its page.
+  const accountRow = page.getByRole("link", { name: /^Account/ });
+  await expect(accountRow).toContainText("tadmin@terpmail.umd.edu");
+  await accountRow.click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
   await expect(page.getByText("tadmin@terpmail.umd.edu")).toBeVisible();
   await expect(
     page.getByText(/Your name comes from your Google account/),

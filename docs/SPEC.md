@@ -243,7 +243,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
 - **Signed in:** one click starts the watch, with Undo in the toast ("Watching CMSC351 0101. We'll email you when a seat opens."). No email to type, no confirmation link.
 - **Signed out:** the bell opens a small sign-in sheet ("Sign in to get seat alerts."). The app remembers the section for this tab and turns the watch on when the person comes back signed in.
 - **Watching shows everywhere the section does:** a filled bell and "Watching" on its row in course details and in the Courses tab; a small bell on its calendar block, with "Watching for a seat" in the tooltip; and in Problems, where the full problem becomes a note, "Watching for a seat in CMSC351 0101" (it's taken care of, so it no longer counts as a problem).
-- **The Watching list:** Settings → "Watching for a seat" (`/settings#watching`, "Watching for a seat" in the account menu), and in Register while there are any. Stop is immediate, with Undo. No confirmation dialogs anywhere.
+- **The Watching list:** Settings › Seat alerts (`/settings/seat-alerts`, "Watching for a seat" in the account menu), and in Register while there are any. Stop is immediate, with Undo. No confirmation dialogs anywhere.
 - **When a seat opens:** an email from `alerts@terpsicle.com` when a full section reopens, at most once per 30 minutes per watch and 20 a day per person. Web push joins when `v2/push` lands. The email's one-click unsubscribe (RFC 8058) stops that watch; its links go to the course and to the Watching list.
 - **Limits:** 30 watches per person. Watches end when their term does.
 - It ships when it's end-to-end tested, and not before (`e2e/seat-watches.spec.ts`).

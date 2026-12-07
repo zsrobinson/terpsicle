@@ -181,7 +181,7 @@ _Avoid_: relevance (in copy; it's "Best match")
 
 **Seat watch**:
 Watching a full or nearly full section for an opening, signed in, by push and email. The action is "Watch for a seat" (bell) and the state is "Watching" (filled bell). Copy promises "we'll let you know", not "we'll email you", since each channel has its own switch.
-_Avoid_: seat alert, opening alert (in UI; older code and docs say "seat alert")
+_Avoid_: seat alert, opening alert (in UI, except as the feature's name: Settings' "Seat alerts" section and a connected app's "Seat alerts" scope; older code and docs say "seat alert")
 
 **Bookmark**:
 A course you're considering but haven't placed a section of. "Bookmark" and "Bookmarked", with the bookmark icon.
@@ -228,6 +228,10 @@ _Avoid_: the cloud (for Todo's sync)
 **Data file**:
 The JSON file Settings' "Your data" downloads: your plans, four-year plans with grades, settings and, signed in, what only your account holds (Todo tasks, seat watches, notification settings, class chats and your messages, reviews). "Add a data file" brings one back without replacing anything. In copy: "Download your data", "Add a data file".
 _Avoid_: export (Schedule's Export tab is something else), backup, archive
+
+**Settings**:
+A list of sections, each its own page: Account, Notifications, Seat alerts, Travel times, Connected apps and Your data. The bar's crumb names the one you're on ("Settings › Seat alerts"), and a product links straight to its section. The ones that need an account show once you're signed in.
+_Avoid_: preferences, options, settings tabs
 
 **Account key**:
 The key each account's synced data is encrypted with on our server: plans, settings, four-year plans with their grades, and your own tasks' words. It lives apart from that data (in R2), and deleting the account destroys it, so nothing it encrypted can be read again, even from a backup (once November 4, 2026 passes: keys made before October 5 lived in D1, whose 30-day restore window still holds them until then). We can still open what it encrypts (Chat reads your main plan), so it's "encrypted on our server with a key for your account", never "end-to-end". Code calls it the account's data key, wrapped by `USER_DATA_KEY`.

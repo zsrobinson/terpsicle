@@ -38,7 +38,7 @@ As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through 
 - [x] **Sign in** — both: account sheet; product first screens — `account-button.tsx:192` (390 ✓ 360 ✓)
 - [x] **Name, email, sync status** — both: account sheet — `account-button.tsx:248` (390 ✓ 360 ✓)
 - [x] **Settings** — both: account sheet, signed in and (since `v3/hybrid-account`) signed out, where Your data works — `account-button.tsx:264` (390 ✓ 360 ✓)
-- [x] **Watching for a seat** — both: account sheet → `/settings#watching` — `account-button.tsx:270` (390 ✓ 360 ✓)
+- [x] **Watching for a seat** — both: account sheet → `/settings/seat-alerts` — `account-button.tsx:270` (390 ✓ 360 ✓)
 - [ ] **Admin** (admins) — both: account sheet — `account-button.tsx:287`
 - [x] **Sign out; Sign out and remove plans** — both: account sheet and Settings — `account-button.tsx:295-310` (390 ✓ 360 ✓)
 - [x] **Theme: System, Light, Dark** — both: account sheet; the More menu where sign-in is off — `theme-toggle.tsx` (390 ✓ 360 ✓)

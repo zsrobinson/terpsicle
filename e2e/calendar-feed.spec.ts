@@ -17,7 +17,7 @@ test.afterEach(() => {
 });
 
 async function signIn(page: Page): Promise<void> {
-  await page.goto("/settings");
+  await page.goto("/settings/notifications");
   const userId = `e2e${Math.random().toString(36).slice(2, 12)}`;
   const next = await page.evaluate(async (id) => {
     const response = await fetch("/api/auth/test-sign-in", {

@@ -1,19 +1,13 @@
-import { Link } from "@tanstack/react-router";
-import { ChevronRight, ExternalLink } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { ExternalLink } from "lucide-react";
+import { useState } from "react";
 import { signInStartHref } from "~/core/auth";
 import { SIGN_IN_START_PATH } from "~/core/schema";
-import { SitePage } from "~/features/site/site-page";
-import {
-  DataRow,
-  YourDataSection,
-} from "~/features/your-data/your-data-section";
+import { SettingsSectionPage } from "~/features/settings/section-page";
+import { settingsSection } from "~/features/settings/sections";
+import { DataRow } from "~/features/your-data/your-data-section";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
-import { ListRow } from "~/ui/list-row";
-import { PageHeader } from "~/ui/page-header";
-import { PageSection } from "~/ui/page-section";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -24,20 +18,8 @@ import { SignInPanel } from "./sign-in-panel";
 /** Where people change the name we show (we never edit it). */
 export const GOOGLE_PROFILE_URL = "https://myaccount.google.com/personal-info";
 
-const SETTINGS_PATH = "/settings";
-
-// Signed-in only, so the page's first load doesn't carry it.
-const SeatWatches = lazy(() =>
-  import("~/features/alerts/settings-section").then((m) => ({
-    default: m.SeatWatchesSection,
-  })),
-);
-
-const ConnectedApps = lazy(() =>
-  import("~/features/agents/connected-apps").then((m) => ({
-    default: m.ConnectedAppsSection,
-  })),
-);
+const ACCOUNT_PATH = settingsSection("account").path;
+const YOUR_DATA_PATH = settingsSection("your-data").path;
 
 /** "Saturday, October 3" in the reader's time zone. */
 export function deletionDay(iso: string): string {
@@ -49,68 +31,16 @@ export function deletionDay(iso: string): string {
 }
 
 /**
- * `/settings`: the account (V2.md §1.1), the sections you're watching for a
- * seat (#watching, from the account menu), the way to notifications (§6.2,
- * their own page), and your data (download it, add a file back, delete the
- * account; DATA.md §5.6), signed in or not. A note page in the site's
- * frame, so every product is one click away.
+ * `/settings/account` (V2.md §1.1), one of Settings' sections: who's signed
+ * in, from Google, and signing out; signed out, the way in. A note page in
+ * the site's frame, with Back to Settings.
  */
-export function SettingsPage() {
+export function AccountSettingsPage() {
   const status = useAccount((s) => s.status);
-  const seatAlerts = useAccount((s) => s.flags.seatAlerts);
-  const todo = useAccount((s) => s.flags.todo);
   return (
-    <SitePage>
-      {/* The Account section under it says who's signed in. */}
-      <PageHeader title="Settings" />
-      <div
-        aria-live="polite"
-        aria-busy={status === "loading"}
-        className="flex flex-col gap-6"
-      >
-        <PageSection title="Account">
-          <AccountDetails />
-        </PageSection>
-        {status === "signed-in" ? (
-          <PageSection title="Notifications">
-            <WithTooltip label="Seat openings, Chat mentions and replies, Todo's Due tomorrow, and your devices">
-              <Link
-                to="/settings/notifications"
-                className="-mx-2 block text-fg transition-colors hover:bg-hover"
-              >
-                <ListRow
-                  className="px-2"
-                  trail={
-                    <ChevronRight
-                      size={14}
-                      aria-hidden="true"
-                      className="text-muted"
-                    />
-                  }
-                >
-                  Choose what Terpsicle sends you, and where
-                </ListRow>
-              </Link>
-            </WithTooltip>
-          </PageSection>
-        ) : null}
-        {status === "signed-in" && seatAlerts ? (
-          <Suspense fallback={null}>
-            <SeatWatches />
-          </Suspense>
-        ) : null}
-        {status === "signed-in" ? (
-          <Suspense fallback={null}>
-            <ConnectedApps />
-          </Suspense>
-        ) : null}
-        {status === "loading" ? null : (
-          <YourDataSection who={{ signedIn: status === "signed-in", todo }}>
-            {status === "signed-in" ? <DeleteAccount /> : null}
-          </YourDataSection>
-        )}
-      </div>
-    </SitePage>
+    <SettingsSectionPage id="account" busy={status === "loading"}>
+      <AccountDetails />
+    </SettingsSectionPage>
   );
 }
 
@@ -161,20 +91,36 @@ function AccountDetails() {
 
   if (deleteAfter)
     return (
-      <div className="flex flex-col gap-3 text-muted">
-        <p className="text-fg">
-          Your account will be deleted on {deletionDay(deleteAfter)}. Sign in
-          before then to keep it.
-        </p>
-        <SignInPanel returnTo={SETTINGS_PATH} from="settings" pitch={false} />
-      </div>
+      <PendingDeletion deleteAfter={deleteAfter} returnTo={ACCOUNT_PATH} />
     );
 
   if (!signInOn)
     return <p className="text-muted">Signing in isn't available yet.</p>;
 
   // The pitch says what signing in adds, so it doesn't also say you aren't.
-  return <SignInPanel returnTo={SETTINGS_PATH} from="settings" />;
+  return <SignInPanel returnTo={ACCOUNT_PATH} from="settings" />;
+}
+
+/**
+ * Signed out with the account on its way out: the day it goes, and signing
+ * in, which keeps it. On Account, and on Your data right after Delete.
+ */
+export function PendingDeletion({
+  deleteAfter,
+  returnTo,
+}: {
+  deleteAfter: string;
+  returnTo: string;
+}) {
+  return (
+    <div className="flex flex-col gap-3 text-muted">
+      <p className="text-fg">
+        Your account will be deleted on {deletionDay(deleteAfter)}. Sign in
+        before then to keep it.
+      </p>
+      <SignInPanel returnTo={returnTo} from="settings" pitch={false} />
+    </div>
+  );
 }
 
 function AccountActions() {
@@ -240,7 +186,7 @@ function AccountActions() {
  * "Delete your account", in Your data: no confirmation dialog (DESIGN §5).
  * The account waits a week, and Undo signs back in, which keeps it.
  */
-function DeleteAccount() {
+export function DeleteAccount() {
   const deleteAccount = useAccount((s) => s.deleteAccount);
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -259,7 +205,7 @@ function DeleteAccount() {
         onUndo: () => {
           track("signin_started", { from: "undo" });
           window.location.assign(
-            signInStartHref(SIGN_IN_START_PATH, SETTINGS_PATH),
+            signInStartHref(SIGN_IN_START_PATH, YOUR_DATA_PATH),
           );
         },
       });
