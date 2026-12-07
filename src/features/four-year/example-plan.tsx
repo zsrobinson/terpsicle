@@ -113,7 +113,7 @@ function Block({ block }: { block: ExampleBlock }) {
   return (
     <li
       className={cn(
-        "space-y-0.5 border bg-raised px-2 py-1.5",
+        "space-y-0.5 rounded-lg border bg-raised px-2 py-1.5",
         block.kind === "placeholder"
           ? "border-hairline-strong border-dashed"
           : "border-hairline",
@@ -170,7 +170,7 @@ export function ExamplePlan({ first }: { first: TermId }) {
             <li
               key={term}
               className={cn(
-                "flex min-w-0 flex-col border border-hairline bg-panel",
+                "flex min-w-0 flex-col rounded-xl border border-hairline bg-panel",
                 i > 1 && "max-sm:hidden",
               )}
             >

@@ -283,7 +283,7 @@ function Row({
             {line.code ?? title}
           </span>
           {kind ? (
-            <span className="shrink-0 border border-hairline px-1 text-2xs text-muted">
+            <span className="shrink-0 rounded-md border border-hairline px-1 text-2xs text-muted">
               {kind}
             </span>
           ) : null}

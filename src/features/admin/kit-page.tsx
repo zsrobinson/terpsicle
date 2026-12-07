@@ -395,7 +395,7 @@ function PageParts() {
           ).map(([width, px, who]) => (
             <div key={width} className="flex flex-col gap-1">
               <div
-                className="flex h-7 items-center gap-2 border border-hairline-strong bg-panel px-2 text-xs"
+                className="flex h-7 items-center gap-2 rounded-md border border-hairline-strong bg-panel px-2 text-xs"
                 style={{ width: `${(px / 1440) * 100}%` }}
               >
                 <span className="font-semibold">{width}</span>
@@ -1064,7 +1064,7 @@ function ControlParts() {
                   aria-label={`Seat openings: ${words}`}
                   onCheckedChange={set}
                   className={cn(
-                    "h-8 border border-hairline bg-panel px-2 text-fg text-xs",
+                    "h-8 rounded-md border border-hairline bg-panel px-2 text-fg text-xs",
                     available ? "hover:bg-hover" : "text-muted",
                   )}
                 >

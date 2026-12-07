@@ -322,7 +322,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               ) : checking ? (
                 // The check step, live next to the paste (V3 §2.10).
                 <div className="p-3">
-                  <div className="border border-hairline bg-panel">
+                  <div className="overflow-hidden rounded-xl border border-hairline bg-panel">
                     <ImportCheck columns />
                   </div>
                 </div>
