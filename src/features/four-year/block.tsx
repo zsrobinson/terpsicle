@@ -260,6 +260,14 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
               : "Add course info"}
         </ActionMenuItem>
       ) : null}
+      {entry.kind === "course" && !isUnknownCourse(lookup, entry.code) ? (
+        <ActionMenuLinkItem
+          tooltip={`${entry.code}'s sections, instructors and grades`}
+          render={<Link to="/courses/$code" params={{ code: entry.code }} />}
+        >
+          Course page
+        </ActionMenuLinkItem>
+      ) : null}
       {entry.kind === "course" && reviewsOn ? (
         <ActionMenuLinkItem
           tooltip={`${entry.code}'s grades and reviews`}

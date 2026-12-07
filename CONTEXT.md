@@ -129,6 +129,10 @@ _Avoid_: current term, upcoming, this semester (as a label)
 **Course**:
 A catalog course, named by its code (`CMSC351`).
 
+**Course page**:
+A course's own page, at Courses › CMSC131 (`/courses/CMSC131`): its header with Add to plan, the facts card (usually offered, average GPA, open seats), then Sections, Instructors, Grades and About, each its own URL. The one canonical page for a course; opened from Plan, Chat, Schedule's course details and search. Schedule keeps its **Course details** drill-in, where a section shows on the calendar.
+_Avoid_: course profile, Reviews' course page (for this)
+
 **Section**:
 One offering of a course, named by a four-character code (`0101`). You add a section to a plan, never a course.
 

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Bookmark, BookmarkCheck, Trash2 } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
 import {
@@ -47,6 +48,34 @@ export function creditWords(course: Course): string {
   return `${min}–${max} credits`;
 }
 
+/**
+ * The facts that could rule a course out, in Testudo's words: its
+ * prerequisite, corequisite, restriction, permission, and a gen-ed with a
+ * condition ("if taken with PHYS275").
+ */
+export function requirementFacts(course: Course): [string, string | null][] {
+  const conditional = course.genEds.some((g) => g.some((o) => o.condition));
+  return [
+    ["Prerequisite", course.prerequisite],
+    ["Corequisite", course.corequisite],
+    ["Restriction", course.restriction],
+    [
+      "Permission",
+      course.permission ? permissionWords(course.permission) : null,
+    ],
+    [
+      "Gen-eds",
+      conditional ? course.genEds.map(genEdGroupWords).join(", ") : null,
+    ],
+  ];
+}
+
+/** A course's gen-eds, one chip per group, as Testudo joins them. */
+export function genEdChips(course: Course): string[] {
+  // PHYS171 is "DSNL or DSNS", never both.
+  return course.genEds.map((g) => g.map((o) => o.code).join(" or "));
+}
+
 export function DetailsHeader({
   course,
   termId,
@@ -80,24 +109,8 @@ export function DetailsHeader({
   );
   const chatOn =
     useAccount((s) => s.flags.chat !== "off") && chatTermId === termId;
-  // One chip per group, its choices joined as Testudo joins them: PHYS171
-  // is "DSNL or DSNS", never both.
-  const genEds = course.genEds.map((g) => g.map((o) => o.code).join(" or "));
-  const conditional = course.genEds.some((g) => g.some((o) => o.condition));
-  const facts: [string, string | null][] = [
-    ["Prerequisite", course.prerequisite],
-    ["Corequisite", course.corequisite],
-    ["Restriction", course.restriction],
-    [
-      "Permission",
-      course.permission ? permissionWords(course.permission) : null,
-    ],
-    // A condition ("if taken with PHYS275") is said in Testudo's words.
-    [
-      "Gen-eds",
-      conditional ? course.genEds.map(genEdGroupWords).join(", ") : null,
-    ],
-  ];
+  const genEds = genEdChips(course);
+  const facts = requirementFacts(course);
   return (
     <header className="px-4 pt-4 pb-3">
       {/* The course's name, which the row you opened it from grows into
@@ -197,6 +210,17 @@ export function DetailsHeader({
               {aboutOpen ? "Less about this course" : "More about this course"}
             </button>
           </WithTooltip>
+          <WithTooltip
+            label={`${course.code}'s own page: sections, instructors, grades and more`}
+          >
+            <Link
+              to="/courses/$code"
+              params={{ code: course.code }}
+              className="inline-flex items-center text-xs text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
+            >
+              Course page
+            </Link>
+          </WithTooltip>
           {/* The source, one click away: everything here is Testudo's. */}
           <WithTooltip
             label={`${course.code} in Testudo's Schedule of Classes, in a new tab`}
@@ -219,7 +243,13 @@ export function DetailsHeader({
  * at all can turn on its last words ("…or must be in Engineering:
  * Computer"), so it's never cut short.
  */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <p>
       <span className="font-medium text-fg">{label}</span>{" "}
