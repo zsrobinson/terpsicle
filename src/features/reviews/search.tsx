@@ -1,8 +1,9 @@
 import { cn } from "cn";
 import { Search as SearchIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
+import { searchKeyWords, useSearchKey } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
 import { SearchField } from "~/ui/input";
 import { WithTooltip } from "~/ui/tooltip";
@@ -49,6 +50,7 @@ function StandIn(
       {tip ? (
         <WithTooltip
           label={tip}
+          shortcut={searchKeyWords()}
           side={variant === "bar" ? "bottom" : undefined}
         >
           {field}
@@ -66,7 +68,16 @@ const Box = lazyComponent(
   { Loading: StandIn },
 );
 
-/** Reviews' search box: the big one on /reviews, the bar's elsewhere. */
+/** Points `ref` at `el`, as React would. */
+function assign<T>(ref: Ref<T> | undefined, el: T | null) {
+  if (typeof ref === "function") ref(el);
+  else if (ref) ref.current = el;
+}
+
+/**
+ * Reviews' search box: the big one on /reviews, the bar's elsewhere. ⌘K
+ * focuses it (docs/PRODUCT-MODEL.md §2.4).
+ */
 export function ReviewsSearch(props: SearchBoxProps) {
   const [typed, setTyped] = useState(props.initialQuery ?? "");
   const [focused, setFocused] = useState(false);
@@ -74,9 +85,27 @@ export function ReviewsSearch(props: SearchBoxProps) {
   useEffect(() => {
     void Box.preload();
   }, []);
+  const box = useRef<HTMLInputElement | null>(null);
+  const given = props.inputRef;
+  const inputRef = useCallback(
+    (el: HTMLInputElement | null) => {
+      box.current = el;
+      assign(given, el);
+    },
+    [given],
+  );
+  // A sheet's box is the sheet's point: it has the focus already.
+  useSearchKey(() => {
+    const field = box.current;
+    if (!field) return false;
+    field.focus();
+    field.select();
+    return true;
+  }, props.variant !== "sheet");
   return (
     <Box
       {...props}
+      inputRef={inputRef}
       initialQuery={typed}
       autoFocus={focused}
       onType={setTyped}
@@ -109,9 +138,21 @@ export function PhoneSearchButton() {
   const [open, setOpen] = useState(false);
   // The sheet's code comes with the first press (or a finger on the way).
   const [wanted, setWanted] = useState(false);
+  // ⌘K from a phone's keyboard opens the sheet, whose box takes the focus.
+  // From `md` the bar's box has the key instead.
+  const phone = useIsMobile();
+  useSearchKey(() => {
+    if (open) return false;
+    setWanted(true);
+    setOpen(true);
+    return true;
+  }, phone);
   return (
     <div className="md:hidden">
-      <WithTooltip label={SEARCH_TIP.bar ?? SEARCH_LABEL}>
+      <WithTooltip
+        label={SEARCH_TIP.bar ?? SEARCH_LABEL}
+        shortcut={searchKeyWords()}
+      >
         <Button
           variant="ghost"
           size="icon"

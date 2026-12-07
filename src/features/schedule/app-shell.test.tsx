@@ -203,6 +203,19 @@ describe("AppShell", () => {
     );
   });
 
+  it("⌘K (Ctrl K off a Mac) opens Search from another tab and focuses its field", async () => {
+    const { user } = await renderShell({ routes: fakeRoutes });
+    await user.keyboard("3");
+    expect(currentView().tab).toBe("problems");
+    await user.keyboard("{Control>}k{/Control}");
+    expect(currentView().tab).toBe("search");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Search courses" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("shortcuts don't fire while typing in a field", async () => {
     const { user } = await renderShell({ routes: fakeRoutes });
     await user.click(railTab("Search"));

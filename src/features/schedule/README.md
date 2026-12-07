@@ -213,6 +213,7 @@ Every piece of scheduler UI state, and where it lives:
 | Key | Does | Where |
 |---|---|---|
 | `/` | Search, and focus its field | shell |
+| `⌘K` / `Ctrl+K` | The same, even from a field: each product's search key (`useSearchKey`, docs/PRODUCT-MODEL.md §2.4) | shell |
 | `1`–`7` | Rail tabs | shell |
 | `Esc` | Back (the same as the browser's, see "URL state"); in a field, leave the field | sidebar |
 | `⌘Z` / `Ctrl+Z`, `⇧⌘Z` / `Ctrl+Y` | Undo, redo | shell |

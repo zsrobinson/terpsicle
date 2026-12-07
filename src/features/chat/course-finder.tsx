@@ -6,6 +6,7 @@ import { PanelNote } from "~/components/panel";
 import { EVERYONE_NAME, roomPlace } from "~/core/chat/room-paths";
 import { matchCourses } from "~/core/reviews/find";
 import { type CourseCode, courseRoomId } from "~/core/schema";
+import { searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
 import { ListRow } from "~/ui/list-row";
@@ -89,7 +90,10 @@ export function CourseFinder({
       }}
     >
       <div className="px-4">
-        <WithTooltip label="Search by course code or title">
+        <WithTooltip
+          label="Search by course code or title"
+          shortcut={searchKeyWords()}
+        >
           <SearchField
             ref={box}
             aria-label="Find a course's chat"

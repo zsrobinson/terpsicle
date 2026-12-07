@@ -260,7 +260,8 @@ export function planetTerpManifestQuery(source: DataSource | null) {
 
 /**
  * PlanetTerp's index (who's in which department), at the manifest's hash
- * (none: nothing to read): one search's Instructors.
+ * (none: nothing to read), for a page that names instructors without
+ * booting Reviews.
  */
 export function planetTerpIndexQuery(
   source: DataSource | null,

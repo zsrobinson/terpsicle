@@ -141,10 +141,6 @@ A catalog course, named by its code (`CMSC351`).
 A course's own page, at Courses › CMSC131 (`/courses/CMSC131`): its header with Add to plan, the facts card (usually offered, average GPA, open seats), then Sections, Instructors, Grades and About, each its own URL. The one canonical page for a course; opened from Plan, Chat, Schedule's course details and search. Schedule keeps its **Course details** drill-in, where a section shows on the calendar.
 _Avoid_: course profile, Reviews' course page (for this)
 
-**Search everything**:
-The one box over any page (⌘K, or the bar's magnifier): courses, sections, instructors, chat rooms, to-dos and pages, grouped, plus actions like adding a course to the plan. Each product keeps its own **Search**.
-_Avoid_: command palette, spotlight, global search (in copy)
-
 **Section**:
 One offering of a course, named by a four-character code (`0101`). You add a section to a plan, never a course.
 
@@ -178,6 +174,10 @@ A stand-in for any course matching a pattern (`CMSC4XX`, `CMSC42X`, `ARTTXXX`) o
 **Course search**:
 The one search box for courses, in Schedule's Search, Plan's Search and Generate's course field: the same words find the same courses, with the same chips, rows and keys. Reviews and Chat's course finders aren't it yet.
 _Avoid_: course finder, course picker (for these three)
+
+**Search this product**:
+What ⌘K (Ctrl K) does: it opens or focuses the search of the product you're in (Schedule's and Plan's Search tabs, Chat's course finder, Reviews' search field), and does nothing where a product has none. There is no one box over every product (docs/PRODUCT-MODEL.md §2.4).
+_Avoid_: search everything, command palette, global search
 
 **Filter token**:
 A word typed in a course search that names a filter chip, like "DSNS", "400s" or "3cr". It filters at once, and on space or Enter it becomes its chip; Backspace in the empty box takes it off.

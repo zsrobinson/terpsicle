@@ -33,6 +33,7 @@ export function chordWords(chord: KeyChord, apple: boolean): string {
 export const SHORTCUT_AREAS = [
   "everywhere",
   "schedule",
+  "reviews",
   "chat",
   "plan",
   "todo",
@@ -43,6 +44,7 @@ export type ShortcutArea = (typeof SHORTCUT_AREAS)[number];
 export const SHORTCUT_AREA_NAMES: Record<ShortcutArea, string> = {
   everywhere: "Everywhere",
   schedule: "Schedule",
+  reviews: "Reviews",
   chat: "Chat",
   plan: "Plan",
   todo: "Todo",

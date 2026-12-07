@@ -36,7 +36,7 @@ import { claimAccountSync } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { useShortcut } from "~/lib/shortcuts";
+import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
 import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
@@ -152,7 +152,7 @@ function usePlanSync(ready: boolean) {
   }, [ready, signedIn, userId]);
 }
 
-/** ⌘Z and ⇧⌘Z, `/` Search, `1`–`5` the views, Esc closes a course. */
+/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`5` the views, Esc closes a course. */
 function Shortcuts({ nav }: { nav: PlanNav }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
@@ -164,10 +164,12 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
     redo();
     return true;
   });
-  useShortcut({ key: "/" }, () => {
+  const search = () => {
     openView(nav, "search");
     return true;
-  });
+  };
+  useShortcut({ key: "/" }, search);
+  useSearchKey(search);
   useShortcut(
     PLAN_VIEWS.map((v) => ({ key: v.shortcut })),
     (event) => {

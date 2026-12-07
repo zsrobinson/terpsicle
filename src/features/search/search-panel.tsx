@@ -34,6 +34,7 @@ import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
+import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 
 import {
@@ -171,7 +172,11 @@ export function SearchPanel() {
           }}
           placeholder="Course, title, instructor or GenEd"
           tooltip={COURSE_SEARCH_TIP.withInstructors}
-          shortcut={{ key: "/", label: "Jump to search from anywhere" }}
+          shortcut={{
+            key: "/",
+            label: "Jump to search from anywhere",
+            field: searchKeyWords(),
+          }}
           onBlur={() => useUi.getState().setHoverCourse(null)}
         />
         <FilterChips

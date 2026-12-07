@@ -70,12 +70,15 @@ export function RoomList({
   currentRoom,
   go,
   empty,
+  finder = null,
 }: {
   /** The open room, if any. */
   currentRoom: RoomId | null;
   go: ChatGo;
   /** What the list shows with no classes yet (the page decides, by width). */
   empty: ReactNode;
+  /** The course finder over your classes, when ⌘K brought it in. */
+  finder?: ReactNode;
 }) {
   const status = useChatHome((s) => s.status);
   const termId = useChatHome((s) => s.termId);
@@ -106,17 +109,20 @@ export function RoomList({
         ) : list.length === 0 || termId === null ? (
           empty
         ) : (
-          <ul aria-label="Your classes">
-            {list.map((c) => (
-              <CourseGroup
-                key={c.courseCode}
-                termId={termId}
-                entry={c}
-                currentRoom={currentRoom}
-                go={go}
-              />
-            ))}
-          </ul>
+          <>
+            {finder}
+            <ul aria-label="Your classes">
+              {list.map((c) => (
+                <CourseGroup
+                  key={c.courseCode}
+                  termId={termId}
+                  entry={c}
+                  currentRoom={currentRoom}
+                  go={go}
+                />
+              ))}
+            </ul>
+          </>
         )}
       </PanelBody>
     </div>

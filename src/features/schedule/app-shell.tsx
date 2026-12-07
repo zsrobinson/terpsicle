@@ -3,7 +3,7 @@ import type { TermId } from "~/core/schema";
 import { useSeatWatchesSync } from "~/features/alerts/seat-watches";
 import { usePlanHandoff } from "~/features/plan-handoff/use-plan-handoff";
 import { track } from "~/lib/analytics";
-import { useShortcut } from "~/lib/shortcuts";
+import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCampus, useCatalogPolling } from "~/state/data-hooks";
 import { useActiveTerm, useCurrentPlan } from "~/state/hooks";
@@ -140,13 +140,20 @@ function SchedulerSidebar() {
   );
 }
 
-/** `/` search, `1`–`7` tabs, ⌘Z undo, ⇧⌘Z redo. Esc lives with the sidebar. */
+/** Search opened with its box focused: `/`, or ⌘K from anywhere in Schedule. */
+function searchFromKey() {
+  openTab("search", "shortcut");
+  useUi.getState().requestFocus("search");
+  return true;
+}
+
+/**
+ * `/` and ⌘K search, `1`–`7` tabs, ⌘Z undo, ⇧⌘Z redo. Esc lives with the
+ * sidebar.
+ */
 function useShellShortcuts() {
-  useShortcut({ key: "/" }, () => {
-    openTab("search", "shortcut");
-    useUi.getState().requestFocus("search");
-    return true;
-  });
+  useShortcut({ key: "/" }, searchFromKey);
+  useSearchKey(searchFromKey);
   useShortcut(
     TABS.map((t) => ({ key: t.shortcut })),
     (event) => {

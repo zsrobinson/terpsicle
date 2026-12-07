@@ -6,6 +6,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { courseSlug, instructorSlug } from "~/core/reviews";
 import type { CourseCode, InstructorId } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
 import { POPUP_CARD, POPUP_LAYER, POPUP_MOTION, POSITIONER } from "~/ui/popup";
@@ -289,11 +290,18 @@ export function SearchBox({
       {/* The whole box, not just its text, is what the results line up with. */}
       <div ref={anchor} className={variant === "bar" ? "w-72 max-w-full" : ""}>
         {variant === "page" ? (
-          <WithTooltip label="Search by an instructor's name, or a course's code, title or department">
+          <WithTooltip
+            label="Search by an instructor's name, or a course's code, title or department"
+            shortcut={searchKeyWords()}
+          >
             {field}
           </WithTooltip>
         ) : variant === "bar" ? (
-          <WithTooltip label="Search instructors and courses" side="bottom">
+          <WithTooltip
+            label="Search instructors and courses"
+            shortcut={searchKeyWords()}
+            side="bottom"
+          >
             {field}
           </WithTooltip>
         ) : (
