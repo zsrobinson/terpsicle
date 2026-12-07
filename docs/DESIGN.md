@@ -132,7 +132,7 @@ All four variants used the Workbench layout. They differed only in where course 
 
 Use these when the spec is silent:
 - **Clarity over cleverness.** "One place they should go to look for specific pieces of information." If a thing could live in two places, it lives in one.
-- **Don't yell.** Problems are information, not alarms. No banners, no red outlines on choices a person is still weighing, no confirmation dialogs (use undo). Stopping a seat watch is no exception: it has Undo like everything else (V2.md §6.5).
+- **Don't yell.** Problems are information, not alarms. No banners, no red outlines on choices a person is still weighing, no confirmation dialogs (use undo; a big delete asks in place, on a second press: decisions.md, "Press twice for big deletes"). Stopping a seat watch is no exception: it has Undo like everything else (V2.md §6.5).
 - **People arrive cold, a few times a semester.** Text labels on navigation, a numbered first-visit guide, tooltips everywhere, and shortcuts as a bonus rather than a requirement.
 - **Dense and precise, like Linear or Vercel.** Compact type, hairline rules inside panels, Rhea's rounded shapes, and each product's hue on its primary actions. Motion is quick and quiet. A left rail with a boxed active state risks looking "like Slack", so keep it restrained. The brand (§7) dresses this density; it never loosens it.
 - **One system, not per-panel taste.** Six type sizes (`text-2xs`…`text-xl`), a 4px spacing rhythm, color tokens only, one hierarchy in two languages (§7.8: bands on workbench pages, type on reading pages), and the shared panel pieces in `src/components/panel.tsx` (`docs/UX-REVIEW.md` §2). `src/components/design-tokens.test.ts` holds the line.

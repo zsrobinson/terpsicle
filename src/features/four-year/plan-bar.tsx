@@ -168,7 +168,13 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           Remove grades
         </ActionMenuItem>
       ) : null}
-      <ActionMenuItem onSelect={() => deleteDoc(doc)}>Delete</ActionMenuItem>
+      <ActionMenuItem
+        variant="destructive"
+        confirm={`Delete ${doc.name}?`}
+        onSelect={() => deleteDoc(doc)}
+      >
+        Delete
+      </ActionMenuItem>
     </ActionMenu>
   );
 }
@@ -404,6 +410,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
       <ActionMenuItem
         variant="destructive"
         icon={<Trash2 aria-hidden="true" />}
+        confirm={`Delete ${doc.name}?`}
         onSelect={() => deleteDoc(doc)}
       >
         Delete

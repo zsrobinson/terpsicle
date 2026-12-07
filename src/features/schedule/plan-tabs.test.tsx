@@ -107,10 +107,12 @@ describe("plan tabs", () => {
     );
     expect(tabNames()).toEqual(["Plan A", "Copy of Plan A"]);
 
+    // Press twice: the first press asks in place, and deletes nothing.
+    const menu = await openPlanMenu(user);
+    await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
+    expect(tabNames()).toEqual(["Plan A", "Copy of Plan A"]);
     await user.click(
-      within(await openPlanMenu(user)).getByRole("menuitem", {
-        name: "Delete",
-      }),
+      within(menu).getByRole("menuitem", { name: "Delete Copy of Plan A?" }),
     );
     expect(tabNames()).toEqual(["Plan A"]);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -172,10 +174,10 @@ describe("plan tabs", () => {
       await screen.findByRole("menuitem", { name: /Empty plan/ }),
     );
     await user.click(screen.getByRole("button", { name: "Plan A" }));
+    const menu = await openPlanMenu(user);
+    await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
     await user.click(
-      within(await openPlanMenu(user)).getByRole("menuitem", {
-        name: "Delete",
-      }),
+      within(menu).getByRole("menuitem", { name: "Delete Plan A?" }),
     );
     expect(tabNames()).toEqual(["Plan B"]);
     expect(await screen.findByText("Deleted Plan A")).toBeVisible();

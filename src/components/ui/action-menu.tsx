@@ -630,7 +630,43 @@ type ItemProps = {
   disabled?: boolean;
   /** Red words for an action that removes something (Undo follows it). */
   variant?: "default" | "destructive";
+  /**
+   * Press twice, for a big delete (docs/decisions.md, "Press twice for big
+   * deletes"): the first press turns the item red and asks this in place
+   * ("Delete Main plan?"); the second runs it. No dialog.
+   */
+  confirm?: string;
 };
+
+/** How long a pressed-once item waits for its second press. */
+export const CONFIRM_WAIT_MS = 4000;
+
+/**
+ * A press-twice item's state: `armed` after the first press, back to
+ * calm after `CONFIRM_WAIT_MS`. `press` says whether this press runs it.
+ */
+export function usePressTwice(confirm: string | undefined) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), CONFIRM_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [armed]);
+  return {
+    armed: Boolean(confirm) && armed,
+    /** True when this press should run the action. */
+    press: () => {
+      if (!confirm || armed) return true;
+      setArmed(true);
+      return false;
+    },
+  };
+}
+
+// A pressed-once item: a soft red fill (DESIGN §5, never a solid one), the
+// question in its place.
+const armedClass =
+  "bg-error-soft font-medium text-error pointer-coarse:data-highlighted:bg-error-soft";
 
 /** An action. The menu closes as it runs, unless it's `keepOpen`. */
 function ActionMenuItem({
@@ -642,6 +678,7 @@ function ActionMenuItem({
   disabled,
   variant = "default",
   keepOpen = false,
+  confirm,
   onSelect,
 }: ItemProps & {
   onSelect?: () => void;
@@ -650,19 +687,26 @@ function ActionMenuItem({
 }) {
   const shape = useContext(ShapeContext);
   const noteId = useId();
+  const { armed, press } = usePressTwice(confirm);
   const tone = variant === "destructive" && "text-error";
+  // The question replaces the label; said aloud as it changes.
+  const label = armed ? <span aria-live="assertive">{confirm}</span> : children;
   if (shape.kind === "menu")
     return (
-      <ItemTooltip label={tooltip}>
+      <ItemTooltip label={armed ? "Press again to delete" : tooltip}>
         <Menu.Item
           disabled={disabled}
-          closeOnClick={!keepOpen}
-          onClick={() => onSelect?.()}
+          // The first press of a press-twice item keeps the menu open.
+          closeOnClick={!keepOpen && (!confirm || armed)}
+          onClick={() => {
+            if (press()) onSelect?.();
+          }}
           data-variant={variant}
-          className={cn(menuItemClass, tone)}
+          data-armed={armed || undefined}
+          className={cn(menuItemClass, tone, armed && armedClass)}
         >
           {icon}
-          <ItemText label={children} hint={hint} />
+          <ItemText label={label} hint={armed ? undefined : hint} />
           <Shortcut keys={shortcut} />
           {/* A choice ticks; a destructive one stays silent (its Undo ticks). */}
           {variant === "destructive" ? null : <HapticTap />}
@@ -676,17 +720,19 @@ function ActionMenuItem({
       aria-disabled={disabled || undefined}
       aria-describedby={tooltip ? noteId : undefined}
       data-variant={variant}
+      data-armed={armed || undefined}
       onClick={() => {
         if (disabled) return;
+        if (!press()) return;
         onSelect?.();
         if (!keepOpen) shape.close();
       }}
-      className={cn(sheetItemClass, tone)}
+      className={cn(sheetItemClass, tone, armed && armedClass)}
     >
       {icon}
       <ItemText
-        label={children}
-        hint={hint}
+        label={label}
+        hint={armed ? undefined : hint}
         note={tooltip ? { id: noteId, text: tooltip } : undefined}
       />
       {variant === "destructive" ? null : <HapticTap />}

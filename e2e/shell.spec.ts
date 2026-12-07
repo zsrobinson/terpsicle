@@ -102,7 +102,11 @@ test.describe("desktop", () => {
     await page
       .getByRole("button", { name: "Copy of Mornings off options" })
       .click();
+    // Press twice: the first press asks in place.
     await page.getByRole("menuitem", { name: "Delete" }).click();
+    await page
+      .getByRole("menuitem", { name: "Delete Copy of Mornings off?" })
+      .click();
     await expect(planTabs(page)).toHaveText(["Plan A", "Mornings off"]);
     // No confirmation dialog, just a way back.
     await expect(page.getByRole("alertdialog")).toHaveCount(0);

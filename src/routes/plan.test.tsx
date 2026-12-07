@@ -668,11 +668,14 @@ describe("a saved plan", () => {
     );
   });
 
-  it("deletes the plan without asking, and Undo brings it back", async () => {
+  it("deletes the plan on a second press, no dialog, and Undo brings it back", async () => {
     await seed(PLAN);
     const user = renderPlan();
     await user.click(await screen.findByRole("button", { name: /^My plan/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete My plan?" }),
+    );
     expect(await screen.findByText("Plan your four years")).toBeVisible();
     await user.click(toastButton("Deleted My plan", "Undo"));
     expect(await screen.findByText("CMSC351")).toBeVisible();
