@@ -193,6 +193,17 @@ describe("Course details", () => {
       expect(screen.queryByTestId("about-course")).toBeNull();
     });
 
+    it("opens the whole description in place when its clamp is clicked", async () => {
+      const { user } = await renderDetails();
+      await user.click(screen.getByText(/A systematic study/));
+      expect(screen.getByTestId("about-course")).toHaveTextContent(
+        "A systematic study",
+      );
+      expect(
+        screen.getByRole("button", { name: "Less about this course" }),
+      ).toBeInTheDocument();
+    });
+
     it("has no tabs", async () => {
       await renderDetails();
       const sidebar = screen.getByRole("complementary", { name: "Sidebar" });

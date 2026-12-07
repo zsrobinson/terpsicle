@@ -197,6 +197,9 @@ export function Calendar() {
       // Floating over the grid while there's something to say: no second
       // bar under the family bar (docs/decisions.md, "One bar at the top").
       overlay={hint ? <CanvasHint>{hint}</CanvasHint> : null}
+      // Its room stays while there's nothing to say, so opening a course
+      // never moves the week under the pointer.
+      holdOverlayRoom
       top={
         <>
           {mobile && weekFits && !view.previewing && !model.ghost ? (

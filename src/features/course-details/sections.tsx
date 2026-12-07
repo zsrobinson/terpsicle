@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowRightLeft, Bell, Check, Minus, Plus } from "lucide-react";
+import { ArrowRightLeft, Check, Minus, Plus } from "lucide-react";
 import {
   memo,
   type ReactNode,
@@ -521,18 +521,6 @@ const SectionRow = memo(function SectionRow({
                 {status.words}
               </span>
             </WithTooltip>
-            {watching ? (
-              <span className="text-fg" data-testid={`section-watching-${key}`}>
-                {" · "}
-                <Bell
-                  size={10}
-                  fill="currentColor"
-                  aria-hidden
-                  className="inline align-[-1px]"
-                />{" "}
-                Watching
-              </span>
-            ) : null}
             {[delivery, dates].filter(Boolean).map((w) => (
               <span key={w} className="text-muted">
                 {" · "}

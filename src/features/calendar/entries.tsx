@@ -171,7 +171,7 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border border-l-[3px] py-1 text-left transition-colors duration-150",
+          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border py-1 text-left transition-colors duration-150",
           tight ? "px-0.5" : "px-1.5",
           (selected || changed) && "ring-2 ring-fg/70",
         )}

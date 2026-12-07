@@ -17,7 +17,8 @@ import { WithTooltip } from "~/ui/tooltip";
 // or full section, "Watching" (a filled bell) once it's on. Signed in, a
 // click starts or stops it, with Undo in the toast. Signed out, it offers
 // sign-in, and the watch starts when the person comes back. The same bell
-// sits on the section row and, as a labelled button, in the full section's
+// sits on the section row (where, on, it also says "Watching", so the row
+// needs no second mark) and, as a labelled button, in the full section's
 // problem. Hidden while seat alerts are off.
 
 export function SeatBell({
@@ -85,12 +86,16 @@ export function SeatBell({
         disabled={busy}
         onClick={onClick}
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-md transition-colors hover:bg-hover",
-          compact ? "size-6" : "size-7",
-          watching ? "text-fg" : "text-muted hover:text-fg",
+          "flex shrink-0 items-center justify-center gap-1 rounded-md transition-colors hover:bg-hover",
+          compact ? "h-6" : "h-7",
+          // On, the one control also says so: no second "Watching" mark.
+          watching
+            ? "px-1.5 text-fg text-xs"
+            : cn("text-muted hover:text-fg", compact ? "w-6" : "w-7"),
         )}
       >
         <BellIcon filled={watching} />
+        {watching ? "Watching" : null}
       </button>
     );
 

@@ -222,8 +222,7 @@ function ClassRow({
       // for. The rest of the day stays rows.
       className={cn(
         "px-0",
-        soon &&
-          "my-1 rounded-xl border border-l-4 px-3 [li:not(:last-child)>&]:border-b",
+        soon && "my-1 rounded-xl border px-3 [li:not(:last-child)>&]:border-b",
         soon && !color && "border-hairline-strong bg-panel",
       )}
       style={soon && color ? tintStyle(color) : undefined}

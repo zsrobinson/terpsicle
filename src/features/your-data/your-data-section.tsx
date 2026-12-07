@@ -280,7 +280,7 @@ function ImportPreview({
     <div
       data-private=""
       aria-live="polite"
-      className="mt-3 flex flex-col gap-2 border-hairline-strong border-l-2 py-0.5 pl-3"
+      className="mt-3 flex flex-col gap-2 rounded-lg border border-hairline px-3 py-2"
     >
       <p className="font-medium text-fg">{summary}</p>
       {names.length > 0 ? (
