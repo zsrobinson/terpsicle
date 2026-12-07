@@ -4,6 +4,7 @@ import { Mark } from "~/components/brand/mark";
 import { defaultFirstTerm } from "~/core/four-year/terms";
 import type { IsoDate } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
+import { ExampleSemesters } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import {
   createDoc,
@@ -41,6 +42,7 @@ export function PlanFirstVisit({
       <EmptyState
         equal
         headingLevel={1}
+        example={<ExampleSemesters />}
         mark={<Mark id="plan" size={40} />}
         title="Plan your four years"
         line={

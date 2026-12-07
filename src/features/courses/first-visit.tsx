@@ -1,5 +1,6 @@
 import { Layers, Search } from "lucide-react";
 import { Mark } from "~/components/brand/mark";
+import { ExampleWeek } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { chooseFirstVisitPath } from "./actions";
 
@@ -8,7 +9,8 @@ import { chooseFirstVisitPath } from "./actions";
 // starting from scratch and generating to read as "equally valid paths"
 // (DESIGN §4b), so this is the kit's first-visit template with two equal
 // paths: both filled, the same size, neither the default (docs/COHESION.md
-// §1.6, the same template as every product's first visit).
+// §1.6, the same template as every product's first visit), on a card over
+// a faded example week (11B).
 
 export function FirstVisit({ termName }: { termName: string | undefined }) {
   return (
@@ -16,6 +18,7 @@ export function FirstVisit({ termName }: { termName: string | undefined }) {
       <EmptyState
         equal
         headingLevel={3}
+        example={<ExampleWeek />}
         mark={<Mark id="schedule" size={40} />}
         title={`Build your ${termName ?? "term"} schedule`}
         line="Two ways to start: pick sections yourself, or tell Generate what you need. You can switch anytime."

@@ -26,6 +26,7 @@ import { chatTabTitle } from "~/core/seo/chat-title";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
+import { ExampleRoom } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
 import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
@@ -221,7 +222,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     finding > 0 ? (
       <CourseFinder go={go} focus={finding} />
     ) : (
-      <NoClasses onFind={findCourse} className="px-4 py-4" />
+      <NoClasses onFind={findCourse} className="m-4 w-auto" />
     )
   ) : (
     // The pane beside it says what Chat is; the list holds the finder.
@@ -305,6 +306,7 @@ function NoClasses({
   return (
     <EmptyState
       className={className}
+      example={<ExampleRoom />}
       mark={<Mark id="chat" size={40} />}
       title="No classes here yet"
       line="Find any course to open its chat, or add classes to a plan in Schedule and their rooms show up here."
