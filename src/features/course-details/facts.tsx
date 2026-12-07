@@ -1,0 +1,168 @@
+import { cn } from "cn";
+import type { ReactNode } from "react";
+import { OfferingStrip } from "~/components/offering-strip";
+import { termLabel } from "~/core/catalog/terms";
+import { formatGpa, gradeSummary } from "~/core/grades";
+import type { Course, PlanetTerpDept, TermId } from "~/core/schema";
+import { sectionKey } from "~/core/schema";
+import { courseSeatTotals, type SeatsMap } from "~/core/seats";
+import { CARD_SURFACE } from "~/ui/card";
+import { Skeleton } from "~/ui/skeleton";
+import { WithTooltip } from "~/ui/tooltip";
+import { type CourseOffering, stripShowsAPattern } from "./offering";
+import { SeatsFreshnessRow } from "./seats-freshness";
+
+// The three facts that decide most choices, side by side on one card at the
+// top of course details (Round 5, 19C): when it's offered, how it's graded,
+// and how many seats are left. Each says where it's from in its tooltip, and
+// the card's foot says when the seat counts are from (docs/ACCURACY.md).
+
+export function CourseFacts({
+  course,
+  termId,
+  offering,
+  planetTerp,
+  ptLoading,
+  seats,
+}: {
+  course: Course;
+  termId: TermId;
+  offering: CourseOffering | null;
+  planetTerp: PlanetTerpDept | null;
+  ptLoading: boolean;
+  seats: SeatsMap | null;
+}) {
+  const grades = planetTerp?.courses[course.code]?.all ?? null;
+  const gpa = grades ? gradeSummary(grades.counts).averageGpa : null;
+  const totals = courseSeatTotals(
+    seats,
+    course.sections.map((s) => sectionKey(course.code, s.code)),
+  );
+  const n = course.sections.length;
+  // As "Usually offered" had it: no squares under "Not enough history to
+  // tell", where they'd only look like a pattern.
+  const kind = offering?.summary.pattern.kind;
+  const vague =
+    kind === "no-history" ||
+    (offering?.summary.confidence === "low" &&
+      kind !== "new" &&
+      kind !== "discontinued");
+  const strip =
+    offering !== null && !vague && stripShowsAPattern(offering.cells);
+
+  return (
+    <div
+      className={cn(CARD_SURFACE, "mt-3 overflow-hidden")}
+      data-testid="course-facts"
+    >
+      <dl className="grid grid-cols-3 divide-x divide-fg/5 dark:divide-fg/10">
+        <Fact
+          label="Offered"
+          tip={
+            offering
+              ? (offering.record ??
+                "A pattern from past semesters, not a promise")
+              : "Loading when it's usually offered"
+          }
+          value={offering ? offering.line.words : null}
+          sub={
+            offering?.line.next
+              ? `${offering.line.next.likely ? "Next likely" : "Next"} ${termLabel(offering.line.next.termId)}`
+              : null
+          }
+          testId="usually-offered"
+        >
+          {strip && offering ? (
+            <OfferingStrip
+              className="mt-1.5 flex"
+              cells={offering.cells}
+              label={offering.record ?? "When it was offered, fall and spring"}
+            />
+          ) : null}
+        </Fact>
+        <Fact
+          label="Average GPA"
+          tip={
+            gpa !== null
+              ? `Every grade PlanetTerp has for ${course.code}, all instructors`
+              : `PlanetTerp has no grades for ${course.code} yet`
+          }
+          value={ptLoading ? null : gpa !== null ? formatGpa(gpa) : "None yet"}
+          sub={gpa !== null ? "from PlanetTerp" : null}
+          testId="average-gpa"
+        />
+        <Fact
+          label="Open seats"
+          tip={
+            totals
+              ? `Testudo's open seats, added up over ${totals.sections} of ${n} ${n === 1 ? "section" : "sections"}`
+              : "Testudo shows no seat counts for this course"
+          }
+          value={totals ? String(totals.open) : n === 0 ? "None" : "—"}
+          sub={
+            totals
+              ? `of ${totals.total} in ${n} ${n === 1 ? "section" : "sections"}`
+              : null
+          }
+          tone={totals && totals.open === 0 ? "text-error" : undefined}
+          testId="open-seats"
+        />
+      </dl>
+      {n > 0 ? (
+        <div className="border-fg/5 border-t dark:border-fg/10">
+          <SeatsFreshnessRow termId={termId} course={course.code} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Fact({
+  label,
+  value,
+  sub,
+  tip,
+  tone,
+  testId,
+  children,
+}: {
+  label: string;
+  /** Null while it loads. */
+  value: string | null;
+  sub: string | null;
+  tip: string;
+  tone?: string;
+  testId: string;
+  children?: ReactNode;
+}) {
+  return (
+    <WithTooltip label={tip}>
+      <div
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
+        tabIndex={0}
+        className="min-w-0 px-3 py-2.5 outline-none focus-visible:bg-hover"
+        data-testid={testId}
+      >
+        <dt className="emph-meta truncate">{label}</dt>
+        <dd className="mt-0.5">
+          {value === null ? (
+            <Skeleton className="my-1 h-3.5 w-12" />
+          ) : (
+            <span
+              className={cn(
+                "emph-label block text-balance text-sm leading-5",
+                tone,
+              )}
+            >
+              {value}
+            </span>
+          )}
+          {sub ? (
+            <span className="emph-meta block leading-4">{sub}</span>
+          ) : null}
+          {children}
+        </dd>
+      </div>
+    </WithTooltip>
+  );
+}

@@ -102,7 +102,7 @@ export function ReviewsPreviewButton({
       onPointerDown={phone ? () => void PreviewSheet.preload() : undefined}
       onClick={phone ? () => onOpenChange(!open) : undefined}
       className={cn(
-        "flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs transition-colors max-md:h-11",
+        "flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs transition-colors max-md:h-11",
         open ? "bg-hover text-fg" : "text-muted hover:bg-hover hover:text-fg",
       )}
     >

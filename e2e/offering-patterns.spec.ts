@@ -54,7 +54,7 @@ test("course details always say when a course is usually offered", async ({
     .getByRole("heading", { name: "Elementary Theory of Computation" })
     .waitFor();
   await expect(page.getByTestId("usually-offered")).toContainText(
-    "Usually offered Spring only · Next likely Spring 2028",
+    /Spring only\s*Next likely Spring 2028/,
   );
   await expect(
     page.getByRole("img", {
@@ -66,7 +66,7 @@ test("course details always say when a course is usually offered", async ({
   await page.goto("/schedule/course/CMSC351");
   await page.getByRole("heading", { name: "Algorithms" }).waitFor();
   await expect(page.getByTestId("usually-offered")).toContainText(
-    "Usually offered Fall and spring",
+    "Fall and spring",
   );
 });
 

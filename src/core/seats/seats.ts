@@ -75,3 +75,32 @@ export function canWatchSeats(counts: SeatCounts | null): boolean {
   const level = seatLevel(counts);
   return level === "low" || level === "full";
 }
+
+/** A course's seats added up over the sections Testudo gives counts for. */
+export interface CourseSeatTotals {
+  readonly open: number;
+  readonly total: number;
+  /** Sections with counts; the rest show none on Testudo either. */
+  readonly sections: number;
+}
+
+/**
+ * Open seats across a course's sections, for course details' facts: the sum
+ * of Testudo's own counts, null when it gives none for any section.
+ */
+export function courseSeatTotals(
+  seats: SeatsMap | null | undefined,
+  keys: readonly SectionKey[],
+): CourseSeatTotals | null {
+  let open = 0;
+  let total = 0;
+  let sections = 0;
+  for (const key of keys) {
+    const counts = seatCounts(seats, key);
+    if (!counts) continue;
+    open += counts.open;
+    total += counts.total;
+    sections += 1;
+  }
+  return sections > 0 ? { open, total, sections } : null;
+}
