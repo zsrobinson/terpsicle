@@ -120,7 +120,7 @@ function PopoverContent({
           // opening on that focus would sit on top and take the first Esc.
           initialFocus={focusQuietly(initialFocus)}
           finalFocus={focusBackQuietly(finalFocus, popup)}
-          className={cn(POPUP_CARD, POPUP_MOTION, "p-3", className)}
+          className={cn(POPUP_CARD, POPUP_MOTION, "rounded-3xl p-4", className)}
           {...props}
         />
       </PopoverPrimitive.Positioner>

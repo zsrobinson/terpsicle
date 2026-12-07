@@ -121,7 +121,8 @@ export function EmptyState(props: EmptyStateProps) {
         "flex max-w-[460px] flex-col items-start gap-3",
         center && "m-auto items-center text-center",
         example
-          ? "w-full rounded-xl border border-keyline bg-panel p-6 shadow-offset"
+          ? // Positioned, so it paints over the example behind it.
+            "relative w-full rounded-[min(var(--radius-4xl),24px)] bg-raised p-6 shadow-sm ring-1 ring-fg/5 dark:ring-fg/10"
           : className,
       )}
     >
@@ -129,7 +130,9 @@ export function EmptyState(props: EmptyStateProps) {
         <div className="flex size-10 items-center justify-center">{mark}</div>
       ) : null}
       <div className="flex flex-col gap-1">
-        <Heading className="emph-title text-xl">{title}</Heading>
+        <Heading className="font-medium text-xl tracking-tight">
+          {title}
+        </Heading>
         <p className="emph-secondary text-pretty">{line}</p>
       </div>
       {children}
@@ -153,7 +156,7 @@ export function EmptyState(props: EmptyStateProps) {
     <div
       data-slot="empty-example"
       className={cn(
-        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-xl border border-hairline bg-bg p-4",
+        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-3xl border border-hairline border-dashed bg-bg p-4",
         className,
       )}
     >

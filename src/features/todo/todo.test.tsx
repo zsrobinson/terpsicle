@@ -892,7 +892,7 @@ describe("the week", () => {
     expect(today).toHaveAttribute("href", "/todo");
     // One group, the kit's segments on their track, not buttons.
     const group = within(bar).getByRole("navigation", { name: "Weeks" });
-    expect(group).toHaveClass("rounded-full", "bg-hover");
+    expect(group).toHaveClass("rounded-2xl", "bg-hover");
     expect(group.querySelector("[data-slot='button']")).toBeNull();
     // Off this week, Today looks like Back and Ahead: the same segment,
     // with no fill of its own (the arrows only size their icon).
