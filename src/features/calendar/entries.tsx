@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { Bell, CircleCheck, CircleX, Route, TriangleAlert } from "lucide-react";
+import {
+  Bell,
+  CircleCheck,
+  CircleX,
+  Route,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
 import type { CSSProperties } from "react";
 import { messageToText } from "~/components/message-text";
 import {
@@ -12,6 +19,7 @@ import { type SeatsMap, seatCounts, seatStatus } from "~/core/seats";
 import { formatDateSpan, type Lane } from "~/core/time";
 import { formatFeet, travelMath, verdictMessage } from "~/core/travel";
 import { openTab, switchSection } from "~/features/schedule/actions";
+import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
@@ -24,7 +32,7 @@ import {
   ghostLabel,
   type Pill,
 } from "./layout";
-import { dimmedStyle, ghostStyle, tintStyle } from "./tint";
+import { dimmedStyle, ghostStyle, removedStyle, tintStyle } from "./tint";
 
 // What sits in a day column: classes, blocks, ghosts and travel pills.
 
@@ -76,6 +84,55 @@ export function kindWord(
   if (KIND_WORDS[kind].length * 5.4 <= room) return KIND_WORDS[kind];
   if (KIND_SHORT[kind].length * 5.4 <= room) return KIND_SHORT[kind];
   return null;
+}
+
+/**
+ * A class just taken off the plan (owner's pick 10C): a dashed outline in
+ * its slot, with Undo inside, until the next change. Undo here is ⌘Z.
+ */
+export function RemovedSlot({
+  entry,
+  width = null,
+  style,
+  onUndo,
+  nav,
+}: {
+  entry: Lane<ClassEntry>;
+  width?: number | null;
+  style: CSSProperties;
+  onUndo: () => void;
+  nav?: NavProps;
+}) {
+  // Too narrow for the code beside the button: the button alone.
+  const roomy = width === null || width >= 76;
+  return (
+    <div
+      data-removed={entry.courseCode}
+      className="absolute z-[1] flex flex-col items-start gap-1 overflow-hidden rounded-md border border-dashed px-1.5 py-1"
+      style={{ ...style, ...removedStyle(entry.color) }}
+    >
+      {roomy ? (
+        <span className="ident font-semibold text-2xs text-muted line-through">
+          {entry.courseCode}
+        </span>
+      ) : null}
+      <WithTooltip
+        label={`Put ${entry.courseCode} back`}
+        shortcut={modKey("Z")}
+      >
+        <button
+          type="button"
+          onClick={onUndo}
+          aria-label={`Undo removing ${entry.courseCode}`}
+          {...nav}
+          className="flex h-6 items-center gap-1 rounded-md border border-hairline-strong bg-raised px-1.5 font-medium text-2xs text-fg transition-colors hover:bg-hover"
+        >
+          <Undo2 size={11} aria-hidden="true" />
+          Undo
+        </button>
+      </WithTooltip>
+    </div>
+  );
 }
 
 export function ClassBlock({

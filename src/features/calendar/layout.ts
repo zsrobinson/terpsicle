@@ -68,6 +68,8 @@ export interface ClassEntry extends Timed {
   /** The section's own dates (every summer section), null for the whole term. */
   dates: DateSpan | null;
   color: CourseColor;
+  /** Just taken off the plan: drawn as a dashed outline with Undo (10C). */
+  removed?: true;
 }
 
 /** A block of busy time on one day. Blocks have no place. */
@@ -188,6 +190,11 @@ export interface CalendarInput {
   preview: SectionKey | null;
   /** The connection open in the sidebar: its pill shows even when it'd be hidden. */
   selectedConnection?: string | null;
+  /**
+   * A course just taken off the plan, still in `plan` so its slot stays,
+   * drawn as an outline (./removed-in-place).
+   */
+  removed?: CourseCode | null;
 }
 
 function colorOf(
@@ -667,6 +674,8 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
     const { course, section, key } = ref;
     const color = colorOf(course.code, input.colors);
     if (!hasSetTimes(section)) {
+      // A removed course's outline is only for a slot on the grid.
+      if (course.code === input.removed) continue;
       untimed.push({
         sectionKey: key,
         courseCode: course.code,
@@ -700,6 +709,7 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
         online: meeting?.online ?? false,
         dates: item.dates,
         color,
+        ...(course.code === input.removed ? { removed: true as const } : {}),
       });
     }
   }

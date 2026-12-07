@@ -19,7 +19,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `sidebar_collapsed` | | Whether people want more calendar room (clicking the open rail tab). |
   | `term_switched` | `status`: `active` · `archived` | How often people leave the default term, and whether past terms are worth keeping. |
   | `theme_changed` | `theme` | Whether the toggle is found and used, or the system theme is enough. |
-  | `undo_used` | `via`: `shortcut` · `toast` | Whether undo is doing the job confirmation dialogs would have. |
+  | `undo_used` | `via`: `shortcut` · `toast` · `menu` · `place` (an Undo left where the change was) | Whether undo is doing the job confirmation dialogs would have. |
   | `shared_link_opened` | `outcome`: `ok` · `invalid` · `newer-version` | How many shared links arrive, and how many are broken. |
   | `shared_plan_saved` | `droppedSections` | How often a shared plan becomes the viewer's own, and how often sections have gone missing since it was shared. |
   | `section_switched` | `via`: `ghost` · `list` · `keyboard` | Whether people pick sections on the calendar (ghosts), in course details, or with ↑/↓/↵: the case for "see every option". |

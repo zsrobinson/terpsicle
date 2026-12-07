@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { TodoItem } from "~/core/schema";
+import { showUndoInRow } from "~/features/todo/just-checked";
 import { setTodoDone } from "~/features/todo/todo-mutations";
+import { useRowUndo } from "~/features/todo/use-row-undo";
 import { track } from "~/lib/analytics";
-import { noteToast, undoToast } from "~/ui/toast";
+import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 
 // Checking a deadline off from Home (docs/V3.md §1.5), as on /todo: at
 // once, with Undo, and a quiet "That didn't save" with Try again when the
@@ -17,6 +19,7 @@ export function useCheckOff(
   done: ReadonlySet<string>,
 ): (item: TodoItem) => void {
   const client = useQueryClient();
+  useRowUndo();
   return useCallback(
     (item: TodoItem) => {
       const next = !done.has(item.uid);
@@ -34,6 +37,10 @@ export function useCheckOff(
         save();
       };
       mark(next);
+      // Undo at the end of its row (10C); a toast only when it has no row here.
+      dismissToast(DONE_TOAST_ID);
+      if (showUndoInRow({ uid: item.uid, done: next, undo: () => mark(!next) }))
+        return;
       undoToast({
         id: DONE_TOAST_ID,
         message: `Marked ${item.title} ${next ? "done" : "not done"}`,

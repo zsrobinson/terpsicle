@@ -23,6 +23,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
+import { useRemovedInPlace } from "./removed-in-place";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -54,6 +55,7 @@ const placedSection = (courseCode: string) =>
 describe("calendar", () => {
   beforeEach(() => {
     localStorage.clear();
+    useRemovedInPlace.setState({ removed: null });
   });
 
   it("draws the plan's classes with code, time and room, and blocks", async () => {
@@ -141,6 +143,67 @@ describe("calendar", () => {
     await user.click(ghost);
     expect(placedSection("CMSC351")).toBe("0201");
     expect(await screen.findByText("Switched CMSC351 to 0201")).toBeVisible();
+  });
+
+  it("removing a class leaves an outline in its slot with Undo, not a toast", async () => {
+    const { calendar, user } = await renderDemo();
+    const [block] = within(calendar).getAllByRole("button", {
+      name: /^CMSC351 0301/,
+    });
+    if (!block) throw new Error("no CMSC351 block");
+    await user.click(block);
+    await user.click(
+      within(screen.getByRole("toolbar", { name: "CMSC351 tools" })).getByRole(
+        "button",
+        { name: /Remove/ },
+      ),
+    );
+    expect(placedSection("CMSC351")).toBeUndefined();
+    expect(
+      within(calendar).queryAllByRole("button", { name: /^CMSC351 0301/ }),
+    ).toHaveLength(0);
+    const undos = within(calendar).getAllByRole("button", {
+      name: "Undo removing CMSC351",
+    });
+    expect(undos.length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Removed CMSC351/)).toBeNull();
+    const [undo] = undos;
+    if (!undo) throw new Error("no Undo");
+    await user.click(undo);
+    expect(placedSection("CMSC351")).toBe("0301");
+    expect(
+      within(calendar).queryAllByRole("button", {
+        name: "Undo removing CMSC351",
+      }),
+    ).toHaveLength(0);
+  });
+
+  it("the outline goes with the next change", async () => {
+    const { calendar, user } = await renderDemo();
+    const [block] = within(calendar).getAllByRole("button", {
+      name: /^CMSC351 0301/,
+    });
+    if (!block) throw new Error("no CMSC351 block");
+    await user.click(block);
+    await user.click(
+      within(screen.getByRole("toolbar", { name: "CMSC351 tools" })).getByRole(
+        "button",
+        { name: /Remove/ },
+      ),
+    );
+    expect(
+      within(calendar).getAllByRole("button", {
+        name: "Undo removing CMSC351",
+      }).length,
+    ).toBeGreaterThan(0);
+    act(() => {
+      useWorkspace.getState().commit("Renamed", (w) => ({ ...w }));
+    });
+    expect(
+      within(calendar).queryAllByRole("button", {
+        name: "Undo removing CMSC351",
+      }),
+    ).toHaveLength(0);
   });
 
   it("previews a ghost when the pointer moves onto it, not when the page moves under a still one", async () => {

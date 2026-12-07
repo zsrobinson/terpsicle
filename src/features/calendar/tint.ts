@@ -54,3 +54,15 @@ export function dimmedStyle(color: CourseColor): CSSProperties {
 export function dotStyle(color: CourseColor): CSSProperties {
   return { backgroundColor: cssVar(courseColorTokens(color).dot) };
 }
+
+/**
+ * A class just removed (./removed-in-place): only its dashed border, in the
+ * course's own border color, on the page itself, so it reads as a place
+ * left empty, not as a section to pick.
+ */
+export function removedStyle(color: CourseColor): CSSProperties {
+  return {
+    backgroundColor: "var(--bg)",
+    borderColor: cssVar(courseColorTokens(color).border),
+  };
+}
