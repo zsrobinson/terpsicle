@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   buildCourseIndexDept,
   buildCourseSearchFile,
+  COURSE_INDEX_BUILD,
   type CourseIndexSource,
   courseIndexTermOrder,
   courseSearchRow,
@@ -47,7 +48,8 @@ import {
 // crawl: every course in every term whose catalog is still in R2 (active
 // terms and archived ones), from the department chunks already there.
 // Nothing is fetched from Testudo for it. A department is rebuilt only when
-// one of its chunks changed; the rest keep their file and hash.
+// one of its chunks changed, or the build did (`COURSE_INDEX_BUILD`); the
+// rest keep their file and hash.
 
 export interface CourseIndexOptions {
   store: BlobStore;
@@ -71,7 +73,7 @@ export interface CourseIndexResult {
 /** Job state: what each department file was built from, and orphans awaiting deletion. */
 export const COURSE_INDEX_STATE_KEY = `${JOBS_PREFIX}courses/state.json`;
 const CourseIndexStateSchema = z.object({
-  /** Per department, the `<term>:<chunk hash>` list its file was built from. */
+  /** Per department, the build and the `<term>:<chunk hash>` list its file was built from. */
   inputs: z.record(DeptCodeSchema, z.string()),
   /** Unreferenced hashed files under `courses/` and when each was first seen. */
   orphans: z.record(z.string(), IsoDateTimeSchema),
@@ -172,9 +174,11 @@ export async function publishCourseIndex(
 
   const depts = [...sources.keys()].sort();
   const built = await mapLimit(depts, MAX_CONCURRENCY, async (dept) => {
-    const inputs = (sources.get(dept) ?? [])
+    // The chunks and the build that made the file: a new build (a better
+    // prerequisite reading) rebuilds the department too.
+    const inputs = `build ${COURSE_INDEX_BUILD}: ${(sources.get(dept) ?? [])
       .map((s) => `${s.termId}:${s.hash}`)
-      .join(",");
+      .join(",")}`;
     const prior = previousHash.get(dept) ?? null;
     const keep = async (): Promise<DeptResult | null> => {
       if (!prior) return null;
