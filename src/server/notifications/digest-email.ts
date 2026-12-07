@@ -37,7 +37,7 @@ export function renderChatDigestEmail(
     headers["List-Unsubscribe"] = `<${offUrl}>`;
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
-  const moreWords = more > 0 ? `And ${more} more in Terpsicle Chat.` : null;
+  const moreWords = more > 0 ? `And ${more} more in Chat.` : null;
   const blocks: EmailBlock[] = [
     { kind: "p", text: intro },
     ...shown.map(

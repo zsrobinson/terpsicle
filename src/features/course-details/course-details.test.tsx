@@ -731,7 +731,7 @@ describe("Course details", () => {
       expect(document.querySelector(".lucide-sparkles")).toBeNull();
     });
 
-    it("link to Terpsicle Reviews while our pages are open here", async () => {
+    it("link to Reviews while our pages are open here", async () => {
       useAccount.setState({
         flags: { ...FLAGS_OFF, reviews: "read", reviewsPages: true },
       });
