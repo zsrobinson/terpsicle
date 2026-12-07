@@ -59,6 +59,16 @@ PR), never to quiet a check, and never by loosening a check for everyone.
 The run's summary lists any known failure no capture showed any more:
 delete it then.
 
+The gate started (2026-12-07) with these waiting: the empty Schedule's two
+filled buttons (its redesign, product model Q4); Plan's two equal paths and
+the landing page's repeated "View schedule" (the owner's calls); faded
+sample semesters under 4.5:1; a phone's week blocks narrower than a course
+code; and layout shift from content that arrives after the first paint, in
+the scheduler's bar and workbench, Plan's sidebar and bar, and a few pages
+(Home, Reviews, a course, Settings › Notifications, Todo). The frame's own
+first-visit shifts, the second `<h1>`, a course page's heading order and the
+example card's covered label were fixed when it started.
+
 ## Read a run
 
 - **Summary:** the run's page, under **Screens findings**: every new

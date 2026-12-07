@@ -530,20 +530,27 @@ export type KnownFailure = {
   reason: string;
 };
 
+/** The scheduler's routes with its workbench (not its not-found page). */
+const SCHEDULER = [
+  ...new Set(
+    SCREENS.map((s) => s.route).filter(
+      (r) => r.startsWith("/schedule") && r !== "/schedule/*",
+    ),
+  ),
+];
+
+/** Plan's routes. */
+const PLAN = [
+  ...new Set(SCREENS.map((s) => s.route).filter((r) => r.startsWith("/plan"))),
+];
+
 /** The empty Schedule's redesign waits on the owner (product model Q4). */
 const EMPTY_SCHEDULE = "redesign pending owner's answer (product model Q4)";
 
 export const KNOWN_FAILURES: readonly KnownFailure[] = [
-  // The start card sits over the dashed example week, whose "Example"
-  // label its corner half covers, with two filled buttons ("two equal
-  // ways to start").
-  {
-    route: "/schedule",
-    state: "first visit",
-    check: "covered",
-    match: "Example",
-    reason: EMPTY_SCHEDULE,
-  },
+  // The start card over the dashed example week, with two filled buttons
+  // ("two equal ways to start"). (Its card half covered the "Example" label
+  // too, until the kit kept the card clear of it.)
   {
     route: "/schedule",
     state: "first visit",
@@ -580,6 +587,78 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     reason:
       "faded kept semesters fail contrast; how to show them is a design call",
   },
+
+  // What's left of layout shift after the first run's fixes: content that
+  // arrives after the first paint and moves what's drawn. Each waits on its
+  // own change; none is the frame's hints, which this PR fixed.
+
+  // The scheduler's bar fills in as the term's data loads: the term
+  // switcher's skeleton is narrower than the term, the plans' row grows
+  // from 16 to 32px, and sync and the problem count arrive (on a phone, in
+  // its measured compact bar). Reserving each one's place is its own PR.
+  ...SCHEDULER.map(
+    (route): KnownFailure => ({
+      route,
+      check: "frame-shift",
+      reason: "the scheduler's bar fills in as its data loads; its own PR",
+    }),
+  ),
+  // The workbench settles with it: the calendar moves down 50px on a
+  // desktop, a phone's sheet and lists move as their rows come.
+  ...SCHEDULER.map(
+    (route): KnownFailure => ({
+      route,
+      check: "cls",
+      reason: "the scheduler's calendar and lists move as its data loads",
+    }),
+  ),
+  // A phone's week draws a block narrower than a course code: "CMSC" loses
+  // 9px. How a block shortens its words is the calendar's design.
+  {
+    route: "/schedule/course/$code",
+    state: "long title",
+    viewport: "phone",
+    check: "clipped",
+    reason: "a phone's week blocks are narrower than a course code",
+  },
+  // Plan: the sidebar opens after the page hydrates, pushing the board
+  // 359px right on a desktop; the bar's credits change width as the plan
+  // loads.
+  ...PLAN.flatMap((route): KnownFailure[] => [
+    {
+      route,
+      check: "cls",
+      reason: "Plan's sidebar opens after hydrating and pushes the board",
+    },
+    {
+      route,
+      check: "frame-shift",
+      reason: "Plan's bar status changes width as the plan loads",
+    },
+  ]),
+  // Pages whose content arrives late and pushes what's below it.
+  ...(
+    [
+      ["/home", "signed in", "Home's sections move up as its cards settle"],
+      ["/reviews", "signed out", "Reviews' list moves down as it loads"],
+      ["/courses/$code", "long title", "a course's views move as it loads"],
+      [
+        "/settings/notifications",
+        "signed in",
+        "the loading section gives way to the settings",
+      ],
+      ["/todo", "ELMS connected", "the week moves as its tasks arrive"],
+      ["/todo", "no ELMS yet", "the connect card moves as the page loads"],
+      ["/todo/connect", "signed in", "the steps move as the page loads"],
+    ] as const
+  ).map(
+    ([route, state, why]): KnownFailure => ({
+      route,
+      state,
+      check: "cls",
+      reason: `${why}; its own fix`,
+    }),
+  ),
 ];
 
 /** A capture's name, the same in test titles, findings and pictures. */
