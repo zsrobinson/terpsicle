@@ -178,8 +178,8 @@ export type InboxType = z.infer<typeof InboxTypeSchema>;
 export const InboxIdSchema = z.string().min(1).max(200);
 
 /**
- * One item of the inbox. A group's rows (a room's mentions, a thread's
- * replies, a term's seat openings) that are unread, or were read
+ * One item of the inbox. A group's rows (a room's mentions, the replies
+ * to a message, a term's seat openings) that are unread, or were read
  * together, are one item: `count` is how many events it stands for, and
  * the words say so ("3 mentions in CMSC351"). `id` is its newest row's;
  * reading it reads the whole item.

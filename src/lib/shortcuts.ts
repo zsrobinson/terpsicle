@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { chordWords } from "~/core/keys/list";
 
 // The keyboard layer (SPEC §3.13): `/` search, `1`–`7` tabs, `Esc` back,
 // `⌘Z`/`⇧⌘Z` undo/redo, and `↑`/`↓`/`↵` reserved for previewing sections on
@@ -40,9 +41,7 @@ export const isApple =
 
 /** How a shortcut reads in a tooltip: "⌘Z" on a Mac, "Ctrl+Z" elsewhere. */
 export function modKey(key: string, { shift = false } = {}): string {
-  return isApple
-    ? `${shift ? "⇧" : ""}⌘${key}`
-    : `Ctrl+${shift ? "Shift+" : ""}${key}`;
+  return chordWords({ key, mod: true, shift }, isApple);
 }
 
 export interface Chord {

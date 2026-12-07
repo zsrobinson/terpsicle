@@ -28,8 +28,9 @@ export const INBOX_PRODUCT: Record<InboxType, InboxProduct> = {
 
 /** A room's mentions are one group. */
 export const chatMentionTag = (roomId: string) => tag(`chat-mention:${roomId}`);
-/** A thread's replies are one group (the thread's first message's id). */
-export const chatReplyTag = (threadId: string) => tag(`chat-reply:${threadId}`);
+/** The replies to one message are one group (that message's id). */
+export const chatReplyTag = (messageId: string) =>
+  tag(`chat-reply:${messageId}`);
 /** Every seat that opens in a term, until it's read, is one group. */
 export const seatTag = (termId: string) => tag(`seat:${termId}`);
 /** One "Due tomorrow" per due date. */

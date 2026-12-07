@@ -208,7 +208,6 @@ describe("CourseChatSession", () => {
       type: "page",
       req: "r0",
       room,
-      thread: null,
       messages: [aChatMessage({ id: "message01", author: me })],
       more: false,
     });
@@ -228,7 +227,6 @@ describe("CourseChatSession", () => {
       type: "page",
       req: "r0",
       room,
-      thread: null,
       messages: [aChatMessage({ id: "message01", author: me })],
       more: false,
     });
@@ -362,6 +360,36 @@ describe("CourseChatSession", () => {
     expect(session.getSnapshot().conversation.hidden.size).toBe(0);
     // Nothing goes to the server: it was never sent.
     expect(socket.sent.filter((f) => f.type !== "hello")).toHaveLength(1);
+  });
+
+  it("pages back to a message, a few pages at most", async () => {
+    const socket = start();
+    const page = (id: string) =>
+      socket.serve({
+        type: "page",
+        req: socket.last("history")?.req ?? "",
+        room,
+        messages: [aChatMessage({ id })],
+        more: true,
+      });
+    session.load(room);
+    page("message09");
+    const found = session.loadUntil(room, "message07");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.last("history")).toMatchObject({ before: "message09" });
+    page("message08");
+    await vi.advanceTimersByTimeAsync(0);
+    page("message07");
+    expect(await found).toBe(true);
+    // Already loaded: no page asked for.
+    const asked = socket.sent.length;
+    expect(await session.loadUntil(room, "message08")).toBe(true);
+    expect(socket.sent).toHaveLength(asked);
+    // Not within the pages it may read.
+    const lost = session.loadUntil(room, "message01", 1);
+    await vi.advanceTimersByTimeAsync(0);
+    page("message06");
+    expect(await lost).toBe(false);
   });
 
   it("marks a room read up to its newest message, once", () => {

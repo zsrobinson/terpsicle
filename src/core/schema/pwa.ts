@@ -47,7 +47,7 @@ export const PushPayloadSchema = z.object({
   /**
    * A newer notification with the same tag replaces the older one, so a
    * busy room shows one notification, not twenty. One tag per group (V2
-   * §6.7): "chat-mention:<room>", "chat-reply:<thread>", "seat:<term>",
+   * §6.7): "chat-mention:<room>", "chat-reply:<message replied to>", "seat:<term>",
    * "todo-due:<date>", "admin-urgent".
    */
   tag: z.string().min(1).max(64),

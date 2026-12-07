@@ -17,12 +17,14 @@ import {
 // ---------- a room's search params ----------
 
 /**
- * `/chat/<COURSE>/<room>`'s search params (~/core/chat/room-paths): the
- * thread open in the room; `join=1` from the scheduler's "Join CMSC351
+ * `/chat/<COURSE>/<room>`'s search params (~/core/chat/room-paths): a
+ * message to show in the room; `join=1` from the scheduler's "Join CMSC351
  * chat", which joins the course once you're signed in; and `term` from an
  * older link, where a term that isn't Chat's opens the list instead.
  */
 export const ChatRoomSearchSchema = z.object({
+  message: ChatMessageIdSchema.optional().catch(undefined),
+  /** An older link's thread (before 2026-12-07): its first message, shown in the room. */
   thread: ChatMessageIdSchema.optional().catch(undefined),
   // The router may parse "1" as a number.
   join: z

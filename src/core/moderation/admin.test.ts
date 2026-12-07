@@ -226,8 +226,9 @@ describe("parseChatMessageRef", () => {
     ).toEqual(found);
   });
 
-  it("reads a thread link from Chat, on any host, which leaves the term to Chat", () => {
+  it("reads a message link from Chat, on any host, which leaves the term to Chat", () => {
     for (const link of [
+      "https://terpsicle.com/chat/CMSC351/0101?message=01JABCDEFGHJKMNPQRSTVWXYZ0",
       "https://terpsicle.com/chat/CMSC351/0101?thread=01JABCDEFGHJKMNPQRSTVWXYZ0",
       "http://localhost:3000/chat/CMSC351/everyone?thread=01JABCDEFGHJKMNPQRSTVWXYZ0",
     ])

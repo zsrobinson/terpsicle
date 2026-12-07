@@ -13,8 +13,9 @@ import { type ChatGo, targetLocation } from "~/features/chat/nav";
 import { initAnalytics } from "~/lib/analytics";
 
 // Terpsicle Chat (V2.md §8.6). The list is `/chat` (chat.index.tsx) and a
-// room is `/chat/<COURSE>/<room>` (chat.$course.$room.tsx), with its thread
-// in `?thread=` (~/core/chat/room-paths). This layout holds the one page
+// room is `/chat/<COURSE>/<room>` (chat.$course.$room.tsx), with a message
+// to show in `?message=` (~/core/chat/room-paths; an older link's `?thread=`
+// shows its first message). This layout holds the one page
 // both show, so opening a room keeps the list, its scroll and its socket.
 // Everything talks to the Worker from the browser (the socket, chat/*,
 // sync/pull), so it renders only there.
@@ -34,18 +35,19 @@ function ChatRoute() {
   const course = CourseCodeSchema.safeParse(params.course);
   const room = params.room;
   const query = ChatRoomSearchSchema.parse(search);
+  const message = query.message ?? query.thread;
   const view = useMemo<ChatLocation>(
     () =>
       course.success
         ? {
             course: course.data,
             ...(room ? { room } : {}),
-            ...(query.thread ? { thread: query.thread } : {}),
+            ...(message ? { message } : {}),
             ...(query.join ? { join: query.join } : {}),
             ...(query.term ? { term: query.term } : {}),
           }
         : {},
-    [course.success, course.data, room, query.thread, query.join, query.term],
+    [course.success, course.data, room, message, query.join, query.term],
   );
   const go: ChatGo = useCallback(
     (next, options) =>

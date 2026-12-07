@@ -101,6 +101,14 @@ _Avoid_: modal, bottom sheet
 A menu written once that's a menu under its button from 768px up and a sheet of the same items on a phone, headed by the menu's title (the plans, the account, the term, a sort). A submenu ("Move to…") opens beside its item on a desktop and takes the sheet's list's place on a phone, under a row that goes back. A row's right-click menu is one too: on a phone a long press opens it as the same sheet. Every menu in the products is one. Code says `ActionMenu`, `ActionMenuSub` and `ActionContextMenu`.
 _Avoid_: dropdown
 
+**Key badges**:
+The small keys that show on each control with a shortcut while ⌘ (Ctrl off Apple) is held, the same key its tooltip shows. Code says `KeyBadges`.
+_Avoid_: hints, key hints, overlay
+
+**Keyboard shortcuts** (the list):
+What `?` opens: every shortcut in Terpsicle, grouped by where it works, everywhere first and then the products in color order. Code says `ShortcutsDialog`, and the list it reads `SHORTCUTS`.
+_Avoid_: cheat sheet, help, hotkeys
+
 **Push, pop and tab**:
 How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) cross-fades with the bars still. Under Reduce Motion every one is **none**: a short fade, nothing moves. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
 _Avoid_: animation (for these), slide-over
@@ -478,7 +486,7 @@ The room for one section, named **Section 0303**; when and where it meets is und
 _Avoid_: lecture room; a section's meetings as its name
 
 **Room path**:
-A room's link, `/chat/<COURSE>/<room>` (`everyone`, a section code, or a professor's slug), with a thread in `?thread=`. No term: Chat is only on Chat's term. Every name and link for a room comes from one module, `src/core/chat/room-paths.ts`; older `/chat?term=…&room=…` links redirect.
+A room's link, `/chat/<COURSE>/<room>` (`everyone`, a section code, or a professor's slug), with a message to show in `?message=` (a message's link; older `?thread=` links land the same way). No term: Chat is only on Chat's term. Every name and link for a room comes from one module, `src/core/chat/room-paths.ts`; older `/chat?term=…&room=…` links redirect.
 
 **Join line**:
 One small line in a room's timeline for everyone who joined between two messages on one day: "Alex, Sam and 3 others joined", as GroupMe shows it. It replaces the list of people room info had. Code says `joinGroups`, `joinWords`.
@@ -515,7 +523,8 @@ _Avoid_: rules, before you post (in UI)
 _Avoid_: tag, ping
 
 **Reply**:
-A message in a thread. The thread's first author hears about it ("Hannah Lee replied in CMSC131 · 0303"), unless they muted the room.
+A message that answers another, as Discord does it: it sits in the room's stream in time order, with a one-line **quote** of the message it answers above it (that message's author and the start of its words, or "Original message was deleted"). Choosing the quote jumps to the original. "Reply" on a message puts "Replying to Hannah Lee" over the composer. The answered message's author hears about it ("Hannah Lee replied in CMSC131 · 0303"), unless they muted the room or replied to themselves. Code says `replyTo`, `replyPreview`.
+_Avoid_: thread, "Reply in a thread", "N replies" (threads were dropped for replies, 2026-12-07)
 
 **Chat digest**:
 The once-a-day email listing mentions and replies you haven't read ("3 unread in your class chats"). Off until you turn it on.

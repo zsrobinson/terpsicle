@@ -15,7 +15,7 @@ import type { InboxItem } from "~/core/schema/notifications";
 import type { CourseChatNamespace } from "../chat/course-chat";
 import type { InboxItemRow } from "./inbox";
 
-type Found = { text: string; place: string; threadRoot: string | null };
+type Found = { text: string; place: string };
 
 /**
  * What each course's object shows this reader of the page's chat
@@ -90,7 +90,7 @@ function chatItem(
       termId: termId.data,
       courseCode: courseCode.data,
       roomId: roomId.data,
-      thread: row.thread_id ?? found?.threadRoot ?? null,
+      message: row.message_id,
     }),
   };
 }

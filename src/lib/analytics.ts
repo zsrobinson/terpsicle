@@ -120,6 +120,11 @@ export interface AnalyticsEvents {
     | { setting: "accessible"; value: boolean }
     | { setting: "extraMinutes"; value: ExtraMinutes };
   travel_how_opened: NoProperties;
+  /**
+   * The keys shown: `hold`, ⌘ (Ctrl) held for the key badges; `list`, `?`
+   * for every shortcut. Never which keys were pressed after.
+   */
+  keys_shown: { via: "hold" | "list" };
   connection_opened: { verdict: ConnectionVerdict };
   route_map_shown: { mode: TravelMode; hasGeometry: boolean };
   /** `menu`: the "Install app" item; otherwise the key moment (V2 §3.4). */

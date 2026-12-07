@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { cn } from "cn";
 import { ArrowDown, UserPlus, WifiOff } from "lucide-react";
 import {
   Fragment,
@@ -27,6 +26,7 @@ import {
   peopleWords,
   type Room,
   RUN_GAP_MS,
+  replyQuote,
   typingIn,
   typingWords,
   whenWords,
@@ -38,6 +38,7 @@ import {
   type ChatRoomState,
   ChatRulesSeenStoreSchema,
   type CourseCode,
+  type ReplyPreview,
 } from "~/core/schema";
 import { askForPush } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
@@ -63,9 +64,10 @@ import { ROOM_RULES, RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
 import { dismissUndo, showNote, showUndo, useNow } from "./undo";
 
-// A room's conversation, or one thread of it (V2.md §8.6): messages oldest
-// to newest with day dividers and a "New" line where what you hadn't read
-// starts, who's typing, and the composer. It sticks to the bottom while
+// A room's conversation (V2.md §8.6): messages oldest to newest, replies
+// among them under a quote of what they answer, with day dividers and a
+// "New" line where what you hadn't read starts, who's typing, and the
+// composer. It sticks to the bottom while
 // you're there, and marks the room read as you see it. It keeps one shape
 // from the first frame (the owner, 2026-09-28: opening a room mustn't
 // jump): the header, the messages' pane and the composer are there while
@@ -117,31 +119,33 @@ function useRulesSeen(courseCode: CourseCode): {
 export function RoomView({
   courseCode,
   room,
-  thread,
+  message,
   session,
   snapshot,
   roomState,
   compact,
   back,
   join,
-  onOpenThread,
+  onMessageShown,
   onSeen,
   onReconnect,
 }: {
   courseCode: CourseCode;
   room: Room;
-  thread: ChatMessageId | null;
+  /** A link's message: the room scrolls to it once it's loaded. */
+  message: ChatMessageId | null;
   session: CourseChatSession | null;
   snapshot: SessionSnapshot | null;
   /** The room as the socket's welcome described it; undefined until then, or if you can't read it. */
   roomState: ChatRoomState | undefined;
   /** A phone: the header has a way back. */
   compact: boolean;
-  /** Back from a thread to its room, and (on a phone) from the room to the list. */
-  back: { room: BackTo; list: BackTo };
+  /** On a phone, back from the room to the list. */
+  back: BackTo;
   /** Join, for a course you opened but haven't joined (it renders nothing otherwise). */
   join?: ReactNode;
-  onOpenThread: (id: ChatMessageId) => void;
+  /** The link's message was shown (or couldn't be): it can leave the address. */
+  onMessageShown: () => void;
   /** You've seen the room's newest message. */
   onSeen: () => void;
   /** Opens the course's socket again, after it gave up. */
@@ -165,20 +169,16 @@ export function RoomView({
 
   useEffect(() => {
     if (!session || !readable) return;
-    // A thread opened by link needs its first message, from the room's page.
     session.load(room.id);
-    if (thread) session.load(room.id, thread);
-  }, [session, readable, room.id, thread]);
+  }, [session, readable, room.id]);
 
   const items = useMemo(
-    () => (conversation ? listed(conversation, room.id, thread) : []),
-    [conversation, room.id, thread],
+    () => (conversation ? listed(conversation, room.id) : []),
+    [conversation, room.id],
   );
-  const root = thread ? (conversation?.byId[thread] ?? null) : null;
-  const list = conversation ? listState(conversation, room.id, thread) : null;
-  const firstUnread = thread
-    ? null
-    : (conversation?.firstUnread[room.id] ?? null);
+  const quotes = useQuotes(conversation, items);
+  const list = conversation ? listState(conversation, room.id) : null;
+  const firstUnread = conversation?.firstUnread[room.id] ?? null;
   const typists = conversation ? typingIn(conversation, room.id, now) : [];
   const [allowedOpen, setAllowedOpen] = useState(false);
   // The cards over the composer: toasts rise above them too (./composer).
@@ -213,7 +213,49 @@ export function RoomView({
     });
   }, [newest]);
 
-  const actions = useMessageActions(session, room, onOpenThread);
+  // The message your next send answers ("Replying to"), in this room only.
+  const [replying, setReplying] = useState<{
+    room: string;
+    id: ChatMessageId;
+    name: string;
+  } | null>(null);
+  const replyingTo =
+    replying?.room === room.id
+      ? { id: replying.id, name: replying.name }
+      : null;
+  const reply = useCallback(
+    (item: ChatItem) =>
+      setReplying({ room: room.id, id: item.id, name: item.author.name }),
+    [room.id],
+  );
+
+  // A jump to a message (a reply's original, a link's): older pages load
+  // until it's there, a few at most, then the list scrolls to it.
+  const [jump, setJump] = useState<{ id: ChatMessageId; at: number } | null>(
+    null,
+  );
+  const jumpTo = useCallback(
+    async (id: ChatMessageId, missing = "Couldn't find the original") => {
+      if (!session) return false;
+      if (!(await session.loadUntil(room.id, id))) {
+        showNote(missing);
+        return false;
+      }
+      setJump({ id, at: Date.now() });
+      return true;
+    },
+    [session, room.id],
+  );
+  // A link's message: once the room's first page is in, once per link.
+  const loaded = list?.loaded ?? false;
+  const shownFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!message || !loaded || shownFor.current === message) return;
+    shownFor.current = message;
+    void jumpTo(message, "Couldn't find that message").then(onMessageShown);
+  }, [message, loaded, jumpTo, onMessageShown]);
+
+  const actions = useMessageActions(session, room, reply, jumpTo);
   const rulesSeen = useRulesSeen(courseCode);
 
   // You've posted: the moment an answer is worth hearing about (V2 §6.7).
@@ -279,17 +321,14 @@ export function RoomView({
         size="panel"
         // As tall as the list's header beside it: one hairline across.
         className="md:min-h-14"
-        back={thread ? back.room : compact ? back.list : undefined}
-        title={thread ? "Thread" : room.name}
+        back={compact ? back : undefined}
+        title={room.name}
         status={
           link ? (
             <span role="status" className="flex items-center gap-1.5">
               <WifiOff size={12} aria-hidden="true" className="shrink-0" />
               {link}
             </span>
-          ) : thread ? (
-            // Back already names the room: say what the thread holds.
-            replyCountWords(root?.thread?.count ?? 0)
           ) : facts ? (
             facts
           ) : (
@@ -297,17 +336,14 @@ export function RoomView({
           )
         }
         actions={
-          // A thread's one way out is Back (and Esc), as in every drill-in.
-          thread ? null : (
-            <>
-              {join}
-              <RoomMenu
-                courseCode={courseCode}
-                room={room}
-                onAllowed={() => setAllowedOpen(true)}
-              />
-            </>
-          )
+          <>
+            {join}
+            <RoomMenu
+              courseCode={courseCode}
+              room={room}
+              onAllowed={() => setAllowedOpen(true)}
+            />
+          </>
         }
       />
 
@@ -325,20 +361,20 @@ export function RoomView({
         </PanelNote>
       ) : (
         <Messages
-          key={`${room.id}>${thread ?? ""}`}
+          key={room.id}
           items={items}
-          root={root}
-          thread={thread}
-          loaded={list?.loaded ?? false}
+          quotes={quotes}
+          jump={jump}
+          loaded={loaded}
           more={list?.more ?? false}
           firstUnread={firstUnread}
           you={conversation?.you ?? null}
           helpFor={helpFor}
           now={now}
-          joins={thread ? [] : (joins.data ?? [])}
+          joins={joins.data ?? []}
           writable={roomState.writable}
           actions={actions}
-          onLoadOlder={() => session?.loadOlder(room.id, thread)}
+          onLoadOlder={() => session?.loadOlder(room.id)}
           onSeen={onSeen}
         />
       )}
@@ -358,19 +394,19 @@ export function RoomView({
             ref={setCards}
             className="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-y-contain empty:hidden"
           >
-            {rulesSeen.seen === false && !thread && !disabledReason ? (
+            {rulesSeen.seen === false && !disabledReason ? (
               <PostingHere onClose={rulesSeen.markSeen} />
             ) : null}
             <PushAskCard moment="chat-post" className="mx-4 mb-2" />
           </div>
           <Composer
-            key={`${room.id}>${thread ?? ""}`}
-            label={thread ? "Reply in the thread" : `Message ${room.label}`}
+            key={room.id}
+            label={`Message ${room.label}`}
             // A phone's header names the course: the room's own name is
             // enough, and stays one line at large text.
-            placeholder={
-              thread ? "Reply…" : `Message ${compact ? room.name : room.label}`
-            }
+            placeholder={`Message ${compact ? room.name : room.label}`}
+            replyingTo={replyingTo}
+            onCancelReply={() => setReplying(null)}
             disabledReason={disabledReason}
             onTyping={() => session?.typing(room.id)}
             allowedOpen={allowedOpen}
@@ -380,14 +416,19 @@ export function RoomView({
               mentionable(queryClient, room, conversation?.you?.directoryId)
             }
             onSend={(text) => {
-              void session?.send(room.id, text, thread).then((result) => {
-                if (!result.ok && result.code === "old-client")
-                  noteToast(chatErrorWords(result.code), { reload: true });
-                // You've posted here: the note has done its job, like "Got it".
-                if (result.ok && rulesSeen.seen === false) rulesSeen.markSeen();
-                if (result.ok && result.message)
-                  setAskWhenUp(result.message.id);
-              });
+              // Sending clears "Replying to".
+              setReplying(null);
+              void session
+                ?.send(room.id, text, replyingTo?.id ?? null)
+                .then((result) => {
+                  if (!result.ok && result.code === "old-client")
+                    noteToast(chatErrorWords(result.code), { reload: true });
+                  // You've posted here: the note has done its job, like "Got it".
+                  if (result.ok && rulesSeen.seen === false)
+                    rulesSeen.markSeen();
+                  if (result.ok && result.message)
+                    setAskWhenUp(result.message.id);
+                });
             }}
           />
         </>
@@ -396,10 +437,37 @@ export function RoomView({
   );
 }
 
-/** "No replies yet", "1 reply", "3 replies". */
-function replyCountWords(n: number): string {
-  if (n === 0) return "No replies yet";
-  return `${n} ${n === 1 ? "reply" : "replies"}`;
+/**
+ * Each reply's quote (~/core/chat replyQuote), by message id. A quote that
+ * says the same as last time keeps its object, so a row re-renders only
+ * when its own quote changes.
+ */
+function useQuotes(
+  conversation: SessionSnapshot["conversation"] | null,
+  items: readonly ChatItem[],
+): ReadonlyMap<ChatMessageId, ReplyPreview> {
+  const kept = useRef(new Map<ChatMessageId, ReplyPreview>());
+  return useMemo(() => {
+    const next = new Map<ChatMessageId, ReplyPreview>();
+    if (!conversation) return next;
+    for (const item of items) {
+      const quote = replyQuote(conversation, item);
+      if (!quote) continue;
+      const before = kept.current.get(item.id);
+      next.set(
+        item.id,
+        before &&
+          before.id === quote.id &&
+          before.authorName === quote.authorName &&
+          before.text === quote.text &&
+          before.deleted === quote.deleted
+          ? before
+          : quote,
+      );
+    }
+    kept.current = next;
+    return next;
+  }, [conversation, items]);
 }
 
 /**
@@ -534,8 +602,8 @@ function Connecting({
 
 function Messages({
   items,
-  root,
-  thread,
+  quotes,
+  jump,
   loaded,
   more,
   firstUnread,
@@ -549,8 +617,10 @@ function Messages({
   onSeen,
 }: {
   items: ChatItem[];
-  root: ChatItem | null;
-  thread: ChatMessageId | null;
+  /** Each reply's quote, by its id. */
+  quotes: ReadonlyMap<ChatMessageId, ReplyPreview>;
+  /** The message to scroll to and light up, once it's listed. */
+  jump: { id: ChatMessageId; at: number } | null;
   loaded: boolean;
   more: boolean;
   firstUnread: ChatMessageId | null;
@@ -613,6 +683,31 @@ function Messages({
     height.current = el.scrollHeight;
   }, [firstId]);
 
+  // A jump: to the message, in the middle of the pane, lit for a moment,
+  // with focus on it so a keyboard carries on from there. No smooth scroll
+  // and no fade with reduced motion.
+  const [lit, setLit] = useState<ChatMessageId | null>(null);
+  const jumped = useRef<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a jump is asked for or its message arrives
+  useLayoutEffect(() => {
+    if (!jump || jumped.current === jump.at) return;
+    const el = scroller.current?.querySelector<HTMLElement>(
+      `[data-message-id="${CSS.escape(jump.id)}"]`,
+    );
+    if (!el) return;
+    jumped.current = jump.at;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    atBottom.current = false;
+    el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+    setLit(jump.id);
+  }, [jump, items]);
+  useEffect(() => {
+    if (!lit) return;
+    const timer = setTimeout(() => setLit(null), JUMP_LIT_MS);
+    return () => clearTimeout(timer);
+  }, [lit]);
+
   const toNewest = () => {
     const el = scroller.current;
     if (!el) return;
@@ -621,7 +716,7 @@ function Messages({
   };
 
   // Anything that changes size under you (the pane, a note over the
-  // composer, a reaction, a thread line, the phone's keyboard) keeps the
+  // composer, a reaction, a quote, the phone's keyboard) keeps the
   // latest message in view while you're at the bottom.
   useEffect(() => {
     const el = scroller.current;
@@ -648,7 +743,7 @@ function Messages({
     return () => document.removeEventListener("visibilitychange", seen);
   }, [loaded, lastId, onSeen]);
 
-  const rows = thread && root ? [root, ...items] : items;
+  const rows = items;
   const groups = useMemo(
     () => joinGroups(joins, rows, { complete: !more }),
     [joins, rows, more],
@@ -667,7 +762,7 @@ function Messages({
       <div
         ref={scroller}
         role="log"
-        aria-label={thread ? "Thread" : "Messages"}
+        aria-label="Messages"
         aria-busy={!loaded}
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2"
         onScroll={(e) => {
@@ -685,12 +780,8 @@ function Messages({
       >
         <div
           ref={content}
-          className={cn(
-            "flex min-h-full flex-col",
-            // A thread reads from its first message down; a room sits on
-            // its newest, by the composer.
-            thread ? "justify-start" : "justify-end",
-          )}
+          // A room sits on its newest, by the composer.
+          className="flex min-h-full flex-col justify-end"
         >
           {more ? (
             <div className="flex justify-center py-2">
@@ -709,7 +800,7 @@ function Messages({
                 <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
               ))}
               <PanelNote className="py-6 text-center">
-                <p>{thread ? "No replies yet." : "No messages yet."}</p>
+                <p>No messages yet.</p>
               </PanelNote>
             </>
           ) : (
@@ -718,11 +809,10 @@ function Messages({
               const newDay =
                 !prev ||
                 campusDay(prev.createdAt) !== campusDay(item.createdAt);
-              const isRoot = thread !== null && i === 0;
+              // A reply starts its own group, with its quote over it.
               const run =
                 !newDay &&
-                !isRoot &&
-                !(thread && i === 1) &&
+                item.replyTo === null &&
                 prev?.author.directoryId === item.author.directoryId &&
                 Date.parse(item.createdAt) - Date.parse(prev.createdAt) <
                   RUN_GAP_MS &&
@@ -768,14 +858,12 @@ function Messages({
                     you={you}
                     now={now}
                     showHeader={!run}
-                    inThread={thread !== null}
+                    quote={quotes.get(item.id) ?? null}
+                    highlighted={item.id === lit}
                     writable={writable}
                     help={item.id === helpFor}
                     actions={actions}
                   />
-                  {isRoot && items.length > 0 ? (
-                    <div className="mx-4 my-1 border-hairline border-t" />
-                  ) : null}
                 </Fragment>
               );
             })
@@ -804,6 +892,9 @@ function Messages({
     </div>
   );
 }
+
+/** How long a message jumped to stays lit. */
+const JUMP_LIT_MS = 1_600;
 
 /** How long the help line's words stay in the status line after it's read. */
 const HELP_LINE_SPOKEN_MS = 10_000;
@@ -889,7 +980,8 @@ function NewDivider() {
 function useMessageActions(
   session: CourseChatSession | null,
   room: Room,
-  onOpenThread: (id: ChatMessageId) => void,
+  reply: (item: ChatItem) => void,
+  jumpTo: (id: ChatMessageId) => Promise<boolean>,
 ): MessageActions {
   // Nobody reads chat reports (the owner, 2026-12-05): one hides the
   // message for you at once, and Undo takes the report back.
@@ -928,7 +1020,8 @@ function useMessageActions(
   );
   return useMemo(
     () => ({
-      openThread: (item) => onOpenThread(item.replyTo ?? item.id),
+      reply,
+      jumpTo: (id) => void jumpTo(id),
       edit: async (item, text) => {
         if (!session) return false;
         const before = item.text;
@@ -973,6 +1066,6 @@ function useMessageActions(
       },
       report,
     }),
-    [session, room.id, onOpenThread, report],
+    [session, room.id, reply, jumpTo, report],
   );
 }

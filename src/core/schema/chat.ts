@@ -185,12 +185,34 @@ export const ModerationSchema = z.discriminatedUnion("state", [
 export type Moderation = z.infer<typeof ModerationSchema>;
 export type ModerationState = Moderation["state"];
 
-/** "3 replies · last 12:03am" under a message that started a thread. */
-export const ThreadSummarySchema = z.object({
-  count: z.number().int().min(1),
-  lastAt: IsoDateTimeSchema,
-});
-export type ThreadSummary = z.infer<typeof ThreadSummarySchema>;
+/** Longest quote of the message a reply answers, in characters. */
+export const CHAT_REPLY_PREVIEW_MAX = 140;
+
+/**
+ * The message a reply answers, as the quote over the reply shows it
+ * ("Replying to" a name and one line of their words), so the quote reads
+ * without the original loaded. `deleted`: there's nothing to show, because
+ * its author deleted it, it's gone, or it isn't up for everyone (held,
+ * removed or being checked again): "Original message was deleted", with no
+ * name and no words, so a quote never shows what moderation hides.
+ */
+export const ReplyPreviewSchema = z
+  .object({
+    id: ChatMessageIdSchema,
+    /** Empty when `deleted`. */
+    authorName: z.string().trim().max(120),
+    /** Plain text on one line, cut to `CHAT_REPLY_PREVIEW_MAX`; empty when `deleted`. */
+    text: z.string().max(CHAT_REPLY_PREVIEW_MAX),
+    deleted: z.boolean(),
+  })
+  .refine(
+    (p) =>
+      p.deleted
+        ? p.authorName === "" && p.text === ""
+        : p.authorName.length > 0 && p.text.length > 0,
+    { message: "Only an unavailable original has no name or text" },
+  );
+export type ReplyPreview = z.infer<typeof ReplyPreviewSchema>;
 
 export const ChatMessageSchema = z
   .object({
@@ -202,10 +224,15 @@ export const ChatMessageSchema = z
     createdAt: IsoDateTimeSchema,
     /** null until the author edits it. */
     editedAt: IsoDateTimeSchema.nullable(),
-    /** The message whose thread this reply is in; null for a top-level message. Threads are one level deep. */
+    /**
+     * The message this one answers, any message in the room; null when it
+     * answers none. Replies sit in the room's stream like any message
+     * (the owner, 2026-12-07). Older replies point at their thread's first
+     * message, which they quote.
+     */
     replyTo: ChatMessageIdSchema.nullable(),
-    /** Replies so far; null when nobody has replied (and always on a reply). */
-    thread: ThreadSummarySchema.nullable(),
+    /** The quote over a reply; null exactly when `replyTo` is. */
+    replyPreview: ReplyPreviewSchema.nullable(),
     reactions: ReactionsSchema,
     moderation: ModerationSchema,
     /**
@@ -217,6 +244,10 @@ export const ChatMessageSchema = z
   .refine((m) => m.deleted || m.text.length > 0, {
     message: "Only a deleted message has no text",
     path: ["text"],
+  })
+  .refine((m) => (m.replyTo === null) === (m.replyPreview === null), {
+    message: "A reply has a quote, and only a reply",
+    path: ["replyPreview"],
   });
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 
@@ -231,8 +262,11 @@ export type ChatMessage = z.infer<typeof ChatMessageSchema>;
  *    entirely (an account's purge).
  * 4: held reasons `repeat` and `flood` (the spam guard), since nobody
  *    reviews chat by hand (2026-12-05).
+ * 5: replies instead of threads (2026-12-07): `replyTo` is the message a
+ *    reply answers and replies are in the room's history; messages carry
+ *    `replyPreview`, not `thread`; `history` and `page` lost `thread`.
  */
-export const CHAT_PROTOCOL_VERSION = 4;
+export const CHAT_PROTOCOL_VERSION = 5;
 
 /** Frames per history page, at most. */
 export const CHAT_PAGE_MAX = 100;
@@ -262,15 +296,11 @@ export const ChatClientFrameSchema = z.discriminatedUnion("type", [
     protocol: z.number().int().min(1),
     rooms: z.array(room).min(1).max(256),
   }),
-  /**
-   * A page of messages before `before` (null: the newest), oldest first.
-   * With `thread`, that thread's replies; without, top-level messages.
-   */
+  /** A page of the room's messages before `before` (null: the newest), oldest first, replies included. */
   z.strictObject({
     type: z.literal("history"),
     req,
     room,
-    thread: id.nullable(),
     before: id.nullable(),
     limit: z.number().int().min(1).max(CHAT_PAGE_MAX),
   }),
@@ -354,7 +384,6 @@ export const ChatServerFrameSchema = z.discriminatedUnion("type", [
     type: z.literal("page"),
     req,
     room,
-    thread: id.nullable(),
     /** Oldest first. The author's own held messages are included; removed ones aren't. */
     messages: z.array(ChatMessageSchema),
     /** Older messages remain. */
@@ -384,9 +413,8 @@ export const ChatServerFrameSchema = z.discriminatedUnion("type", [
     until: IsoDateTimeSchema.optional(),
   }),
   /**
-   * A message someone may now see, or its new version: new, edited, a new
-   * reply in its thread, or visible after its check. Replaces any copy with
-   * the same id.
+   * A message someone may now see, or its new version: new, edited, or
+   * visible after its check. Replaces any copy with the same id.
    */
   z.object({ type: z.literal("message"), message: ChatMessageSchema }),
   z.object({ type: z.literal("deleted"), room, id }),

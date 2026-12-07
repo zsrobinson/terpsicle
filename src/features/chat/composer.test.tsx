@@ -47,6 +47,39 @@ describe("Composer", () => {
     expect(field).toHaveValue("");
   });
 
+  it("says who you're replying to, and × or Esc takes the reply back", async () => {
+    const onCancelReply = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider delayDuration={0}>
+        <Composer
+          label="Message CMSC351 · everyone"
+          placeholder="Message CMSC351 · everyone"
+          disabledReason={null}
+          onSend={vi.fn()}
+          onTyping={vi.fn()}
+          replyingTo={{ id: "msg-0000001", name: "Noor Haddad" }}
+          onCancelReply={onCancelReply}
+        />
+      </TooltipProvider>,
+    );
+    expect(screen.getByTestId("replying-to")).toHaveTextContent(
+      "Replying to Noor Haddad",
+    );
+    // The field takes focus, named for the reply.
+    const field = screen.getByRole("textbox", { name: "Reply to Noor Haddad" });
+    expect(field).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(onCancelReply).toHaveBeenCalledTimes(1);
+    const cancel = screen.getByRole("button", { name: "Cancel reply" });
+    await user.hover(cancel);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Cancel reply",
+    );
+    await user.click(cancel);
+    expect(onCancelReply).toHaveBeenCalledTimes(2);
+  });
+
   it("won't send nothing", async () => {
     const { onSend, user } = composer();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();

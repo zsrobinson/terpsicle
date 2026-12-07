@@ -3,7 +3,6 @@ import type {
   ChatReportReason,
   HeldReason,
   Moderation,
-  ThreadSummary,
 } from "../schema";
 import { campusDate, stopEndWords } from "../time/format";
 
@@ -85,10 +84,24 @@ export function listTimeWords(iso: string, now: string): string {
 /** Consecutive messages by one person within this long share one header. */
 export const RUN_GAP_MS = 5 * 60_000;
 
-/** "1 reply · last 12:03am", "3 replies · last Yesterday 9:10pm". */
-export function threadWords(thread: ThreadSummary, now: string): string {
-  const replies = `${thread.count} ${thread.count === 1 ? "reply" : "replies"}`;
-  return `${replies} · last ${whenWords(thread.lastAt, now)}`;
+/**
+ * A message group's time, as Discord heads one (the owner, 2026-12-07):
+ * "Today at 4:27am", "Yesterday at 9:10pm", "Dec 3 at 4:27am", and
+ * "Dec 3, 2025 at 4:27am" from another year. College Park time, in the
+ * app's own clock words.
+ */
+export function messageTimeWords(iso: string, now: string): string {
+  const day = campusDay(iso);
+  const today = campusDay(now);
+  const ago = daysBetween(day, today);
+  const clock = clockWords(iso);
+  if (ago <= 0) return `Today at ${clock}`;
+  if (ago === 1) return `Yesterday at ${clock}`;
+  const date =
+    day.slice(0, 4) === today.slice(0, 4)
+      ? SHORT_DATE.format(new Date(iso))
+      : WITH_YEAR.format(new Date(iso));
+  return `${date} at ${clock}`;
 }
 
 /** "1 person", "42 people". */

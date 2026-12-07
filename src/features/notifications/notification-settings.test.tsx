@@ -137,7 +137,7 @@ describe("NotificationSettingsSection", () => {
       name: "Mentions: Notification",
     });
     const reply = screen.getByRole("switch", {
-      name: "Replies to your threads: Notification",
+      name: "Replies to your messages: Notification",
     });
     const digest = screen.getByRole("switch", { name: "Daily digest: Email" });
     expect(mention).toHaveAttribute("aria-checked", "true");
@@ -180,7 +180,11 @@ describe("NotificationSettingsSection", () => {
       .getByRole("heading", { name: "Chat" })
       .closest("section");
     if (!chat) throw new Error("no Chat section");
-    for (const title of ["Mentions", "Replies to your threads", "Daily digest"])
+    for (const title of [
+      "Mentions",
+      "Replies to your messages",
+      "Daily digest",
+    ])
       expect(within(chat).getByText(title)).toBeInTheDocument();
     // Mentions and replies have no email of their own: the digest has them.
     expect(within(chat).getAllByText("In the digest")).toHaveLength(2);

@@ -103,6 +103,7 @@ Easiest to hardest, so the kit is tested before the scheduler takes it on:
   - loading and error states everywhere (`v3/behavior`, and Plan's in #144: the kit's skeletons and `InlineError`, and Reload beside every "Reload to …");
   - Undo on every destructive action;
   - tooltips and shortcuts on every control (`v3/behavior-keys`: `e2e/tooltips.spec.ts` checks every page; menu options are the one exception, in `docs/decisions.md`);
+  - a held ⌘ (Ctrl) shows each control's key as a badge, read from its tooltip's `shortcut`, and `?` lists every shortcut (`v3/key-badges`; `src/features/keys`): a new control's shortcut goes on its `WithTooltip`, and a new page-wide one in `SHORTCUTS` too;
   - focus order and keyboard (`v3/behavior-keys`: tabbed through every product at 1440; Esc closes the top layer, and a popover no longer needs two).
 
 - [x] Hierarchy (owner, 2026-09-29; `v3/visual-hierarchy`; docs/DESIGN.md §7.8). Darker and bolder means more important, and a heading is never lighter than what it heads. It comes in two languages:

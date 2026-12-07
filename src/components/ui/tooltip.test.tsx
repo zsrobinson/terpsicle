@@ -42,6 +42,17 @@ describe("WithTooltip with a card", () => {
 });
 
 describe("WithTooltip", () => {
+  it("marks a control with a shortcut, for the key badges", () => {
+    render(<Field />);
+    render(<Chip />);
+    expect(
+      screen.getByRole("textbox", { name: "Search courses" }),
+    ).toHaveAttribute("data-shortcut", "/");
+    expect(
+      screen.getByRole("button", { name: "Later starts" }),
+    ).not.toHaveAttribute("data-shortcut");
+  });
+
   it("opens when the keyboard focuses its control", async () => {
     render(<Field />);
     await userEvent.setup().tab();

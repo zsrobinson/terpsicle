@@ -54,6 +54,9 @@ export interface SessionSnapshot {
 
 /** Messages per history page. */
 export const PAGE_SIZE = 50;
+
+/** Pages of older history a jump to a message reads before it gives up. */
+export const FIND_PAGES_MAX = 5;
 /** At most one typing frame this often (the object drops extras anyway). */
 const TYPING_EVERY_MS = 3_000;
 
@@ -76,7 +79,7 @@ export interface LiveListener {
   ): void;
   /**
    * A message the room can see, as it arrived. `fresh`: just sent, rather
-   * than an edit, a moderation change or a thread's count moving.
+   * than an edit or a moderation change.
    */
   message(message: ChatMessage, fresh: boolean, you: string | null): void;
   /** Whether the socket is open: the list polls only for courses whose isn't. */
@@ -96,16 +99,10 @@ export interface SessionOptions {
 
 /**
  * Whether a `message` frame is a message just sent: one the session hasn't
- * seen, never edited, and either a reply or a top-level message with no
- * thread yet (a thread's first message comes again whenever its count moves).
+ * seen, never edited, and not a tombstone.
  */
 export function isFreshMessage(message: ChatMessage, known: boolean): boolean {
-  return (
-    !known &&
-    message.editedAt === null &&
-    !message.deleted &&
-    (message.replyTo !== null || message.thread === null)
-  );
+  return !known && message.editedAt === null && !message.deleted;
 }
 
 /** The open sessions the list listens on, by course: "Mark read" reads through them. */
@@ -246,11 +243,8 @@ export class CourseChatSession {
   #welcomed() {
     for (const { frame } of this.#pending.values()) this.#socket.send(frame);
     const { lists } = this.#snapshot.conversation;
-    for (const [key, list] of Object.entries(lists)) {
-      if (!list.loaded) continue;
-      const [room, thread] = key.split(">") as [RoomId, string | undefined];
-      void this.#history(room, thread ?? null, false);
-    }
+    for (const [room, list] of Object.entries(lists))
+      if (list.loaded) void this.#history(room, false);
   }
 
   #request(frame: Requested, older = false): Promise<ChatResult> {
@@ -260,8 +254,8 @@ export class CourseChatSession {
     });
   }
 
-  #history(room: RoomId, thread: ChatMessageId | null, older: boolean) {
-    const list = listState(this.#snapshot.conversation, room, thread);
+  #history(room: RoomId, older: boolean) {
+    const list = listState(this.#snapshot.conversation, room);
     const before = older
       ? (list.ids.find((id) => !id.startsWith("local-")) ?? null)
       : null;
@@ -270,7 +264,6 @@ export class CourseChatSession {
         type: "history",
         req: newRequestId(),
         room,
-        thread,
         before,
         limit: PAGE_SIZE,
       },
@@ -280,22 +273,35 @@ export class CourseChatSession {
 
   #loading = new Set<string>();
 
-  /** Loads a room's latest messages (or a thread's), once. */
-  load(room: RoomId, thread: ChatMessageId | null = null): void {
-    const key = `${room}>${thread ?? ""}`;
-    const list = listState(this.#snapshot.conversation, room, thread);
-    if (list.loaded || this.#loading.has(key)) return;
-    this.#loading.add(key);
-    void this.#history(room, thread, false).finally(() =>
-      this.#loading.delete(key),
-    );
+  /** Loads a room's latest messages, once. */
+  load(room: RoomId): void {
+    const list = listState(this.#snapshot.conversation, room);
+    if (list.loaded || this.#loading.has(room)) return;
+    this.#loading.add(room);
+    void this.#history(room, false).finally(() => this.#loading.delete(room));
   }
 
-  loadOlder(
+  loadOlder(room: RoomId): Promise<ChatResult> {
+    return this.#history(room, true);
+  }
+
+  /**
+   * Pages a loaded room's older history until `id` is in it, at most
+   * `pages` pages back (a reply's original, a link's message). Whether it
+   * is, in the end.
+   */
+  async loadUntil(
     room: RoomId,
-    thread: ChatMessageId | null = null,
-  ): Promise<ChatResult> {
-    return this.#history(room, thread, true);
+    id: ChatMessageId,
+    pages = FIND_PAGES_MAX,
+  ): Promise<boolean> {
+    for (let page = 0; ; page++) {
+      const { conversation } = this.#snapshot;
+      const list = listState(conversation, room);
+      if (list.ids.includes(id)) return true;
+      if (!list.loaded || !list.more || page >= pages) return false;
+      if (!(await this.loadOlder(room)).ok) return false;
+    }
   }
 
   async send(
