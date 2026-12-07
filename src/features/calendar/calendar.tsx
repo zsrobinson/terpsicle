@@ -39,7 +39,12 @@ import {
   topBarHeight,
 } from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
-import { useActiveTerm, useTermCatalog, useTravel } from "~/state/hooks";
+import {
+  useActiveTerm,
+  usePlanProblemsState,
+  useTermCatalog,
+  useTravel,
+} from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { Kbd } from "~/ui/kbd";
@@ -77,6 +82,7 @@ import {
   NewBlockPopover,
   snapMinute,
 } from "./new-block";
+import { finishHints, OneHint, OneHintAnnouncer, useOneHint } from "./one-hint";
 import {
   GenerateHint,
   GhostHint,
@@ -140,6 +146,26 @@ export function Calendar() {
   const watched = useWatchedSections(
     current && !current.readOnly ? current.termId : null,
   );
+  const problems = usePlanProblemsState();
+  // One hint at a time, and only while the canvas has nothing else to say
+  // (the hints below): ./one-hint.
+  const oneHint = useOneHint(
+    model && current
+      ? {
+          plan: current.plan,
+          readOnly: current.readOnly || view.previewing !== null,
+          problems: problems.checking ? null : problems.problems,
+          classOnWeek: model.columns.some((c) =>
+            c.entryItems.some((e) => e.kind === "class"),
+          ),
+          walkPill: model.columns.some((c) => c.pills.length > 0),
+          canvasBusy:
+            view.previewing !== null ||
+            model.ghost !== null ||
+            previewing !== null,
+        }
+      : null,
+  );
 
   if (!model || !current)
     return (
@@ -188,6 +214,8 @@ export function Calendar() {
     <SearchHint />
   ) : previewing === "generate" ? (
     <GenerateHint />
+  ) : oneHint ? (
+    <OneHint id={oneHint} />
   ) : null;
 
   return (
@@ -211,6 +239,7 @@ export function Calendar() {
             </div>
           ) : null}
           <UntimedStrip sections={model.untimed} onOpen={openCourse} />
+          <OneHintAnnouncer id={oneHint} />
         </>
       }
     >
@@ -527,6 +556,8 @@ function Grid({
   // and on a class whose sections already show, it opens or closes the
   // course as before.
   const clickClass = (entry: ClassEntry, block: HTMLButtonElement) => {
+    // The class hint's advice, taken (./one-hint).
+    finishHints(["class"]);
     if (mobile || openCode === entry.courseCode) {
       setTools(null);
       openCourse(entry.courseCode);

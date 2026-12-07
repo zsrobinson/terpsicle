@@ -312,6 +312,10 @@ _Avoid_: checked, done, enrolled
 The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the top of the grid while there's something to say. Never a bar of its own: Share is in the family bar. Code says `CanvasHint`.
 _Avoid_: toolbar, hint strip, canvas bar
 
+**Hint**:
+A one-time line in the canvas hint's place, the first time something worth knowing comes up in Schedule ("Two things on your week overlap. Problems says which."), with "Got it". One at a time, never beside the **first visit**'s card; gone for good after "Got it" or once you do what it says, on every device once you're signed in. Not the canvas hint of the moment, which says what the canvas is doing. Code says `HintId`, `chooseHint`, `OneHint`.
+_Avoid_: tip, tour, coach mark
+
 **Panel**:
 What the sidebar shows for the open rail tab.
 
