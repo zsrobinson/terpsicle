@@ -94,14 +94,10 @@ test("Generate from four-year plan fills the list from the semester and generate
   }
 
   await page.goto("/schedule/generate?term=202701");
-  const from = page.getByTestId("from-four-year");
-  await expect(from.getByRole("listitem")).toHaveText([
-    "CMSC351",
-    "Any CMSC 400-level",
-  ]);
-  await from
-    .getByRole("button", { name: "Generate from four-year plan" })
-    .click();
+  await page.getByRole("button", { name: /^Add from/ }).click();
+  const from = page.getByRole("menuitem", { name: /Four-year plan/ });
+  await expect(from).toContainText("CMSC351, Any CMSC 400-level");
+  await from.click();
   // What was asked for, pinned over the results.
   await expect(page.getByText("1 course + Any CMSC 400-level")).toBeVisible();
 });

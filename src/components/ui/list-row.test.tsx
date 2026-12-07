@@ -38,23 +38,21 @@ describe("ListRow", () => {
 });
 
 describe("GroupHeader", () => {
-  it("is the section band with a heading when it doesn't collapse", () => {
+  it("is the section label with a heading when it doesn't collapse", () => {
     render(<GroupHeader headingLevel={3} title="CMSC216" meta="142 people" />);
     const heading = screen.getByRole("heading", { level: 3 });
     expect(heading).toHaveTextContent("CMSC216142 people");
-    expect(heading.parentElement).toHaveClass(
-      "h-(--band-height)",
-      "bg-band",
-      "border-y",
-    );
+    // Rhea's group label: the panel's own surface, no tint, no rules.
+    expect(heading.parentElement).toHaveClass("h-(--band-height)", "bg-bg");
+    expect(heading.parentElement).not.toHaveClass("bg-band", "border-y");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("nested in a section, is a lighter band than the section's", () => {
+  it("nested in a section, sets itself off with a hairline, not a tint", () => {
     render(<GroupHeader nested headingLevel={4} title="Grace Kowalczyk" />);
     const band = screen.getByRole("heading", { level: 4 }).parentElement;
-    expect(band).toHaveClass("bg-band-soft");
-    expect(band).not.toHaveClass("bg-band");
+    expect(band).toHaveClass("border-t");
+    expect(band).not.toHaveClass("bg-band", "bg-band-soft");
   });
 
   it("collapses from its left part when it has a toggle", async () => {

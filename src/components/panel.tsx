@@ -12,16 +12,17 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 //
 //   PanelHeader (48px, or the Back bar in a drill-in), outside the scroll
 //   PanelBody: the one scroll area
-//     SectionHeader: the band, sticky at top-0, "Sections  3 of 14 fit  …"
-//       GroupHeader nested (~/ui): a lighter band, sticky under it,
-//       collapsible ("▾ Grace Kowalczyk …")
+//     SectionHeader: Rhea's group label, sticky at top-0,
+//       "Sections  3 of 14 fit  …"
+//       GroupHeader nested (~/ui): sticky under it, collapsible
+//       ("▾ Grace Kowalczyk …")
 //         ListRow (~/ui) …
-//     SectionHeader: every section, forms too ("Filters"), the same band
+//     SectionHeader: every section, forms too ("Filters"), the same label
 //   PanelFooter (optional): sticky at the bottom, the panel's primary action
 //
-// The bands carry the hierarchy (docs/DESIGN.md §7.8): a section's is the
-// darkest, a group's inside it lighter, rows the page. At most two sticky
-// levels inside a PanelBody: a section, then a group.
+// Labels and space carry the hierarchy (docs/DESIGN.md §7.8), never tinted
+// bands. At most two sticky levels inside a PanelBody: a section, then a
+// group.
 
 /**
  * The 48px header at the top of a tab panel: a title, an optional muted line,
@@ -87,20 +88,24 @@ export function PanelBody({
 }
 
 /**
- * A section's heading inside a panel: the kit's band (`SECTION_BAND`), the
+ * A section's heading inside a panel: the kit's label (`SECTION_BAND`), the
  * same in every workbench product (docs/DESIGN.md §7.8), with the title,
- * a muted count and anything at its right. `sticky` pins it to the top of
- * the PanelBody; a `GroupHeader nested` goes under it.
+ * a muted count and anything at its right, and an optional line under it
+ * saying what the section does. `sticky` pins it to the top of the
+ * PanelBody; a `GroupHeader nested` goes under it.
  */
 export function SectionHeader({
   title,
   count,
   right,
+  description,
   sticky = false,
   level = 3,
   className,
 }: {
   title: ReactNode;
+  /** One short line under the label: what the section does. */
+  description?: ReactNode;
   /** "3 of 14 fit", "12": muted and tabular. */
   count?: ReactNode;
   /** Filters, jump links, a freshness note. */
@@ -114,20 +119,27 @@ export function SectionHeader({
   className?: string;
 }) {
   const Heading = level === 2 ? "h2" : "h3";
-  return (
+  const bar = (
     <div
       className={cn(
         SECTION_BAND,
-        "whitespace-nowrap bg-band",
-        sticky && "sticky top-0 z-20",
-        className,
+        "whitespace-nowrap",
+        description === undefined && sticky && "sticky top-0 z-20",
+        description === undefined && className,
       )}
     >
-      <Heading className="emph-heading">{title}</Heading>
+      <Heading className="font-medium text-fg/70 text-xs">{title}</Heading>
       {count !== undefined ? <span className="emph-meta">{count}</span> : null}
       {right ? (
         <div className="ml-auto flex min-w-0 items-center gap-3">{right}</div>
       ) : null}
+    </div>
+  );
+  if (description === undefined) return bar;
+  return (
+    <div className={cn("bg-bg pb-2", sticky && "sticky top-0 z-20", className)}>
+      {bar}
+      <p className="-mt-1.5 px-4 text-muted text-xs">{description}</p>
     </div>
   );
 }

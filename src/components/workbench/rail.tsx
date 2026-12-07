@@ -82,7 +82,9 @@ export function RailButton({
 }) {
   const selected = current && open;
   return (
-    <WithTooltip label={hint} shortcut={shortcut} side="right">
+    // Its label shows under its icon, so the tooltip (what a click does, and
+    // the key) is for the keyboard: on hover it sat over the panel's title.
+    <WithTooltip label={hint} shortcut={shortcut} side="right" hover={false}>
       <button
         type="button"
         aria-pressed={selected}

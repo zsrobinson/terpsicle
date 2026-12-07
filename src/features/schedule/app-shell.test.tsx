@@ -102,9 +102,13 @@ describe("AppShell", () => {
     expect(screen.getByRole("complementary")).toBeVisible();
   });
 
-  it("shows the shortcut in a rail tab's tooltip", async () => {
+  it("shows the shortcut in a rail tab's tooltip on focus, never on hover", async () => {
     const { user } = await renderShell();
+    // Hovering the rail would cover the panel's title, so it shows nothing.
     await user.hover(railTab("Travel"));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await user.unhover(railTab("Travel"));
+    act(() => railTab("Travel").focus());
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("Travel4");
   });

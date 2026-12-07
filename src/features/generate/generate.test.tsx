@@ -88,6 +88,20 @@ async function addCourse(
   await user.keyboard("{Enter}");
 }
 
+type User = Awaited<ReturnType<typeof renderGenerate>>["user"];
+
+/** Opens the Add from menu under the course list. */
+async function openAddFrom(user: User) {
+  await user.click(screen.getByRole("button", { name: /^Add from/ }));
+  await screen.findByRole("menu");
+}
+
+/** An item of the Add from menu, with the menu open. */
+async function addFrom(user: User, name: RegExp) {
+  await openAddFrom(user);
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("Generate", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -139,14 +153,15 @@ describe("Generate", () => {
       planItems.filter((i) => i.courseCode !== "MUSC130"),
     );
     expect(screen.queryByText(/^From Plan A\./)).toBeNull();
-    // "Plan A's courses" offers back what's missing.
-    await user.click(screen.getByRole("button", { name: /Plan A's courses/ }));
+    // Add from offers back what's missing.
+    await user.click(await addFrom(user, /Plan A's courses/));
     expect(draft()?.items).toEqual([
       ...planItems.filter((i) => i.courseCode !== "MUSC130"),
       { kind: "course", courseCode: "MUSC130", required: false },
     ]);
+    await openAddFrom(user);
     expect(
-      screen.queryByRole("button", { name: /Plan A's courses/ }),
+      screen.queryByRole("menuitem", { name: /Plan A's courses/ }),
     ).toBeNull();
   });
 
@@ -166,9 +181,7 @@ describe("Generate", () => {
     expect(
       screen.getByRole("button", { name: "Generate plans" }),
     ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: /Plan A's courses/ }),
-    ).toBeVisible();
+    expect(await addFrom(user, /Plan A's courses/)).toBeVisible();
   });
 
   it("generates from the four-year plan's semester, placeholders and all", async () => {
@@ -185,18 +198,10 @@ describe("Generate", () => {
     );
     const { user } = await renderGenerate();
     await emptyForm();
-    const from = await screen.findByTestId("from-four-year");
-    // What it draws from, under the button.
-    expect(
-      within(from)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual(["CMSC351", "STAT400", "Any CMSC 400-level"]);
-    await user.click(
-      within(from).getByRole("button", {
-        name: "Generate from four-year plan",
-      }),
-    );
+    const from = await addFrom(user, /Four-year plan/);
+    // What it draws from, in the item's own line.
+    expect(from).toHaveTextContent("CMSC351, STAT400, Any CMSC 400-level");
+    await user.click(from);
     expect(draft()?.items).toEqual([
       { kind: "course", courseCode: "CMSC351", required: true },
       { kind: "course", courseCode: "STAT400", required: true },
@@ -218,17 +223,18 @@ describe("Generate", () => {
 
   it("offers nothing from the four-year plan without one", async () => {
     await fourYearLinkDb().fourYear.clear();
-    await renderGenerate();
+    const { user } = await renderGenerate();
     await screen.findByRole("combobox", { name: "Add a course" });
-    expect(screen.queryByTestId("from-four-year")).toBeNull();
+    await openAddFrom(user);
+    expect(
+      screen.queryByRole("menuitem", { name: /Four-year plan/ }),
+    ).toBeNull();
   });
 
   it("builds a pick-N group", async () => {
     const { user } = await renderGenerate();
     emptyForm();
-    await user.click(
-      screen.getByRole("button", { name: "Pick one of several" }),
-    );
+    await user.click(await addFrom(user, /Pick one of several/));
     const group = screen.getByRole("group", { name: "Pick 1 of these" });
     const field = within(group).getByRole("combobox");
     for (const q of ["MUSC130", "PHIL140"]) {
@@ -570,7 +576,7 @@ describe("Generate", () => {
       }
   });
 
-  it("says what solid and dashed mean only when both are there", async () => {
+  it("says what optional means only when a course is optional", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("ENGL101", "CMSC351"));
     expect(
@@ -578,8 +584,11 @@ describe("Generate", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "ENGL101, required" }));
     expect(
-      screen.getByText(/Solid is required, dashed is optional\./),
+      screen.getByText(/Optional ones join when they fit\./),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "ENGL101, optional" }),
+    ).toHaveTextContent("Optional");
   });
 
   it("lists other sections at the same times only when asked", async () => {
@@ -629,42 +638,36 @@ describe("Generate", () => {
     );
     await user.keyboard("{Escape}");
     expect(
-      screen.getByRole("button", { name: "Days off: No Mon, Fri" }),
+      screen.getByRole("button", { name: "Days off: Mon, Fri" }),
     ).toBeVisible();
   });
 
-  it("sets filters and preferences with chips", async () => {
+  it("sets filters as settings and preferences as toggles", async () => {
     const { user } = await renderGenerate();
     await user.click(
-      screen.getByRole("button", { name: "No classes before: any time" }),
+      screen.getByRole("combobox", { name: "No classes before: any time" }),
     );
-    await user.click(
-      await screen.findByRole("menuitemradio", {
-        name: "No classes before 10am",
-      }),
-    );
+    await user.click(await screen.findByRole("option", { name: "10am" }));
     expect(draft()?.mustHaves.earliestStart).toBe(600);
     expect(
-      screen.getByRole("button", {
-        name: "No classes before: No classes before 10am",
-      }),
+      screen.getByRole("combobox", { name: "No classes before: 10am" }),
     ).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Only open seats" }));
+    await user.click(screen.getByRole("switch", { name: "Only open seats" }));
     expect(draft()?.mustHaves.openSeatsOnly).toBe(true);
     expect(
-      screen.getByRole("button", { name: "Only open seats" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("switch", { name: "Only open seats" }),
+    ).toBeChecked();
 
-    await user.click(screen.getByRole("button", { name: "Credits" }));
     await user.type(
-      await screen.findByRole("spinbutton", { name: "Fewest credits" }),
+      screen.getByRole("spinbutton", { name: "Fewest credits" }),
       "12",
     );
     expect(draft()?.mustHaves.credits).toEqual({ min: 12, max: null });
-    await user.keyboard("{Escape}");
+
+    // Keep my blocks free waits for a block, and says so.
     expect(
-      screen.getByRole("button", { name: "Credits: 12+ credits" }),
+      screen.getByRole("switch", { name: /Keep my .*blocks free/ }),
     ).toBeVisible();
 
     // Compact days is on by default: a click counts it double, then off.
