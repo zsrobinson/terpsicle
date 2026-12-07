@@ -48,6 +48,7 @@ import {
 } from "~/state/hooks";
 import { useOfferingHistory } from "~/state/offerings";
 import { useUi } from "~/state/ui-store";
+import { useWorkspace } from "~/state/workspace-store";
 import { Button } from "~/ui/button";
 import { CARD_SURFACE } from "~/ui/card";
 import { ListRow } from "~/ui/list-row";
@@ -219,7 +220,8 @@ function Loaded({
         actions={
           <AddToPlan
             course={course}
-            current={readOnly ? null : current}
+            termId={termId}
+            current={current}
             inPlan={Boolean(entry)}
           />
         }
@@ -301,22 +303,26 @@ function Loaded({
 /**
  * The header's one action: "Add to Plan A", which keeps the course in the
  * plan without a section (Schedule's Bookmark), then Schedule, where its
- * sections go on the calendar. With no plan of yours to add to (a first
- * visit, or a shared plan open), Schedule makes one.
+ * sections go on the calendar. A first visit has no plan yet: "Add to
+ * plan" makes the empty Plan A Schedule would, then adds to it (Undo takes
+ * the course back out). A shared plan open is read-only: Schedule only.
  */
 function AddToPlan({
   course,
+  termId,
   current,
   inPlan,
 }: {
   course: Course;
+  termId: TermId;
   current: CurrentPlan | null;
   inPlan: boolean;
 }) {
+  const restored = useUi((s) => s.restored);
   const inSchedule = (
     <WithTooltip label={`${course.code} in Schedule, with its sections`}>
       <Button
-        variant={inPlan || !current ? "default" : "ghost"}
+        variant={inPlan || current?.readOnly || !restored ? "default" : "ghost"}
         size="sm"
         render={
           <Link to="/schedule/course/$code" params={{ code: course.code }} />
@@ -327,7 +333,30 @@ function AddToPlan({
       </Button>
     </WithTooltip>
   );
-  if (!current) return inSchedule;
+  if (current?.readOnly) return inSchedule;
+  if (!current) {
+    // Until this browser's plans are read, "no plan" may not be true.
+    if (!restored) return inSchedule;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <WithTooltip
+          label={`Keep ${course.code} in a new plan and pick a section later`}
+        >
+          <Button
+            size="sm"
+            onClick={() => {
+              useWorkspace.getState().ensurePlan(termId);
+              bookmarkCourse(course.code);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            Add to plan
+          </Button>
+        </WithTooltip>
+        {inSchedule}
+      </div>
+    );
+  }
   const name = current.plan.name;
   return (
     <div className="flex flex-wrap items-center gap-2">
