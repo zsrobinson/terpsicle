@@ -19,22 +19,33 @@
 import {
   AuthorizationError,
   type AuthRequest,
+  authorizationErrorRedirect,
   CimdFetchError,
+  GrantType,
   OAuthAuthorizationServer,
 } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
-import { AGENT_SCOPES, BASE_SCOPES, knownScopes } from "~/core/agents/scopes";
+import {
+  BASE_SCOPES,
+  grantableScopes,
+  OFFERED_SCOPES,
+} from "~/core/agents/scopes";
 import { signInPagePath } from "~/core/auth";
 import {
+  type ConsentError,
   ConsentHandleSchema,
   type ConsentView,
-  ConsentViewSchema,
+  PendingConsentSchema,
 } from "~/core/schema/agents";
 import { APEX_HOST } from "../apex";
 import { clientIp } from "../api/http";
 import { hit } from "../counters";
 import { keyedHash, randomToken, sha256Hex } from "../crypto";
-import { insertGrant } from "./agent-grants";
+import {
+  deleteGrantsOfClient,
+  insertGrant,
+  touchGrantById,
+} from "./agent-grants";
 import { requireUser } from "./guard";
 import { getSession } from "./session";
 
@@ -60,12 +71,14 @@ const CONSENT_PREFIX = "terpsicle:consent:";
 /** As long as the library keeps a consent page's handle. */
 const PENDING_TTL_S = 600;
 
-/** Per address per hour, before anything is read or fetched. */
-const LIMITS = { authorize: 120, register: 30, token: 600 } as const;
-
-/** Why the consent page has nothing to ask (`/oauth/consent?error=`). */
-export const CONSENT_ERRORS = ["invalid", "unverified", "expired"] as const;
-export type ConsentError = (typeof CONSENT_ERRORS)[number];
+/**
+ * Per hour, before anything is read or fetched. Authorize is a person's
+ * browser, so it's per address. Register and token come from an app's own
+ * servers, a few addresses shared by all its users: register is generous
+ * per address, and token is counted per client, so a shared address can't
+ * lock out an app.
+ */
+const LIMITS = { authorize: 120, register: 600, token: 6_000 } as const;
 
 const PREVIEW_HOST = /^pr-[1-9][0-9]{0,5}-terpsicle\.zsrobinson\.workers\.dev$/;
 const LOOPBACK = new Set(["localhost", "127.0.0.1"]);
@@ -106,16 +119,24 @@ export function authorizationServer(
     authorizeEndpoint: `${origin}${AUTHORIZE_PATH}`,
     tokenEndpoint: `${origin}${TOKEN_PATH}`,
     clientRegistrationEndpoint: `${origin}${REGISTER_PATH}`,
-    scopesSupported: [...AGENT_SCOPES],
+    scopesSupported: [...OFFERED_SCOPES],
     clientIdMetadataDocumentEnabled: true,
     accessTokenTTL: ACCESS_TOKEN_TTL_S,
     refreshTokenTTL: REFRESH_TTL_S,
     refreshTokenIdleTTL: REFRESH_IDLE_TTL_S,
+    // A refresh is use too: Settings' "last used", and what the daily job's
+    // idle sweep goes by, move with it.
+    tokenExchangeCallback: async ({ grantType, props, env }) => {
+      if (grantType !== GrantType.REFRESH_TOKEN) return;
+      const grant = z.object({ grant: z.string() }).safeParse(props);
+      if (grant.success)
+        await touchGrantById(env.DB, grant.data.grant, new Date());
+    },
     // The check that failed, never the request: a client id, redirect URI
     // or code could name someone (docs/decisions.md, "Logs keep no
     // addresses").
-    onError: ({ code, status, internal }) => {
-      console.warn({ oauth: code, status, reason: internal.reason });
+    onError: ({ code, status }) => {
+      console.warn({ oauth: code, status });
     },
   });
   servers.set(origin, server);
@@ -156,10 +177,20 @@ async function overLimit(
   kind: keyof typeof LIMITS,
   now: Date,
 ): Promise<boolean> {
-  const ip = await keyedHash(env.DATA, clientIp(request));
+  let who = clientIp(request);
+  if (kind === "token") {
+    const form = await request
+      .clone()
+      .formData()
+      .catch(() => null);
+    const clientId = form?.get("client_id");
+    if (typeof clientId === "string" && clientId.length > 0)
+      who = `client:${clientId}`;
+  }
+  const key = await keyedHash(env.DATA, who);
   const count = await hit(
     env.DB,
-    `oauth-${kind}:${ip}`,
+    `oauth-${kind}:${key}`,
     { seconds: 3_600 },
     now,
   );
@@ -208,12 +239,6 @@ const resumeKey = (id: string) => `${RESUME_PREFIX}${id}`;
 const consentKey = async (handle: string) =>
   `${CONSENT_PREFIX}${await sha256Hex(handle)}`;
 
-const PendingConsentSchema = z.object({
-  userId: z.string(),
-  clientId: z.string(),
-  consent: ConsentViewSchema,
-});
-
 /**
  * GET /oauth/authorize: checks the app's request, sends someone signed out
  * through /signin (keeping the request in KV, since its URL is too long for
@@ -247,6 +272,17 @@ async function authorizeStart(
   } catch (error) {
     return authorizeFailed(error, origin);
   }
+  // PKCE S256 for every client. The library asks it only of public ones,
+  // and registration is open, so an app could register with a secret to
+  // skip it. The redirect URI is checked by now, so the app hears why.
+  if (!authRequest.codeChallenge || authRequest.codeChallengeMethod !== "S256")
+    return redirect(
+      authorizationErrorRedirect(
+        authRequest,
+        "invalid_request",
+        "PKCE with S256 is required.",
+      ),
+    );
 
   const session = await getSession(request, env, now);
   if (!session) {
@@ -266,7 +302,7 @@ async function authorizeStart(
     return authorizeFailed(error, origin);
   }
   const consent = await oauth.beginConsent(authRequest);
-  const requested = knownScopes(authRequest.scope);
+  const requested = grantableScopes(authRequest.scope);
   const view: ConsentView = {
     clientName: details.clientName.slice(0, 200),
     clientDomain: details.clientDomain?.slice(0, 253) ?? null,
@@ -363,7 +399,7 @@ async function authorizeDecide(
   await env.OAUTH_KV.delete(key);
 
   const oauth = server.getOAuthApi(env);
-  const scopes = knownScopes(form.getAll("scope").map(String));
+  const scopes = grantableScopes(form.getAll("scope").map(String));
   try {
     if (form.get("decision") !== "allow" || scopes.length === 0) {
       const denied = await oauth.denyConsent(request, handle.data);
@@ -372,7 +408,7 @@ async function authorizeDecide(
     const approved = await oauth.approveConsent(request, handle.data, {
       scope: scopes,
     });
-    const granted = knownScopes(approved.request.scope);
+    const granted = grantableScopes(approved.request.scope);
     const id = randomToken(16);
     const props: GrantProps = { grant: id };
     const { redirectTo } = await oauth.completeAuthorization({
@@ -381,11 +417,13 @@ async function authorizeDecide(
       metadata: { grant: id },
       scope: granted,
       props,
-      // Each yes is its own connection (a phone and a laptop share an app's
-      // client id): Settings lists each, and Disconnect ends one.
-      revokeExistingGrants: false,
+      // A new yes for the same app (a step-up, or connecting it again)
+      // replaces the old one, so no older refresh token outlives it and
+      // Settings lists the app once.
+      revokeExistingGrants: true,
     });
     const { consent } = pending.data;
+    await deleteGrantsOfClient(env.DB, user.id, pending.data.clientId);
     await insertGrant(env.DB, {
       id,
       user_id: user.id,

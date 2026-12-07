@@ -11,16 +11,28 @@ export const AGENT_SCOPES = [
 ] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
+/**
+ * The scopes the consent page offers and the server grants today: a scope
+ * goes in once its tools exist, so nobody allows something that does
+ * nothing yet and gains power later.
+ */
+export const OFFERED_SCOPES: readonly AgentScope[] = [
+  "read",
+  "todo:write",
+  "alerts",
+];
+
 /** What any connection needs, so apps ask for it first; more comes by step-up. */
 export const BASE_SCOPES: readonly AgentScope[] = ["read"];
 
 /** The consent page's and Settings' words for each scope. */
 export const SCOPE_WORDS: Record<AgentScope, string> = {
-  read: "See your schedule plans, four-year plan (never your grades), Todo list, settings and seat watches",
+  read: "See your schedule plans, four-year plan (never your grades), Todo list and settings",
   "plans:write": "Change your schedule plans and four-year plan",
   "todo:write":
     "Add, check off and delete your own Todo tasks, and hide courses in Todo",
-  alerts: "Watch sections for an open seat, and stop watching",
+  alerts:
+    "See the sections you watch for an open seat, watch more, and stop watching",
 };
 
 /** Short names for a list of scopes: "Read, Todo". */
@@ -38,6 +50,11 @@ export function isAgentScope(scope: string): scope is AgentScope {
 /** The scopes we know among `requested`, once each, in our order. */
 export function knownScopes(requested: readonly string[]): AgentScope[] {
   return AGENT_SCOPES.filter((s) => requested.includes(s));
+}
+
+/** The offered scopes among `requested`: what a consent can grant. */
+export function grantableScopes(requested: readonly string[]): AgentScope[] {
+  return knownScopes(requested).filter((s) => OFFERED_SCOPES.includes(s));
 }
 
 /** Whether a token's scopes cover everything `needed` names. */

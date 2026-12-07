@@ -175,7 +175,26 @@ async function answer(
   }
 }
 
-function buildAccountServer(ctx: AccountToolContext): McpServer {
+/**
+ * A tool past the token's scopes, if the 403 before the SDK ever missed it
+ * (a message shape `calledTools` doesn't read): refused again here.
+ */
+function beyondScope(name: string, scope: AgentScope): Answer {
+  return {
+    content: [
+      {
+        type: "text",
+        text: `${name} needs the ${scope} scope, which this connection doesn't have. Ask the person, then authorize again.`,
+      },
+    ],
+    isError: true,
+  };
+}
+
+function buildAccountServer(
+  ctx: AccountToolContext,
+  granted: readonly string[],
+): McpServer {
   const server = new McpServer(
     {
       name: ACCOUNT_MCP_SERVER_NAME,
@@ -194,7 +213,9 @@ function buildAccountServer(ctx: AccountToolContext): McpServer {
         annotations: t.annotations,
       },
       (args: unknown) =>
-        answer(t.name, () => t.run(ctx, t.inputSchema.parse(args) as never)),
+        covers(granted, [t.scope])
+          ? answer(t.name, () => t.run(ctx, t.inputSchema.parse(args) as never))
+          : beyondScope(t.name, t.scope),
     );
   const watchCtx = {
     env: ctx.env,
@@ -217,9 +238,11 @@ function buildAccountServer(ctx: AccountToolContext): McpServer {
         annotations: t.annotations,
       },
       (args: unknown) =>
-        answer(t.name, () =>
-          t.run(watchCtx, t.inputSchema.parse(args) as never),
-        ),
+        covers(granted, [t.scope])
+          ? answer(t.name, () =>
+              t.run(watchCtx, t.inputSchema.parse(args) as never),
+            )
+          : beyondScope(t.name, t.scope),
     );
   return server;
 }
@@ -267,7 +290,9 @@ async function serve(
     // Step-up: a tool whose scope wasn't granted answers 403 before the
     // SDK runs anything, naming everything to ask for.
     for (const name of await calledTools(request)) {
-      const needed = ACCOUNT_TOOL_SCOPES[name];
+      const needed = Object.hasOwn(ACCOUNT_TOOL_SCOPES, name)
+        ? ACCOUNT_TOOL_SCOPES[name]
+        : undefined;
       if (needed && !covers(ctx.auth.scope, [needed]))
         return insufficientScope(
           ctx.auth,
@@ -288,9 +313,12 @@ async function serve(
     request,
     waitUntil: (p) => ctx.waitUntil(p),
   };
-  const handler = createMcpHandler(() => buildAccountServer(toolCtx), {
-    maxRequestBodySize: MAX_BODY_BYTES,
-  });
+  const handler = createMcpHandler(
+    () => buildAccountServer(toolCtx, ctx.auth.scope),
+    {
+      maxRequestBodySize: MAX_BODY_BYTES,
+    },
+  );
   return handler.fetch(request);
 }
 

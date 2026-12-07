@@ -83,6 +83,44 @@ export async function grantIdsOf(
   return results.flatMap((r) => (typeof r.id === "string" ? [r.id] : []));
 }
 
+/** Deletes every grant of the person's (deleting the account). */
+export async function deleteGrantsOf(
+  db: D1Database,
+  userId: string,
+): Promise<void> {
+  await db
+    .prepare("DELETE FROM agent_grants WHERE user_id = ?1")
+    .bind(userId)
+    .run();
+}
+
+/** Deletes the person's grants for one app (a new Allow replaces them). */
+export async function deleteGrantsOfClient(
+  db: D1Database,
+  userId: string,
+  clientId: string,
+): Promise<void> {
+  await db
+    .prepare("DELETE FROM agent_grants WHERE user_id = ?1 AND client_id = ?2")
+    .bind(userId, clientId)
+    .run();
+}
+
+/** Records a token refresh as use (at most every few minutes, like calls). */
+export async function touchGrantById(
+  db: D1Database,
+  id: string,
+  now: Date,
+): Promise<void> {
+  const cutoff = new Date(now.getTime() - LAST_USED_WRITE_MS).toISOString();
+  await db
+    .prepare(
+      "UPDATE agent_grants SET last_used_at = ?2 WHERE id = ?1 AND (last_used_at IS NULL OR last_used_at < ?3)",
+    )
+    .bind(id, now.toISOString(), cutoff)
+    .run();
+}
+
 /** Deletes one of the person's grants; false when it isn't theirs or is gone. */
 export async function deleteGrant(
   db: D1Database,

@@ -8,6 +8,11 @@ import { IsoDateTimeSchema } from "./primitives";
 
 export const AgentScopeSchema = z.enum(AGENT_SCOPES);
 
+/** Why the consent page has nothing to ask (`/oauth/consent?error=`). */
+export const CONSENT_ERRORS = ["invalid", "unverified", "expired"] as const;
+export const ConsentErrorSchema = z.enum(CONSENT_ERRORS);
+export type ConsentError = z.infer<typeof ConsentErrorSchema>;
+
 /** The consent page's handle from the authorization server: opaque, short. */
 export const ConsentHandleSchema = z
   .string()
@@ -42,6 +47,16 @@ export const ConsentViewResultSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("expired") }),
 ]);
 export type ConsentViewResult = z.infer<typeof ConsentViewResultSchema>;
+
+/** What the authorize step keeps in KV for the consent page, ten minutes. */
+export const PendingConsentSchema = z.object({
+  userId: z.string(),
+  clientId: z.string(),
+  consent: ConsentViewSchema,
+});
+
+/** POST /oauth/authorize's answer to the consent page: where to go next. */
+export const ConsentDecidedSchema = z.object({ location: z.url() });
 
 // ---------- POST /api/agents/list ----------
 

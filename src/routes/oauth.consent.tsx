@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { ConsentErrorSchema, ConsentHandleSchema } from "~/core/schema/agents";
 import { ConsentPage } from "~/features/agents/consent-page";
 
 // Where an app connecting to the signed-in MCP server asks to act for
@@ -8,11 +9,8 @@ import { ConsentPage } from "~/features/agents/consent-page";
 export const Route = createFileRoute("/oauth/consent")({
   ssr: false,
   validateSearch: z.object({
-    h: z.string().max(200).optional().catch(undefined),
-    error: z
-      .enum(["invalid", "unverified", "expired"])
-      .optional()
-      .catch(undefined),
+    h: ConsentHandleSchema.optional().catch(undefined),
+    error: ConsentErrorSchema.optional().catch(undefined),
   }),
   head: () => ({
     meta: [

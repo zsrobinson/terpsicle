@@ -5,6 +5,7 @@
 //   auth/sign-out       ends this device's session
 //   account/delete      schedules the account's deletion; signs out everywhere
 //   auth/test-sign-in   test mode only: sign in as one of TEST_USERS
+
 import {
   deleteAfter,
   findTestUser,
@@ -18,6 +19,8 @@ import type {
 } from "~/core/schema";
 import { apiError, json } from "../api/http";
 import { deleteAllOf, deleteByEndpoint } from "../push/store";
+import { deleteGrantsOf } from "./agent-grants";
+import type { AgentsEnv } from "./agents-api";
 import { type AuthEnv, appFlags, isTestMode } from "./config";
 import {
   clearCookie,
@@ -27,6 +30,7 @@ import {
 } from "./cookies";
 import { type FlowContext, signIn } from "./flow";
 import { isSameOrigin } from "./guard";
+import { oauthOrigin, revokeGrants } from "./oauth";
 import { endSession, getSession, type Session, toMeUser } from "./session";
 import { deleteUserSessions, markDeleting } from "./store";
 
@@ -110,7 +114,7 @@ export async function signOut(
  * in again before then keeps it (the app's Undo does exactly that).
  */
 export async function deleteAccount(
-  env: AuthEnv,
+  env: AuthEnv & AgentsEnv,
   ctx: IdentityRouteContext,
 ): Promise<Response> {
   // The router guarantees a session for `auth: "user"` routes.
@@ -121,6 +125,11 @@ export async function deleteAccount(
   await deleteUserSessions(env.DB, user.id);
   // Every device stops now, not after the week (V2 §4.7).
   await deleteAllOf(env.DB, user.id).run();
+  // So does every connected app, for good: signing in again (Undo) keeps
+  // the account, never an app's access, which needs a new Allow.
+  await deleteGrantsOf(env.DB, user.id);
+  const origin = oauthOrigin(new URL(ctx.request.url));
+  if (origin) await revokeGrants(env, origin, user.id, "all");
   return withCookies(
     json({
       status: "deleting",

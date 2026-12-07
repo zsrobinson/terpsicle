@@ -13,6 +13,8 @@ import { SIGNIN_PATH } from "../schema/auth";
 export const NO_AUTOCAPTURE_ROUTES = [
   "/chat",
   "/settings",
+  // The consent page shows the account's name and email.
+  "/oauth",
   "/admin",
   "/reviews/mine",
   "/plan",
