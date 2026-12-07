@@ -5,6 +5,8 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useEffect,
+  useState,
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { PEEK_REM } from "~/lib/drawer-heights";
@@ -115,14 +117,22 @@ export function WorkbenchSidebar({
   onWidth: (px: number) => void;
   children: ReactNode;
 }) {
+  // Slides only once the page has drawn, so a first paint never plays an
+  // open (styles.css, `[data-slide-panel]`).
+  const [slide, setSlide] = useState(false);
+  useEffect(() => setSlide(true), []);
   return (
     <aside
       id={id}
       aria-label="Sidebar"
       hidden={!open}
-      className="relative flex w-sidebar shrink-0 flex-col border-hairline border-r"
+      data-slide-panel=""
+      data-slide={slide ? "" : undefined}
+      className="relative w-sidebar shrink-0 border-hairline border-r"
     >
-      {children}
+      {/* Its own width while the panel's runs to 0, so its rows are clipped
+          as it slides rather than squeezed. */}
+      <div className="flex h-full min-h-0 w-sidebar flex-col">{children}</div>
       {width === null ? null : (
         <SidebarResizeHandle controls={id} width={width} onWidth={onWidth} />
       )}
