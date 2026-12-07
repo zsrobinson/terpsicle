@@ -240,15 +240,15 @@ Every page has the family bar (docs/COHESION.md §4): from 1100px, the five prod
 
 **More important is darker and bolder, and a heading is never lighter than what it heads.** In dark mode "darker" means more contrast, which is brighter. How a page shows that depends on which of the two languages it speaks.
 
-**Workbench pages (Schedule, Chat, Plan, Todo): bands and borders carry the hierarchy.** Every sidebar section uses one pattern. Chat's room list is the reference.
-- **A section** is `SectionHeader`, or `GroupHeader` where the group is the section (Chat's courses, Plan's GenEd groups). It gets the kit's band (`SECTION_BAND` in `src/components/ui/list-row.tsx`):
-  - a `bg-band` strip with a hairline above and below, on every section, the first one too;
-  - `px-4`, 30px tall (44px on phones, `--band-height`);
-  - the title in `fg` at 600 and 12px, with its count muted.
-  - The top hairline sits over the rule above it (`-mt-px`), so a band under a header or a row never draws two.
-- **A group inside a section** (the instructors under a course's Sections, "Your section") is `GroupHeader nested`: the same band, a half step lighter (`bg-band-soft`), so it sits between the section and its rows.
-- **Rows** sit on the page. Nothing in a row is darker or bolder than the band over it: a row's name is at most 600 (a code that names a row, like CMSC351, is 600 in `ident`), and its supporting lines are muted.
-- In dark mode, `band` is a step past `panel` and `raised`, so a band shows in a sheet or a popover too.
+**Workbench pages (Schedule, Chat, Plan, Todo): labels and space carry the hierarchy (owner, 2026-12-07, "just do everything").** This replaces the gray bands and row rules of 2026-09-29: the Rhea foundations in the "Terpsicle, rethought" report. Every sidebar section uses one pattern.
+- **A section** is `SectionHeader`, or `GroupHeader` where the group is the section (Chat's courses, Plan's GenEd groups). It gets the kit's label (`SECTION_BAND` in `src/components/ui/list-row.tsx`):
+  - small medium-weight words at 70% ink, on the panel's own surface: no tint and no hairlines;
+  - `px-4`, 30px tall (44px on phones, `--band-height`), so a sticky label still covers the rows under it;
+  - its count muted beside it.
+- **A group inside a section** (the instructors under a course's Sections, "Your section") is `GroupHeader nested`: the same label, with one faint hairline above it once rows sit over it.
+- **Rows** are inset (`mx-2 px-2`, `rounded-xl`) and draw no rules between them; hover and selection are a soft fill (`bg-hover`, `bg-accent-soft`), never inverted. A row that sits inside a card or a reading page's section passes `mx-0 px-0`. Nothing in a row is darker or bolder than the label over it: a row's name is at most 600 (a code that names a row, like CMSC351, is 600 in `ident`), and its supporting lines are muted.
+- **A card** is the Rhea surface (`CARD_SURFACE` in `src/components/ui/card.tsx`): 24px corners at most, `bg-raised`, a small shadow and a 5% ring (10% in dark), not a hairline border.
+- **A settings-style field** (Generate's filters, a panel's options) is a row: the label on the left, the control on the right, 40px tall, with no box around the group.
 
 **Reading pages (Home, Reviews, Settings): larger type carries the hierarchy.** There are no bands. A page's title is larger than its sections' titles, and those are larger than their content, all on the page's paper: 18px, 16px and 14px on Settings, Home and the other note pages; 32px, 22px and 16px prose on Reviews' display pages (`PAGE_TITLE` and `PAGE_SECTION_TITLE` in the kit, which `src/components/design-tokens.test.ts` checks). A section is a `PageSection` (a hairline and a heading), never a box. A raised, keylined box is a `Card`, for one thing you press or that floats.
 

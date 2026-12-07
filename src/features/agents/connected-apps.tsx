@@ -118,7 +118,7 @@ function AppRow({ grant }: { grant: AgentGrant }) {
   return (
     <ListRow
       as="li"
-      className="px-0"
+      className="mx-0 px-0"
       data-testid={`connected-app-${grant.id}`}
       secondary={`${from} · ${scopeList(grant.scopes)} · ${when(grant)}`}
       trail={
