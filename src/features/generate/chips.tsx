@@ -195,24 +195,25 @@ const ANY = "any";
 type Counts = ReadonlyMap<Relaxable, FilterCount> | null;
 
 /**
- * "38 out", "38+ out": how many plans a filter took out; nothing when none.
- * Words, not "−38", which read as a score, or a sum the band's "Best of
- * 620" didn't add up to.
+ * "hides 38", "hides 38+": how many more plans fit with the filter off;
+ * nothing when none. Not "−38", which read as a score, and not "38 out",
+ * which beside the band's "Best of 620" read as a part of those 620 when
+ * it's plans on top of them.
  */
 function countText(count: FilterCount | undefined): string | null {
   if (!count || count.removed === 0) return null;
-  return `${count.removed.toLocaleString()}${count.atLeast ? "+" : ""} out`;
+  return `hides ${count.removed.toLocaleString()}${count.atLeast ? "+" : ""}`;
 }
 
 /** The tooltip's first words for a filter that's on. */
 function countTip(count: FilterCount | undefined): string {
   if (!count) return "";
-  if (count.removed === 0) return "Takes out none of these plans. ";
+  if (count.removed === 0) return "Hides no plans. ";
   const n = count.removed.toLocaleString();
   const plans = count.removed === 1 ? "plan" : "plans";
   return count.atLeast
-    ? `Takes out at least ${n} ${plans}. `
-    : `Takes out ${n} ${plans}. `;
+    ? `Hides at least ${n} more ${plans}. `
+    : `Hides ${n} more ${plans}. `;
 }
 
 /** A filter chip's face: the funnel while it's on, its words, its count. */
