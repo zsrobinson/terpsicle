@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { feedWords } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
-import { GoogleButton } from "~/features/auth/sign-in-panel";
+import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { usePushAskCard } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { Button } from "~/ui/button";
@@ -223,11 +223,7 @@ export function ConnectPage() {
               stay with your account.
             </p>
             <p className="text-muted">{WHAT_COMES_THROUGH}</p>
-            <GoogleButton
-              returnTo={TODO_CONNECT_PATH}
-              from="todo"
-              className="w-fit"
-            />
+            <GoogleSignIn returnTo={TODO_CONNECT_PATH} from="todo" />
           </div>
         ) : (
           <SignedIn phase={phase} retry={retry} />

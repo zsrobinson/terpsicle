@@ -8,7 +8,12 @@ import {
   useState,
 } from "react";
 import { useAccount } from "~/features/auth/account-store";
-import { listedProducts, type ProductId, productLink } from "~/lib/products";
+import {
+  listedProducts,
+  PRODUCTS,
+  type ProductId,
+  productLink,
+} from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
@@ -70,7 +75,12 @@ export function ProductTabs({
   nameCurrent?: boolean;
 }) {
   const flags = useAccount((s) => s.flags);
-  const products = listedProducts(flags, current);
+  // Every product is drawn, and Plan's tab, until the account says it's on,
+  // shows where the head script found it on (~/lib/boot-hints): the server's
+  // bar (Reviews' pages) has no flags, and Todo's tab mustn't jump right
+  // when they come.
+  const listed = new Set(listedProducts(flags, current).map((p) => p.id));
+  const products = PRODUCTS;
   const ids = products.map((p) => p.id);
   const nav = useRef<HTMLElement>(null);
   // Coming from another product's bar: its tabs as they were, until the
@@ -209,7 +219,8 @@ export function ProductTabs({
           onFocus: (e: FocusEvent<HTMLAnchorElement>) => onFocus(p.id, e),
           onBlur: () => setFocused((f) => (f === p.id ? null : f)),
           className: cn(
-            "flex h-8 items-center rounded-md px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+            listed.has(p.id) ? "flex" : "hidden [:root[data-boot-plan]_&]:flex",
+            "h-8 items-center rounded-md px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
             CURRENT[p.id],
           ),
         };

@@ -26,6 +26,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ci": "playwright test -c playwright.ci.config.ts",
     "shots": "tsx scripts/shots.ts",
+    "test:screens": "playwright test -c playwright.screens.config.ts",
     "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "test:data:health": "playwright test -c playwright.monitor.config.ts",
     "test:e2e:build": "playwright test -c playwright.build.config.ts",

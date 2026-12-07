@@ -101,6 +101,11 @@ export interface SectionsProps {
   openReviews: ReadonlySet<string>;
   onToggleReviews: (name: string) => void;
   onJumpToGrades: () => void;
+  /**
+   * The "Sections" heading's level: 3 under the drill-in's h2, 2 on a
+   * course's page, right under its h1 (headings go down one at a time).
+   */
+  level?: 2 | 3;
 }
 
 /** Seat words' colors: the same as the seat meter's. */
@@ -161,6 +166,7 @@ function SectionList(props: SectionsProps) {
       {/* When the seats are from is on the facts card above (./facts). */}
       <SectionHeader
         sticky
+        level={props.level}
         title="Sections"
         count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
         right={

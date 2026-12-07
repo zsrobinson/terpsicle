@@ -2,6 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactElement, ReactNode } from "react";
 import { Button } from "./button";
+import { GoogleButton, type GoogleButtonProps } from "./google-button";
 import { WithTooltip } from "./tooltip";
 
 // The empty and first-visit template (docs/COHESION.md §1.6), the same in all
@@ -51,6 +52,13 @@ export type EmptyAction = {
     }
 );
 
+/**
+ * Sign-in as the action: Google's own button (./google-button.tsx), never
+ * a filled button in the product's hue, since Google's mark sits only on
+ * Google's fill.
+ */
+export type GoogleAction = { google: GoogleButtonProps };
+
 /** A new tab never gets a handle back to this page. */
 function tabProps(action: EmptyAction) {
   return "href" in action && action.newTab
@@ -82,7 +90,7 @@ type EmptyStateProps = {
 } & (
   | {
       equal?: false;
-      primary: EmptyAction;
+      primary: EmptyAction | GoogleAction;
       /** A quiet link after the button. */
       secondary?: EmptyAction;
       quiet?: never;
@@ -155,8 +163,10 @@ export function EmptyState(props: EmptyStateProps) {
   return (
     <div
       data-slot="empty-example"
+      // 32px above and below: the card never reaches the "Example" in the
+      // corner, even where it fills a phone's width (docs/QUALITY-GATE.md).
       className={cn(
-        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-3xl border border-hairline border-dashed bg-bg p-4",
+        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-3xl border border-hairline border-dashed bg-bg px-4 py-8",
         className,
       )}
     >
@@ -197,9 +207,10 @@ function ActionButton({
   action,
   className,
 }: {
-  action: EmptyAction;
+  action: EmptyAction | GoogleAction;
   className?: string;
 }) {
+  if ("google" in action) return <GoogleButton {...action.google} />;
   const content = (
     <>
       {action.icon}

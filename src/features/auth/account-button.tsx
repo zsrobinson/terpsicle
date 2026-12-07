@@ -24,6 +24,7 @@ import {
   usePhoneMenus,
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
+import { GoogleG } from "~/ui/google-button";
 import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
@@ -235,7 +236,7 @@ function SignInItems() {
           testMode ? (
             <LogIn aria-hidden="true" className="text-muted" />
           ) : (
-            <img src="/google-g.svg" alt="" width={16} height={16} />
+            <GoogleG />
           )
         }
         render={

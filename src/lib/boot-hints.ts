@@ -38,11 +38,15 @@ function applyBootHints(
     // while /api/me answers.
     if (new URL(window.location.href).searchParams.has(signedInParam))
       window.localStorage.setItem(signedInKey, "1");
+    // A first visit, with nothing kept yet, draws what most first visits
+    // get: Plan on (as PLAN_ENABLED is in production) and signed out, so
+    // the tab bar and the account's place don't move as /api/me answers
+    // (docs/QUALITY-GATE.md, "frame shift").
     const flags = JSON.parse(window.localStorage.getItem(flagsKey) ?? "null");
-    if (flags && flags.plan === true) root.setAttribute(attrs.plan, "");
+    if (flags === null || flags.plan === true)
+      root.setAttribute(attrs.plan, "");
     const signedIn = window.localStorage.getItem(signedInKey);
-    if (signedIn === "1") root.setAttribute(attrs.account, "in");
-    else if (signedIn === "0") root.setAttribute(attrs.account, "out");
+    root.setAttribute(attrs.account, signedIn === "1" ? "in" : "out");
   } catch {
     // Storage blocked: the frame waits for /api/me, as it always has.
   }
