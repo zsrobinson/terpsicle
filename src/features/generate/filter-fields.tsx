@@ -81,7 +81,7 @@ function SettingRow({
   return (
     <div
       className={cn(
-        "flex min-h-11 items-center gap-3 py-1.5",
+        "flex min-h-10 items-center gap-3 py-1",
         disabled && "opacity-50",
       )}
     >
@@ -249,7 +249,7 @@ function CreditsSetting({
             onChange={(e) =>
               onChange({ ...credits, min: creditValue(e.target.value) })
             }
-            className="tnum h-7 w-[3.25rem] px-2 text-center md:h-7"
+            className="tnum h-7 w-16 px-2 text-center md:h-7"
           />
         </WithTooltip>
         <span className="text-muted">to</span>
@@ -265,7 +265,7 @@ function CreditsSetting({
             onChange={(e) =>
               onChange({ ...credits, max: creditValue(e.target.value) })
             }
-            className="tnum h-7 w-[3.25rem] px-2 text-center md:h-7"
+            className="tnum h-7 w-16 px-2 text-center md:h-7"
           />
         </WithTooltip>
       </div>
