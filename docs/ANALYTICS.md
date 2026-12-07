@@ -103,7 +103,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `home_callout_followed` / `home_callout_dismissed` | `callout`: `todo` · `chat` · `next-term` · `plan` · `sign-in` | Whether Home's setup callouts bring people to a product they hadn't set up, and which ones people close (V3 §1.5). Nothing else. |
   | `cross_link_clicked` | `from`, `to` (product ids: `schedule`, `reviews`, `chat`, `plan`, `todo`) | Which "View …" links between products get followed (V3 §1.2): Plan → Schedule, Todo and Reviews; Schedule → Plan; Todo → Chat and Schedule; Reviews → Schedule. Never the course, term or item behind the link. |
   | `transcript_parsed` | `recognized`, and counts: `lines` read, `choices` waiting on an "or", `skipped` lines | How often pastes read, and how much fixing they need. Sent once a paste settles, never with its text. |
-  | `transcript_imported` | `lines` (entries imported), `keptGrades` | How many pastes become plans, and whether people keep grades. |
+  | `transcript_imported` | `lines` (entries imported) | How many pastes become plans. |
   | `template_applied` | `template` (the sample plan's id, like `cmsc-2026`) | Which sample plans are worth curating next. Never what's in the plan. |
 
   Plan's events never carry a course code, grade, GPA or a course's credits, nor anything from a pasted transcript beyond the counts above. `/plan` is on the no-autocapture list, and grades are `data-private`.

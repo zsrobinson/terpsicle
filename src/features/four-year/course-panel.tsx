@@ -22,12 +22,21 @@ import {
 } from "~/core/history/offering-pattern";
 import { type CourseCode, GEN_ED_LABELS } from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
-import type { FourYearCourseEntry } from "~/core/schema/four-year";
+import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
+import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { useOfferingHistory } from "~/state/offerings";
 import { Button } from "~/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "~/ui/select";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { addCourse, entryName, pickForPlaceholder } from "./actions";
+import { addCourse, entryName, pickForPlaceholder, setGrade } from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
 import { useFourYearFacts, useIndexEntry } from "./data";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
@@ -187,6 +196,52 @@ function TooEarly({ code }: { code: CourseCode }) {
   );
 }
 
+const NO_GRADE = "none";
+
+/**
+ * A placed course's grade, as plan data like the rest (docs/decisions.md,
+ * "Grades are plan data"): typed here or from the block's right-click menu,
+ * with Undo. A grade on a planned semester is an expected grade, and counts
+ * toward the projected GPA only.
+ */
+function GradeField({
+  doc,
+  entry,
+  label,
+}: {
+  doc: FourYearDoc;
+  entry: FourYearCourseEntry;
+  label: string;
+}) {
+  const grade: Grade | null = doc.grades[entry.id] ?? null;
+  return (
+    <Select
+      value={grade ?? NO_GRADE}
+      onValueChange={(picked) => {
+        const next = picked === NO_GRADE ? null : GradeSchema.parse(picked);
+        if (next !== grade) setGrade(doc, entry, next);
+      }}
+    >
+      <SelectTrigger
+        aria-label={label}
+        className="h-9 w-32 text-sm"
+        data-private=""
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-80">
+        <SelectItem value={NO_GRADE}>No grade</SelectItem>
+        <SelectSeparator />
+        {GRADES.map((g) => (
+          <SelectItem key={g} value={g}>
+            {g}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function CoursePanel({ code }: { code: CourseCode }) {
   const { doc, target, problems } = useModel();
   const nav = usePlanNav();
@@ -288,6 +343,26 @@ export function CoursePanel({ code }: { code: CourseCode }) {
           {placed.length > 0 ? (
             <Fact label="In your four-year plan">
               {placed.map((e) => fourYearTermLabel(e.term)).join(", ")}
+            </Fact>
+          ) : null}
+          {placed.length > 0 ? (
+            <Fact label={placed.length > 1 ? "Grades" : "Grade"}>
+              <ul className="space-y-2">
+                {placed.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3">
+                    <GradeField
+                      doc={doc}
+                      entry={e}
+                      label={`${code}'s grade in ${fourYearTermLabel(e.term)}`}
+                    />
+                    {placed.length > 1 ? (
+                      <span className="text-muted text-sm">
+                        {fourYearTermLabel(e.term)}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             </Fact>
           ) : null}
           {course && course.genEds.length > 0 ? (

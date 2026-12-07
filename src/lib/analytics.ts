@@ -240,7 +240,7 @@ export interface AnalyticsEvents {
     choices: number;
     skipped: number;
   };
-  transcript_imported: { lines: number; keptGrades: boolean };
+  transcript_imported: { lines: number };
   // Which sample plan, by its id ("cmsc-2026"), never what's in it.
   template_applied: { template: string };
   // Feedback (docs/FEEDBACK.md): which boxes were on, never the words.
