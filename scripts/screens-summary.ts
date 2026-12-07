@@ -2,7 +2,8 @@
 // every capture's record that e2e/screens/screens.spec.ts wrote, from one
 // run or several shards' artifacts under one folder, and prints what
 // failed, the known failures it saw, and any known failure that no capture
-// showed any more (delete it from the registry).
+// showed any more (delete it from the registry), and the states each
+// route that ran doesn't declare yet (docs/PRODUCT-MODEL.md §4.4).
 //
 //   pnpm tsx scripts/screens-summary.ts [folder] >> "$GITHUB_STEP_SUMMARY"
 //
@@ -11,7 +12,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { CaptureRecord } from "../e2e/screens/checks";
-import { KNOWN_FAILURES } from "../e2e/screens/registry";
+import { KNOWN_FAILURES, undeclaredStates } from "../e2e/screens/registry";
 
 /** Every findings/*.json under `root`, however deep (one per shard). */
 function records(root: string): CaptureRecord[] {
@@ -106,6 +107,19 @@ export function summary(all: CaptureRecord[]): string {
       lines.push(
         `- ${cell(`${k.route}${k.state ? ` · ${k.state}` : ""} · ${k.check}${k.match ? ` (${k.match})` : ""}: ${k.reason}`)}`,
       );
+    lines.push("");
+  }
+  // Reported, never failed, until the product model's PR 6.
+  const undeclared = undeclaredStates(all.map((r) => r.route));
+  if (undeclared.length > 0) {
+    lines.push(
+      "### States not declared",
+      "",
+      "Every route declares empty, loading, error, signed out, offline and full, or says why one can't occur (docs/PRODUCT-MODEL.md §4.4). Not yet a failure.",
+      "",
+    );
+    for (const { route, missing } of undeclared)
+      lines.push(`- ${cell(`${route}: ${missing.join(", ")}`)}`);
     lines.push("");
   }
   return lines.join("\n");

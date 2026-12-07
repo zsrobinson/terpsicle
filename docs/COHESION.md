@@ -135,6 +135,8 @@ The approved Rhea × Flexoki direction, built in this order (`docs/design/hybrid
 
 ## 4. Decisions made here
 
+**The product model** (2026-12-07): `docs/PRODUCT-MODEL.md` is the design source of truth for the next round: one rule (yours on the canvas, the university's beside it), two page kinds, the frame, every page's states, the design rules (§4) and the build plan (§8). Where it revises an entry below or in `docs/decisions.md`, that entry carries a "changed" line. UI PRs in the plan pass the `design-critic` agent's rubric (§9).
+
 **The frame: the family bar** (2026-09-27; prototypes: https://claude.ai/artifact/AbCSuunT8MQBgjmn6Rq3o9).
 - **Tabs.** One 48px bar on every page (`AppBar`, `src/components/app-bar.tsx`). From 1100px it holds:
   - the wordmark;
