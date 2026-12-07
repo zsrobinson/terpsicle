@@ -33,6 +33,42 @@ const EXCLUDE = [".maplibregl-canvas", "[data-base-ui-focus-guard]"];
 // `data-base-ui-portal` div, which axe otherwise reports in its place.
 const FLOATING = ["[data-floating]", "[data-base-ui-portal]"];
 
+export type AxeFinding = {
+  rule: string;
+  impact: string | null | undefined;
+  help: string;
+  nodes: { target: string; summary: string | undefined }[];
+};
+
+/**
+ * The scan's violations, without asserting (e2e/screens collects them with
+ * its other checks). Animations should have settled first, as in `scan`.
+ */
+export async function axeViolations(page: Page): Promise<AxeFinding[]> {
+  let everything = new AxeBuilder({ page })
+    .withTags(TAGS)
+    .disableRules("region");
+  let region = new AxeBuilder({ page }).withRules("region");
+  for (const selector of FLOATING) region = region.exclude(selector);
+  for (const selector of EXCLUDE) {
+    everything = everything.exclude(selector);
+    region = region.exclude(selector);
+  }
+  const violations = [
+    ...(await everything.analyze()).violations,
+    ...(await region.analyze()).violations,
+  ];
+  return violations.map((v) => ({
+    rule: v.id,
+    impact: v.impact,
+    help: v.help,
+    nodes: v.nodes.slice(0, 6).map((n) => ({
+      target: n.target.join(" "),
+      summary: n.failureSummary?.split("\n").slice(0, 3).join(" "),
+    })),
+  }));
+}
+
 export async function scan(page: Page, what: string) {
   // Let entry animations (drill-in slide, popovers, toasts) finish: axe
   // reads colors mid-fade as low contrast. A moment for ones about to
@@ -52,28 +88,7 @@ export async function scan(page: Page, what: string) {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
-  let everything = new AxeBuilder({ page })
-    .withTags(TAGS)
-    .disableRules("region");
-  let region = new AxeBuilder({ page }).withRules("region");
-  for (const selector of FLOATING) region = region.exclude(selector);
-  for (const selector of EXCLUDE) {
-    everything = everything.exclude(selector);
-    region = region.exclude(selector);
-  }
-  const violations = [
-    ...(await everything.analyze()).violations,
-    ...(await region.analyze()).violations,
-  ];
-  const summary = violations.map((v) => ({
-    rule: v.id,
-    impact: v.impact,
-    help: v.help,
-    nodes: v.nodes.slice(0, 6).map((n) => ({
-      target: n.target.join(" "),
-      summary: n.failureSummary?.split("\n").slice(0, 3).join(" "),
-    })),
-  }));
+  const summary = await axeViolations(page);
   if (summary.length > 0)
     await test.info().attach(`axe: ${what}`, {
       body: JSON.stringify(summary, null, 2),

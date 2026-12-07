@@ -1,0 +1,510 @@
+import type { Page } from "@playwright/test";
+import type {
+  CheckId,
+  KnownFailure,
+  ScreenState,
+  Theme,
+  Viewport,
+} from "./registry";
+
+// The gate's checks that read the page itself (docs/QUALITY-GATE.md): text
+// covered or clipped, filled buttons per view, sideways scroll, the
+// level-1 headings, and the layout shifts since the page started loading.
+// Axe runs beside them (../axe.ts). Each returns findings rather than
+// asserting, so one capture lists everything wrong with it.
+
+export type Finding = {
+  check: CheckId;
+  /** The element, as a short selector and its words. */
+  element: string;
+  /** What's wrong, with the numbers. */
+  detail: string;
+};
+
+/** One capture's record, under test-results/screens/findings/. */
+export type CaptureRecord = {
+  name: string;
+  route: string;
+  state: string;
+  kind: ScreenState["kind"];
+  viewport: Viewport;
+  theme: Theme;
+  path: string;
+  /** The picture, relative to test-results/screens/. */
+  picture: string;
+  /** Every finding; a known failure carries its reason. */
+  findings: (Finding & { known?: string })[];
+  /** The known failures this capture showed. */
+  knownSeen: Pick<KnownFailure, "route" | "state" | "check" | "match">[];
+};
+
+/** The frame: the top bar and the phone's tab bar. */
+export const FRAME = '[data-slot="app-bar"], [data-family-bar], [data-tab-bar]';
+
+/** Total layout shift (without recent input) over which a page fails. */
+export const MAX_CLS = 0.02;
+
+/**
+ * Records every layout shift from the first paint: an init script, so it's
+ * in place before the page's own code. Read with `layoutShifts`.
+ */
+export function recordLayoutShifts(frame: string): void {
+  type Shift = {
+    value: number;
+    hadRecentInput: boolean;
+    startTime: number;
+    sources: { node: string; frame: boolean; from: string; to: string }[];
+  };
+  const store: Shift[] = [];
+  (window as unknown as { __screensShifts: Shift[] }).__screensShifts = store;
+  const box = (r: DOMRectReadOnly) =>
+    `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+  const name = (node: Node | null): string => {
+    const el =
+      node instanceof Element ? node : (node?.parentElement ?? undefined);
+    if (!el) return "(gone)";
+    const slot = el.getAttribute("data-slot");
+    const classes =
+      typeof el.className === "string"
+        ? el.className.split(/\s+/).filter(Boolean).slice(0, 2)
+        : [];
+    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}`;
+  };
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & {
+          value: number;
+          hadRecentInput: boolean;
+          sources?: {
+            node: Node | null;
+            previousRect: DOMRectReadOnly;
+            currentRect: DOMRectReadOnly;
+          }[];
+        };
+        store.push({
+          value: shift.value,
+          hadRecentInput: shift.hadRecentInput,
+          startTime: Math.round(shift.startTime),
+          sources: (shift.sources ?? []).map((s) => {
+            const el =
+              s.node instanceof Element ? s.node : s.node?.parentElement;
+            return {
+              node: name(s.node),
+              frame: Boolean(el?.closest(frame)),
+              from: box(s.previousRect),
+              to: box(s.currentRect),
+            };
+          }),
+        });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  } catch {
+    // A browser without the Layout Instability API: nothing to record.
+  }
+}
+
+/** Frame shifts and a total over MAX_CLS, as findings. */
+export async function layoutShifts(page: Page): Promise<Finding[]> {
+  const shifts = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensShifts?: {
+            value: number;
+            hadRecentInput: boolean;
+            startTime: number;
+            sources: {
+              node: string;
+              frame: boolean;
+              from: string;
+              to: string;
+            }[];
+          }[];
+        }
+      ).__screensShifts ?? [],
+  );
+  const findings: Finding[] = [];
+  for (const shift of shifts)
+    for (const source of shift.sources)
+      if (source.frame)
+        findings.push({
+          check: "frame-shift",
+          element: source.node,
+          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms`,
+        });
+  const counted = shifts.filter((s) => !s.hadRecentInput);
+  const total = counted.reduce((sum, s) => sum + s.value, 0);
+  if (total > MAX_CLS) {
+    const worst = [...counted].sort((a, b) => b.value - a.value).slice(0, 3);
+    findings.push({
+      check: "cls",
+      element: worst
+        .flatMap((s) => s.sources.map((source) => source.node))
+        .slice(0, 4)
+        .join(", "),
+      detail: `CLS ${total.toFixed(3)} > ${MAX_CLS}; largest: ${worst
+        .map(
+          (s) =>
+            `${s.value.toFixed(3)} at ${s.startTime} ms (${s.sources
+              .map((source) => `${source.node} ${source.from} → ${source.to}`)
+              .join("; ")})`,
+        )
+        .join(" | ")}`,
+    });
+  }
+  return findings;
+}
+
+/** The level-1 headings the accessibility tree has: exactly one. */
+export async function oneH1(page: Page): Promise<Finding[]> {
+  const h1s = page.getByRole("heading", { level: 1 });
+  const names = await h1s.evaluateAll((els) =>
+    els.map(
+      (el) =>
+        `${el.tagName.toLowerCase()} "${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 50)}"`,
+    ),
+  );
+  if (names.length === 1) return [];
+  return [
+    {
+      check: "h1",
+      element: names.join(", ") || "(none)",
+      detail:
+        names.length === 0
+          ? "no level-1 heading: a page is titled by one <h1>"
+          : `${names.length} level-1 headings: a page has one <h1>`,
+    },
+  ];
+}
+
+/**
+ * Covered and clipped text, filled buttons per view and sideways scroll,
+ * read in the page. Serialized into the page whole, so it uses nothing
+ * from outside itself.
+ */
+export function inspectPage(): {
+  check: "covered" | "clipped" | "primary" | "hscroll";
+  element: string;
+  detail: string;
+}[] {
+  type Box = { l: number; t: number; r: number; b: number };
+  type Out = {
+    check: "covered" | "clipped" | "primary" | "hscroll";
+    element: string;
+    detail: string;
+  };
+  const out: Out[] = [];
+  const vw = document.documentElement.clientWidth;
+  const vh = document.documentElement.clientHeight;
+
+  const short = (el: Element | null): string => {
+    if (!el) return "?";
+    const tag = el.tagName.toLowerCase();
+    const id = el.id ? `#${el.id}` : "";
+    const slot = el.getAttribute("data-slot");
+    const testid = el.getAttribute("data-testid");
+    const attr = slot
+      ? `[data-slot=${slot}]`
+      : testid
+        ? `[data-testid=${testid}]`
+        : "";
+    const classes =
+      typeof el.className === "string"
+        ? el.className
+            .split(/\s+/)
+            .filter((c) => c && !c.includes(":"))
+            .slice(0, 3)
+        : [];
+    return `${tag}${id}${attr}${classes.map((c) => `.${c}`).join("")}`;
+  };
+  const words = (el: Element): string => {
+    const t = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    const label = el.getAttribute("aria-label");
+    return t ? ` "${t.slice(0, 60)}"` : label ? ` [${label.slice(0, 60)}]` : "";
+  };
+  const describe = (el: Element): string =>
+    `${el.parentElement ? `${short(el.parentElement)} > ` : ""}${short(el)}${words(el)}`;
+
+  const positioned = (el: Element, kinds: string[]): Element | null => {
+    for (let a: Element | null = el; a; a = a.parentElement)
+      if (kinds.includes(getComputedStyle(a).position)) return a;
+    return null;
+  };
+
+  /**
+   * What of `rect` shows through its ancestors' overflow: scroll
+   * containers just narrow it (you can scroll to the rest), and the first
+   * ancestor that hides overflow and cuts it off by more than the
+   * tolerance is reported. Null when nothing shows (scrolled away, or
+   * hidden on purpose, as a closed panel's contents are).
+   */
+  const through = (
+    rect: Box,
+    from: Element,
+    tolerance: { x: number; y: number },
+  ): { box: Box | null; cut?: { by: Element; axis: string; lost: number } } => {
+    const box = { ...rect };
+    let cut: { by: Element; axis: string; lost: number } | undefined;
+    for (
+      let a: Element | null = from;
+      a && a !== document.body && a !== document.documentElement;
+      a = a.parentElement
+    ) {
+      const cs = getComputedStyle(a);
+      const fixed = cs.position === "fixed";
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") {
+        const r = a.getBoundingClientRect();
+        const inner = {
+          l: r.left + a.clientLeft,
+          t: r.top + a.clientTop,
+          r: r.left + a.clientLeft + a.clientWidth,
+          b: r.top + a.clientTop + a.clientHeight,
+        };
+        for (const axis of ["x", "y"] as const) {
+          const overflow = axis === "x" ? cs.overflowX : cs.overflowY;
+          if (overflow === "visible") continue;
+          const [lo, hi] =
+            axis === "x" ? (["l", "r"] as const) : (["t", "b"] as const);
+          const lost =
+            Math.max(0, inner[lo] - box[lo]) + Math.max(0, box[hi] - inner[hi]);
+          const hides = overflow === "hidden" || overflow === "clip";
+          const size = box[hi] - box[lo];
+          if (
+            hides &&
+            !cut &&
+            lost >
+              (axis === "x"
+                ? tolerance.x
+                : Math.max(tolerance.y, size * 0.35)) &&
+            box[hi] > inner[lo] &&
+            box[lo] < inner[hi]
+          )
+            cut = { by: a, axis, lost: Math.round(lost) };
+          box[lo] = Math.max(box[lo], inner[lo]);
+          box[hi] = Math.min(box[hi], inner[hi]);
+        }
+        if (box.l >= box.r || box.t >= box.b) return { box: null };
+      }
+      // A fixed element escapes its ancestors' overflow.
+      if (fixed) break;
+    }
+    return { box, cut };
+  };
+
+  /** Truncated on purpose: the kit's `truncate` or `line-clamp-*`. */
+  const truncates = (el: Element, upTo: Element): boolean => {
+    for (let a: Element | null = el; a; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (
+        cs.textOverflow === "ellipsis" ||
+        (cs.getPropertyValue("-webkit-line-clamp") || "none") !== "none"
+      )
+        return true;
+      if (a === upTo) break;
+    }
+    return false;
+  };
+
+  /** Hidden from sight on purpose: `sr-only` and the like. */
+  const visuallyHidden = (el: Element): boolean => {
+    for (
+      let a: Element | null = el, i = 0;
+      a && i < 4;
+      a = a.parentElement, i++
+    ) {
+      const cs = getComputedStyle(a);
+      const r = a.getBoundingClientRect();
+      if (cs.clip !== "auto" && cs.clip !== "") return true;
+      if (/inset\(50%\)/.test(cs.clipPath)) return true;
+      if (r.width <= 1 && r.height <= 1) return true;
+    }
+    return false;
+  };
+
+  const seen = (el: Element) =>
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  const alpha = (color: string): number => {
+    const m = /rgba?\(([^)]+)\)/.exec(color);
+    if (!m?.[1]) return color === "transparent" ? 0 : 1;
+    const parts = m[1].split(/[\s,/]+/).filter(Boolean);
+    return parts.length > 3 ? Number.parseFloat(parts[3] ?? "1") : 1;
+  };
+
+  /** Whether `el` paints something at (x, y) that would hide text under it. */
+  const paints = (el: Element, x: number, y: number): boolean => {
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || Number(cs.opacity) < 0.1) return false;
+    if (alpha(cs.backgroundColor) >= 0.5) return true;
+    if (cs.backgroundImage !== "none") return true;
+    if (["IMG", "VIDEO", "CANVAS", "IFRAME"].includes(el.tagName)) return true;
+    if (el instanceof SVGGraphicsElement && el.tagName !== "svg")
+      return cs.fill !== "none" || cs.stroke !== "none";
+    // Its own words over the point: text over text.
+    for (const child of el.childNodes) {
+      if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim())
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(child);
+      for (const r of range.getClientRects())
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+          return true;
+    }
+    return false;
+  };
+
+  // A popup, a dialog or a toast covers the page on purpose.
+  const LAYER =
+    "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-floating], [data-base-ui-portal], [data-sonner-toaster]";
+  const TOOLTIP = '[role=tooltip], [data-slot="tooltip-content"]';
+
+  /**
+   * What hides the text of `owner` at (x, y), if anything: the first
+   * element above it that paints, skipping what covers the page by design
+   * (an open popup over page content, the fixed frame or a sheet over
+   * content that scrolls under it, a sticky header in its own scroller).
+   */
+  const coverAt = (owner: Element, x: number, y: number): Element | null => {
+    const ownerFixed = positioned(owner, ["fixed", "sticky"]);
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (el === owner || owner.contains(el)) return null;
+      if (el.contains(owner)) return null;
+      if (el.closest(TOOLTIP)) continue;
+      const layer = el.closest(LAYER);
+      if (layer && !layer.contains(owner)) continue;
+      const fixed = positioned(el, ["fixed", "sticky"]);
+      if (fixed && !fixed.contains(owner) && !ownerFixed) continue;
+      if (
+        fixed &&
+        fixed !== ownerFixed &&
+        getComputedStyle(fixed).position === "sticky" &&
+        !fixed.contains(owner)
+      )
+        continue;
+      if (paints(el, x, y)) return el;
+    }
+    return null;
+  };
+
+  // Hit-test by what's painted, not by what takes the pointer: text with
+  // pointer-events: none, or under something that has it, still counts.
+  const style = document.createElement("style");
+  style.textContent =
+    "*, *::before, *::after { pointer-events: auto !important; }";
+  document.head.append(style);
+  try {
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const reported = new Set<Element>();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const owner = node.parentElement;
+      if (!owner || reported.has(owner) || !node.textContent?.trim()) continue;
+      if (owner.closest("script, style, noscript, template, title")) continue;
+      if (owner.closest(TOOLTIP)) continue;
+      if (!seen(owner) || visuallyHidden(owner)) continue;
+      if (alpha(getComputedStyle(owner).color) === 0) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      let points = 0;
+      let covered = 0;
+      let coveredBy: Element | null = null;
+      for (const r of range.getClientRects()) {
+        if (r.width < 2 || r.height < 2) continue;
+        const rect = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+        const { box, cut } = through(rect, owner, { x: 3, y: 4 });
+        if (!box) continue;
+        if (cut && !truncates(owner, cut.by)) {
+          reported.add(owner);
+          out.push({
+            check: "clipped",
+            element: describe(owner),
+            detail: `${cut.lost}px of its ${cut.axis === "x" ? "width" : "height"} cut off by ${short(cut.by)} (overflow hidden, and no truncate or line-clamp)`,
+          });
+          break;
+        }
+        // Only what's on screen can be hit-tested.
+        const l = Math.max(box.l, 0);
+        const rr = Math.min(box.r, vw);
+        const t = Math.max(box.t, 0);
+        const b = Math.min(box.b, vh);
+        if (rr - l < 4 || b - t < 2) continue;
+        for (const fy of [0.3, 0.7])
+          for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            const x = l + (rr - l) * fx;
+            const y = t + (b - t) * fy;
+            points++;
+            const cover = coverAt(owner, x, y);
+            if (cover) {
+              covered++;
+              coveredBy ??= cover;
+            }
+          }
+      }
+      if (reported.has(owner)) continue;
+      if (points > 0 && coveredBy && covered / points >= 0.3) {
+        reported.add(owner);
+        out.push({
+          check: "covered",
+          element: describe(owner),
+          detail: `${Math.round((covered / points) * 100)}% of it is under ${describe(coveredBy)}`,
+        });
+      }
+    }
+  } finally {
+    style.remove();
+  }
+
+  // Filled buttons: the kit's Button marks its look; a filled link or
+  // button painted outside the kit is caught by its class. Counted per
+  // view: the page, and each open dialog, menu or popup on its own.
+  const filled = [
+    ...document.querySelectorAll(
+      '[data-slot="button"][data-variant="default"], a.bg-primary, button.bg-primary',
+    ),
+  ].filter((el) => {
+    if (!seen(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    return (
+      through({ l: r.left, t: r.top, r: r.right, b: r.bottom }, el, {
+        x: Number.POSITIVE_INFINITY,
+        y: Number.POSITIVE_INFINITY,
+      }).box !== null
+    );
+  });
+  const views = new Map<Element | null, Element[]>();
+  for (const el of filled) {
+    const view = el.closest(LAYER);
+    views.set(view, [...(views.get(view) ?? []), el]);
+  }
+  for (const [view, buttons] of views)
+    if (buttons.length > 1)
+      out.push({
+        check: "primary",
+        element: buttons.map((b) => `${short(b)}${words(b)}`).join(" + "),
+        detail: `${buttons.length} filled buttons in ${view ? short(view) : "the page"}: a view has one primary action; the rest are outline buttons or links`,
+      });
+
+  // Sideways scroll, and what sticks out.
+  const page = document.scrollingElement ?? document.documentElement;
+  if (page.scrollWidth > page.clientWidth + 1) {
+    const wide = [...document.body.querySelectorAll("*")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.right <= page.clientWidth + 1 || r.width === 0) return false;
+        // The outermost one: its parent fits.
+        const parent = el.parentElement?.getBoundingClientRect();
+        return !parent || parent.right <= page.clientWidth + 1;
+      })
+      .slice(0, 3);
+    out.push({
+      check: "hscroll",
+      element: wide.map(describe).join(" | ") || short(document.body),
+      detail: `the page is ${page.scrollWidth}px wide in a ${page.clientWidth}px window`,
+    });
+  }
+  return out;
+}

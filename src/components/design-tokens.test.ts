@@ -71,6 +71,34 @@ const RULES = {
     pattern: new RegExp(`\\b(?:${SPACING})-\\[\\d+(?:\\.\\d+)?px\\]`, "g"),
     tsxOnly: true,
   },
+  /**
+   * mt-[0.8rem], gap-[2%]: an arbitrary length of its own. A value built
+   * from tokens (`var(--safe-bottom)`, `--spacing(3)`, `env(…)`) is fine.
+   */
+  spacingArbitraryRaw: {
+    pattern: new RegExp(`\\b(?:${SPACING})-\\[[^\\]\\s"'\`]+\\]`, "g"),
+    tsxOnly: true,
+    allow: (m: string) => /var\(|--spacing\(|env\(/.test(m),
+  },
+  /**
+   * bg-[#fff], text-[rgb(0_0_0)], shadow-[0_0_0_1px_#000], bg-[white]: a
+   * color written into an arbitrary value skips the tokens, and the hex
+   * rule (which wants a quote or space before the #) can't see it.
+   * `bg-[color-mix(in_oklab,var(--fg),…)]` mixes tokens and is fine.
+   */
+  arbitraryColor: {
+    pattern: /\b[a-z][\w-]*-\[[^\]\s"'`]+\]/g,
+    tsxOnly: true,
+    allow: (m: string) =>
+      !(
+        /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/.test(
+          m,
+        ) ||
+        /^(?:bg|text|border|fill|stroke|ring|outline|decoration)-\[(?:white|black|red|green|blue|yellow|orange|purple|gray|grey|pink)\]$/.test(
+          m,
+        )
+      ),
+  },
   /** #e21833: use a token (bg-logo, text-muted, …). */
   hexColor: {
     pattern: /(?<=["'`\s(:])#(?:[0-9a-fA-F]{3}){1,2}(?:[0-9a-fA-F]{2})?\b/g,
@@ -172,6 +200,96 @@ const OWN_H1 = new Set([
   "/src/features/marketing/hero.tsx",
 ]);
 
+/**
+ * The filled look, painted at rest: a product's hue, the ink, the accent or
+ * a status color as a control's background, or the words that go on one.
+ */
+const FILLED =
+  /^(?:bg-(?:primary|fg|accent|error|ok|warn|hue-[a-z]+|product-[a-z]+)|text-primary-fg)$/;
+
+/**
+ * Where an opening tag ends: its `>`, past any `{…}`, quoted strings and
+ * comments.
+ */
+function tagEnd(source: string, from: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = from; i < source.length; i++) {
+    const c = source[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (depth > 0 && source.startsWith("//", i)) {
+      // A comment inside an expression: its apostrophes aren't quotes.
+      i = source.indexOf("\n", i);
+      if (i < 0) break;
+    } else if (depth > 0 && source.startsWith("/*", i)) {
+      i = source.indexOf("*/", i) + 1;
+      if (i < 1) break;
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "{") depth++;
+    else if (c === "}") depth--;
+    else if (c === ">" && depth === 0) return i;
+  }
+  return source.length;
+}
+
+/**
+ * "file:line: <button class>" for every raw `<button>` or `<a>` outside the
+ * kit that paints itself filled, and every `buttonVariants()` call outside
+ * the kit that asks for the filled ("default") look. The kit's `Button`
+ * marks its look (`data-variant`), which e2e/screens counts: at most one
+ * filled button per view (docs/QUALITY-GATE.md). A hand-made one would
+ * dodge that count.
+ */
+function filledOutsideTheKit(sources: Record<string, string>): string[] {
+  const found: string[] = [];
+  for (const [file, source] of Object.entries(sources)) {
+    if (!file.endsWith(".tsx") || file.startsWith("/src/components/ui/"))
+      continue;
+    const line = (at: number) => source.slice(0, at).split("\n").length;
+    for (const m of source.matchAll(/<(button|a)\b/g)) {
+      const start = m.index + m[0].length;
+      const attrs = source.slice(start, tagEnd(source, start));
+      const className = /\bclassName=/.exec(attrs);
+      if (!className) continue;
+      // The class strings, not what other props say.
+      const strings = [
+        ...attrs.slice(className.index).matchAll(/"([^"]*)"|`([^`]*)`/g),
+      ].flatMap((s) => (s[1] ?? s[2] ?? "").split(/\s+/));
+      const filled = strings.filter((c) => FILLED.test(c));
+      if (filled.length > 0)
+        found.push(`${file}:${line(m.index)}: <${m[1]} ${filled.join(" ")}>`);
+    }
+    for (const m of source.matchAll(/\bbuttonVariants\(([^)]*)\)/g)) {
+      const args = m[1] ?? "";
+      if (!/variant:/.test(args) || /variant:\s*"default"/.test(args))
+        found.push(`${file}:${line(m.index)}: buttonVariants(${args.trim()})`);
+    }
+  }
+  return found;
+}
+
+/**
+ * Google's "G", by its first path and its color tokens, and the old file
+ * it lived in: a third party's mark is drawn by its component, never copied.
+ */
+const GOOGLE_MARK = /M24 9\.5c3\.54|--google-g-|google-g\.svg/g;
+/** The one file that draws it. */
+const GOOGLE_BUTTON = "/src/components/ui/google-button.tsx";
+
+/** Every source under src/, and the public folder's pictures. */
+const EVERYTHING = {
+  ...import.meta.glob<string>(
+    ["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}"],
+    { query: "?raw", import: "default", eager: true },
+  ),
+  ...import.meta.glob<string>("/public/**/*.svg", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+};
+
 /** "file:line: match" for every offending match in `sources`. */
 function scan(sources: Record<string, string>, rule: Rule): string[] {
   const found: string[] = [];
@@ -247,6 +365,58 @@ describe("the rules", () => {
     ).toBe(0);
   });
 
+  it("catch arbitrary spacing and colors, and leave token-built values alone", () => {
+    expect(
+      bad(
+        `className="mt-[0.8rem] gap-[2%] -ml-[3px]"`,
+        RULES.spacingArbitraryRaw,
+      ),
+    ).toBe(3);
+    expect(
+      bad(
+        `className="pb-[max(var(--safe-bottom),var(--tab-bar-space))] pt-[calc(--spacing(3)+env(safe-area-inset-top))]"`,
+        RULES.spacingArbitraryRaw,
+      ),
+    ).toBe(0);
+    expect(
+      bad(
+        `className="bg-[#fff] text-[rgb(0_0_0)] shadow-[0_0_0_1px_#0003] bg-[white]"`,
+        RULES.arbitraryColor,
+      ),
+    ).toBe(4);
+    expect(
+      bad(
+        `className="hover:bg-[color-mix(in_oklab,var(--primary),var(--fg)_10%)] w-[54px] bg-[var(--x)]"`,
+        RULES.arbitraryColor,
+      ),
+    ).toBe(0);
+  });
+
+  it("find filled buttons made outside the kit", () => {
+    const filled = (source: string) =>
+      filledOutsideTheKit({ "/src/features/x.tsx": source }).length;
+    expect(
+      filled(
+        `<button type="button" className="rounded-2xl bg-primary px-3 text-primary-fg">Go</button>`,
+      ),
+    ).toBe(1);
+    expect(
+      filled(
+        `<a href="/x" className={cn("px-3", on && "bg-accent")}>Go</a> buttonVariants({ size: "sm" })`,
+      ),
+    ).toBe(2);
+    expect(
+      filled(
+        `<button className="bg-accent-soft hover:bg-primary checked:bg-primary" /> <Button>Go</Button> buttonVariants({ variant: "outline" }) <span className="bg-error" />`,
+      ),
+    ).toBe(0);
+    expect(
+      filledOutsideTheKit({
+        "/src/components/ui/button.tsx": `<button className="bg-primary" />`,
+      }),
+    ).toEqual([]);
+  });
+
   it("find headings off the emphasis ladder", () => {
     const off = (source: string) =>
       headingsOffTheLadder({ "x.tsx": source }).length;
@@ -309,6 +479,41 @@ describe("the UI", () => {
   // is never lighter than what it heads, in every product.
   it("puts every heading on the emphasis ladder", () => {
     expect(headingsOffTheLadder(SOURCES)).toEqual([]);
+  });
+
+  it("spaces with tokens only, never a length of its own in brackets", () => {
+    expect(scan(SOURCES, RULES.spacingArbitraryRaw)).toEqual([]);
+  });
+
+  it("writes no color into an arbitrary value", () => {
+    expect(scan(SOURCES, RULES.arbitraryColor)).toEqual([]);
+  });
+
+  // docs/QUALITY-GATE.md: the filled look comes only from the kit's Button,
+  // which marks it, so the screens gate can count one per view.
+  it("fills a button only through the kit's Button", () => {
+    expect(filledOutsideTheKit(SOURCES)).toEqual([]);
+  });
+
+  // A third party's mark is drawn by its component and nowhere else
+  // (Google's branding guidelines: never recolored, never on a tint).
+  it("draws Google's G only in GoogleButton", () => {
+    const elsewhere = Object.entries(EVERYTHING).flatMap(([file, source]) =>
+      file === GOOGLE_BUTTON
+        ? []
+        : [...source.matchAll(GOOGLE_MARK)].map((m) => `${file}: ${m[0]}`),
+    );
+    expect(elsewhere).toEqual([]);
+    expect(EVERYTHING[GOOGLE_BUTTON]).toMatch(GOOGLE_MARK);
+  });
+
+  it("gives GoogleButton no variant or className to restyle it with", () => {
+    const source = EVERYTHING[GOOGLE_BUTTON] ?? "";
+    const props = /export type GoogleButtonProps = \{([\s\S]*?)\n\};/.exec(
+      source,
+    )?.[1];
+    expect(props).toBeDefined();
+    expect(props).not.toMatch(/\b(?:className|variant|size|style)\??:/);
   });
 
   it("never sets a label bold but light (font-medium text-muted)", () => {
@@ -669,6 +874,30 @@ describe("the palette", () => {
             (bg): [string, string] => ["control-line", bg],
           ),
           ["umbrella-keyline", "bg"],
+        ],
+        3,
+      ),
+    ).toEqual([]);
+  });
+
+  // developers.google.com/identity/branding-guidelines: Google's own
+  // fill, stroke and words in each theme, and its words readable on its fill.
+  it("draws the Google button in Google's colors, readable in both themes", () => {
+    const google = (mode: Theme) => {
+      const t = THEMES[mode];
+      return [t["google-fill"], t["google-stroke"], t["google-text"]].map((v) =>
+        v?.toLowerCase(),
+      );
+    };
+    expect(google("light")).toEqual(["#ffffff", "#747775", "#1f1f1f"]);
+    expect(google("dark")).toEqual(["#131314", "#8e918f", "#e3e3e3"]);
+    expect(lowContrast([["google-text", "google-fill"]], 4.5)).toEqual([]);
+    // The stroke is the button's edge on our page (WCAG 1.4.11).
+    expect(
+      lowContrast(
+        [
+          ["google-stroke", "bg"],
+          ["google-stroke", "raised"],
         ],
         3,
       ),

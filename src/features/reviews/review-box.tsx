@@ -19,7 +19,7 @@ import {
 import type { MyReview, TermId } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
 import { newYorkClock } from "~/core/todo/list";
-import { GoogleButton } from "~/features/auth/sign-in-panel";
+import { GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { readHomeLocal } from "~/features/home/local";
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
@@ -208,14 +208,13 @@ export function ReviewBox({
       ? "Sign in with your UMD account to review it. Readers won't see who wrote it."
       : "Your review helps the next student decide. Readers won't see who wrote it.";
     action = signedOut ? (
-      <GoogleButton
+      <GoogleSignIn
         returnTo={
           typeof window === "undefined"
             ? "/reviews"
             : `${window.location.pathname}${window.location.search}`
         }
         from="reviews"
-        className="w-fit"
       />
     ) : (
       write

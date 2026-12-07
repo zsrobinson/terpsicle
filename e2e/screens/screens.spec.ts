@@ -1,0 +1,230 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { pageHydrated } from "../account";
+import { axeViolations } from "../axe";
+import { newTestUserId } from "../test-user";
+import {
+  type CaptureRecord,
+  type Finding,
+  FRAME,
+  inspectPage,
+  layoutShifts,
+  oneH1,
+  recordLayoutShifts,
+} from "./checks";
+import {
+  captureName,
+  captureSlug,
+  type KnownFailure,
+  knownFailure,
+  SCREENS,
+  type Theme,
+  type Viewport,
+} from "./registry";
+
+// The quality gate (docs/QUALITY-GATE.md): every state of every screen in
+// ./registry.ts, at the project's size (playwright.screens.config.ts), in
+// light and dark. Each capture is saved under test-results/screens/ and
+// checked for covered or clipped text, more than one filled button per
+// view, sideways scroll, axe, layout shift in the frame or over 0.02, and
+// one <h1>. A finding fails the capture unless the registry lists it as a
+// known failure with its reason.
+
+/** Where captures and their findings go (never committed). */
+const OUT = path.resolve("test-results/screens");
+
+const THEMES: readonly Theme[] = ["light", "dark"];
+
+/** Signs a fresh test-mode person in on this device. */
+async function signIn(page: Page): Promise<void> {
+  await page.goto("/privacy");
+  const userId = newTestUserId();
+  const status = await page.evaluate(async (userId) => {
+    const response = await fetch("/api/auth/test-sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, return: "/settings" }),
+    });
+    return response.status;
+  }, userId);
+  expect(status, "test sign-in").toBe(200);
+}
+
+/** The first line of an error, for a finding. */
+const firstLine = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error))
+    .split("\n")
+    .find((line) => line.trim())
+    ?.trim()
+    .slice(0, 300) ?? "";
+
+/**
+ * Waits until the page has stopped changing: data loaded, the app
+ * hydrated, skeletons gone, fonts in, and entry animations finished.
+ * What doesn't settle is a finding, and the checks still run.
+ */
+async function settle(page: Page): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  await page.waitForLoadState("load");
+  // Seat polling and Chat's socket keep a page busy forever; a short wait
+  // is enough for the first data.
+  await page
+    .waitForLoadState("networkidle", { timeout: 5_000 })
+    .catch(() => {});
+  if ((await page.locator('[data-slot="app-bar"]').count()) > 0)
+    await pageHydrated(page).catch((error: unknown) =>
+      findings.push({
+        check: "load",
+        element: '[data-slot="app-bar"]',
+        detail: `the page never hydrated: ${firstLine(error)}`,
+      }),
+    );
+  const loading = page.locator(
+    '[data-testid="panel-skeleton"]:visible, [data-slot="skeleton"]:visible',
+  );
+  await expect(loading)
+    .toHaveCount(0, { timeout: 20_000 })
+    .catch(() =>
+      findings.push({
+        check: "load",
+        element: "skeletons",
+        detail: "still loading after 20 s",
+      }),
+    );
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // Entry animations (drill-ins, popups, toasts): a moment for ones about
+  // to start, then every one that ends (a spinner's never does).
+  await page.waitForTimeout(300);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === "running" &&
+            Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity),
+        )
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+  return findings;
+}
+
+/** axe's violations as findings: one per rule and element. */
+async function axe(page: Page): Promise<Finding[]> {
+  const violations = await axeViolations(page);
+  return violations.flatMap((v) =>
+    v.nodes.map(
+      (node): Finding => ({
+        check: "axe",
+        element: node.target,
+        detail:
+          `${v.rule} (${v.impact ?? "?"}): ${v.help}. ${node.summary ?? ""}`.trim(),
+      }),
+    ),
+  );
+}
+
+for (const screen of SCREENS)
+  for (const theme of THEMES)
+    test(`${screen.route} · ${screen.state} · ${theme}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.setTimeout(120_000);
+      const viewport: Viewport = isMobile ? "phone" : "desktop";
+      test.skip(
+        screen.only !== undefined && screen.only !== viewport,
+        `only on a ${screen.only}`,
+      );
+      const name = captureName(screen, viewport, theme);
+      const slug = captureSlug(screen, viewport, theme);
+
+      await page.emulateMedia({ colorScheme: theme });
+      // The saved theme wins over the system's (src/lib/theme.ts): set both.
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem("terpsicle:theme", t);
+        } catch {}
+      }, theme);
+      await page.addInitScript(recordLayoutShifts, FRAME);
+      if (screen.clock) await page.clock.setFixedTime(new Date(screen.clock));
+
+      const findings: Finding[] = [];
+      try {
+        if (screen.signedIn) await signIn(page);
+        if (screen.setup) await screen.setup(page);
+        if (screen.fail)
+          await page.route(screen.fail, (route) => route.abort("failed"));
+        await page.goto(screen.path);
+        findings.push(...(await settle(page)));
+        if (screen.ready) {
+          await screen.ready(page, viewport);
+          // What the state's own content brought in.
+          findings.push(...(await settle(page)));
+        }
+      } catch (error) {
+        findings.push({
+          check: "load",
+          element: screen.path,
+          detail: `the state didn't come up: ${firstLine(error)}`,
+        });
+      }
+
+      // The capture, whatever happened: it's what the owner reviews.
+      const picture = path.join(OUT, viewport, `${slug}.png`);
+      mkdirSync(path.dirname(picture), { recursive: true });
+      await page.screenshot({ path: picture }).catch(() => {});
+
+      for (const [what, check] of [
+        ["page", () => page.evaluate(inspectPage)],
+        ["headings", () => oneH1(page)],
+        ["layout shifts", () => layoutShifts(page)],
+        ["axe", () => axe(page)],
+      ] as const)
+        try {
+          findings.push(...(await check()));
+        } catch (error) {
+          findings.push({
+            check: "load",
+            element: what,
+            detail: `couldn't check: ${firstLine(error)}`,
+          });
+        }
+
+      const recorded: CaptureRecord["findings"] = findings.map((f) => {
+        const known = knownFailure(screen, viewport, theme, f);
+        return known ? { ...f, known: known.reason } : f;
+      });
+      const knownSeen = findings
+        .map((f) => knownFailure(screen, viewport, theme, f))
+        .filter((k): k is KnownFailure => k !== undefined)
+        .map(({ route, state, check, match }) => ({
+          route,
+          state,
+          check,
+          match,
+        }));
+      const record: CaptureRecord = {
+        name,
+        route: screen.route,
+        state: screen.state,
+        kind: screen.kind,
+        viewport,
+        theme,
+        path: screen.path,
+        picture: path.relative(OUT, picture),
+        findings: recorded,
+        knownSeen,
+      };
+      const file = path.join(OUT, "findings", `${slug}.json`);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(record, null, 2));
+
+      const fresh = recorded.filter((f) => f.known === undefined);
+      expect(
+        fresh.map((f) => `[${f.check}] ${f.element}: ${f.detail}`),
+        `${name}: ${fresh.length} finding(s). Fix them, or list one in KNOWN_FAILURES (e2e/screens/registry.ts) with the reason it waits.`,
+      ).toEqual([]);
+    });

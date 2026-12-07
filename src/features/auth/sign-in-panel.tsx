@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { useState } from "react";
 import {
   SIGN_IN_PITCH,
@@ -11,7 +10,8 @@ import { ProseLink } from "~/features/site/legal";
 import { track } from "~/lib/analytics";
 import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
-import type { EmptyAction } from "~/ui/empty-state";
+import type { GoogleAction } from "~/ui/empty-state";
+import { GoogleButton } from "~/ui/google-button";
 import { WithTooltip } from "~/ui/tooltip";
 import { useAccount } from "./account-store";
 
@@ -32,86 +32,60 @@ export function currentPath(): string {
   return `${pathname}${search}${hash}`;
 }
 
+/** What signing in uses, for the button's tooltip. */
+function signInHint(testMode: boolean): string {
+  return testMode
+    ? "Pick a test person instead of a Google account"
+    : `Use your ${UMD_ACCOUNTS_WORDS} account`;
+}
+
 /**
- * Sign-in as a first visit's filled action (`EmptyState`'s primary): the
- * same start, words and tooltip as {@link GoogleButton}, with Google's "G".
+ * Sign-in as a first visit's action (`EmptyState`'s primary): the kit's
+ * `GoogleButton`, with the same start, words and tooltip as
+ * {@link GoogleSignIn}.
  */
 export function useSignInAction(
   returnTo: string,
   from: SignInFrom,
-): EmptyAction {
+): GoogleAction {
   const testMode = useAccount((s) => s.flags.authTestMode);
-  const href = signInStartHref(SIGN_IN_START_PATH, returnTo);
-  const onClick = () => track("signin_started", { from });
-  if (testMode)
-    return {
-      label: "Sign in (test mode)",
-      hint: "Pick a test person instead of a Google account",
-      href,
-      onClick,
-    };
   return {
-    label: "Sign in with Google",
-    hint: `Use your ${UMD_ACCOUNTS_WORDS} account`,
-    icon: <img src="/google-g.svg" alt="" width={16} height={16} />,
-    href,
-    onClick,
+    google: {
+      href: signInStartHref(SIGN_IN_START_PATH, returnTo),
+      onClick: () => track("signin_started", { from }),
+      tooltip: signInHint(testMode),
+      testMode,
+    },
   };
 }
 
 /**
- * "Sign in with Google": the kit's filled `Button` at a first visit's size,
- * as `useSignInAction` draws it in `EmptyState`, so sign-in looks the same
- * wherever it's offered. Google's "G" keeps its own colors (never recolored),
- * so it's a file (public/google-g.svg), not tokens. It's a link: the start is
- * a navigation. In test mode it says so and leads to /auth/test instead
- * (V2.md §4.6).
+ * "Sign in with Google" wherever it's offered: the kit's `GoogleButton`,
+ * in Google's own colors, never a product's fill, so sign-in looks the same
+ * in every product. It's a link: the start is a navigation. In test mode it
+ * says so and leads to /auth/test instead (V2.md §4.6).
  */
-export function GoogleButton({
+export function GoogleSignIn({
   returnTo,
   from,
   onStart,
-  quiet = false,
-  className,
 }: {
   returnTo: string;
   from: SignInFrom;
   /** Runs as the sign-in starts, before the page leaves. */
   onStart?: () => void;
-  /**
-   * An outline button at the usual size, where sign-in is one suggestion
-   * among others (Home's callouts), not the page's one action.
-   */
-  quiet?: boolean;
-  /** Its width: the whole column unless the page says otherwise ("w-fit"). */
-  className?: string;
 }) {
   const testMode = useAccount((s) => s.flags.authTestMode);
-  const href = signInStartHref(SIGN_IN_START_PATH, returnTo);
-  const onClick = () => {
-    onStart?.();
-    track("signin_started", { from });
-  };
   return (
-    <WithTooltip
-      label={
-        testMode
-          ? "Pick a test person instead of a Google account"
-          : `Use your ${UMD_ACCOUNTS_WORDS} account`
-      }
-    >
-      <Button
-        variant={quiet ? "outline" : "default"}
-        size={quiet ? "default" : "lg"}
-        className={cn("w-full", className)}
-        render={<a href={href} onClick={onClick} />}
-      >
-        {testMode ? null : (
-          <img src="/google-g.svg" alt="" width={16} height={16} />
-        )}
-        {testMode ? "Sign in (test mode)" : "Sign in with Google"}
-      </Button>
-    </WithTooltip>
+    <GoogleButton
+      href={signInStartHref(SIGN_IN_START_PATH, returnTo)}
+      onClick={() => {
+        onStart?.();
+        track("signin_started", { from });
+      }}
+      tooltip={signInHint(testMode)}
+      testMode={testMode}
+    />
   );
 }
 
@@ -132,7 +106,7 @@ export function SignInPanel({
   return (
     <div className="space-y-3">
       {pitch ? <p className="text-fg">{SIGN_IN_PITCH}</p> : null}
-      <GoogleButton returnTo={returnTo} from={from} className="w-fit" />
+      <GoogleSignIn returnTo={returnTo} from={from} />
       <p className="text-muted text-xs">
         Use your {UMD_ACCOUNTS_WORDS} account. We keep your name and email,
         never your photo, mail or files.{" "}
