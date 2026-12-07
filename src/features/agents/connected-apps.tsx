@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { scopeList } from "~/core/agents/scopes";
 import type { AgentGrant } from "~/core/schema/agents";
 import { agentsApi } from "~/server/fns/agents";
@@ -50,14 +51,19 @@ export function ConnectedAppsSection() {
             No apps can act for you. An AI app like Claude or ChatGPT can
             connect to your Terpsicle at{" "}
             <span className="ident text-fg">terpsicle.com/mcp/account</span>,
-            after you say what it may do.
+            after you say what it may do. <AgentsLink />
           </p>
         ) : (
-          <ul className="flex flex-col">
-            {list.data.grants.map((g) => (
-              <AppRow key={g.id} grant={g} />
-            ))}
-          </ul>
+          <>
+            <ul className="flex flex-col">
+              {list.data.grants.map((g) => (
+                <AppRow key={g.id} grant={g} />
+              ))}
+            </ul>
+            <p className="text-muted text-xs">
+              <AgentsLink />
+            </p>
+          </>
         )
       ) : list.isError ? (
         <InlineError
@@ -72,6 +78,20 @@ export function ConnectedAppsSection() {
         />
       )}
     </PageSection>
+  );
+}
+
+/** Each app's steps, on /agents. */
+function AgentsLink() {
+  return (
+    <WithTooltip label="Steps for Claude, ChatGPT, Codex and more">
+      <Link
+        to="/agents"
+        className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
+      >
+        How to connect an app
+      </Link>
+    </WithTooltip>
   );
 }
 

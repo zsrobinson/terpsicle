@@ -132,5 +132,8 @@ describe("ConnectedAppsSection", () => {
     renderInRouter(withQuery(<ConnectedAppsSection />));
     expect(await screen.findByText(/No apps can act for you/)).toBeVisible();
     expect(screen.getByText("terpsicle.com/mcp/account")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "How to connect an app" }),
+    ).toHaveAttribute("href", "/agents");
   });
 });
