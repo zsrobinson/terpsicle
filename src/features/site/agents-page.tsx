@@ -250,7 +250,7 @@ function AppSteps({ app }: { app: AgentApp }) {
   return (
     <details name="agent-app" className="group">
       <WithTooltip label={`How to connect ${app.name}`}>
-        <summary className="-mx-2 flex cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-hover [&::-webkit-details-marker]:hidden">
+        <summary className="-mx-2 flex cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-hover [&::-webkit-details-marker]:hidden">
           <span className="font-medium text-fg">{app.name}</span>
           <span className="emph-secondary min-w-0 flex-1 truncate text-sm">
             {app.how}
