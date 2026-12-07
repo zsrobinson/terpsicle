@@ -1,6 +1,6 @@
 # Moderation
 
-One shared, model-first service decides whether something a person wrote in Terpsicle Reviews or Terpsicle Chat can be shown. Clean posts publish on their own. In Reviews, only uncertain or flagged ones reach the owner in `/admin`, so the human queue stays small (`docs/decisions.md`: "Moderation is model-first"). **Nothing in Chat reaches a person** (below).
+One shared, model-first service decides whether something a person wrote in Reviews or Chat can be shown. Clean posts publish on their own. In Reviews, only uncertain or flagged ones reach the owner in `/admin`, so the human queue stays small (`docs/decisions.md`: "Moderation is model-first"). **Nothing in Chat reaches a person** (below).
 
 **Chat is lighter than Reviews** (the owner, 2026-09-27, `docs/decisions.md`: "Chat moderation is light, invisible and hard to spam"): "i just don't want any *really* nasty things there. i mostly want to make sure that it's not abused in ways like spamming something in a million different course channels". Phone numbers, emails, rooms, links, casual insults, homework talk, asking for help and code all publish in chat. Sharing answers never stops a message: "Posting here" and a one-time note in the composer say, as a plain fact, that your name is on it.
 

@@ -239,7 +239,7 @@ export const api = {
         options,
       ),
   },
-  /** Terpsicle Reviews (docs/V2.md §7.4). Reading needs no sign-in. */
+  /** Reviews (docs/V2.md §7.4). Reading needs no sign-in. */
   reviews: {
     /** A page of an instructor's published reviews, newest first. */
     list: (

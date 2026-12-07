@@ -455,7 +455,7 @@ function ChatPiece() {
   };
   return (
     <div className="flex flex-col items-end gap-2">
-      <WithTooltip label="Open Terpsicle Chat">
+      <WithTooltip label="Open Chat">
         <a
           href="/chat"
           className="mk-join flex h-8 items-center gap-2 border border-keyline bg-raised px-2.5 font-semibold text-base shadow-offset hover:bg-hover"

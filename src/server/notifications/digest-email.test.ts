@@ -35,8 +35,8 @@ describe("renderChatDigestEmail", () => {
     expect(email.subject).toBe("23 unread in your class chats");
     expect(email.text).toContain(`message ${DIGEST_LINES_MAX}\n`);
     expect(email.text).not.toContain(`message ${DIGEST_LINES_MAX + 1}\n`);
-    expect(email.text).toContain("And 3 more in Terpsicle Chat.");
-    expect(email.html).toContain("And 3 more in Terpsicle Chat.");
+    expect(email.text).toContain("And 3 more in Chat.");
+    expect(email.html).toContain("And 3 more in Chat.");
     expect(email.headers).toEqual({ "Auto-Submitted": "auto-generated" });
   });
 

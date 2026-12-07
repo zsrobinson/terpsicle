@@ -172,7 +172,7 @@ export function ReadThem({
     return (
       <p>
         <WithTooltip
-          label={`All of ${name}'s reviews and grades in ${course}, in Terpsicle Reviews`}
+          label={`All of ${name}'s reviews and grades in ${course}, in Reviews`}
         >
           <a
             href={`${instructorPagePath(slug)}?course=${course}`}
