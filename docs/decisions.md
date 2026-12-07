@@ -1005,3 +1005,8 @@ Revisit if: people want to search instructors who aren't on PlanetTerp, or secti
 2026-12-07 · owner (14B) · app-wide
 "just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`.
 Revisit if: people report deleting by accident anyway, or find the second press a chore.
+
+### The tab bar's pill
+2026-12-07 · owner (17B) · phones
+"just do everything", taking 17B: the tab you're on is a 40px pill in its product's soft tint (Home's is ink's), its mark in color and its name in semibold ink at 14px; the other tabs are their marks alone, gray at half strength, with their names kept for screen readers and tooltips. Moving to a tab opens its name from nothing to its width over 280ms (`cubic-bezier(.2,.8,.2,1)`), with no width animation under Reduce Motion. Tap-to-top, Plan's slot, the hide rules and `aria-current` stay. It fits from 320 points. This changes "Phones get a tab bar"'s labeled tabs.
+Revisit if: people can't find a tab by its mark alone.

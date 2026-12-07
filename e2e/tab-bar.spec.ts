@@ -5,8 +5,8 @@ import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
 // "Tab bar"; docs/design/hybrid.md §2): Home, Schedule, Chat, Plan and
-// Todo, five labeled tabs edge to edge, whole at 375 and 393 points, each a
-// 44px link with the one you're on current. Reviews' pages keep the bar with
+// Todo, five tabs from 320 points up, each a 44px link; the one you're on is
+// current, a pill in its product's tint with its name. Reviews' pages keep the bar with
 // no tab current; Home leads to them. The workbench drawer rests on it and covers it at full; a text
 // field's keyboard and a Chat room take its place; toasts sit above it and
 // sheets cover it, wherever they open from. The
@@ -43,37 +43,47 @@ async function box(page: Page, selector: string) {
   return found;
 }
 
-for (const width of [375, 393])
-  test(`five whole labels at ${width}pt, 44px each, edge to edge, where you are current`, async ({
+for (const width of [320, 375, 393])
+  test(`five tabs at ${width}pt, 44px each, where you are a pill with its name`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 812 });
     await page.goto("/chat");
     await hydrated(page);
     const links = tabBar(page).getByRole("link");
+    // Every tab keeps its name for screen readers; only the current one
+    // shows it.
     await expect(links).toHaveText(TABS);
-    await expect(
-      tabBar(page).getByRole("link", { name: "Chat" }),
-    ).toHaveAttribute("aria-current", "page");
+    const chat = tabBar(page).getByRole("link", { name: "Chat" });
+    await expect(chat).toHaveAttribute("aria-current", "page");
     await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
 
     const bar = await box(page, "[data-tab-bar]");
     expect(Math.round(bar.x)).toBe(0);
     expect(Math.round(bar.width)).toBe(width);
+    let right = 0;
     for (const name of TABS) {
       const link = tabBar(page).getByRole("link", { name });
       const size = await link.boundingBox();
       expect(size?.height, name).toBeGreaterThanOrEqual(44);
       expect(size?.width, name).toBeGreaterThanOrEqual(44);
-      // The word shows whole, not "Sched…".
-      expect(
-        await link
-          .locator("span")
-          .first()
-          .evaluate((el) => el.scrollWidth <= el.clientWidth),
-        name,
-      ).toBe(true);
+      // In order, side by side, all inside the screen.
+      expect(size?.x ?? 0, name).toBeGreaterThanOrEqual(right);
+      right = (size?.x ?? 0) + (size?.width ?? 0);
+      expect(right, name).toBeLessThanOrEqual(width);
     }
+    // The current tab's name shows whole, not "Ch…"; the others' don't show.
+    const label = chat.locator("[data-tab-label]");
+    await expect
+      .poll(() => label.evaluate((el) => el.scrollWidth <= el.clientWidth))
+      .toBe(true);
+    expect((await label.boundingBox())?.width ?? 0).toBeGreaterThan(0);
+    const other = tabBar(page)
+      .getByRole("link", { name: "Todo" })
+      .locator("[data-tab-label]");
+    await expect
+      .poll(async () => (await other.boundingBox())?.width ?? 0)
+      .toBe(0);
     // The product menu gave its place to the tab bar.
     await expect(
       page.getByRole("banner").getByRole("button", { name: /^Terpsicle/ }),

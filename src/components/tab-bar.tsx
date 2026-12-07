@@ -36,14 +36,15 @@ export function TabBar() {
       data-tab-bar=""
       className="fixed inset-x-0 bottom-0 z-40 border-hairline border-t bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) md:hidden"
     >
-      <ul className="flex h-12.5 items-center gap-px px-1">
-        <li className="flex min-w-0 flex-1">
+      <ul className="flex h-12.5 items-center justify-around px-1">
+        <li className="flex">
           <TabBarItem
             to={HOME_PATH}
             label="Home"
             tooltip="Home"
             icon={<Mark id="umbrella" size={20} />}
             current={place.current === "home"}
+            tint={TINT.home}
             onReselect={toTop}
           />
         </li>
@@ -53,7 +54,7 @@ export function TabBar() {
             <li
               key={p.id}
               className={cn(
-                "min-w-0 flex-1",
+                "min-w-0",
                 // Plan's slot is always drawn, and shown where the head
                 // script found Plan on (or once the account says so), so
                 // the bar never redraws as four tabs and then five
@@ -70,6 +71,7 @@ export function TabBar() {
                 tooltip={link.outside ? link.tooltip : p.view}
                 icon={<Mark id={p.id} size={20} />}
                 current={place.current === p.id}
+                tint={TINT[p.id]}
                 onReselect={toTop}
               />
             </li>
@@ -79,6 +81,16 @@ export function TabBar() {
     </nav>
   );
 }
+
+/** Each tab's pill while current: its product's soft tint; Home is ink's. */
+const TINT: Record<"home" | (typeof PRODUCTS)[number]["id"], string> = {
+  home: "bg-accent-soft",
+  schedule: "bg-product-schedule-soft",
+  reviews: "bg-product-reviews-soft",
+  chat: "bg-product-chat-soft",
+  plan: "bg-product-plan-soft",
+  todo: "bg-product-todo-soft",
+};
 
 /**
  * The tab you're on, tapped again: back to the top of the page, and of
