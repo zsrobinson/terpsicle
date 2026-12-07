@@ -11,7 +11,9 @@ import { offeringRecord, offeringStrip } from "~/core/history/offering-pattern";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { FourYearProblem } from "~/core/schema/four-year";
 import { track } from "~/lib/analytics";
-import { applyFix } from "./actions";
+import { Button } from "~/ui/button";
+import { WithTooltip } from "~/ui/tooltip";
+import { applyFix, removeEntries } from "./actions";
 import { useModel, usePlanNav, useProblemCounts } from "./model";
 import { PlanView } from "./views";
 
@@ -135,21 +137,76 @@ function Row({ problem }: { problem: FourYearProblem }) {
   );
 }
 
+/** Removals Problems can do in one tap: the later of each repeat, and unneeded placeholders. */
+const BULK: readonly {
+  kind: FourYearProblem["kind"];
+  label: (n: number) => string;
+  tooltip: string;
+  done: (n: number) => string;
+}[] = [
+  {
+    kind: "repeated-course",
+    label: (n) => `Remove the ${n} planned repeats`,
+    tooltip:
+      "Takes out the later copy of each course you have twice, keeping the one you took or planned first",
+    done: (n) => `Removed ${n} planned repeats`,
+  },
+  {
+    kind: "unneeded-placeholder",
+    label: (n) => `Remove the ${n} unneeded placeholders`,
+    tooltip:
+      "Takes out GenEd placeholders for categories your courses already cover",
+    done: (n) => `Removed ${n} GenEd placeholders`,
+  },
+];
+
+function BulkFixes({ problems }: { problems: readonly FourYearProblem[] }) {
+  const { doc } = useModel();
+  const rows = BULK.map((b) => ({
+    ...b,
+    ids: problems.flatMap((p) =>
+      p.kind === b.kind && p.fix?.kind === "remove" ? [p.fix.entryId] : [],
+    ),
+  })).filter((b) => b.ids.length >= 2);
+  if (rows.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2 px-4 py-3">
+      {rows.map((b) => (
+        <WithTooltip key={b.kind} label={b.tooltip}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              removeEntries(doc, b.kind, b.ids, b.done(b.ids.length))
+            }
+          >
+            {b.label(b.ids.length)}
+          </Button>
+        </WithTooltip>
+      ))}
+    </div>
+  );
+}
+
 export function ProblemsPanel() {
   const { problems } = useModel();
   if (problems.length === 0)
     return (
       <ProblemsClear>
-        Prerequisites out of order, light semesters, repeated courses, courses
-        Testudo hasn't offered lately or in a semester they usually aren't, and
-        transfer credit it didn't match show up here.
+        Prerequisites out of order, light semesters, repeated courses, GenEd
+        placeholders you no longer need, courses Testudo hasn't offered lately
+        or in a semester they usually aren't, and transfer credit it didn't
+        match show up here.
       </ProblemsClear>
     );
   return (
-    <ProblemList
-      problems={problems}
-      row={(problem) => <Row key={problem.id} problem={problem} />}
-    />
+    <>
+      <BulkFixes problems={problems} />
+      <ProblemList
+        problems={problems}
+        row={(problem) => <Row key={problem.id} problem={problem} />}
+      />
+    </>
   );
 }
 
