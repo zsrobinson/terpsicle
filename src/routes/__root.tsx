@@ -1,4 +1,5 @@
 import { ROUTE_STATES_PRELOAD } from "virtual:terpsicle/route-states-preload";
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -104,6 +105,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         sizes: "180x180",
       },
       ...pwaLinks,
+      // The text face, fetched with the page rather than once the stylesheet
+      // asks: a page drawn in the fallback swapped to it after, and "Sign
+      // in" and every label beside it moved (e2e/app-sidebar.spec.ts). The
+      // Latin file only: the rest load if a page needs them.
+      {
+        rel: "preload",
+        href: geist,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       // Every page but `/` may be drawn as loading, or fail, before its code
       // arrives: fetch the router's states alongside the page's own code
       // (~/features/site/lazy-route-states). `/` has its own frame.

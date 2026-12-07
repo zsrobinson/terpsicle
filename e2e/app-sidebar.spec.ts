@@ -21,6 +21,18 @@ test.afterEach(() => {
 const sidebar = (page: Page) =>
   page.getByRole("complementary", { name: "Terpsicle" });
 
+/**
+ * A reload with nothing cached, as a visit days later: the web font comes
+ * over the network again, so a swap from the fallback would show. The
+ * frame's marks on <html> stay, as they do between visits.
+ */
+async function coldReload(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.clearBrowserCache");
+  await cdp.detach();
+  await page.reload();
+}
+
 /** Where the page's own content starts: after the sidebar's width. */
 const pageStart = (page: Page) =>
   page
@@ -277,7 +289,9 @@ test.describe("on a phone", () => {
       page.getByRole("navigation", { name: "Tab bar" }).getByRole("link"),
     ).toHaveCount(5);
     const tabShifts = await recordShifts(page, "[data-tab-bar]");
-    await page.reload();
+    // The bar too: its "Sign in" kept its width as the web font came in.
+    const barShifts = await recordShifts(page, '[data-slot="app-bar"]');
+    await coldReload(page);
     await expect(
       page.getByRole("navigation", { name: "Tab bar" }).getByRole("link", {
         name: /^Plan/,
@@ -285,7 +299,9 @@ test.describe("on a phone", () => {
     ).toBeVisible();
     // Settled: the account has answered.
     await expect(page.getByTestId("account-placeholder")).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
     expect(await tabShifts()).toEqual([]);
+    expect(await barShifts()).toEqual([]);
     await expect(sidebar(page)).toBeHidden();
   });
 });
