@@ -152,9 +152,7 @@ describe("Courses tab", () => {
     await user.click(
       await screen.findByRole("button", { name: "Actions for ENGL393" }),
     );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Remove from plan" }),
-    );
+    await user.click(await screen.findByRole("menuitem", { name: "Remove" }));
     expect(openPlanNow()?.courses.some((c) => c.courseCode === "ENGL393")).toBe(
       false,
     );
@@ -184,14 +182,14 @@ describe("Courses tab", () => {
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
     ).toEqual([
-      "See sections and details",
-      "Change color",
+      "Sections",
+      "Color",
       "Bookmark instead",
       "Copy section number",
-      "Remove from plan",
+      "Remove",
     ]);
     // From the keyboard, as a submenu goes: right to open it.
-    const change = within(menu).getByRole("menuitem", { name: "Change color" });
+    const change = within(menu).getByRole("menuitem", { name: "Color" });
     await user.keyboard("{ArrowDown}{ArrowDown}");
     await waitFor(() => expect(change).toHaveFocus());
     await user.keyboard("{ArrowRight}");

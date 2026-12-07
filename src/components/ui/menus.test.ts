@@ -60,4 +60,32 @@ describe("menus", () => {
       .map(([path]) => path);
     expect(raw).toEqual([]);
   });
+
+  // docs/COHESION.md, "Click first, right-click as a shortcut": a right-click
+  // menu is an extra for whoever reaches for it, never the only way. Each
+  // one's actions are also on something you can see and click, by the same
+  // names in the same order. A new right-click menu lands here with where
+  // its visible twin is.
+  it("each right-click menu has a visible twin", () => {
+    const TWINS: Record<string, string> = {
+      // The row's ⋯ (RowMenu), and on a block the tool strip (block-tools).
+      "/src/features/courses/courses-panel.tsx": "RowMenu",
+      // An own task's ⋯ (todo-lists, TaskMenu); else the checkbox and link.
+      "/src/features/todo/task-menu.tsx": "TaskMenuItems",
+      // The hover toolbar: React, Reply, then ⋯ with the rest.
+      "/src/features/chat/message-row.tsx": "function Toolbar",
+      // The room's Options in its top bar; opening it marks it read.
+      "/src/features/chat/room-menu.tsx": "export function RoomMenu",
+      // The kit's own showcase.
+      "/src/features/admin/kit-page.tsx": "ActionMenu",
+    };
+    const users = Object.entries(SOURCES)
+      .filter(([path]) => path !== ACTION_MENU)
+      .filter(([, text]) => /<ActionContextMenu\b/.test(code(text)))
+      .map(([path]) => path)
+      .sort();
+    expect(users).toEqual(Object.keys(TWINS).sort());
+    for (const [path, twin] of Object.entries(TWINS))
+      expect(SOURCES[path], `${path}'s visible twin`).toContain(twin);
+  });
 });
