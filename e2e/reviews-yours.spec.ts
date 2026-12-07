@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea, pageHydrated } from "./account";
 
 // Terpsicle Reviews in two columns (owner, 2026-09-29), on `pnpm dev:mock`:
 // the search as an autocomplete over the page, the smaller one in the family
@@ -24,8 +25,9 @@ const bar = (page: Page) => page.locator("[data-slot=app-bar]");
 
 /** The page's code is running: the account has answered. */
 async function hydrated(page: Page) {
+  await pageHydrated(page);
   await expect(
-    bar(page).getByRole("button", { name: /^(Sign in|Account: )/ }),
+    accountArea(page).getByRole("button", { name: /^(Sign in|Account: )/ }),
   ).toBeVisible();
 }
 
@@ -64,16 +66,19 @@ async function tookLastSummer(page: Page) {
 }
 
 /** Signs in as a throwaway person, who has written nothing. */
-async function signIn(page: Page, id: string) {
-  const status = await page.evaluate(async (userId) => {
+/** Signs in as a test person; resolves to where a sign-in lands (/reviews?signed-in=1). */
+async function signIn(page: Page, id: string): Promise<string> {
+  const { status, landing } = await page.evaluate(async (userId) => {
     const response = await fetch("/api/auth/test-sign-in", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId, return: "/reviews" }),
     });
-    return response.status;
+    const body: { return?: string } = await response.json();
+    return { status: response.status, landing: body.return ?? "" };
   }, id);
   expect(status).toBe(200);
+  return landing;
 }
 
 test("the search's results open over the page, and the keys move through them", async ({
@@ -264,7 +269,7 @@ test("the front door's narrow column lists the classes you took", async ({
   ).toBeVisible();
 });
 
-test("the bar's other products fold to their marks until you reach for them", async ({
+test("a Reviews page names its product in the sidebar, and every product keeps its tooltip", async ({
   page,
   isMobile,
 }) => {
@@ -272,44 +277,23 @@ test("the bar's other products fold to their marks until you reach for them", as
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/reviews/cmsc351");
   await hydrated(page);
-  const tabs = bar(page).getByRole("navigation", { name: "Products" });
-  const width = (name: string) =>
-    tabs
-      .getByRole("link", { name })
-      .locator("[data-tab-name]")
-      .evaluate((el) => el.getBoundingClientRect().width);
-  // At rest: Reviews keeps its name; the others are just their marks, and
-  // still named for a screen reader, with their tooltips.
-  await expect(tabs.getByRole("link", { name: "Reviews" })).toHaveAttribute(
+  // The bar's product tabs gave way to the sidebar (e2e/family-bar.spec.ts
+  // has the tabs, where pages still have them).
+  const products = page
+    .getByRole("complementary", { name: "Terpsicle" })
+    .getByRole("navigation", { name: "Products" });
+  await expect(products.getByRole("link", { name: "Reviews" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await expect.poll(() => width("Reviews")).toBeGreaterThan(30);
-  await expect.poll(() => width("Schedule")).toBeLessThan(1);
-  await expect(tabs.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-    "data-tooltip",
-    "",
-  );
-
-  // Hovering a tab opens its name, and only its (the family bar's one
-  // implementation, ProductTabs; e2e/family-bar.spec.ts has the rest).
-  await tabs.getByRole("link", { name: "Schedule" }).hover();
-  await expect.poll(() => width("Schedule")).toBeGreaterThan(30);
-  expect(await width("Chat")).toBeLessThan(1);
-  await page.mouse.move(700, 600);
-  await expect.poll(() => width("Schedule")).toBeLessThan(1);
-
-  // So does tabbing to one.
-  await tabs.getByRole("link", { name: "Chat" }).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  await expect.poll(() => width("Chat")).toBeGreaterThan(20);
-
-  // Every product's bar folds the same way.
-  await page.goto("/todo");
-  await hydrated(page);
-  await expect.poll(() => width("Todo")).toBeGreaterThan(30);
-  await expect.poll(() => width("Schedule")).toBeLessThan(1);
+  for (const name of ["Schedule", "Chat", "Plan", "Todo"])
+    await expect(products.getByRole("link", { name })).toHaveAttribute(
+      "data-tooltip",
+      "",
+    );
+  await expect(
+    bar(page).getByRole("navigation", { name: "Products" }),
+  ).toHaveCount(0);
 });
 
 test("a signed-in visitor never sees the signed-out copy, from the first paint", async ({
@@ -349,18 +333,20 @@ test("a signed-in visitor never sees the signed-out copy, from the first paint",
     document.addEventListener("DOMContentLoaded", check);
   });
   await tookLastSummer(page);
-  await signIn(page, "e2enoflash");
+  // From where a sign-in lands: this browser last saw itself signed out.
+  const landing = await signIn(page, "e2enoflash");
+  expect(landing).toMatch(/^\/reviews\?signed-in=1$/);
   for (const path of [
-    "/reviews",
+    landing,
     "/reviews/cmsc351",
     "/reviews/ashdown-keiko?course=CMSC351",
   ]) {
     await page.goto(path);
     await expect(
-      bar(page).getByRole("button", { name: /^Account: / }),
+      accountArea(page).getByRole("button", { name: /^Account: / }),
     ).toBeVisible();
     // The page has said what it knows by now.
-    if (path === "/reviews")
+    if (path === landing)
       await expect(
         page.getByRole("heading", { name: "Review your classes" }),
       ).toBeVisible();

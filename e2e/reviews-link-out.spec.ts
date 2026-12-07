@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { pageHydrated } from "./account";
 import { lowerPlanDrawer } from "./plan-drawer";
 import { liveToasts } from "./toasts";
 
@@ -45,7 +46,7 @@ async function linksOut(link: ReturnType<Page["getByRole"]>) {
   await expect(link.locator("[data-outside-arrow]")).toBeVisible();
 }
 
-test("the family bar's purple tab opens PlanetTerp in a new tab", async ({
+test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
   page,
   isMobile,
 }) => {
@@ -70,10 +71,18 @@ test("the family bar's purple tab opens PlanetTerp in a new tab", async ({
   // This page stays where it was.
   await expect(page).toHaveURL(/\/schedule/);
 
-  // Narrower, in the product menu, it says where it goes.
+  // Folded to its marks, the mark still goes out, and says so.
   await page.setViewportSize({ width: 900, height: 800 });
+  await expect(reviews).toBeVisible();
+  await linksOut(reviews);
+
+  // A page without the sidebar keeps the bar's product menu, which says
+  // where it goes.
+  await page.goto("/privacy");
+  await pageHydrated(page);
   await page
-    .getByRole("button", { name: /Schedule/ })
+    .getByRole("banner")
+    .getByRole("button", { name: /^Terpsicle/ })
     .first()
     .click();
   const item = page.getByRole("menuitem", { name: /^Reviews/ });

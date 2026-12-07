@@ -79,7 +79,9 @@ test("signed in, the account is thumb-sized too", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Account: / })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByTestId("notifications-bell")).toHaveCount(0);
+  await expect(
+    page.getByTestId("notifications-bell").filter({ visible: true }),
+  ).toHaveCount(0);
   const targets = await barTargets(page);
   expect(targets.map((t) => t.name)).toContainEqual(
     expect.stringMatching(/^Account: /),

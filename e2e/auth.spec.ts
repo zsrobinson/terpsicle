@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea } from "./account";
 import { OPEN_VIEW } from "./sidebar";
 
 // Identity in test mode (docs/AUTH.md, V2.md §4.6): `pnpm dev:mock` runs the
@@ -23,9 +24,9 @@ async function open(page: Page, path = "/schedule") {
 }
 
 const signInButton = (page: Page) =>
-  page.getByRole("banner").getByRole("button", { name: "Sign in" });
+  accountArea(page).getByRole("button", { name: "Sign in" });
 const accountButton = (page: Page, name: string) =>
-  page.getByRole("banner").getByRole("button", { name: `Account: ${name}` });
+  accountArea(page).getByRole("button", { name: `Account: ${name}` });
 
 async function sessionCookie(page: Page) {
   const cookies = await page.context().cookies();
@@ -117,12 +118,11 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
     page.getByRole("link", { name: /Google Account/ }),
   ).toHaveAttribute("href", "https://myaccount.google.com/personal-info");
   // The site's frame: the products and your account, so any product is one
-  // click back.
-  const header = page.getByRole("banner");
+  // click back (from md, the sidebar's).
   await expect(
-    header.getByRole("button", { name: "Account: Test Admin" }),
+    accountArea(page).getByRole("button", { name: "Account: Test Admin" }),
   ).toBeVisible();
-  await header
+  await page
     .getByRole("navigation", { name: "Products" })
     .getByRole("link", { name: "Reviews" })
     .click();

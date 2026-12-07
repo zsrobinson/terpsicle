@@ -5,6 +5,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { accountArea } from "./account";
 
 // Plan sync in test mode (docs/V2.md §5, §4.6): the real /api/sync routes
 // over the dev server's local D1, and two browser contexts signed in as the
@@ -43,7 +44,7 @@ const planTabs = (page: Page) =>
 const syncStatus = (page: Page) =>
   page.getByRole("banner").locator("[data-sync-status]");
 const accountButton = (page: Page) =>
-  page.getByRole("banner").getByRole("button", { name: /^Account: E2E / });
+  accountArea(page).getByRole("button", { name: /^Account: E2E / });
 
 async function openScheduler(page: Page, path = "/schedule") {
   await page.goto(path);
@@ -184,7 +185,7 @@ test("signing out keeps this device's plans", async ({ browser, baseURL }) => {
   await accountButton(page).click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(
-    page.getByRole("banner").getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("button", { name: "Sign in" }),
   ).toBeVisible();
   await expect(syncStatus(page)).toHaveCount(0);
   await expect(page.getByTestId("course-row-ENGL393")).toBeVisible();

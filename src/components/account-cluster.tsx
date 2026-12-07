@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { MessageSquareText, Settings } from "lucide-react";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { AccountButton } from "~/features/auth/account-button";
@@ -38,6 +39,9 @@ export function AccountCluster({
   compact,
   crowded,
   tabbed,
+  accountOnly = false,
+  side = "bottom",
+  className,
 }: {
   /** Where feedback is filed; null where there's no Feedback (`/privacy`). */
   feedback: FeedbackProduct | null;
@@ -49,29 +53,59 @@ export function AccountCluster({
   crowded: boolean;
   /** The page has the phone's tab bar, which took the product menu's place. */
   tabbed: boolean;
+  /**
+   * The account button alone, with Feedback, Notifications and Support as
+   * its menu's items: a page with the desktop sidebar, whose foot holds
+   * them and hosts their sheets (one host, so one sheet opens), so the
+   * bar is the same on the server as on a phone and nothing in it moves.
+   */
+  accountOnly?: boolean;
+  /**
+   * Where its tooltips, the list, Support's card and the account menu open:
+   * under the bar, or beside the desktop sidebar's foot, where opening up
+   * would cover the controls above.
+   */
+  side?: "bottom" | "right";
+  /** The desktop sidebar's foot lays it out its own way. */
+  className?: string;
 }) {
   const phoneMenus = usePhoneMenus();
   // Until /api/me answers, a phone's Feedback doesn't show, so nothing
   // flashes before it moves into the menu.
   const accountLoading = useAccount((s) => s.status === "loading");
   const bellShown = useBellShown();
+  const bellButton = !accountOnly && !crowded;
   const unreadNote = useUnreadNote();
-  const inMenu = crowded && feedback !== null;
+  const folded = crowded || accountOnly;
+  const inMenu = folded && feedback !== null;
   return (
     <div
       data-slot="account-cluster"
-      className="flex shrink-0 items-center gap-1"
+      className={cn("flex shrink-0 items-center gap-1", className)}
     >
-      {feedback ? (
+      {feedback && !accountOnly ? (
         <FeedbackButton
           product={feedback}
           pathname={pathname}
           compact={compact}
           showButton={!inMenu && !(crowded && accountLoading)}
+          side={side}
         />
       ) : null}
-      <NotificationsBell showButton={!crowded} />
-      {feedback && !inMenu ? <CoffeeButton /> : null}
+      {accountOnly ? null : (
+        <NotificationsBell showButton={!crowded} side={side} />
+      )}
+      {bellButton && accountLoading ? (
+        // The bell's place while the account answers, where this browser
+        // was last signed in (the head script's mark, ~/lib/boot-hints):
+        // nothing beside it moves when it arrives.
+        <span
+          aria-hidden="true"
+          data-testid="bell-placeholder"
+          className="hidden size-8 shrink-0 [:root[data-boot-account=in]_&]:block"
+        />
+      ) : null}
+      {feedback && !inMenu ? <CoffeeButton side={side} /> : null}
       <AccountButton
         compact={compact}
         // Where signing in is off there's no account menu: its stand-in
@@ -83,14 +117,15 @@ export function AccountCluster({
           </ThemeToggle>
         }
         signInPage={isSignInPath(pathname)}
+        side={side}
         items={
           <MenuItems
             feedback={inMenu}
-            bell={crowded && bellShown}
+            bell={folded && bellShown}
             about={tabbed && phoneMenus}
           />
         }
-        note={crowded ? unreadNote : null}
+        note={folded ? unreadNote : null}
       />
     </div>
   );

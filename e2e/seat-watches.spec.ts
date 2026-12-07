@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { alertsHarnessPort } from "../scripts/e2e-checkout";
+import { accountArea } from "./account";
 import { OPEN_VIEW } from "./sidebar";
 
 // Seat watches end to end (SPEC §3.12, V2.md §6.5): signed out, "Watch for a
@@ -120,9 +121,7 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
   await page.getByRole("link", { name: "Sign in (test mode)" }).click();
   await page.getByRole("button", { name: "Sign in as Test Student" }).click();
   await expect(
-    page
-      .getByRole("banner")
-      .getByRole("button", { name: "Account: Test Student" }),
+    accountArea(page).getByRole("button", { name: "Account: Test Student" }),
   ).toBeVisible({ timeout: 15_000 });
   // Nothing more to click: the account now watches it. (Its toast can sit
   // behind the first sign-in's own messages, so ask the API.)
@@ -187,8 +186,7 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
   );
 
   // The account menu's Watching list: Stop is immediate, with Undo.
-  await page
-    .getByRole("banner")
+  await accountArea(page)
     .getByRole("button", { name: "Account: Test Student" })
     .click();
   await page.getByRole("menuitem", { name: "Watching for a seat" }).click();

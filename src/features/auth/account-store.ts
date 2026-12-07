@@ -9,6 +9,7 @@ import {
   type MeUser,
 } from "~/core/schema";
 import { SYNC_RESET_KEY } from "~/features/sync/status";
+import { FLAGS_KEY, SIGNED_IN_KEY, syncBootHints } from "~/lib/boot-hints";
 import { clientConfig } from "~/lib/config";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
@@ -82,7 +83,8 @@ export const FLAGS_OFF: Flags = {
  * again, and keeps them when it can't get an answer: turning every product
  * off on a flaky connection hid Plan's tab and the account button.
  */
-const FLAGS_KEY = "terpsicle:flags";
+// FLAGS_KEY and SIGNED_IN_KEY: ~/lib/boot-hints, whose head script reads
+// them before the first paint.
 
 function rememberedFlags(): Flags | null {
   try {
@@ -96,7 +98,6 @@ function rememberedFlags(): Flags | null {
 }
 
 /** Whether this browser was last signed in: "1" or "0", nothing about who. */
-const SIGNED_IN_KEY = "terpsicle:signed-in";
 
 function rememberedStatus(): AccountState["lastKnown"] {
   try {
@@ -196,6 +197,12 @@ function answerState(answer: MeResult): Partial<AccountState> {
 function mirrorAnswer(answer: MeResult): void {
   rememberFlags(answer.flags);
   rememberStatus(answer.status);
+  // The frame's CSS draws Plan and the account's slot from these.
+  if (typeof document !== "undefined")
+    syncBootHints({
+      plan: answer.flags.plan,
+      signedIn: answer.status === "signed-in",
+    });
   useAccount.setState(answerState(answer));
 }
 

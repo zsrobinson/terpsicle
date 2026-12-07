@@ -9,7 +9,8 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 // Not the barrel: its settings page pulls the scheduler's stores into every
 // page (scripts/check-bundle.ts keeps them out of `/`).
-import { LazyTabBar } from "~/components/lazy-tab-bar";
+import { LazyFrame } from "~/components/lazy-frame";
+import { SKIP_LINKS_SLOT_ID } from "~/components/workbench/skip-links-slot";
 import { productAt } from "~/core/routing/product";
 import { AccountBoot } from "~/features/auth/account-boot";
 import { Pwa } from "~/features/pwa/pwa";
@@ -153,6 +154,7 @@ function RootDocument({ children }: { children: ReactNode }) {
             src/lib/inline-scripts.ts. */}
         <InlineScript name="theme" />
         <InlineScript name="sidebarWidth" />
+        <InlineScript name="bootHints" />
         <InlineScript name="loadRecovery" />
         <InlineScript name="zodJitless" />
         <InlineScript name="installPrompt" />
@@ -172,15 +174,19 @@ function RootLayout() {
   useEffect(markBooted, []);
   return (
     <TooltipProvider>
-      {/* The page scales back behind a sheet; the phone's tab bar and
-          toasts stay put over it. */}
+      {/* A page's skip links come first of all (~/components/workbench/skip-links). */}
+      <div id={SKIP_LINKS_SLOT_ID} />
+      {/* The sidebar and the tab bar, before the page: the keyboard and a
+          screen reader's landmarks reach the products first. */}
+      <LazyFrame />
+      {/* The page scales back behind a sheet; the frame and toasts stay put
+          over it. */}
       <SheetIndent>
         <AccountBoot />
         <ActivityLogBoot />
         <Outlet />
         <Pwa />
       </SheetIndent>
-      <LazyTabBar />
       <Toasts />
     </TooltipProvider>
   );

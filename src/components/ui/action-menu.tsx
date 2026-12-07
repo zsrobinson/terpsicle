@@ -112,6 +112,7 @@ function ActionMenu({
   title,
   description,
   align = "start",
+  side = "bottom",
   open: controlledOpen,
   onOpenChange,
   finalFocus,
@@ -130,6 +131,8 @@ function ActionMenu({
   /** A muted line under the sheet's title ("Spring 2027"). */
   description?: ReactNode;
   align?: "start" | "center" | "end";
+  /** Where the desktop menu opens: under its trigger, or beside it (a sidebar's). */
+  side?: "bottom" | "right";
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
@@ -161,7 +164,12 @@ function ActionMenu({
         // page from assistive tech while leaving it focusable.
         modal={false}
       >
-        <WithTooltip label={tooltip} shortcut={shortcut} card={tooltipCard}>
+        <WithTooltip
+          label={tooltip}
+          shortcut={shortcut}
+          card={tooltipCard}
+          side={side === "right" ? "right" : undefined}
+        >
           <Menu.Trigger render={trigger} />
         </WithTooltip>
         <Menu.Portal>
@@ -170,7 +178,7 @@ function ActionMenu({
             // placed as every kit popup is.
             {...POSITIONER}
             className={POPUP_LAYER}
-            side="bottom"
+            side={side}
             align={align}
             sideOffset={6}
             // Keeps it off the screen's edge.

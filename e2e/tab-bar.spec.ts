@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea, frameHydrated } from "./account";
 import { scan } from "./axe";
 import { liveToasts } from "./toasts";
 
@@ -31,8 +32,9 @@ const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
 /** The page's code is running: "Sign in" appears once /api/me answers. */
 async function hydrated(page: Page) {
   await expect(
-    page.getByRole("banner").getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("button", { name: "Sign in" }),
   ).toBeVisible();
+  await frameHydrated(page);
 }
 
 async function box(page: Page, selector: string) {

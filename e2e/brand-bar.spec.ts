@@ -1,9 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea, pageHydrated } from "./account";
 
-// The family bar's brand pieces (the owner, 2026-09-28): the "Early access"
-// chip and its note, the coffee button, "Support Terpsicle", in the account
-// cluster (a link in the account menu on phones), the ink monogram, and `/`'s header, which never
-// says "Sign in" to someone who's signed in.
+// The brand pieces (the owner, 2026-09-28): the "Early access" chip and its
+// note, the coffee button, "Support Terpsicle", in the account cluster (the
+// desktop sidebar's foot from md; a link in the account menu on phones),
+// the ink monogram, and `/`'s header, which never says "Sign in" to someone
+// who's signed in.
 
 let errors: string[] = [];
 
@@ -17,12 +19,15 @@ test.afterEach(() => {
 });
 
 const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
+const sidebar = (page: Page) =>
+  page.getByRole("complementary", { name: "Terpsicle" });
 const NOTE = "Terpsicle's still in active development, so things may change.";
 
 /** The page's code is running: "Sign in" appears once /api/me answers. */
 async function hydrated(page: Page) {
+  await pageHydrated(page);
   await expect(
-    bar(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("button", { name: "Sign in" }),
   ).toBeVisible();
 }
 
@@ -32,26 +37,24 @@ async function signIn(page: Page, path: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/auth"));
 }
 
-test("the bar says Early access, and the product menu says why", async ({
+test("the sidebar says Early access, and the account menu says why", async ({
   page,
   isMobile,
 }) => {
   await page.goto("/reviews");
   await hydrated(page);
-  const chip = bar(page).getByTestId("early-access").filter({ visible: true });
+  const chip = page.getByTestId("early-access").filter({ visible: true });
   if (!isMobile) await page.setViewportSize({ width: 1600, height: 900 });
-  if (isMobile) {
-    // A phone's bar keeps the room, and the tab bar has the product menu's
-    // place: the account menu says it.
-    await expect(chip).toHaveCount(0);
-    await bar(page).getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
-  } else {
-    await expect(chip).toHaveCount(1);
+  if (!isMobile) {
+    // Under the sidebar's wordmark while it's open.
+    await expect(sidebar(page).getByTestId("early-access")).toBeVisible();
     await expect(chip).toContainText("Early access");
     await chip.hover();
     await expect(page.getByRole("tooltip")).toContainText(NOTE);
-  }
+  } else await expect(chip).toHaveCount(0);
+  // And in the account menu, at every width.
+  await accountArea(page).getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
 });
 
 test("the coffee button opens its note and links out", async ({
@@ -64,12 +67,16 @@ test("the coffee button opens its note and links out", async ({
   if (isMobile) {
     // A phone's bar keeps its title and the account: coffee is in the
     // account menu, with Feedback.
-    await expect(page.getByTestId("coffee-button")).toHaveCount(0);
-    await expect(page.getByTestId("feedback-button")).toHaveCount(0);
-    await bar(page).getByRole("button", { name: "Sign in" }).click();
+    await expect(
+      page.getByTestId("coffee-button").filter({ visible: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByTestId("feedback-button").filter({ visible: true }),
+    ).toHaveCount(0);
+    await accountArea(page).getByRole("button", { name: "Sign in" }).click();
     link = page.getByRole("menuitem", { name: "Buy Terpsicle a coffee" });
   } else {
-    const button = page.getByTestId("coffee-button");
+    const button = sidebar(page).getByTestId("coffee-button");
     await expect(button).toHaveAccessibleName("Support Terpsicle");
     await button.click();
     await expect(
@@ -88,62 +95,49 @@ test("the coffee button opens its note and links out", async ({
   await expect(link).toHaveAttribute("rel", /noopener/);
 });
 
-test("below 1536px no bar shows the chip, so the product tabs sit in the same place on every product", async ({
+test("the sidebar's products sit in the same place on every product", async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, "the phone bar folds the tabs into the product menu");
-  const tabsLeft = async () => {
-    const box = await bar(page)
+  test.skip(isMobile, "a phone has the tab bar");
+  const productsAt = async () => {
+    const box = await sidebar(page)
       .getByRole("navigation", { name: "Products" })
       .boundingBox();
-    return box?.x;
+    return `${box?.x},${box?.y}`;
   };
-  for (const width of [1280, 1440]) {
+  for (const width of [1280, 1440, 1600]) {
     await page.setViewportSize({ width, height: 900 });
-    const lefts: (number | undefined)[] = [];
+    const places = new Set<string>();
     for (const path of ["/schedule?demo=1", "/reviews", "/plan", "/todo"]) {
       await page.goto(path);
       await hydrated(page);
-      await expect(
-        bar(page).getByTestId("early-access").filter({ visible: true }),
-      ).toHaveCount(0);
-      lefts.push(await tabsLeft());
+      places.add(await productsAt());
     }
-    expect(new Set(lefts).size, `tabs at ${width}px: ${lefts}`).toBe(1);
+    expect(places.size, `products at ${width}px: ${[...places]}`).toBe(1);
   }
-  // From 1536px the chip's back beside the wordmark, on every bar alike.
-  await page.setViewportSize({ width: 1600, height: 900 });
-  const lefts: (number | undefined)[] = [];
-  for (const path of ["/schedule?demo=1", "/reviews"]) {
-    await page.goto(path);
-    await hydrated(page);
-    await expect(
-      bar(page).getByTestId("early-access").filter({ visible: true }),
-    ).toHaveCount(1);
-    lefts.push(await tabsLeft());
-  }
-  expect(new Set(lefts).size, `tabs at 1600px: ${lefts}`).toBe(1);
 });
 
-test("the scheduler's bar keeps Support and Feedback's label at every desktop width, so its menu doesn't repeat them", async ({
+test("the sidebar's foot keeps Support and Feedback at every desktop width, so the account menu doesn't repeat them", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "the phone bar has its own rule");
-  // The product tabs fold to their marks, which gives the room back (the
-  // owner, 2026-09-30): the account cluster is the same on every bar.
   await page.goto("/schedule?demo=1");
   await hydrated(page);
-  for (const width of [1280, 1440, 1600]) {
+  for (const width of [900, 1280, 1440, 1600]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.getByTestId("coffee-button")).toBeVisible();
-    await expect(page.getByTestId("feedback-button")).toHaveText("Feedback");
+    await expect(sidebar(page).getByTestId("coffee-button")).toBeVisible();
+    // Its word while the sidebar's open; its icon, named, folded (below
+    // 1452px, unless it was opened).
+    await expect(sidebar(page).getByTestId("feedback-button")).toHaveText(
+      "Feedback",
+    );
     await expect(
-      bar(page).getByTestId("early-access").filter({ visible: true }),
-    ).toHaveCount(width >= 1536 ? 1 : 0);
+      sidebar(page).getByTestId("feedback-button"),
+    ).toHaveAccessibleName(/Feedback/);
   }
-  await bar(page).getByRole("button", { name: "Sign in" }).click();
+  await accountArea(page).getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(
     page.getByRole("menuitem", { name: "Buy Terpsicle a coffee" }),
@@ -172,7 +166,7 @@ test("signed in, / offers the account and the way back, never Sign in", async ({
 
 test("the monogram is ink: black in light, paper in dark", async ({ page }) => {
   await signIn(page, "/reviews");
-  const monogram = bar(page)
+  const monogram = accountArea(page)
     .getByRole("button", { name: /^Account: / })
     .locator("span", { hasText: /^TS$/ });
   await expect(monogram).toBeVisible();

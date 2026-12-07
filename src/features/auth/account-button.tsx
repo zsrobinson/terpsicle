@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import {
   Bell,
   LogIn,
@@ -43,8 +44,11 @@ export function AccountButton({
   items = null,
   note = null,
   signInPage = false,
+  side = "bottom",
 }: {
   compact?: boolean;
+  /** Where its menu opens: under it, or beside it (the desktop sidebar's foot). */
+  side?: "bottom" | "right";
   fallback?: ReactNode;
   /**
    * The page is sign-in itself: signed out, the bar's end stays empty
@@ -71,7 +75,7 @@ export function AccountButton({
   if (status === "loading") {
     if (last === "signed-out")
       return signIn ? (
-        <AccountMenu compact={compact} items={items} note={null} />
+        <AccountMenu compact={compact} items={items} note={null} side={side} />
       ) : (
         fallback
       );
@@ -79,15 +83,32 @@ export function AccountButton({
       <span
         aria-hidden="true"
         data-testid="account-placeholder"
-        // The avatar button's box, so nothing moves when it arrives.
-        className="flex h-7 items-center px-1.5"
+        className="flex"
       >
-        <span className="size-6 rounded-full bg-hover" />
+        {/* The avatar button's box, so nothing moves when it arrives; or,
+            where this browser was last signed out (the head script's mark,
+            ~/lib/boot-hints), the "Sign in" button's, unseen. */}
+        <span className="flex h-7 items-center px-1.5 [:root[data-boot-account=out]_&]:hidden">
+          <span className="size-6 rounded-full bg-hover" />
+        </span>
+        <span
+          className={cn(
+            compact
+              ? "flex size-8 items-center justify-center max-[380px]:size-7"
+              : triggerClass,
+            "invisible hidden [:root[data-boot-account=out]_&]:flex",
+          )}
+        >
+          <LogIn size={compact ? 15 : 14} />
+          {compact ? null : "Sign in"}
+        </span>
       </span>
     );
   }
   if (!shown) return fallback;
-  return <AccountMenu compact={compact} items={items} note={note} />;
+  return (
+    <AccountMenu compact={compact} items={items} note={note} side={side} />
+  );
 }
 
 /** Whether the account button (or, on phones, its menu) is showing. */
@@ -108,10 +129,12 @@ function AccountMenu({
   compact,
   items,
   note,
+  side,
 }: {
   compact: boolean;
   items: ReactNode;
   note: string | null;
+  side: "bottom" | "right";
 }) {
   const user = useAccount((s) => s.user);
   const phone = usePhoneMenus();
@@ -123,6 +146,7 @@ function AccountMenu({
       title={user ? "Account" : "Sign in"}
       tooltip={user ? "Your account and theme" : signInPitch(pagePathname())}
       align="end"
+      side={side}
       className="w-[336px]"
       trigger={
         user ? (
@@ -131,7 +155,9 @@ function AccountMenu({
             aria-label={
               note ? `Account: ${user.name}, ${note}` : `Account: ${user.name}`
             }
-            className={`${triggerClass} relative px-1.5`}
+            // Merged, so px-1.5 wins over the trigger's px-2: the
+            // placeholder's 36px, so nothing moves when the avatar arrives.
+            className={cn(triggerClass, "relative px-1.5")}
           >
             <Avatar name={user.name} />
             {note ? (
@@ -151,9 +177,13 @@ function AccountMenu({
             <LogIn size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : (
-          <button type="button" className={triggerClass}>
+          <button
+            type="button"
+            className={cn(triggerClass, "@max-[8rem]:px-1.5")}
+          >
             <LogIn size={14} aria-hidden="true" />
-            Sign in
+            {/* Its name, even in the desktop sidebar folded to its marks. */}
+            <span className="@max-[8rem]:sr-only">Sign in</span>
           </button>
         )
       }

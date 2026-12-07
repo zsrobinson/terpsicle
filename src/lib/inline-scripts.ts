@@ -1,5 +1,6 @@
 import { returningCheckScript } from "~/features/marketing/returning";
 import { installPromptInitScript } from "~/features/pwa/install-prompt-script";
+import { bootHintsInitScript } from "./boot-hints";
 import { loadRecoveryScript } from "./load-recovery";
 import { sidebarWidthInitScript } from "./sidebar-width";
 import { themeInitScript } from "./theme";
@@ -26,6 +27,8 @@ import { zodJitlessScript } from "./zod-jitless";
 export const INLINE_SCRIPT_SOURCES = {
   theme: themeInitScript,
   sidebarWidth: sidebarWidthInitScript,
+  /** The frame's last-known shape: Plan, the account, the sidebar (boot-hints.ts). */
+  bootHints: bootHintsInitScript,
   loadRecovery: loadRecoveryScript,
   zodJitless: zodJitlessScript,
   /** Chrome's `beforeinstallprompt` can fire before the app's scripts load. */

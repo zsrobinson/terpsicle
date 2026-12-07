@@ -54,8 +54,11 @@ export function FeedbackButton({
   pathname,
   compact = false,
   showButton = true,
+  side = "bottom",
 }: {
   product: FeedbackProduct;
+  /** Where its tooltip opens: under it, or beside it (the sidebar's foot). */
+  side?: "bottom" | "right";
   /** Where the admin's pins are looked up. */
   pathname: string;
   compact?: boolean;
@@ -84,7 +87,7 @@ export function FeedbackButton({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Send feedback" side="bottom">
+        <WithTooltip label="Send feedback" side={side}>
           <button
             ref={button}
             type="button"
@@ -104,12 +107,16 @@ export function FeedbackButton({
               iconOnly ? "size-8 max-[380px]:size-7" : "h-8 px-2",
               // A tablet's bar gives its context the room.
               !iconOnly && "max-[1100px]:size-8 max-[1100px]:px-0",
+              // The desktop sidebar folded to its marks (~/components/app-sidebar).
+              !iconOnly && "@max-[8rem]:size-8 @max-[8rem]:px-0",
             )}
           >
             <MessageSquareText size={iconOnly ? 16 : 14} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
-              <span className="max-[1100px]:sr-only">Feedback</span>
+              <span className="max-[1100px]:sr-only @max-[8rem]:sr-only">
+                Feedback
+              </span>
             )}
           </button>
         </WithTooltip>

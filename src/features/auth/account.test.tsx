@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountCluster } from "~/components/account-cluster";
+import { AppSidebar } from "~/components/app-sidebar";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
 import { api } from "~/server/fns/api";
@@ -94,9 +95,17 @@ async function inRouter(Page: () => ReactNode, path: string) {
   return rendered;
 }
 
-/** /settings, as the app renders it. */
+/** /settings, as the app renders it: in the site's frame, with its sidebar. */
 async function settings() {
-  await inRouter(SettingsPage, "/settings");
+  await inRouter(
+    () => (
+      <>
+        <AppSidebar />
+        <SettingsPage />
+      </>
+    ),
+    "/settings",
+  );
   await screen.findByRole("heading", { name: "Settings", level: 1 });
 }
 
@@ -105,6 +114,13 @@ async function settings() {
  * as a banner; browsers don't, inside `main`.
  */
 const familyBar = () => screen.getAllByRole("banner")[0] as HTMLElement;
+
+/** The products, in the desktop sidebar (~/components/app-sidebar). */
+const productsNav = () =>
+  within(screen.getByRole("complementary", { name: "Terpsicle" })).getByRole(
+    "navigation",
+    { name: "Products" },
+  );
 
 async function loaded(me: MeResult) {
   const client = fakeClient(me);
@@ -543,9 +559,7 @@ describe("/settings", () => {
     await loaded(signedIn());
     await settings();
     const header = familyBar();
-    const products = within(header).getByRole("navigation", {
-      name: "Products",
-    });
+    const products = productsNav();
     expect(
       within(products).getByRole("link", { name: "Schedule" }),
     ).toHaveAttribute("href", "/schedule");
@@ -574,9 +588,7 @@ describe("/settings", () => {
     });
     await settings();
     const header = familyBar();
-    expect(
-      within(header).getByRole("navigation", { name: "Products" }),
-    ).toBeInTheDocument();
+    expect(productsNav()).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(within(header).getByRole("button", { name: "Sign in" }));
     expect(
