@@ -156,11 +156,9 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
   await addCourse(page, "CMSC330");
   const filters = page.getByRole("group", { name: "Filters" });
   await filters
-    .getByRole("button", { name: "No classes before: any time" })
+    .getByRole("combobox", { name: "No classes before: any time" })
     .click();
-  await page
-    .getByRole("menuitemradio", { name: "No classes before 1pm" })
-    .click();
+  await page.getByRole("option", { name: "1pm" }).click();
   await page.getByRole("button", { name: "Generate plans" }).click();
 
   // The form gives way to a line of the courses, with the chips under it.
@@ -192,6 +190,6 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
   await expect(
     page
       .getByRole("group", { name: "Filters" })
-      .getByRole("button", { name: "No classes before: any time" }),
+      .getByRole("combobox", { name: "No classes before: any time" }),
   ).toBeVisible();
 });

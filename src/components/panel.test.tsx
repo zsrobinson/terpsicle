@@ -26,21 +26,16 @@ describe("SectionHeader", () => {
     const title = screen.getByRole("heading", { name: "Sections" });
     const bar = title.parentElement;
     expect(bar).toHaveTextContent("Sections3 of 14 fitOnly fits");
-    // The section band (docs/DESIGN.md §7.8): tinted, a hairline above and
-    // below, the kit's height.
-    expect(bar).toHaveClass(
-      "sticky",
-      "top-0",
-      "h-(--band-height)",
-      "bg-band",
-      "border-y",
-    );
+    // Rhea's group label (docs/DESIGN.md §7.8): the kit's height, on the
+    // panel's own surface so it covers rows when it sticks, no tint.
+    expect(bar).toHaveClass("sticky", "top-0", "h-(--band-height)", "bg-bg");
+    expect(bar).not.toHaveClass("bg-band", "border-y");
   });
 
-  it("draws every section the same way: PanelLabel is the band too", () => {
+  it("draws every section the same way: PanelLabel is the label too", () => {
     const { container } = render(<PanelLabel>Bookmarked</PanelLabel>);
     expect(container.firstChild).toHaveTextContent("Bookmarked");
-    expect(container.firstChild).toHaveClass("bg-band", "border-y");
+    expect(container.firstChild).toHaveClass("h-(--band-height)", "bg-bg");
   });
 });
 

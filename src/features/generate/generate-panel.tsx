@@ -39,6 +39,7 @@ import { InlineError } from "~/ui/inline-error";
 import { WithTooltip } from "~/ui/tooltip";
 import { ChipBar, FilterChipsForGenerate, PreferenceChips } from "./chips";
 import { CourseList } from "./course-list";
+import { FilterFields, PreferenceToggles } from "./filter-fields";
 import { pickChips, useGenerateFromUrl } from "./generate-url";
 import { coursesSummary } from "./labels";
 import { NothingFits } from "./nothing-fits";
@@ -219,10 +220,7 @@ export function GeneratePanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelHeader
-        title="Generate"
-        sub="Every combination of sections, ranked"
-      />
+      <PanelHeader title="Generate" />
       <p role="status" className="sr-only">
         {busy
           ? "Generating plans…"
@@ -303,18 +301,34 @@ export function GeneratePanel() {
             />
             <SectionHeader
               title="Filters"
-              right={<span className="emph-meta">Take plans out</span>}
+              description="Plans that don't match are left out."
+              className="mt-4"
             />
-            <div className="px-4">{filterChips}</div>
+            <div className="px-4">
+              <FilterFields
+                mustHaves={draft.mustHaves}
+                blockCount={blockCount}
+                counts={counts}
+                found={counts && done ? done.result.totalFound : null}
+                plans={cardPlans}
+                onChange={(mustHaves, filter, on) => {
+                  chips({ mustHaves });
+                  track("generate_filter_changed", { filter, on });
+                }}
+              />
+            </div>
             <SectionHeader
-              title="Preferences"
-              right={
-                <span className="emph-meta">
-                  Put plans in order. {press} again for 2×
-                </span>
-              }
+              title="Rank by"
+              description={`What comes first. ${press} again to count it double.`}
+              className="mt-4"
             />
-            <div className="px-4">{preferenceChips}</div>
+            <div className="px-4">
+              <PreferenceToggles
+                rankBy={draft.rankBy}
+                plans={cardPlans}
+                onChange={(rankBy) => chips({ rankBy })}
+              />
+            </div>
             {mine.kind === "error" ? (
               <InlineError
                 className="px-4 pt-4"

@@ -158,10 +158,17 @@ function WithTooltip({
   shortcut,
   side,
   card,
+  hover = true,
   children,
 }: {
   label: React.ReactNode;
   shortcut?: string;
+  /**
+   * false for a control whose own visible words already say what it is (a
+   * labeled rail tab): its tooltip opens for the keyboard only, so it never
+   * lands over the content the pointer is passing on its way to.
+   */
+  hover?: boolean;
   side?: TooltipPrimitive.Positioner.Props["side"];
   /**
    * More than words: a chart or a few numbers under the label, in a
@@ -182,6 +189,7 @@ function WithTooltip({
         // list that closes on Esc shouldn't need a second press.
         if (details.reason === "escape-key") details.allowPropagation();
         if (next) {
+          if (!hover && details.reason === "trigger-hover") return;
           const now = performance.now();
           if (now < quietUntil) return;
           if (now - touchedAt < TOUCH_FOCUS_MS) return;

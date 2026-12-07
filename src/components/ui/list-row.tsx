@@ -18,16 +18,15 @@ import { WithTooltip } from "./tooltip";
 // Groups get a `GroupHeader` band, never a card.
 
 /**
- * The one section band of the workbench products' sidebars (Schedule, Chat,
- * Plan, Todo; docs/DESIGN.md §7.8): a tinted strip with a hairline above and
- * below, on every section, the first one too. The band carries the
- * hierarchy: a section's is `bg-panel`, a group inside it (the instructors
- * under Sections) a half step lighter, its rows the page. Its top hairline
- * sits over whatever rule is above it (`-mt-px`), so a band under a header
- * or a row never draws two. 30px, 44px on phones (`--band-height`).
+ * A section's label in the workbench products' sidebars (Schedule, Chat,
+ * Plan, Todo; docs/DESIGN.md §7.8): Rhea's sidebar group label, small
+ * medium-weight words at 70% ink on the panel's own surface, no tint and
+ * no rules. Space and the label carry the hierarchy, not bands. It keeps
+ * the panel's background so a sticky label covers the rows that scroll
+ * under it. 30px, 44px on phones (`--band-height`).
  */
 export const SECTION_BAND =
-  "-mt-px flex h-(--band-height) shrink-0 items-center gap-2 border-hairline border-y px-4 text-xs";
+  "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
  * One row of any list. The rest of the props go to the row element (pointer
@@ -163,7 +162,9 @@ export function GroupHeader({
       className={cn(
         SECTION_BAND,
         "text-muted",
-        nested ? "bg-band-soft" : "bg-band",
+        // A group inside a section reads as its own small heading: a
+        // hairline above it once rows sit over it.
+        nested && "border-hairline/60 border-t",
         // Under a sticky section band.
         sticky && "sticky top-(--band-height) z-10",
         className,
