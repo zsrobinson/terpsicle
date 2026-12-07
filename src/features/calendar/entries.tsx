@@ -112,7 +112,7 @@ export function RemovedSlot({
       style={{ ...style, ...removedStyle(entry.color) }}
     >
       {roomy ? (
-        <span className="ident font-semibold text-2xs text-muted line-through">
+        <span className="ident text-2xs text-muted line-through">
           {entry.courseCode}
         </span>
       ) : null}
