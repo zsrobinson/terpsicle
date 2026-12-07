@@ -14,7 +14,6 @@ import { Wordmark } from "./brand/wordmark";
 import { EarlyAccessChip } from "./early-access";
 import { ProductMenu } from "./product-menu";
 import { ProductTabs } from "./product-tabs";
-import { SearchEverything } from "./search-everything";
 
 // The one bar on every page (docs/COHESION.md §4, the "family bar"; the
 // owner, 2026-12-07: docs/decisions.md "One top bar on every page"): the
@@ -209,7 +208,6 @@ export function AppBar({
       >
         {status}
         {share}
-        <SearchEverything />
         <AccountCluster
           feedback={feedback}
           pathname={pathname}
