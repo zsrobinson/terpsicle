@@ -1,4 +1,4 @@
-import { ChevronsUpDown, Info } from "lucide-react";
+import { Bot, ChevronsUpDown, Info } from "lucide-react";
 import { HOME_PATH, STAY_PARAM } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
 import {
@@ -142,6 +142,15 @@ export function AboutItems({ icons = false }: { icons?: boolean }) {
         }
       >
         About Terpsicle
+      </ActionMenuLinkItem>
+      <ActionMenuLinkItem
+        href="/agents"
+        tooltip="Connect Claude or another AI agent to Terpsicle's course data"
+        icon={
+          icons ? <Bot aria-hidden="true" className="text-muted" /> : undefined
+        }
+      >
+        Use with AI agents
       </ActionMenuLinkItem>
       <LegalMenuItems icons={icons} />
       <ActionMenuText className="pt-1 text-xs">
