@@ -4,38 +4,52 @@ import { cn } from "cn";
 import type * as React from "react";
 import { HapticTap } from "./haptic";
 
-// shadcn/ui button (docs/DESIGN.md §7): a soft shadow on the filled and
-// outline variants, and a press that moves the button down a pixel, as
-// Rhea's do. Ghost and link buttons stay flat, so a row of icon buttons
-// doesn't turn into a row of boxes.
-const PRESS = "active:translate-y-px";
-
+// Rhea's button (zsrobinson/shell, base-rhea): flat, with a transparent
+// border that becomes the focus ring's solid edge, a soft halo around it, and
+// a press that moves the button down a pixel. No shadows: Rhea draws none on
+// controls. Classes are Rhea's, translated to this app's tokens: `bg-hover`
+// is Rhea's `muted` surface (here `muted` is the gray text color), and
+// `text-base` is a control's size (the type scale in styles.css).
 const buttonVariants = cva(
-  "inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-2xl font-medium transition-[color,background-color,box-shadow,translate] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-2xl border border-transparent bg-clip-padding text-base font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // Filled in the product's hue (ink on Home and Settings).
-        default: `bg-primary text-primary-fg shadow-offset-filled hover:bg-primary/85 ${PRESS}`,
-        outline: `border border-hairline-strong bg-raised text-fg shadow-offset hover:bg-hover ${PRESS}`,
-        ghost: "text-muted hover:bg-hover hover:text-fg",
+        // Filled in the product's hue (ink on Home and Settings), a tenth
+        // toward the text color on hover.
+        default:
+          "bg-primary text-primary-fg hover:bg-[color-mix(in_oklab,var(--primary),var(--fg)_10%)]",
+        outline:
+          "border-hairline bg-bg hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg data-popup-open:bg-hover dark:bg-transparent dark:hover:bg-hover",
+        secondary:
+          "bg-hover text-fg hover:bg-[color-mix(in_oklab,var(--hover),var(--fg)_5%)] aria-expanded:bg-hover data-popup-open:bg-hover",
+        ghost:
+          "hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg data-popup-open:bg-hover data-popup-open:text-fg",
+        // A soft red fill, never a solid one (docs/DESIGN.md §5: don't yell).
+        destructive:
+          "bg-error/10 text-error hover:bg-error/20 focus-visible:border-error/40 focus-visible:ring-error/20",
         link: "text-fg underline-offset-4 hover:underline",
       },
-      // On phones (below md), where a finger presses it, a page's actions
-      // are 44px tall, and the compact sizes keep Rhea's look with a 44×44
-      // hit area around them (`hit`; docs/ACCESSIBILITY.md, "Touch
-      // targets"). Pages never add their own phone heights. Heights are
-      // minimums: a label wider than the room it has wraps instead of
-      // running off the screen (200% text, WCAG 1.4.4).
+      // Rhea's heights, as minimums: a label wider than the room it has
+      // wraps instead of running off the screen (200% text, WCAG 1.4.4). On
+      // phones (below md), where a finger presses it, a page's actions are
+      // 44px tall, and the compact sizes keep Rhea's look with a 44×44 hit
+      // area around them (`hit`; docs/ACCESSIBILITY.md, "Touch targets").
+      // Pages never add their own phone heights.
       size: {
         default: "min-h-8 px-3 max-md:min-h-11",
         // A first visit's actions (EmptyState): 36px on a desktop.
         lg: "min-h-9 px-4 max-md:min-h-11",
-        sm: "min-h-7 px-2.5 max-md:hit max-md:min-h-9",
-        // The one size for actions inside list rows ("Switch", "Stop watching").
-        row: "min-h-6 rounded-xl px-2 text-sm max-md:hit max-md:min-h-8",
+        sm: "min-h-7 gap-1 px-3 max-md:hit max-md:min-h-9",
+        // Rhea's xs: the one size for actions inside list rows ("Switch",
+        // "Stop watching"). `row` is its older name.
+        xs: "min-h-6 gap-1 px-2.5 text-sm max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
+        row: "min-h-6 gap-1 px-2.5 text-sm max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
         icon: "size-8 max-md:hit max-md:size-10",
+        "icon-xs":
+          "size-6 max-md:hit max-md:size-8 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-7 max-md:hit max-md:size-9",
+        "icon-lg": "size-9 max-md:hit max-md:size-10",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
@@ -96,4 +110,22 @@ function Button({
   });
 }
 
-export { Button, buttonVariants };
+/**
+ * A bar's icon button (the top bar's theme, share, bell, feedback): Rhea's
+ * ghost icon button, kept at 32px on phones too (a 44px hit area around
+ * it), so the bar keeps its height. For a trigger that has to stay a plain
+ * element (an ActionMenu's or a popover's). Its icon rests in the muted
+ * gray and darkens on hover, so the bar's chrome stays quiet.
+ */
+const BAR_ICON_BUTTON = cn(
+  buttonVariants({ variant: "ghost", size: "icon" }),
+  "text-muted max-md:size-8 max-[380px]:size-7",
+);
+
+/** A bar's labeled button ("Sign in", "Feedback"): Rhea's small ghost. */
+const BAR_BUTTON = cn(
+  buttonVariants({ variant: "ghost", size: "sm" }),
+  "px-2 text-muted max-md:min-h-7",
+);
+
+export { BAR_BUTTON, BAR_ICON_BUTTON, Button, buttonVariants };

@@ -21,14 +21,16 @@ describe("Button", () => {
     expect(button).toHaveAttribute("data-slot", "button");
     expect(button).toHaveClass(
       "rounded-2xl",
-      "border-hairline-strong",
-      "shadow-offset",
+      "border-hairline",
+      "focus-visible:ring-3",
       "min-h-7",
       // Compact on a phone too, with a 44px hit area around it.
       "max-md:min-h-9",
       "max-md:hit",
     );
     // No type is added: in a form it submits, as a plain <button> does.
+    // Rhea draws no shadow on a control.
+    expect(button.className).not.toMatch(/\bshadow-/);
     expect(button).not.toHaveAttribute("type");
     await userEvent.setup().click(button);
     expect(onClick).toHaveBeenCalledOnce();
@@ -59,7 +61,9 @@ describe("Button", () => {
     );
     const link = screen.getByRole("link", { name: "Open Plan" });
     expect(link).toHaveAttribute("href", "/plan");
-    expect(link).toHaveClass("text-muted");
+    // Rhea's ghost: the text color, with a soft fill on hover.
+    expect(link).toHaveClass("hover:bg-hover");
+    expect(link).not.toHaveClass("text-muted");
   });
 
   it("runs both the button's and the render element's click handlers", async () => {

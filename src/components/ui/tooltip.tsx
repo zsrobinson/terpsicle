@@ -55,7 +55,7 @@ function TooltipContent({
             card
               ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-sm")
               : cn(
-                  "flex w-fit items-center gap-1.5 rounded-lg bg-fg px-2 py-1 text-bg text-sm",
+                  "flex w-fit max-w-xs items-center gap-1.5 rounded-xl bg-fg px-3 py-1.5 text-bg text-sm has-data-[slot=kbd]:pr-1.5",
                   // Ink on paper in light. In dark, paper on ink glared
                   // (a cream slab over the dark cards; the owner,
                   // 2026-12-07): it takes the raised surface the app's other

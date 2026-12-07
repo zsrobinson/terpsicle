@@ -476,7 +476,7 @@ function ActionContextMenu({
                     what it's for (the sheet on a phone does the same). */}
                 <div
                   id={headingId}
-                  className="emph-heading truncate px-2 pt-1.5 pb-1 text-xs"
+                  className="truncate px-2 py-1 text-sm text-muted"
                 >
                   {title}
                 </div>
@@ -604,7 +604,9 @@ function ItemText({
 function Shortcut({ keys }: { keys?: string }) {
   if (!keys) return null;
   return (
-    <span className="ml-auto pl-3 font-mono text-faint text-xs">{keys}</span>
+    <span className="ml-auto pl-3 text-sm tracking-widest text-muted">
+      {keys}
+    </span>
   );
 }
 
@@ -973,10 +975,7 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
   const shape = useContext(ShapeContext);
   if (shape.kind === "menu")
     return (
-      <Menu.GroupLabel
-        id={id}
-        className="emph-heading px-2 pt-1.5 pb-1 text-xs"
-      >
+      <Menu.GroupLabel id={id} className="px-2 py-1 text-sm text-muted">
         {children}
       </Menu.GroupLabel>
     );
@@ -984,7 +983,7 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
     <div
       id={id}
       className={cn(
-        "emph-heading px-4 pt-2 pb-1 text-xs",
+        "px-4 pt-2 pb-1 text-sm text-muted",
         // Under a sheet title that already says it, it only names the group.
         children === shape.title && "sr-only",
       )}

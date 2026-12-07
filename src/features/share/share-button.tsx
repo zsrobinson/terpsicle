@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { Copy, Share2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Button } from "~/ui/button";
+import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { noteToast } from "~/ui/toast";
@@ -79,7 +79,7 @@ export function ShareButton({
               data-share-button=""
               className={cn(
                 // The family bar's icons: Feedback's and the bell's size.
-                "flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg max-[380px]:size-7",
+                BAR_ICON_BUTTON,
                 className,
               )}
             />
