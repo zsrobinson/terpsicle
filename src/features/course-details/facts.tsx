@@ -140,7 +140,7 @@ function Fact({
       <div
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
         tabIndex={0}
-        className="min-w-0 px-3 py-2.5 outline-none focus-visible:bg-hover"
+        className="min-w-0 px-3 py-3 outline-none focus-visible:bg-hover"
         data-testid={testId}
       >
         <dt className="emph-meta truncate">{label}</dt>
