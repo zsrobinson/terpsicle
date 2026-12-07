@@ -9,7 +9,10 @@ import { WithTooltip } from "./tooltip";
 // filled action and at most a quiet link. Where the owner made the paths
 // equal (Schedule's two ways to start, Plan's import or sample), they're two
 // filled buttons of one size, and any third way is the quiet link. No cards
-// around the paths: one composition, not a menu of boxes.
+// around the paths: one composition, not a menu of boxes. A first visit can
+// also show what the page will hold (11B, the owner's pick, 2026-12-07):
+// with `example`, the same words and buttons sit on one card over a faded
+// sketch of it (./empty-example.tsx), which nobody can mistake for theirs.
 //
 // A list's one-line "nothing here" note is `PanelNote` in src/components/panel.tsx.
 
@@ -70,6 +73,11 @@ type EmptyStateProps = {
    * sentence and the actions (Plan's "I started at UMD in"). Rarely needed.
    */
   children?: ReactNode;
+  /**
+   * A sketch of what the page will hold (`ExampleWeek`, …), drawn faded
+   * behind the words, which then sit on a card. For a first visit only.
+   */
+  example?: ReactNode;
   className?: string;
 } & (
   | {
@@ -101,17 +109,20 @@ export function EmptyState(props: EmptyStateProps) {
     quiet,
     equal,
     children,
+    example,
     className,
   } = props;
   const Heading = `h${headingLevel}` as const;
   const center = align === "center";
   const link = equal ? quiet : secondary;
-  return (
+  const words = (
     <div
       className={cn(
         "flex max-w-[460px] flex-col items-start gap-3",
         center && "m-auto items-center text-center",
-        className,
+        example
+          ? "w-full rounded-xl border border-keyline bg-panel p-6 shadow-offset"
+          : className,
       )}
     >
       {mark ? (
@@ -135,6 +146,33 @@ export function EmptyState(props: EmptyStateProps) {
         {equal ? <ActionButton action={secondary} className={EQUAL} /> : null}
         {link ? <QuietLink action={link} /> : null}
       </div>
+    </div>
+  );
+  if (!example) return words;
+  return (
+    <div
+      data-slot="empty-example"
+      className={cn(
+        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-xl border border-hairline bg-bg p-4",
+        className,
+      )}
+    >
+      {/* A drawing, not your data: faded, unlabeled for screen readers and
+          out of reach, with a word in its corner saying so. */}
+      <div
+        aria-hidden="true"
+        inert
+        className="pointer-events-none absolute inset-0 select-none opacity-30"
+      >
+        {example}
+      </div>
+      <span
+        aria-hidden="true"
+        className="absolute right-3 bottom-2 text-faint text-xs"
+      >
+        Example
+      </span>
+      {words}
     </div>
   );
 }
