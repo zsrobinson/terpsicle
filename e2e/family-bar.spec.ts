@@ -96,10 +96,10 @@ test("every page marks its product in the bar and says where you are", async ({
   page,
 }) => {
   for (const [path, current, where] of [
-    ["/reviews", "Reviews", "Reviews"],
-    ["/chat", "Chat", "Chat"],
-    ["/todo", "Todo", "Todo"],
-    ["/schedule?demo=1", "Schedule", "Schedule"],
+    ["/reviews", "Reviews", null],
+    ["/chat", "Chat", null],
+    ["/todo", "Todo", null],
+    ["/schedule?demo=1", "Schedule", null],
     ["/home", null, "Home"],
     ["/settings/notifications", null, "SettingsNotifications"],
   ] as const) {
@@ -111,10 +111,11 @@ test("every page marks its product in the bar and says where you are", async ({
         "data-product-tab",
         current.toLowerCase(),
       );
-      // The crumb names it, so the tab stays a mark until it's hovered.
-      expect(await nameWidth(marked), path).toBe(0);
+      // Its tab names it, and nothing after the tabs says it again.
+      await expect.poll(() => nameWidth(marked), path).toBeGreaterThan(20);
     } else await expect(marked, path).toHaveCount(0);
-    await expect(crumb(page), path).toHaveText(where);
+    if (where) await expect(crumb(page), path).toHaveText(where);
+    else await expect(crumb(page), path).toHaveCount(0);
   }
 });
 

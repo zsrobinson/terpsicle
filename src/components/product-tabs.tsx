@@ -63,9 +63,9 @@ export function ProductTabs({
 }: {
   current: ProductId | null;
   /**
-   * The current tab names itself. Off where the bar's crumb names the
-   * product beside it (./app-bar), so it isn't said twice: the tab is
-   * tinted, and opens on hover like the rest.
+   * The current tab names itself (the owner, 2026-12-07: the bar says
+   * where you are this way, not with a label after the tabs). Off, it's
+   * tinted and opens on hover like the rest.
    */
   nameCurrent?: boolean;
 }) {
