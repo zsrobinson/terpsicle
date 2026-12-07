@@ -204,9 +204,12 @@ function WithTooltip({
         setOpen(next);
       }}
     >
-      {/* `data-tooltip`: e2e/tooltips.spec.ts finds controls without one. */}
+      {/* `data-tooltip`: e2e/tooltips.spec.ts finds controls without one.
+          `data-shortcut`: holding ⌘ draws it over the control
+          (~/features/keys/key-badges). */}
       <TooltipTrigger
         data-tooltip=""
+        data-shortcut={shortcut || undefined}
         // Its words describe the control while they show.
         aria-describedby={open ? id : undefined}
         onKeyDown={(e) => {

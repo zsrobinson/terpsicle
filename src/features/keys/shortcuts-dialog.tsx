@@ -1,0 +1,74 @@
+import { Fragment, useEffect } from "react";
+import { chordWords, groupShortcuts, type Shortcut } from "~/core/keys";
+import { track } from "~/lib/analytics";
+import { isApple } from "~/lib/shortcuts";
+import { Button } from "~/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "~/ui/dialog";
+import { Kbd } from "~/ui/kbd";
+import { WithTooltip } from "~/ui/tooltip";
+import { SHORTCUTS } from "./shortcut-list";
+
+// Keyboard shortcuts (CONTEXT.md): `?` opens every shortcut, grouped by where
+// it works, everywhere first and then the products in color order. The
+// accessible list of what the key badges show. Esc closes it. Loaded when
+// it first opens (./keys-layer).
+
+const GROUPS = groupShortcuts(SHORTCUTS);
+
+export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  useEffect(() => track("keys_shown", { via: "list" }), []);
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent size="wide">
+        <DialogTitle>Keyboard shortcuts</DialogTitle>
+        <div className="mt-4 gap-x-8 sm:columns-2">
+          {GROUPS.map((group) => (
+            <section
+              key={group.area}
+              aria-labelledby={`shortcuts-${group.area}`}
+              className="mb-6 break-inside-avoid"
+            >
+              <h3 id={`shortcuts-${group.area}`} className="emph-label text-xs">
+                {group.name}
+              </h3>
+              <dl className="mt-1 divide-y divide-hairline">
+                {group.shortcuts.map((shortcut) => (
+                  <Row key={shortcut.id} shortcut={shortcut} />
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+        <div className="flex justify-end">
+          <WithTooltip label="Close" shortcut="Esc">
+            <Button variant="outline" onClick={onClose}>
+              Done
+            </Button>
+          </WithTooltip>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Row({ shortcut }: { shortcut: Shortcut }) {
+  return (
+    <div className="flex min-h-9 items-center justify-between gap-4 py-1.5">
+      <dt className="min-w-0">{shortcut.label}</dt>
+      <dd className="flex shrink-0 items-center gap-1 text-muted text-xs">
+        {shortcut.hold ? <span>Hold</span> : null}
+        {shortcut.keys.map((chord, i) => (
+          <Fragment key={chordWords(chord, isApple)}>
+            {i > 0 ? <span>or</span> : null}
+            <Kbd>{chordWords(chord, isApple)}</Kbd>
+          </Fragment>
+        ))}
+      </dd>
+    </div>
+  );
+}

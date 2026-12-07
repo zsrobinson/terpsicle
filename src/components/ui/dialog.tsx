@@ -12,13 +12,18 @@ function Dialog(props: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root {...props} />;
 }
 
+// The kit owns a dialog's width, as ProductPage owns a page's: "wide" is for
+// a dialog that lays its contents out in columns (the shortcut list).
+const DIALOG_WIDTH = { default: "max-w-md", wide: "max-w-2xl" } as const;
+
 function DialogContent({
   className,
   children,
   initialFocus,
   finalFocus,
+  size = "default",
   ...props
-}: DialogPrimitive.Popup.Props) {
+}: DialogPrimitive.Popup.Props & { size?: keyof typeof DIALOG_WIDTH }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
@@ -30,7 +35,8 @@ function DialogContent({
         initialFocus={focusQuietly(initialFocus)}
         finalFocus={focusQuietly(finalFocus)}
         className={cn(
-          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-md overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-raised p-6 text-sm text-fg shadow-xl outline-none ring-1 ring-fg/5 dark:ring-fg/10",
+          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-raised p-6 text-sm text-fg shadow-xl outline-none ring-1 ring-fg/5 dark:ring-fg/10",
+          DIALOG_WIDTH[size],
           POPUP_MOTION,
           // Centered, so it grows from its middle, not from a trigger.
           "origin-center",

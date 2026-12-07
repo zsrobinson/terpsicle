@@ -14,6 +14,7 @@ import { LazyFrame } from "~/components/lazy-frame";
 import { SKIP_LINKS_SLOT_ID } from "~/components/workbench/skip-links-slot";
 import { productAt } from "~/core/routing/product";
 import { AccountBoot } from "~/features/auth/account-boot";
+import { KeysLayer } from "~/features/keys/keys-layer";
 import { Pwa } from "~/features/pwa/pwa";
 import { pwaLinks, pwaMeta, themeColorMeta } from "~/features/pwa/pwa-head";
 import { routeStates } from "~/features/site/lazy-route-states";
@@ -184,6 +185,10 @@ function RootLayout() {
   // React has taken over the page: load recovery may now show its note
   // without breaking hydration (~/lib/load-recovery).
   useEffect(markBooted, []);
+  // `/` has none of the app's shortcuts to show.
+  const marketing = useRouterState({
+    select: (state) => isMarketingPage(state.matches),
+  });
   return (
     <TooltipProvider>
       {/* A page's skip links come first of all (~/components/workbench/skip-links). */}
@@ -200,6 +205,8 @@ function RootLayout() {
         <Pwa />
       </SheetIndent>
       <Toasts />
+      {/* Hold ⌘ to see the keys, `?` for all of them. */}
+      {marketing ? null : <KeysLayer />}
     </TooltipProvider>
   );
 }
