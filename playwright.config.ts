@@ -24,8 +24,9 @@ const executablePath = chromiumExecutable();
 export default defineConfig({
   testDir: "e2e",
   // Real data, against a deployment: playwright.live.config.ts. Against the
-  // production build: playwright.build.config.ts.
-  testIgnore: ["live/**", "build/**"],
+  // production build: playwright.build.config.ts. Every screen in every
+  // state (the quality gate): playwright.screens.config.ts.
+  testIgnore: ["live/**", "build/**", "screens/**"],
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

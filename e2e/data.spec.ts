@@ -157,8 +157,12 @@ test("an instructor's rating is PlanetTerp's alone, through the query cache, and
       ]),
     );
 
-  // Next visit, the numbers are there with the rest of the page.
+  // Next visit, the numbers are there with the rest of the page: as soon as
+  // the instructor is (however long the page itself takes to load).
   await page.reload();
+  await expect(
+    page.getByRole("button", { name: /^Jada Abernathy/ }).first(),
+  ).toBeVisible({ timeout: 15_000 });
   await expect(rating).toBeVisible();
 });
 

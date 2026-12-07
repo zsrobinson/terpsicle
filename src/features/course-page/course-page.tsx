@@ -254,6 +254,7 @@ function Loaded({
               ptLoading={ptLoading}
               openReviews={openReviews}
               onToggleReviews={toggleReviews}
+              level={2}
               onJumpToGrades={() =>
                 void navigate({
                   to: "/courses/$code",
@@ -412,7 +413,7 @@ function Instructors({
     // The labels and rows keep their own 16px inset, as in a panel.
     <div className="-mx-4 flex flex-col gap-6" data-testid="course-instructors">
       <section aria-label="Teaching now">
-        <SectionHeader title="Teaching now" count={`${now.length}`} />
+        <SectionHeader title="Teaching now" count={`${now.length}`} level={2} />
         <ul>
           {now.map((name) => (
             <ListRow
@@ -444,7 +445,7 @@ function Instructors({
         </ul>
       </section>
       <section aria-label="Taught before">
-        <SectionHeader title="Taught before" />
+        <SectionHeader title="Taught before" level={2} />
         {history === null ? (
           <div className="flex flex-col gap-2 px-4 pt-3">
             <Skeleton className="h-3 w-1/2" />

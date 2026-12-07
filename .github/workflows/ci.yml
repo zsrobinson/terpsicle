@@ -138,10 +138,64 @@ jobs:
             test-results
           retention-days: 7
 
+  # The quality gate (docs/QUALITY-GATE.md): every state of every screen in
+  # e2e/screens/registry.ts at a phone's and a desktop's size, light and
+  # dark, checked for covered or clipped text, extra filled buttons,
+  # sideways scroll, axe, layout shift and one <h1>. Its own job, so the
+  # critical journeys keep their time.
+  screens:
+    name: Screens (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    # The tests take about 4 minutes a shard; the rest is the browser's
+    # system packages, which apt sometimes takes 7 minutes to install.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/playwright
+        with:
+          only-shell: "true"
+      - name: Every screen, every state
+        run: pnpm test:screens --shard=${{ matrix.shard }}/4
+      # The same summary, in the log too, for readers who can't download
+      # the artifact.
+      - name: This shard's findings
+        if: ${{ !cancelled() }}
+        run: pnpm tsx scripts/screens-summary.ts test-results/screens
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screens-${{ matrix.shard }}
+          path: test-results/screens
+          retention-days: 7
+
+  # One summary of every shard's findings, on the run's page.
+  screens-summary:
+    name: Screens findings
+    needs: [changes, screens]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screens-*
+          path: screens
+      - name: Write the findings to the summary
+        run: pnpm tsx scripts/screens-summary.ts screens | tee -a "$GITHUB_STEP_SUMMARY"
+
   check:
     # Branch protection requires this name: keep it.
     name: Check, build, e2e
-    needs: [changes, static, unit, e2e, preview]
+    needs: [changes, static, unit, e2e, screens, preview]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -153,6 +207,7 @@ jobs:
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           E2E: ${{ needs.e2e.result }}
+          SCREENS: ${{ needs.screens.result }}
           PREVIEW: ${{ needs.preview.result }}
           EXPECT_PREVIEW: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
@@ -160,14 +215,16 @@ jobs:
           echo "Typecheck, lint, build: $STATIC"
           echo "Unit tests: $UNIT"
           echo "e2e: $E2E"
+          echo "Screens: $SCREENS"
           echo "Preview: $PREVIEW"
           [ "$CHANGES" = success ] || exit 1
           if [ "$CODE" = false ]; then
             [ "$STATIC" = skipped ] && [ "$UNIT" = skipped ] &&
-              [ "$E2E" = skipped ] && [ "$PREVIEW" = skipped ]
+              [ "$E2E" = skipped ] && [ "$SCREENS" = skipped ] &&
+              [ "$PREVIEW" = skipped ]
           else
             [ "$STATIC" = success ] && [ "$UNIT" = success ] &&
-              [ "$E2E" = success ] || exit 1
+              [ "$E2E" = success ] && [ "$SCREENS" = success ] || exit 1
             if [ "$EXPECT_PREVIEW" = true ]; then
               [ "$PREVIEW" = success ]
             else

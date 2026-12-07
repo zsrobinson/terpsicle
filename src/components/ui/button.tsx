@@ -96,6 +96,9 @@ function Button({
     ref,
     props: {
       "data-slot": "button",
+      // Which look it has: e2e/screens checks at most one filled
+      // ("default") button shows per view (docs/QUALITY-GATE.md).
+      "data-variant": variant ?? "default",
       // Base UI would make a bare <button> type="button"; ours stay plain,
       // so one in a form still submits it, as before.
       type: undefined,
