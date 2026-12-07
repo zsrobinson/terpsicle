@@ -201,7 +201,10 @@ export function AppBar({
         // Where the bar's status starts, which the context beside it never
         // runs under (e2e/shell.spec.ts).
         data-bar-status=""
-        className={cn("flex shrink-0 items-center", compact ? "gap-1" : "gap-3")}
+        className={cn(
+          "flex shrink-0 items-center",
+          compact ? "gap-1" : "gap-3",
+        )}
       >
         {status}
         {share}
@@ -268,7 +271,9 @@ function Crumb({
         data-crumb=""
         className="hidden shrink-0 items-center gap-1.5 min-[1100px]:flex"
       >
-        <span className={cn("emph-heading text-base", PRODUCT_TEXT[product.id])}>
+        <span
+          className={cn("emph-heading text-base", PRODUCT_TEXT[product.id])}
+        >
           {product.label}
         </span>
         {more ? <Step /> : null}

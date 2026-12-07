@@ -94,12 +94,9 @@ async function inRouter(Page: () => ReactNode, path: string) {
   return rendered;
 }
 
-/** /settings, as the app renders it: in the site's frame, with its sidebar. */
+/** /settings, as the app renders it: in the site's frame, under its top bar. */
 async function settings() {
-  await inRouter(
-    () => <SettingsPage />,
-    "/settings",
-  );
+  await inRouter(() => <SettingsPage />, "/settings");
   await screen.findByRole("heading", { name: "Settings", level: 1 });
 }
 

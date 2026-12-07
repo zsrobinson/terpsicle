@@ -112,9 +112,7 @@ export function FeedbackButton({
             <MessageSquareText size={iconOnly ? 16 : 14} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
-              <span className="max-[1100px]:sr-only">
-                Feedback
-              </span>
+              <span className="max-[1100px]:sr-only">Feedback</span>
             )}
           </button>
         </WithTooltip>
