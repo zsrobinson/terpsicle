@@ -1,4 +1,3 @@
-import { redirect } from "@tanstack/react-router";
 import {
   Bell,
   Database,
@@ -136,13 +135,4 @@ export function sectionForHash(hash: string): SettingsSection | null {
     default:
       return null;
   }
-}
-
-/**
- * `/settings`' `beforeLoad`: an old link to a part of the long page goes on
- * to that part's own page, in place of /settings in history.
- */
-export function redirectOldSettingsLink(hash: string): void {
-  const section = sectionForHash(hash);
-  if (section) throw redirect({ to: section.path, replace: true });
 }
