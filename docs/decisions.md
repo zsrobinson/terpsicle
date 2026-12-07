@@ -333,7 +333,7 @@ Revisit if: the R2 key is ever rotated (every link changes with it), or a Worker
 
 ### The badge counts unread groups, not events
 2026-09-27 · agent · notifications
-A group's unread rows (a room's mentions, a thread's replies, a term's seat openings) are one inbox item, and the bell and the app badge count items: "3 mentions in CMSC351" is 1, like the one notification it is on the phone. Rows read together stay one item. Spec: V2 §6.7 "As built".
+A group's unread rows (a room's mentions, the replies to one message, a term's seat openings) are one inbox item, and the bell and the app badge count items: "3 mentions in CMSC351" is 1, like the one notification it is on the phone. Rows read together stay one item. Spec: V2 §6.7 "As built".
 Revisit if: people say the number feels too low for a busy room, or the owner wants events counted.
 
 ### Owner alerts come through quiet hours, within 5 minutes
@@ -802,6 +802,11 @@ Revisit if: writers find it intrusive, Guard shows it on ordinary venting often,
 2026-09-27 · agent · one feature
 The object finds "@Name" in a message's text among the room's members each time it's published, instead of the client sending a list of user ids. Nothing new in the protocol or the message rows, and a mention can only reach someone who can read the room. The digest reads message text from the object, so D1 never holds it.
 Revisit if: two members of a room share a full name often enough that mentions go to the wrong person.
+
+### Replies, not threads
+2026-12-07 · owner · one feature
+"threads not necessary (thinking abt this in terms of discord), but just regular replies would be nice. same sort of ui as discord." So a reply is an ordinary message in the room's stream, in time order, with a one-line quote of the message it answers above it; choosing the quote jumps there (paging back a few pages at most). There's no thread pane, route or reply count. Old replies, whose parent was always their thread's first message, just quote it, and old `?thread=` links show that message in its room. A reply notifies the answered message's author, never yourself. Chat protocol 5.
+Revisit if: busy rooms bury answers so that people ask for threads back.
 
 ## Plan and Todo
 

@@ -17,7 +17,7 @@ import {
 } from "./words";
 
 // "Remove a chat message" (V2 §10): for a message the owner found in Chat
-// rather than in the queue. Paste its thread link (or a ref from the
+// rather than in the queue. Paste its link (or a ref from the
 // decision log), pick a reason, and it's removed at once like a held item,
 // with the same Undo and the same way to stop its author.
 
@@ -41,7 +41,7 @@ export function ChatRemoveForm({
   const remove = async (reason: AdminReason) => {
     if (!target) {
       setNote(
-        "That isn't a message link. Open the message's thread in Chat and copy the address, or paste a ref from the decision log.",
+        "That isn't a message link. Choose Copy link on the message in Chat, or paste a ref from the decision log.",
       );
       return;
     }
@@ -91,7 +91,7 @@ export function ChatRemoveForm({
             </Button>
           </WithTooltip>
         </div>
-        <WithTooltip label="A thread link from Chat, or a ref from the decision log (term, course and message id)">
+        <WithTooltip label="A message link from Chat, or a ref from the decision log (term, course and message id)">
           <Input
             id={inputId}
             value={pasted}
@@ -100,7 +100,7 @@ export function ChatRemoveForm({
               setNote(null);
             }}
             aria-describedby={note ? noteId : undefined}
-            placeholder="https://terpsicle.com/chat/CMSC351/0101?thread=…"
+            placeholder="https://terpsicle.com/chat/CMSC351/0101?message=…"
             autoComplete="off"
             spellCheck={false}
           />

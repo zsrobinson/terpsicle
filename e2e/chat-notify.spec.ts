@@ -183,8 +183,10 @@ test(
         }
         return null;
       };
-      // Its link is the room's path (~/core/chat/room-paths).
-      const url = `/chat/${course}/everyone`;
+      // Its link opens the room at the message (~/core/chat/room-paths).
+      const url = expect.stringMatching(
+        new RegExp(`^/chat/${course}/everyone\\?message=[0-9A-Z]{26}$`),
+      );
       await expect.poll(() => payload(tag), { timeout: 15_000 }).not.toBeNull();
       expect(await payload(tag)).toEqual({
         v: 1,

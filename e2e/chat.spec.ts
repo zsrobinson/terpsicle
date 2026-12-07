@@ -98,9 +98,15 @@ async function newPerson(
 const roomUrl = (course: string, section: string) =>
   `/chat/${course}/${section}`;
 
-/** A message in the log, by its text. */
+/**
+ * A message in the log, by its own text (a reply's quote of another message
+ * doesn't count).
+ */
 const message = (page: Page, text: string): Locator =>
-  page.getByRole("log").getByRole("article").filter({ hasText: text });
+  page
+    .getByRole("log")
+    .getByRole("article")
+    .filter({ has: page.locator("[data-message-body]", { hasText: text }) });
 
 /**
  * Presses one of a message's actions, which show on hover with a mouse and
@@ -271,29 +277,27 @@ test(
       message(page, first).getByRole("button", { name: "Thumbs up: 1 person" }),
     ).toBeVisible();
 
-    // A one-level thread: the reply count shows under the first message.
-    await messageAction(theirs, "Reply in a thread", isMobile);
-    await expect(
-      classmate.page.getByRole("heading", { name: "Thread" }),
-    ).toBeVisible();
-    await send(classmate.page, `Me! Library at 6? ${tag}`);
-    await expect(
-      message(page, first).getByRole("button", { name: /^1 reply · last/ }),
-    ).toBeVisible();
-    // A thread's one way out is Back to its room (no second ×), named
-    // for it (on a phone, the chevron alone).
-    await expect(
-      classmate.page.getByRole("button", { name: "Close the thread" }),
-    ).toHaveCount(0);
-    await classmate.page
-      .getByRole("link", {
-        name: `Back to ${course} · Section ${section}`,
-        exact: true,
-      })
+    // A reply goes in the room's stream with a quote of the message it
+    // answers, on both sides.
+    await messageAction(theirs, "Reply", isMobile);
+    await expect(classmate.page.getByTestId("replying-to")).toContainText(
+      "Replying to",
+    );
+    const reply = `Me! Library at 6? ${tag}`;
+    await send(classmate.page, reply);
+    await expect(classmate.page.getByTestId("replying-to")).toHaveCount(0);
+    for (const side of [page, classmate.page]) {
+      await expect(
+        message(side, reply).getByRole("button", {
+          name: /^Jump to .+'s message: Anyone want to study/,
+        }),
+      ).toBeVisible();
+    }
+    // The quote jumps to the original.
+    await message(page, reply)
+      .getByRole("button", { name: /^Jump to .+'s message: Anyone want/ })
       .click();
-    await expect(
-      classmate.page.getByRole("heading", { name: "Thread" }),
-    ).toHaveCount(0);
+    await expect(message(page, first)).toBeFocused();
 
     // Edit with undo, then delete with undo.
     const mine = message(page, first);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { aChatAuthor, aChatMessage, fixtureTermId } from "~/fixtures";
+import {
+  aChatAuthor,
+  aChatMessage,
+  aReplyPreview,
+  fixtureTermId,
+} from "~/fixtures";
 import {
   type ChatMessage,
   type ChatServerFrame,
@@ -18,6 +23,7 @@ import {
   typingIn,
 } from "./conversation";
 import { chatMessageRef } from "./messages";
+import { replyQuote } from "./replies";
 
 const room = courseRoomId(fixtureTermId, "CMSC351");
 const section = sectionRoomId(fixtureTermId, "CMSC351", "0101");
@@ -51,12 +57,7 @@ const welcome = (unread = 0) =>
     ],
   });
 
-const page = (
-  messages: ChatMessage[],
-  more = false,
-  older = false,
-  thread: string | null = null,
-) =>
+const page = (messages: ChatMessage[], more = false, older = false) =>
   ({
     type: "page",
     older,
@@ -64,14 +65,12 @@ const page = (
       type: "page",
       req: "r1",
       room,
-      thread,
       messages,
       more,
     },
   }) as const;
 
-const ids = (state: Conversation, thread: string | null = null) =>
-  listed(state, room, thread).map((m) => m.id);
+const ids = (state: Conversation) => listed(state, room).map((m) => m.id);
 
 describe("conversationReducer", () => {
   it("keeps who you are and the rooms from welcome", () => {
@@ -117,14 +116,99 @@ describe("conversationReducer", () => {
     );
   });
 
-  it("lists replies in their thread, not the room", () => {
+  it("lists replies in the room's stream, in time order", () => {
     const state = run(
       welcome(),
-      page([msg("m1", 1)]),
+      page([msg("m1", 1), msg("m3", 3)]),
       frame({ type: "message", message: msg("r1", 2, { replyTo: "m1" }) }),
+      frame({ type: "message", message: msg("r2", 4, { replyTo: "r1" }) }),
     );
-    expect(ids(state)).toEqual(["m1"]);
-    expect(ids(state, "m1")).toEqual(["r1"]);
+    expect(ids(state)).toEqual(["m1", "r1", "m3", "r2"]);
+  });
+
+  it("quotes a reply's original as it's loaded, else as the server sent it", () => {
+    let state = run(
+      welcome(),
+      page([
+        msg("m1", 1, { text: "is the midterm   cumulative?" }),
+        msg("r1", 2, { replyTo: "m1" }),
+        msg("r2", 3, {
+          replyTo: "m0",
+          replyPreview: aReplyPreview({ id: "m0", text: "older words" }),
+        }),
+      ]),
+    );
+    const quote = (id: string) => {
+      const item = state.byId[id];
+      return item ? replyQuote(state, item) : undefined;
+    };
+    expect(quote("r1")).toEqual({
+      id: "m1",
+      authorName: noor.name,
+      text: "is the midterm cumulative?",
+      deleted: false,
+    });
+    expect(quote("r2")).toMatchObject({ id: "m0", text: "older words" });
+    expect(quote("m1")).toBeNull();
+    // Edited, then deleted by its author: the quote follows at once.
+    state = conversationReducer(
+      state,
+      frame({
+        type: "message",
+        message: msg("m1", 1, { text: "never mind", editedAt: at(5) }),
+      }),
+    );
+    expect(quote("r1")?.text).toBe("never mind");
+    state = conversationReducer(
+      state,
+      frame({
+        type: "message",
+        message: msg("m1", 1, { text: "", deleted: true }),
+      }),
+    );
+    expect(quote("r1")).toEqual({
+      id: "m1",
+      authorName: "",
+      text: "",
+      deleted: true,
+    });
+  });
+
+  it("forgets a withdrawn original's words in the replies that quote it", () => {
+    let state = run(
+      welcome(),
+      page([msg("m1", 1), msg("r1", 2, { replyTo: "m1" })]),
+      frame({
+        type: "moderation",
+        room,
+        id: "m1",
+        moderation: { state: "removed" },
+      }),
+    );
+    expect(state.byId.r1?.replyPreview).toMatchObject({ deleted: true });
+    state = run(
+      welcome(),
+      page([msg("m1", 1), msg("r1", 2, { replyTo: "m1" })]),
+      frame({ type: "deleted", room, id: "m1" }),
+    );
+    const r1 = state.byId.r1;
+    expect(r1 && replyQuote(state, r1)).toMatchObject({ deleted: true });
+  });
+
+  it("quotes the original in your reply while it's sending", () => {
+    const state = run(welcome(), page([msg("m1", 1, { text: "hi all" })]), {
+      type: "sending",
+      req: "q1",
+      room,
+      text: "hey",
+      replyTo: "m1",
+      at: at(2),
+    });
+    expect(state.byId[localId("q1")]?.replyPreview).toMatchObject({
+      id: "m1",
+      authorName: noor.name,
+      text: "hi all",
+    });
   });
 
   it("shows your send at once, then swaps in the server's copy", () => {

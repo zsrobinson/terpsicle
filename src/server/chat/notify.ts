@@ -1,9 +1,10 @@
 // Mentions and replies (V2.md §6.1, §6.7, §8.4 step 4): once a message is
 // visible to its room, the CourseChat object notifies each person it
-// mentions and the author of the thread it replies in, through notify(),
-// which writes their inbox row and, unless they're looking at the course's
-// chat now or (for a reply) muted the room, pushes. A room's mentions and a
-// thread's replies are one notification each, updated with a count, so
+// mentions and, for a reply, the author of the message it answers, through
+// notify(), which writes their inbox row and, unless they're looking at the
+// course's chat now or (for a reply) muted the room, pushes. A room's
+// mentions and the replies to one message are one notification each,
+// updated with a count, so
 // nothing is capped. One notification per person per message, however
 // often it's published again.
 import {
@@ -39,8 +40,8 @@ export interface ChatNotifyInput {
   course: ChatCourse;
   /** Who wrote it, as the room shows them. */
   actorName: string;
-  /** The author of the thread's first message, for a reply; null otherwise. */
-  threadAuthor: string | null;
+  /** The author of the message it answers, for a reply; null otherwise. */
+  repliedTo: string | null;
   /** People with a socket open on the course's chat now. */
   connected: ReadonlySet<string>;
   /** People who reported it: it's hidden for them, so it never notifies them. */
@@ -69,7 +70,7 @@ async function mentionsIn(
   return findMentions(row.body, members, row.author_id);
 }
 
-/** Whether the thread's author can still read the room (plans change). */
+/** Whether the replied-to author can still read the room (plans change). */
 async function stillReads(
   data: UserData,
   userId: string,
@@ -110,17 +111,17 @@ export async function notifyChatMessage(
       : await mentionedAlready(env.DB, termId, courseCode, row.id);
   let left = CHAT_MENTIONS_MAX - earlier.size;
   const mentioned = named.filter((id) => earlier.has(id) || left-- > 0);
-  const threadAuthor =
-    input.threadAuthor !== null &&
-    input.threadAuthor !== row.author_id &&
-    !mentioned.includes(input.threadAuthor) &&
-    (await stillReads(userDataForJob(env), input.threadAuthor, row, course))
-      ? input.threadAuthor
+  const repliedTo =
+    input.repliedTo !== null &&
+    input.repliedTo !== row.author_id &&
+    !mentioned.includes(input.repliedTo) &&
+    (await stillReads(userDataForJob(env), input.repliedTo, row, course))
+      ? input.repliedTo
       : null;
-  if (mentioned.length === 0 && threadAuthor === null) return [];
+  if (mentioned.length === 0 && repliedTo === null) return [];
   const muted = await mutedIn(
     env.DB,
-    threadAuthor === null ? [] : [threadAuthor],
+    repliedTo === null ? [] : [repliedTo],
     termId,
     courseCode,
     row.room_id,
@@ -128,7 +129,7 @@ export async function notifyChatMessage(
   const recipients = chatRecipients({
     author: row.author_id,
     mentioned,
-    threadAuthor,
+    repliedTo,
     connected: input.connected,
     muted,
   }).filter((r) => !input.hiddenFrom?.has(r.userId));
@@ -140,7 +141,7 @@ export async function notifyChatMessage(
     termId,
     courseCode,
     roomId: row.room_id,
-    thread: row.reply_to,
+    message: row.id,
   });
   const done: ChatRecipient[] = [];
   for (const r of recipients) {
@@ -153,7 +154,7 @@ export async function notifyChatMessage(
         inbox: [
           {
             id: chatNotificationId(r.userId, termId, courseCode, row.id),
-            // A reply is in a thread, so it has the thread's first message.
+            // The replies to one message are one group.
             groupKey:
               r.type === "chat-reply" && row.reply_to !== null
                 ? chatReplyTag(row.reply_to)

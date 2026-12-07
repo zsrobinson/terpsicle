@@ -244,16 +244,14 @@ test("the admin removes a chat message from its link and stops its author, then 
   await expect(mine).toBeVisible();
   await expect(mine.getByTestId("held-note")).toHaveCount(0);
 
-  // Its thread's address is the message's link.
-  await expect(async () => {
-    if (isMobile) await mine.locator("[data-message-body]").tap();
-    else await mine.hover();
-    await mine
-      .getByRole("button", { name: "Reply in a thread", exact: true })
-      .click({ timeout: 1_000 });
-  }).toPass();
-  await expect(author).toHaveURL(/thread=/);
-  const link = author.url();
+  // A message's link is its room's address with ?message= (what Copy
+  // link puts on the clipboard).
+  const id = await mine.getAttribute("data-message-id");
+  expect(id).toBeTruthy();
+  const url = new URL(author.url());
+  url.search = "";
+  url.searchParams.set("message", id ?? "");
+  const link = url.toString();
 
   // The admin pastes it, stops the author, and removes it.
   await signInAs(page, "Test Admin", "/admin");

@@ -435,7 +435,6 @@ class Client {
       type: "history",
       req,
       room,
-      thread: null,
       before: null,
       limit: 1,
     });
@@ -457,7 +456,6 @@ class Client {
   async history(
     room: string,
     options: {
-      thread?: string | null;
       before?: string | null;
       limit?: number;
     } = {},
@@ -467,7 +465,6 @@ class Client {
       type: "history",
       req,
       room,
-      thread: options.thread ?? null,
       before: options.before ?? null,
       limit: options.limit ?? 50,
     });
@@ -641,7 +638,6 @@ describe("hello", () => {
       type: "history",
       req: "early",
       room: courseRoom,
-      thread: null,
       before: null,
       limit: 5,
     });
@@ -686,7 +682,7 @@ describe("sending", () => {
       author: { directoryId: "tstudent", name: "Test Student" },
       moderation: { state: "held", reason: "checking" },
       replyTo: null,
-      thread: null,
+      replyPreview: null,
       reactions: {},
       editedAt: null,
     });
@@ -1164,7 +1160,6 @@ describe("sending", () => {
       type: "history",
       req: page,
       room: mossRoom,
-      thread: null,
       before: null,
       limit: 5,
     });
@@ -1197,7 +1192,7 @@ describe("sending", () => {
   });
 });
 
-// ---------- edits, deletes, reactions, threads, typing, read markers ----------
+// ---------- edits, deletes, reactions, replies, typing, read markers ----------
 
 describe("a conversation", () => {
   async function published(
@@ -1392,7 +1387,7 @@ describe("a conversation", () => {
     expect((await a.client.next("reactions")).reactions).toEqual({});
   });
 
-  it("keeps threads one level deep, with a summary on the first message", async () => {
+  it("puts replies in the room's stream, each quoting the message it answers", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
     const b = await classmate.join([courseRoom]);
@@ -1402,21 +1397,90 @@ describe("a conversation", () => {
       "who's in the Tuesday lab?",
     );
     const reply = await published(b.client, courseRoom, "me", root);
-    const rootUpdate = await a.client.next(
-      "message",
-      (f) => f.message.id === root && f.message.thread !== null,
-    );
-    expect(rootUpdate.message.thread?.count).toBe(1);
-    // A reply to a reply joins the same thread.
+    const seen = await a.client.next("message", (f) => f.message.id === reply);
+    expect(seen.message).toMatchObject({
+      replyTo: root,
+      replyPreview: {
+        id: root,
+        authorName: "Test Student",
+        text: "who's in the Tuesday lab?",
+        deleted: false,
+      },
+    });
+    // A reply to a reply answers that reply, not the first message.
     const nested = await published(a.client, courseRoom, "same", reply);
-    const page = await a.client.history(courseRoom, { thread: root });
+    const page = await a.client.history(courseRoom);
     expect(page.messages.map((m) => [m.id, m.replyTo])).toEqual([
+      [root, null],
       [reply, root],
-      [nested, root],
+      [nested, reply],
     ]);
-    const top = await a.client.history(courseRoom);
-    expect(top.messages.map((m) => m.id)).toEqual([root]);
-    expect(top.messages[0]?.thread?.count).toBe(2);
+    expect(page.messages[2]?.replyPreview).toMatchObject({
+      id: reply,
+      authorName: seen.message.author.name,
+      text: "me",
+      deleted: false,
+    });
+    expect(page.messages[0]?.replyPreview).toBeNull();
+  });
+
+  it("never quotes what the room can't see: held, then deleted", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const root = await published(a.client, courseRoom, "see you at 3");
+    const reply = await published(b.client, courseRoom, "where?", root);
+    // Edited into something that isn't allowed: held, so its words go.
+    await a.client.editText(courseRoom, root, "you're pathetic [hold]");
+    await a.client.next(
+      "moderation",
+      (f) =>
+        f.id === root &&
+        f.moderation.state === "held" &&
+        f.moderation.reason === "flagged",
+    );
+    for (const client of [a.client, b.client]) {
+      const quote = (await client.history(courseRoom)).messages.find(
+        (m) => m.id === reply,
+      )?.replyPreview;
+      expect(quote).toEqual({
+        id: root,
+        authorName: "",
+        text: "",
+        deleted: true,
+      });
+    }
+    // Deleted by its author: a tombstone, which quotes as deleted too.
+    const other = await published(a.client, courseRoom, "lab is in IRB");
+    const answer = await published(b.client, courseRoom, "thanks", other);
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id: other });
+    await a.client.next("ack", (f) => f.req === req);
+    const page = await b.client.history(courseRoom);
+    expect(page.messages.find((m) => m.id === answer)?.replyPreview).toEqual({
+      id: other,
+      authorName: "",
+      text: "",
+      deleted: true,
+    });
+  });
+
+  it("refuses a reply to a message you can't see", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const held = await a.client.sendText(courseRoom, "you're pathetic [hold]");
+    const id = held.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const req = b.client.req();
+    b.client.send({
+      type: "send",
+      req,
+      room: courseRoom,
+      text: "what?",
+      replyTo: id,
+    });
+    expect((await b.client.error(req)).code).toBe("not-found");
   });
 
   it("pages history oldest first, before a message", async () => {
@@ -1676,9 +1740,13 @@ describe("purgeAuthor", () => {
       room: courseRoom,
       id: shown,
     });
+    // The classmate's reply stays in the stream, its quote now unavailable.
     const page = await b.client.history(courseRoom);
-    expect(page.messages.map((m) => [m.id, m.reactions])).toEqual([
-      [theirs, {}],
+    expect(
+      page.messages.map((m) => [m.id, m.reactions, m.replyPreview?.deleted]),
+    ).toEqual([
+      [theirs, {}, undefined],
+      [reply, {}, true],
     ]);
     for (const table of ["messages", "sends"])
       expect(
@@ -2779,7 +2847,7 @@ describe("mentions and replies", () => {
             place: "CMSC351 · Everyone",
             text: "@Test Classmate did you start the homework? @Test Admin @Test Student",
           },
-          url: `/chat/${COURSE}/everyone`,
+          url: `/chat/${COURSE}/everyone?message=${id}`,
         },
       },
     ]);
@@ -2812,15 +2880,16 @@ describe("mentions and replies", () => {
     expect(await rows()).toEqual([]);
   });
 
-  it("pushes the thread's author when someone replies", async () => {
+  it("pushes the author of the message a reply answers", async () => {
     const { student, classmate } = await twoPeople();
     const b = await classmate.join([courseRoom]);
     const root = await published(b.client, courseRoom, "anyone have notes?");
     b.client.close();
     const a = await student.join([courseRoom]);
     const reply = await published(a.client, courseRoom, "yes, here", root);
-    // A reply to a reply joins the thread: still the thread's author.
-    await published(a.client, courseRoom, "and more", reply);
+    await published(a.client, courseRoom, "and more", root);
+    // A reply to your own message notifies nobody, whoever started it all.
+    await published(a.client, courseRoom, "one more thing", reply);
     await vi.waitFor(() => expect(pushes()).toHaveLength(2));
     expect(pushes()[0]).toEqual({
       userId: "tclassmate",
@@ -2832,18 +2901,41 @@ describe("mentions and replies", () => {
           place: "CMSC351 · Everyone",
           text: "yes, here",
         },
-        url: `/chat/${COURSE}/everyone?thread=${root}`,
+        url: `/chat/${COURSE}/everyone?message=${reply}`,
       },
     });
-    // Both replies are one group: the thread's.
+    // The replies to one message are one group.
     expect(
       notifySpy.mock.calls.map(([, , n]) => n.inbox?.[0]?.groupKey),
     ).toEqual([`chat-reply:${root}`, `chat-reply:${root}`]);
-    // Replying in your own thread notifies nobody.
+    expect(pushes()).toHaveLength(2);
+  });
+
+  it("pushes a reply's author, not the first message's, when someone answers the reply", async () => {
+    const { student, classmate } = await twoPeople();
+    // The classmate stays in the room throughout (a socket that sends again
+    // after a reconnect would reuse its request ids, its idempotency keys).
+    const b = await classmate.join([courseRoom]);
+    const root = await published(b.client, courseRoom, "anyone have notes?");
+    const a = await student.join([courseRoom]);
+    const reply = await published(a.client, courseRoom, "yes, here", root);
+    a.client.close();
+    // The classmate's row for the reply (no push: they're looking).
+    await vi.waitFor(() => expect(notifySpy).toHaveBeenCalled());
     notifySpy.mockClear();
-    const own = await published(a.client, courseRoom, "top");
-    await published(a.client, courseRoom, "me again", own);
-    expect(pushes()).toEqual([]);
+    const thanks = await published(b.client, courseRoom, "thank you!", reply);
+    await vi.waitFor(() => expect(pushes()).toHaveLength(1));
+    expect(pushes()[0]).toMatchObject({
+      userId: "tstudent",
+      type: "chat-reply",
+      push: { url: `/chat/${COURSE}/everyone?message=${thanks}` },
+    });
+    expect(
+      notifySpy.mock.calls.map(([, userId, n]) => [
+        userId,
+        n.inbox?.[0]?.groupKey,
+      ]),
+    ).toEqual([["tstudent", `chat-reply:${reply}`]]);
   });
 
   it("records but doesn't push to someone looking at the course's chat", async () => {
@@ -2974,7 +3066,7 @@ describe("mentions and replies", () => {
     await vi.waitFor(() => expect(pushes()).toHaveLength(1));
   });
 
-  it("groups a room's mentions and a thread's replies in the inbox, with the words from the object", async () => {
+  it("groups a room's mentions and the replies to a message in the inbox, with the words from the object", async () => {
     const { student, classmate } = await twoPeople();
     const b = await classmate.join([courseRoom]);
     const root = await published(b.client, courseRoom, "anyone have notes?");
@@ -3009,7 +3101,7 @@ describe("mentions and replies", () => {
         product: "chat",
         title: "Test Student replied to your question",
         body: "yes, here",
-        url: `/chat/${COURSE}/everyone?thread=${root}`,
+        url: `/chat/${COURSE}/everyone?message=${reply}`,
         count: 1,
         readAt: null,
       },
@@ -3018,7 +3110,7 @@ describe("mentions and replies", () => {
         product: "chat",
         title: "2 mentions in CMSC351 · Everyone",
         body: "Test Student: @Test Classmate also bring the notes",
-        url: `/chat/${COURSE}/everyone`,
+        url: `/chat/${COURSE}/everyone?message=${second}`,
         count: 2,
         readAt: null,
       },
@@ -3113,7 +3205,7 @@ describe("the chat digest", () => {
     const root = await published(b.client, "who's in the study group?");
     b.client.close();
     const a = await student.join([courseRoom]);
-    await published(a.client, "me!", root);
+    const meToo = await published(a.client, "me!", root);
     await published(a.client, "@Test Classmate bring the slides");
     const gone = await published(a.client, "@Test Classmate [oops]");
     const del = a.client.req();
@@ -3142,7 +3234,7 @@ describe("the chat digest", () => {
       "Test Student replied in CMSC351 · Everyone: me!",
     );
     expect(m?.text).not.toContain("[oops]");
-    expect(m?.text).toContain(`/chat/CMSC351/everyone?thread=${root}`);
+    expect(m?.text).toContain(`/chat/CMSC351/everyone?message=${meToo}`);
     expect(m?.headers["List-Unsubscribe"]).toMatch(
       /^<https:\/\/terpsicle\.com\/api\/notifications\/email-off\?u=tclassmate&t=chat-digest&k=[0-9a-f]+>$/,
     );

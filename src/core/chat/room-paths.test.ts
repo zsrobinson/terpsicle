@@ -71,10 +71,10 @@ describe("room paths", () => {
     ]);
   });
 
-  it("carries a thread, and Schedule's join", () => {
+  it("carries a message to show, and Schedule's join", () => {
     const room = sectionRoomId(TERM, "CMSC351", "0101");
     expect(roomPath(room, "msg-0000001")).toBe(
-      "/chat/CMSC351/0101?thread=msg-0000001",
+      "/chat/CMSC351/0101?message=msg-0000001",
     );
     expect(chatPath({ course: "CMSC351", join: 1 })).toBe(
       "/chat/CMSC351/everyone?join=1",
@@ -107,11 +107,26 @@ describe("room paths", () => {
       course: "CMSC351",
       room: "0101",
       term: TERM,
-      thread: "msg-0000001",
+      message: "msg-0000001",
     });
     expect(chatPath(at ?? {})).toBe(
-      `/chat/CMSC351/0101?thread=msg-0000001&term=${TERM}`,
+      `/chat/CMSC351/0101?message=msg-0000001&term=${TERM}`,
     );
     expect(parseChatPath("/chat", new URLSearchParams())).toEqual({});
+  });
+
+  it("reads a thread's link, from before replies, as its first message", () => {
+    expect(
+      parseChatPath(
+        "/chat/CMSC351/0101",
+        new URLSearchParams({ thread: "msg-0000001" }),
+      ),
+    ).toEqual({ course: "CMSC351", room: "0101", message: "msg-0000001" });
+    expect(
+      parseChatPath(
+        "/chat/CMSC351/0101",
+        new URLSearchParams({ message: "msg-0000002", thread: "msg-0000001" }),
+      ),
+    ).toEqual({ course: "CMSC351", room: "0101", message: "msg-0000002" });
   });
 });

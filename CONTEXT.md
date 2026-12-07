@@ -474,7 +474,7 @@ The room for one section, named **Section 0303**; when and where it meets is und
 _Avoid_: lecture room; a section's meetings as its name
 
 **Room path**:
-A room's link, `/chat/<COURSE>/<room>` (`everyone`, a section code, or a professor's slug), with a thread in `?thread=`. No term: Chat is only on Chat's term. Every name and link for a room comes from one module, `src/core/chat/room-paths.ts`; older `/chat?term=…&room=…` links redirect.
+A room's link, `/chat/<COURSE>/<room>` (`everyone`, a section code, or a professor's slug), with a message to show in `?message=` (a message's link; older `?thread=` links land the same way). No term: Chat is only on Chat's term. Every name and link for a room comes from one module, `src/core/chat/room-paths.ts`; older `/chat?term=…&room=…` links redirect.
 
 **Join line**:
 One small line in a room's timeline for everyone who joined between two messages on one day: "Alex, Sam and 3 others joined", as GroupMe shows it. It replaces the list of people room info had. Code says `joinGroups`, `joinWords`.
@@ -511,7 +511,8 @@ _Avoid_: rules, before you post (in UI)
 _Avoid_: tag, ping
 
 **Reply**:
-A message in a thread. The thread's first author hears about it ("Hannah Lee replied in CMSC131 · 0303"), unless they muted the room.
+A message that answers another, as Discord does it: it sits in the room's stream in time order, with a one-line **quote** of the message it answers above it (that message's author and the start of its words, or "Original message was deleted"). Choosing the quote jumps to the original. "Reply" on a message puts "Replying to Hannah Lee" over the composer. The answered message's author hears about it ("Hannah Lee replied in CMSC131 · 0303"), unless they muted the room or replied to themselves. Code says `replyTo`, `replyPreview`.
+_Avoid_: thread, "Reply in a thread", "N replies" (threads were dropped for replies, 2026-12-07)
 
 **Chat digest**:
 The once-a-day email listing mentions and replies you haven't read ("3 unread in your class chats"). Off until you turn it on.

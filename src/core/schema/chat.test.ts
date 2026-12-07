@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { aChatAuthor, aChatMessage } from "~/fixtures";
+import { aChatAuthor, aChatMessage, aReplyPreview } from "~/fixtures";
 import {
   CHAT_PAGE_MAX,
+  CHAT_REPLY_PREVIEW_MAX,
   CHAT_TEXT_MAX,
   ChatClientFrameSchema,
   ChatMessageSchema,
@@ -139,6 +140,39 @@ describe("ChatMessageSchema", () => {
       expect(ChatMessageSchema.safeParse(bad).success).toBe(false);
   });
 
+  it("carries a quote with a reply, and only with a reply", () => {
+    const reply = aChatMessage({
+      id: "msg_fixture_02",
+      replyTo: "msg_fixture_01",
+    });
+    expect(ChatMessageSchema.parse(reply).replyPreview).toEqual(
+      aReplyPreview({ id: "msg_fixture_01" }),
+    );
+    for (const bad of [
+      { ...reply, replyPreview: null },
+      { ...aChatMessage(), replyPreview: aReplyPreview() },
+      {
+        ...reply,
+        replyPreview: aReplyPreview({
+          text: "x".repeat(CHAT_REPLY_PREVIEW_MAX + 1),
+        }),
+      },
+      { ...reply, replyPreview: { ...aReplyPreview(), deleted: true } },
+    ])
+      expect(ChatMessageSchema.safeParse(bad).success).toBe(false);
+    expect(
+      ChatMessageSchema.safeParse({
+        ...reply,
+        replyPreview: {
+          id: "msg_fixture_01",
+          authorName: "",
+          text: "",
+          deleted: true,
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it("takes a tombstone: deleted, with no text", () => {
     expect(
       ChatMessageSchema.safeParse(aChatMessage({ text: "", deleted: true }))
@@ -161,7 +195,6 @@ describe("the WebSocket protocol", () => {
         type: "history",
         req: "r1",
         room,
-        thread: null,
         before: null,
         limit: 50,
       },
@@ -197,7 +230,6 @@ describe("the WebSocket protocol", () => {
         type: "history",
         req: "r1",
         room,
-        thread: null,
         before: null,
         limit: CHAT_PAGE_MAX + 1,
       },
@@ -211,6 +243,15 @@ describe("the WebSocket protocol", () => {
         on: true,
       },
       { type: "send", req: "has space", room, text: "hi", replyTo: null },
+      // Threads are gone (protocol 5): a history frame names no thread.
+      {
+        type: "history",
+        req: "r1",
+        room,
+        thread: null,
+        before: null,
+        limit: 50,
+      },
       { type: "moderation", room, id: "msg_fixture_01" },
     ])
       expect(ChatClientFrameSchema.safeParse(bad).success).toBe(false);
@@ -229,7 +270,6 @@ describe("the WebSocket protocol", () => {
         type: "page",
         req: "r1",
         room,
-        thread: null,
         messages: [message],
         more: false,
       },

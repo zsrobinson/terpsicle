@@ -14,7 +14,19 @@ describe("ChatRoomSearchSchema", () => {
     expect(ChatRoomSearchSchema.parse({ term: 2026 }).term).toBeUndefined();
     expect(ChatRoomSearchSchema.parse({ term: "fall" }).term).toBeUndefined();
     expect(
+      ChatRoomSearchSchema.parse({ message: "<b>" }).message,
+    ).toBeUndefined();
+    expect(
       ChatRoomSearchSchema.parse({ thread: "<b>" }).thread,
     ).toBeUndefined();
+  });
+
+  it("reads a message to show, and an older link's thread", () => {
+    expect(ChatRoomSearchSchema.parse({ message: "msg-0000001" })).toEqual({
+      message: "msg-0000001",
+    });
+    expect(ChatRoomSearchSchema.parse({ thread: "msg-0000001" }).thread).toBe(
+      "msg-0000001",
+    );
   });
 });

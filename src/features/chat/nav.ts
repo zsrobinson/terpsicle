@@ -8,11 +8,11 @@ import type { ChatMessageId, CourseCode, RoomId } from "~/core/schema";
 /** Where the page is, as its link says it. */
 export type ChatView = ChatLocation;
 
-/** Where to go: a room by its id, and its thread. Nothing is the list. */
+/** Where to go: a room by its id, and a message to show in it. Nothing is the list. */
 export type ChatTarget = {
   readonly course?: CourseCode;
   readonly room?: RoomId;
-  readonly thread?: ChatMessageId;
+  readonly message?: ChatMessageId;
   readonly join?: 1;
 };
 
@@ -25,7 +25,7 @@ export type ChatGo = (
 export function targetLocation(target: ChatTarget): ChatLocation {
   if (target.room)
     return {
-      ...roomLocation(target.room, target.thread ?? null),
+      ...roomLocation(target.room, target.message ?? null),
       ...(target.join ? { join: target.join } : {}),
     };
   return target.course
