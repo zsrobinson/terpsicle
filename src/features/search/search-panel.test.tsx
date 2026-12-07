@@ -48,7 +48,7 @@ describe("Search tab", () => {
   it("starts with example queries, and one runs a search", async () => {
     const { user } = await renderSearch();
     expect(
-      screen.getByText(/^Search by course code, title or instructor/),
+      screen.getByText(/^Search by code, title or instructor/),
     ).toBeInTheDocument();
     // Hover previews with a mouse; a finger's tap opens the course (#48).
     expect(screen.getByTestId("search-hint-hover")).toHaveClass(

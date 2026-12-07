@@ -139,7 +139,7 @@ export function SearchPanel() {
         }
         notOffered={notOffered.length}
       />
-      <div className="flex shrink-0 flex-col gap-2 border-hairline border-b px-4 py-3">
+      <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-2">
         <CourseSearchField
           inputRef={inputRef}
           query={query}
@@ -204,7 +204,7 @@ export function SearchPanel() {
       ) : (
         <>
           {/* Always there with results, so the list never jumps when a filter goes on. */}
-          <div className="flex h-7 shrink-0 items-center gap-2 border-hairline border-b px-4 text-muted text-xs">
+          <div className="flex h-8 shrink-0 items-center gap-2 px-4 text-muted text-xs">
             {/* One line: each such row names the term, so this needn't. */}
             <span className="tnum mr-auto min-w-0 truncate">
               {courses.length} {courses.length === 1 ? "course" : "courses"}
@@ -699,7 +699,7 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(q)}
-                className="rounded-md border border-hairline px-1.5 py-0.5 text-fg text-xs transition-colors hover:bg-hover"
+                className="flex h-6 items-center rounded-full bg-hover px-2.5 text-fg text-xs transition-colors hover:bg-accent-soft max-md:h-8"
               >
                 {q}
               </button>
@@ -708,9 +708,8 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
         </div>
       }
     >
-      Search by course code, title or instructor, or pick a filter to browse.
-      CMSC4XX lists a department's 400-levels, and a GenEd like DSNS, a level
-      like 400s or credits like 3cr turns into its filter.{" "}
+      Search by code, title or instructor, or pick a filter to browse. CMSC4XX
+      lists 400-levels; DSNS, 400s and 3cr become filters.{" "}
       {/* Only a mouse previews (#48): a finger's tap opens the course. */}
       <span className="pointer-coarse:hidden" data-testid="search-hint-hover">
         Hover a result to see its sections on the calendar.
@@ -813,10 +812,7 @@ function ResultsSkeleton() {
   return (
     <div className="flex flex-col" data-testid="search-loading">
       {[0.62, 0.74, 0.55].map((w) => (
-        <div
-          key={w}
-          className="flex flex-col gap-2 border-hairline border-b px-4 py-3"
-        >
+        <div key={w} className="mx-2 flex flex-col gap-2 px-2 py-3">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
           <Skeleton className="h-2.5 w-1/3" />
