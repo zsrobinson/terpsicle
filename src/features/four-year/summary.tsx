@@ -5,11 +5,14 @@ import { CREDITS_GOAL, CREDITS_GOAL_TOOLTIP } from "~/core/four-year/credits";
 import { formatPlanGpa } from "~/core/four-year/gpa";
 import { genEdsCovered } from "~/core/home";
 import type { CourseColor, DeptCode } from "~/core/schema";
-import { dotStyle } from "~/features/calendar/tint";
 import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
-import { DepartmentColorItems, useDepartmentColors } from "./department-colors";
+import {
+  DepartmentColorItems,
+  dotStyle,
+  useDepartmentColors,
+} from "./department-colors";
 import { useModel, usePlanReadOnly } from "./model";
 
 // The line over the semesters (layout A, docs/decisions.md "Plan: years as

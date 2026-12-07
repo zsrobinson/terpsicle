@@ -1,6 +1,12 @@
 import { cn } from "cn";
-import { createContext, type ReactNode, useContext, useMemo } from "react";
-import { COURSE_COLOR_LABELS } from "~/core/color";
+import {
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  useContext,
+  useMemo,
+} from "react";
+import { COURSE_COLOR_LABELS, courseColorTokens } from "~/core/color";
 import {
   departmentColorOverrides,
   departmentColors,
@@ -9,7 +15,6 @@ import {
 } from "~/core/four-year/department-colors";
 import { COURSE_COLORS, type CourseColor, type DeptCode } from "~/core/schema";
 import type { FourYearEntry } from "~/core/schema/four-year";
-import { dotStyle } from "~/features/calendar/tint";
 import { saveSyncedPrefs, useSyncedPrefs } from "~/features/prefs/synced-prefs";
 import {
   ActionMenuItem,
@@ -18,6 +23,15 @@ import {
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { useModel } from "./model";
+
+/**
+ * A department's dot, from the palette's dot token. Plan's own copy of the
+ * scheduler's `dotStyle` (calendar/tint.ts), which /plan may not load
+ * (scripts/check-bundle.ts).
+ */
+export function dotStyle(color: CourseColor): CSSProperties {
+  return { backgroundColor: `var(--${courseColorTokens(color).dot})` };
+}
 
 // Department colors on the semesters (docs/decisions.md, "Department colors:
 // your picks follow you, the rest are worked out"): a dot before each row's
