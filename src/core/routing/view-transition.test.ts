@@ -14,13 +14,18 @@ const at = (
 const type = (
   from: NavigationPlace | undefined,
   to: NavigationPlace,
-  options: { reduceMotion?: boolean; uaAnimated?: boolean } = {},
+  options: {
+    reduceMotion?: boolean;
+    uaAnimated?: boolean;
+    phone?: boolean;
+  } = {},
 ) =>
   viewTransitionType({
     from,
     to,
     reduceMotion: options.reduceMotion ?? false,
     uaAnimated: options.uaAnimated ?? false,
+    phone: options.phone ?? true,
   });
 
 describe("screenOf", () => {
@@ -125,13 +130,13 @@ describe("viewTransitionType", () => {
     ).toBe("pop");
   });
 
-  it("cross-fades a rail tab picked from inside another tab's drill-in", () => {
+  it("switches instantly to a rail tab picked from inside another tab's drill-in", () => {
     expect(
       type(
         at("/schedule/course/CMSC351", 4, { tab: "search" }),
         at("/schedule/blocks", 5),
       ),
-    ).toBe("tab");
+    ).toBeNull();
   });
 
   it("opens and closes a Chat room with push and pop", () => {
@@ -145,18 +150,40 @@ describe("viewTransitionType", () => {
     ).toBe("push");
   });
 
-  it("cross-fades between products and between rail tabs", () => {
-    expect(type(at("/schedule/search", 3), at("/reviews", 4))).toBe("tab");
-    expect(type(at("/reviews/cmsc351", 4), at("/schedule/courses", 5))).toBe(
-      "tab",
-    );
+  it("switches products and rail tabs instantly, with no cross-fade", () => {
+    expect(type(at("/schedule/search", 3), at("/reviews", 4))).toBeNull();
+    expect(
+      type(at("/reviews/cmsc351", 4), at("/schedule/courses", 5)),
+    ).toBeNull();
     // Back to another product is still a product switch.
-    expect(type(at("/reviews", 4), at("/schedule/search", 3))).toBe("tab");
-    expect(type(at("/schedule/search", 3), at("/schedule/courses", 4))).toBe(
-      "tab",
-    );
-    expect(type(at("/plan", 1), at("/plan/problems", 2))).toBe("tab");
-    expect(type(at("/home", 0), at("/todo", 1))).toBe("tab");
+    expect(type(at("/reviews", 4), at("/schedule/search", 3))).toBeNull();
+    expect(
+      type(at("/schedule/search", 3), at("/schedule/courses", 4)),
+    ).toBeNull();
+    expect(type(at("/plan", 1), at("/plan/problems", 2))).toBeNull();
+    expect(type(at("/home", 0), at("/todo", 1))).toBeNull();
+  });
+
+  it("moves nothing on a desktop, where every navigation is instant", () => {
+    const desktop = { phone: false };
+    expect(
+      type(
+        at("/schedule/search", 3),
+        at("/schedule/course/CMSC351", 4),
+        desktop,
+      ),
+    ).toBeNull();
+    expect(
+      type(
+        at("/schedule/course/CMSC351", 4),
+        at("/schedule/search", 3),
+        desktop,
+      ),
+    ).toBeNull();
+    expect(
+      type(at("/chat", 1), at("/chat/CMSC351/everyone", 2), desktop),
+    ).toBeNull();
+    expect(type(at("/reviews", 4), at("/schedule", 3), desktop)).toBeNull();
   });
 
   it("doesn't animate a replace, where the app corrects its place", () => {
@@ -183,8 +210,10 @@ describe("viewTransitionType", () => {
         at("/schedule/course/CMSC351", 4),
         reduced,
       ),
-    ).toBe("none");
-    expect(type(at("/reviews", 4), at("/schedule", 3), reduced)).toBe("none");
+    ).toBeNull();
+    expect(
+      type(at("/reviews/cmsc351", 2), at("/reviews", 1), reduced),
+    ).toBeNull();
     // …and still nothing at all for search params.
     expect(
       type(at("/reviews", 1), at("/reviews", 1, { q: "k" }), reduced),

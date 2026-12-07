@@ -6,17 +6,21 @@ import { TAB_PATHS } from "./schedule-location";
 // navigation (src/lib/view-transition.ts) and the CSS draws each type
 // (src/styles/transitions.css):
 //
-//   push  going deeper: a list row to its details, a room from the list
-//   pop   coming back out: Back, or a link up to the place a drill-in is over
-//   tab   another product, or another tab of one: a cross-fade, bars still
-//   none  Reduce Motion: things change in place with a short fade
+//   push  on a phone, going deeper: a list row to its details, a room
+//         from the list
+//   pop   on a phone, coming back out: Back, or a link up to the place a
+//         drill-in is over
 //
-// and null means no transition at all: the first render, search params
-// that stay on one screen (typing, chips, a drill-in's sub-tab), a replace
-// (the app correcting its place, like `/schedule` restoring the saved
-// view), and a Back the browser already animated (Safari's edge swipe).
+// and null means no transition at all, so the new page is simply there:
+// every navigation on a desktop, another product or another tab of one,
+// anything under Reduce Motion, the first render, search params that stay
+// on one screen (typing, chips, a drill-in's sub-tab), a replace (the app
+// correcting its place, like `/schedule` restoring the saved view), and a
+// Back the browser already animated (Safari's edge swipe). The owner
+// prefers instant navigation to a cross-fade (docs/decisions.md,
+// "Navigation is instant; only a phone's push and pop move").
 
-export type ViewTransitionType = "push" | "pop" | "tab" | "none";
+export type ViewTransitionType = "push" | "pop";
 
 /** Where a navigation starts or ends, as the router's location has it. */
 export interface NavigationPlace {
@@ -95,10 +99,13 @@ export function viewTransitionType({
   to,
   reduceMotion,
   uaAnimated,
+  phone,
 }: {
   from: NavigationPlace | undefined;
   to: NavigationPlace;
   reduceMotion: boolean;
+  /** The phone layout, where a push and a pop slide. */
+  phone: boolean;
   /** The browser animated this navigation itself (an edge swipe Back). */
   uaAnimated: boolean;
 }): ViewTransitionType | null {
@@ -110,13 +117,14 @@ export function viewTransitionType({
   // result gone after a reload), not somewhere a person went.
   if (to.index === from.index) return null;
   if (uaAnimated) return null;
-  if (reduceMotion) return "none";
-  if (a.product !== b.product) return "tab";
-  if (a.depth === 0 && b.depth === 0) return "tab";
+  if (reduceMotion || !phone) return null;
+  // Another product, or another tab of one: instant.
+  if (a.product !== b.product) return null;
+  if (a.depth === 0 && b.depth === 0) return null;
   if (to.index < from.index) return "pop";
   if (b.depth < a.depth)
     // Up to the place this drill-in is over is Back; anywhere else is a
-    // tab picked from inside it.
-    return b.depth === 0 && b.key !== a.base ? "tab" : "pop";
+    // tab picked from inside it, which is instant.
+    return b.depth === 0 && b.key !== a.base ? null : "pop";
   return "push";
 }

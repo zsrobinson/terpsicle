@@ -60,9 +60,11 @@ describe("with transition types", () => {
         };
       },
     );
-    vi.spyOn(window, "matchMedia").mockReturnValue({
-      matches: false,
-    } as MediaQueryList);
+    // A phone, without Reduce Motion: only a phone's push and pop move.
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({ matches: query.includes("max-width") }) as MediaQueryList,
+    );
   });
   afterEach(() => {
     delete (document as unknown as { startViewTransition?: unknown })

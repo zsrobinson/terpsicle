@@ -2,12 +2,13 @@ import { expect, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
 import { OPEN_VIEW, scheduleTools } from "./sidebar";
 
-// Navigations animate through the router's view transitions
-// (docs/decisions.md, "Motion through view transitions"): a push going
-// deeper, a pop coming back, a tab cross-fade between products and tabs,
-// and none that move under Reduce Motion. `<html data-vt-type>` names the
-// running one; the page records every type it shows. Search params that
-// stay on one screen (typing) never animate.
+// Only a phone's push (going deeper) and pop (coming back) animate, through
+// the router's view transitions (docs/decisions.md, "Navigation is instant;
+// only a phone's push and pop move"). Everything else is instant: another
+// product or tab, every navigation on a desktop, and anything under Reduce
+// Motion. `<html data-vt-type>` names the running one; the page records
+// every type it shows. Search params that stay on one screen (typing)
+// never animate.
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -42,6 +43,14 @@ async function nextType(page: Page, before: number): Promise<string> {
   await expect.poll(async () => (await types(page)).length).toBe(before + 1);
   await expect(page.locator("html")).not.toHaveAttribute("data-vt-type");
   return (await types(page))[before] ?? "";
+}
+
+/** No transition started: the new page is simply there. */
+async function noTransition(page: Page, before: number) {
+  // Longer than any transition would have taken to start and finish.
+  await page.waitForTimeout(600);
+  expect(await types(page)).toHaveLength(before);
+  await expect(page.locator("html")).not.toHaveAttribute("data-vt-type");
 }
 
 /** The page's code is running: "Sign in" appears once /api/me answers. */
@@ -91,7 +100,7 @@ test("a course pushes in from search, Back pops it, and typing doesn't move", as
   expect(await types(page)).toHaveLength(start + 2);
 });
 
-test("another rail tab cross-fades", async ({ page, isMobile }) => {
+test("another rail tab switches instantly", async ({ page, isMobile }) => {
   test.skip(!isMobile, PHONE_ONLY);
   await openSearch(page);
   const start = (await types(page)).length;
@@ -100,7 +109,7 @@ test("another rail tab cross-fades", async ({ page, isMobile }) => {
     .getByRole("button", { name: "Back to Courses" })
     .click();
   await expect(page).toHaveURL(/\/schedule\/courses/);
-  expect(await nextType(page, start)).toBe("tab");
+  await noTransition(page, start);
 });
 
 test("on a desktop the scheduler moves without one, so the calendar takes a click at once", async ({
@@ -131,7 +140,7 @@ test("on a desktop the scheduler moves without one, so the calendar takes a clic
   expect(await types(page)).toHaveLength(start);
 });
 
-test("another product cross-fades", async ({ page, isMobile }) => {
+test("another product switches instantly", async ({ page, isMobile }) => {
   test.skip(isMobile, "the family bar's product links are the desktop's");
   await page.goto("/reviews");
   await hydrated(page);
@@ -141,7 +150,7 @@ test("another product cross-fades", async ({ page, isMobile }) => {
     .getByRole("link", { name: "Plan" })
     .click();
   await expect(page).toHaveURL(/\/plan/);
-  expect(await nextType(page, start)).toBe("tab");
+  await noTransition(page, start);
 });
 
 test("a sheet and the drawer keep their own motion: no transition", async ({
@@ -167,8 +176,9 @@ test("a sheet and the drawer keep their own motion: no transition", async ({
   expect(await types(page)).toHaveLength(start);
 });
 
-test("a course in Reviews pushes its page, and Back pops it", async ({
+test("a course in Reviews pushes its page on a phone, and Back pops it; a desktop's are instant", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/reviews");
   await hydrated(page);
@@ -177,13 +187,15 @@ test("a course in Reviews pushes its page, and Back pops it", async ({
   const start = (await types(page)).length;
   await row.click();
   await expect(page).toHaveURL(/\/reviews\/cmsc351$/);
-  expect(await nextType(page, start)).toBe("push");
+  if (isMobile) expect(await nextType(page, start)).toBe("push");
+  else await noTransition(page, start);
   await page.goBack();
   await expect(page).toHaveURL(/\/reviews$/);
-  expect(await nextType(page, start + 1)).toBe("pop");
+  if (isMobile) expect(await nextType(page, start + 1)).toBe("pop");
+  else await noTransition(page, start);
 });
 
-test("a Chat room opens with a push and closes with a pop", async ({
+test("a Chat room opens with a push and closes with a pop on a phone, instantly on a desktop", async ({
   page,
   isMobile,
 }) => {
@@ -212,7 +224,8 @@ test("a Chat room opens with a push and closes with a pop", async ({
   await expect(
     page.getByRole("textbox", { name: /^Message CMSC131/ }),
   ).toBeVisible();
-  expect(await nextType(page, start)).toBe("push");
+  if (isMobile) expect(await nextType(page, start)).toBe("push");
+  else await noTransition(page, start);
   // The room is in its place from the first frame: no slide of its own.
   expect(
     await page
@@ -227,13 +240,14 @@ test("a Chat room opens with a push and closes with a pop", async ({
       .click();
   else await page.goBack();
   await expect(page).toHaveURL((url) => !url.searchParams.has("room"));
-  expect(await nextType(page, start + 1)).toBe("pop");
+  if (isMobile) expect(await nextType(page, start + 1)).toBe("pop");
+  else await noTransition(page, start);
 });
 
 test.describe("under Reduce Motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("push and pop change in place, and nothing slides", async ({
+  test("push and pop are instant: no transition starts", async ({
     page,
     isMobile,
   }) => {
@@ -242,13 +256,13 @@ test.describe("under Reduce Motion", () => {
     const start = (await types(page)).length;
     await result(page, "CMSC131").click();
     await expect(page.locator(OPEN_VIEW)).toHaveText("CMSC131");
-    expect(await nextType(page, start)).toBe("none");
+    await noTransition(page, start);
     await page.goBack();
     await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
-    expect(await nextType(page, start + 1)).toBe("none");
+    await noTransition(page, start);
   });
 
-  test("another tab changes in place too", async ({ page, isMobile }) => {
+  test("another tab is instant too", async ({ page, isMobile }) => {
     test.skip(!isMobile, PHONE_ONLY);
     await openSearch(page);
     const start = (await types(page)).length;
@@ -256,6 +270,6 @@ test.describe("under Reduce Motion", () => {
       .getByRole("button", { name: "Back to Courses" })
       .click();
     await expect(page).toHaveURL(/\/schedule\/courses/);
-    expect(await nextType(page, start)).toBe("none");
+    await noTransition(page, start);
   });
 });
