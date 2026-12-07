@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { MessageText } from "~/components/message-text";
 import { OfferingStrip } from "~/components/offering-strip";
@@ -25,15 +25,13 @@ import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
 import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { useOfferingHistory } from "~/state/offerings";
-import { Button } from "~/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "~/ui/select";
+  ActionMenu,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
+  ActionMenuSeparator,
+} from "~/ui/action-menu";
+import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { addCourse, entryName, pickForPlaceholder, setGrade } from "./actions";
@@ -215,30 +213,40 @@ function GradeField({
 }) {
   const grade: Grade | null = doc.grades[entry.id] ?? null;
   return (
-    <Select
-      value={grade ?? NO_GRADE}
-      onValueChange={(picked) => {
-        const next = picked === NO_GRADE ? null : GradeSchema.parse(picked);
-        if (next !== grade) setGrade(doc, entry, next);
-      }}
+    <ActionMenu
+      title={label}
+      tooltip={grade ? `Change ${label}` : `Add ${label}`}
+      align="start"
+      className="w-[160px]"
+      trigger={
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={label}
+          className="min-w-24 justify-between max-md:min-h-11"
+        >
+          <span data-private="">{grade ?? "No grade"}</span>
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      }
     >
-      <SelectTrigger
-        aria-label={label}
-        className="h-9 w-32 text-sm"
-        data-private=""
+      <ActionMenuRadioGroup
+        value={grade ?? NO_GRADE}
+        onValueChange={(picked) => {
+          const next =
+            picked === NO_GRADE ? null : GradeSchema.parse(String(picked));
+          if (next !== grade) setGrade(doc, entry, next);
+        }}
       >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent className="max-h-80">
-        <SelectItem value={NO_GRADE}>No grade</SelectItem>
-        <SelectSeparator />
+        <ActionMenuRadioItem value={NO_GRADE}>No grade</ActionMenuRadioItem>
+        <ActionMenuSeparator />
         {GRADES.map((g) => (
-          <SelectItem key={g} value={g}>
+          <ActionMenuRadioItem key={g} value={g}>
             {g}
-          </SelectItem>
+          </ActionMenuRadioItem>
         ))}
-      </SelectContent>
-    </Select>
+      </ActionMenuRadioGroup>
+    </ActionMenu>
   );
 }
 

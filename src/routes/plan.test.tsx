@@ -508,11 +508,11 @@ describe("a saved plan", () => {
     await seed(PLAN);
     const user = renderPlan("/plan?semester=202701&course=CMSC351");
     await user.click(
-      await screen.findByRole("combobox", {
+      await screen.findByRole("button", {
         name: "CMSC351's grade in Spring 2027",
       }),
     );
-    await user.click(await screen.findByRole("option", { name: "B+" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
     expect(grades()).toEqual({ entry_cmsc351: "B+" });
     expect(within(column("Spring 2027")).getByText("B+")).toBeVisible();
