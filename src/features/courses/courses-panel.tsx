@@ -3,7 +3,9 @@ import {
   Bell,
   Bookmark,
   BookmarkPlus,
+  Copy,
   Ellipsis,
+  Palette,
   PanelRightOpen,
   Trash2,
 } from "lucide-react";
@@ -17,19 +19,24 @@ import {
   SectionHeader,
 } from "~/components/panel";
 import type { CatalogIndex } from "~/core/catalog";
+import { COURSE_COLOR_LABELS } from "~/core/color";
 import type {
   CourseCode,
   CourseColor,
   PlanCourse,
   Problem,
+  SectionCode,
   SectionKey,
   TermId,
 } from "~/core/schema";
-import { parseSectionKey, sectionKey } from "~/core/schema";
+import { COURSE_COLORS, parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { dotStyle } from "~/features/calendar/tint";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { FourYearLine } from "~/features/plan-handoff/four-year-line";
+import { setCourseColor } from "~/features/schedule/actions";
+import { copyText } from "~/features/share/clipboard";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { TONE_TEXT } from "~/lib/emphasis";
 import {
@@ -43,9 +50,13 @@ import {
   ActionContextMenu,
   ActionMenu,
   ActionMenuItem,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
   ActionMenuSeparator,
+  ActionMenuSub,
 } from "~/ui/action-menu";
 import { RowSkeleton } from "~/ui/skeleton";
+import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
@@ -228,7 +239,11 @@ function PlacedRow({
         <span className="flex flex-col items-end gap-1">
           <SeatMeter seats={seats} sectionKey={key} stacked />
           {readOnly ? null : (
-            <RowMenu courseCode={courseCode} placed className="-mr-1" />
+            <RowMenu
+              courseCode={courseCode}
+              placed={{ sectionCode, color }}
+              className="-mr-1"
+            />
           )}
         </span>
       }
@@ -294,7 +309,10 @@ function PlacedRow({
       {readOnly ? (
         row
       ) : (
-        <WithContextMenu courseCode={courseCode} placed>
+        <WithContextMenu
+          courseCode={courseCode}
+          placed={{ sectionCode, color }}
+        >
           {row}
         </WithContextMenu>
       )}
@@ -346,7 +364,7 @@ function BookmarkRow({
       }
       trail={
         readOnly ? undefined : (
-          <RowMenu courseCode={courseCode} placed={false} className="-mr-1" />
+          <RowMenu courseCode={courseCode} placed={null} className="-mr-1" />
         )
       }
     >
@@ -368,7 +386,7 @@ function BookmarkRow({
       {readOnly ? (
         row
       ) : (
-        <WithContextMenu courseCode={courseCode} placed={false}>
+        <WithContextMenu courseCode={courseCode} placed={null}>
           {row}
         </WithContextMenu>
       )}
@@ -376,44 +394,15 @@ function BookmarkRow({
   );
 }
 
-interface MenuAction {
-  key: string;
-  label: string;
-  icon: typeof Trash2;
-  run: () => void;
-  separatorBefore?: boolean;
+/** What a placed course's menu acts on: its section and its color. */
+interface Placed {
+  sectionCode: SectionCode;
+  color: CourseColor;
 }
 
-function menuActions(courseCode: CourseCode, placed: boolean): MenuAction[] {
-  return [
-    {
-      key: "open",
-      label: placed ? "See sections and details" : "Pick a section",
-      icon: PanelRightOpen,
-      run: () => openCourse(courseCode),
-    },
-    ...(placed
-      ? [
-          {
-            key: "bookmark",
-            label: "Bookmark instead",
-            icon: BookmarkPlus,
-            run: () => {
-              bookmarkInstead(courseCode, "menu");
-            },
-          },
-        ]
-      : []),
-    {
-      key: "remove",
-      label: "Remove from plan",
-      icon: Trash2,
-      separatorBefore: true,
-      run: () => {
-        removeCourse(courseCode, "menu");
-      },
-    },
-  ];
+/** A course's menu is titled for it: "CMSC131 · 0101" once placed. */
+function menuTitle(courseCode: CourseCode, placed: Placed | null): string {
+  return placed ? `${courseCode} · ${placed.sectionCode}` : courseCode;
 }
 
 /** The row's ⋯ button: the same actions as its right-click menu. */
@@ -423,12 +412,12 @@ function RowMenu({
   className,
 }: {
   courseCode: CourseCode;
-  placed: boolean;
+  placed: Placed | null;
   className?: string;
 }) {
   return (
     <ActionMenu
-      title={courseCode}
+      title={menuTitle(courseCode, placed)}
       tooltip={`Actions for ${courseCode}`}
       align="end"
       trigger={
@@ -455,11 +444,11 @@ function WithContextMenu({
   children,
 }: {
   courseCode: CourseCode;
-  placed: boolean;
+  placed: Placed | null;
   children: ReactElement;
 }) {
   return (
-    <ActionContextMenu target={children} title={courseCode}>
+    <ActionContextMenu target={children} title={menuTitle(courseCode, placed)}>
       <MenuItems courseCode={courseCode} placed={placed} />
     </ActionContextMenu>
   );
@@ -472,41 +461,117 @@ function WithContextMenu({
  */
 export function CourseContextMenu({
   courseCode,
+  sectionCode,
+  color,
   children,
 }: {
   courseCode: CourseCode;
+  sectionCode: SectionCode;
+  color: CourseColor;
   children: ReactNode;
 }) {
+  const placed = { sectionCode, color };
   return (
     <ActionContextMenu
       target={<div className="contents">{children}</div>}
-      title={courseCode}
+      title={menuTitle(courseCode, placed)}
     >
-      <MenuItems courseCode={courseCode} placed />
+      <MenuItems courseCode={courseCode} placed={placed} />
     </ActionContextMenu>
   );
 }
 
-/** A course's actions, the same in its ⋯ menu and its right-click menu. */
+const ICON = "text-muted";
+
+/**
+ * A course's actions, the same in its ⋯ menu and its right-click menu, and
+ * each one also somewhere without a menu: the row or block opens the course,
+ * the color dot and the calendar's tool strip change the color, the course
+ * details have Bookmark and Remove, and the section number is on the row.
+ */
 function MenuItems({
   courseCode,
   placed,
 }: {
   courseCode: CourseCode;
-  placed: boolean;
+  placed: Placed | null;
 }) {
-  return menuActions(courseCode, placed).map((action) => {
-    const Icon = action.icon;
-    return (
-      <Fragment key={action.key}>
-        {action.separatorBefore ? <ActionMenuSeparator /> : null}
-        <ActionMenuItem
-          icon={<Icon aria-hidden className="text-muted" />}
-          onSelect={action.run}
-        >
-          {action.label}
-        </ActionMenuItem>
-      </Fragment>
-    );
-  });
+  return (
+    <>
+      <ActionMenuItem
+        icon={<PanelRightOpen aria-hidden className={ICON} />}
+        onSelect={() => openCourse(courseCode)}
+      >
+        {placed ? "See sections and details" : "Pick a section"}
+      </ActionMenuItem>
+      {placed ? (
+        <>
+          <ActionMenuSub
+            label="Change color"
+            icon={<Palette aria-hidden className={ICON} />}
+          >
+            <ActionMenuRadioGroup
+              value={placed.color}
+              onValueChange={(next) => {
+                const color = COURSE_COLORS.find((c) => c === next);
+                if (color) setCourseColor(courseCode, color);
+              }}
+            >
+              {COURSE_COLORS.map((c) => (
+                <ActionMenuRadioItem
+                  key={c}
+                  value={c}
+                  icon={
+                    <span
+                      aria-hidden
+                      className="size-2.5 rounded-full"
+                      style={dotStyle(c)}
+                    />
+                  }
+                >
+                  {COURSE_COLOR_LABELS[c]}
+                </ActionMenuRadioItem>
+              ))}
+            </ActionMenuRadioGroup>
+          </ActionMenuSub>
+          <ActionMenuItem
+            icon={<BookmarkPlus aria-hidden className={ICON} />}
+            onSelect={() => {
+              bookmarkInstead(courseCode, "menu");
+            }}
+          >
+            Bookmark instead
+          </ActionMenuItem>
+          <ActionMenuItem
+            icon={<Copy aria-hidden className={ICON} />}
+            onSelect={() => {
+              void copySectionNumber(courseCode, placed.sectionCode);
+            }}
+          >
+            Copy section number
+          </ActionMenuItem>
+        </>
+      ) : null}
+      <ActionMenuSeparator />
+      <ActionMenuItem
+        icon={<Trash2 aria-hidden className={ICON} />}
+        onSelect={() => {
+          removeCourse(courseCode, "menu");
+        }}
+      >
+        Remove from plan
+      </ActionMenuItem>
+    </>
+  );
+}
+
+/** For Testudo's registration form, which asks for the section by number. */
+async function copySectionNumber(
+  courseCode: CourseCode,
+  sectionCode: SectionCode,
+): Promise<void> {
+  if (await copyText(sectionCode))
+    noteToast(`Copied ${courseCode}'s section number, ${sectionCode}`, {
+      id: "clipboard",
+    });
 }

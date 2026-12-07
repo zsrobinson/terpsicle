@@ -169,6 +169,41 @@ describe("Courses tab", () => {
     );
   });
 
+  it("titles a placed course's menu with its section, and changes its color there", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for STAT400" }),
+    );
+    const menu = await screen.findByRole("menu");
+    const section = openPlanNow()?.courses.find(
+      (c) => c.courseCode === "STAT400",
+    )?.sectionCode;
+    expect(menu).toHaveAccessibleName(`STAT400 · ${section}`);
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "See sections and details",
+      "Change color",
+      "Bookmark instead",
+      "Copy section number",
+      "Remove from plan",
+    ]);
+    // From the keyboard, as a submenu goes: right to open it.
+    const change = within(menu).getByRole("menuitem", { name: "Change color" });
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    await waitFor(() => expect(change).toHaveFocus());
+    await user.keyboard("{ArrowRight}");
+    const teal = await screen.findByRole("menuitemradio", { name: "Teal" });
+    await waitFor(() =>
+      expect(screen.getAllByRole("menuitemradio")[0]).toHaveFocus(),
+    );
+    teal.focus();
+    await user.keyboard("{Enter}");
+    expect(useWorkspace.getState().colors.STAT400).toBe("teal");
+  });
+
   it("bookmarks a placed course instead, off the calendar", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     await user.click(

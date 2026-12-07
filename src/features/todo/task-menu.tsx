@@ -1,3 +1,12 @@
+import {
+  CalendarArrowDown,
+  CalendarArrowUp,
+  Check,
+  ExternalLink,
+  Pencil,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import type { ReactElement } from "react";
 import { addDays } from "~/core/ics/dates";
 import type { TodoItem } from "~/core/schema";
@@ -68,11 +77,15 @@ export function TaskContextMenu({
 
   return (
     <ActionContextMenu target={children} title={item.title}>
-      <ActionMenuItem onSelect={() => props.onToggle(item, via)}>
+      <ActionMenuItem
+        icon={done ? <Undo2 aria-hidden /> : <Check aria-hidden />}
+        onSelect={() => props.onToggle(item, via)}
+      >
         {done ? "Mark not done" : "Mark done"}
       </ActionMenuItem>
       {link ? (
         <ActionMenuLinkItem
+          icon={<ExternalLink aria-hidden />}
           href={link}
           render={<a href={link} target="_blank" rel="noopener noreferrer" />}
         >
@@ -82,19 +95,30 @@ export function TaskContextMenu({
       {own ? (
         <>
           <ActionMenuSeparator />
-          <ActionMenuItem onSelect={onEdit}>Edit</ActionMenuItem>
+          <ActionMenuItem icon={<Pencil aria-hidden />} onSelect={onEdit}>
+            Edit
+          </ActionMenuItem>
           {move ? (
             <>
-              <ActionMenuItem onSelect={() => move(-1)}>
+              <ActionMenuItem
+                icon={<CalendarArrowUp aria-hidden />}
+                onSelect={() => move(-1)}
+              >
                 Move a day earlier
               </ActionMenuItem>
-              <ActionMenuItem onSelect={() => move(1)}>
+              <ActionMenuItem
+                icon={<CalendarArrowDown aria-hidden />}
+                onSelect={() => move(1)}
+              >
                 Move a day later
               </ActionMenuItem>
             </>
           ) : null}
           <ActionMenuSeparator />
-          <ActionMenuItem onSelect={() => props.onDeleteTask(item)}>
+          <ActionMenuItem
+            icon={<Trash2 aria-hidden />}
+            onSelect={() => props.onDeleteTask(item)}
+          >
             Delete
           </ActionMenuItem>
         </>

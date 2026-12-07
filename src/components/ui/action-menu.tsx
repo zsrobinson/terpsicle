@@ -472,9 +472,14 @@ function ActionContextMenu({
                 className={cn(MENU_POPUP, className)}
               >
                 <GlideFill />
-                <span id={headingId} hidden>
+                {/* A right-click menu opens away from its row, so it says
+                    what it's for (the sheet on a phone does the same). */}
+                <div
+                  id={headingId}
+                  className="truncate px-2 pt-1 pb-1.5 font-medium text-muted text-xs"
+                >
                   {title}
-                </span>
+                </div>
                 {children}
               </ContextMenu.Popup>
             </ContextMenu.Positioner>

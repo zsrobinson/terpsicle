@@ -823,6 +823,8 @@ function Grid({
                 <CourseContextMenu
                   key={entry.key}
                   courseCode={entry.courseCode}
+                  sectionCode={entry.sectionCode}
+                  color={entry.color}
                 >
                   <ClassBlock
                     entry={entry}
