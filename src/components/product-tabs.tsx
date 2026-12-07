@@ -56,7 +56,18 @@ const CURRENT: Record<ProductId, string> = {
 };
 
 /** The five products as tabs; each a link, the current one tinted. */
-export function ProductTabs({ current }: { current: ProductId | null }) {
+export function ProductTabs({
+  current,
+  nameCurrent = true,
+}: {
+  current: ProductId | null;
+  /**
+   * The current tab names itself. Off where the bar's crumb names the
+   * product beside it (./app-bar), so it isn't said twice: the tab is
+   * tinted, and opens on hover like the rest.
+   */
+  nameCurrent?: boolean;
+}) {
   const flags = useAccount((s) => s.flags);
   const products = listedProducts(flags, current);
   const ids = products.map((p) => p.id);
@@ -88,7 +99,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   const open = (id: ProductId) =>
     carried
       ? carried.includes(id)
-      : id === current || id === focused || hovered.has(id);
+      : (nameCurrent && id === current) || id === focused || hovered.has(id);
 
   useEffect(() => {
     if (!carried) return;
@@ -107,7 +118,8 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   useEffect(() => {
     lastBar = {
       open: ids.filter(
-        (id) => id === current || id === focused || hovered.has(id),
+        (id) =>
+          (nameCurrent && id === current) || id === focused || hovered.has(id),
       ),
       pointer,
     };

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openFeedback } from "./account";
 import { scan } from "./axe";
 import { demoPlanOnScreen } from "./schedule-calendar";
 
@@ -33,15 +34,9 @@ async function openDemo(page: Page) {
   await demoPlanOnScreen(page);
 }
 
-/**
- * Opens the sheet: the top bar's button on desktop, the account menu's
- * "Send feedback" on phones (the bar has no room for another button).
- */
-async function openSheet(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await page.getByRole("menuitem", { name: "Send feedback" }).click();
-  } else await page.getByTestId("feedback-button").click();
+/** Opens the sheet: the account menu's "Send feedback", at every width. */
+async function openSheet(page: Page) {
+  await openFeedback(page);
   await expect(sheet(page)).toBeVisible();
 }
 
@@ -70,7 +65,7 @@ test("a bug goes with its screenshot, labels blacked out, and Undo takes it back
   const box = await block.boundingBox();
   if (!box) throw new Error("the block has no box");
 
-  await page.getByRole("button", { name: "Feedback" }).click();
+  await openFeedback(page);
   await expect(sheet(page)).toBeVisible();
   const shot = page.getByTestId("feedback-shot");
   await expect(shot).toBeVisible({ timeout: 30_000 });
@@ -135,7 +130,7 @@ test("a bug goes with its screenshot, labels blacked out, and Undo takes it back
     page.getByText("Unsent. Your words are back in Send feedback."),
   ).toBeVisible();
   // The words are back for another try.
-  await page.getByRole("button", { name: "Feedback" }).click();
+  await openFeedback(page);
   await expect(sheet(page).getByLabel("What happened?")).toHaveValue(words);
 });
 
@@ -144,7 +139,7 @@ test("the sheet passes axe in both themes, and Esc keeps the draft", async ({
   isMobile,
 }) => {
   await openDemo(page);
-  const open = () => openSheet(page, isMobile);
+  const open = () => openSheet(page);
   await open();
   await expect(page.getByTestId("feedback-shot")).toBeVisible({
     timeout: 30_000,
@@ -178,7 +173,7 @@ test("phones get a drawer, from the account menu on every bar", async ({
   await expect(
     page.getByTestId("feedback-button").filter({ visible: true }),
   ).toHaveCount(0);
-  await openSheet(page, true);
+  await openSheet(page);
   await sheet(page).getByRole("radio", { name: "Suggest a feature" }).tap();
   await expect(sheet(page).getByLabel("What would help?")).toBeVisible();
   await closeSheet(page, true);
@@ -189,7 +184,7 @@ test("phones get a drawer, from the account menu on every bar", async ({
   await expect(
     page.getByTestId("feedback-button").filter({ visible: true }),
   ).toHaveCount(0);
-  await openSheet(page, true);
+  await openSheet(page);
   await expect(sheet(page).getByLabel("What happened?")).toBeVisible();
 });
 
@@ -218,19 +213,18 @@ test("on a phone, a bar with the product's context sends Feedback to the menu", 
   await expect(sheet(page)).toBeVisible();
 });
 
-test("it's on product pages, not on / or /privacy", async ({
-  page,
-  isMobile,
-}) => {
+test("it's on product pages, not on / or /privacy", async ({ page }) => {
   await page.goto("/reviews");
-  if (isMobile) {
-    // A phone's is in the account menu (see above).
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(
-      page.getByRole("menuitem", { name: "Send feedback" }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-  } else await expect(page.getByTestId("feedback-button")).toBeVisible();
+  // The account menu's, at every width (docs/decisions.md, "One top bar on
+  // every page").
+  await page
+    .getByRole("button", { name: "Sign in" })
+    .filter({ visible: true })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Send feedback" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/privacy");
   await expect(
     page.getByRole("heading", { name: "Privacy", level: 1 }),
@@ -258,7 +252,7 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
       .first(),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Feedback" }).click();
+  await openFeedback(page);
   await sheet(page).getByRole("radio", { name: "Pin a note" }).click();
   await sheet(page)
     .getByRole("button", { name: "Pick something to pin" })

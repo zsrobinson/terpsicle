@@ -4,7 +4,7 @@
 
 /**
  * Where a page's skip links go: the document's first stop, before the
- * desktop sidebar (the root layout), so a keyboard meets "Skip to …" first
+ * frame (the root layout), so a keyboard meets "Skip to …" first
  * and a screen reader's landmarks hold everything after it.
  */
 export const SKIP_LINKS_SLOT_ID = "skip-links";

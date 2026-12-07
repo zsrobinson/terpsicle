@@ -3,11 +3,11 @@ import { frameHydrated, pageHydrated } from "./account";
 import { scan } from "./axe";
 import { signInNewUser } from "./test-user";
 
-// The desktop sidebar (docs/design/hybrid.md §2) and a frame that doesn't
-// move as the page loads: from md, Home and the five products with their
-// marks, the account and what was the bar's end at its foot, folding to a
-// rail of marks that stays folded; on a phone, a tab bar that draws Plan
-// from its first paint (~/lib/boot-hints).
+// One top bar on every page (docs/decisions.md "One top bar on every page")
+// and a frame that doesn't move as the page loads: from md, the wordmark
+// (Home), the products as marks whose names slide open, where you are, and
+// at its end only the bell and the account; on a phone, a tab bar that
+// draws Plan from its first paint (~/lib/boot-hints).
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -18,8 +18,9 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Terpsicle" });
+const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
+const products = (page: Page) =>
+  bar(page).getByRole("navigation", { name: "Products" });
 
 /**
  * A reload with nothing cached, as a visit days later: the web font comes
@@ -32,12 +33,6 @@ async function coldReload(page: Page) {
   await cdp.detach();
   await page.reload();
 }
-
-/** Where the page's own content starts: after the sidebar's width. */
-const pageStart = (page: Page) =>
-  page
-    .locator("[data-sheet-indent]")
-    .evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingLeft));
 
 /**
  * Every layout shift whose moved nodes are inside `selector`, from the
@@ -65,94 +60,94 @@ async function recordShifts(page: Page, selector: string) {
 test.describe("on a desktop", () => {
   test.skip(({ isMobile }) => isMobile, "A phone has the tab bar");
 
-  test("has Home and the products, the one you're in marked, and the account at its foot", async ({
+  test("has the products as marks, says where you are, and ends with the account", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/schedule?demo=1");
-    const nav = sidebar(page).getByRole("navigation", { name: "Products" });
-    await expect(nav.getByRole("link")).toHaveText([
-      "Home",
+    await expect(products(page).getByRole("link")).toHaveText([
       "Schedule",
-      "Reviews",
+      /^Reviews/,
       "Chat",
       "Plan",
       "Todo",
     ]);
-    await expect(nav.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    // What the bar's end held: Feedback and the account (signed out, Sign
-    // in), now at the sidebar's foot and nowhere in the bar.
-    await expect(sidebar(page).getByTestId("feedback-button")).toBeVisible();
     await expect(
-      sidebar(page).getByRole("button", { name: /^Sign in/ }),
+      products(page).getByRole("link", { name: "Schedule" }),
+    ).toHaveAttribute("aria-current", "page");
+    // The wordmark is Home.
+    await expect(
+      bar(page)
+        .getByRole("link", { name: /Terpsicle/ })
+        .first(),
+    ).toHaveAttribute("href", "/home");
+    // Where you are: the product, in its color.
+    await expect(bar(page).locator("[data-crumb]")).toContainText("Schedule");
+    // The bar's end is the account alone (signed out, Sign in): Feedback
+    // and the rest are its menu's (7B), and there's no sidebar.
+    await expect(
+      bar(page).getByRole("button", { name: /^Sign in/ }),
     ).toBeVisible();
     await expect(
-      page.getByRole("banner").getByRole("button", { name: /^Sign in/ }),
+      page.getByTestId("feedback-button").filter({ visible: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("banner").getByRole("navigation", { name: "Products" }),
+      page.getByRole("complementary", { name: "Terpsicle" }),
     ).toHaveCount(0);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
-      await scan(page, `the sidebar (${colorScheme})`);
+      await scan(page, `the top bar (${colorScheme})`);
     }
   });
 
-  test("folds to its marks, keeps their names, and stays folded", async ({
+  test("a product's name slides open on hover and keeps its tooltip", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1452, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     await pageHydrated(page);
+    const chat = products(page).getByRole("link", { name: "Chat" });
+    const name = chat.locator("[data-tab-name]");
     const width = async () =>
-      Math.round((await sidebar(page).boundingBox())?.width ?? 0);
-    await expect.poll(width).toBe(224);
-    await sidebar(page)
-      .getByRole("button", { name: "Fold the sidebar to its marks" })
-      .click();
-    await expect.poll(width).toBe(48);
-    // Its marks keep their names for a screen reader and a tooltip.
-    const chat = sidebar(page).getByRole("link", { name: "Chat" });
-    await expect(chat).toBeVisible();
+      Math.round((await name.boundingBox())?.width ?? 0);
+    await expect.poll(width).toBe(0);
     await chat.hover();
+    await expect(chat).toHaveAttribute("data-open", "");
+    await expect.poll(width).toBeGreaterThan(20);
     await expect(page.getByRole("tooltip")).toHaveText("View chat");
-    // The page makes room by it: it starts where the sidebar ends.
-    await expect.poll(() => pageStart(page)).toBe(48);
-    // As it was left, from the next page's first paint.
-    const shifts = await recordShifts(page, "[data-app-sidebar-frame]");
-    await page.reload();
-    await expect.poll(width).toBe(48);
-    expect(await shifts()).toEqual([]);
-    await sidebar(page)
-      .getByRole("button", { name: "Open the sidebar" })
-      .click();
-    await expect.poll(width).toBe(224);
   });
 
-  test("signed in, its foot is one row that doesn't move as the account answers", async ({
+  test("off the products, the bar says which page you're on", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/settings/notifications");
+    await expect(bar(page).locator("[data-crumb]")).toHaveText(
+      /Settings.*Notifications/,
+    );
+    await expect(
+      products(page).getByRole("link", { name: "Schedule" }),
+    ).not.toHaveAttribute("aria-current", "page");
+  });
+
+  test("signed in, its end is one row that doesn't move as the account answers", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1452, height: 900 });
     await signInNewUser(page, "/todo");
-    const foot = sidebar(page).locator('[data-slot="account-cluster"]');
+    const end = bar(page).locator('[data-slot="account-cluster"]');
     const controls = [
-      foot.getByTestId("feedback-button"),
-      foot.getByRole("button", { name: /^Notifications/ }),
-      foot.getByTestId("coffee-button"),
-      foot.getByRole("button", { name: /^Account: / }),
+      end.getByRole("button", { name: /^Notifications/ }),
+      end.getByRole("button", { name: /^Account: / }),
     ];
     // Before React and after it: the bell's place and the avatar's are
     // kept from the first paint (~/lib/boot-hints).
-    const shifts = await recordShifts(page, "[data-app-sidebar-frame]");
+    const shifts = await recordShifts(page, '[data-slot="app-bar"]');
     await page.reload();
     for (const control of controls) await expect(control).toBeVisible();
     await pageHydrated(page);
     expect(await shifts()).toEqual([]);
-    // One row, in that order, the account at the end.
     const boxes = await Promise.all(controls.map((c) => c.boundingBox()));
-    // Their middles: the avatar's button is shorter than the others.
     const middles = boxes.map((box) =>
       Math.round((box?.y ?? -100) + (box?.height ?? 0) / 2),
     );
@@ -161,97 +156,62 @@ test.describe("on a desktop", () => {
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
   });
 
-  test("is folded by default where a workbench needs the room", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 900, height: 800 });
-    await page.goto("/schedule?demo=1");
-    await expect
-      .poll(async () =>
-        Math.round((await sidebar(page).boundingBox())?.width ?? 0),
-      )
-      .toBe(48);
-  });
-
   test("is the keyboard's first stop, before the page", async ({ page }) => {
     await page.goto("/home");
-    await expect(sidebar(page)).toBeVisible();
+    await expect(bar(page)).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(
-      sidebar(page).getByRole("link", { name: /Terpsicle/ }),
+      bar(page)
+        .getByRole("link", { name: /Terpsicle/ })
+        .first(),
     ).toBeFocused();
   });
 
-  test("a page that changes before the frame arrives gets a new frame, not a broken one", async ({
+  test("a page that changes before the tab bar's code arrives keeps its frame whole", async ({
     page,
   }) => {
-    // The frame's chunks held back, as on a slow phone: the page moves on
-    // while the sidebar and the tab bar are still the server's HTML.
+    // The tab bar's chunk held back, as on a slow phone: the page moves on
+    // while its HTML is still the server's.
     const hydration: string[] = [];
     page.on("console", (message) => {
       if (message.type() === "error" && /hydrat/i.test(message.text()))
         hydration.push(message.text().slice(0, 200));
     });
-    await page.route(
-      /\/(app-sidebar|tab-bar)[^/]*\.(tsx|js)(\?|$)/,
-      async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        await route.continue();
-      },
-    );
+    await page.route(/\/tab-bar[^/]*\.(tsx|js)(\?|$)/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      await route.continue();
+    });
     await page.setViewportSize({ width: 1452, height: 900 });
-    // From Home to another product, Schedule, by a link in the page.
     await page.goto("/home");
     const row = page.locator('main a[href^="/schedule"]').first();
     await expect(row).toBeVisible();
     await expect(
-      page
-        .locator('[data-slot="app-bar"]')
-        .getByRole("button", { name: /^Sign in/, includeHidden: true }),
+      bar(page).getByRole("button", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
     await row.click();
     await expect(page).toHaveURL(/\/schedule/);
-    // The new page's frame, drawn for it: Schedule current.
-    const products = sidebar(page).getByRole("navigation", {
-      name: "Products",
-    });
-    await expect(products.getByRole("link")).toHaveCount(6, {
-      timeout: 20_000,
-    });
     await expect(
-      products.getByRole("link", { name: "Schedule" }),
-    ).toHaveAttribute("aria-current", "page");
-    // The page kept its place beside the sidebar all along.
-    expect(await pageStart(page)).toBe(224);
+      products(page).getByRole("link", { name: "Schedule" }),
+    ).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
     expect(hydration).toEqual([]);
   });
 
-  test("a frame whose code doesn't arrive leaves the page standing, and comes back online", async ({
+  test("a tab bar whose code doesn't arrive leaves the page standing, and comes back online", async ({
     page,
     context,
   }) => {
-    // The tab bar's code cut off, as offline before it loaded.
     const cut = /\/(tab-bar|ui\/tab-bar-item)[^/]*\.(tsx|js)(\?|$)/;
     await page.route(cut, (route) => route.abort("internetdisconnected"));
     await page.setViewportSize({ width: 1452, height: 900 });
     await page.goto("/home");
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible();
-    // The page's own code is running (its bar's account has answered).
     await expect(
-      page
-        .locator('[data-slot="app-bar"]')
-        .getByRole("button", { name: /^Sign in/, includeHidden: true }),
+      bar(page).getByRole("button", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
-    // The page stands, not the router's failure state, and the frame is
-    // the server's still: its links work as links.
+    // The page stands, not the router's failure state, with its products.
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
-    await expect(
-      sidebar(page)
-        .getByRole("navigation", { name: "Products" })
-        .getByRole("link"),
-    ).toHaveCount(6);
-    expect(await pageStart(page)).toBe(224);
+    await expect(products(page).getByRole("link")).toHaveCount(5);
     // Back online, the frame is asked for again and comes alive.
     await page.unroute(cut);
     await context.setOffline(true);
@@ -271,14 +231,17 @@ test.describe("on a desktop", () => {
       await route.fulfill({ response, json });
     });
     await page.goto("/home");
-    const reviews = sidebar(page).getByRole("link", { name: /^Reviews/ });
+    const reviews = products(page).getByRole("link", { name: /^Reviews/ });
     await expect(reviews).toHaveAttribute("href", /planetterp\.com/);
     await expect(reviews).toHaveAttribute("target", "_blank");
   });
 });
 
 test.describe("on a phone", () => {
-  test.skip(({ isMobile }) => !isMobile, "A desktop has the sidebar");
+  test.skip(
+    ({ isMobile }) => !isMobile,
+    "A desktop has the top bar's products",
+  );
 
   test("the tab bar draws Plan from its first paint, and the account's place too", async ({
     page,
@@ -302,6 +265,6 @@ test.describe("on a phone", () => {
     await page.evaluate(() => document.fonts.ready);
     expect(await tabShifts()).toEqual([]);
     expect(await barShifts()).toEqual([]);
-    await expect(sidebar(page)).toBeHidden();
+    await expect(products(page)).toBeHidden();
   });
 });

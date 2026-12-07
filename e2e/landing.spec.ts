@@ -272,26 +272,19 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
   ).toHaveAttribute("href", "/privacy");
 });
 
-test("an unknown path says so and offers the scheduler", async ({
-  page,
-  isMobile,
-}) => {
+test("an unknown path says so and offers the scheduler", async ({ page }) => {
   const response = await page.goto("/schedule/nowhere");
   expect(response?.status()).toBe(404);
   await expect(
     page.getByRole("heading", { name: "Page not found", level: 1 }),
   ).toBeVisible();
-  // A broken link is what people report: the bar keeps Feedback and Support
-  // (in the account menu on a phone).
-  if (!isMobile) {
-    // At the sidebar's foot.
-    await expect(
-      accountArea(page).getByTestId("feedback-button"),
-    ).toBeVisible();
-    await expect(
-      accountArea(page).getByRole("button", { name: "Support Terpsicle" }),
-    ).toBeVisible();
-  }
+  // A broken link is what people report: the account menu keeps Feedback
+  // and Support, at every width.
+  await accountArea(page).getByRole("button").last().click();
+  await expect(
+    page.getByRole("menuitem", { name: "Send feedback" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "View schedule" }).click();
   await expect(page).toHaveURL(/\/schedule$/);
 });

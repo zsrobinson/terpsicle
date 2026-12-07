@@ -160,12 +160,9 @@ test("the bar clears the notch", async ({ page, isMobile }) => {
   expect(box?.height).toBe(isMobile ? 48 + 47 : 47);
   const main = await page.getByRole("main").boundingBox();
   expect(main?.y).toBeGreaterThanOrEqual(isMobile ? 48 + 47 : 47);
-  // The bar's first control on a phone; from md, the sidebar's, which
-  // starts under the notch too.
+  // The bar's first control, under the notch.
   const first = await page
-    .locator(
-      '[data-slot="app-bar"] :is(a, button), [data-app-sidebar-frame] :is(a, button)',
-    )
+    .locator('[data-slot="app-bar"] :is(a, button)')
     .filter({ visible: true })
     .first()
     .boundingBox();

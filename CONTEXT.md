@@ -31,11 +31,11 @@ Deadlines from ELMS and your own tasks on a calendar at `/todo`, yellow.
 Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, marketing and docs list the products in this order.
 
 **Product menu**:
-The small menu for moving between products, where the family bar has no room for their tabs (from 768 to 1100px), on the pages without the sidebar (sign-in, admin, `/privacy`). The owner sometimes says "app switcher".
+The small menu for moving between products where the top bar has no room for their marks, below 1100px, on every page. The owner sometimes says "app switcher".
 
-**Sidebar** (the app's):
-From `md`, the column at the left of every page that has the tab bar: the wordmark, Home and the five products, and the account with Feedback, the bell and Support at its foot. It folds to a rail of marks. Not a workbench's sidebar (the panel beside a product's rail), which keeps that name. Code says `AppSidebar`.
-_Avoid_: nav rail, drawer
+**Top bar**:
+From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, where you are (the product in its color, or the page's trail), the product's context, and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
+_Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:
 The phone's bottom bar: Home, Schedule, Chat, Plan and Todo, five labeled tabs, the one you're on tinted; Reviews is reached through Home and a course's reviews. It replaces the product menu on phones, and steps aside while the workbench drawer is pulled all the way up, the keyboard is up, or a Chat room is open. Code says `TabBar`.

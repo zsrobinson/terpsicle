@@ -25,12 +25,12 @@ import { isMain, ROOT } from "./lib/source-files";
 export const EAGER_BUDGET = 345 * 1024;
 
 /**
- * The app's frame, the phone's tab bar and the desktop sidebar: their own
- * chunks, only on pages that have them (~/components/lazy-frame).
+ * The app's frame, the phone's tab bar: its own chunk, only on pages that
+ * have it (~/components/lazy-frame).
  */
 const TAB_BAR_NEVER_EAGER = {
-  pattern: /^src\/components\/(tab-bar|app-sidebar|ui\/tab-bar-item)\.tsx$/,
-  why: "the tab bar and the sidebar load on pages that have them, never with /",
+  pattern: /^src\/components\/(tab-bar|ui\/tab-bar-item)\.tsx$/,
+  why: "the tab bar loads on pages that have it, never with /",
 };
 
 /**

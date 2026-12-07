@@ -10,7 +10,6 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountCluster } from "~/components/account-cluster";
-import { AppSidebar } from "~/components/app-sidebar";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
 import { api } from "~/server/fns/api";
@@ -95,17 +94,9 @@ async function inRouter(Page: () => ReactNode, path: string) {
   return rendered;
 }
 
-/** /settings, as the app renders it: in the site's frame, with its sidebar. */
+/** /settings, as the app renders it: in the site's frame, under its top bar. */
 async function settings() {
-  await inRouter(
-    () => (
-      <>
-        <AppSidebar />
-        <SettingsPage />
-      </>
-    ),
-    "/settings",
-  );
+  await inRouter(() => <SettingsPage />, "/settings");
   await screen.findByRole("heading", { name: "Settings", level: 1 });
 }
 
@@ -115,12 +106,9 @@ async function settings() {
  */
 const familyBar = () => screen.getAllByRole("banner")[0] as HTMLElement;
 
-/** The products, in the desktop sidebar (~/components/app-sidebar). */
+/** The products, in the top bar (~/components/product-tabs). */
 const productsNav = () =>
-  within(screen.getByRole("complementary", { name: "Terpsicle" })).getByRole(
-    "navigation",
-    { name: "Products" },
-  );
+  within(familyBar()).getByRole("navigation", { name: "Products" });
 
 async function loaded(me: MeResult) {
   const client = fakeClient(me);

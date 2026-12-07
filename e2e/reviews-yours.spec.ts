@@ -277,10 +277,9 @@ test("a Reviews page names its product in the sidebar, and every product keeps i
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/reviews/cmsc351");
   await hydrated(page);
-  // The bar's product tabs gave way to the sidebar (e2e/family-bar.spec.ts
-  // has the tabs, where pages still have them).
+  // The top bar's product marks (e2e/family-bar.spec.ts).
   const products = page
-    .getByRole("complementary", { name: "Terpsicle" })
+    .locator('[data-slot="app-bar"]')
     .getByRole("navigation", { name: "Products" });
   await expect(products.getByRole("link", { name: "Reviews" })).toHaveAttribute(
     "aria-current",
@@ -291,9 +290,6 @@ test("a Reviews page names its product in the sidebar, and every product keeps i
       "data-tooltip",
       "",
     );
-  await expect(
-    bar(page).getByRole("navigation", { name: "Products" }),
-  ).toHaveCount(0);
 });
 
 test("a signed-in visitor never sees the signed-out copy, from the first paint", async ({
