@@ -24,12 +24,15 @@ import {
   chatRetention,
   isListedRoom,
   offersHelpLine,
+  replyPreview,
   roomMemberCount,
   roomSectionCodes,
+  unavailablePreview,
 } from "~/core/chat";
 import { chatReportsHide } from "~/core/moderation";
 import {
   CHAT_PROTOCOL_VERSION,
+  type ChatAuthor,
   type ChatClientFrame,
   ChatClientFrameSchema,
   type ChatErrorCode,
@@ -42,6 +45,7 @@ import {
   type Moderation,
   type ModerationReason,
   parseRoomId,
+  type ReplyPreview,
   type RoomId,
   TermIdSchema,
 } from "~/core/schema";
@@ -348,17 +352,7 @@ export class CourseChat extends DurableObject<Env> {
       if (before?.room_id !== room) return this.#error(ws, req, "not-found");
       beforeSeq = before.seq;
     }
-    if (frame.thread !== null) {
-      const root = this.#store.message(frame.thread);
-      if (
-        root?.room_id !== room ||
-        root.reply_to !== null ||
-        !this.#canSee(root, att.user)
-      )
-        return this.#error(ws, req, "not-found");
-    }
     const page = this.#store.page(room, {
-      thread: frame.thread,
       beforeSeq,
       limit: frame.limit,
       viewer: att.user,
@@ -367,8 +361,7 @@ export class CourseChat extends DurableObject<Env> {
       type: "page",
       req,
       room,
-      thread: frame.thread,
-      messages: await this.#render(page.rows),
+      messages: await this.#render(page.rows, att.user),
       more: page.more,
     });
   }
@@ -395,12 +388,12 @@ export class CourseChat extends DurableObject<Env> {
 
     let replyTo: string | null = null;
     if (frame.replyTo !== null) {
-      const parent = this.#store.message(frame.replyTo);
-      // A thread goes on under a deleted message's tombstone.
-      if (parent?.room_id !== room || !this.#canSee(parent, att.user))
+      const original = this.#store.message(frame.replyTo);
+      // Any message you can see, a reply or a tombstone among them: a
+      // reply answers that message itself (the owner, 2026-12-07).
+      if (original?.room_id !== room || !this.#canSee(original, att.user))
         return this.#error(ws, req, "not-found");
-      // Threads are one level deep: a reply to a reply joins its thread.
-      replyTo = parent.reply_to ?? parent.id;
+      replyTo = original.id;
     }
     if (this.#slowDown(ws, att, req, now)) return;
 
@@ -501,7 +494,6 @@ export class CourseChat extends DurableObject<Env> {
         except: ws,
         about: row.id,
       });
-    if (row.reply_to) await this.#threadChanged(row.reply_to);
   }
 
   async #react(
@@ -900,8 +892,6 @@ export class CourseChat extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets(target.userId))
       ws.close(CHAT_CLOSE.signedOut, "Sign in again.");
     const gone = this.#store.purgeAuthor(target.userId);
-    const ids = new Set(gone.map((row) => row.id));
-    const threads = new Set<string>();
     for (const row of gone) {
       await withdrawFromQueue(
         this.env.DB,
@@ -914,9 +904,7 @@ export class CourseChat extends DurableObject<Env> {
         room: row.room_id,
         id: row.id,
       }));
-      if (row.reply_to && !ids.has(row.reply_to)) threads.add(row.reply_to);
     }
-    for (const root of threads) await this.#threadChanged(root);
     return { messages: gone.length };
   }
 
@@ -1011,7 +999,6 @@ export class CourseChat extends DurableObject<Env> {
         other.user === row.author_id ? null : { type: "message", message },
       { about: row.id },
     );
-    if (row.reply_to) await this.#threadChanged(row.reply_to);
     await this.#recordVisible(row);
     // Pushes go out after the room has the message (V2.md §8.4 step 4).
     this.ctx.waitUntil(this.#notify(row));
@@ -1027,13 +1014,15 @@ export class CourseChat extends DurableObject<Env> {
     try {
       const course = await this.#course();
       if (!course) return;
-      const root = row.reply_to ? this.#store.message(row.reply_to) : null;
+      // A reply notifies the author of the message it answers.
+      const original = row.reply_to ? this.#store.message(row.reply_to) : null;
       const actor = await this.#profile(row.author_id, PROFILE_TTL_MS);
       await chatNotifier.message(this.env, {
         row,
         course,
         actorName: actor?.author.name ?? row.author_name,
-        threadAuthor: root && root.status !== "removed" ? root.author_id : null,
+        repliedTo:
+          original && original.status !== "removed" ? original.author_id : null,
         connected: this.#looking(row.room_id, course),
         hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
@@ -1072,7 +1061,6 @@ export class CourseChat extends DurableObject<Env> {
         id: string;
         text: string;
         place: string;
-        threadRoot: string | null;
       }[];
     }[]
   > {
@@ -1121,7 +1109,6 @@ export class CourseChat extends DurableObject<Env> {
               row.room_id,
               course?.tree.byId.get(row.room_id) ?? null,
             ),
-            threadRoot: row.reply_to,
           })),
       });
     }
@@ -1179,21 +1166,6 @@ export class CourseChat extends DurableObject<Env> {
             id: row.id,
             moderation: { state: "removed" },
           },
-    );
-    if (row.reply_to) await this.#threadChanged(row.reply_to);
-  }
-
-  /** A thread's reply count changed: its first message, again. */
-  async #threadChanged(rootId: string): Promise<void> {
-    const root = this.#store.message(rootId);
-    if (!root) return;
-    const [message] = await this.#render([root]);
-    if (!message) return;
-    await this.#broadcast(
-      root.room_id,
-      (other) =>
-        this.#canSee(root, other.user) ? { type: "message", message } : null,
-      { about: root.id },
     );
   }
 
@@ -1365,27 +1337,56 @@ export class CourseChat extends DurableObject<Env> {
     return out;
   }
 
-  /** Messages as the protocol sends them, with reactions and thread summaries. */
-  async #render(rows: readonly MessageRow[]): Promise<ChatMessage[]> {
+  /**
+   * Messages as the protocol sends them, with reactions and, on a reply,
+   * the quote of the message it answers. `viewer`: one reader's page, so
+   * an original they reported quotes as unavailable for them; frames to the
+   * whole room leave it out (the app quotes what it has loaded first).
+   */
+  async #render(
+    rows: readonly MessageRow[],
+    viewer?: string,
+  ): Promise<ChatMessage[]> {
     const ids = rows.map((r) => r.id);
     const reactions = this.#store.reactionsFor(ids);
-    const threads = this.#store.threadsFor(
-      rows.filter((r) => r.reply_to === null).map((r) => r.id),
+    const originals = this.#store.messages(
+      rows.flatMap((r) => (r.reply_to ? [r.reply_to] : [])),
     );
-    const profiles = await this.#profilesFor(rows.map((r) => r.author_id));
-    return rows.map((row) => ({
-      id: row.id,
-      room: row.room_id,
-      author: profiles.get(row.author_id)?.author ?? {
+    const profiles = await this.#profilesFor([
+      ...rows.map((r) => r.author_id),
+      ...[...originals.values()].map((o) => o.author_id),
+    ]);
+    const authorOf = (row: MessageRow): ChatAuthor =>
+      profiles.get(row.author_id)?.author ?? {
         // The account is gone: the name it wrote under.
         directoryId: row.author_id,
         name: row.author_name,
-      },
+      };
+    const quote = (row: MessageRow, id: string): ReplyPreview => {
+      const original = originals.get(id);
+      // Gone, or (older rows) somewhere else: nothing to show.
+      if (original?.room_id !== row.room_id) return unavailablePreview(id);
+      return replyPreview({
+        id,
+        authorName: authorOf(original).name,
+        text: original.body,
+        // Only what everyone in the room sees: never a held, removed or
+        // re-checking message's words, and not one this reader reported.
+        shown:
+          original.status === "visible" &&
+          original.deleted_at === null &&
+          (viewer === undefined || !this.#store.hiders(id).has(viewer)),
+      });
+    };
+    return rows.map((row) => ({
+      id: row.id,
+      room: row.room_id,
+      author: authorOf(row),
       text: row.body,
       createdAt: row.created_at,
       editedAt: row.edited_at,
       replyTo: row.reply_to,
-      thread: row.reply_to === null ? (threads.get(row.id) ?? null) : null,
+      replyPreview: row.reply_to === null ? null : quote(row, row.reply_to),
       reactions: reactions.get(row.id) ?? {},
       moderation: moderationOf(row),
       deleted: row.deleted_at !== null,

@@ -30,7 +30,7 @@ What's live on terpsicle.com and what state each part is in, as of 2026-12-06 (m
 - Our own pages, writing and moderation stay in the code behind the flags, running in mock mode and e2e.
 
 ### Chat (`/chat`, blue)
-- Live: a room per course and section from your synced main plans, threads, reactions, edits, mentions, read markers, push, reports.
+- Live: a room per course and section from your synced main plans, replies, reactions, edits, mentions, read markers, push, reports.
 - Moderation (#280, #303, #327): nobody reviews chat. Rules and the small model keep out only the nastiest things, which aren't posted (only the author sees them). One report hides a message for the reporter, 3 reporters hide it from the room. When models are down it posts on its rules and re-reads later. A writer who talks about self-harm sees a help line only they can see. Llama Guard plus `llama-3.1-8b-instruct-fp8-fast` stay; a daily probe publishes `/data/status/moderation.json` and the production monitor fails if a model stops answering.
 - First-visit polish, rounds 1–3 (#284): clickable links, "New messages ↓", offline state in the room, toasts above the composer, steady unread pills, "View CMSC351 chat" for courses already in your plan.
 - Membership is kept only for people who've opened Chat (#318). Tab title "CMSC351 chat · Terpsicle" (#336).

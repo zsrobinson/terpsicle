@@ -107,9 +107,9 @@ describe("scrubUrl", () => {
   });
 
   it("scrubs chat rooms, drops hashes and credentials", () => {
-    expect(scrubUrl(`${ORIGIN}/chat/CMSC131/0101?thread=msg-0000001#end`)).toBe(
-      `${ORIGIN}/chat/:course/:room`,
-    );
+    expect(
+      scrubUrl(`${ORIGIN}/chat/CMSC131/0101?message=msg-0000001#end`),
+    ).toBe(`${ORIGIN}/chat/:course/:room`);
     expect(scrubUrl("https://user:pw@example.com/a?b=c#d")).toBe(
       "https://example.com/a",
     );

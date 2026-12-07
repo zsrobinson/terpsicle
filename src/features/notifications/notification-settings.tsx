@@ -92,7 +92,7 @@ export const TYPE_ROWS: readonly TypeRow[] = [
   {
     type: "chat-reply",
     product: "chat",
-    title: "Replies to your threads",
+    title: "Replies to your messages",
     detail: "Muting a room stops these too.",
     noEmail: "digest",
     sending: true,

@@ -193,7 +193,7 @@ The rest of the panel's API (`src/server/admin/`, V2 §10), also `auth: "admin"`
 | `admin/chat/remove` | `{termId, courseCode, messageId, reason, authorAction?}` | Removes a chat message found outside the queue: it's queued (or its waiting item is used) and resolved like any other, so the log has it without its author and Undo reopens it held. `{status: "ok", item}` or `not-found` when the message is gone. |
 | `admin/samples` | `{}` | Test mode only (previews, `pnpm dev:mock`, e2e; `not-found` elsewhere): puts four made-up held posts in the queue, one urgent, so the panel can be tried without real posts. `{items: QueueItem[]}` |
 
-The panel itself is `src/features/admin/` at `/admin` (the queue, with the health header and a "Decided" view with Undo per item) and `/admin/decisions` (the log, filters in the URL). Held text renders as plain text with each rule's match marked. "Paste a chat link" takes a thread link from Chat or a ref from the decision log for `admin/chat/remove`; a removal's "Also stop this author …" checkbox sends `authorAction`.
+The panel itself is `src/features/admin/` at `/admin` (the queue, with the health header and a "Decided" view with Undo per item) and `/admin/decisions` (the log, filters in the URL). Held text renders as plain text with each rule's match marked. "Paste a chat link" takes a message link from Chat or a ref from the decision log for `admin/chat/remove`; a removal's "Also stop this author …" checkbox sends `authorAction`.
 
 **Reports** (V2 §9.3): `POST /api/reports/create {surface, ref, reason, note | null}`, `auth: "user"`, 30 per person per hour, in `src/server/moderation/reports.ts`.
 - Each surface takes its own reasons (`ReportCreateInputSchema`), with a note of at most 300 characters:

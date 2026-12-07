@@ -11,6 +11,7 @@ export * from "./generate";
 export * from "./grades";
 export * from "./home";
 export * from "./ics";
+export * from "./keys";
 export * from "./moderation";
 export * from "./plans";
 export * from "./prefs";

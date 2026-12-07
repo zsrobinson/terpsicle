@@ -6,8 +6,8 @@ import {
   clockWords,
   dayWords,
   heldWords,
+  messageTimeWords,
   peopleWords,
-  threadWords,
   typingWords,
   whenWords,
 } from "./talk-words";
@@ -31,16 +31,33 @@ describe("times", () => {
     expect(whenWords("2026-09-24T18:14:00.000Z", NOW)).toBe("Yesterday 2:14pm");
     expect(whenWords("2026-09-22T18:14:00.000Z", NOW)).toBe("Sep 22 2:14pm");
   });
+
+  it("heads a message group as Discord does, from the time it's given", () => {
+    expect(messageTimeWords("2026-09-25T08:27:00.000Z", NOW)).toBe(
+      "Today at 4:27am",
+    );
+    expect(messageTimeWords("2026-09-24T08:27:00.000Z", NOW)).toBe(
+      "Yesterday at 4:27am",
+    );
+    // 11pm Thursday in College Park, though Friday in UTC.
+    expect(messageTimeWords("2026-09-25T03:00:00.000Z", NOW)).toBe(
+      "Yesterday at 11:00pm",
+    );
+    expect(messageTimeWords("2026-09-22T18:14:00.000Z", NOW)).toBe(
+      "Sep 22 at 2:14pm",
+    );
+    expect(messageTimeWords("2025-12-03T09:27:00.000Z", NOW)).toBe(
+      "Dec 3, 2025 at 4:27am",
+    );
+    // Its own day is today, whatever the hour.
+    expect(
+      messageTimeWords("2026-09-25T04:30:00.000Z", "2026-09-26T03:59:00.000Z"),
+    ).toBe("Today at 12:30am");
+  });
 });
 
 describe("words", () => {
-  it("counts replies and people", () => {
-    expect(
-      threadWords({ count: 1, lastAt: "2026-09-25T14:03:00.000Z" }, NOW),
-    ).toBe("1 reply · last 10:03am");
-    expect(
-      threadWords({ count: 3, lastAt: "2026-09-25T14:03:00.000Z" }, NOW),
-    ).toBe("3 replies · last 10:03am");
+  it("counts people", () => {
     expect(peopleWords(1)).toBe("1 person");
     expect(peopleWords(42)).toBe("42 people");
   });

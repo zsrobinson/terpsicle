@@ -9,12 +9,12 @@ import type { Room } from "./rooms";
 
 // Who a chat message notifies, and what they see (V2.md §6.1, §6.4, §6.6).
 // A message notifies once it's visible to the room: each person it
-// mentions, and the author of the thread it replies in.
+// mentions, and, for a reply, the author of the message it answers.
 
 export type ChatNotificationType = "chat-mention" | "chat-reply";
 
 // No cap on chat pushes (V2.md §6.7, the owner 2026-09-27): a room's
-// mentions and a thread's replies are one notification each, updated with
+// mentions and the replies to one message are one notification each, updated with
 // a count (~/core/notifications' groupWords), so a busy room stays calm.
 
 /** Characters of a message a push or a digest line shows. */
@@ -29,7 +29,7 @@ export type ChatRecipient = {
 
 /**
  * Who hears about a message: everyone it mentions, then the author of the
- * thread it replies in (a mention wins: one notification each). Never its
+ * message it replies to (a mention wins: one notification each). Never its
  * author. Someone connected to the course's chat gets no push (they're
  * looking); a muted room sends no push for replies, but mentions still do
  * (you were named).
@@ -37,8 +37,8 @@ export type ChatRecipient = {
 export function chatRecipients(m: {
   author: string;
   mentioned: readonly string[];
-  /** The thread's first message's author, for a reply; null otherwise. */
-  threadAuthor: string | null;
+  /** The author of the message it answers, for a reply; null otherwise. */
+  repliedTo: string | null;
   connected: ReadonlySet<string>;
   muted: ReadonlySet<string>;
 }): ChatRecipient[] {
@@ -50,7 +50,7 @@ export function chatRecipients(m: {
         type: "chat-mention",
         push: !m.connected.has(userId),
       });
-  const t = m.threadAuthor;
+  const t = m.repliedTo;
   if (t !== null && t !== m.author && !out.some((r) => r.userId === t))
     out.push({
       userId: t,
@@ -100,15 +100,15 @@ export function chatHeadline(
     : `${actor} replied in ${place}`;
 }
 
-/** The room (and thread) a notification opens. */
+/** The room a notification opens, at its message. */
 export function chatMessageHref(m: {
   termId: TermId;
   courseCode: CourseCode;
   roomId: RoomId;
-  /** The thread's first message, for a reply; null for a top-level message. */
-  thread: string | null;
+  /** The message to show there; null for the room alone. */
+  message: string | null;
 }): string {
-  return roomPath(m.roomId, m.thread);
+  return roomPath(m.roomId, m.message);
 }
 
 /** "3 unread in your class chats". */

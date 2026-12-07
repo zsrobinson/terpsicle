@@ -14,7 +14,6 @@ import {
   chatListUnread,
   chatPath,
   roomIdFromSlug,
-  roomSlug,
   roomsForCourse,
   sectionsInPlans,
   unreadWords,
@@ -138,7 +137,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   const sameTerm = view.term !== undefined && view.term === termId;
   const viewCourse = view.course;
   const viewRoom = view.room;
-  const viewThread = view.thread;
+  const viewMessage = view.message;
   const viewJoin = view.join;
   useEffect(() => {
     if (otherTerm) go({}, { replace: true });
@@ -146,7 +145,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
       const id = roomIdFromSlug(termId, viewCourse, viewRoom ?? "everyone");
       if (id)
         go(
-          { room: id, ...(viewThread ? { thread: viewThread } : {}) },
+          { room: id, ...(viewMessage ? { message: viewMessage } : {}) },
           { replace: true },
         );
     }
@@ -156,7 +155,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     termId,
     viewCourse,
     viewRoom,
-    viewThread,
+    viewMessage,
     viewJoin,
     go,
   ]);
@@ -184,19 +183,18 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     ? (parseRoomId(room)?.courseCode ?? null)
     : null;
 
-  // Esc walks back out: thread, room, list.
+  // Esc walks back out: room, list.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea, [role=menu], [role=dialog]"))
         return;
-      if (room && view.thread) go({ room });
-      else if (room) go({});
+      if (room) go({});
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [room, view.thread, go]);
+  }, [room, go]);
 
   const list = useChatList();
   // The tab's title names the open room's course and counts unread messages.
@@ -426,8 +424,10 @@ function CourseRoom({
     useChatHome.getState().markRead(roomId);
   }, [session, roomId]);
 
-  const openThread = useCallback(
-    (id: string) => go({ room: roomId, thread: id }),
+  // A link's message, once shown, leaves the address: a reload or Back
+  // doesn't jump again.
+  const onMessageShown = useCallback(
+    () => go({ room: roomId }, { replace: true }),
     [go, roomId],
   );
 
@@ -484,21 +484,14 @@ function CourseRoom({
       <RoomView
         courseCode={courseCode}
         room={room}
-        thread={view.thread ?? null}
+        message={view.message ?? null}
         session={session}
         snapshot={snapshot}
         roomState={roomState}
         compact={mobile}
-        back={{
-          room: {
-            label: room.label,
-            to: "/chat/$course/$room",
-            params: { course: courseCode, room: roomSlug(roomId) },
-          },
-          list: backToList,
-        }}
+        back={backToList}
         join={<JoinButton courseCode={courseCode} />}
-        onOpenThread={openThread}
+        onMessageShown={onMessageShown}
         onSeen={onSeen}
         onReconnect={onReconnect}
       />

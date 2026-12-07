@@ -51,6 +51,7 @@ import {
   PROBLEM_SEVERITY,
   type Problem,
   type PublicReview,
+  type ReplyPreview,
   type ReviewSubmitInput,
   type ReviewsDept,
   type ReviewsManifest,
@@ -1172,10 +1173,28 @@ export function aChatAuthor(overrides: Partial<ChatAuthor> = {}): ChatAuthor {
   };
 }
 
-/** A visible top-level message in CMSC351's course room, with no replies or reactions. */
+/** The quote of a message a reply answers: Noor's, in one line. */
+export function aReplyPreview(
+  overrides: Partial<ReplyPreview> = {},
+): ReplyPreview {
+  return {
+    id: "msg_fixture_00",
+    authorName: "Noor Haddad",
+    text: "is the midterm cumulative?",
+    deleted: false,
+    ...overrides,
+  };
+}
+
+/**
+ * A visible message in CMSC351's course room, with no reactions. With
+ * `replyTo`, a reply, quoting `aReplyPreview` unless `replyPreview` says
+ * otherwise.
+ */
 export function aChatMessage(
   overrides: Partial<ChatMessage> = {},
 ): ChatMessage {
+  const replyTo = overrides.replyTo ?? null;
   return {
     id: "msg_fixture_01",
     room: courseRoomId(fixtureTermId, "CMSC351"),
@@ -1183,8 +1202,8 @@ export function aChatMessage(
     text: "review and a worksheet. bring a laptop",
     createdAt: FIXTURE_NOW,
     editedAt: null,
-    replyTo: null,
-    thread: null,
+    replyTo,
+    replyPreview: replyTo === null ? null : aReplyPreview({ id: replyTo }),
     reactions: {},
     moderation: { state: "visible" },
     deleted: false,

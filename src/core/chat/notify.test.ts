@@ -16,12 +16,12 @@ import { roomsForCourse } from "./rooms";
 const none = new Set<string>();
 
 describe("chatRecipients", () => {
-  it("notifies the mentioned and the thread's author, never the author", () => {
+  it("notifies the mentioned and the author of the message it answers, never the author", () => {
     expect(
       chatRecipients({
         author: "me",
         mentioned: ["a", "b"],
-        threadAuthor: "c",
+        repliedTo: "c",
         connected: none,
         muted: none,
       }),
@@ -34,7 +34,7 @@ describe("chatRecipients", () => {
       chatRecipients({
         author: "me",
         mentioned: ["me"],
-        threadAuthor: "me",
+        repliedTo: "me",
         connected: none,
         muted: none,
       }),
@@ -46,7 +46,7 @@ describe("chatRecipients", () => {
       chatRecipients({
         author: "me",
         mentioned: ["c"],
-        threadAuthor: "c",
+        repliedTo: "c",
         connected: none,
         muted: none,
       }),
@@ -58,7 +58,7 @@ describe("chatRecipients", () => {
       chatRecipients({
         author: "me",
         mentioned: ["a", "m"],
-        threadAuthor: "r",
+        repliedTo: "r",
         connected: new Set(["a"]),
         muted: new Set(["m", "r"]),
       }),
@@ -112,22 +112,22 @@ describe("the words", () => {
 
   // The push's words and tags are ~/core/notifications' (groupWords, the
   // tags); where it opens is here.
-  it("opens the room, or the thread for a reply", () => {
+  it("opens the room at its message", () => {
     const room = sectionRoomId(TERM, "CMSC131", "0303");
     expect(
       chatMessageHref({
         termId: TERM,
         courseCode: "CMSC131",
         roomId: room,
-        thread: "01J0000000000000000000000A",
+        message: "01J0000000000000000000000A",
       }),
-    ).toBe("/chat/CMSC131/0303?thread=01J0000000000000000000000A");
+    ).toBe("/chat/CMSC131/0303?message=01J0000000000000000000000A");
     expect(
       chatMessageHref({
         termId: TERM,
         courseCode: "CMSC131",
         roomId: courseRoomId(TERM, "CMSC131"),
-        thread: null,
+        message: null,
       }),
     ).toBe("/chat/CMSC131/everyone");
   });

@@ -56,10 +56,12 @@ describe("screenOf", () => {
     expect(screenOf("/settings/notifications", {}).depth).toBe(1);
   });
 
-  it("reads Chat's room from its path and its thread from a search param", () => {
+  it("reads Chat's room from its path; a message to show is the same screen", () => {
     expect(screenOf("/chat", {}).depth).toBe(0);
     expect(screenOf("/chat/CMSC351/everyone/", {}).depth).toBe(1);
-    expect(screenOf("/chat/CMSC351/0101", { thread: "m1" }).depth).toBe(2);
+    expect(screenOf("/chat/CMSC351/0101", { message: "m1" })).toEqual(
+      screenOf("/chat/CMSC351/0101", {}),
+    );
     expect(screenOf("/chat/CMSC351/0101", {}).key).not.toBe(
       screenOf("/chat/CMSC351/0102", {}).key,
     );
@@ -142,12 +144,13 @@ describe("viewTransitionType", () => {
   it("opens and closes a Chat room with push and pop", () => {
     expect(type(at("/chat", 1), at("/chat/CMSC351/everyone", 2))).toBe("push");
     expect(type(at("/chat/CMSC351/everyone", 2), at("/chat", 1))).toBe("pop");
+    // Jumping to a message stays on the room.
     expect(
       type(
         at("/chat/CMSC351/everyone", 2),
-        at("/chat/CMSC351/everyone", 3, { thread: "m1" }),
+        at("/chat/CMSC351/everyone", 3, { message: "m1" }),
       ),
-    ).toBe("push");
+    ).toBeNull();
   });
 
   it("switches products and rail tabs instantly, with no cross-fade", () => {

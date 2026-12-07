@@ -209,8 +209,9 @@ export interface ChatMessageRef {
 /**
  * The message a pasted link or id points at, for the owner's "Remove a chat
  * message" (V2 §10): a moderation ref (`<term>:CMSC351:<id>`, as the
- * decision log shows it) or a Chat link to the message's thread
- * (`/chat/CMSC351/0101?thread=<id>`, or an older
+ * decision log shows it) or a Chat link to the message
+ * (`/chat/CMSC351/0101?message=<id>`, an older thread link
+ * `/chat/CMSC351/0101?thread=<id>`, or an older still
  * `/chat?term=<term>&course=CMSC351&…&thread=<id>`), read by
  * ~/core/chat/room-paths. Null otherwise.
  */
@@ -236,10 +237,10 @@ export function parseChatMessageRef(pasted: string): ChatMessageRef | null {
     return null;
   }
   const at = parseChatPath(url.pathname, url.searchParams);
-  if (!at?.course || !at.thread) return null;
+  if (!at?.course || !at.message) return null;
   return {
     termId: at.term ?? null,
     courseCode: at.course,
-    messageId: at.thread,
+    messageId: at.message,
   };
 }

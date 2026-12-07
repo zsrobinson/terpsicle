@@ -49,7 +49,7 @@ const RowSchema = z.object({
 });
 type Row = z.infer<typeof RowSchema>;
 
-type Found = { text: string; place: string; threadRoot: string | null };
+type Found = { text: string; place: string };
 
 /** `<user> <course room>`: one reader's messages in one course. */
 const readerKey = (row: Row) =>
@@ -165,7 +165,7 @@ export async function sendChatDigests(
           termId: row.term_id,
           courseCode: row.course_code,
           roomId: row.room_id,
-          thread: message.threadRoot,
+          message: row.message_id,
         }),
       });
     }

@@ -8,12 +8,14 @@ import type {
   ChatServerFrame,
   RoomId,
 } from "../schema";
+import { replyQuote, unavailablePreview } from "./replies";
 
 // One course's conversation as the app holds it (V2.md §8.6): the messages
-// it has seen per room and per thread, what it's still sending, who's typing,
-// and the rooms `welcome` described. A reducer over the socket's frames and
-// the app's own sends, so the rules (who drops a withdrawn message, where a
-// reply goes, how pages merge) are tested here without a socket.
+// it has seen per room (replies among them, in time order), what it's still
+// sending, who's typing, and the rooms `welcome` described. A reducer over
+// the socket's frames and the app's own sends, so the rules (who drops a
+// withdrawn message, what a reply quotes, how pages merge) are tested here
+// without a socket.
 
 /** How long someone shows as typing after their last `typing` frame. */
 export const TYPING_SHOWS_MS = 6_000;
@@ -33,7 +35,7 @@ export type ChatItem = ChatMessage & {
   };
 };
 
-/** A room's top-level messages, or one thread's replies, oldest first. */
+/** A room's messages, replies included, oldest first. */
 export type ChatList = {
   readonly ids: readonly ChatMessageId[];
   /** Older messages remain on the server. */
@@ -54,8 +56,8 @@ export type Conversation = {
   /** The rooms the last `welcome` let you follow, with members and unread counts. */
   readonly rooms: Readonly<Record<RoomId, ChatRoomState>>;
   readonly byId: Readonly<Record<ChatMessageId, ChatItem>>;
-  /** By `listKey`. */
-  readonly lists: Readonly<Record<string, ChatList>>;
+  /** By room. */
+  readonly lists: Readonly<Record<RoomId, ChatList>>;
   readonly typing: Readonly<Record<RoomId, readonly Typist[]>>;
   /** The first message you hadn't read when the room first loaded ("New"). */
   readonly firstUnread: Readonly<Record<RoomId, ChatMessageId>>;
@@ -128,11 +130,6 @@ export function emptyConversation(): Conversation {
   };
 }
 
-/** Where a message is listed: its room, or `<room>>` its thread's first message. */
-export function listKey(room: RoomId, thread: ChatMessageId | null): string {
-  return thread === null ? room : `${room}>${thread}`;
-}
-
 export const localId = (req: ChatRequestId): ChatMessageId => `local-${req}`;
 
 const EMPTY_LIST: ChatList = { ids: [], more: false, loaded: false };
@@ -154,8 +151,8 @@ function order(
   };
 }
 
-function keyOf(m: Pick<ChatMessage, "room" | "replyTo">): string {
-  return listKey(m.room, m.replyTo);
+function keyOf(m: Pick<ChatMessage, "room">): RoomId {
+  return m.room;
 }
 
 /** Adds ids to a list (once each) and re-sorts it. */
@@ -188,7 +185,7 @@ function upsert(state: Conversation, message: ChatItem): Conversation {
   const before = state.byId[message.id];
   const byId = { ...state.byId, [message.id]: message };
   let lists: Record<string, ChatList> = { ...state.lists };
-  // A message never changes rooms or threads, but be safe about stale copies.
+  // A message never changes rooms, but be safe about stale copies.
   if (before && keyOf(before) !== keyOf(message))
     lists = withoutId(lists, keyOf(before), message.id);
   lists = withIds({ ...state, lists }, byId, keyOf(message), [message.id]);
@@ -200,6 +197,22 @@ function remove(state: Conversation, id: ChatMessageId): Conversation {
   if (!message) return state;
   const { [id]: _gone, ...byId } = state.byId;
   return { ...state, byId, lists: withoutId(state.lists, keyOf(message), id) };
+}
+
+/**
+ * A message classmates can no longer see: gone from the list, and the
+ * replies quoting it say the original was deleted, so a quote never keeps
+ * words that were withdrawn.
+ */
+function withdraw(state: Conversation, id: ChatMessageId): Conversation {
+  const next = remove(state, id);
+  let byId: Record<ChatMessageId, ChatItem> | null = null;
+  for (const m of Object.values(next.byId))
+    if (m.replyTo === id && !m.replyPreview?.deleted) {
+      byId ??= { ...next.byId };
+      byId[m.id] = { ...m, replyPreview: unavailablePreview(id) };
+    }
+  return byId ? { ...next, byId } : next;
 }
 
 function isYours(state: Conversation, m: ChatMessage): boolean {
@@ -221,7 +234,7 @@ function applyFrame(
     case "message":
       return upsert(state, frame.message);
     case "deleted":
-      return remove(state, frame.id);
+      return withdraw(state, frame.id);
     case "reactions": {
       const message = state.byId[frame.id];
       if (!message) return state;
@@ -239,7 +252,7 @@ function applyFrame(
       // Classmates drop a message that's been withdrawn (held, removed or
       // being re-checked after an edit); its author keeps it, with a note.
       if (frame.moderation.state === "removed" && !isYours(state, message))
-        return remove(state, frame.id);
+        return withdraw(state, frame.id);
       return {
         ...state,
         byId: {
@@ -280,7 +293,7 @@ function applyPage(
 ): Conversation {
   const byId: Record<ChatMessageId, ChatItem> = { ...state.byId };
   for (const m of frame.messages) byId[m.id] = m;
-  const key = listKey(frame.room, frame.thread);
+  const key = frame.room;
   const list = state.lists[key] ?? EMPTY_LIST;
   const pageIds = frame.messages.map((m) => m.id);
   // A later latest page (after a reconnect) catches up. When it doesn't
@@ -304,7 +317,7 @@ function applyPage(
       loaded: true,
     }),
   };
-  if (list.loaded || frame.thread !== null) return next;
+  if (list.loaded) return next;
   // The room's first page: mark where what you hadn't read starts.
   const unread = state.rooms[frame.room]?.unread ?? 0;
   const ids = next.lists[key]?.ids ?? [];
@@ -337,7 +350,7 @@ export function conversationReducer(
       return upsert(state, action.message);
     case "sending": {
       if (!state.you) return state;
-      return upsert(state, {
+      const item: ChatItem = {
         id: localId(action.req),
         room: action.room,
         author: state.you,
@@ -345,12 +358,14 @@ export function conversationReducer(
         createdAt: action.at,
         editedAt: null,
         replyTo: action.replyTo,
-        thread: null,
+        replyPreview: null,
         reactions: {},
         moderation: { state: "held", reason: "checking" },
         deleted: false,
         local: { req: action.req, state: "sending" },
-      });
+      };
+      // Quoted from the original as it's loaded now, until the ack's own.
+      return upsert(state, { ...item, replyPreview: replyQuote(state, item) });
     }
     case "sent":
       return upsert(remove(state, localId(action.req)), action.message);
@@ -391,13 +406,9 @@ export function conversationReducer(
   }
 }
 
-/** A room's messages (or a thread's replies) as they show: oldest first, without hidden ones. */
-export function listed(
-  state: Conversation,
-  room: RoomId,
-  thread: ChatMessageId | null = null,
-): ChatItem[] {
-  const list = state.lists[listKey(room, thread)];
+/** A room's messages as they show: oldest first, replies included, without hidden ones. */
+export function listed(state: Conversation, room: RoomId): ChatItem[] {
+  const list = state.lists[room];
   if (!list) return [];
   return list.ids.flatMap((id) => {
     const m = state.byId[id];
@@ -405,12 +416,8 @@ export function listed(
   });
 }
 
-export function listState(
-  state: Conversation,
-  room: RoomId,
-  thread: ChatMessageId | null = null,
-): ChatList {
-  return state.lists[listKey(room, thread)] ?? EMPTY_LIST;
+export function listState(state: Conversation, room: RoomId): ChatList {
+  return state.lists[room] ?? EMPTY_LIST;
 }
 
 /** Who's typing in a room now, not counting you. */
@@ -423,8 +430,8 @@ export function typingIn(
 }
 
 /**
- * The newest message in a room that came from the server, replies included:
- * reading up to it clears the room's unread count (they count every message).
+ * The newest message in a room that came from the server: reading up to it
+ * clears the room's unread count.
  */
 export function newestInRoom(
   state: Conversation,

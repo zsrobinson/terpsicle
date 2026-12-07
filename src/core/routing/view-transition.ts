@@ -35,8 +35,7 @@ export interface Screen {
   /** "schedule", "reviews", …; "" for the landing page. */
   product: string;
   /** 0 for a product's top or one of its rail tabs, 1 for a page under it
-   * (a drill-in over another is 1 too; the history index orders them), and
-   * 2 for a thread in a Chat room. */
+   * (a drill-in over another is 1 too; the history index orders them). */
   depth: number;
   /** Tells screens apart: the same key is the same screen. */
   key: string;
@@ -66,15 +65,15 @@ export function screenOf(
   const product = segments[0] ?? "";
   const top = `/${product}`;
 
-  // Chat's room is a path, `/chat/<COURSE>/<room>`, and its thread a
-  // search param (V2.md §8.6, ~/core/chat/room-paths).
+  // Chat's room is a path, `/chat/<COURSE>/<room>` (V2.md §8.6,
+  // ~/core/chat/room-paths). A `?message=` only scrolls the room to a
+  // message, so it's the same screen.
   if (product === "chat") {
     const room = segments[1] ? segments.slice(1, 3).join("/") : null;
-    const thread = room ? text(search.thread) : null;
     return {
       product,
-      depth: thread ? 2 : room ? 1 : 0,
-      key: [top, room, thread].filter(Boolean).join("#"),
+      depth: room ? 1 : 0,
+      key: [top, room].filter(Boolean).join("#"),
       base: top,
     };
   }
