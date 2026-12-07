@@ -1,5 +1,6 @@
 import { defaultCourseColor } from "../color/color";
 import {
+  COURSE_COLORS,
   type CourseCode,
   type CourseColor,
   DEPARTMENT_COLORS_MAX,
@@ -44,13 +45,16 @@ export function entryDepartment(entry: FourYearEntry): DeptCode | null {
 /**
  * A color for every department in the plan. Your picks win. Every other
  * department gets the palette color least used by those already colored,
- * ties broken by a hash of its name (`defaultCourseColor`), so CMSC tends to
- * be the same color in every plan.
+ * and among those the hue farthest from theirs (`distinctColor`), so a
+ * legend of four reads as four colors, not violet beside indigo. Ties go
+ * by a hash of its name (`defaultCourseColor`), so CMSC tends to be the
+ * same color in every plan.
  *
  * Departments are colored most blocks first, then alphabetically: the
  * departments a plan is mostly made of claim their colors first, and adding
- * a course of a new department, which comes last, can't take a color from
- * one already there. Blocks, not credits, because a course's credits arrive
+ * a course of a new department that comes last can't move a color already
+ * there. (One that ties a single-course department and sorts before it
+ * can; a pick pins a color for good.) Blocks, not credits, because a course's credits arrive
  * with its department's index file, and colors shouldn't move as files load.
  */
 export function departmentColors(
@@ -75,12 +79,58 @@ export function departmentColors(
   }
   for (const [dept] of order) {
     if (out.has(dept)) continue;
-    const color = defaultCourseColor(dept, used);
+    const color = distinctColor(dept, used);
     out.set(dept, color);
     used.push(color);
   }
   // Insertion order is the coloring order; callers read by department.
   return out;
+}
+
+// Each palette tint's rough hue in degrees, to keep neighbours apart.
+const HUE: Record<CourseColor, number> = {
+  blue: 220,
+  green: 140,
+  amber: 45,
+  violet: 270,
+  cyan: 190,
+  pink: 330,
+  lime: 90,
+  indigo: 240,
+  orange: 25,
+  teal: 170,
+};
+
+function hueGap(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return Math.min(d, 360 - d);
+}
+
+/** The least-used color whose hue sits farthest from those used. */
+function distinctColor(
+  dept: DeptCode,
+  used: readonly CourseColor[],
+): CourseColor {
+  const first = defaultCourseColor(dept, []);
+  if (used.length === 0) return first;
+  const uses = new Map<CourseColor, number>();
+  for (const c of used) uses.set(c, (uses.get(c) ?? 0) + 1);
+  const n = COURSE_COLORS.length;
+  const startAt = COURSE_COLORS.indexOf(first);
+  let best = first;
+  let bestUses = Number.POSITIVE_INFINITY;
+  let bestGap = -1;
+  for (let k = 0; k < n; k++) {
+    const color = COURSE_COLORS[(startAt + k) % n] ?? first;
+    const u = uses.get(color) ?? 0;
+    const gap = Math.min(...used.map((c) => hueGap(HUE[c], HUE[color])));
+    if (u < bestUses || (u === bestUses && gap > bestGap)) {
+      best = color;
+      bestUses = u;
+      bestGap = gap;
+    }
+  }
+  return best;
 }
 
 /** The department colors you've picked in Plan. */
