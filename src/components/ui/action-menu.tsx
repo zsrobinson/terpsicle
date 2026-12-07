@@ -476,7 +476,7 @@ function ActionContextMenu({
                     what it's for (the sheet on a phone does the same). */}
                 <div
                   id={headingId}
-                  className="truncate px-2 pt-1 pb-1.5 font-medium text-muted text-xs"
+                  className="emph-heading truncate px-2 pt-1.5 pb-1 text-xs"
                 >
                   {title}
                 </div>
