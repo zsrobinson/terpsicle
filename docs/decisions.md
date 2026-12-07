@@ -581,6 +581,11 @@ After a privacy review, the owner approved sealing the rest of what each account
 Chat membership is kept only for people who open Chat (`0029`); the review's cost, "Chat would track only people who open it", was part of what was approved. Rooms list, count, offer for mentions and show joining only people who've opened a room; everyone else's own unread counts are worked out from their plans when asked and stored nowhere. Keyed hashes for the rows that remain were left out: the room's other members see those people by name anyway, so hashing them would hide little, and every room query would have to hash its sections first.
 Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
 
+### One hint at a time
+2026-12-07 · owner (Round 5, 21B) · Schedule
+"just do everything", taking Round 5's 21B: after the first visit's card, Schedule shows at most one hint, the first time something worth knowing comes up, in the canvas hint's place, with "Got it". Four, most pressing first: an overlap (Problems says which), a walk pill (it opens the route), a class on the week (a click gives its tools), and a plan of three or more courses with nothing registered (Register). Never a tour, never beside the first visit's card, and never over what the canvas is already saying (a course's sections, a previewed plan, Search or Generate). A hint is gone for good after "Got it" or once you do what it says, kept with the synced prefs (`hints`), so it's gone on every device once you're signed in. The choice is `chooseHint` in `src/core/hints`.
+Revisit if: people miss a hint because another took its place for weeks, or a fifth hint is wanted (more than that starts to read as a tour).
+
 ## Reviews
 
 ### Reviews link out to PlanetTerp
