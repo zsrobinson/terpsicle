@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { frameHydrated, pageHydrated } from "./account";
 import { scan } from "./axe";
+import { signInNewUser } from "./test-user";
 
 // The desktop sidebar (docs/design/hybrid.md §2) and a frame that doesn't
 // move as the page loads: from md, Home and the five products with their
@@ -90,7 +91,7 @@ test.describe("on a desktop", () => {
   test("folds to its marks, keeps their names, and stays folded", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1452, height: 900 });
     await page.goto("/home");
     await pageHydrated(page);
     const width = async () =>
@@ -116,6 +117,36 @@ test.describe("on a desktop", () => {
       .getByRole("button", { name: "Open the sidebar" })
       .click();
     await expect.poll(width).toBe(224);
+  });
+
+  test("signed in, its foot is one row that doesn't move as the account answers", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1452, height: 900 });
+    await signInNewUser(page, "/todo");
+    const foot = sidebar(page).locator('[data-slot="account-cluster"]');
+    const controls = [
+      foot.getByTestId("feedback-button"),
+      foot.getByRole("button", { name: /^Notifications/ }),
+      foot.getByTestId("coffee-button"),
+      foot.getByRole("button", { name: /^Account: / }),
+    ];
+    // Before React and after it: the bell's place and the avatar's are
+    // kept from the first paint (~/lib/boot-hints).
+    const shifts = await recordShifts(page, "[data-app-sidebar-frame]");
+    await page.reload();
+    for (const control of controls) await expect(control).toBeVisible();
+    await pageHydrated(page);
+    expect(await shifts()).toEqual([]);
+    // One row, in that order, the account at the end.
+    const boxes = await Promise.all(controls.map((c) => c.boundingBox()));
+    // Their middles: the avatar's button is shorter than the others.
+    const middles = boxes.map((box) =>
+      Math.round((box?.y ?? -100) + (box?.height ?? 0) / 2),
+    );
+    expect(new Set(middles).size, `rows at ${middles}`).toBe(1);
+    const xs = boxes.map((box) => box?.x ?? -1);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
   });
 
   test("is folded by default where a workbench needs the room", async ({
@@ -156,7 +187,7 @@ test.describe("on a desktop", () => {
         await route.continue();
       },
     );
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1452, height: 900 });
     // From Home to another product, Schedule, by a link in the page.
     await page.goto("/home");
     const row = page.locator('main a[href^="/schedule"]').first();
@@ -190,7 +221,7 @@ test.describe("on a desktop", () => {
     // The tab bar's code cut off, as offline before it loaded.
     const cut = /\/(tab-bar|ui\/tab-bar-item)[^/]*\.(tsx|js)(\?|$)/;
     await page.route(cut, (route) => route.abort("internetdisconnected"));
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1452, height: 900 });
     await page.goto("/home");
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible();

@@ -44,8 +44,11 @@ export function AccountButton({
   items = null,
   note = null,
   signInPage = false,
+  side = "bottom",
 }: {
   compact?: boolean;
+  /** Where its menu opens: under it, or beside it (the desktop sidebar's foot). */
+  side?: "bottom" | "right";
   fallback?: ReactNode;
   /**
    * The page is sign-in itself: signed out, the bar's end stays empty
@@ -72,7 +75,7 @@ export function AccountButton({
   if (status === "loading") {
     if (last === "signed-out")
       return signIn ? (
-        <AccountMenu compact={compact} items={items} note={null} />
+        <AccountMenu compact={compact} items={items} note={null} side={side} />
       ) : (
         fallback
       );
@@ -103,7 +106,9 @@ export function AccountButton({
     );
   }
   if (!shown) return fallback;
-  return <AccountMenu compact={compact} items={items} note={note} />;
+  return (
+    <AccountMenu compact={compact} items={items} note={note} side={side} />
+  );
 }
 
 /** Whether the account button (or, on phones, its menu) is showing. */
@@ -124,10 +129,12 @@ function AccountMenu({
   compact,
   items,
   note,
+  side,
 }: {
   compact: boolean;
   items: ReactNode;
   note: string | null;
+  side: "bottom" | "right";
 }) {
   const user = useAccount((s) => s.user);
   const phone = usePhoneMenus();
@@ -139,6 +146,7 @@ function AccountMenu({
       title={user ? "Account" : "Sign in"}
       tooltip={user ? "Your account and theme" : signInPitch(pagePathname())}
       align="end"
+      side={side}
       className="w-[336px]"
       trigger={
         user ? (
@@ -147,7 +155,9 @@ function AccountMenu({
             aria-label={
               note ? `Account: ${user.name}, ${note}` : `Account: ${user.name}`
             }
-            className={`${triggerClass} relative px-1.5`}
+            // Merged, so px-1.5 wins over the trigger's px-2: the
+            // placeholder's 36px, so nothing moves when the avatar arrives.
+            className={cn(triggerClass, "relative px-1.5")}
           >
             <Avatar name={user.name} />
             {note ? (

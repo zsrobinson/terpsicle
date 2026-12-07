@@ -1170,7 +1170,7 @@
  * pages that have it, a rail of marks (3rem), or open with names
  * (14rem). Open or folded is the person's (`data-app-sidebar` on <html>,
  * set before the first paint, ~/lib/boot-hints); unset, it's folded below
- * 1440px, where the workbenches need the room, and open above. The page
+ * 1452px, where the workbenches need the room, and open from it. The page
  * makes room by it (~/ui/sheet-indent), so nothing moves when React
  * arrives.
  */
@@ -1185,7 +1185,8 @@
     --app-sidebar-width: 14rem;
   }
 }
-@media (width >= 90rem) {
+/* 1452px: Todo's seven 124px days beside its 360px panel and this 224px. */
+@media (width >= 90.75rem) {
   :root:not([data-app-sidebar="collapsed"]):has([data-app-sidebar-frame]) {
     --app-sidebar-width: 14rem;
   }

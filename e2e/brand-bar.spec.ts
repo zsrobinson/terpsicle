@@ -129,7 +129,7 @@ test("the sidebar's foot keeps Support and Feedback at every desktop width, so t
     await page.setViewportSize({ width, height: 900 });
     await expect(sidebar(page).getByTestId("coffee-button")).toBeVisible();
     // Its word while the sidebar's open; its icon, named, folded (below
-    // 1440px, unless it was opened).
+    // 1452px, unless it was opened).
     await expect(sidebar(page).getByTestId("feedback-button")).toHaveText(
       "Feedback",
     );

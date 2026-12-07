@@ -54,8 +54,11 @@ export function FeedbackButton({
   pathname,
   compact = false,
   showButton = true,
+  side = "bottom",
 }: {
   product: FeedbackProduct;
+  /** Where its tooltip opens: under it, or beside it (the sidebar's foot). */
+  side?: "bottom" | "right";
   /** Where the admin's pins are looked up. */
   pathname: string;
   compact?: boolean;
@@ -84,7 +87,7 @@ export function FeedbackButton({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Send feedback" side="bottom">
+        <WithTooltip label="Send feedback" side={side}>
           <button
             ref={button}
             type="button"

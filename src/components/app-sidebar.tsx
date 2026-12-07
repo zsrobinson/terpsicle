@@ -22,9 +22,10 @@ import { APP_SIDEBAR_FRAME } from "./lazy-frame";
 // PlanetTerp while our pages are off), and at its foot what the family
 // bar's end held: Feedback, the bell, Support and the account. It folds to
 // a rail of marks; open or folded is the person's, kept for the next first
-// paint (~/lib/boot-hints). Unset, it's folded below 1440px, where the
-// workbenches need the room (Todo's week, the scheduler's calendar), and
-// open above.
+// paint (~/lib/boot-hints). Unset, it's folded below 1452px, where the
+// workbenches need the room, and open from it: the first width where
+// Todo's week keeps its seven 124px days beside its own 360px panel and
+// this one's 224px (styles.css).
 //
 // It sits beside each product's own frame, a sidebar outside the
 // workbench's rail and panel (the "nested" sidebars of a chat app's
@@ -219,14 +220,17 @@ export function AppSidebar() {
           })}
         </ul>
       </nav>
-      <div className="shrink-0 border-hairline border-t px-2 pt-2 pb-[max(--spacing(2),var(--safe-bottom))] @max-[8rem]:px-1">
+      <div className="shrink-0 border-hairline border-t px-1.5 pt-2 pb-[max(--spacing(2),var(--safe-bottom))] @max-[8rem]:px-1">
         <AccountCluster
           feedback={feedbackProduct(pathname)}
           pathname={pathname}
           compact={false}
           crowded={false}
           tabbed
-          className="flex-wrap justify-center gap-1 @max-[8rem]:flex-col"
+          side="right"
+          // One row while open: Feedback, the bell, Support, the account
+          // at the end. Folded, a column of icons.
+          className="justify-between gap-0.5 @max-[8rem]:flex-col @max-[8rem]:justify-center @max-[8rem]:gap-1"
         />
       </div>
     </aside>

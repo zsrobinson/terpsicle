@@ -110,8 +110,11 @@ export function useBellShown(): boolean {
  */
 export function NotificationsBell({
   showButton = true,
+  side = "bottom",
 }: {
   showButton?: boolean;
+  /** Where its tooltip and list open: under it, or beside it (the sidebar's foot). */
+  side?: "bottom" | "right";
 }) {
   const shown = useBellShown();
   useUnreadPolling(shown);
@@ -135,7 +138,7 @@ export function NotificationsBell({
   return (
     <>
       {showButton ? (
-        <WithTooltip label="Notifications" side="bottom">
+        <WithTooltip label="Notifications" side={side}>
           <button
             ref={bellRef}
             type="button"
@@ -159,6 +162,7 @@ export function NotificationsBell({
             open={open}
             onOpenChange={setOpen}
             anchor={button}
+            side={side}
             returnFocus={returnFocus}
             mobile={mobile || !showButton}
           />
