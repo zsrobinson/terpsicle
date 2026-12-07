@@ -17,6 +17,11 @@ tools available without running them for every commit.
   alerts, push, calendar feeds, CSP and representative keyboard accessibility.
   Phone checks cover course navigation, drawer interaction, product tabs,
   history and narrow reflow.
+- **Screens** (the quality gate, [QUALITY-GATE.md](QUALITY-GATE.md)): every
+  state of every screen in `e2e/screens/registry.ts`, at phone and desktop
+  sizes in light and dark, checked for covered or clipped text, more than one
+  filled button per view, sideways scroll, axe, layout shift and one `<h1>`.
+  Its own sharded job; a new route or state goes in the registry.
 - Same-repository PRs deploy the checked build to a preview and run read-only
   live smoke tests. Fork PRs skip the secret-dependent preview. The aggregate
   **Check, build, e2e** requires every applicable job; documentation-only PRs

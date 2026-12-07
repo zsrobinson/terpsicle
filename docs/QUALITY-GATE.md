@@ -1,0 +1,76 @@
+# The quality gate
+
+Small UI slips (a label half under a card, a second filled button, Google's
+mark on a product's fill, a bar that jumps as the page loads) are easy to
+miss in review and obvious once shipped. The gate makes them mechanical: on
+every code PR, CI captures every state of every screen and fails on any of
+the checks below. It's the **Screens** job in `.github/workflows/ci.yml`;
+the aggregate **Check, build, e2e** waits for it.
+
+## What's checked
+
+Every **screen state** in `e2e/screens/registry.ts` is captured at a phone's
+size (390×844, touch) and a desktop's (1440×900), in light and dark, on
+`pnpm dev:mock`. Each capture is a fresh browser; signed-in states sign in a
+fresh test-mode person. On each capture, after the page has settled (data
+loaded, hydrated, skeletons gone, fonts in, entry animations finished):
+
+| Check | Fails when |
+| --- | --- |
+| `covered` | A visible text's box is 30% or more under another painted element. Ignored: tooltips, an open popup or dialog over the page, and the fixed frame or a sheet over content that scrolls under it. |
+| `clipped` | A text runs past an ancestor that hides overflow by more than a few pixels, without the kit's truncation (`truncate`, `line-clamp-*`). Scroll containers don't count: you can scroll to the rest. |
+| `primary` | More than one filled button (the kit's `Button` with its default look, `data-variant="default"`) in one view: the page, or one open dialog, menu or popup. |
+| `hscroll` | The page scrolls sideways; the finding names what sticks out. |
+| `axe` | Any violation of `e2e/axe.ts`'s rules (WCAG 2.2 AA and best practices, color contrast included), in that theme. |
+| `frame-shift` | The top bar or the phone's tab bar moved at all after it was painted. |
+| `cls` | Layout shift without recent input, from navigation to settled, totals over 0.02. |
+| `h1` | The page doesn't have exactly one level-1 heading. |
+| `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
+
+The design-system test (`src/components/design-tokens.test.ts`) holds the
+static half: Google's G drawn only in `src/components/ui/google-button.tsx`
+(which takes no variant or className), Google's colors as tokens with its
+words readable on its fill, no color written into an arbitrary value, no
+spacing value of its own in brackets, and no filled button made outside the
+kit's `Button` (which would dodge the `primary` count).
+
+## Add a screen or a state
+
+Add an entry to `SCREENS` in `e2e/screens/registry.ts`:
+
+- `route` as in `src/routes`, a `state` name unique to it, and its `kind`
+  (filled, empty, signed out, signed in, error, long names).
+- `path`: the address captured. Its page load is the one measured.
+- `signedIn`, `clock` (a fixed date), `setup` (seed data through the app or
+  its API first; it may navigate), `fail` (requests to fail, for an error
+  state), `ready` (wait for the state's own content), `only` (one size).
+
+A new route gets at least its filled and empty states, signed out and signed
+in where they differ, an error state where a fixture or a failed request can
+force one, and long names where the catalog has them. Fixtures and test mode
+only, never real data.
+
+## Known failures
+
+A finding the PR doesn't fix goes in `KNOWN_FAILURES`, in the same file,
+with the capture it's for, the check, a piece of the element, and the reason
+it waits. Only for something tracked on purpose (an owner's answer, a later
+PR), never to quiet a check, and never by loosening a check for everyone.
+The run's summary lists any known failure no capture showed any more:
+delete it then.
+
+## Read a run
+
+- **Summary:** the run's page, under **Screens findings**: every new
+  finding as capture, check, element and what's wrong; the known failures
+  seen; and known failures no longer seen.
+- **Pictures:** the `screens-1` … `screens-4` artifacts (one per shard).
+  Each has `phone/` and `desktop/` PNGs named
+  `<route>--<state>--<size>--<theme>.png`, and `findings/` with the same
+  name in JSON.
+- **A failed test** names the route, state, size and theme, and each
+  finding as `[check] element: what`.
+
+Locally, with a browser: `pnpm test:screens --workers=1 -g "/todo"` (the
+load rule: one worker, the states you're changing), then
+`pnpm tsx scripts/screens-summary.ts`.
