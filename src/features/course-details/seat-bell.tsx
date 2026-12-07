@@ -9,7 +9,6 @@ import {
   useSeatWatch,
   watchSeatMutation,
 } from "~/features/alerts/seat-watches";
-import { useAccount } from "~/features/auth/account-store";
 import { currentPath, GoogleButton } from "~/features/auth/sign-in-panel";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
