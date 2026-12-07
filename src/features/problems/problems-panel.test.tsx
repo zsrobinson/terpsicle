@@ -143,6 +143,10 @@ describe("Problems tab", () => {
         name: "Watch for a seat, CMSC351 0101",
       }),
     );
+    // The term's first watch explains itself; its own button starts it.
+    await user.click(
+      await screen.findByRole("button", { name: "Watch for a seat" }),
+    );
     expect(client.watch).toHaveBeenCalledOnce();
     const note = await screen.findByTestId("problem-watching");
     expect(screen.queryByTestId("problem-full")).toBeNull();

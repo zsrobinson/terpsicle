@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { Bell } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import type { SectionKey, TermId } from "~/core/schema";
 import {
   rememberPendingWatch,
@@ -9,6 +10,7 @@ import {
   watchSeatMutation,
 } from "~/features/alerts/seat-watches";
 import { currentPath, GoogleButton } from "~/features/auth/sign-in-panel";
+import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
@@ -20,6 +22,14 @@ import { WithTooltip } from "~/ui/tooltip";
 // sits on the section row (where, on, it also says "Watching", so the row
 // needs no second mark) and, as a labelled button, in the full section's
 // problem. Hidden while seat alerts are off.
+//
+// Alerts are rare (a few times a semester), so the first watch of a term
+// explains itself before it starts: what it does, the address it emails
+// and where to change that. After that, one click, as before.
+
+const WatchExplainer = lazy(() =>
+  import("./watch-explainer").then((m) => ({ default: m.WatchExplainer })),
+);
 
 export function SeatBell({
   termId,
@@ -41,6 +51,8 @@ export function SeatBell({
   variant?: "icon" | "button";
 }) {
   const state = useSeatWatch(termId, sectionKey);
+  const watches = useSeatWatchList();
+  const [explaining, setExplaining] = useState(false);
   const watch = useMutation(watchSeatMutation());
   const stop = useMutation(stopWatchingMutation());
   // Shown at once either way; the bell waits for the server's answer.
@@ -60,8 +72,11 @@ export function SeatBell({
     if (watching) stop.mutate({ termId, sectionKey });
     else watch.mutate({ termId, sectionKey });
   };
-  // Signed out, the popover's trigger handles the click instead.
-  const onClick = state.kind === "signed-out" ? undefined : toggle;
+  // Signed out, or the term's first watch, the popover's trigger handles
+  // the click instead.
+  const explain =
+    state.kind === "none" && !(watches ?? []).some((w) => w.termId === termId);
+  const onClick = state.kind === "signed-out" || explain ? undefined : toggle;
   const trigger =
     variant === "button" ? (
       <Button
@@ -124,14 +139,40 @@ export function SeatBell({
             )}
           </div>
           <p className="mt-1 mb-3 text-muted text-sm">
-            Sign in to watch for a seat. You'll be watching as soon as you're
-            back.
+            Sign in to watch for a seat. We'll email the address you sign in
+            with when one opens, and you'll be watching as soon as you're back.
           </p>
           <GoogleButton
             returnTo={currentPath()}
             from="seat-watch"
             onStart={() => rememberPendingWatch(termId, sectionKey)}
           />
+        </PopoverContent>
+      </Popover>
+    );
+
+  if (explain || explaining)
+    return (
+      <Popover open={explaining} onOpenChange={setExplaining}>
+        <WithTooltip label={tooltip}>
+          <PopoverTrigger render={trigger} />
+        </WithTooltip>
+        <PopoverContent
+          className="w-80"
+          side="bottom"
+          align="end"
+          aria-label={`Watch ${label} for a seat`}
+        >
+          <Suspense fallback={null}>
+            <WatchExplainer
+              label={label}
+              full={full}
+              onWatch={() => {
+                setExplaining(false);
+                watch.mutate({ termId, sectionKey });
+              }}
+            />
+          </Suspense>
         </PopoverContent>
       </Popover>
     );

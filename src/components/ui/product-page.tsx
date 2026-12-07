@@ -107,6 +107,11 @@ export function PageFooter({ className }: { className?: string }) {
           Terms
         </Link>
       </WithTooltip>
+      <WithTooltip label="Connect Claude or another AI agent to Terpsicle's course data">
+        <Link to="/agents" className="hover:text-fg">
+          AI agents
+        </Link>
+      </WithTooltip>
       {/* ?stay: returning visitors would otherwise skip to the scheduler.
           A plain link, since `/` decides that before the router runs. */}
       <WithTooltip label="What Terpsicle is, and its five products">

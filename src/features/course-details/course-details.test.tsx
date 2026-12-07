@@ -584,7 +584,7 @@ describe("Course details", () => {
       expect(document.querySelector("[data-alert]")).toBeNull();
     });
 
-    it("rings only on low or full sections; one click watches, with Undo", async () => {
+    it("rings only on low or full sections; the term's first watch explains itself, with Undo", async () => {
       const client = fakeSeatWatchesClient();
       const { user } = await renderDetails();
       expect(within(row("0401")).queryByLabelText(/seat opens/)).toBeNull();
@@ -593,6 +593,17 @@ describe("Course details", () => {
       });
       expect(bell).toHaveAttribute("data-alert", "none");
       await user.click(bell);
+      // Nothing starts until the explainer's own button.
+      expect(client.watch).not.toHaveBeenCalled();
+      const how = await screen.findByTestId("watch-explainer-how");
+      expect(how).toHaveTextContent(`We'll email ${aMeUser().email}`);
+      expect(screen.getByRole("link", { name: "Change how" })).toHaveAttribute(
+        "href",
+        "/settings/notifications",
+      );
+      await user.click(
+        screen.getByRole("button", { name: "Watch for a seat" }),
+      );
       expect(client.watch).toHaveBeenCalledWith({
         termId: TEST_TERM_ID,
         sectionKey: "CMSC351-0101",
@@ -622,6 +633,23 @@ describe("Course details", () => {
           name: /^Watch for a seat/,
         }),
       ).toHaveAttribute("data-alert", "none");
+    });
+
+    it("after the term's first watch, one click watches", async () => {
+      const other = aSeatWatch({ sectionKey: "CMSC351-0201" });
+      const client = fakeSeatWatchesClient([other]);
+      const { user, queryClient } = await renderDetails();
+      act(() => watching(queryClient, aMeUser(), other));
+      await user.click(
+        within(row("0101")).getByRole("button", {
+          name: "Watch for a seat: we'll let you know when one opens, CMSC351 0101",
+        }),
+      );
+      expect(client.watch).toHaveBeenCalledWith({
+        termId: TEST_TERM_ID,
+        sectionKey: "CMSC351-0101",
+      });
+      expect(screen.queryByTestId("watch-explainer-how")).toBeNull();
     });
 
     it("shows watching, and one click stops it, with Undo", async () => {

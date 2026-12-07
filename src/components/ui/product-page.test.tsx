@@ -29,6 +29,10 @@ describe("ProductPage", () => {
       "href",
       "/terms",
     );
+    expect(screen.getByRole("link", { name: "AI agents" })).toHaveAttribute(
+      "href",
+      "/agents",
+    );
     expect(
       screen.getByRole("link", { name: "About Terpsicle" }),
     ).toHaveAttribute("href", "/?stay");

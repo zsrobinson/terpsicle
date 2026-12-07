@@ -252,6 +252,7 @@ describe("the top bar's account button", () => {
     ).toBeInTheDocument();
     for (const [name, href] of [
       ["About Terpsicle", "/?stay"],
+      ["Use with AI agents", "/agents"],
       ["Privacy", "/privacy"],
       ["Terms", "/terms"],
     ] as const)
