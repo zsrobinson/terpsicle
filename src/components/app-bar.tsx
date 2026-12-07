@@ -19,9 +19,11 @@ import { ProductTabs } from "./product-tabs";
 // owner, 2026-12-07: docs/decisions.md "One top bar on every page"): the
 // umbrella and wordmark (a link to Home), the "Early access" chip and the
 // five products as marks that open their names one at a time
-// (./product-tabs), in color order. Then where you are, said the same way
-// on every page: the product's name in its color, then its context (the
-// term and plan, a course, the room), or Home, or Settings › Notifications.
+// (./product-tabs), in color order, the one you're on named (the owner,
+// 2026-12-07: "i liked when the label showed for whatever the current thing
+// is"). Then, after a divider, the product's context (the term and plan, a
+// course, the room), the same way on every page; off the products, Home or
+// Settings › Notifications.
 // Then the page's own controls in one order (its status, its tools, then
 // Share), and at the end the bell and the account (./account-cluster),
 // whose menu holds Feedback, Support, the theme, Settings and About. Below
@@ -132,7 +134,7 @@ export function AppBar({
             Plan's bars need its room, and a chip on the other bars alone
             would move the marks as you switch products. */}
           <EarlyAccessChip className="max-2xl:hidden" Tooltip={WithTooltip} />
-          <ProductTabs current={current} nameCurrent={false} />
+          <ProductTabs current={current} />
         </div>
       )}
       <Brand
@@ -149,22 +151,19 @@ export function AppBar({
         />
       </Brand>
       {named}
-      {/* Where you are, from md: after a divider, the product's name in its
-        color (from 1100px, where the product menu stops naming it) or the
-        page's trail, then the context. */}
+      {/* After a divider, from md: the product's context, or off the
+        products the page's trail. The product names itself in its tab (or,
+        below 1100px, the product menu), so nothing here says it again. */}
       {compact ? null : (
         <>
           <span
             aria-hidden="true"
             className={cn(
               "mx-1 hidden h-5 w-px shrink-0 bg-hairline",
-              tabbed ? "md:block" : context || trail ? "block" : null,
-              // Below 1100px the product menu names a product, and the
-              // context follows it straight away.
-              product && !context && "max-[1099px]:hidden",
+              context || trail ? (tabbed ? "md:block" : "block") : null,
             )}
           />
-          <Crumb product={product} trail={trail} more={Boolean(context)} />
+          <Crumb trail={trail} />
         </>
       )}
       {context ? (
@@ -230,16 +229,7 @@ function pageTrail(pathname: string): readonly string[] | null {
   return null;
 }
 
-/** A product's name in its own color (styles.css's `-text` tokens). */
-const PRODUCT_TEXT: Record<ProductId, string> = {
-  schedule: "text-product-schedule-text",
-  reviews: "text-product-reviews-text",
-  chat: "text-product-chat-text",
-  plan: "text-product-plan-text",
-  todo: "text-product-todo-text",
-};
-
-/** The crumb's step: a chevron, and nothing for a screen reader. */
+/** The trail's step: a chevron, and nothing for a screen reader. */
 function Step() {
   return (
     <ChevronRight
@@ -251,34 +241,11 @@ function Step() {
 }
 
 /**
- * Where you are, from md (6B, docs/decisions.md "One top bar on every
- * page"): the product's name in its color, then a step before the context;
- * or the page's own trail, Home or Settings › Notifications.
+ * Where you are off the products, from md: Home, or Settings › Notifications.
+ * On a product the named tab says it (docs/decisions.md, "One top bar on
+ * every page").
  */
-function Crumb({
-  product,
-  trail,
-  more,
-}: {
-  product: (typeof PRODUCTS)[number] | null;
-  trail: readonly string[] | null;
-  /** The context follows. */
-  more: boolean;
-}) {
-  if (product)
-    return (
-      <span
-        data-crumb=""
-        className="hidden shrink-0 items-center gap-1.5 min-[1100px]:flex"
-      >
-        <span
-          className={cn("emph-heading text-base", PRODUCT_TEXT[product.id])}
-        >
-          {product.label}
-        </span>
-        {more ? <Step /> : null}
-      </span>
-    );
+function Crumb({ trail }: { trail: readonly string[] | null }) {
   if (!trail) return null;
   return (
     <span

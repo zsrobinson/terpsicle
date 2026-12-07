@@ -81,8 +81,13 @@ test.describe("on a desktop", () => {
         .getByRole("link", { name: /Terpsicle/ })
         .first(),
     ).toHaveAttribute("href", "/home");
-    // Where you are: the product, in its color.
-    await expect(bar(page).locator("[data-crumb]")).toContainText("Schedule");
+    // Where you are: the product's tab names it, and no label repeats it.
+    await expect(
+      products(page)
+        .getByRole("link", { name: "Schedule" })
+        .locator("[data-tab-name]"),
+    ).toBeVisible();
+    await expect(bar(page).locator("[data-crumb]")).toHaveCount(0);
     // The bar's end is the account alone (signed out, Sign in): Feedback
     // and the rest are its menu's (7B), and there's no sidebar.
     await expect(
