@@ -952,6 +952,35 @@ describe("import", () => {
       s,
     );
   });
+
+  it("clears one semester's grades and keeps the rest", () => {
+    const graded = {
+      docs: [
+        aFourYear({
+          entries: [
+            aFourYearEntry({ id: "entry_fall", term: "202608" }),
+            aFourYearEntry({ id: "entry_spring", term: "202701" }),
+          ],
+          grades: { entry_fall: "A", entry_spring: "B" },
+        }),
+      ],
+    };
+    const s = run(graded, {
+      type: "remove-grades",
+      docId: doc.id,
+      term: "202608",
+      now: LATER,
+    });
+    expect(only(s).grades).toEqual({ entry_spring: "B" });
+    expect(
+      run(s, {
+        type: "remove-grades",
+        docId: doc.id,
+        term: "202608",
+        now: LATER,
+      }),
+    ).toBe(s);
+  });
 });
 
 describe("set-grade", () => {
