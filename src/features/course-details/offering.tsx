@@ -10,7 +10,6 @@ import {
   type StripCell,
 } from "~/core/history/offering-pattern";
 import type { CourseCode, Term, TermId } from "~/core/schema";
-import { useCatalog } from "~/state/catalog-store";
 import { useOfferingHistory } from "~/state/offerings";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -25,14 +24,19 @@ import { WithTooltip } from "~/ui/tooltip";
  * A course's offering pattern as course details shows it, from its
  * department's history and its cross-listings'; null until that's in.
  * `inTerm` says the term's catalog has it, a fact the history may not
- * have caught up with.
+ * have caught up with. `terms` is the term list, as the product on screen
+ * has it (Schedule's catalog store, Four-year's query), so this reads no
+ * store of its own. Four-year adds what its course index knows (`also`:
+ * every term that listed the course) and asks what comes after the
+ * semester you're planning (`after`), which can be past what Testudo lists.
  */
 export function useCourseOffering(
   codes: readonly CourseCode[],
   termId: TermId,
   inTerm: boolean,
+  terms: readonly Term[] | null,
+  { after, also = NONE }: { after?: TermId; also?: readonly TermId[] } = {},
 ) {
-  const terms = useCatalog((s) => s.terms);
   const key = codes.join(",");
   const stableCodes = useMemo(() => key.split(","), [key]);
   const history = useOfferingHistory(
@@ -45,12 +49,16 @@ export function useCourseOffering(
     const listed = new Set(active.map((t) => t.id));
     const offered = offeredTermsIn(history.depts, stableCodes);
     const recorded = new Set(history.recorded);
+    for (const id of also) {
+      offered.add(id);
+      recorded.add(id);
+    }
     if (inTerm) {
       offered.add(termId);
       recorded.add(termId);
     }
     const summary = offeringSummary({ offered, recorded, now });
-    const line = offeringLine(summary, termId, listed, offered);
+    const line = offeringLine(summary, after ?? termId, listed, offered);
     const cells = offeringStrip({ offered, recorded, now });
     const title =
       history.depts
@@ -69,8 +77,10 @@ export function useCourseOffering(
       title,
       listedNext,
     };
-  }, [history, terms, stableCodes, termId, inTerm]);
+  }, [history, terms, stableCodes, termId, inTerm, after, also]);
 }
+
+const NONE: readonly TermId[] = [];
 
 export type CourseOffering = NonNullable<ReturnType<typeof useCourseOffering>>;
 

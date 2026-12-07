@@ -35,8 +35,7 @@ import { trackCatalogEvent } from "./actions";
 
 /**
  * Loads this browser's plans and prefs and connects the catalog: what the
- * scheduler stands on, and a course's page (`/courses/$code`), which adds
- * to the same plans.
+ * scheduler stands on.
  */
 export function useBootstrap(config: ClientConfig, client: QueryClient) {
   useEffect(() => {

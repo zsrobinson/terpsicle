@@ -31,7 +31,7 @@ import {
 import { connectPublished } from "~/state/query/published";
 import { TEST_TERM_ID } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
-import { CourseDetails } from "./course-details";
+import { ScheduleCourseDetails as CourseDetails } from "./schedule-course";
 
 const panels: ShellRoutes = { drills: { course: CourseDetails } };
 const searchPanels: ShellRoutes = { tabs: { search: SearchPanel } };
@@ -191,6 +191,33 @@ describe("Course details", () => {
         screen.getByRole("button", { name: "Less about this course" }),
       );
       expect(screen.queryByTestId("about-course")).toBeNull();
+    });
+
+    it("opens About on arrival when a link points there", async () => {
+      // `/courses/CMSC351?view=about` lands with this jump.
+      await renderDetails("CMSC351", "about");
+      expect(screen.getByTestId("about-course")).toHaveTextContent(
+        "A systematic study",
+      );
+    });
+
+    it("scrolls to Grades on arrival when a link points there", async () => {
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      await renderDetails("CMSC351", "grades");
+      expect(scrolled).toHaveBeenCalled();
+    });
+
+    it("leaves Testudo and PlanetTerp as its ways out, and no page of its own", async () => {
+      await renderDetails();
+      const out = screen.getByTestId("course-ways-out");
+      expect(
+        within(out).getByRole("link", { name: /On PlanetTerp/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(out).getByRole("link", { name: /On Testudo/ }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
     });
 
     it("opens the whole description in place when its clamp is clicked", async () => {

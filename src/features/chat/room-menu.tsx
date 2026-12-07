@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import {
   Bell,
   BellOff,
@@ -9,6 +8,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { type ReactElement, useState } from "react";
+import { CourseCode as CourseCodeLink } from "~/components/course-code";
 import type { Room } from "~/core/chat";
 import type { CourseCode } from "~/core/schema";
 import {
@@ -91,6 +91,8 @@ export function RoomMenu({
     courseCode,
     room,
   );
+  // Chat's term, the one in session: the course opens in Schedule there.
+  const termId = useChatHome((s) => s.termId);
   return (
     <ActionMenu
       title={room.label}
@@ -149,8 +151,8 @@ export function RoomMenu({
       <ActionMenuSeparator />
       <ActionMenuLinkItem
         icon={<BookOpen />}
-        tooltip={`${courseCode}'s sections, instructors and grades`}
-        render={<Link to="/courses/$code" params={{ code: courseCode }} />}
+        tooltip={`${courseCode}'s sections, instructors and grades, in Schedule`}
+        render={<CourseCodeLink code={courseCode} termId={termId} />}
       >
         About {courseCode}
       </ActionMenuLinkItem>

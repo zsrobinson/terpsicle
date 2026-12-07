@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { pickTerm } from "~/core/catalog/terms";
 import type { ReviewsServerData, TerpsicleNumbers } from "~/core/reviews";
-import type { PageRequestContext, PublishedFiles } from "~/core/routing";
+import type { PageRequestContext } from "~/core/routing";
 import {
   COURSE_INDEX_MANIFEST_KEY,
   type Course,
@@ -43,6 +43,7 @@ import {
   createDataSource,
   DataError,
   type DataSource,
+  publishedSource,
   readParsed,
 } from "~/state/data-source";
 import { reviewsClient } from "./reviews-store";
@@ -61,22 +62,6 @@ let opened: Promise<DataSource> | null = null;
 function dataSource(): Promise<DataSource> {
   opened ??= createDataSource(clientConfig);
   return opened;
-}
-
-/** The Worker's R2 files as a data source; a missing file reads as missing. */
-export function publishedSource(files: PublishedFiles): DataSource {
-  return {
-    kind: "live",
-    readJson: async (key) => {
-      const value = await files.readJson(key);
-      if (value === null)
-        throw new DataError(key, "missing", `No data at ${key}`);
-      return value;
-    },
-    readBinary: async (key) => {
-      throw new DataError(key, "invalid", "Server renders read JSON only");
-    },
-  };
 }
 
 const cache = new Map<string, Promise<unknown>>();

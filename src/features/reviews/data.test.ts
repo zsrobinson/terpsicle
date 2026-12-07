@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DataError } from "~/state/data-source";
-import { loadPlanetTerp, publishedSource, type Reader } from "./data";
+import { DataError, publishedSource } from "~/state/data-source";
+import { loadPlanetTerp, type Reader } from "./data";
 
 // Server renders read R2 through the Worker's `serverContext.published`
 // (src/server/pages/context.ts), which answers null for a missing file.

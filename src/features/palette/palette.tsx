@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   Bell,
@@ -18,6 +18,7 @@ import {
   PALETTE_GROUP_LABELS,
   type PalettePage,
 } from "~/core/palette/palette";
+import { courseLocation } from "~/core/routing/course-link";
 import { bookmarkCourse } from "~/features/course-details/actions";
 import type { ProductId } from "~/lib/products";
 import { CourseSearchField, creditsLabel } from "~/ui/course-search";
@@ -55,6 +56,7 @@ export function Palette({
   const [active, setActive] = useState(0);
   const results = usePaletteResults(query);
   const navigate = useNavigate();
+  const pathname = useLocation({ select: (l) => l.pathname });
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
   const items = results.groups.flatMap((g) => g.items);
@@ -81,7 +83,9 @@ export function Palette({
         });
         return;
       case "course":
-        void navigate({ to: "/courses/$code", params: { code: item.row[0] } });
+        // Where the page can act on it: Plan's drill-in in Plan, else
+        // Schedule's (docs/PRODUCT-MODEL.md §2.6).
+        void navigate(courseLocation(item.row[0], pathname, null) as never);
         return;
       case "instructor":
         void navigate({ to: "/schedule/search", search: { q: item.name } });

@@ -6,20 +6,32 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
+import { planCourseLocation } from "~/core/routing/course-link";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
-// Not the barrel: the route tree carries this schema to every page.
-import { type PlanSearch, PlanSearchSchema } from "~/core/schema/plan-url";
+// Not the barrels: the route tree carries these schemas to every page.
+import {
+  PlanDrillSearchSchema,
+  type PlanSearch,
+  PlanSearchSchema,
+  type PlanTab,
+} from "~/core/schema/plan-url";
+import { CourseCodeSchema } from "~/core/schema/primitives";
 import { planHead } from "~/core/seo/products";
 import { PlanPage } from "~/features/four-year";
-import type { PlanNav, PlanNavOptions } from "~/features/four-year/model";
+import type {
+  PlanNav,
+  PlanNavOptions,
+  PlanPlace,
+} from "~/features/four-year/model";
 import { initAnalytics } from "~/lib/analytics";
 import { routeHead } from "~/lib/route-head";
 
 // Terpsicle Plan (docs/V3.md §1.1, §2.13): the four-year plan, on the
 // scheduler's workbench. Each view on its rail is a child route
 // (plan.index.tsx is GenEd, plan.<view>.tsx the rest) whose panel shows in
-// the sidebar, where this layout puts its <Outlet />; the search params
-// every view keeps are here. It lives in this browser's IndexedDB, so it
+// the sidebar, where this layout puts its <Outlet />, and so is a course
+// opened over a view (plan.course.$code.tsx); the search params every view
+// keeps are here. It lives in this browser's IndexedDB, so it
 // renders in the browser only.
 export const Route = createFileRoute("/plan")({
   ssr: false,
@@ -32,6 +44,35 @@ export const Route = createFileRoute("/plan")({
 /** Marks a history entry the in-app Back may leave with the browser's Back. */
 const DRILL_KEY = "planDrill";
 
+/** The course drill-in's route (plan.course.$code.tsx). */
+const COURSE_ROUTE = "/plan/course/$code";
+
+type Patch = Partial<PlanSearch> & { readonly tab?: PlanTab | undefined };
+
+/**
+ * Where a move lands: a course open over a view is its drill-in's route
+ * with the view as `?tab=`; anything else is the view's own route. The
+ * layout's params ride along, less the ones the path now says.
+ */
+function placeOf(here: PlanPlace, patch: Patch) {
+  const { tab: nextTab, course: _course, ...rest } = patch;
+  const tab = "tab" in patch ? (nextTab ?? "gened") : here.tab;
+  const course = "course" in patch ? patch.course : here.course;
+  const search = (prev: Record<string, unknown>) => {
+    const { tab: _t, course: _c, ...kept } = prev;
+    return { ...kept, ...rest } as PlanSearch;
+  };
+  return course
+    ? {
+        ...planCourseLocation(course, tab),
+        search: (prev: Record<string, unknown>) => ({
+          ...search(prev),
+          ...planCourseLocation(course, tab).search,
+        }),
+      }
+    : { to: PLAN_VIEW_PATHS[tab], search };
+}
+
 function PlanRoute() {
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -41,24 +82,47 @@ function PlanRoute() {
     void initAnalytics();
   }, []);
 
-  // The open view: its route says which (`staticData.planView`).
-  const tab = useChildMatches({
-    select: (matches) => matches[0]?.staticData.planView ?? "gened",
+  // The open view: its route says which (`staticData.planView`); a course
+  // drill-in says which view it's over (`?tab=`).
+  const viewTab = useChildMatches({
+    select: (matches) => matches[0]?.staticData.planView,
   });
-  const nav = useMemo<PlanNav>(
-    () => ({
-      search: { ...search, tab },
+  const drillTab = useChildMatches({
+    select: (matches) =>
+      matches[0]?.routeId === COURSE_ROUTE
+        ? PlanDrillSearchSchema.parse(matches[0].search).tab
+        : undefined,
+  });
+  const drillCode = useChildMatches({
+    select: (matches) => {
+      const match = matches[0];
+      if (match?.routeId !== COURSE_ROUTE) return undefined;
+      const { code } = match.params as { code?: string };
+      const parsed = CourseCodeSchema.safeParse(code?.toUpperCase());
+      return parsed.success ? parsed.data : undefined;
+    },
+  });
+  const tab: PlanTab = viewTab ?? drillTab ?? "gened";
+  // A link from before the course's route (`/plan?course=CMSC351`) shows
+  // the course at once, and moves to its route in place.
+  const course = drillCode ?? search.course;
+  const nav = useMemo<PlanNav>(() => {
+    const here: PlanPlace = { ...search, course, tab };
+    return {
+      search: here,
       go: (patch, options: PlanNavOptions = {}) => {
-        const { tab: next, ...rest } = patch;
         void navigate({
-          // A view is a route; without one in the patch, the view stays.
-          to: PLAN_VIEW_PATHS["tab" in patch ? (next ?? "gened") : tab],
-          search: (prev: PlanSearch) => ({ ...prev, ...rest }),
+          ...placeOf(here, patch),
           replace: options.replace ?? false,
           ...(options.drill
-            ? { state: (prev) => ({ ...prev, [DRILL_KEY]: true }) }
+            ? {
+                state: (prev: Record<string, unknown>) => ({
+                  ...prev,
+                  [DRILL_KEY]: true,
+                }),
+              }
             : {}),
-        });
+        } as never);
       },
       back: (patch: Partial<PlanSearch>) => {
         const state = router.history.location.state as unknown as Record<
@@ -66,16 +130,19 @@ function PlanRoute() {
           unknown
         >;
         if (state[DRILL_KEY] === true) router.history.back();
-        else
-          void navigate({
-            to: PLAN_VIEW_PATHS[tab],
-            search: (prev: PlanSearch) => ({ ...prev, ...patch }),
-            replace: true,
-          });
+        else void navigate({ ...placeOf(here, patch), replace: true } as never);
       },
-    }),
-    [search, tab, navigate, router],
-  );
+    };
+  }, [search, course, tab, navigate, router]);
+
+  useEffect(() => {
+    if (drillCode || !search.course) return;
+    void navigate({
+      ...placeOf({ ...search, tab }, { course: search.course }),
+      replace: true,
+      state: (prev: Record<string, unknown>) => prev,
+    } as never);
+  }, [drillCode, search, tab, navigate]);
 
   return <PlanPage nav={nav} view={<Outlet />} />;
 }

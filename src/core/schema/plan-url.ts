@@ -33,10 +33,22 @@ export const PlanTabSchema = z.enum([
 ]);
 export type PlanTab = z.infer<typeof PlanTabSchema>;
 
+/**
+ * A drill-in's own param, on top of the layout's: the view it's over
+ * (`/plan/course/CMSC351?tab=search`), GenEd when absent.
+ */
+export const PlanDrillSearchSchema = z.object({
+  tab: param(PlanTabSchema),
+});
+export type PlanDrillSearch = z.infer<typeof PlanDrillSearchSchema>;
+
 export const PlanSearchSchema = z.object({
   /** The semester picked: where "Add" puts a course, and the phone's page. */
   semester: param(z.union([TermIdSchema, z.literal("before")])),
-  /** A course open in the sidebar, over the view. */
+  /**
+   * A course open in the sidebar, as links before its route
+   * (`/plan/course/$code`) had it: moved there on arrival.
+   */
   course: param(CourseCodeSchema),
   /** AP, exam or transfer credit open in the sidebar (its entry id), over the view. */
   credit: param(LocalIdSchema),

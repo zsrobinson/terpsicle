@@ -3,42 +3,52 @@ import type { ReactNode } from "react";
 import { OfferingStrip } from "~/components/offering-strip";
 import { termLabel } from "~/core/catalog/terms";
 import { formatGpa, gradeSummary } from "~/core/grades";
-import type { Course, PlanetTerpDept, TermId } from "~/core/schema";
+import type { PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
 import { CARD_SURFACE } from "~/ui/card";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import type { DetailsCourse } from "./header";
 import { type CourseOffering, stripShowsAPattern } from "./offering";
-import { SeatsFreshnessRow } from "./seats-freshness";
 
 // The three facts that decide most choices, side by side on one card at the
 // top of course details (Round 5, 19C): when it's offered, how it's graded,
 // and how many seats are left. Each says where it's from in its tooltip, and
 // the card's foot says when the seat counts are from (docs/ACCURACY.md).
+// Each product hands it that foot, since each knows its seats' time its
+// own way.
 
 export function CourseFacts({
   course,
-  termId,
   offering,
   planetTerp,
   ptLoading,
   seats,
+  foot,
+  strip: always = false,
 }: {
-  course: Course;
-  termId: TermId;
+  course: DetailsCourse;
   offering: CourseOffering | null;
   planetTerp: PlanetTerpDept | null;
   ptLoading: boolean;
   seats: SeatsMap | null;
+  /** Under the facts while there are sections: when the seats are from. */
+  foot?: ReactNode;
+  /**
+   * Draw the offering strip whenever the history gives one, not only when
+   * it shows a pattern: in Four-year, when a course runs leads (§2.6).
+   */
+  strip?: boolean;
 }) {
   const grades = planetTerp?.courses[course.code]?.all ?? null;
   const gpa = grades ? gradeSummary(grades.counts).averageGpa : null;
+  const sections = course.sections ?? [];
   const totals = courseSeatTotals(
     seats,
-    course.sections.map((s) => sectionKey(course.code, s.code)),
+    sections.map((s) => sectionKey(course.code, s.code)),
   );
-  const n = course.sections.length;
+  const n = sections.length;
   // As "Usually offered" had it: no squares under "Not enough history to
   // tell", where they'd only look like a pattern.
   const kind = offering?.summary.pattern.kind;
@@ -48,7 +58,9 @@ export function CourseFacts({
       kind !== "new" &&
       kind !== "discontinued");
   const strip =
-    offering !== null && !vague && stripShowsAPattern(offering.cells);
+    offering !== null &&
+    !vague &&
+    (always || stripShowsAPattern(offering.cells));
 
   return (
     <div
@@ -108,10 +120,8 @@ export function CourseFacts({
           testId="open-seats"
         />
       </dl>
-      {n > 0 ? (
-        <div className="border-fg/5 border-t dark:border-fg/10">
-          <SeatsFreshnessRow termId={termId} course={course.code} />
-        </div>
+      {n > 0 && foot ? (
+        <div className="border-fg/5 border-t dark:border-fg/10">{foot}</div>
       ) : null}
     </div>
   );
