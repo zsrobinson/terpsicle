@@ -101,23 +101,24 @@ export function roomIdFromSlug(
   return RoomIdSchema.safeParse(id).success ? id : null;
 }
 
-/** Where a link points in Chat: the list, a course's room, a thread. */
+/** Where a link points in Chat: the list, a course's room, a message in it. */
 export type ChatLocation = {
   readonly course?: CourseCode;
   /** The room's path segment (`roomSlug`); the course room when left out. */
   readonly room?: string;
-  readonly thread?: ChatMessageId;
+  /** A message to show: the room scrolls to it and lights it briefly. */
+  readonly message?: ChatMessageId;
   /** From Schedule's "Join CMSC351 chat": join the course once signed in. */
   readonly join?: 1;
   /** Only on older links (`/chat?term=…`): a term that isn't Chat's opens the list. */
   readonly term?: TermId;
 };
 
-/** `/chat`, `/chat/CMSC351/everyone?join=1`, `/chat/CMSC351/0101?thread=…`. */
+/** `/chat`, `/chat/CMSC351/everyone?join=1`, `/chat/CMSC351/0101?message=…`. */
 export function chatPath(at: ChatLocation = {}): string {
   if (!at.course) return "/chat";
   const params = new URLSearchParams();
-  if (at.thread) params.set("thread", at.thread);
+  if (at.message) params.set("message", at.message);
   if (at.join) params.set("join", "1");
   if (at.term) params.set("term", at.term);
   const query = params.toString();
@@ -125,39 +126,42 @@ export function chatPath(at: ChatLocation = {}): string {
   return query ? `${path}?${query}` : path;
 }
 
-/** A room's location, and its thread's. */
+/** A room's location, and a message's in it. */
 export function roomLocation(
   roomId: RoomId,
-  thread: ChatMessageId | null = null,
+  message: ChatMessageId | null = null,
 ): ChatLocation {
   const parsed = parseRoomId(roomId);
   return {
     ...(parsed ? { course: parsed.courseCode } : {}),
     room: roomSlug(roomId),
-    ...(thread ? { thread } : {}),
+    ...(message ? { message } : {}),
   };
 }
 
-/** A room's path: what notifications, pushes, the digest and the inbox open. */
+/** A room's path, or a message's: what notifications, pushes, the digest and the inbox open. */
 export function roomPath(
   roomId: RoomId,
-  thread: ChatMessageId | null = null,
+  message: ChatMessageId | null = null,
 ): string {
-  return chatPath(roomLocation(roomId, thread));
+  return chatPath(roomLocation(roomId, message));
 }
 
 /**
- * A Chat link read back: `/chat/CMSC351/0101?thread=…`, or an older
+ * A Chat link read back: `/chat/CMSC351/0101?message=…`, or an older
  * `/chat?term=…&course=…&room=…&thread=…` (which redirects to the new
- * one). Null for anything that isn't Chat.
+ * one). A thread's link, from before replies replaced threads
+ * (2026-12-07), shows its first message. Null for anything that isn't Chat.
  */
 export function parseChatPath(
   pathname: string,
   search: URLSearchParams,
 ): ChatLocation | null {
-  const thread = ChatMessageIdSchema.safeParse(search.get("thread"));
+  const message = ChatMessageIdSchema.safeParse(
+    search.get("message") ?? search.get("thread"),
+  );
   const extras = {
-    ...(thread.success ? { thread: thread.data } : {}),
+    ...(message.success ? { message: message.data } : {}),
     ...(search.get("join") === "1" ? { join: 1 as const } : {}),
   };
   const parts = pathname.replace(/\/+$/, "").split("/").slice(1);
