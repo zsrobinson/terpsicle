@@ -68,7 +68,7 @@ export function newYorkClock(ms: number): { date: IsoDate; minutes: number } {
  */
 export function dueTimeLabel(
   item: Pick<TodoItem, "dueAt">,
-  eastern = false,
+  { eastern = false }: { eastern?: boolean } = {},
 ): string {
   if (item.dueAt === null) return "All day";
   const time = formatTime(newYorkClock(Date.parse(item.dueAt)).minutes);
@@ -97,10 +97,10 @@ export function dayLabel(date: IsoDate, today: IsoDate): string {
 export function dueWords(
   item: Pick<TodoItem, "dueAt" | "dueDate">,
   today: IsoDate,
-  eastern = false,
+  { eastern = false }: { eastern?: boolean } = {},
 ): string {
   if (item.dueDate === null) return NO_DATE;
-  return `${dayLabel(item.dueDate, today)} · ${dueTimeLabel(item, eastern)}`;
+  return `${dayLabel(item.dueDate, today)} · ${dueTimeLabel(item, { eastern })}`;
 }
 
 /** Where own tasks without a date go, at the bottom of the list. */

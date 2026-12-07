@@ -253,7 +253,7 @@ describe("parseIcs: Canvas's assignments", () => {
       ["event-assignment-3", "2026-03-08T04:59:00.000Z", "2026-03-07"],
       ["event-assignment-4", "2026-11-01T03:59:00.000Z", "2026-10-31"],
     ]);
-    expect(parse.items.map(dueTimeLabel)).toEqual([
+    expect(parse.items.map((item) => dueTimeLabel(item))).toEqual([
       "11:59pm",
       "11:59pm",
       "11:59pm",

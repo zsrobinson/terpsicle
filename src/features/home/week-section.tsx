@@ -161,14 +161,16 @@ function DueLine({
   return (
     <span className="flex flex-wrap items-center gap-x-2">
       {relative ? (
-        <WithTooltip label={`Due today at ${dueTimeLabel(item, eastern)}`}>
+        <WithTooltip label={`Due today at ${dueTimeLabel(item, { eastern })}`}>
           <time dateTime={item.dueAt ?? undefined} className="tnum">
             {relative}
-            <span className="sr-only">, at {dueTimeLabel(item, eastern)}</span>
+            <span className="sr-only">
+              , at {dueTimeLabel(item, { eastern })}
+            </span>
           </time>
         </WithTooltip>
       ) : (
-        <span className="tnum">{dueWords(item, clock.today, eastern)}</span>
+        <span className="tnum">{dueWords(item, clock.today, { eastern })}</span>
       )}
       {more > 0 ? <span>+{more} more this week</span> : null}
     </span>

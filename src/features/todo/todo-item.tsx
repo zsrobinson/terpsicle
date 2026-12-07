@@ -150,7 +150,7 @@ export function TodoItemRow({
   const eastern = useEasternLabel();
   // Under "No date", the heading already says it.
   const time =
-    when ?? (item.dueDate === null ? null : dueTimeLabel(item, eastern));
+    when ?? (item.dueDate === null ? null : dueTimeLabel(item, { eastern }));
   // Flush with the page's column, the kit's row. The checkbox's and the
   // link's targets reach into the row's padding, so a phone gets 44px
   // without a taller row.
@@ -182,11 +182,13 @@ export function TodoItemRow({
             <CourseTag code={course} label={item.courseLabel} color={color} />
           ) : null}
           {relative ? (
-            <WithTooltip label={`Due today at ${dueTimeLabel(item, eastern)}`}>
+            <WithTooltip
+              label={`Due today at ${dueTimeLabel(item, { eastern })}`}
+            >
               <time dateTime={item.dueAt ?? undefined} className="tnum">
                 {relative}
                 <span className="sr-only">
-                  , at {dueTimeLabel(item, eastern)}
+                  , at {dueTimeLabel(item, { eastern })}
                 </span>
               </time>
             </WithTooltip>

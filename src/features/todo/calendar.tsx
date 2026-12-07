@@ -25,6 +25,7 @@ import {
 } from "~/core/todo";
 import { tintStyle } from "~/features/calendar/tint";
 import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { Button } from "~/ui/button";
 import {
   Popover,
@@ -121,6 +122,7 @@ export function ItemDetails({
   sheet?: boolean;
   onClose: () => void;
 }) {
+  const eastern = useEasternLabel();
   const [editing, setEditing] = useState(startEditing);
   const move = useMoveTask(item);
   const { course, color } = props.look(item);
@@ -140,7 +142,7 @@ export function ItemDetails({
   const facts = (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted text-sm">
       <CourseTag code={course} label={item.courseLabel} color={color} />
-      <span className="tnum">{dueWords(item, props.today)}</span>
+      <span className="tnum">{dueWords(item, props.today, { eastern })}</span>
       <span>{SOURCE_WORDS[item.source]}</span>
     </p>
   );
@@ -309,6 +311,7 @@ function WithDetails({
  * look for; nothing in the card can run past its edge.
  */
 function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
+  const eastern = useEasternLabel();
   const done = props.done.has(item.uid);
   const { course, color } = props.look(item);
   const [shown, setShown] = useState<"details" | "edit" | null>(null);
@@ -368,7 +371,9 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
               )}
             >
               {course ? <span className="ident">{course}</span> : null}
-              <span className="whitespace-nowrap">{dueTimeLabel(item)}</span>
+              <span className="whitespace-nowrap">
+                {dueTimeLabel(item, { eastern })}
+              </span>
             </span>
           </button>
         </WithDetails>

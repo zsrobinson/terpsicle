@@ -50,7 +50,7 @@ export function ComingUpSection({
               done={todo.done.has(item.uid)}
               course={code}
               color={code ? (colors[code] ?? null) : null}
-              when={dueWords(item, clock.today, eastern)}
+              when={dueWords(item, clock.today, { eastern })}
               onToggle={() => check(item)}
             />
           );
