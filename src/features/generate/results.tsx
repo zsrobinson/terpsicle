@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ListRow, SectionHeader } from "~/components/panel";
 import type { CatalogIndex } from "~/core/catalog";
@@ -370,6 +370,15 @@ function ResultRow({
     ...preferenceMark(f, result.breakdown, result.stats),
   }));
   const preview = usePreview(plan, result, request, label);
+  const ways =
+    result.equivalents.count > 1 ? (
+      <WithTooltip label={equivalentsTip(result.equivalents)} side="top">
+        {/* Words, not "×2": a bare multiplier said nothing until hovered. */}
+        <span className="tnum relative z-10 shrink-0 cursor-default whitespace-nowrap text-faint">
+          {result.equivalents.count} ways
+        </span>
+      </WithTooltip>
+    ) : null;
 
   return (
     <ListRow
@@ -385,22 +394,10 @@ function ResultRow({
       }}
       onPointerLeave={preview.hide}
       trail={
-        <div className="flex items-center gap-1.5">
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-faint text-xs">{rank}</span>
-            {result.equivalents.count > 1 ? (
-              <WithTooltip
-                label={equivalentsTip(result.equivalents)}
-                side="left"
-              >
-                {/* Words, not "×2": a bare multiplier said nothing until
-                    hovered. */}
-                <span className="tnum relative z-10 cursor-default whitespace-nowrap rounded-sm bg-accent-soft px-1 text-2xs text-muted">
-                  {result.equivalents.count} ways
-                </span>
-              </WithTooltip>
-            ) : null}
-          </div>
+        // Rank, then the drill-in chevron every list uses: the summary gets
+        // the width, so it no longer cuts off at 350px.
+        <div className="flex items-center gap-0.5">
+          <span className="tnum text-faint text-xs">{rank}</span>
           {/* Above, not beside: beside it would cover the preview. */}
           <WithTooltip
             label={`See every course and section, then add it as ${nextName}`}
@@ -413,9 +410,9 @@ function ResultRow({
               onClick={() =>
                 openDrill({ kind: "generated-plan", resultId: result.id })
               }
-              className="after:absolute after:inset-0 after:content-['']"
+              className="text-faint after:absolute after:inset-0 after:content-['']"
             >
-              <ArrowRight aria-hidden="true" />
+              <ChevronRight aria-hidden="true" />
             </Button>
           </WithTooltip>
         </div>
@@ -493,9 +490,10 @@ function ResultRow({
                   <span className="truncate">{w.words}</span>
                 </span>
               ))}
+              {ways}
             </div>
           ) : (
-            <div className="grid grid-cols-[2rem_3.25rem_minmax(0,1fr)] gap-x-2 text-muted text-xs">
+            <div className="grid grid-cols-[2rem_3.25rem_minmax(0,1fr)_auto] gap-x-2 text-muted text-xs">
               {/* No reviews or grades: the cell stays empty (and the columns
                   aligned) rather than saying "– GPA". */}
               <span>
@@ -517,6 +515,7 @@ function ResultRow({
               >
                 {seats ?? `${result.stats.credits} credits`}
               </span>
+              {ways}
             </div>
           )}
         </div>
