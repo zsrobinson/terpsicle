@@ -179,7 +179,7 @@ export function TermColumn({
     >
       {/* Name and tag on the left, credits and GPA on the right; anything
           too wide ends in an ellipsis inside the column. */}
-      <header className="flex min-w-0 items-baseline gap-2 px-3 pt-2.5 pb-1">
+      <header className="flex min-w-0 items-baseline gap-2 px-3 pt-3 pb-1">
         <Heading id={id} className="emph-heading min-w-0 truncate">
           {fourYearTermLabel(term)}
         </Heading>
@@ -204,7 +204,7 @@ export function TermColumn({
       </ul>
       {readOnly ? (
         entries.length === 0 ? (
-          <p className="emph-secondary px-3 pb-2.5 text-sm">No courses yet</p>
+          <p className="emph-secondary px-3 pb-3 text-sm">No courses yet</p>
         ) : (
           <div className="pb-1.5" />
         )
