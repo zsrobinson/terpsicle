@@ -33,6 +33,7 @@ import {
 } from "../moderation/handlers";
 import { NOTIFICATIONS_ROUTES } from "../notifications/api-routes";
 import { EMAIL_OFF_ROUTE, handleEmailOff } from "../notifications/email-off";
+import { handleOpsMetrics, OPS_METRICS_ROUTE } from "../ops/metrics";
 import { PUSH_ROUTES } from "../push/api-routes";
 import { REVIEWS_ROUTES } from "../reviews/api-routes";
 import { UserDataKeyMissing } from "../security/user-keys";
@@ -154,6 +155,8 @@ export async function handleApi(
       origin: linkOrigin(url),
       ipHash: () => keyedHash(env.DATA, clientIp(request)),
     });
+  // The owner's Grafana scrapes this with a bearer token: text, not JSON.
+  if (name === OPS_METRICS_ROUTE) return handleOpsMetrics(request, env, now);
   if (!r) return apiError("not-found");
   if (request.method !== "POST") return apiError("method-not-allowed");
   // JSON only: a cross-site form can't send this type without a CORS
