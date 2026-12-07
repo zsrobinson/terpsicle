@@ -1,5 +1,5 @@
 name: Playwright browser
-description: Install the selected Playwright browser and its system dependencies.
+description: Install the selected Playwright browser and its system dependencies, with the browser itself cached.
 inputs:
   browser:
     description: chromium, webkit or firefox
@@ -10,7 +10,22 @@ inputs:
 runs:
   using: composite
   steps:
+    # Downloading WebKit took 4 to 11 minutes of the journeys job's 12, so the
+    # browser comes from the cache, keyed on the installed Playwright version.
+    # The system libraries it needs are still installed each run (apt is quick
+    # and isn't cacheable without a container).
+    - name: Playwright version
+      id: version
+      shell: bash
+      run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+    - name: Restore ${{ inputs.browser }}
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.version.outputs.version }}-${{ inputs.browser }}-shell-${{ inputs.only-shell }}
     - name: Install ${{ inputs.browser }}
+      if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
@@ -21,3 +36,9 @@ runs:
         else
           pnpm exec playwright install --with-deps "$BROWSER"
         fi
+    - name: System libraries for ${{ inputs.browser }}
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: pnpm exec playwright install-deps "$BROWSER"

@@ -591,6 +591,11 @@ After a privacy review, the owner approved sealing the rest of what each account
 Chat membership is kept only for people who open Chat (`0029`); the review's cost, "Chat would track only people who open it", was part of what was approved. Rooms list, count, offer for mentions and show joining only people who've opened a room; everyone else's own unread counts are worked out from their plans when asked and stored nowhere. Keyed hashes for the rows that remain were left out: the room's other members see those people by name anyway, so hashing them would hide little, and every room query would have to hash its sections first.
 Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
 
+### One hint at a time
+2026-12-07 · owner (Round 5, 21B) · Schedule
+"just do everything", taking Round 5's 21B: after the first visit's card, Schedule shows at most one hint, the first time something worth knowing comes up, in the canvas hint's place, with "Got it". Four, most pressing first: an overlap (Problems says which), a walk pill (it opens the route), a class on the week (a click gives its tools), and a plan of three or more courses with nothing registered (Register). Never a tour, never beside the first visit's card, and never over what the canvas is already saying (a course's sections, a previewed plan, Search or Generate). A hint is gone for good after "Got it" or once you do what it says, kept with the synced prefs (`hints`), so it's gone on every device once you're signed in. The choice is `chooseHint` in `src/core/hints`.
+Revisit if: people miss a hint because another took its place for weeks, or a fifth hint is wanted (more than that starts to read as a tour).
+
 ## Reviews
 
 ### Reviews link out to PlanetTerp
@@ -1019,14 +1024,19 @@ Revisit if: a sidebar becomes hard to scan without bands, or the owner asks for 
 ### One page per course
 2026-12-07 · owner (Round 5, 19C) · Schedule, Plan, Chat
 "just do everything", taking Round 5's 19C: every course gets one page, Courses › CMSC131, at `/courses/CMSC131`, with Add to plan, the facts card, and Sections, Instructors, Grades and About as views with their own URLs. It is built from the scheduler's course details on the same local plans and catalog, so its numbers are the drill-in's, which are Testudo's. It is the canonical course page: Reviews' `/reviews/cmsc351` stays behind `REVIEWS_PAGES_ENABLED` as reviews of a course, not a second course page, and while our Reviews pages are off it answers a redirect to PlanetTerp as before. Schedule keeps its drill-in, where hovering a section draws it on the calendar, and links to the page.
-Revisit if: Reviews' pages come back on, which would fold their reviews into this page's Instructors view.
+Revisit if: Reviews' pages come back on, which would fold their reviews into this page's Instructors view. (changed 2026-12-07: the product model, `docs/PRODUCT-MODEL.md` §2.6 and §6.6, folds the course page back into the workbenches. A course opens in the panel of the workbench that can act on it, one `CourseDetails` in Schedule and Four-year; `/courses/$code` becomes a redirect to Schedule's drill-in, and "Course details" is the one name. The owner on 19C: "entirely different pages that don't feel like they're in the app".)
 
 ### One search from anywhere
 2026-12-07 · owner (Round 5, 18B) · every page
 "just do everything", taking Round 5's 18B: ⌘K (Ctrl K elsewhere), or the magnifier in the top bar, opens one box over any page, the whole screen on a phone. Results come grouped in one order: Actions (add the named course to the plan the page has loaded, try its sections in Schedule), Courses with the term's open seats, the named course's Sections, Instructors, Chat rooms, To-dos and Pages. Courses go through the one course engine (`src/core/search`) over the course index; seats come from the term's seats file, people from PlanetTerp's index, to-dos only from what the device already has. It reads published data through the shared queries and boots no product, so it works on every page; each product keeps its own search. A course opens its course page.
-Revisit if: people want to search instructors who aren't on PlanetTerp, or sections by time, which would need the term's full catalog in the box.
+Revisit if: people want to search instructors who aren't on PlanetTerp, or sections by time, which would need the term's full catalog in the box. (changed 2026-12-07: the product model, `docs/PRODUCT-MODEL.md` §2.4 and §6.5, takes the global box out. ⌘K (Ctrl K) opens or focuses the search of the product you're in: Schedule's and Four-year's Search tabs, Chat's course finder, Reviews' search field, and nothing elsewhere. The magnifier leaves the bar; `src/core/search` and the shared queries stay, since the product searches use them.)
 
 ### Press twice for big deletes
 2026-12-07 · owner (14B) · app-wide
 "just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`.
 Revisit if: people report deleting by accident anyway, or find the second press a chore.
+
+### The tab bar's pill
+2026-12-07 · owner (17B) · phones
+"just do everything", taking 17B: the tab you're on is a 40px pill in its product's soft tint (Home's is ink's), its mark in color and its name in semibold ink at 14px; the other tabs are their marks alone, gray at half strength, with their names kept for screen readers and tooltips. Moving to a tab opens its name from nothing to its width over 280ms (`cubic-bezier(.2,.8,.2,1)`), with no width animation under Reduce Motion. Tap-to-top, Plan's slot, the hide rules and `aria-current` stay. It fits from 320 points. This changes "Phones get a tab bar"'s labeled tabs.
+Revisit if: people can't find a tab by its mark alone.

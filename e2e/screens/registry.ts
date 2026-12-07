@@ -44,6 +44,45 @@ export type StateKind =
   | "error"
   | "long names";
 
+/**
+ * The six states every route should declare (docs/PRODUCT-MODEL.md §4.4,
+ * rule 10). The run's summary lists the ones a route doesn't; it reports
+ * and never fails, until the model's PR 6 makes the rule hard.
+ */
+export const MODEL_STATES = [
+  "empty",
+  "loading",
+  "error",
+  "signed out",
+  "offline",
+  "full",
+] as const;
+export type ModelState = (typeof MODEL_STATES)[number];
+
+/** The model state each kind declares ("long names" is the full state). */
+const MODEL_STATE_OF: Partial<Record<StateKind, ModelState>> = {
+  empty: "empty",
+  error: "error",
+  "signed out": "signed out",
+  "long names": "full",
+};
+
+/** Each of `routes`' model states that none of its registry states declares. */
+export function undeclaredStates(
+  routes: Iterable<string>,
+  screens: readonly ScreenState[] = SCREENS,
+): { route: string; missing: ModelState[] }[] {
+  return [...new Set(routes)].sort().flatMap((route) => {
+    const declared = new Set(
+      screens
+        .filter((s) => s.route === route)
+        .map((s) => MODEL_STATE_OF[s.kind]),
+    );
+    const missing = MODEL_STATES.filter((m) => !declared.has(m));
+    return missing.length > 0 ? [{ route, missing }] : [];
+  });
+}
+
 export type ScreenState = {
   /** The route, as in src/routes ("/schedule/search"). */
   route: string;
