@@ -191,7 +191,8 @@ export function usePaletteResults(query: string): PaletteResults {
     }
 
     const named = namedCourse(query);
-    const found = engine && rows.data ? rowSearch(engine, rows.data) : null;
+    const found =
+      engine && rows.data ? rowSearch(engine, rows.data.courses) : null;
     const codes = found
       ? (engine?.searchCourses(found.search, query) ?? [])
       : [];
