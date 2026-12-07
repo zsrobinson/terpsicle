@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { CourseCodeSchema } from "./primitives";
+import { CourseColorSchema } from "./local";
+import { CourseCodeSchema, DeptCodeSchema } from "./primitives";
 
 // Prefs that follow the person and belong to products other than Schedule
 // (docs/V2.md §5.1): the settings doc's `prefs`, and the `prefs` settings row
@@ -32,6 +33,28 @@ export const ToReviewPrefsSchema = z.object({
 export type ToReviewPrefs = z.infer<typeof ToReviewPrefsSchema>;
 
 /**
+ * The most department colors kept: more departments than anyone's plan has.
+ * `withDepartmentColor` drops the oldest past it, so a parse never fails on it.
+ */
+export const DEPARTMENT_COLORS_MAX = 60;
+
+/**
+ * Plan's department colors you picked, by department ("CMSC": "violet").
+ * Departments you haven't picked get a default (`departmentColors` in
+ * ~/core/four-year), which is why only picks are kept. Loose, with each
+ * pref optional, so Plan prefs a newer build adds survive this one's saves.
+ */
+export const PlanPrefsSchema = z.looseObject({
+  departmentColors: z
+    .record(DeptCodeSchema, CourseColorSchema)
+    .refine((colors) => Object.keys(colors).length <= DEPARTMENT_COLORS_MAX, {
+      message: `At most ${DEPARTMENT_COLORS_MAX} department colors`,
+    })
+    .optional(),
+});
+export type PlanPrefs = z.infer<typeof PlanPrefsSchema>;
+
+/**
  * Loose on purpose: a key this build doesn't know (a newer build's, another
  * product's) passes through untouched, so no build drops what it can't read.
  * That includes `todo`, where Todo's "Weeks start on" was kept until its
@@ -44,5 +67,6 @@ export const SyncedPrefsSchema = z.looseObject({
   chatRules: ChatRulesPrefsSchema.optional(),
   home: HomePrefsSchema.optional(),
   toReview: ToReviewPrefsSchema.optional(),
+  plan: PlanPrefsSchema.optional(),
 });
 export type SyncedPrefs = z.infer<typeof SyncedPrefsSchema>;
