@@ -282,7 +282,10 @@ export function AgentsPage() {
             It never sees your grades, Chat, reviews, your ELMS link or your
             devices, and it can't delete your account. Disconnect an app any
             time in{" "}
-            <ProseLink to="/settings" tooltip="Your account and connected apps">
+            <ProseLink
+              to="/settings/connected-apps"
+              tooltip="The apps that can act for you"
+            >
               Settings
             </ProseLink>
             , under Connected apps.

@@ -24,6 +24,7 @@ import {
   usePhoneMenus,
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
+import { GoogleG } from "~/ui/google-button";
 import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
@@ -235,7 +236,7 @@ function SignInItems() {
           testMode ? (
             <LogIn aria-hidden="true" className="text-muted" />
           ) : (
-            <img src="/google-g.svg" alt="" width={16} height={16} />
+            <GoogleG />
           )
         }
         render={
@@ -306,7 +307,7 @@ function AccountItems({
       </ActionMenuLinkItem>
       {seatAlerts ? (
         <ActionMenuLinkItem
-          href="/settings#watching"
+          href="/settings/seat-alerts"
           tooltip="See them, or stop one, in Settings"
           // The glossary's "Watching" mark, a filled bell, as beside a
           // watched section: Notifications above it keeps the plain bell.

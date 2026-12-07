@@ -258,7 +258,7 @@ export async function handleOneClick(
 ): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "GET")
-    return Response.redirect(`${ctx.origin}/settings#watching`, 303);
+    return Response.redirect(`${ctx.origin}/settings/seat-alerts`, 303);
   if (request.method !== "POST")
     return new Response(null, { status: 405, headers: { Allow: "GET, POST" } });
   const count = await hit(

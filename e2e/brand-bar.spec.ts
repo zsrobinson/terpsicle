@@ -186,6 +186,7 @@ test("every phone bar leads with a title, at rest", async ({
     "/plan",
     "/todo",
     "/settings",
+    "/settings/travel-times",
   ]) {
     await page.goto(path);
     await expect.poll(leading, { message: path }).not.toBe("");

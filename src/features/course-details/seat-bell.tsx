@@ -9,7 +9,7 @@ import {
   useSeatWatch,
   watchSeatMutation,
 } from "~/features/alerts/seat-watches";
-import { currentPath, GoogleButton } from "~/features/auth/sign-in-panel";
+import { currentPath, GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -142,7 +142,7 @@ export function SeatBell({
             Sign in to watch for a seat. We'll email the address you sign in
             with when one opens, and you'll be watching as soon as you're back.
           </p>
-          <GoogleButton
+          <GoogleSignIn
             returnTo={currentPath()}
             from="seat-watch"
             onStart={() => rememberPendingWatch(termId, sectionKey)}

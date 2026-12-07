@@ -4,13 +4,13 @@ import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
-import { PageSection } from "~/ui/page-section";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import type { DataWho, PreparedImport } from "./actions";
 
-// Settings → "Your data" (docs/DATA.md §5.6): download everything you've
-// made as one file, add a file back, and (signed in) delete your account.
+// Settings › Your data (`/settings/your-data`, docs/DATA.md §5.6): download
+// everything you've made as one file, add a file back, and (signed in)
+// delete your account. The page's title names it, so it has no heading.
 // Adding shows what it would do first, inline, never in a dialog; once
 // added, Undo takes it out again (DESIGN.md §5).
 
@@ -28,17 +28,15 @@ export function YourDataSection({
   children,
 }: {
   who: DataWho;
-  /** Rows after these (Settings puts Delete account here, signed in). */
+  /** Rows after these (the page puts Delete account here, signed in). */
   children?: ReactNode;
 }) {
   return (
-    <PageSection title="Your data">
-      <div>
-        <DownloadRow who={who} />
-        <AddRow who={who} />
-        {children}
-      </div>
-    </PageSection>
+    <div>
+      <DownloadRow who={who} />
+      <AddRow who={who} />
+      {children}
+    </div>
   );
 }
 

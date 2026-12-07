@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import type { FeedbackProduct } from "~/core/schema/feedback";
+import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
 import { PRODUCTS, type ProductId } from "~/lib/products";
@@ -24,7 +25,7 @@ import { SearchEverything } from "./search-everything";
 // 2026-12-07: "i liked when the label showed for whatever the current thing
 // is"). Then, after a divider, the product's context (the term and plan, a
 // course, the room), the same way on every page; off the products, Home or
-// Settings › Notifications.
+// Settings › Seat alerts.
 // Then the page's own controls in one order (its status, its tools, then
 // Share), the magnifier for one search from anywhere (./search-everything,
 // ⌘K), and at the end the bell and the account (./account-cluster),
@@ -93,17 +94,18 @@ export function AppBar({
   const titled = tabbed && !context;
   const scrolled = useScrolled(borderOnScroll || titled);
   const mobile = useIsMobile();
-  const Brand = heading ? "h1" : "div";
+
   const product = PRODUCTS.find((p) => p.id === current) ?? null;
   // Off the products, where you are comes from the address: Home, Settings
   // and its pages. Their context is then the phone's alone.
   const trail = product ? null : pageTrail(pathname);
-  // A bar with the tab bar has no product menu on phones to be the page's
-  // heading: the tab bar shows where you are, and this says it.
-  const named =
-    heading && tabbed ? (
-      <Brand className="sr-only">{product?.label ?? "Terpsicle"}</Brand>
-    ) : null;
+  // The page's one h1, where the bar holds it: the product's name, unseen
+  // because the tab bar or the named tab already shows where you are. The
+  // wordmark and the product menu stay plain, or a page would have two h1s
+  // ("Terpsicle" and "Schedule") at once (docs/QUALITY-GATE.md).
+  const named = heading ? (
+    <h1 className="sr-only">{product?.label ?? "Terpsicle"}</h1>
+  ) : null;
   return (
     <header
       data-slot="app-bar"
@@ -122,7 +124,7 @@ export function AppBar({
     >
       {compact ? null : (
         <div className={cn("hidden items-center gap-1", WIDE)}>
-          <Brand className="flex">
+          <div className="flex">
             {/* The wordmark goes Home (docs/decisions.md, "Home is the first
               tab on phones and the wordmark on desktop"). */}
             <WithTooltip label="Home">
@@ -131,7 +133,7 @@ export function AppBar({
                 <Wordmark />
               </Link>
             </WithTooltip>
-          </Brand>
+          </div>
           {/* From 1536px only, on every bar: below that the scheduler's and
             Plan's bars need its room, and a chip on the other bars alone
             would move the marks as you switch products. */}
@@ -139,7 +141,7 @@ export function AppBar({
           <ProductTabs current={current} />
         </div>
       )}
-      <Brand
+      <div
         className={cn(
           "flex shrink-0",
           compact ? null : NARROW,
@@ -151,7 +153,7 @@ export function AppBar({
           compact={compact}
           home={pathname === HOME_PATH}
         />
-      </Brand>
+      </div>
       {named}
       {/* After a divider, from md: the product's context, or off the
         products the page's trail. The product names itself in its tab (or,
@@ -171,7 +173,9 @@ export function AppBar({
       {context ? (
         <div
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-2",
+            // As tall as the controls that arrive in it (the term and plan),
+            // so its words don't jump 5px down as they come.
+            "flex min-h-8 min-w-0 flex-1 items-center gap-2",
             // Leading the bar, it lines up with the page's text below.
             tabbed && "max-md:pl-1",
             // A page's trail says it from md; this is the phone's.
@@ -222,11 +226,12 @@ export function AppBar({
   );
 }
 
-/** Where you are off the products: Home, and Settings with its page. */
+/** Where you are off the products: Home, Settings and its section, a course. */
 function pageTrail(pathname: string): readonly string[] | null {
   if (pathname === HOME_PATH) return ["Home"];
-  if (pathname === "/settings/notifications")
-    return ["Settings", "Notifications"];
+  // Settings' sections, from the one list of them: Settings › Seat alerts.
+  const section = settingsSectionAt(pathname);
+  if (section) return ["Settings", section.title];
   if (pathname === "/settings" || pathname.startsWith("/settings/"))
     return ["Settings"];
   // A course's page: Courses › CMSC131.
@@ -249,7 +254,7 @@ function Step() {
 }
 
 /**
- * Where you are off the products, from md: Home, or Settings › Notifications.
+ * Where you are off the products, from md: Home, or Settings › Seat alerts.
  * On a product the named tab says it (docs/decisions.md, "One top bar on
  * every page").
  */

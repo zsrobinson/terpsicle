@@ -138,10 +138,10 @@ test("turn on notifications, send a test, see it, remove the device", {
       await navigator.serviceWorker.ready;
     });
     await signIn(page);
-    // From Settings, as a person gets there.
+    // From Settings' list, as a person gets there: the Notifications row.
     await page.goto("/settings");
     await page
-      .getByRole("link", { name: "Choose what Terpsicle sends you, and where" })
+      .getByRole("link", { name: /Choose what Terpsicle sends you, and where/ })
       .click();
     await expect(page).toHaveURL(/\/settings\/notifications$/);
     // "Windows · Chrome" under Playwright's desktop Chrome.

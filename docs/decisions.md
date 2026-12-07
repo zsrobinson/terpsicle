@@ -422,6 +422,11 @@ Revisit if: the tags confuse more than they help in a first-time round.
 The main plan map is the old chat plan map renamed. Builds from before it can't read a settings doc without `chatPlans`, so every push writes both, and a body with only `chatPlans` is read as `mainPlans`. No D1 migration.
 Revisit if: no build older than 2026-09-28 is still in use; then stop writing `chatPlans`.
 
+### Settings is a list of sections
+2026-12-07 · owner (15B) · one feature
+Settings is a list of sections, each its own page: Account, Notifications, Seat alerts, Travel times, Connected apps and Your data, at `/settings/<section>`. The bar's crumb reads Settings › the section; on a phone the list comes first, and products link straight to their section (the account menu to Seat alerts, the legal pages to Your data). No two-column layout at any width: the list is a page and each section is a page, in the note-width frame. One list (`src/features/settings/sections.ts`) names them for the rows, the pages' titles and the crumb. `/settings#watching`, in older seat-alert emails, replaces itself with `/settings/seat-alerts`.
+Revisit if: Settings grows past about ten sections, or a section needs another's controls beside it.
+
 ## Schedule
 
 ### Scheduler views are routes, kept mounted by the sidebar
@@ -518,6 +523,11 @@ Revisit if: it annoys people.
 2026-09-28 · owner · one feature
 Sharing moves out of the Export tab to an outlined "Share" button at the top left of the calendar (Plan's semesters too), opening a popover with the link, Copy link and a note that the link is a copy held in the URL. The owner: "[icon Share] … opens a popover thing right below it". It opens from the family bar as an icon (see "One bar at the top"). (changed 2026-09-28: it was in a canvas bar of its own; the owner wanted one bar.)
 Revisit if: people don't find it.
+
+### Share: link, picture or calendar
+2026-12-07 · owner (Round 5, 20B) · one feature
+Schedule's Share popover keeps the link, Copy link and the note, and adds the week under them: a small preview, "Copy picture" (a PNG of the week in the theme on screen, plan name and term on top, drawn on a canvas from `weekPictureLayout` in core) and "Add to calendar" (the Register tab's .ics, disabled with a tooltip until the term's dates are published and the plan has a class). The popover now opens on phones too, instead of the share sheet straight away: there "Share link" and "Share picture" hand off to the sheet. Agent defaults: the picture is drawn as the popover opens, so a phone's sheet gets the file within the press; Copy hands the clipboard a promise of the PNG (Safari takes nothing else); where the clipboard can't take a picture, or refuses it, the PNG downloads. Plan's four-year share gets the phone behavior only. This brings back the image export SPEC §1 once left out.
+Revisit if: people still want the sheet on the first tap, or ask for blocks or rooms in the picture.
 
 ### Export is now Register
 2026-09-28 · agent · one feature
@@ -968,7 +978,12 @@ Revisit if: runs need to outlive 14 days or be browsable without unzipping (then
 ### Focused merge checks, rich diagnostics on demand
 2026-09-30 · owner · process
 Keep correctness tests and a small high-risk desktop/phone browser gate on every code PR; keep full browser regressions, visual renders, timing benchmarks and the mobile lab available explicitly, without automatic device matrices. Deploy the exact validated main commit using its build; preview success is part of the same-repository PR gate. Selection and contribution rules: docs/TESTING.md.
-Revisit if: a production escape reveals a missing browser seam, or routine checks again spend most of their time on setup, retries or repeated presentation checks.
+Revisit if: a production escape reveals a missing browser seam, or routine checks again spend most of their time on setup, retries or repeated presentation checks. (changed 2026-12-07: the quality gate, next entry, adds one presentation check to every code PR, at the owner's ask.)
+
+### Every screen, every state, checked on every PR
+2026-12-07 · owner (the goal), agent (the checks and their limits) · process
+The owner kept catching small UI slips by eye and wants them impossible to ship. A registry lists every route's states (`e2e/screens/registry.ts`); the Screens job captures each at phone and desktop sizes, light and dark, and fails on covered or clipped text, a second filled button per view, sideways scroll, axe, frame layout shift or CLS over 0.02, and anything but one `<h1>` (docs/QUALITY-GATE.md). It's a set of rules, not a comparison with saved pictures, so nothing needs approving. Findings a PR doesn't fix are listed as known failures with their reason, never by loosening a check. Agent defaults: 30% of a text's sample points under a painted element counts as covered; four shards with two workers each; no retries, since a finding isn't flake.
+Revisit if: the job's time or false findings start costing more than the slips it catches, or a design-critic review of the captures is added on top.
 
 ### Local test servers skip the sign-in limits
 2026-10-05 · owner · process

@@ -181,7 +181,7 @@ _Avoid_: relevance (in copy; it's "Best match")
 
 **Seat watch**:
 Watching a full or nearly full section for an opening, signed in, by push and email. The action is "Watch for a seat" (bell) and the state is "Watching" (filled bell). Copy promises "we'll let you know", not "we'll email you", since each channel has its own switch.
-_Avoid_: seat alert, opening alert (in UI; older code and docs say "seat alert")
+_Avoid_: seat alert, opening alert (in UI, except as the feature's name: Settings' "Seat alerts" section and a connected app's "Seat alerts" scope; older code and docs say "seat alert")
 
 **Bookmark**:
 A course you're considering but haven't placed a section of. "Bookmark" and "Bookmarked", with the bookmark icon.
@@ -228,6 +228,10 @@ _Avoid_: the cloud (for Todo's sync)
 **Data file**:
 The JSON file Settings' "Your data" downloads: your plans, four-year plans with grades, settings and, signed in, what only your account holds (Todo tasks, seat watches, notification settings, class chats and your messages, reviews). "Add a data file" brings one back without replacing anything. In copy: "Download your data", "Add a data file".
 _Avoid_: export (Schedule's Export tab is something else), backup, archive
+
+**Settings**:
+A list of sections, each its own page: Account, Notifications, Seat alerts, Travel times, Connected apps and Your data. The bar's crumb names the one you're on ("Settings › Seat alerts"), and a product links straight to its section. The ones that need an account show once you're signed in.
+_Avoid_: preferences, options, settings tabs
 
 **Account key**:
 The key each account's synced data is encrypted with on our server: plans, settings, four-year plans with their grades, and your own tasks' words. It lives apart from that data (in R2), and deleting the account destroys it, so nothing it encrypted can be read again, even from a backup (once November 4, 2026 passes: keys made before October 5 lived in D1, whose 30-day restore window still holds them until then). We can still open what it encrypts (Chat reads your main plan), so it's "encrypted on our server with a key for your account", never "end-to-end". Code calls it the account's data key, wrapped by `USER_DATA_KEY`.
@@ -368,8 +372,12 @@ What hovering, focusing or (on a phone) holding a Generate chip opens under its 
 _Avoid_: hover card, popover (for this)
 
 **Share**:
-The outlined "Share" button at the top left of the canvas bar, in Schedule and Plan. It opens a popover with the plan's share link, "Copy link" ("Copied link") and a note that the link is a copy held in the URL, which won't follow later edits. On a phone or tablet it opens the system's **share sheet** with the link instead (Messages, AirDrop), and the popover only where there's none.
+The Share icon in the family bar, in Schedule and Plan. It opens a popover with the plan's share link, "Copy link" ("Copied link") and a note that the link is a copy held in the URL, which won't follow later edits. Schedule's adds the week: a small preview, "Copy picture" (the **picture**) and "Add to calendar" (the term's .ics). The popover always opens; on a phone or tablet with a **share sheet** (Messages, AirDrop), its buttons say "Share link" and "Share picture" and hand off to the sheet instead of copying.
 _Avoid_: export, publish, send
+
+**Picture**:
+A PNG of a plan's week from Share: weekday columns, hours, each class in its course color with its code and times, and the plan's name and term over it, in the theme on screen. Copied, sent from a share sheet, or downloaded where neither works.
+_Avoid_: image, screenshot, export (in UI copy)
 
 **Share link**:
 A URL that carries a whole plan. It opens read-only as a **shared plan** with "Save a copy". Plan's is a **four-year share link** (`/plan/shared`), for an advisor, without grades.
@@ -696,3 +704,13 @@ _Avoid_: onboarding, welcome screen
 
 **Load rule**:
 How much an agent may run locally: `tsc` once, biome on changed files, the relevant tests with one worker. CI is the verdict.
+
+**Quality gate**:
+The CI job ("Screens") that captures every state of every screen at a phone's and a desktop's size, light and dark, and fails a PR on a mechanical UI slip: covered or clipped text, a second filled button, sideways scroll, axe, layout shift, a missing or extra `<h1>`.
+_Avoid_: visual regression (nothing is compared to a saved picture)
+
+**Screen state**:
+One way a person can meet a screen (filled, empty, signed out, signed in, error, long names), listed in the gate's registry (`e2e/screens/registry.ts`). A **capture** is one state at one size in one theme.
+
+**Known failure**:
+A gate finding listed in the registry with the reason it waits, so CI can pass while it's tracked. It's deleted once fixed, never added to quiet a check.

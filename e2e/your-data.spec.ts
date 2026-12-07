@@ -3,9 +3,10 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { signInNewUser } from "./test-user";
 
-// Settings → Your data (docs/DATA.md §5.6): a browser's plans go into the
-// data file, the file goes into another browser after a preview, Undo
-// takes it out again, and an account's file carries the account's part.
+// Settings › Your data (`/settings/your-data`, docs/DATA.md §5.6): a
+// browser's plans go into the data file, the file goes into another browser
+// after a preview, Undo takes it out again, and an account's file carries
+// the account's part.
 
 /** Downloads the data file from Settings and returns it, parsed. */
 async function download(page: Page): Promise<{
@@ -16,7 +17,7 @@ async function download(page: Page): Promise<{
     account: { profile: { id: string } } | null;
   };
 }> {
-  await page.goto("/settings");
+  await page.goto("/settings/your-data");
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download", exact: true }).click(),
@@ -56,7 +57,7 @@ test("a browser's plans go into the file, and into another browser after a previ
   expect(file.plans.length).toBeGreaterThan(0);
 
   const other = await freshPage(browser, baseURL);
-  await other.goto("/settings");
+  await other.goto("/settings/your-data");
   await choose(other, path);
   const preview = other.getByText(/^Adds \d+ plans?/);
   await expect(preview).toBeVisible();
@@ -82,7 +83,7 @@ test("Undo takes out what a file added", async ({ page, browser, baseURL }) => {
   const { path } = await download(page);
 
   const other = await freshPage(browser, baseURL);
-  await other.goto("/settings");
+  await other.goto("/settings/your-data");
   await choose(other, path);
   await other.getByRole("button", { name: "Add to this browser" }).click();
   await other.getByRole("button", { name: "Undo" }).click();
@@ -103,7 +104,7 @@ test("an account's file carries the account, and adding one saves to it", async 
   const { path } = await download(demo);
   await demo.context().close();
 
-  const userId = await signInNewUser(page, "/settings");
+  const userId = await signInNewUser(page, "/settings/your-data");
   await expect(
     page.getByRole("button", { name: "Delete account" }),
   ).toBeVisible();
