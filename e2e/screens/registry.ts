@@ -622,20 +622,22 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     reason: "a phone's week blocks are narrower than a course code",
   },
   // Plan: the sidebar opens after the page hydrates, pushing the board
-  // 359px right on a desktop; the bar's credits change width as the plan
-  // loads.
-  ...PLAN.flatMap((route): KnownFailure[] => [
-    {
+  // 359px right on a desktop (Import's check step draws no board to push);
+  // the bar's credits change width as the plan loads.
+  ...PLAN.filter((route) => route !== "/plan/import").map(
+    (route): KnownFailure => ({
       route,
       check: "cls",
       reason: "Plan's sidebar opens after hydrating and pushes the board",
-    },
-    {
+    }),
+  ),
+  ...PLAN.map(
+    (route): KnownFailure => ({
       route,
       check: "frame-shift",
       reason: "Plan's bar status changes width as the plan loads",
-    },
-  ]),
+    }),
+  ),
   // Pages whose content arrives late and pushes what's below it.
   ...(
     [
