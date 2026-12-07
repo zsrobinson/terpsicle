@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SEAT_WATCH_TOOLS } from "../../alerts/agent-tools";
 import { ROUTES } from "../../api/router";
 import { AGENT_EXCLUSIONS } from "./ledger";
+import { PLAN_WRITE_TOOLS } from "./plan-writes";
 import { ACCOUNT_TOOLS } from "./tools";
 
 // The parity ledger (docs/MCP.md, "Signed-in server"): every signed-in
@@ -15,7 +16,7 @@ const SEAT_WATCH_ROUTES: Record<string, string> = {
 };
 
 const covered = new Set([
-  ...ACCOUNT_TOOLS.flatMap((t) => t.routes),
+  ...[...ACCOUNT_TOOLS, ...PLAN_WRITE_TOOLS].flatMap((t) => t.routes),
   ...SEAT_WATCH_TOOLS.map((t) => SEAT_WATCH_ROUTES[t.name] ?? ""),
 ]);
 
