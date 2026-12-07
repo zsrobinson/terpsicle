@@ -58,7 +58,7 @@ export function PlanSection({
       <ul aria-label={doc.name}>
         <ListRow
           as="li"
-          className="relative px-0 hover:bg-hover"
+          className="relative mx-0 px-0 hover:bg-hover"
           secondary={
             line ? (
               <span className="tnum">{line.genEds}</span>

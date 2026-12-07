@@ -23,7 +23,14 @@ describe("ListRow", () => {
     expect(secondary).toHaveClass("emph-secondary", "text-xs");
     expect(secondary.previousSibling).toHaveTextContent("0201");
     const row = secondary.parentElement?.parentElement;
-    expect(row).toHaveClass("items-start", "border-b", "px-4", "py-2");
+    expect(row).toHaveClass(
+      "items-start",
+      "rounded-xl",
+      "mx-2",
+      "px-2",
+      "py-2",
+    );
+    expect(row).not.toHaveClass("border-b");
     expect(row).toHaveTextContent(
       "CMSC3510201Algorithms · J. Whitfield11 of 120 open",
     );

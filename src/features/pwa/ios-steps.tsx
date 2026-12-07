@@ -126,7 +126,7 @@ export function IosStepRows({
           as="li"
           key={words}
           // Flush with the sheet's words; 48px, a comfortable tap's height.
-          className="min-h-12 px-0"
+          className="min-h-12 mx-0 px-0"
           lead={
             numbered ? (
               <span className="block w-4 text-muted text-xs tabular-nums">

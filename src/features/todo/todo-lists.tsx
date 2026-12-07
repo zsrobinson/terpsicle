@@ -121,7 +121,7 @@ function OwnTaskRow({
   const [editing, setEditing] = useState(false);
   if (editing)
     return (
-      <ListRow as="li" className="px-0">
+      <ListRow as="li" className="mx-0 px-0">
         <TaskEditor
           uid={item.uid}
           initial={taskFieldsOf(item)}

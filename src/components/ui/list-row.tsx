@@ -71,10 +71,10 @@ export function ListRow({
       {...(rest as ComponentProps<"div"> & ComponentProps<"li">)}
       data-state={state}
       className={cn(
-        // No hairline under the list's last row. A row wrapped in its own
-        // <li> (for a context menu) is always its li's last child, so there
-        // it's the li that decides.
-        "flex gap-3 border-hairline border-b px-4 transition-colors last:border-b-0 [li:not(:last-child)>&]:border-b",
+        // Rhea's item: no rules between rows. A row is inset 8px with 8px
+        // of its own padding, so its words line up with the panel's 16px
+        // gutter, and its hover and selected fills are rounded inside it.
+        "mx-2 flex gap-3 rounded-xl px-2 transition-colors",
         align === "start" ? "items-start" : "items-center",
         density === "compact" ? "min-h-7 py-1" : "py-2",
         state === "previewed"

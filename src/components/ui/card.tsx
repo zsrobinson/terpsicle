@@ -7,14 +7,15 @@ import type { ComponentProps } from "react";
 // review form. A group of things on a page is a
 // `PageSection`, and rows are `ListRow`s: neither gets a box.
 
+/** The card's surface alone, for a card-shaped thing with its own layout. */
+export const CARD_SURFACE =
+  "rounded-[min(var(--radius-4xl),24px)] bg-raised shadow-sm ring-1 ring-fg/5 dark:ring-fg/10";
+
 export function Card({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "flex flex-col gap-2 rounded-[min(var(--radius-4xl),24px)] bg-raised p-4 shadow-sm ring-1 ring-fg/5 dark:ring-fg/10",
-        className,
-      )}
+      className={cn("flex flex-col gap-2 p-4", CARD_SURFACE, className)}
       {...props}
     />
   );

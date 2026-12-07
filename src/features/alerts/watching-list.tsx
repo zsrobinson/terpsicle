@@ -71,7 +71,7 @@ function WatchRow({
   return (
     <ListRow
       as="li"
-      className="px-0"
+      className="mx-0 px-0"
       data-testid={`seat-watch-${watch.sectionKey}`}
       lead={
         <Bell

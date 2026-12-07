@@ -99,7 +99,7 @@ describe("ListRow", () => {
     expect(onPointerEnter).toHaveBeenCalled();
   });
 
-  it("keeps its hairline when each row sits in its own list item", () => {
+  it("draws no rule between rows, whether or not each has its own list item", () => {
     render(
       <ul>
         <li>
@@ -110,16 +110,11 @@ describe("ListRow", () => {
         </li>
       </ul>,
     );
-    // Only a later sibling li restores the line; the list's last row has none.
-    expect(screen.getByTestId("first")).toHaveClass(
-      "[li:not(:last-child)>&]:border-b",
-    );
-    expect(screen.getByTestId("first").matches("li:not(:last-child) > *")).toBe(
-      true,
-    );
-    expect(screen.getByTestId("last").matches("li:not(:last-child) > *")).toBe(
-      false,
-    );
+    // Rhea's items: spacing and the hover fill separate rows, not lines.
+    for (const id of ["first", "last"]) {
+      expect(screen.getByTestId(id).className).not.toMatch(/border-b/);
+      expect(screen.getByTestId(id)).toHaveClass("rounded-xl", "mx-2");
+    }
   });
 
   it("is one tight line when compact", () => {

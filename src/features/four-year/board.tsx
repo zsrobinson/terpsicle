@@ -18,6 +18,7 @@ import {
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { CARD_SURFACE } from "~/ui/card";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { moveEntry, removeGrades } from "./actions";
@@ -286,12 +287,12 @@ export function TermColumn({
       data-term={term}
       {...handlers}
       className={cn(
-        // A quiet panel holding a list, not a stack of cards. The semester
-        // in progress wears Plan's hue as a 2px ring; the one Search adds
-        // to is ringed in ink.
-        "flex min-w-0 flex-col rounded-xl bg-panel ring-1 ring-hairline",
-        status === "in-progress" && "ring-2 ring-primary",
-        picked && "ring-2 ring-fg",
+        // Rhea's card holding a list. The semester in progress wears
+        // Plan's hue as a 2px ring; the one Search adds to is ringed in ink.
+        "flex min-w-0 flex-col p-1",
+        CARD_SURFACE,
+        status === "in-progress" && "ring-2 ring-primary dark:ring-primary",
+        picked && "ring-2 ring-fg dark:ring-fg",
         className,
       )}
     >
@@ -360,8 +361,9 @@ function BeforeRow() {
       data-term="before"
       {...handlers}
       className={cn(
-        "rounded-xl bg-panel ring-1 ring-hairline",
-        picked && "ring-2 ring-fg",
+        "p-1",
+        CARD_SURFACE,
+        picked && "ring-2 ring-fg dark:ring-fg",
         over && "outline-2 outline-fg outline-dashed -outline-offset-2",
       )}
     >

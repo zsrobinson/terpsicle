@@ -123,7 +123,7 @@ export function ReportForm({
                 key={r}
                 as="li"
                 density="compact"
-                className="relative px-0 max-md:min-h-11"
+                className="relative mx-0 px-0 max-md:min-h-11"
                 lead={
                   <input
                     type="radio"

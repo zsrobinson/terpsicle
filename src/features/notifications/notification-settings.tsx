@@ -707,7 +707,7 @@ function Devices({ devices }: { devices: readonly PushDevice[] }) {
           <ListRow
             key={device.id}
             as="li"
-            className="px-0"
+            className="mx-0 px-0"
             secondary={`Added ${addedOn(device.createdAt)}${device.current ? " · This device" : ""}`}
             action={
               <WithTooltip

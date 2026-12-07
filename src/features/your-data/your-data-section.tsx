@@ -62,7 +62,7 @@ export function DataRow({
     // 60% of the width beside it.
     <ListRow
       align="start"
-      className="px-0 max-sm:flex-col max-sm:gap-3"
+      className="mx-0 px-0 max-sm:flex-col max-sm:gap-3"
       trail={action}
     >
       <span className="font-medium text-fg">{title}</span>
