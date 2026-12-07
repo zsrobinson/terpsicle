@@ -84,6 +84,8 @@ export function SiteHeader({
  * the bar names the product.
  */
 function phoneTitle(path: string): ReactNode | undefined {
+  const page = /^\/courses\/([A-Za-z]{4}\d{3}[A-Za-z]?)\/?$/.exec(path)?.[1];
+  if (page) return <span className="ident">{page.toUpperCase()}</span>;
   const slug = /^\/reviews\/([^/]+)\/?$/.exec(path)?.[1];
   const code = slug ? courseFromSlug(slug) : null;
   return code ? <span className="ident">{code}</span> : undefined;

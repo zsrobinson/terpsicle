@@ -31,6 +31,7 @@ describe("pathnameOf", () => {
 describe("feedbackProduct", () => {
   it("names the product a page belongs to", () => {
     expect(feedbackProduct("/schedule")).toBe("schedule");
+    expect(feedbackProduct("/courses/CMSC131")).toBe("schedule");
     expect(feedbackProduct("/reviews/courses/CMSC131")).toBe("reviews");
     expect(feedbackProduct("/chat/CMSC131/0101")).toBe("chat");
     expect(feedbackProduct("/settings/notifications")).toBe("settings");

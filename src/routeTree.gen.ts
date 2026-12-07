@@ -26,6 +26,7 @@ import { Route as AdminGradesRouteImport } from './routes/admin.grades'
 import { Route as AdminKitRouteImport } from './routes/admin.kit'
 import { Route as AuthTestRouteImport } from './routes/auth/test'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
+import { Route as CoursesCodeRouteImport } from './routes/courses.$code'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as PlanIndexRouteImport } from './routes/plan.index'
 import { Route as PlanImportRouteImport } from './routes/plan.import'
@@ -141,6 +142,11 @@ const ChatIndexRoute = ChatIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ChatRoute,
+} as any)
+const CoursesCodeRoute = CoursesCodeRouteImport.update({
+  id: '/courses/$code',
+  path: '/courses/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/admin/grades': typeof AdminGradesRoute
   '/admin/kit': typeof AdminKitRoute
   '/auth/test': typeof AuthTestRoute
+  '/courses/$code': typeof CoursesCodeRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/plan/import': typeof PlanImportRoute
   '/plan/problems': typeof PlanProblemsRoute
@@ -356,6 +363,7 @@ export interface FileRoutesByTo {
   '/admin/grades': typeof AdminGradesRoute
   '/admin/kit': typeof AdminKitRoute
   '/auth/test': typeof AuthTestRoute
+  '/courses/$code': typeof CoursesCodeRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/plan/import': typeof PlanImportRoute
   '/plan/problems': typeof PlanProblemsRoute
@@ -406,6 +414,7 @@ export interface FileRoutesById {
   '/admin/grades': typeof AdminGradesRoute
   '/admin/kit': typeof AdminKitRoute
   '/auth/test': typeof AuthTestRoute
+  '/courses/$code': typeof CoursesCodeRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/plan/import': typeof PlanImportRoute
   '/plan/problems': typeof PlanProblemsRoute
@@ -457,6 +466,7 @@ export interface FileRouteTypes {
     | '/admin/grades'
     | '/admin/kit'
     | '/auth/test'
+    | '/courses/$code'
     | '/oauth/consent'
     | '/plan/import'
     | '/plan/problems'
@@ -503,6 +513,7 @@ export interface FileRouteTypes {
     | '/admin/grades'
     | '/admin/kit'
     | '/auth/test'
+    | '/courses/$code'
     | '/oauth/consent'
     | '/plan/import'
     | '/plan/problems'
@@ -552,6 +563,7 @@ export interface FileRouteTypes {
     | '/admin/grades'
     | '/admin/kit'
     | '/auth/test'
+    | '/courses/$code'
     | '/oauth/consent'
     | '/plan/import'
     | '/plan/problems'
@@ -602,6 +614,7 @@ export interface RootRouteChildren {
   AdminGradesRoute: typeof AdminGradesRoute
   AdminKitRoute: typeof AdminKitRoute
   AuthTestRoute: typeof AuthTestRoute
+  CoursesCodeRoute: typeof CoursesCodeRoute
   OauthConsentRoute: typeof OauthConsentRoute
   PlanSharedRoute: typeof PlanSharedRoute
   ReviewsSlugRoute: typeof ReviewsSlugRoute
@@ -736,6 +749,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/chat/'
       preLoaderRoute: typeof ChatIndexRouteImport
       parentRoute: typeof ChatRoute
+    }
+    '/courses/$code': {
+      id: '/courses/$code'
+      path: '/courses/$code'
+      fullPath: '/courses/$code'
+      preLoaderRoute: typeof CoursesCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/oauth/consent': {
       id: '/oauth/consent'
@@ -1032,6 +1052,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminGradesRoute: AdminGradesRoute,
   AdminKitRoute: AdminKitRoute,
   AuthTestRoute: AuthTestRoute,
+  CoursesCodeRoute: CoursesCodeRoute,
   OauthConsentRoute: OauthConsentRoute,
   PlanSharedRoute: PlanSharedRoute,
   ReviewsSlugRoute: ReviewsSlugRoute,

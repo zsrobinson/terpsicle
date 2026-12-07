@@ -226,6 +226,11 @@ function pageTrail(pathname: string): readonly string[] | null {
     return ["Settings", "Notifications"];
   if (pathname === "/settings" || pathname.startsWith("/settings/"))
     return ["Settings"];
+  // A course's page: Courses › CMSC131.
+  const course = /^\/courses\/([A-Za-z]{4}\d{3}[A-Za-z]?)\/?$/.exec(
+    pathname,
+  )?.[1];
+  if (course) return ["Courses", course.toUpperCase()];
   return null;
 }
 

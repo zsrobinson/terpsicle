@@ -1,6 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import {
   Bell,
   BellOff,
+  BookOpen,
   CheckCheck,
   Info,
   LogOut,
@@ -13,6 +15,7 @@ import {
   ActionContextMenu,
   ActionMenu,
   ActionMenuItem,
+  ActionMenuLinkItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
@@ -144,6 +147,13 @@ export function RoomMenu({
         </ActionMenuItem>
       ) : null}
       <ActionMenuSeparator />
+      <ActionMenuLinkItem
+        icon={<BookOpen />}
+        tooltip={`${courseCode}'s sections, instructors and grades`}
+        render={<Link to="/courses/$code" params={{ code: courseCode }} />}
+      >
+        About {courseCode}
+      </ActionMenuLinkItem>
       <ActionMenuItem
         icon={<Info />}
         tooltip="Chat's rules, in a few lines"

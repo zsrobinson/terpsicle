@@ -12,7 +12,7 @@ export const TAB_IDS = ["home", "schedule", "chat", "plan", "todo"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** Pages in the app that belong to no tab. */
-const UNTABBED = ["/settings", "/reviews"] as const;
+const UNTABBED = ["/settings", "/reviews", "/courses"] as const;
 
 /** Whether `pathname` is `root` or a page under it. */
 function under(pathname: string, root: string): boolean {

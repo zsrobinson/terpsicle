@@ -990,3 +990,8 @@ Revisit if: a sixth product arrives, or the scheduler's bar can't fit its term a
 2026-12-07 · owner · app-wide
 "just do everything." The foundations in the "Terpsicle, rethought" report ship to every page: workbench sections are quiet labels on the panel's surface instead of gray bands, rows are inset with no rules between them, cards are the Rhea surface (ring and small shadow, not a hairline border), and option groups are settings rows. This undoes the bands and row rules of DESIGN.md §7.8 (2026-09-29); the hierarchy rule itself (darker and bolder is more important) stands. Shared styling and the kit are owned by one session at a time, so page work builds on them rather than restyling them.
 Revisit if: a sidebar becomes hard to scan without bands, or the owner asks for them back.
+
+### One page per course
+2026-12-07 · owner (Round 5, 19C) · Schedule, Plan, Chat
+"just do everything", taking Round 5's 19C: every course gets one page, Courses › CMSC131, at `/courses/CMSC131`, with Add to plan, the facts card, and Sections, Instructors, Grades and About as views with their own URLs. It is built from the scheduler's course details on the same local plans and catalog, so its numbers are the drill-in's, which are Testudo's. It is the canonical course page: Reviews' `/reviews/cmsc351` stays behind `REVIEWS_PAGES_ENABLED` as reviews of a course, not a second course page, and while our Reviews pages are off it answers a redirect to PlanetTerp as before. Schedule keeps its drill-in, where hovering a section draws it on the calendar, and links to the page.
+Revisit if: Reviews' pages come back on, which would fold their reviews into this page's Instructors view.

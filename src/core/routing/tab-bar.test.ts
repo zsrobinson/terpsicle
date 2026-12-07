@@ -14,11 +14,12 @@ describe("tabBarAt", () => {
     expect(tabBarAt("/todo")).toEqual({ current: "todo" });
   });
 
-  it("shows the bar with no tab current on Settings and Reviews' pages", () => {
+  it("shows the bar with no tab current on Settings, Reviews' pages and a course's page", () => {
     expect(tabBarAt("/settings")).toEqual({ current: null });
     expect(tabBarAt("/settings/notifications")).toEqual({ current: null });
     expect(tabBarAt("/reviews")).toEqual({ current: null });
     expect(tabBarAt("/reviews/cmsc351")).toEqual({ current: null });
+    expect(tabBarAt("/courses/CMSC131")).toEqual({ current: null });
   });
 
   it("leaves it off the marketing page, sign-in, admin and the site's own pages", () => {
