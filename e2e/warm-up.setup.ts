@@ -37,6 +37,23 @@ test("the dev server has compiled the scheduler, its views and the marketing pag
       ),
     ).toHaveCount(0, { timeout: 60_000 });
   }
+  // The other products' pages, and the code that only loads once someone
+  // is signed in (plan sync, synced prefs): the journeys that sign in then
+  // wait 5 s for "Saved", which a first compile can take on its own.
+  for (const path of ["/plan", "/todo", "/reviews", "/chat", "/settings"]) {
+    await page.goto(path);
+    // Every module the page asks for has been compiled and sent.
+    await page.waitForLoadState("networkidle", { timeout: 60_000 });
+  }
+  await page.evaluate(() =>
+    Promise.all(
+      [
+        "/src/features/sync/boot.ts",
+        "/src/features/four-year/sync.ts",
+        "/src/features/prefs/account-sync.ts",
+      ].map((url) => import(/* @vite-ignore */ url)),
+    ),
+  );
   await page.goto("/?stay");
   await expect(
     page.getByRole("heading", {
