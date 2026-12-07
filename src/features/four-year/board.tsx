@@ -211,7 +211,7 @@ function TermFigures({ term }: { term: FourYearTerm }) {
   // A planned term's what-if grades make its GPA the same way.
   const gpa = readOnly ? null : (termGpas.get(term)?.gpa ?? null);
   return (
-    <span className="tnum ml-auto shrink-0 text-muted text-xs">
+    <span className="tnum shrink-0 text-muted text-xs">
       {columnCredits(summary)}
       {gpa === null ? null : (
         <>
@@ -274,6 +274,8 @@ export function TermColumn({
           {STATUS_WORDS[status]}
         </span>
       )}
+      {/* Credits, GPA and the ⋯ at the right end, the figures or not. */}
+      <span className="flex-1" />
       <TermFigures term={term} />
       {readOnly ? null : <SemesterMenu term={term} />}
     </header>
