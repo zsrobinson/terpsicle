@@ -175,12 +175,20 @@ test("every focused control shows a ring", async ({ page }) => {
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     await expect(target).toBeFocused();
-    const outline = await target.evaluate((el) => {
+    // Either ring: the fallback outline, or a kit control's Rhea ring (its
+    // border and a halo drawn as a box shadow, over an outline kept
+    // transparent for forced colors).
+    const ring = await target.evaluate((el) => {
       const style = getComputedStyle(el);
-      return { style: style.outlineStyle, width: style.outlineWidth };
+      return {
+        outline:
+          style.outlineStyle !== "none" &&
+          style.outlineWidth !== "0px" &&
+          !/transparent|rgba\(0, 0, 0, 0\)/.test(style.outlineColor),
+        halo: style.boxShadow !== "none",
+      };
     });
-    expect(outline.style).not.toBe("none");
-    expect(outline.width).not.toBe("0px");
+    expect(ring.outline || ring.halo).toBe(true);
   }
 });
 

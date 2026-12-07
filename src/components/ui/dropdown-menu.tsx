@@ -206,7 +206,7 @@ function DropdownMenuLabel({
   return (
     <div
       data-slot="dropdown-menu-label"
-      className={cn("emph-heading px-2 pt-1.5 pb-1 text-xs", className)}
+      className={cn("px-2 py-1 text-sm text-muted", className)}
       {...props}
     />
   );
@@ -232,7 +232,7 @@ function DropdownMenuShortcut({
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn("ml-auto font-mono text-xs text-faint", className)}
+      className={cn("ml-auto text-sm tracking-widest text-muted", className)}
       {...props}
     />
   );

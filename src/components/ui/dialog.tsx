@@ -3,8 +3,8 @@ import { cn } from "cn";
 import { POPUP_MOTION } from "./popup";
 import { focusQuietly } from "./popup-focus";
 
-// The kit's dialog, on Base UI, in Ink: a raised card over a soft wash of
-// the page (never a dark scrim), with the same quick pop-in as popovers.
+// The kit's dialog, on Base UI, as Rhea's: a raised card over the page as
+// it is (no wash, no scrim), with the same quick pop-in as popovers.
 // For things a person chose to open or a key moment offers; never to
 // confirm (DESIGN §5: use undo).
 
@@ -23,14 +23,14 @@ function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         data-slot="dialog-overlay"
-        className="fixed inset-0 z-50 bg-bg/60 transition-opacity duration-(--dur-pop) ease-pop data-ending-style:opacity-0 data-starting-style:opacity-0"
+        className="fixed inset-0 z-50 bg-transparent"
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         initialFocus={focusQuietly(initialFocus)}
         finalFocus={focusQuietly(finalFocus)}
         className={cn(
-          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-[380px] overflow-y-auto rounded-3xl bg-raised p-6 text-fg shadow-pop outline-none ring-1 ring-keyline",
+          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-md overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-raised p-6 text-base text-fg shadow-xl outline-none ring-1 ring-fg/5 dark:ring-fg/10",
           POPUP_MOTION,
           // Centered, so it grows from its middle, not from a trigger.
           "origin-center",
@@ -48,7 +48,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("emph-title text-lg", className)}
+      className={cn("font-medium text-lg leading-tight", className)}
       {...props}
     />
   );

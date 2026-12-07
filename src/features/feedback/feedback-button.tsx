@@ -12,6 +12,7 @@ import { create } from "zustand";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 
 // "Send feedback" (docs/FEEDBACK.md): the one eager piece of feedback, a
@@ -103,13 +104,12 @@ export function FeedbackButton({
               onOpenChange(!open);
             }}
             className={cn(
-              "flex shrink-0 items-center justify-center gap-1.5 rounded-md text-base text-muted transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg",
-              iconOnly ? "size-8 max-[380px]:size-7" : "h-8 px-2",
+              iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
               // A tablet's bar gives its context the room.
               !iconOnly && "max-[1100px]:size-8 max-[1100px]:px-0",
             )}
           >
-            <MessageSquareText size={iconOnly ? 16 : 14} aria-hidden="true" />
+            <MessageSquareText size={16} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
               <span className="max-[1100px]:sr-only">Feedback</span>

@@ -138,8 +138,8 @@
   --color-muted-foreground: var(--muted);
   --color-destructive: var(--error);
   --color-border: var(--hairline);
-  --color-input: var(--hairline-strong);
-  --color-ring: var(--fg);
+  --color-input: var(--keyline);
+  --color-ring: var(--ring);
 
   /*
    * Soft shadows, Rhea's: what floats casts a small blurred shadow, and a
@@ -287,6 +287,11 @@
    */
   --keyline: #dad8ce; /* base-150 */
   --control-line: #6f6e69; /* base-600: 4.0:1 on hover, 5.0:1 on paper */
+  /*
+   * The focus ring's edge. Rhea's is base-500, which falls under 3:1 on the
+   * hover fill; control-line's step clears it everywhere.
+   */
+  --ring: var(--control-line);
   --fg: #100f0f; /* black */
   /*
    * WCAG AA: muted, faint and the semantic colors are text, so each clears
@@ -323,15 +328,6 @@
   /* Behind a page scaled back under a sheet: ink, in both themes, as iOS. */
   --indent: #100f0f; /* black */
 
-  /*
-   * Offsets: 2px of ink; an ink-filled box takes a gray one instead. Not
-   * `--offset`: the shadow utilities read this where they're used, and
-   * sonner sets its own `--offset` on every toast (its place in the stack),
-   * which drew a dark bar under the front toast when three stacked.
-   */
-  --ink-offset: 2px;
-  --offset-ink: #100f0f; /* black */
-  --offset-ink-filled: #878580; /* base-500 */
   /* The soft shadows' ink (--shadow-offset, --shadow-pop). */
   --shadow-ink: rgb(16 15 15 / 0.1);
 
@@ -423,6 +419,7 @@
   --hairline-strong: #575653; /* base-700 */
   --keyline: #343331; /* base-850 */
   --control-line: #878580; /* base-500: 4.1:1 on hover, 4.7:1 on a card */
+  --ring: var(--control-line);
   --fg: #fffcf0; /* paper */
   --muted: #b7b5ac; /* base-300 */
   --faint: #9f9d96; /* base-400 */
@@ -441,9 +438,6 @@
   --shared-soft: #3e1715; /* red-900 */
   --grid: #282726; /* base-900 */
 
-  /* A light box never gets a light offset: dark gray under everything. */
-  --offset-ink: #575653; /* base-700 */
-  --offset-ink-filled: #575653; /* base-700 */
   --shadow-ink: rgb(0 0 0 / 0.5);
 
   --hue-schedule: #e8705f; /* red-300 */
@@ -737,11 +731,14 @@
     background: var(--accent-soft);
   }
   /*
-   * The focus ring: a solid 2px ink line, 2px out, following the control's
-   * own corners. Ink in both themes, so it clears 3:1 on every surface.
+   * The focus ring. Kit controls draw Rhea's: their border turns `ring` and
+   * a soft 3px halo of it grows around them (`focus-visible:ring-3`), with
+   * the outline off. Anything else falls back to a 2px `ring` line, 2px out,
+   * following its own corners. `ring` is control-line's gray, which clears
+   * 3:1 on every surface, the hover fill included.
    */
   :focus-visible {
-    outline: 2px solid var(--fg);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -771,7 +768,7 @@
 
 /* The focus ring, for a box whose field inside draws none (the search box). */
 @utility focus-outline {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
 
