@@ -56,6 +56,8 @@ export interface AnalyticsEvents {
   export_codes_copied: { count: number };
   share_link_copied: { product: "schedule" | "plan" };
   share_link_shared: { product: "schedule" | "plan" };
+  /** Schedule's week as a picture: copied, sent from a share sheet, or saved. */
+  share_picture_made: { via: "clipboard" | "share-sheet" | "download" };
   four_year_shared_opened: { outcome: "ok" | "invalid" | "newer-version" };
   four_year_shared_saved: NoProperties;
   registration_code_copied: NoProperties;

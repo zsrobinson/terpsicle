@@ -143,7 +143,7 @@ Use these when the spec is silent:
 - **No AI in Reviews** (owner, 2026-09-29: "let's remove all AI features for reviews. we can add it back later, but i'm making that decision now."). Review summaries were the only AI students saw, so the "Show AI summaries" switch (owner, 2026-09-27: "some users really don't like AI") went with them; a visible AI feature that returns brings it back. `src/components/sparkles-guard.test.ts` keeps the sparkles to the owner's admin tools.
 - **Returning people land straight in the app.** A marketing page at `/` greets first visits only; anyone with saved plans or a session goes to `/schedule` (`docs/V2.md` §2).
 - **Nothing to babysit.** Terms, buildings and routes are discovered from the data. A new semester needs no code change.
-- **Make each feature excellent rather than adding more.** The owner cut finals, compare, image export and NL input to keep what remains excellent.
+- **Make each feature excellent rather than adding more.** The owner cut finals, compare, image export and NL input to keep what remains excellent. (Image export came back as Share's picture: docs/decisions.md, "Share: link, picture or calendar".)
 - **Paper, quietly.** The brand (§7) is Flexoki's paper and ink in Rhea's shapes. Soft shadows and rings mark what floats above the page; rows, lists and headers stay hairline-quiet. A product's hue marks its primary action and what's current, never an alarm. Where `docs/V2.md` differs from this list, V2.md wins.
 
 ---
