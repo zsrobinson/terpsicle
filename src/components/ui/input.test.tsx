@@ -9,7 +9,14 @@ describe("Input", () => {
   it("is one height (44px on phones, 32px on a desktop) and one border", () => {
     render(<Input aria-label="Plan name" defaultValue="Plan A" />);
     const field = screen.getByRole("textbox", { name: "Plan name" });
-    expect(field).toHaveClass("h-11", "md:h-8", "border-hairline-strong");
+    // Rhea's soft filled field: a fill, no outline at rest, its focus ring.
+    expect(field).toHaveClass(
+      "h-11",
+      "md:h-8",
+      "bg-input/50",
+      "border-transparent",
+      "focus-visible:ring-3",
+    );
     expect(field).toHaveValue("Plan A");
   });
 });
@@ -18,7 +25,7 @@ describe("Textarea", () => {
   it("has the field's border and fill, at the height of its rows", () => {
     render(<Textarea aria-label="Your review" rows={6} defaultValue="Clear" />);
     const field = screen.getByRole("textbox", { name: "Your review" });
-    expect(field).toHaveClass("border-hairline-strong", "bg-raised");
+    expect(field).toHaveClass("border-transparent", "bg-input/50");
     expect(field).not.toHaveClass("h-11");
     expect(field).toHaveAttribute("rows", "6");
     expect(field).toHaveValue("Clear");
@@ -46,7 +53,8 @@ describe("SearchField", () => {
     expect(box.parentElement).toHaveClass(
       "h-11",
       "md:h-8",
-      "focus-within:focus-outline",
+      "focus-within:border-ring",
+      "focus-within:ring-3",
     );
     expect(
       screen.queryByRole("button", { name: "Clear the search" }),

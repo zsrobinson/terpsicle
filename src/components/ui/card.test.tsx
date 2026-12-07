@@ -6,9 +6,9 @@ describe("Card", () => {
   it("is Rhea's rounded card, a soft ring and shadow, for what you press or what floats", () => {
     render(<Card>Read 112 reviews</Card>);
     expect(screen.getByText("Read 112 reviews")).toHaveClass(
-      "rounded-2xl",
-      "ring-keyline",
-      "shadow-offset",
+      "rounded-[min(var(--radius-4xl),24px)]",
+      "ring-fg/5",
+      "shadow-sm",
       "bg-raised",
     );
   });

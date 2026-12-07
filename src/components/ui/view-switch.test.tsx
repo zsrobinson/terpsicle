@@ -99,10 +99,10 @@ describe("ViewSwitch", () => {
     await waitFor(() => expect(current()).toEqual(["By day"]));
   });
 
-  it("gets 44px hit areas on phones and 28px segments on a desktop", async () => {
+  it("gets 44px hit areas on phones and 32px segments on a desktop", async () => {
     renderTodo("/todo");
     const nav = await screen.findByRole("navigation", { name: "Todo views" });
-    expect(nav).toHaveClass("h-10", "md:h-7");
+    expect(nav).toHaveClass("h-10", "md:h-8");
     for (const link of screen.getAllByRole("link"))
       expect(link).toHaveClass("max-md:hit");
   });
