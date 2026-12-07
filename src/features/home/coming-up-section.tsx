@@ -4,6 +4,7 @@ import type { CourseCode, CourseColor } from "~/core/schema";
 import { dueWords } from "~/core/todo/list";
 import type { WeekStart } from "~/core/todo/weeks";
 import { TodoItemRow } from "~/features/todo/todo-item";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { useCheckOff } from "./check-off";
 import { HomeSection } from "./section";
 import type { HomeClock, HomeTodo } from "./use-home";
@@ -29,6 +30,7 @@ export function ComingUpSection({
     [todo, clock.today, weekStart],
   );
   const check = useCheckOff(todo.done);
+  const eastern = useEasternLabel();
   if (todo.phase !== "ready" || items.length === 0) return null;
   return (
     <HomeSection
@@ -48,7 +50,7 @@ export function ComingUpSection({
               done={todo.done.has(item.uid)}
               course={code}
               color={code ? (colors[code] ?? null) : null}
-              when={dueWords(item, clock.today)}
+              when={dueWords(item, clock.today, { eastern })}
               onToggle={() => check(item)}
             />
           );

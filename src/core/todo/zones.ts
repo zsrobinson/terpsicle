@@ -128,6 +128,21 @@ export function zonedToUtc(local: number, zone: string): number | null {
   return local - Math.min(first, second) * MINUTE_MS;
 }
 
+/**
+ * Whether a viewer in `zone` reads clock times as New York does at `atMs`:
+ * the same UTC offset then (Toronto, Detroit and the rest of US Eastern do).
+ * An unknown zone counts as different, so the times say "ET".
+ */
+export function sameClockAsNewYork(zone: string, atMs: number): boolean {
+  const id = resolveZone(zone);
+  if (id === NEW_YORK) return true;
+  if (id === null) return false;
+  const viewer = formatterFor(id);
+  const newYork = formatterFor(NEW_YORK);
+  if (!viewer || !newYork) return false;
+  return intlOffsetMinutes(atMs, viewer) === intlOffsetMinutes(atMs, newYork);
+}
+
 /** The America/New_York date of an instant, by the same rule as `zonedToUtc`. */
 export function newYorkDateOf(ms: number): IsoDate {
   for (const offset of [-300, -240]) {

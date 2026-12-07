@@ -5,6 +5,7 @@ import type { CourseCode, CourseColor, TodoItem } from "~/core/schema";
 import { dueTimeLabel, dueWords, relativeDue } from "~/core/todo/list";
 import type { WeekStart } from "~/core/todo/weeks";
 import { CourseTag, TodoCheckbox } from "~/features/todo/todo-item";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
@@ -156,17 +157,20 @@ function DueLine({
   more: number;
 }) {
   const relative = relativeDue(item, clock.now, clock.today);
+  const eastern = useEasternLabel();
   return (
     <span className="flex flex-wrap items-center gap-x-2">
       {relative ? (
-        <WithTooltip label={`Due today at ${dueTimeLabel(item)}`}>
+        <WithTooltip label={`Due today at ${dueTimeLabel(item, { eastern })}`}>
           <time dateTime={item.dueAt ?? undefined} className="tnum">
             {relative}
-            <span className="sr-only">, at {dueTimeLabel(item)}</span>
+            <span className="sr-only">
+              , at {dueTimeLabel(item, { eastern })}
+            </span>
           </time>
         </WithTooltip>
       ) : (
-        <span className="tnum">{dueWords(item, clock.today)}</span>
+        <span className="tnum">{dueWords(item, clock.today, { eastern })}</span>
       )}
       {more > 0 ? <span>+{more} more this week</span> : null}
     </span>

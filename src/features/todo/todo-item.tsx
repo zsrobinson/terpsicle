@@ -9,6 +9,7 @@ import type {
 } from "~/core/schema";
 import { dueTimeLabel, isElmsUrl } from "~/core/todo";
 import { tintStyle } from "~/features/calendar/tint";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { Checkbox } from "~/ui/checkbox";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
@@ -146,8 +147,10 @@ export function TodoItemRow({
   haptic?: boolean;
 }) {
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
+  const eastern = useEasternLabel();
   // Under "No date", the heading already says it.
-  const time = when ?? (item.dueDate === null ? null : dueTimeLabel(item));
+  const time =
+    when ?? (item.dueDate === null ? null : dueTimeLabel(item, { eastern }));
   // Flush with the page's column, the kit's row. The checkbox's and the
   // link's targets reach into the row's padding, so a phone gets 44px
   // without a taller row.
@@ -179,10 +182,14 @@ export function TodoItemRow({
             <CourseTag code={course} label={item.courseLabel} color={color} />
           ) : null}
           {relative ? (
-            <WithTooltip label={`Due today at ${dueTimeLabel(item)}`}>
+            <WithTooltip
+              label={`Due today at ${dueTimeLabel(item, { eastern })}`}
+            >
               <time dateTime={item.dueAt ?? undefined} className="tnum">
                 {relative}
-                <span className="sr-only">, at {dueTimeLabel(item)}</span>
+                <span className="sr-only">
+                  , at {dueTimeLabel(item, { eastern })}
+                </span>
               </time>
             </WithTooltip>
           ) : time ? (
