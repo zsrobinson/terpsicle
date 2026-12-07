@@ -114,7 +114,7 @@ export function BlockTools({
       danger: true,
       run: () => {
         onClose();
-        removeCourse(courseCode, "menu");
+        removeCourse(courseCode, "menu", { inPlace: true });
       },
     },
   ];

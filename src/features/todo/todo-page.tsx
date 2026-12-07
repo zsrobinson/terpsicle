@@ -45,12 +45,13 @@ import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { PAGE_WIDTH, PageFooter } from "~/ui/product-page";
-import { noteToast, undoToast } from "~/ui/toast";
+import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { WeekAgenda, WeekGrid } from "./calendar";
 import { startTask } from "./composer";
 import { todoCourseColors, useSchedulerCourses } from "./course-colors";
 import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
+import { showUndoInRow } from "./just-checked";
 import { PhoneWeek } from "./phone-week";
 import { SamplePreview } from "./sample";
 import {
@@ -69,6 +70,7 @@ import {
   setTodoDone,
 } from "./todo-mutations";
 import { todoWeekQuery } from "./todo-queries";
+import { useRowUndo } from "./use-row-undo";
 import {
   useAskElms,
   useElmsSync,
@@ -150,6 +152,7 @@ function FrontDoor({ returnTo }: { returnTo: string }) {
 /** P, N and T move the week; Q starts a task. */
 function Shortcuts({ anchor }: { anchor: IsoDate }) {
   const navigate = useNavigate();
+  useRowUndo();
   useShortcut({ key: "q" }, () => {
     startTask();
     return true;
@@ -360,12 +363,17 @@ function useTodoWeek(
         save();
       };
       mark(next);
-      undoToast({
-        id: DONE_TOAST_ID,
-        message: `Marked ${item.title} ${next ? "done" : "not done"}`,
-        tooltip: next ? "Put it back on the list" : "Mark it done again",
-        onUndo: () => mark(!next),
-      });
+      // Undo at the end of its row (10C); a toast only when it has no row here.
+      dismissToast(DONE_TOAST_ID);
+      if (
+        !showUndoInRow({ uid: item.uid, done: next, undo: () => mark(!next) })
+      )
+        undoToast({
+          id: DONE_TOAST_ID,
+          message: `Marked ${item.title} ${next ? "done" : "not done"}`,
+          tooltip: next ? "Put it back on the list" : "Mark it done again",
+          onUndo: () => mark(!next),
+        });
     },
     [done, client],
   );

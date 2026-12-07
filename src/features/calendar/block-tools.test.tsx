@@ -87,7 +87,9 @@ describe("BlockTools", () => {
   it("Remove and Bookmark act on the course and close the strip", () => {
     const { onClose } = setup();
     fireEvent.click(tool("Remove"));
-    expect(actions.removeCourse).toHaveBeenCalledWith(CODE, "menu");
+    expect(actions.removeCourse).toHaveBeenCalledWith(CODE, "menu", {
+      inPlace: true,
+    });
     fireEvent.click(tool("Bookmark"));
     expect(actions.bookmarkInstead).toHaveBeenCalledWith(CODE, "menu");
     expect(onClose).toHaveBeenCalledTimes(2);

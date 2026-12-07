@@ -223,7 +223,7 @@ export function setTheme(theme: Theme): void {
   track("theme_changed", { theme });
 }
 
-export function undo(via: "shortcut" | "toast" | "menu"): boolean {
+export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {
   const done = useWorkspace.getState().undo();
   if (done) track("undo_used", { via });
   return done;

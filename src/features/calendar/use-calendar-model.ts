@@ -13,6 +13,7 @@ import {
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { buildCalendarModel, type CalendarModel } from "./layout";
+import { removedFor, useRemovedInPlace } from "./removed-in-place";
 
 export interface CalendarView {
   model: CalendarModel | null;
@@ -37,6 +38,11 @@ export function useCalendarModel(): CalendarView {
   const planPreview = useUi((s) => s.previewPlan);
   const selectedConnection =
     top?.kind === "connection" ? top.connectionId : null;
+  const removedState = useRemovedInPlace((s) => s.removed);
+  const removed =
+    current && !current.readOnly
+      ? removedFor(removedState, current.plan.id, current.plan.courses)
+      : null;
 
   const ghostCourse =
     (ghostCode ? catalog?.index.courses.get(ghostCode) : undefined) ?? null;
@@ -61,7 +67,16 @@ export function useCalendarModel(): CalendarView {
     () =>
       current && index
         ? buildCalendarModel({
-            plan: planPreview?.plan ?? current.plan,
+            // A removed class keeps its slot, drawn as an outline with Undo.
+            plan:
+              planPreview?.plan ??
+              (removed
+                ? {
+                    ...current.plan,
+                    courses: [...current.plan.courses, removed],
+                  }
+                : current.plan),
+            removed: planPreview ? null : (removed?.courseCode ?? null),
             index,
             blocks: current.blocks,
             colors: current.colors,
@@ -84,6 +99,7 @@ export function useCalendarModel(): CalendarView {
       preview,
       planPreview,
       selectedConnection,
+      removed,
     ],
   );
   const previewing = useMemo(() => {

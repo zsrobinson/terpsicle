@@ -476,7 +476,7 @@ export function CourseContextMenu({
       target={<div className="contents">{children}</div>}
       title={menuTitle(courseCode, placed)}
     >
-      <MenuItems courseCode={courseCode} placed={placed} />
+      <MenuItems courseCode={courseCode} placed={placed} inPlace />
     </ActionContextMenu>
   );
 }
@@ -492,9 +492,12 @@ const ICON = "text-muted";
 function MenuItems({
   courseCode,
   placed,
+  inPlace = false,
 }: {
   courseCode: CourseCode;
   placed: Placed | null;
+  /** On the calendar: Remove leaves an outline with Undo in the class's slot. */
+  inPlace?: boolean;
 }) {
   return (
     <>
@@ -556,7 +559,7 @@ function MenuItems({
       <ActionMenuItem
         icon={<Trash2 aria-hidden className={ICON} />}
         onSelect={() => {
-          removeCourse(courseCode, "menu");
+          removeCourse(courseCode, "menu", { inPlace });
         }}
       >
         Remove from plan

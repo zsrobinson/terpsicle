@@ -1,6 +1,6 @@
 import { cn } from "cn";
-import { ExternalLink } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { ExternalLink, Undo2 } from "lucide-react";
+import { type ComponentProps, type ReactNode, useEffect } from "react";
 import type {
   CourseCode,
   CourseColor,
@@ -10,9 +10,11 @@ import type {
 import { dueTimeLabel, isElmsUrl } from "~/core/todo";
 import { tintStyle } from "~/features/calendar/tint";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { modKey } from "~/lib/shortcuts";
 import { Checkbox } from "~/ui/checkbox";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
+import { trackRow, undoJustChecked, useJustChecked } from "./just-checked";
 
 // One deadline (docs/V3.md §3.9): a checkbox, the title, its course (tinted
 // with the scheduler's color), the due time, where it came from, and a link
@@ -148,6 +150,14 @@ export function TodoItemRow({
 }) {
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
   const eastern = useEasternLabel();
+  // A check here shows its Undo here (./just-checked), not in a toast.
+  useEffect(
+    () => (preview ? undefined : trackRow(item.uid)),
+    [item.uid, preview],
+  );
+  const justChecked = useJustChecked((s) =>
+    s.current?.uid === item.uid ? s.current : null,
+  );
   // Under "No date", the heading already says it.
   const time =
     when ?? (item.dueDate === null ? null : dueTimeLabel(item, { eastern }));
@@ -202,7 +212,9 @@ export function TodoItemRow({
           ) : null}
         </span>
       }
-      action={
+      action={withUndo(
+        justChecked,
+        item.title,
         // A phone's row opens its details, which have Open in ELMS and an
         // own task's Edit and Delete: its title gets the room instead.
         onOpen ? undefined : menu && !preview ? (
@@ -224,8 +236,8 @@ export function TodoItemRow({
               <ExternalLink size={14} aria-hidden="true" />
             </a>
           </WithTooltip>
-        ) : undefined
-      }
+        ) : undefined,
+      )}
     >
       {onOpen && !preview ? (
         <WithTooltip label="Details">
@@ -254,5 +266,45 @@ export function TodoItemRow({
         </p>
       )}
     </ListRow>
+  );
+}
+
+/**
+ * The row's action with Undo before it, while its check is the latest
+ * (owner's pick 10C): the check's own Undo, at the end of its row.
+ */
+function withUndo(
+  justChecked: { done: boolean } | null,
+  title: string,
+  action: ReactNode,
+): ReactNode {
+  if (!justChecked) return action;
+  return (
+    // Over the title's row-wide target on a phone, as the check is.
+    <span
+      className={cn(
+        "relative z-10 ml-auto flex items-center gap-1",
+        // Into the gutter, as ACTION_END is, when Undo is the end.
+        action ? undefined : "-mr-3",
+      )}
+    >
+      <WithTooltip
+        label={
+          justChecked.done ? "Put it back on the list" : "Mark it done again"
+        }
+        shortcut={modKey("Z")}
+      >
+        <button
+          type="button"
+          onClick={() => undoJustChecked()}
+          aria-label={`Undo: ${title}`}
+          className="-my-3 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 font-medium text-base text-fg transition-colors hover:bg-hover md:-my-1.5 md:h-7 md:rounded-lg md:text-sm"
+        >
+          <Undo2 size={13} aria-hidden="true" />
+          Undo
+        </button>
+      </WithTooltip>
+      {action}
+    </span>
   );
 }
