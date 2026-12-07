@@ -19,6 +19,9 @@ import { SitePage } from "./site-page";
 /** The server's address. Previews have their own, but this is the one to keep. */
 export const MCP_URL = "https://terpsicle.com/mcp";
 
+/** The signed-in server: your own plans, Todo and seat watches (docs/MCP.md). */
+export const MCP_ACCOUNT_URL = "https://terpsicle.com/mcp/account";
+
 /** One app's way in: how to add the server there, and its own guide. */
 type AgentApp = {
   name: string;
@@ -227,10 +230,11 @@ export function AgentsPage() {
 
         <LegalSection title="What it can't do">
           <p>
-            It only reads Terpsicle's public data. It can't see or change your
-            plans, sign you in, watch a section for you or register you, and it
-            knows nothing about who's asking. Seat counts are Testudo's, so
-            check Testudo before you register, as the{" "}
+            This address only reads Terpsicle's public data: it can't see or
+            change your plans, watch a section for you or register you, and it
+            knows nothing about who's asking. For your own plans, the address
+            below can, once you allow it. Seat counts are Testudo's, so check
+            Testudo before you register, as the{" "}
             <ProseLink
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
@@ -238,6 +242,50 @@ export function AgentsPage() {
               Terms
             </ProseLink>{" "}
             say.
+          </p>
+        </LegalSection>
+        <LegalSection title="Connect your own Terpsicle">
+          <p>
+            A second address lets your app read and change your own plans,
+            four-year plan, Todo and seat watches, after you sign in and say
+            what it may do. Add it the same way as above, with this address:
+          </p>
+          <CopyLine text={MCP_ACCOUNT_URL} what="your account's address" />
+          <p>
+            Most apps open Terpsicle's sign-in by themselves. Sign in with your
+            UMD Google account, check the app's name and what it asks for, and
+            choose Allow. You choose each of these:
+          </p>
+          <NamedList
+            items={[
+              {
+                name: "Read",
+                children:
+                  "your schedule plans, four-year plan, Todo list and settings (always on)",
+              },
+              {
+                name: "Plans",
+                children: "change your schedule plans and four-year plan",
+              },
+              {
+                name: "Todo",
+                children:
+                  "add, check off and delete your own tasks, and hide courses",
+              },
+              {
+                name: "Seat alerts",
+                children: "watch sections for an open seat, and stop watching",
+              },
+            ]}
+          />
+          <p>
+            It never sees your grades, Chat, reviews, your ELMS link or your
+            devices, and it can't delete your account. Disconnect an app any
+            time in{" "}
+            <ProseLink to="/settings" tooltip="Your account and connected apps">
+              Settings
+            </ProseLink>
+            , under Connected apps.
           </p>
         </LegalSection>
       </article>

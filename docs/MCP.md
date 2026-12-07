@@ -76,7 +76,7 @@ To try it by hand against production data, point any MCP client at a preview (`h
 
 ### Connecting
 
-Add `https://terpsicle.com/mcp/account` as a Streamable HTTP server. The first call gets `401` with a challenge naming the resource's metadata, and a client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones) opens Terpsicle's sign-in by itself: UMD-only Google sign-in, then the consent page (`/oauth/consent`), which shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once.
+Add `https://terpsicle.com/mcp/account` as a Streamable HTTP server. The first call gets `401` with a challenge naming the resource's metadata, and a client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones) opens Terpsicle's sign-in by itself: UMD-only Google sign-in, then the consent page (`/oauth/consent`), which shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once. `/agents` gives the address and what each scope allows under "Connect your own Terpsicle", and Connected apps links there.
 
 ### Authorization
 
