@@ -48,7 +48,7 @@ export function HomeSection({
   const linkClass =
     // inline-block: its baseline is its text's, so it sits on the title's
     // line while its padding makes a 44px target on phones.
-    "inline-block whitespace-nowrap font-medium text-muted text-sm transition-colors hover:text-fg max-md:-my-3 max-md:py-3";
+    "inline-block whitespace-nowrap font-medium text-muted text-xs transition-colors hover:text-fg max-md:-my-3 max-md:py-3";
   return (
     <PageSection
       title={
@@ -110,7 +110,7 @@ export function HomeNote({
   className?: string;
 }) {
   return (
-    <p className={cn("emph-secondary py-2 text-sm", className)}>{children}</p>
+    <p className={cn("emph-secondary py-2 text-xs", className)}>{children}</p>
   );
 }
 

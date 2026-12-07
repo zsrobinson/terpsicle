@@ -556,12 +556,12 @@ export function Ghost({
                 className="flex min-h-8 w-full flex-col justify-center rounded-md px-2 py-1 text-left hover:bg-hover"
               >
                 <span className="flex w-full items-baseline gap-2">
-                  <span className="ident font-medium text-base">
+                  <span className="ident font-medium text-sm">
                     {sectionCode}
                   </span>
                   <span
                     className={cn(
-                      "tnum ml-auto text-sm",
+                      "tnum ml-auto text-xs",
                       status.level === "full"
                         ? "text-error"
                         : status.level === "low"
@@ -573,7 +573,7 @@ export function Ghost({
                   </span>
                 </span>
                 {when ? (
-                  <span className="tnum w-full truncate text-muted text-sm">
+                  <span className="tnum w-full truncate text-muted text-xs">
                     {when}
                   </span>
                 ) : null}

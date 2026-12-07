@@ -49,7 +49,7 @@ import { showAdded } from "./workbench-store";
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-0.5">
-      <dt className="emph-secondary text-sm">{label}</dt>
+      <dt className="emph-secondary text-xs">{label}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -171,13 +171,13 @@ function TooEarly({ code }: { code: CourseCode }) {
   const first = firstSemesterMeetingPrereqs(doc, entry, lookup);
   if (first === null)
     return (
-      <p className="text-muted text-sm">
+      <p className="text-muted text-xs">
         Not in your plan yet: {groupWords(unmet)}.
       </p>
     );
   if (compareFourYearTerms(first, target) <= 0) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-muted text-sm">
+    <p className="flex flex-wrap items-center gap-x-2 text-muted text-xs">
       <span>
         {fourYearTermLabel(target)} is before {groupWords(unmet)} in your plan.
       </span>
@@ -288,26 +288,26 @@ export function CoursePanel({ code }: { code: CourseCode }) {
         <header>
           {course === undefined ? (
             <>
-              <span className="ident font-semibold text-base">{code}</span>
+              <span className="ident font-semibold text-sm">{code}</span>
               <Skeleton className="mt-2 h-5 w-2/3" />
             </>
           ) : title ? (
             <>
               <div className="flex items-center gap-2">
-                <span className="ident font-semibold text-base">{code}</span>
+                <span className="ident font-semibold text-sm">{code}</span>
                 {credits ? (
-                  <span className="tnum text-muted text-sm">{credits}</span>
+                  <span className="tnum text-muted text-xs">{credits}</span>
                 ) : null}
               </div>
-              <h2 className="emph-title mt-1 text-balance text-lg leading-5">
+              <h2 className="emph-title mt-1 text-balance text-base leading-5">
                 {title}
               </h2>
             </>
           ) : (
-            <h2 className="emph-title ident text-lg leading-5">{code}</h2>
+            <h2 className="emph-title ident text-base leading-5">{code}</h2>
           )}
           {course === null && !title ? (
-            <p className="mt-1 text-muted text-sm">
+            <p className="mt-1 text-muted text-xs">
               {code} isn't in Testudo's course list.
               {placed.length > 0
                 ? " Check the code, or add its course info below."
@@ -364,7 +364,7 @@ export function CoursePanel({ code }: { code: CourseCode }) {
                       label={`${code}'s grade in ${fourYearTermLabel(e.term)}`}
                     />
                     {placed.length > 1 ? (
-                      <span className="text-muted text-sm">
+                      <span className="text-muted text-xs">
                         {fourYearTermLabel(e.term)}
                       </span>
                     ) : null}
@@ -385,7 +385,7 @@ export function CoursePanel({ code }: { code: CourseCode }) {
                           <span className="text-muted"> or </span>
                         ) : null}
                         <span className="ident">{option.code}</span>{" "}
-                        <span className="text-muted text-sm">
+                        <span className="text-muted text-xs">
                           {option.condition ?? GEN_ED_LABELS[option.code] ?? ""}
                         </span>
                       </span>
@@ -416,7 +416,7 @@ export function CoursePanel({ code }: { code: CourseCode }) {
             <Fact label="Worth knowing">
               <ul className="space-y-1">
                 {mine.map((p) => (
-                  <li key={p.id} className="text-sm">
+                  <li key={p.id} className="text-xs">
                     <MessageText message={p.title} />
                   </li>
                 ))}

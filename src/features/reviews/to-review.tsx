@@ -174,7 +174,7 @@ export function YourReviewsColumn() {
             <WithTooltip label="Everything you've written, and where each stands">
               <Link
                 to="/reviews/mine"
-                className="inline-flex items-center gap-1 font-medium text-muted text-sm hover:text-fg"
+                className="inline-flex items-center gap-1 font-medium text-muted text-xs hover:text-fg"
               >
                 All
                 <ArrowRight size={13} aria-hidden="true" />
@@ -197,7 +197,7 @@ export function YourReviewsColumn() {
                     to="/reviews/$slug"
                     params={{ slug: instructorSlug(r.instructorId) }}
                     search={{ course: r.course }}
-                    className={cn(ROW_LINK, "block truncate text-base")}
+                    className={cn(ROW_LINK, "block truncate text-sm")}
                   >
                     <span className="font-medium">{r.instructorName}</span>{" "}
                     <span className="text-muted">in</span>{" "}
@@ -256,7 +256,7 @@ function ClassRow({ row, write }: { row: Row; write: boolean }) {
       <span className={cn("ident", !name && "font-medium")}>{row.course}</span>
     </>
   );
-  const className = cn(ROW_LINK, "block truncate text-base");
+  const className = cn(ROW_LINK, "block truncate text-sm");
   return (
     <ListRow
       as="li"
@@ -268,7 +268,7 @@ function ClassRow({ row, write }: { row: Row; write: boolean }) {
       }
       trail={
         write ? (
-          <span className="flex items-center gap-1 font-medium text-fg text-sm">
+          <span className="flex items-center gap-1 font-medium text-fg text-xs">
             <PenLine size={13} aria-hidden="true" />
             Review
           </span>

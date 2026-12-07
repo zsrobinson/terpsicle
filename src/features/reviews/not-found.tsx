@@ -70,7 +70,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       params={{ slug: courseSlug(s.code) }}
                       className={cn(
                         ROW_LINK,
-                        "font-medium text-lg hover:underline",
+                        "font-medium text-base hover:underline",
                       )}
                     >
                       {s.label}
@@ -81,7 +81,7 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
                       params={{ slug: instructorSlug(s.id) }}
                       className={cn(
                         ROW_LINK,
-                        "font-medium text-lg hover:underline",
+                        "font-medium text-base hover:underline",
                       )}
                     >
                       {s.label}

@@ -23,7 +23,7 @@ export function Avatar({
 }) {
   const box =
     size === "lg"
-      ? "size-12 text-base"
+      ? "size-12 text-sm"
       : size === "md"
         ? "size-8 text-xs"
         : "size-6 text-2xs";

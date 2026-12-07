@@ -75,7 +75,7 @@ export function HealthSection({
           retryTooltip="Load the numbers again"
         />
       ) : null}
-      <p className="text-muted text-sm">
+      <p className="text-muted text-xs">
         Retries run every 5 minutes. Past the cap, new posts wait and are
         checked again.
       </p>
@@ -111,9 +111,9 @@ function Stat({
 }) {
   return (
     <div className="min-w-0">
-      <div className="text-muted text-sm">{label}</div>
-      <div className="tnum font-semibold text-lg">{value}</div>
-      <div className={warn ? "text-sm text-warn" : "text-muted text-sm"}>
+      <div className="text-muted text-xs">{label}</div>
+      <div className="tnum font-semibold text-base">{value}</div>
+      <div className={warn ? "text-xs text-warn" : "text-muted text-xs"}>
         {note}
       </div>
     </div>

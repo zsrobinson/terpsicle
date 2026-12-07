@@ -172,7 +172,7 @@ export function AgentsPage() {
     <SitePage layout="note">
       <PageHeader title="Use Terpsicle with AI agents" />
       <article className="flex flex-col gap-6 leading-relaxed">
-        <p className="text-base text-fg">
+        <p className="text-sm text-fg">
           Terpsicle's course data is open to AI agents like Claude, ChatGPT,
           Codex and Copilot through a free MCP server. Ask yours to find a
           gen-ed that fits around your classes, compare professors, or build a
@@ -252,7 +252,7 @@ function AppSteps({ app }: { app: AgentApp }) {
       <WithTooltip label={`How to connect ${app.name}`}>
         <summary className="-mx-2 flex cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-hover [&::-webkit-details-marker]:hidden">
           <span className="font-medium text-fg">{app.name}</span>
-          <span className="emph-secondary min-w-0 flex-1 truncate text-sm">
+          <span className="emph-secondary min-w-0 flex-1 truncate text-xs">
             {app.how}
           </span>
           <ChevronDown
@@ -263,7 +263,7 @@ function AppSteps({ app }: { app: AgentApp }) {
       </WithTooltip>
       <div className="flex flex-col gap-2 pb-4">
         {app.steps}
-        <p className="text-sm">
+        <p className="text-xs">
           <ProseOutsideLink
             href={app.guide}
             tooltip={`Opens ${app.guideOf}'s docs in a new tab`}
@@ -288,11 +288,11 @@ function CopyLine({ text, what }: { text: string; what: string }) {
       )}
     >
       {block ? (
-        <pre className="min-w-0 flex-1 overflow-x-auto py-1 ident text-sm leading-snug">
+        <pre className="min-w-0 flex-1 overflow-x-auto py-1 ident text-xs leading-snug">
           <code>{text}</code>
         </pre>
       ) : (
-        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap ident text-sm">
+        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap ident text-xs">
           {text}
         </code>
       )}

@@ -17,7 +17,7 @@ describe("PageHeader at page size", () => {
     );
     const h1 = await screen.findByRole("heading", { level: 1 });
     expect(h1).toHaveTextContent("CMSC216 · Introduction to Computer Systems");
-    expect(h1).toHaveClass("text-xl", "emph-title");
+    expect(h1).toHaveClass("text-lg", "emph-title");
     expect(screen.getByText("Offered in Spring 2027")).toHaveClass("emph-meta");
     const back = screen.getByRole("link", { name: "Reviews" });
     expect(back).toHaveAttribute("href", "/reviews");
@@ -62,7 +62,7 @@ describe("PageHeader at display size", () => {
     expect(screen.getByText("Instructor")).toHaveClass(
       "text-product-reviews-text",
     );
-    expect(screen.getByText("Taught CMSC351")).toHaveClass("text-lg");
+    expect(screen.getByText("Taught CMSC351")).toHaveClass("text-base");
     const header = h1.closest("header");
     expect(header).toHaveAttribute("data-slot", "page-header");
     expect(header).not.toHaveClass("border-b");

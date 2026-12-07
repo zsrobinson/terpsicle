@@ -24,7 +24,7 @@ export function TermsPage() {
     <SitePage layout="note">
       <PageHeader title="Terms" status={`Updated ${LEGAL_UPDATED}`} />
       <article className="flex flex-col gap-6 leading-relaxed">
-        <p className="text-base text-fg">
+        <p className="text-sm text-fg">
           How Terpsicle works and what to expect from it, in plain words.
           There's nothing to sign or accept.
         </p>

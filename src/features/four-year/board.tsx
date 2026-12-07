@@ -312,7 +312,7 @@ export function TermColumn({
       </ul>
       {readOnly ? (
         entries.length === 0 ? (
-          <p className="emph-secondary px-3 pb-3 text-sm">No courses yet</p>
+          <p className="emph-secondary px-3 pb-3 text-xs">No courses yet</p>
         ) : (
           <div className="pb-1.5" />
         )
@@ -469,7 +469,7 @@ export function Board() {
             key={year}
             aria-label={`Year ${i + 1}, ${academicYearLabel(year)}`}
           >
-            <h2 className="emph-heading mb-1.5 flex items-baseline gap-2 px-1 text-base">
+            <h2 className="emph-heading mb-1.5 flex items-baseline gap-2 px-1 text-sm">
               <span>Year {i + 1}</span>
               <span className="emph-meta">{academicYearLabel(year)}</span>
             </h2>

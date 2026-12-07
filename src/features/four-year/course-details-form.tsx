@@ -69,7 +69,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="emph-label block text-sm">
+      <label htmlFor={id} className="emph-label block text-xs">
         {label}
       </label>
       {children}
@@ -107,7 +107,7 @@ function CreditsInput({
         />
       </WithTooltip>
       {problem ? (
-        <p id={`${id}-problem`} className="text-muted text-sm">
+        <p id={`${id}-problem`} className="text-muted text-xs">
           {problem}
         </p>
       ) : null}
@@ -130,8 +130,8 @@ function GenEdToggles({
     );
   return (
     <fieldset className="space-y-1">
-      <legend className="emph-label text-sm">GenEds it counts for</legend>
-      <p className="text-muted text-sm">{note}</p>
+      <legend className="emph-label text-xs">GenEds it counts for</legend>
+      <p className="text-muted text-xs">{note}</p>
       {/* On or off, each one: the kit's Switch, as Settings' are, so on
           reads as ink and off as the outline, not as two grays. */}
       <div className="-mx-2 flex flex-col pt-1">
@@ -146,7 +146,7 @@ function GenEdToggles({
               <Switch
                 checked={on}
                 onCheckedChange={() => toggle(c)}
-                className="min-h-8 rounded-md px-2 text-sm hover:bg-hover max-md:min-h-11"
+                className="min-h-8 rounded-md px-2 text-xs hover:bg-hover max-md:min-h-11"
               >
                 <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
                   <span className="ident shrink-0">{c}</span>
@@ -293,7 +293,7 @@ export function CourseDetailsForm({
         <h3 id={`${id}-heading`} className="emph-heading">
           {saved ? "Course info" : "Add course info"}
         </h3>
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           If Testudo just doesn't list it anymore, say what it was. Its credits
           and GenEds then count toward your plan, and what it counts as meets
           prerequisites.
@@ -414,7 +414,7 @@ export function CreditInfoForm({ entry }: { entry: FourYearCreditEntry }) {
         <h3 id={`${id}-heading`} className="emph-heading">
           What it counts as
         </h3>
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           Your degree audit says which UMD course it counts as, if any. Pick it
           here and it meets prerequisites like that course.
         </p>

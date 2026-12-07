@@ -264,7 +264,7 @@ function DayCounts({
       }`}
       aside="Days are UTC"
     >
-      <table className="tnum w-full text-sm">
+      <table className="tnum w-full text-xs">
         <thead className="text-muted">
           <tr className="border-hairline border-b">
             <th scope="col" className={cn(CELL, "text-left font-normal")}>
@@ -349,7 +349,7 @@ function DecisionRow({ decision: d }: { decision: DecisionEntry }) {
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium">{VERDICT_WORDS[d.verdict]}</span>
         <span>{KIND_WORDS[d.kind]}</span>
-        <span className="text-muted text-sm">
+        <span className="text-muted text-xs">
           by{" "}
           {d.decidedBy === "admin" ? "you" : STAGE_WORDS[d.stage].toLowerCase()}
         </span>

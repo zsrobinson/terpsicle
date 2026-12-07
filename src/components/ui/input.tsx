@@ -11,7 +11,7 @@ import { WithTooltip } from "./tooltip";
 // halo around it.
 
 const FIELD_LOOK =
-  "rounded-2xl border border-transparent bg-input/50 text-base text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
+  "rounded-2xl border border-transparent bg-input/50 text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
 
 const FIELD = `h-11 w-full min-w-0 ${FIELD_LOOK} md:h-8`;
 

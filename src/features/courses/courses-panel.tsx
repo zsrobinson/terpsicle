@@ -265,8 +265,8 @@ function PlacedRow({
           data-vt-course={courseCode}
         >
           <span className="flex items-baseline gap-2">
-            <span className="ident font-semibold text-base">{courseCode}</span>
-            <span className="ident text-muted text-sm">{sectionCode}</span>
+            <span className="ident font-semibold text-sm">{courseCode}</span>
+            <span className="ident text-muted text-xs">{sectionCode}</span>
             <WatchingMark termId={termId} sectionKey={key} />
             {problems ? (
               <span className="sr-only">
@@ -276,16 +276,16 @@ function PlacedRow({
           </span>
           {/* Two lines before it gives way: the seats' column beside it
               cut "Organization of Programming Languages" short. */}
-          <span className="line-clamp-2 block text-sm">
+          <span className="line-clamp-2 block text-xs">
             {course?.title ?? "\u00a0"}
           </span>
-          <span className="block truncate text-muted text-sm">
+          <span className="block truncate text-muted text-xs">
             {sectionLine(section)}
           </span>
           {said.length > 0 ? (
             <span
               className={cn(
-                "block truncate text-sm",
+                "block truncate text-xs",
                 worst && TONE_TEXT[severityTone(worst)],
               )}
             >
@@ -376,8 +376,8 @@ function BookmarkRow({
           className="flex w-full items-baseline gap-2 text-left"
           data-vt-course={courseCode}
         >
-          <span className="ident font-semibold text-base">{courseCode}</span>
-          <span className="truncate text-muted text-sm">{title}</span>
+          <span className="ident font-semibold text-sm">{courseCode}</span>
+          <span className="truncate text-muted text-xs">{title}</span>
         </button>
       </WithTooltip>
     </ListRow>

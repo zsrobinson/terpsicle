@@ -69,10 +69,10 @@ export function CombinedRatingBadge({
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <div className="flex flex-col gap-2 px-4 pt-1 pb-6">
-            <SheetTitle className="emph-title text-base">
+            <SheetTitle className="emph-title text-sm">
               {about}'s rating
             </SheetTitle>
-            <p className="emph-secondary text-sm">{words}</p>
+            <p className="emph-secondary text-xs">{words}</p>
           </div>
         </Sheet>
       ) : null}

@@ -206,7 +206,7 @@ function WhatTheyTaught({ data }: { data: TaughtOnlyPageData }) {
           <div key={termId} className="flex flex-col gap-1">
             {/* As "Who taught it" on a course's page: the term over its
                 courses, a rule filling the rest of its line. */}
-            <h3 className="emph-heading flex items-center gap-3 text-lg">
+            <h3 className="emph-heading flex items-center gap-3 text-base">
               <span className="shrink-0">{termLabel(termId)}</span>
               <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
             </h3>

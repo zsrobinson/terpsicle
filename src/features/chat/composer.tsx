@@ -201,7 +201,7 @@ export function Composer({
               // Classmates' names: boxed out of feedback screenshots.
               data-private=""
               className={cn(
-                "cursor-default truncate px-3 py-1.5 text-fg text-sm max-md:py-3",
+                "cursor-default truncate px-3 py-1.5 text-fg text-xs max-md:py-3",
                 i === mentions.active && "bg-hover",
               )}
             >
@@ -345,10 +345,10 @@ export function Allowed({
       <PopoverContent
         align="start"
         // A phone's width, less its gutters; a column on a desktop.
-        className="w-80 text-sm max-md:w-[calc(100vw-2rem)]"
+        className="w-80 text-xs max-md:w-[calc(100vw-2rem)]"
         aria-labelledby={titleId}
       >
-        <h2 id={titleId} className="emph-title mb-1 text-base">
+        <h2 id={titleId} className="emph-title mb-1 text-sm">
           {policy.title}
         </h2>
         <p className="mb-2">{policy.intro}</p>

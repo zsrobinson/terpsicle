@@ -46,7 +46,7 @@ export function SignInMoment({
             <li key={point}>{point}</li>
           ))}
         </ul>
-        <p className="text-muted text-sm">Schedule works without an account.</p>
+        <p className="text-muted text-xs">Schedule works without an account.</p>
       </PageSection>
     </ProductPage>
   );

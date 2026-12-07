@@ -16,7 +16,7 @@ import { WithTooltip } from "~/ui/tooltip";
  * For a trigger that isn't `SyncSlot`'s own button (Todo's popover).
  */
 export const SYNC_SLOT_CLASS =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-muted text-sm transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
 
 /**
  * What the slot shows: a 15px glyph, then its word from 1280px. Narrower,
@@ -90,7 +90,7 @@ export function CreditsStatus({ label }: { label: string | null }) {
   if (!label) return null;
   const [number, ...rest] = label.split(" ");
   return (
-    <span className="tnum text-base text-muted">
+    <span className="tnum text-sm text-muted">
       <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
     </span>
   );
@@ -146,7 +146,7 @@ export function ProblemsStatus({
         onClick={onOpen}
         aria-label={words}
         className={cn(
-          "flex h-7 items-center gap-1.5 rounded-md px-2 text-base transition-colors",
+          "flex h-7 items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
           TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}
@@ -194,7 +194,7 @@ export function ProblemsCount({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 px-1.5 text-sm",
+        "inline-flex h-6 items-center gap-1.5 px-1.5 text-xs",
         TONE_CLASS[tone],
         tone === "none" && "text-muted",
       )}

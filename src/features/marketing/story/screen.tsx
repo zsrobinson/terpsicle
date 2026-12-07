@@ -60,7 +60,7 @@ export function Screen({
                 onPointerEnter={onIntent}
                 onFocus={onIntent}
                 className={cn(
-                  "mk-step-button flex min-w-0 items-center justify-center gap-1.5 border px-2 font-semibold text-sm transition-colors",
+                  "mk-step-button flex min-w-0 items-center justify-center gap-1.5 border px-2 font-semibold text-xs transition-colors",
                   current
                     ? "border-keyline bg-raised text-fg shadow-offset"
                     : "border-hairline-strong bg-bg text-muted hover:bg-hover hover:text-fg",
@@ -75,7 +75,7 @@ export function Screen({
       </nav>
       <div className="mk-stage relative">
         <div className="mk-app relative z-[2] border border-keyline bg-bg text-fg shadow-offset">
-          <div className="mk-bar flex items-center gap-2 border-hairline border-b px-3 text-base">
+          <div className="mk-bar flex items-center gap-2 border-hairline border-b px-3 text-sm">
             <span className="flex shrink-0 items-center gap-2">
               <Mark id="umbrella" size={18} />
               <span className="mk-bar-wide">
@@ -106,7 +106,7 @@ export function Screen({
                   onFocus={onIntent}
                   aria-label={`Plan A has ${problemWords(problems)}`}
                   className={cn(
-                    "flex h-7 items-center gap-1.5 px-2 text-base",
+                    "flex h-7 items-center gap-1.5 px-2 text-sm",
                     TONE_FILL.warn,
                   )}
                 >
@@ -129,7 +129,7 @@ export function Screen({
         </div>
         {pieces}
       </div>
-      <div className="mk-caption flex items-start gap-3 text-muted text-sm">
+      <div className="mk-caption flex items-start gap-3 text-muted text-xs">
         <p className="flex-1">{SCREEN_CAPTION}</p>
         {changed ? (
           <LazyTooltip label="Put Plan A back the way it started">

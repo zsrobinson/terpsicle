@@ -257,7 +257,7 @@ export function FeedbackPage({
       />
 
       {filters.item ? (
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           One item.{" "}
           <WithTooltip label="See all feedback">
             <button
@@ -527,7 +527,7 @@ function ItemRow({
         data-feedback-item={item.id}
         aria-label={`${KIND_WORDS[item.kind]}, ${STATUS_WORDS[item.status]}`}
       >
-        <header className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <header className="mb-2 flex flex-wrap items-center gap-2 text-xs">
           <span className="flex items-center gap-1 font-medium">
             {KIND_ICON[item.kind]}
             {KIND_WORDS[item.kind]}
@@ -563,7 +563,7 @@ function ItemRow({
         ) : null}
 
         {item.element ? (
-          <p className="mt-2 break-all text-muted text-sm">
+          <p className="mt-2 break-all text-muted text-xs">
             <span className="text-fg">Element: </span>
             <code className="ident text-xs">{item.element.selector}</code>
             {item.element.text ? ` · “${item.element.text}”` : null}
@@ -573,7 +573,7 @@ function ItemRow({
         <p className="mt-2 break-all text-faint text-xs">{contextLine(item)}</p>
 
         {isSheetContext(context) && context.actions.length > 0 ? (
-          <details className="mt-2 text-sm">
+          <details className="mt-2 text-xs">
             <summary className="cursor-pointer text-muted">
               Recent actions ({context.actions.length})
             </summary>
@@ -676,7 +676,7 @@ function Shot({ src, label }: { src: string; label: string }) {
       </WithTooltip>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-[min(1400px,calc(100vw-32px))] p-3">
-          <DialogTitle className="mb-2 text-base">{label}</DialogTitle>
+          <DialogTitle className="mb-2 text-sm">{label}</DialogTitle>
           <img
             src={src}
             alt={`${label}'s screenshot, full size`}

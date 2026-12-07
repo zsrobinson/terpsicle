@@ -250,7 +250,7 @@ function Crumb({ trail }: { trail: readonly string[] | null }) {
   return (
     <span
       data-crumb=""
-      className="hidden min-w-0 items-center gap-1.5 text-base md:flex"
+      className="hidden min-w-0 items-center gap-1.5 text-sm md:flex"
     >
       {trail.map((step, i) => (
         <span key={step} className="flex min-w-0 items-center gap-1.5">
@@ -291,7 +291,7 @@ function PhoneTitle({
     <span
       aria-hidden="true"
       data-phone-title=""
-      className="flex min-w-0 items-center gap-1.5 pl-1 text-base md:hidden"
+      className="flex min-w-0 items-center gap-1.5 pl-1 text-sm md:hidden"
     >
       {home ? (
         <Wordmark />

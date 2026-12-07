@@ -133,7 +133,7 @@ export function ConnectForm({
       aria-busy={busy}
       className="flex flex-col gap-1.5"
     >
-      <label htmlFor={inputId} className="emph-label text-sm">
+      <label htmlFor={inputId} className="emph-label text-xs">
         ELMS calendar link
       </label>
       <div className={cn("flex flex-col gap-2", !stacked && "sm:flex-row")}>
@@ -172,7 +172,7 @@ export function ConnectForm({
         id={answerId}
         role="status"
         className={cn(
-          "mt-0.5 text-sm empty:hidden",
+          "mt-0.5 text-xs empty:hidden",
           busy ? "text-muted" : "text-fg",
         )}
       >

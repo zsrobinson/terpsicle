@@ -226,7 +226,7 @@ function PlanTab({
             // Never narrower than a thumb, however long the other tabs are.
             // The name truncates, not the button, whose touch area (styles.css)
             // reaches past its edges.
-            "flex h-8 min-w-11 max-w-[160px] items-center gap-1 rounded-md text-base outline-offset-[-2px]",
+            "flex h-8 min-w-11 max-w-[160px] items-center gap-1 rounded-md text-sm outline-offset-[-2px]",
             // The mark starts the main plan's tab, so it takes a little less room before it.
             main ? "pl-2" : "pl-2.5 max-sm:pl-2",
             active
@@ -348,7 +348,7 @@ export function RenameInput({
             finish(null);
           }
         }}
-        className="h-8 w-32 rounded-md border border-hairline-strong bg-raised px-2 text-base outline-none focus-visible:outline-none"
+        className="h-8 w-32 rounded-md border border-hairline-strong bg-raised px-2 text-sm outline-none focus-visible:outline-none"
       />
     </WithTooltip>
   );
@@ -373,7 +373,7 @@ function OverflowMenu({
           type="button"
           aria-label={`${plans.length} more ${plans.length === 1 ? "plan" : "plans"}`}
           data-glide-item=""
-          className="tnum flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-base text-muted transition-colors hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className="tnum flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted transition-colors hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
         >
           {plans.length} more
           <ChevronDown size={12} aria-hidden="true" />

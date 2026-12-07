@@ -159,7 +159,7 @@ function Row({
       <span className="flex items-baseline gap-2">
         <span
           className={cn(
-            "-ml-1 flex items-baseline font-semibold text-base",
+            "-ml-1 flex items-baseline font-semibold text-sm",
             done && "text-muted",
           )}
         >
@@ -168,7 +168,7 @@ function Row({
         </span>
         <span className="ml-auto shrink-0">
           {done ? (
-            <span className="flex items-center gap-1 text-muted text-sm">
+            <span className="flex items-center gap-1 text-muted text-xs">
               <Check size={13} aria-hidden="true" />
               Registered
             </span>
@@ -180,7 +180,7 @@ function Row({
       {/* Testudo refuses a class that overlaps one you have: said here,
           where the order is, as Courses says it on the course's row. */}
       {overlaps.length > 0 && !done ? (
-        <div className="text-sm text-warn" data-testid={`overlap-${ref.key}`}>
+        <div className="text-xs text-warn" data-testid={`overlap-${ref.key}`}>
           {overlaps.map((words, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list per render
             <span key={i} className="block">
@@ -189,7 +189,7 @@ function Row({
           ))}
         </div>
       ) : null}
-      <div className="truncate text-muted text-sm">
+      <div className="truncate text-muted text-xs">
         {ref.course.sections.length === 1 ? (
           // "No backup fits" would read as a scheduling problem.
           "The only section"

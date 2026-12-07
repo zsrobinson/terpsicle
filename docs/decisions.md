@@ -14,6 +14,11 @@ Each entry: a title, then `date · by · scope`, the decision in one to three li
 
 ## App-wide
 
+### Rhea's own type scale
+2026-12-07 · owner · app-wide
+"It should excellently follow this new design language … completely auditing the entire app for this and making it feel way better is very important." Text uses Rhea's sizes, which are Tailwind's defaults: 12px meta (`text-xs`), 14px body, rows and controls (`text-sm`), 16px section titles, 18px page titles, 20px first-visit headlines. The custom 11/12/13/15/18 scale is gone; `text-2xs` (10px) stays for calendar blocks and badges, and the display sizes stay for Reviews. Every class moved down one name in one pass (`xl→lg, lg→base, base→sm, sm→xs`), so a page keeps its hierarchy one size larger. This replaces the "compact, 13px base" line in SPEC.md §3.13.
+Revisit if: dense lists (the scheduler's sections, Plan's grid) stop fitting at 1280px.
+
 ### Click first, right-click as a shortcut
 2026-12-07 · owner · app-wide
 "make sure both clicking and seeing quick actions makes sense in the context of also having a right click menu, follow best conventions for UI/UX design for what to do. and what should go where. people are likely not used to custom right click menus on the web, so that's more of an extra thing for people." So a right-click menu (a long press on a phone) never holds the only way to do something: each of its actions is also on something visible, a ⋯, a tool strip, a toolbar or the item's own page, by the same names in the same order, and the right-click menu may hold a few more. Where each action goes: docs/COHESION.md, "Click first, right-click as a shortcut"; `src/components/ui/menus.test.ts` keeps every right-click menu paired with its visible twin.

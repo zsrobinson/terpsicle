@@ -287,11 +287,11 @@ function AccountItems({
         <span className="min-w-0">
           <span
             data-private=""
-            className="block truncate font-medium text-base text-fg"
+            className="block truncate font-medium text-sm text-fg"
           >
             {user.name}
           </span>
-          <span data-private="" className="block truncate text-muted text-sm">
+          <span data-private="" className="block truncate text-muted text-xs">
             {user.email}
           </span>
         </span>

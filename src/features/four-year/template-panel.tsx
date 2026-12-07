@@ -88,10 +88,10 @@ function TemplateCard({ template }: { template: FourYearTemplate }) {
           {template.year} requirements
         </p>
       </div>
-      <p className="text-sm">{template.summary}</p>
+      <p className="text-xs">{template.summary}</p>
       {/* What it does and the button first: the semesters under them run
           past a laptop's screen. */}
-      <p role="status" className="text-muted text-sm">
+      <p role="status" className="text-muted text-xs">
         {templateFitSentence(fit)}
       </p>
       <div className="space-y-2">

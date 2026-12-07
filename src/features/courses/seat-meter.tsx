@@ -65,7 +65,7 @@ export function SeatMeter({
           />
         </span>
       ) : null}
-      <span className={cn("tnum text-sm", WORDS[status.level])}>
+      <span className={cn("tnum text-xs", WORDS[status.level])}>
         {status.words}
       </span>
     </span>

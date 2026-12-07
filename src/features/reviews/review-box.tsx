@@ -238,13 +238,13 @@ export function ReviewBox({
         {shown.kind === "took" ? (
           <TookSource
             from={shown.took.from}
-            className="mb-1 text-muted text-sm"
+            className="mb-1 text-muted text-xs"
           />
         ) : null}
-        <h2 id={id} className="emph-heading text-balance text-xl">
+        <h2 id={id} className="emph-heading text-balance text-lg">
           {title}
         </h2>
-        <p className="text-base text-muted">{line}</p>
+        <p className="text-sm text-muted">{line}</p>
       </div>
       <div className="shrink-0">{action}</div>
     </section>

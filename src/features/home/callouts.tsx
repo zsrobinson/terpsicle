@@ -221,11 +221,11 @@ export function HomeCallout({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 id={titleId} className="emph-heading text-base">
+          <h2 id={titleId} className="emph-heading text-sm">
             {words.title}
           </h2>
           {/* A readable line in Now's wide column. */}
-          <p className="emph-secondary max-w-[62ch] text-pretty text-sm">
+          <p className="emph-secondary max-w-[62ch] text-pretty text-xs">
             {words.line}
           </p>
         </div>

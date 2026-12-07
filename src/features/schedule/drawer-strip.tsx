@@ -64,7 +64,7 @@ export function ScheduleDrawerStrip() {
         <button
           type="button"
           aria-label={name}
-          className="hit relative flex h-9 min-w-0 items-center gap-1.5 rounded-xl px-2 font-medium text-base text-fg transition-colors hover:bg-hover data-popup-open:bg-hover"
+          className="hit relative flex h-9 min-w-0 items-center gap-1.5 rounded-xl px-2 font-medium text-sm text-fg transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
           <span className="truncate">{current.label}</span>

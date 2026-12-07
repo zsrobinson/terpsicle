@@ -129,11 +129,11 @@ function Block({ block }: { block: ExampleBlock }) {
             </>
           )}
         </span>
-        <span className="tnum ml-auto shrink-0 text-muted text-sm">
+        <span className="tnum ml-auto shrink-0 text-muted text-xs">
           {block.credits} cr
         </span>
       </span>
-      <span className="block truncate text-muted text-sm">{block.title}</span>
+      <span className="block truncate text-muted text-xs">{block.title}</span>
       {block.kind === "course" && block.genEds ? (
         <span className="flex flex-wrap gap-1">
           {block.genEds.map((code) => (
@@ -154,7 +154,7 @@ export function ExamplePlan({ first }: { first: TermId }) {
   const terms = semesterIds(first);
   return (
     <figure className="flex flex-col gap-2">
-      <figcaption className="emph-secondary text-sm">
+      <figcaption className="emph-secondary text-xs">
         An example plan
       </figcaption>
       {/* A phone shows the first year; wider, two years side by side. */}

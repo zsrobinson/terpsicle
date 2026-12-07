@@ -92,7 +92,7 @@ export function RedactEditor({
         className="max-w-[min(960px,calc(100vw-32px))] p-4"
       >
         <DialogTitle>Edit the screenshot</DialogTitle>
-        <DialogDescription className="mb-3 text-sm">
+        <DialogDescription className="mb-3 text-xs">
           {tool === "hide"
             ? "Drag over anything you'd rather we didn't see."
             : "Drag around the part to keep."}
@@ -111,7 +111,7 @@ export function RedactEditor({
                   aria-pressed={tool === id}
                   onClick={() => setTool(id)}
                   className={cn(
-                    "flex h-7 items-center gap-1.5 rounded-md border px-2 font-medium text-sm transition-colors",
+                    "flex h-7 items-center gap-1.5 rounded-md border px-2 font-medium text-xs transition-colors",
                     tool === id
                       ? "border-fg bg-hover text-fg"
                       : "border-hairline text-muted hover:bg-hover hover:text-fg",

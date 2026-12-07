@@ -100,13 +100,13 @@ export function ProblemRow({
         <button
           type="button"
           onClick={onOpen}
-          className="block text-left font-medium text-base after:absolute after:inset-0"
+          className="block text-left font-medium text-sm after:absolute after:inset-0"
         >
           {title}
         </button>
       </WithTooltip>
       {detail ? (
-        <div className="emph-secondary mt-0.5 text-sm">{detail}</div>
+        <div className="emph-secondary mt-0.5 text-xs">{detail}</div>
       ) : null}
       {extra ? <div className="relative z-10 mt-1.5">{extra}</div> : null}
       {actions ? (

@@ -35,7 +35,7 @@ export function FirstTermSelect({
   return (
     // Wraps, label over select, when large text leaves no room beside it.
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <label htmlFor={id} className="shrink-0 text-muted text-sm">
+      <label htmlFor={id} className="shrink-0 text-muted text-xs">
         {label}
       </label>
       <Select value={value} onValueChange={onChange}>

@@ -79,7 +79,7 @@ export function ProductMenu({
                 /
               </span>
               <Mark id={here.id} size={20} />
-              <span className="font-semibold text-base">{here.label}</span>
+              <span className="font-semibold text-sm">{here.label}</span>
             </>
           ) : null}
           <ChevronsUpDown size={12} aria-hidden="true" className="text-muted" />

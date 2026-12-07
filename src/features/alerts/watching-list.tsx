@@ -41,7 +41,7 @@ export function WatchingList({
   if (watches === null) return null;
   if (watches.length === 0)
     return (
-      <p className={cn("text-muted text-sm", className)}>
+      <p className={cn("text-muted text-xs", className)}>
         You're not watching any sections. On a full section, choose "Watch for a
         seat" and we'll let you know when one opens.
       </p>
@@ -104,13 +104,13 @@ function WatchRow({
         <WithTooltip label={`Open ${label} in Schedule`}>
           <a
             href={courseHref(watch.termId, watch.sectionKey)}
-            className="ident font-semibold text-base text-fg hover:underline"
+            className="ident font-semibold text-sm text-fg hover:underline"
           >
             {label}
           </a>
         </WithTooltip>
         {showTerm ? (
-          <span className="text-muted text-sm">{termLabel(watch.termId)}</span>
+          <span className="text-muted text-xs">{termLabel(watch.termId)}</span>
         ) : null}
       </div>
     </ListRow>

@@ -65,9 +65,9 @@ export function CreditsSummary({ size = "page" }: { size?: "page" | "foot" }) {
           className={cn(
             "tnum w-fit",
             size === "page"
-              ? "font-semibold text-lg"
+              ? "font-semibold text-base"
               : // The bar's status shows it from 1024px (plan-bar.tsx).
-                "emph-label text-sm lg:hidden",
+                "emph-label text-xs lg:hidden",
           )}
         >
           {creditsHeadline(totals)}
@@ -90,7 +90,7 @@ export function CreditsSummary({ size = "page" }: { size?: "page" | "foot" }) {
       <p
         className={cn(
           "tnum text-muted",
-          size === "page" ? "text-sm" : "text-xs",
+          size === "page" ? "text-xs" : "text-xs",
         )}
       >
         {totals.earned} earned · {totals.inProgress} in progress ·{" "}

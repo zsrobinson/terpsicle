@@ -126,7 +126,7 @@ export function SeatBell({
           align="end"
           aria-label={`Watch ${label} for a seat`}
         >
-          <div className="font-medium text-base">
+          <div className="font-medium text-sm">
             {full ? (
               <>
                 Find out when <span className="ident">{label}</span> has a seat
@@ -138,7 +138,7 @@ export function SeatBell({
               </>
             )}
           </div>
-          <p className="mt-1 mb-3 text-muted text-sm">
+          <p className="mt-1 mb-3 text-muted text-xs">
             Sign in to watch for a seat. We'll email the address you sign in
             with when one opens, and you'll be watching as soon as you're back.
           </p>

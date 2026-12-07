@@ -70,7 +70,7 @@ export function RegisterPanel() {
           </PanelNote>
         ) : (
           <>
-            <p className="px-4 py-2 text-muted text-sm">
+            <p className="px-4 py-2 text-muted text-xs">
               Register in this order: the sections most likely to fill go first.
               If one fills, try its backup, which also fits your plan.
             </p>
@@ -194,13 +194,13 @@ function ActionRow({
         <span className="min-w-0">
           <span
             className={cn(
-              "block font-medium text-base",
+              "block font-medium text-sm",
               disabled && "text-muted",
             )}
           >
             {label}
           </span>
-          <span className="block text-muted text-sm">{hint}</span>
+          <span className="block text-muted text-xs">{hint}</span>
         </span>
       </button>
     </WithTooltip>

@@ -260,21 +260,21 @@ function NotOffered({
   return (
     <PanelBody className="px-4 py-4">
       {offering?.title ? (
-        <h2 className="emph-title mb-2 text-balance text-lg leading-5">
+        <h2 className="emph-title mb-2 text-balance text-base leading-5">
           {offering.title}
         </h2>
       ) : null}
-      <p className="text-base">
+      <p className="text-sm">
         <span className="ident font-semibold">{code}</span> isn't offered in{" "}
         {termName}.
       </p>
       {unknown ? (
-        <p className="mt-1 text-muted text-sm" data-testid="unknown-course">
+        <p className="mt-1 text-muted text-xs" data-testid="unknown-course">
           No term in the last {OFFERING_YEARS} years had it either. Check the
           code, or search for the course by its name.
         </p>
       ) : offering ? (
-        <div className="mt-2 text-sm leading-4">
+        <div className="mt-2 text-xs leading-4">
           <UsuallyOffered offering={offering} />
         </div>
       ) : null}

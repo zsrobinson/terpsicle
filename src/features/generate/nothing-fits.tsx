@@ -44,11 +44,11 @@ export function NothingFits({
     <div data-testid="nothing-fits">
       <SectionHeader title="No plans" />
       {notes.map(({ id, note }) => (
-        <p key={id} data-testid="wildcard-note" className="px-4 pb-2 text-base">
+        <p key={id} data-testid="wildcard-note" className="px-4 pb-2 text-sm">
           {note}
         </p>
       ))}
-      <p className="px-4 text-base">
+      <p className="px-4 text-sm">
         Nothing fits all of that.{" "}
         {relaxations.length > 0 ? (
           <span className="text-muted">Loosening one of these would help:</span>
@@ -70,7 +70,7 @@ export function NothingFits({
                 <button
                   type="button"
                   onClick={() => onRelax(r)}
-                  className="flex w-full items-start gap-2 rounded-md border border-hairline bg-raised px-2.5 py-1.5 text-left text-base hover:bg-hover"
+                  className="flex w-full items-start gap-2 rounded-md border border-hairline bg-raised px-2.5 py-1.5 text-left text-sm hover:bg-hover"
                 >
                   {/* Wraps rather than truncates: the label is the choice. */}
                   <span className="min-w-0 flex-1 text-pretty">{r.label}</span>
@@ -135,7 +135,7 @@ function NearMissRow({
         </div>
       }
     >
-      <ul className="text-sm">
+      <ul className="text-xs">
         {shown.map((c, i) => (
           <li
             key={`${c.kind}:${c.sectionKeys.join(",")}:${c.day ?? ""}`}

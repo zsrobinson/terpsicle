@@ -18,7 +18,7 @@ export interface BackTo {
 
 /** Back's look, as a link or a button. */
 const BACK =
-  "-ml-1 inline-flex w-fit items-center gap-0.5 font-medium text-muted text-sm transition-colors hover:text-fg max-md:-my-3 max-md:py-3";
+  "-ml-1 inline-flex w-fit items-center gap-0.5 font-medium text-muted text-xs transition-colors hover:text-fg max-md:-my-3 max-md:py-3";
 
 /**
  * The one back affordance: a chevron and the name of where you came from,
@@ -92,7 +92,7 @@ export function BackButton({
  * (`PAGE_SECTION_TITLE`), which `src/components/design-tokens.test.ts` checks.
  */
 export const PAGE_TITLE = {
-  page: "emph-title text-xl",
+  page: "emph-title text-lg",
   display: "emph-title text-balance text-3xl",
 } as const;
 
@@ -103,7 +103,7 @@ export const PAGE_TITLE = {
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 13/18 over a
  *   12px line, actions at the right, and a view switch under it.
  * - `display`: a public reading page's (Reviews): a small label over an
- *   `h1` at 32/38, a 15px status line, the actions beside it, and no rule
+ *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
  *
  * At most one filled button in `actions`; the rest ghost.
@@ -140,13 +140,13 @@ export function PageHeader({
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
             {eyebrow ? (
-              <div className="font-medium text-product-reviews-text text-sm">
+              <div className="font-medium text-product-reviews-text text-xs">
                 {eyebrow}
               </div>
             ) : null}
             <h1 className={PAGE_TITLE.display}>{title}</h1>
             {status ? (
-              <div className="emph-secondary flex flex-wrap items-center gap-x-2 gap-y-1 text-lg">
+              <div className="emph-secondary flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
                 {status}
               </div>
             ) : null}
@@ -169,7 +169,7 @@ export function PageHeader({
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
           <div className="min-w-0 flex-1">
-            <h2 className="emph-heading truncate text-base">{title}</h2>
+            <h2 className="emph-heading truncate text-sm">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}
           </div>
           {actions}
@@ -227,7 +227,7 @@ export function BarTitle({
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col justify-center", className)}>
-      <h1 className="emph-title truncate text-base leading-tight">{title}</h1>
+      <h1 className="emph-title truncate text-sm leading-tight">{title}</h1>
       {status ? (
         <div className="emph-meta flex min-w-0 items-center gap-1 truncate">
           {status}

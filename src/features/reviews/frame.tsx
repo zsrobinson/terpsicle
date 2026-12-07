@@ -75,7 +75,7 @@ export const PAGE_ROW = "px-0";
  * the section's prose, right under its label. A panel's note pads itself
  * to sit among rows; on a page that padding reads as a gap.
  */
-export const PAGE_NOTE = "p-0 text-base";
+export const PAGE_NOTE = "p-0 text-sm";
 
 /**
  * A row's one link, answering for the whole row: its `::after` covers the

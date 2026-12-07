@@ -57,7 +57,7 @@ export function AboutMore({
     rows.push({ label: "Grading", value: course.gradingMethods.join(", ") });
 
   return (
-    <div className="text-sm leading-5">
+    <div className="text-xs leading-5">
       <p>
         {course.description ?? "Testudo has no description for this course."}
       </p>

@@ -21,7 +21,7 @@ export function PlanetTerpChip({ slug }: { slug: string }) {
         href={planetTerpUrl(slug)}
         target="_blank"
         rel="noreferrer"
-        className="hit inline-flex items-center gap-1 rounded-full border border-hairline-strong px-2 text-muted text-sm transition-colors hover:border-fg hover:text-fg"
+        className="hit inline-flex items-center gap-1 rounded-full border border-hairline-strong px-2 text-muted text-xs transition-colors hover:border-fg hover:text-fg"
       >
         PlanetTerp
         <Info size={12} aria-hidden="true" />
@@ -47,8 +47,8 @@ export function PlanetTerpReviewCard({
         data-review={review.id}
         data-source="planetterp"
       >
-        {about ? <p className="text-base text-muted">{about}</p> : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
+        {about ? <p className="text-sm text-muted">{about}</p> : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <Stars rating={review.rating} size={14} />
           {showCourse && review.course ? (
             <span className="ident font-medium">{review.course}</span>

@@ -88,7 +88,7 @@ function SignInLink({ hidden }: { hidden: boolean }) {
 
 export function MarketingFooter() {
   return (
-    <footer className="border-hairline border-t py-4 text-muted text-sm">
+    <footer className="border-hairline border-t py-4 text-muted text-xs">
       <div className="mk-wrap flex flex-wrap items-center gap-x-6 gap-y-3">
         <span className="text-fg">
           <Logo />
