@@ -3,6 +3,8 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fourYearCourses } from "~/core/four-year/course-lookup";
+import { statusAround } from "~/core/four-year/test-helpers";
 import {
   EMPTY_TRANSCRIPT_CHECKS,
   parseTranscript,
@@ -11,7 +13,12 @@ import {
 } from "~/core/four-year/transcript";
 import { PASTES } from "~/core/four-year/transcript/__fixtures__/pastes";
 import { canUndo } from "~/core/plans/history";
-import { aCourseIndexEntry, aFourYear, aFourYearEntry } from "~/fixtures";
+import {
+  aCourseIndexEntry,
+  aFourYear,
+  aFourYearEntry,
+  aFourYearWildcardEntry,
+} from "~/fixtures";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { DataError } from "~/state/data-source";
@@ -20,7 +27,7 @@ import { connectPublished } from "~/state/query/published";
 import { TooltipProvider } from "~/ui/tooltip";
 import { removeGrades } from "./actions";
 import { PlanFirstVisit } from "./first-visit";
-import { ImportView } from "./import-panel";
+import { afterImportNote, ImportView } from "./import-panel";
 import { resetTranscriptImport, useTranscriptImport } from "./import-state";
 import {
   PlanModelProvider,
@@ -508,5 +515,38 @@ describe("the first visit's import card", () => {
     expect(track).toHaveBeenCalledWith("four_year_created", {
       source: "import",
     });
+  });
+});
+
+describe("afterImportNote", () => {
+  const lookup = fourYearCourses([
+    aCourseIndexEntry({ code: "HIST200", genEds: [[{ code: "DSHS" }]] }),
+    aCourseIndexEntry({ code: "HIST210", genEds: [[{ code: "DSHS" }]] }),
+  ]);
+  const statusOf = statusAround("202608");
+  const entry = (id: string, code: string, term: string) =>
+    aFourYearEntry({ id: `entry_${id}_00000`, code, term });
+
+  it("names planned repeats of taken courses and placeholders the import made unneeded", () => {
+    const doc = aFourYear({
+      entries: [
+        entry("a", "HIST200", "202601"),
+        entry("b", "HIST210", "202601"),
+        entry("c", "HIST200", "202708"),
+        aFourYearWildcardEntry({
+          id: "entry_w_00000",
+          term: "202801",
+          wildcard: { kind: "gen-ed", code: "DSHS" },
+        }),
+      ],
+    });
+    expect(afterImportNote(doc, lookup, statusOf)).toBe(
+      "1 planned course is one you've taken and 1 GenEd placeholder isn't needed; Problems can remove them",
+    );
+  });
+
+  it("says nothing when the import left neither", () => {
+    const doc = aFourYear({ entries: [entry("a", "HIST200", "202601")] });
+    expect(afterImportNote(doc, lookup, statusOf)).toBeNull();
   });
 });

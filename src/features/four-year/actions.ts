@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { wildcardLabel } from "~/core/catalog/wildcard";
 import { displayTitle } from "~/core/four-year/display-title";
-import type { FourYearAction } from "~/core/four-year/reducer";
+import { type FourYearAction, fourYearReducer } from "~/core/four-year/reducer";
 import {
   templateAddedLabel,
   templateFit,
@@ -238,6 +238,29 @@ export function removeEntry(doc: FourYearDoc, entry: FourYearEntry): void {
   );
 }
 
+/**
+ * Problems' one tap for several fixes of a kind ("Remove the 3 planned
+ * repeats"): their removals in one step, which Undo takes back whole.
+ */
+export function removeEntries(
+  doc: FourYearDoc,
+  kind: FourYearProblem["kind"],
+  entryIds: readonly LocalId[],
+  label: string,
+): void {
+  if (entryIds.length === 0) return;
+  if (
+    dispatch(
+      { type: "remove-entries", docId: doc.id, entryIds, now: nowIso() },
+      label,
+    )
+  )
+    track("four_year_problems_fixed_together", {
+      kind,
+      count: entryIds.length,
+    });
+}
+
 export function setCredits(
   doc: FourYearDoc,
   entry: FourYearEntry,
@@ -384,18 +407,23 @@ export function importTranscript(
     grades: Readonly<Record<LocalId, Grade>>;
     keptGrades: boolean;
   },
+  /** A second sentence for the toast, from the plan as the import leaves it. */
+  note?: (after: FourYearDoc) => string | null,
 ): boolean {
-  const changed = dispatch(
-    {
-      type: "import",
-      docId: doc.id,
-      replace: imported.replace,
-      entries: imported.entries,
-      grades: imported.grades,
-      now: nowIso(),
-    },
-    importSummary(imported.entries),
-  );
+  const action: FourYearAction = {
+    type: "import",
+    docId: doc.id,
+    replace: imported.replace,
+    entries: imported.entries,
+    grades: imported.grades,
+    now: nowIso(),
+  };
+  const after = note
+    ? fourYearReducer({ docs: [doc] }, action).docs[0]
+    : undefined;
+  const more = after ? note?.(after) : null;
+  const summary = importSummary(imported.entries);
+  const changed = dispatch(action, more ? `${summary}. ${more}` : summary);
   if (changed)
     track("transcript_imported", {
       lines: imported.entries.length,

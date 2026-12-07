@@ -430,6 +430,63 @@ describe("detectFourYearProblems", () => {
     });
   });
 
+  describe("GenEd placeholders you no longer need", () => {
+    const genEdLookup = fourYearCourses([
+      aCourseIndexEntry({
+        code: "HIST200",
+        genEds: [[{ code: "DSHS" }]],
+        ...none,
+      }),
+      aCourseIndexEntry({
+        code: "HIST210",
+        genEds: [[{ code: "DSHS" }]],
+        ...none,
+      }),
+    ]);
+    const dshs = (id: string, term: string) =>
+      aFourYearWildcardEntry({
+        id: `entry_${id}`,
+        term,
+        wildcard: { kind: "gen-ed", code: "DSHS" },
+      });
+    const run = (entries: FourYearEntry[]) =>
+      detectFourYearProblems(input(entries, { lookup: genEdLookup })).filter(
+        (p) => p.kind === "unneeded-placeholder",
+      );
+
+    it("flags a planned placeholder once taken courses cover its category", () => {
+      const problems = run([
+        course("a", "HIST200", "202601"),
+        course("b", "HIST210", "202608"),
+        dshs("placeholder", "202708"),
+      ]);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]?.title).toEqual([
+        { kind: "text", text: "Fall 2027's DSHS placeholder isn't needed" },
+      ]);
+      expect(problems[0]?.fix).toEqual({
+        kind: "remove",
+        entryId: "entry_placeholder",
+        label: "Remove the placeholder",
+      });
+      for (const p of problems)
+        expect(FourYearProblemSchema.safeParse(p).success).toBe(true);
+    });
+
+    it("leaves it alone while the category still needs it, or when only planned courses cover it", () => {
+      expect(
+        run([course("a", "HIST200", "202601"), dshs("placeholder", "202708")]),
+      ).toEqual([]);
+      expect(
+        run([
+          course("a", "HIST200", "202601"),
+          course("b", "HIST210", "202701"),
+          dshs("placeholder", "202708"),
+        ]),
+      ).toEqual([]);
+    });
+  });
+
   it("offers to remove a repeat even when that leaves its semester under full time", () => {
     const problems = detectFourYearProblems(
       input([

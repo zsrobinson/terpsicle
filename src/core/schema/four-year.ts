@@ -222,6 +222,7 @@ export const FourYearProblemKindSchema = z.enum([
   "not-offered-lately",
   "unmatched-credit",
   "unlikely-term",
+  "unneeded-placeholder",
 ]);
 export type FourYearProblemKind = z.infer<typeof FourYearProblemKindSchema>;
 
@@ -234,6 +235,7 @@ export const FOUR_YEAR_PROBLEM_SEVERITY = {
   "not-offered-lately": "info",
   "unmatched-credit": "info",
   "unlikely-term": "info",
+  "unneeded-placeholder": "info",
 } as const satisfies Record<
   FourYearProblemKind,
   z.infer<typeof SeveritySchema>

@@ -213,6 +213,11 @@ export interface AnalyticsEvents {
   four_year_wildcard_resolved: { kind: "pattern" | "gen-ed" };
   four_year_problem_opened: { kind: FourYearProblemKind };
   four_year_problem_fix_applied: { kind: FourYearProblemKind };
+  /** One tap for every fix of a kind; `count` is how many blocks it removed. */
+  four_year_problems_fixed_together: {
+    kind: FourYearProblemKind;
+    count: number;
+  };
   four_year_details_saved: {
     genEds: number;
     countsAs: boolean;

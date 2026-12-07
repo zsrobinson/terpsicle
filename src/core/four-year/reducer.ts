@@ -108,6 +108,13 @@ export type FourYearAction =
       now: IsoDateTime;
     }
   | { type: "remove"; docId: LocalId; entryId: LocalId; now: IsoDateTime }
+  /** Several blocks at once (Problems' "Remove the 3 planned repeats"), one step for Undo. */
+  | {
+      type: "remove-entries";
+      docId: LocalId;
+      entryIds: readonly LocalId[];
+      now: IsoDateTime;
+    }
   /** Replaces a placeholder with a course, in place. `genEdChoices` from `choicesForWildcard`. */
   | {
       type: "resolve-wildcard";
@@ -536,6 +543,10 @@ export function fourYearReducer(
     case "remove":
       return updateDoc(state, action.docId, action.now, (doc) =>
         removeEntry(doc, action.entryId),
+      );
+    case "remove-entries":
+      return updateDoc(state, action.docId, action.now, (doc) =>
+        action.entryIds.reduce(removeEntry, doc),
       );
     case "resolve-wildcard":
       return updateDoc(state, action.docId, action.now, (doc) =>

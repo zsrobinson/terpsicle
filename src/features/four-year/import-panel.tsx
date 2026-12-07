@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef } from "react";
 import { displayTitle } from "~/core/four-year/display-title";
+import { detectFourYearProblems } from "~/core/four-year/problems";
 import { fourYearTermLabel, latestTermOf } from "~/core/four-year/terms";
 import {
   buildTranscriptImport,
@@ -23,7 +24,7 @@ import {
   type GenEdCode,
   type TranscriptSkipReason,
 } from "~/core/schema";
-import type { FourYearTerm } from "~/core/schema/four-year";
+import type { FourYearDoc, FourYearTerm } from "~/core/schema/four-year";
 import { countWords } from "~/core/words";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
@@ -481,6 +482,49 @@ export function useImportRecognized(): boolean {
   return useTranscriptImport((s) => s.parse?.recognized === true);
 }
 
+/**
+ * The import toast's second sentence: planned courses that repeat what the
+ * transcript says you took, and GenEd placeholders it makes unneeded, both of
+ * which Problems removes in one tap. Null when there are neither.
+ */
+export function afterImportNote(
+  doc: FourYearDoc,
+  lookup: Parameters<typeof detectFourYearProblems>[0]["lookup"],
+  statusOf: Parameters<typeof detectFourYearProblems>[0]["statusOf"],
+): string | null {
+  const problems = detectFourYearProblems({
+    doc,
+    lookup,
+    statusOf,
+    latestTermId: null,
+  });
+  const termOf = (id: string) => doc.entries.find((e) => e.id === id)?.term;
+  const repeats = problems.filter((p) => {
+    if (p.kind !== "repeated-course" || p.fix?.kind !== "remove") return false;
+    const earlier = p.subjects[1];
+    const term = earlier?.kind === "entry" ? termOf(earlier.entryId) : null;
+    return term != null && statusOf(term) !== "planned";
+  }).length;
+  const placeholders = problems.filter(
+    (p) => p.kind === "unneeded-placeholder" && p.fix !== null,
+  ).length;
+  const parts = [
+    repeats > 0
+      ? repeats === 1
+        ? "1 planned course is one you've taken"
+        : `${repeats} planned courses are ones you've taken`
+      : null,
+    placeholders > 0
+      ? placeholders === 1
+        ? "1 GenEd placeholder isn't needed"
+        : `${placeholders} GenEd placeholders aren't needed`
+      : null,
+  ].filter((s) => s !== null);
+  if (parts.length === 0) return null;
+  const them = repeats + placeholders === 1 ? "it" : "them";
+  return `${parts.join(" and ")}; Problems can remove ${them}`;
+}
+
 export function ImportPanel() {
   const { doc, columns, statusOf } = useModel();
   const nav = usePlanNav();
@@ -554,12 +598,16 @@ export function ImportPanel() {
       { ...checks, mappings },
       { lookup, newId: newLocalId },
     );
-    const done = importTranscript(current, {
-      replace: importReplaceTerms(columns, statusOf),
-      entries,
-      grades,
-      keptGrades: checks.keepGrades,
-    });
+    const done = importTranscript(
+      current,
+      {
+        replace: importReplaceTerms(columns, statusOf),
+        entries,
+        grades,
+        keptGrades: checks.keepGrades,
+      },
+      (after) => afterImportNote(after, lookup, statusOf),
+    );
     if (!done) {
       setImportStatus(
         false,

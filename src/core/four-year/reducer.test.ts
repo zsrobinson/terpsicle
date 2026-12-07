@@ -299,6 +299,28 @@ describe("entries", () => {
     ).toBe(removed);
   });
 
+  it("removes several entries in one step, and nothing when none are there", () => {
+    const graded = {
+      docs: [{ ...only(filled), grades: { entry_a: "A" as const } }],
+    };
+    const removed = run(graded, {
+      type: "remove-entries",
+      docId: doc.id,
+      entryIds: ["entry_a", "entry_c"],
+      now: LATER,
+    });
+    expect(ids(removed)).toEqual(["entry_b"]);
+    expect(only(removed).grades).toEqual({});
+    expect(
+      run(removed, {
+        type: "remove-entries",
+        docId: doc.id,
+        entryIds: ["entry_a", "entry_c"],
+        now: LATER,
+      }),
+    ).toBe(removed);
+  });
+
   it("never loses or duplicates an entry, whatever moves", () => {
     const terms = ["before", "202608", "202701", "202705", "202708"] as const;
     const entries: FourYearEntry[] = [

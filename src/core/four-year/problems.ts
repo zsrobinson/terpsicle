@@ -21,6 +21,7 @@ import {
   type FourYearProblem,
   type FourYearProblemKind,
   type FourYearSubject,
+  type FourYearWildcardEntry,
 } from "../schema/four-year";
 import {
   countsAsCode,
@@ -32,6 +33,7 @@ import {
 } from "./course-lookup";
 import { columnSummary, earnedNothing, FULL_TIME_CREDITS } from "./credits";
 import { displayTitle } from "./display-title";
+import { allocateGenEds, genEdRequirementOf } from "./gen-ed";
 import type { CourseOffering, FourYearOfferings } from "./offerings";
 import {
   concurrentCodes,
@@ -243,6 +245,65 @@ function repeatedProblems({
           ),
         ],
         fix,
+      ),
+    );
+  }
+  return out;
+}
+
+/**
+ * A GenEd placeholder still planned for a category that courses you've
+ * finished or are taking already meet: after an import, a sample plan's
+ * "Any DSHU course" can be one you no longer need. Counted the way the
+ * GenEd view counts, from Testudo's codes, never the planned courses.
+ */
+function unneededPlaceholderProblems({
+  doc,
+  lookup,
+  statusOf,
+}: FourYearProblemsInput): FourYearProblem[] {
+  const placeholders = doc.entries.filter(
+    (e): e is FourYearWildcardEntry =>
+      e.kind === "wildcard" &&
+      e.wildcard.kind === "gen-ed" &&
+      statusOf(e.term) === "planned",
+  );
+  if (placeholders.length === 0) return [];
+  const taken = doc.entries.filter(
+    (e) => e.kind !== "wildcard" && statusOf(e.term) !== "planned",
+  );
+  const { progress } = allocateGenEds(
+    { entries: taken, grades: doc.grades },
+    lookup,
+    statusOf,
+  );
+  const met = new Set(
+    progress.filter((p) => p.short === 0).map((p) => p.requirement.id),
+  );
+  const out: FourYearProblem[] = [];
+  for (const entry of placeholders) {
+    if (entry.wildcard.kind !== "gen-ed") continue;
+    const requirement = genEdRequirementOf(entry.wildcard.code);
+    if (!requirement || !met.has(requirement.id)) continue;
+    out.push(
+      problem(
+        "unneeded-placeholder",
+        [{ kind: "entry", entryId: entry.id }],
+        [
+          text(
+            `${fourYearTermLabel(entry.term)}'s ${entry.wildcard.code} placeholder isn't needed`,
+          ),
+        ],
+        [
+          text(
+            `Courses you've taken or are taking already cover ${requirement.label}, by Testudo's GenEd codes. The degree audit is the official check.`,
+          ),
+        ],
+        {
+          kind: "remove",
+          entryId: entry.id,
+          label: "Remove the placeholder",
+        },
       ),
     );
   }
@@ -497,7 +558,11 @@ function rawProblems(input: FourYearProblemsInput): FourYearProblem[] {
       ...(lately.length > 0 ? [] : unlikelyTermProblem(input, entry)),
     );
   }
-  out.push(...repeatedProblems(input), ...lightSemesterProblems(input));
+  out.push(
+    ...repeatedProblems(input),
+    ...unneededPlaceholderProblems(input),
+    ...lightSemesterProblems(input),
+  );
   return out;
 }
 
