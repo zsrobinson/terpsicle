@@ -17,7 +17,7 @@ export function ChatTermLabel() {
   if (!termId) return null;
   const full = name ?? termLabel(termId);
   return (
-    <span className="flex min-w-0 items-center gap-1.5 px-1.5 text-base text-muted max-md:px-1">
+    <span className="flex min-w-0 items-center gap-1.5 px-1.5 text-sm text-muted max-md:px-1">
       {/* A phone says "Fall ’26", so the name and its tag read whole. */}
       <span className="truncate max-sm:hidden">{full}</span>
       <span className="hidden whitespace-nowrap max-sm:inline">

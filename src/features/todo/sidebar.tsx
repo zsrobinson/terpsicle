@@ -171,7 +171,7 @@ export function DoneCount({
     line,
   );
   return (
-    <span className="tnum grid shrink-0 text-sm">
+    <span className="tnum grid shrink-0 text-xs">
       <span className={cn(cell, "emph-label", !all && "invisible")}>
         <Check size={13} strokeWidth={2.5} aria-hidden="true" />
         {doneOfWords({ done: progress.total, total: progress.total })}
@@ -226,7 +226,7 @@ function CourseLine({
         <span
           data-private={row.code ? undefined : ""}
           className={cn(
-            "min-w-0 flex-1 truncate font-medium text-sm",
+            "min-w-0 flex-1 truncate font-medium text-xs",
             row.code && "ident",
             row.hidden && "line-through",
           )}
@@ -234,7 +234,7 @@ function CourseLine({
           {name}
         </span>
         {row.hidden ? null : row.total === 0 ? (
-          <span className="emph-meta shrink-0 text-sm">Nothing due</span>
+          <span className="emph-meta shrink-0 text-xs">Nothing due</span>
         ) : (
           <DoneCount progress={row} />
         )}
@@ -287,7 +287,7 @@ function CourseLine({
         </span>
       </div>
       {row.hidden ? (
-        <p className="emph-secondary pl-6 text-sm">Hidden everywhere in Todo</p>
+        <p className="emph-secondary pl-6 text-xs">Hidden everywhere in Todo</p>
       ) : row.total > 0 ? (
         <ProgressBar
           progress={row}
@@ -343,7 +343,7 @@ function WeekSection({
       />
       {rows.length === 0 ? (
         // What this section will show: not a claim about the week.
-        <p className="emph-secondary px-4 py-3 text-sm">
+        <p className="emph-secondary px-4 py-3 text-xs">
           Each course shows here once something's due, with a bar that fills as
           you check things off.
         </p>
@@ -351,9 +351,9 @@ function WeekSection({
         <>
           <div className="flex flex-col gap-2 border-hairline border-b px-4 pt-3 pb-4">
             <div className="flex h-5 items-center gap-3">
-              <span className="emph-label flex-1 text-sm">All courses</span>
+              <span className="emph-label flex-1 text-xs">All courses</span>
               {total.total === 0 ? (
-                <span className="emph-meta text-sm">Nothing due</span>
+                <span className="emph-meta text-xs">Nothing due</span>
               ) : (
                 <DoneCount progress={total} />
               )}
@@ -426,12 +426,12 @@ export function WeekSummary({
     >
       <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
         <div className="flex min-h-5 flex-wrap items-center gap-x-3">
-          <h2 id={`${listId}-title`} className="emph-heading flex-1 text-base">
+          <h2 id={`${listId}-title`} className="emph-heading flex-1 text-sm">
             {title}
           </h2>
           {total.total === 0 ? (
             // Not "Nothing due" before there's anything to know it from.
-            <span className="emph-meta text-sm">
+            <span className="emph-meta text-xs">
               {knowsDue ? "Nothing due" : "Nothing yet"}
             </span>
           ) : (
@@ -459,7 +459,7 @@ export function WeekSummary({
               aria-expanded={open}
               aria-controls={listId}
               onClick={toggle}
-              className="hit emph-label flex min-h-11 items-center gap-1 text-sm"
+              className="hit emph-label flex min-h-11 items-center gap-1 text-xs"
             >
               By course
               <ChevronDown
@@ -474,7 +474,7 @@ export function WeekSummary({
           </WithTooltip>
         ) : (
           // What this card will show: not a claim about the week.
-          <p className="emph-secondary min-w-0 flex-1 py-2 text-sm">
+          <p className="emph-secondary min-w-0 flex-1 py-2 text-xs">
             Each course shows here once something's due.
           </p>
         )}
@@ -534,9 +534,9 @@ export function Undated({
         aria-label={NO_DATE}
         className="scroll-mt-(--todo-sticky,0px)"
       >
-        <h2 className="emph-heading flex min-h-11 items-center gap-2 pl-1 text-base">
+        <h2 className="emph-heading flex min-h-11 items-center gap-2 pl-1 text-sm">
           {NO_DATE}
-          <span className="emph-meta tnum text-sm">{undated.length}</span>
+          <span className="emph-meta tnum text-xs">{undated.length}</span>
         </h2>
         <ul className="rounded-2xl bg-panel px-4 ring-1 ring-hairline">
           <Rows items={undated} done={false} props={props} />

@@ -287,7 +287,7 @@ function Row({
               {kind}
             </span>
           ) : null}
-          <span className="ml-auto flex shrink-0 items-baseline gap-1.5 text-sm">
+          <span className="ml-auto flex shrink-0 items-baseline gap-1.5 text-xs">
             {grade ? (
               <span data-private className="font-semibold">
                 {grade}
@@ -298,7 +298,7 @@ function Row({
         </p>
         {line.code !== null ? (
           <>
-            <p className="truncate text-muted text-sm">
+            <p className="truncate text-muted text-xs">
               {catalogTitle ?? title}
             </p>
             {/* The transcript's own words, when they say something else. */}
@@ -411,7 +411,7 @@ export function ImportCheck({ columns = false }: { columns?: boolean }) {
         <h2 id="plan-import-check" className="emph-heading">
           Check what we read
         </h2>
-        <p role="status" className="text-muted text-sm">
+        <p role="status" className="text-muted text-xs">
           {importScope(included)} to import. Untick anything you'd rather leave
           out.
         </p>
@@ -624,11 +624,11 @@ export function ImportPanel() {
   return (
     <div className="flex flex-col">
       <div className="space-y-2 px-4 py-3">
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           In Testudo, open Unofficial Transcript, select everything on the page
           ({modKey("A")}), copy, and paste it here.
         </p>
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           Your transcript is read here, in your browser, and never saved or
           sent. Only the courses you import are saved.
         </p>
@@ -668,13 +668,13 @@ export function ImportPanel() {
           ) : null}
         </div>
         {parse && !recognized ? (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-xs">
             That doesn't look like a UMD unofficial transcript. Copy the whole
             page from Testudo's Unofficial Transcript.
           </p>
         ) : recognized && wide ? (
           // The count is over the list beside this; here, what to do.
-          <p role="status" className="text-muted text-sm">
+          <p role="status" className="text-muted text-xs">
             Check what we read beside this, then import.
           </p>
         ) : null}

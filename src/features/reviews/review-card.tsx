@@ -23,7 +23,7 @@ import { useReviews } from "./reviews-store";
 /** A review's row: roomy, since each is a short read of its own. */
 export const REVIEW_ROW = "px-0 py-4";
 /** The line over the words: the stars, the course, the term and the month. */
-const META = "flex flex-wrap items-center gap-x-3 gap-y-1 text-base";
+const META = "flex flex-wrap items-center gap-x-3 gap-y-1 text-sm";
 /** The words themselves. */
 export const REVIEW_BODY =
   "whitespace-pre-line break-words text-prose text-pretty";
@@ -76,7 +76,7 @@ export function ReviewCard({
   if (reported)
     return (
       <ListRow as="li" className={REVIEW_ROW}>
-        <article className="text-base text-muted">
+        <article className="text-sm text-muted">
           You reported this review. Thanks: a moderator will look at it.
         </article>
       </ListRow>
@@ -88,7 +88,7 @@ export function ReviewCard({
     // is the whole review.
     <ListRow as="li" align="start" className={REVIEW_ROW}>
       <article className="flex flex-col gap-2" data-review={review.id}>
-        {about ? <p className="text-base text-muted">{about}</p> : null}
+        {about ? <p className="text-sm text-muted">{about}</p> : null}
         <div className={META}>
           <Stars rating={review.rating} size={14} />
           {showCourse ? (
@@ -120,7 +120,7 @@ export function ReviewCard({
           <ReportForm reviewId={review.id} onDone={() => setReporting(false)} />
         ) : null}
         {standing?.detail ? (
-          <p className="text-muted text-sm">{standing.detail}</p>
+          <p className="text-muted text-xs">{standing.detail}</p>
         ) : null}
       </article>
     </ListRow>
@@ -151,7 +151,7 @@ export function OwnReviewCard({
   return (
     <ListRow as="li" align="start" className={REVIEW_ROW}>
       <article className="flex flex-col gap-2" data-review={review.id}>
-        {about ? <p className="text-base">{about}</p> : null}
+        {about ? <p className="text-sm">{about}</p> : null}
         <div className={META}>
           <span className="bg-hover px-1.5 font-medium">{standing.label}</span>
           <Stars rating={review.rating} size={14} />
@@ -169,7 +169,7 @@ export function OwnReviewCard({
           </p>
         ) : null}
         {standing.detail ? (
-          <p className="text-muted text-sm">{standing.detail}</p>
+          <p className="text-muted text-xs">{standing.detail}</p>
         ) : null}
         <div className="flex flex-wrap items-center gap-1">
           <OwnActions own={review} level={level} onEdit={onEdit} label={null} />
@@ -193,7 +193,7 @@ function OwnActions({
   const { editable } = reviewStanding(own);
   return (
     <>
-      {label ? <span className="mr-1 text-faint text-sm">{label}</span> : null}
+      {label ? <span className="mr-1 text-faint text-xs">{label}</span> : null}
       {level === "on" && editable && onEdit ? (
         <WithTooltip label="Change your rating or words">
           <Button variant="ghost" size="row" onClick={() => onEdit(own)}>

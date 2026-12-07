@@ -82,7 +82,7 @@ export function CoffeeButton({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent side={side} align="end" className="w-[272px]">
-        <p className="text-base">{COFFEE_PITCH}</p>
+        <p className="text-sm">{COFFEE_PITCH}</p>
         <WithTooltip label="Opens Buy Me a Coffee in a new tab" side="bottom">
           <Button
             size="sm"

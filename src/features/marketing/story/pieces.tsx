@@ -119,11 +119,11 @@ function Card({
         className,
       )}
     >
-      <div className="flex h-9 items-center gap-2 border-hairline border-b px-3 text-base">
+      <div className="flex h-9 items-center gap-2 border-hairline border-b px-3 text-sm">
         <Mark id={product} size={16} />
         <span className="shrink-0 font-semibold">{title}</span>
         {meta ? (
-          <span className="min-w-0 truncate text-muted text-sm">{meta}</span>
+          <span className="min-w-0 truncate text-muted text-xs">{meta}</span>
         ) : null}
         {right ? <span className="ml-auto shrink-0">{right}</span> : null}
       </div>
@@ -204,12 +204,12 @@ function ProblemsPiece({
   return (
     <div className="flex h-full flex-col border-keyline border-r bg-bg text-fg shadow-offset">
       <div className="mk-problems-head flex min-h-12 shrink-0 flex-col justify-center border-hairline border-b px-4 py-1">
-        <span className="font-semibold text-base">Problems</span>
-        <span className="tnum text-muted text-sm">
+        <span className="font-semibold text-sm">Problems</span>
+        <span className="tnum text-muted text-xs">
           {problemWords(problems.length)}
         </span>
       </div>
-      <div className="mk-problems-group flex h-9 shrink-0 items-center gap-2 border-hairline border-b px-4 text-sm">
+      <div className="mk-problems-group flex h-9 shrink-0 items-center gap-2 border-hairline border-b px-4 text-xs">
         <span className="font-medium">Worth a look</span>
         <span className="tnum text-muted">{problems.length}</span>
       </div>
@@ -229,10 +229,10 @@ function ProblemsPiece({
               />
             }
           >
-            <span className="block font-medium text-base">
+            <span className="block font-medium text-sm">
               <Codes text={p.title} />
             </span>
-            <span className="mt-0.5 block text-muted text-sm">{p.detail}</span>
+            <span className="mt-0.5 block text-muted text-xs">{p.detail}</span>
             <div className="mt-2 flex">
               {p.fix.kind === "watch" ? (
                 <WatchButton
@@ -326,7 +326,7 @@ function ReviewsPiece() {
           <button
             type="button"
             aria-label="Rated 4.4 from 72 reviews"
-            className="flex items-center gap-1 text-sm hover:bg-hover"
+            className="flex items-center gap-1 text-xs hover:bg-hover"
           >
             <StarMark size={13} />
             <span className="tnum font-semibold">4.4</span>
@@ -337,7 +337,7 @@ function ReviewsPiece() {
     >
       <div className="flex flex-col gap-3 p-3">
         <figure className="flex flex-col gap-1">
-          <blockquote className="text-sm">
+          <blockquote className="text-xs">
             &ldquo;Homework is long, but it's exactly what's on the exams. Go to
             office hours early.&rdquo;
           </blockquote>
@@ -346,7 +346,7 @@ function ReviewsPiece() {
           </figcaption>
         </figure>
         <div>
-          <p className="tnum text-sm">
+          <p className="tnum text-xs">
             <span className="font-semibold">82% got an A or B</span>
             <span className="text-muted"> · average GPA 3.21</span>
           </p>
@@ -458,7 +458,7 @@ function ChatPiece() {
       <WithTooltip label="Open Chat">
         <a
           href="/chat"
-          className="mk-join flex h-8 items-center gap-2 border border-keyline bg-raised px-2.5 font-semibold text-base shadow-offset hover:bg-hover"
+          className="mk-join flex h-8 items-center gap-2 border border-keyline bg-raised px-2.5 font-semibold text-sm shadow-offset hover:bg-hover"
         >
           <Mark id="chat" size={14} />
           Join CMSC351 chat
@@ -488,10 +488,10 @@ function ChatPiece() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className="font-semibold text-sm">{m.who}</span>
+                  <span className="font-semibold text-xs">{m.who}</span>
                   <span className="text-faint text-xs">{m.when}</span>
                 </span>
-                <span className="block break-words text-sm">{m.text}</span>
+                <span className="block break-words text-xs">{m.text}</span>
               </span>
             </li>
           ))}
@@ -526,10 +526,10 @@ function ChatPiece() {
 function PlanPiece() {
   return (
     <div className="flex flex-col border border-keyline bg-product-plan-soft text-fg shadow-offset">
-      <div className="flex h-9 items-center gap-2 border-hairline border-b px-3 text-base">
+      <div className="flex h-9 items-center gap-2 border-hairline border-b px-3 text-sm">
         <Mark id="plan" size={16} />
         <span className="whitespace-nowrap font-semibold">Spring 2027</span>
-        <span className="tnum ml-auto whitespace-nowrap text-muted text-sm">
+        <span className="tnum ml-auto whitespace-nowrap text-muted text-xs">
           {CREDITS} cr
         </span>
       </div>
@@ -539,7 +539,7 @@ function PlanPiece() {
             key={c.code}
             className="flex flex-col border border-hairline-strong bg-raised px-2 py-1"
           >
-            <span className="flex items-baseline gap-2 text-sm">
+            <span className="flex items-baseline gap-2 text-xs">
               <span className="ident font-semibold">{c.code}</span>
               <span className="tnum text-muted text-xs">{c.credits} cr</span>
               {c.genEd ? (
@@ -558,7 +558,7 @@ function PlanPiece() {
         {/* A sample: the link opens Schedule, and only your own plan has
             courses to hand over (Plan's "View schedule", V3 §2.12). */}
         <WithTooltip label="Opens Schedule. From your own plan, it brings the semester's courses along.">
-          <a href={SCHEDULE_PATH} className="mk-link font-semibold text-sm">
+          <a href={SCHEDULE_PATH} className="mk-link font-semibold text-xs">
             View schedule
           </a>
         </WithTooltip>

@@ -19,7 +19,7 @@ export function ReviewsPreviewSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-6">
-        <SheetTitle className="font-semibold text-lg tracking-tight">
+        <SheetTitle className="font-semibold text-base tracking-tight">
           {name}
         </SheetTitle>
         {children}

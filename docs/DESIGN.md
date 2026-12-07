@@ -194,7 +194,7 @@ The v2 brand came from a prototype track: a "Bulletin" paper round, then six var
 
 - **Geist** for everything but codes, self-hosted (`@fontsource-variable/geist`), as the shell's Rhea components set it. (Ink used Bricolage Grotesque until 2026-12-05.)
 - **Geist Mono** for codes (course, section, building, gen-ed), as before (UX-REVIEW §2.7).
-- The UX-REVIEW §2.1 scale and density are unchanged, but **in rem** (13px is `0.8125rem`), so text follows the person's own size setting; layouts hold at 200% text. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
+- The scale is Rhea's own (docs/decisions.md, "Rhea's own type scale"), **in rem** (14px is `0.875rem`), so text follows the person's own size setting; layouts hold at 200% text. Weights: 400 body, 500 labels, 600 titles, codes and buttons. 700 only in the marketing page's display headings, which have their own sizes (`marketing.css`, not the app's scale).
 - **The wordmark:** lowercase "terpsicle", Geist 600, 17px, tracking -0.02em (the `wordmark` utility).
 
 ### 7.3 Shape and elevation
@@ -250,7 +250,7 @@ Every page has the family bar (docs/COHESION.md §4): from 1100px, the five prod
 - **Rows** sit on the page. Nothing in a row is darker or bolder than the band over it: a row's name is at most 600 (a code that names a row, like CMSC351, is 600 in `ident`), and its supporting lines are muted.
 - In dark mode, `band` is a step past `panel` and `raised`, so a band shows in a sheet or a popover too.
 
-**Reading pages (Home, Reviews, Settings): larger type carries the hierarchy.** There are no bands. A page's title is larger than its sections' titles, and those are larger than their content, all on the page's paper: 18px, 15px and 13px on Settings, Home and the other note pages; 32px, 22px and 16px prose on Reviews' display pages (`PAGE_TITLE` and `PAGE_SECTION_TITLE` in the kit, which `src/components/design-tokens.test.ts` checks). A section is a `PageSection` (a hairline and a heading), never a box. A raised, keylined box is a `Card`, for one thing you press or that floats.
+**Reading pages (Home, Reviews, Settings): larger type carries the hierarchy.** There are no bands. A page's title is larger than its sections' titles, and those are larger than their content, all on the page's paper: 18px, 16px and 14px on Settings, Home and the other note pages; 32px, 22px and 16px prose on Reviews' display pages (`PAGE_TITLE` and `PAGE_SECTION_TITLE` in the kit, which `src/components/design-tokens.test.ts` checks). A section is a `PageSection` (a hairline and a heading), never a box. A raised, keylined box is a `Card`, for one thing you press or that floats.
 
 **The levels, in both languages:** the kit's own slots (`PageHeader`, `PageSection`, `SectionHeader`, `GroupHeader`, `ListRow`, `EmptyState`, `PanelNote`) set ink and weight. Where a feature has no slot, it uses one of five utilities in `src/styles.css`. These set ink and weight; the size stays the caller's, except Meta.
 

@@ -29,8 +29,8 @@ export function WatchExplainer({
   // Until the settings answer, the defaults: both on.
   const channels = settings?.seatOpen ?? { push: true, email: true };
   return (
-    <div className="text-sm">
-      <div className="font-medium text-base">
+    <div className="text-xs">
+      <div className="font-medium text-sm">
         {full ? (
           <>
             Find out when <span className="ident">{label}</span> has a seat

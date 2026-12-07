@@ -9,9 +9,9 @@ import { HapticTap } from "./haptic";
 // a press that moves the button down a pixel. No shadows: Rhea draws none on
 // controls. Classes are Rhea's, translated to this app's tokens: `bg-hover`
 // is Rhea's `muted` surface (here `muted` is the gray text color), and
-// `text-base` is a control's size (the type scale in styles.css).
+// `text-sm` is a control's size (the type scale in styles.css).
 const buttonVariants = cva(
-  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-2xl border border-transparent bg-clip-padding text-base font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-2xl border border-transparent bg-clip-padding text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -43,8 +43,8 @@ const buttonVariants = cva(
         sm: "min-h-7 gap-1 px-3 max-md:hit max-md:min-h-9",
         // Rhea's xs: the one size for actions inside list rows ("Switch",
         // "Stop watching"). `row` is its older name.
-        xs: "min-h-6 gap-1 px-2.5 text-sm max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
-        row: "min-h-6 gap-1 px-2.5 text-sm max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
+        xs: "min-h-6 gap-1 px-2.5 text-xs max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
+        row: "min-h-6 gap-1 px-2.5 text-xs max-md:hit max-md:min-h-8 [&_svg:not([class*='size-'])]:size-3",
         icon: "size-8 max-md:hit max-md:size-10",
         "icon-xs":
           "size-6 max-md:hit max-md:size-8 [&_svg:not([class*='size-'])]:size-3",

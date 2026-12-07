@@ -34,7 +34,7 @@ export function HowEstimate({
   };
 
   return (
-    <div className="px-4 pt-3 text-muted text-sm">
+    <div className="px-4 pt-3 text-muted text-xs">
       <p>
         Estimates use campus paths at your pace.{" "}
         <WithTooltip label={open ? "Hide the math" : "See the math"}>

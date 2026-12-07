@@ -320,11 +320,11 @@ function MenuSheet({
         finalFocus={finalFocus}
       >
         <div className="shrink-0 px-4 pt-1.5 pb-2">
-          <p id={headingId} className="emph-heading text-base">
+          <p id={headingId} className="emph-heading text-sm">
             {title}
           </p>
           {description ? (
-            <p className="emph-secondary text-sm">{description}</p>
+            <p className="emph-secondary text-xs">{description}</p>
           ) : null}
         </div>
         <div
@@ -476,7 +476,7 @@ function ActionContextMenu({
                     what it's for (the sheet on a phone does the same). */}
                 <div
                   id={headingId}
-                  className="truncate px-2 py-1 text-sm text-muted"
+                  className="truncate px-2 py-1 text-xs text-muted"
                 >
                   {title}
                 </div>
@@ -563,7 +563,7 @@ const menuItemClass = MENU_ITEM;
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
 // one in accent-soft with its check (the mockups' plans sheet).
 const sheetItemClass =
-  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-base outline-none active:bg-hover focus-visible:bg-hover aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /** The label, with an optional muted line under it. */
 function ItemText({
@@ -584,7 +584,7 @@ function ItemText({
       <span className="block truncate">{label}</span>
       {hint ? (
         // Two lines at most, where a menu's width runs out.
-        <span className="line-clamp-2 text-pretty text-muted text-sm">
+        <span className="line-clamp-2 text-pretty text-muted text-xs">
           {hint}
         </span>
       ) : null}
@@ -592,7 +592,7 @@ function ItemText({
         <span
           id={note.id}
           aria-hidden="true"
-          className="block text-muted text-sm leading-snug"
+          className="block text-muted text-xs leading-snug"
         >
           {note.text}
         </span>
@@ -604,7 +604,7 @@ function ItemText({
 function Shortcut({ keys }: { keys?: string }) {
   if (!keys) return null;
   return (
-    <span className="ml-auto pl-3 text-sm tracking-widest text-muted">
+    <span className="ml-auto pl-3 text-xs tracking-widest text-muted">
       {keys}
     </span>
   );
@@ -975,7 +975,7 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
   const shape = useContext(ShapeContext);
   if (shape.kind === "menu")
     return (
-      <Menu.GroupLabel id={id} className="px-2 py-1 text-sm text-muted">
+      <Menu.GroupLabel id={id} className="px-2 py-1 text-xs text-muted">
         {children}
       </Menu.GroupLabel>
     );
@@ -983,7 +983,7 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
     <div
       id={id}
       className={cn(
-        "px-4 pt-2 pb-1 text-sm text-muted",
+        "px-4 pt-2 pb-1 text-xs text-muted",
         // Under a sheet title that already says it, it only names the group.
         children === shape.title && "sr-only",
       )}
@@ -1140,7 +1140,7 @@ function ActionMenuText({
   return (
     <div
       className={cn(
-        "text-muted text-sm",
+        "text-muted text-xs",
         shape.kind === "menu" ? "px-2 py-1.5" : "px-4 py-2",
         className,
       )}

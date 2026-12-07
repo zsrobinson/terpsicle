@@ -134,7 +134,7 @@ function ResultRow({
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
             <span
               data-testid="plan-search-added"
-              className="flex items-center gap-1 text-muted text-sm"
+              className="flex items-center gap-1 text-muted text-xs"
             >
               <Check size={13} aria-hidden="true" />
               Added
@@ -347,7 +347,7 @@ export function SearchPanel() {
             show={PLAN_FILTERS}
           />
         )}
-        <p className="flex min-h-6 items-center gap-2 text-muted text-sm">
+        <p className="flex min-h-6 items-center gap-2 text-muted text-xs">
           <span className="min-w-0 flex-1">
             {resolving ? (
               <>
@@ -417,7 +417,7 @@ export function SearchPanel() {
           state={active === 0 ? "previewed" : undefined}
           action={
             inTarget.has(unlisted) ? (
-              <span className="flex items-center gap-1 text-muted text-sm">
+              <span className="flex items-center gap-1 text-muted text-xs">
                 <Check size={13} aria-hidden="true" />
                 Added
               </span>

@@ -78,7 +78,7 @@ function OfflineNote({ compact }: { compact: boolean }) {
   );
   if (!offline) return null;
   return (
-    <span role="status" className="text-faint text-sm">
+    <span role="status" className="text-faint text-xs">
       {compact ? "Offline" : "Offline · showing saved data"}
     </span>
   );

@@ -66,7 +66,7 @@ export function DataRow({
       trail={action}
     >
       <span className="font-medium text-fg">{title}</span>
-      <p className="emph-secondary mt-0.5 text-sm">{description}</p>
+      <p className="emph-secondary mt-0.5 text-xs">{description}</p>
       {children}
     </ListRow>
   );
@@ -114,7 +114,7 @@ function DownloadRow({ who }: { who: DataWho }) {
       }
     >
       {failed ? (
-        <InlineError message={FAILED} className="pb-0 text-sm" />
+        <InlineError message={FAILED} className="pb-0 text-xs" />
       ) : null}
     </DataRow>
   );
@@ -224,7 +224,7 @@ function AddRow({ who }: { who: DataWho }) {
         }
       >
         {state.kind === "error" ? (
-          <InlineError message={state.message} className="pb-0 text-sm" />
+          <InlineError message={state.message} className="pb-0 text-xs" />
         ) : null}
         {state.kind === "preview" || state.kind === "adding" ? (
           <ImportPreview
@@ -284,7 +284,7 @@ function ImportPreview({
     >
       <p className="font-medium text-fg">{summary}</p>
       {names.length > 0 ? (
-        <ul className="flex flex-col gap-0.5 text-sm text-muted">
+        <ul className="flex flex-col gap-0.5 text-xs text-muted">
           {names.slice(0, SHOWN).map((name, i) => (
             // Two tasks can share a title; the list never reorders.
             // biome-ignore lint/suspicious/noArrayIndexKey: see above
@@ -298,7 +298,7 @@ function ImportPreview({
         </ul>
       ) : null}
       {same > 0 || (plan.settingsChanged && names.length > 0) ? (
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           {[
             same > 0 &&
               (nothing

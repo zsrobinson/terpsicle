@@ -142,7 +142,7 @@ export function ReviewsPreviewButton({
         // Within the sidebar's gutters: at 22rem it ran 9px into the rail.
         className="max-h-(--available-height) w-[min(22rem,calc(var(--sidebar-width)-3rem))] overflow-y-auto p-4"
       >
-        <h3 className="emph-heading mb-2 text-base">{name}</h3>
+        <h3 className="emph-heading mb-2 text-sm">{name}</h3>
         {body}
       </PopoverContent>
     </Popover>
@@ -181,7 +181,7 @@ export function ReviewsPreview({
   const shown = reviews.data?.reviews.slice(0, SHOWN) ?? [];
 
   return (
-    <div className="flex flex-col gap-3 text-sm" data-instructor={name}>
+    <div className="flex flex-col gap-3 text-xs" data-instructor={name}>
       {combined?.rating != null ? (
         // Reviews' own rating, small: the number, then its stars over
         // where it comes from (RatingSummary on an instructor's page).

@@ -61,7 +61,7 @@ export function Week({
       data-week=""
       className={cn("mk-week text-fg", className)}
     >
-      <div className="mk-week-days border-hairline border-b text-muted text-sm">
+      <div className="mk-week-days border-hairline border-b text-muted text-xs">
         <span />
         {WEEKDAYS.map((d) => (
           <span key={d} className="border-hairline border-l text-center">

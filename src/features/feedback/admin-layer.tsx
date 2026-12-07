@@ -211,7 +211,7 @@ function Picker({
       ) : null}
       <div
         role="status"
-        className="-translate-x-1/2 fixed bottom-4 left-1/2 z-50 flex items-center gap-2 rounded-md border border-keyline bg-raised py-1 pr-1 pl-3 text-sm shadow-pop"
+        className="-translate-x-1/2 fixed bottom-4 left-1/2 z-50 flex items-center gap-2 rounded-md border border-keyline bg-raised py-1 pr-1 pl-3 text-xs shadow-pop"
       >
         {picked ? "Write the note" : "Click anything to pin a note on it"}
         <WithTooltip label="Stop pinning" shortcut="Esc">
@@ -371,7 +371,7 @@ function NoteBox({
             void pin();
           }}
         >
-          <label htmlFor={id} className="font-medium text-sm">
+          <label htmlFor={id} className="font-medium text-xs">
             Note
           </label>
           <WithTooltip label="What should change here">
@@ -384,7 +384,7 @@ function NoteBox({
               // biome-ignore lint/a11y/noAutofocus: the box opens to type in
               autoFocus
               placeholder="This should…"
-              className="w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-base leading-5 placeholder:text-faint focus:border-fg/40"
+              className="w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40"
             />
           </WithTooltip>
           {/* Pin is the way to try again, right below. */}

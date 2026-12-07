@@ -196,7 +196,7 @@ function Demo({
         {children}
       </div>
       {caption ? (
-        <figcaption className="text-muted text-sm">{caption}</figcaption>
+        <figcaption className="text-muted text-xs">{caption}</figcaption>
       ) : null}
     </figure>
   );
@@ -304,7 +304,7 @@ function PageParts() {
 
       <PageSection title="Panel header" aside={'PageHeader size="panel"'}>
         <Pair>
-          <Demo caption="48px: 13/18 over a 12px line, the same slots. PanelHeader is this.">
+          <Demo caption="48px: 14/20 over a 12px line, the same slots. PanelHeader is this.">
             <PageHeader
               size="panel"
               title="Plan A"
@@ -395,7 +395,7 @@ function PageParts() {
           ).map(([width, px, who]) => (
             <div key={width} className="flex flex-col gap-1">
               <div
-                className="flex h-7 items-center gap-2 border border-hairline-strong bg-panel px-2 text-sm"
+                className="flex h-7 items-center gap-2 border border-hairline-strong bg-panel px-2 text-xs"
                 style={{ width: `${(px / 1440) * 100}%` }}
               >
                 <span className="font-semibold">{width}</span>
@@ -406,7 +406,7 @@ function PageParts() {
               <span className="text-muted text-xs">{who}</span>
             </div>
           ))}
-          <p className="text-muted text-sm">
+          <p className="text-muted text-xs">
             A page picks one of these and never invents its own. Every width
             starts 16px under the bar with a 16px gutter. Only note and reading
             pages have the footer.
@@ -564,7 +564,7 @@ function StartedIn() {
   const [term, setTerm] = useState("fall-2026");
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="shrink-0 text-muted text-sm">
+      <label htmlFor={id} className="shrink-0 text-muted text-xs">
         I started at UMD in
       </label>
       <Select value={term} onValueChange={setTerm}>
@@ -758,7 +758,7 @@ function ListParts() {
                 4.5 (112) Christopher Kauffman
                 <span className="font-normal text-muted">· GPA 3.08</span>
               </h3>
-              <p className="text-muted text-sm">
+              <p className="text-muted text-xs">
                 Lectures were clear and the projects were heavy. Office hours
                 fill up before deadlines.
               </p>
@@ -776,7 +776,7 @@ function ListParts() {
             <PageSection title="Account" aside="Signed in with Google">
               <div className="flex flex-col">
                 <span className="font-medium">Test Student</span>
-                <span className="text-muted text-sm">
+                <span className="text-muted text-xs">
                   tstudent@terpmail.umd.edu
                 </span>
               </div>
@@ -935,7 +935,7 @@ function ControlParts() {
           size="panel"
           title={<SheetTitle render={<span />}>Notifications</SheetTitle>}
         />
-        <p className="px-4 py-3 text-muted text-sm">
+        <p className="px-4 py-3 text-muted text-xs">
           Nothing new. Notifications show up here, pushed or not.
         </p>
       </Sheet>
@@ -960,7 +960,7 @@ function ControlParts() {
                 className="border-hairline border-b px-4 py-2"
               >
                 <span className="block font-medium">{who}</span>
-                <span className="block text-muted text-sm">{what}</span>
+                <span className="block text-muted text-xs">{what}</span>
               </li>
             ))}
           </ul>
@@ -986,7 +986,7 @@ function ControlParts() {
               onClear={() => setQuery("")}
             />
             <div className="flex flex-col gap-1.5">
-              <label htmlFor={`${id}-name`} className="emph-label text-sm">
+              <label htmlFor={`${id}-name`} className="emph-label text-xs">
                 Plan name
               </label>
               <Input
@@ -996,7 +996,7 @@ function ControlParts() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor={`${id}-feed`} className="emph-label text-sm">
+              <label htmlFor={`${id}-feed`} className="emph-label text-xs">
                 ELMS calendar link (off)
               </label>
               <Input
@@ -1031,7 +1031,7 @@ function ControlParts() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">Accessible routes</span>
-                  <span className="mt-0.5 block text-muted text-sm">
+                  <span className="mt-0.5 block text-muted text-xs">
                     Ramps, elevators and accessible entrances, from UMD's campus
                     map.
                   </span>
@@ -1064,7 +1064,7 @@ function ControlParts() {
                   aria-label={`Seat openings: ${words}`}
                   onCheckedChange={set}
                   className={cn(
-                    "h-8 border border-hairline bg-panel px-2 text-fg text-sm",
+                    "h-8 border border-hairline bg-panel px-2 text-fg text-xs",
                     available ? "hover:bg-hover" : "text-muted",
                   )}
                 >
@@ -1294,13 +1294,13 @@ function PopupParts() {
                 aria-label="Share Plan A"
                 className="w-[380px] max-w-[calc(100vw-16px)] space-y-3"
               >
-                <h2 className="emph-heading text-base">Share Plan A</h2>
+                <h2 className="emph-heading text-sm">Share Plan A</h2>
                 <div className="flex gap-2">
                   <Input
                     aria-label="Share link"
                     readOnly
                     value="terpsicle.com/schedule?plan=eyJ0…"
-                    className="ident flex-1 md:text-sm"
+                    className="ident flex-1 md:text-xs"
                   />
                   <WithTooltip label="Copy the link">
                     <Button>
@@ -1309,7 +1309,7 @@ function PopupParts() {
                     </Button>
                   </WithTooltip>
                 </div>
-                <p className="text-muted text-sm">
+                <p className="text-muted text-xs">
                   The link carries a copy of this plan.
                 </p>
               </PopoverContent>
@@ -1486,7 +1486,7 @@ function ActionMenuParts() {
           </ActionMenu>
         </Demo>
         <Demo
-          className="flex flex-col gap-1 p-4 text-sm"
+          className="flex flex-col gap-1 p-4 text-xs"
           caption="What the menus beside it hold now. Nothing here saves."
         >
           <span>

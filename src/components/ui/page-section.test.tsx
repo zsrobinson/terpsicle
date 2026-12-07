@@ -11,8 +11,8 @@ describe("PageSection", () => {
       </PageSection>,
     );
     const heading = screen.getByRole("heading", { level: 2, name: "Account" });
-    // A step over its 13px content (QA5: both were 13px on Notifications).
-    expect(heading).toHaveClass("emph-heading", "text-lg");
+    // A step over its 14px content (QA5: both were 13px on Notifications).
+    expect(heading).toHaveClass("emph-heading", "text-base");
     const section = heading.closest("section");
     expect(section).toHaveClass("border-t", "border-hairline", "pt-3");
     expect(section).not.toHaveClass("border", "shadow-offset");
@@ -49,7 +49,7 @@ describe("PageSection", () => {
     );
     expect(
       screen.getByRole("heading", { level: 3, name: "Grades" }),
-    ).toHaveClass("emph-heading", "text-base");
+    ).toHaveClass("emph-heading", "text-sm");
   });
 });
 
@@ -63,6 +63,6 @@ describe("PageSection at display size", () => {
     const heading = screen.getByRole("heading", { level: 2, name: "Reviews" });
     expect(heading).toHaveClass("text-2xl", "emph-title");
     expect(heading.closest("section")).toHaveClass("border-t", "pt-6", "gap-4");
-    expect(screen.getByText("171")).toHaveClass("text-base");
+    expect(screen.getByText("171")).toHaveClass("text-sm");
   });
 });

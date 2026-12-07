@@ -189,10 +189,10 @@ export function Composer({
         }}
       >
         <div>
-          <h3 className="emph-heading text-base">
+          <h3 className="emph-heading text-sm">
             {existing ? "Edit your review" : "Write a review"}
           </h3>
-          <p className="text-muted text-sm">
+          <p className="text-muted text-xs">
             {target.reviewedName} ·{" "}
             <span className="ident">{target.course}</span> · Readers won't see
             who wrote it.
@@ -222,7 +222,7 @@ export function Composer({
         </div>
 
         <div className="space-y-1">
-          <label htmlFor={ids.body} className="emph-label text-sm">
+          <label htmlFor={ids.body} className="emph-label text-xs">
             Your review
           </label>
           <WithTooltip label="How lectures, exams, projects and grading went for you">
@@ -303,7 +303,7 @@ export function Composer({
             </Button>
           </WithTooltip>
           {editingPublished ? (
-            <span className="text-faint text-sm">
+            <span className="text-faint text-xs">
               Your earlier words stay up while your edit is checked.
             </span>
           ) : null}
@@ -337,7 +337,7 @@ const OptionalPick = memo(function OptionalPick({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="emph-label text-sm">
+      <label htmlFor={id} className="emph-label text-xs">
         {label}
       </label>
       <Select
@@ -365,12 +365,12 @@ const OptionalPick = memo(function OptionalPick({
 function FailureNote({ failure, body }: { failure: Failure; body: string }) {
   if (failure.kind === "words")
     return (
-      <p role="status" className="text-fg text-sm">
+      <p role="status" className="text-fg text-xs">
         {failure.words}
       </p>
     );
   return (
-    <ul role="status" className="space-y-1 text-fg text-sm">
+    <ul role="status" className="space-y-1 text-fg text-xs">
       {failure.problems.map((p) => (
         <li key={`${p.code}-${p.span?.[0] ?? ""}`}>
           {reviewProblemWords(p.code)}

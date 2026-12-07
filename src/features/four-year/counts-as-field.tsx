@@ -78,12 +78,12 @@ export function CountsAsField({
     const row = byCode.get(value);
     return (
       <div className="space-y-1">
-        <p className="font-medium text-sm">Counts as</p>
+        <p className="font-medium text-xs">Counts as</p>
         <div className="flex items-center gap-2 border border-hairline bg-raised px-2.5 py-1.5">
           <div className="min-w-0 flex-1">
             <span className="ident font-semibold">{value}</span>
             {row ? (
-              <span className="block truncate text-muted text-sm">
+              <span className="block truncate text-muted text-xs">
                 {row[1]}
               </span>
             ) : null}
@@ -106,7 +106,7 @@ export function CountsAsField({
   const searching = query.trim() !== "";
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="emph-label block text-sm">
+      <label htmlFor={id} className="emph-label block text-xs">
         Counts as
       </label>
       <CourseSearchField
@@ -157,7 +157,7 @@ export function CountsAsField({
           ))}
         </div>
       ) : searching ? (
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           No course in Testudo matches that. Try its code, like CHEM131.
         </p>
       ) : null}

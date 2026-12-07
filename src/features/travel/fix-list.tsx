@@ -75,15 +75,15 @@ export function FixList({
               )
             }
           >
-            <div className="truncate text-base">
+            <div className="truncate text-sm">
               <span className="ident font-semibold">{fix.courseCode}</span>{" "}
               <span className="ident text-muted">{fix.section.code}</span>
               <MetaSep />
-              <span className="text-muted text-sm">
+              <span className="text-muted text-xs">
                 {instructorsLabel(fix.section)}
               </span>
             </div>
-            <div className="tnum truncate text-muted text-sm">
+            <div className="tnum truncate text-muted text-xs">
               {meetingTimes(fix.section)}
             </div>
           </ListRow>
@@ -98,7 +98,7 @@ export function FixList({
           <button
             type="button"
             onClick={() => setAll(!all)}
-            className="px-4 pt-2 text-muted text-sm hover:text-fg"
+            className="px-4 pt-2 text-muted text-xs hover:text-fg"
           >
             {all ? "Show fewer" : `Show ${fixes.length - SHOWN} more`}
           </button>

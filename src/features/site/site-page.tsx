@@ -102,7 +102,7 @@ function pageContext(path: string): ReactNode {
       : null;
   if (!page) return null;
   return (
-    <span className="emph-heading flex items-center gap-1.5 text-base">
+    <span className="emph-heading flex items-center gap-1.5 text-sm">
       <page.icon size={15} aria-hidden="true" className="text-muted" />
       {page.label}
     </span>

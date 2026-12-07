@@ -20,7 +20,7 @@ export function StopAuthor({
         label="The author isn't shown to you. Undo lifts the stop."
         side="right"
       >
-        <label className="flex w-fit items-center gap-2 text-sm">
+        <label className="flex w-fit items-center gap-2 text-xs">
           <input
             type="checkbox"
             checked={checked}

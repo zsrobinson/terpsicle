@@ -206,7 +206,7 @@ function SyncNow({ now }: { now: number }) {
       <p
         role="status"
         className={cn(
-          "emph-secondary basis-full text-sm",
+          "emph-secondary basis-full text-xs",
           (busy || !shown) && "sr-only",
         )}
       >
@@ -255,7 +255,7 @@ function SyncSettings({
   // is the one thing to do here.
   if (!feed)
     return (
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-3 text-xs">
         <p className="emph-secondary">
           {hasFileItems
             ? "Some deadlines came from a file. Connect ELMS to keep them up to date."
@@ -270,7 +270,7 @@ function SyncSettings({
   // already say what happened).
   if (feed.status === "broken")
     return (
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-3 text-xs">
         <p className="emph-label">{words.problem}</p>
         <ConnectSteps />
         <ConnectForm
@@ -288,7 +288,7 @@ function SyncSettings({
     ? `${words.stale ? "Last synced" : "Synced"} ${relativeWords(feed.lastSuccessAt ?? now, now)}`
     : "Connected. We haven't read it yet.";
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-3 text-xs">
       {/* Not a live region: its "3 minutes ago" moves with the clock.
           Sync now says what a press did. */}
       <div className="flex flex-col gap-1">
@@ -381,7 +381,7 @@ export function TodoSyncButton({
         aria-label={SYNC_NAME}
         className="w-80"
       >
-        <p className="emph-heading mb-2 text-base">{SYNC_NAME}</p>
+        <p className="emph-heading mb-2 text-sm">{SYNC_NAME}</p>
         <SyncSettings
           hasFileItems={hasFileItems}
           now={now}
@@ -408,7 +408,7 @@ export function SyncSheet({
   return (
     <Sheet open={open} onOpenChange={openElmsSettings}>
       {/* Its title heads what's in it (DESIGN §7.8): never lighter. */}
-      <SheetTitle className="emph-title px-4 pb-2 text-base">
+      <SheetTitle className="emph-title px-4 pb-2 text-sm">
         {SYNC_NAME}
       </SheetTitle>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-6">

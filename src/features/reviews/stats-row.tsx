@@ -63,7 +63,7 @@ export function StatsRow({ totals }: { totals: PlanetTerpTotals }) {
       {stats.map(([label, n]) => (
         // The number over its label, but the label first for a screen reader.
         <div key={label} className="flex min-w-0 flex-col-reverse gap-0.5">
-          <dt className="emph-secondary text-base">{label}</dt>
+          <dt className="emph-secondary text-sm">{label}</dt>
           <dd className="tnum font-semibold text-2xl text-fg md:text-3xl">
             {/* A screen reader gets the number, not each step of the count. */}
             <span aria-hidden="true">

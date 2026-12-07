@@ -91,7 +91,7 @@ export function RatingInput({
           </div>
         </div>
       </WithTooltip>
-      <span className="tnum min-w-16 text-muted text-sm" aria-hidden="true">
+      <span className="tnum min-w-16 text-muted text-xs" aria-hidden="true">
         {hover !== null
           ? `${hover} of 5`
           : value === null

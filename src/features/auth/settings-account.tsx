@@ -132,15 +132,15 @@ function AccountDetails() {
             <p data-private="" className="truncate font-medium text-fg">
               {user.name}
             </p>
-            <p data-private="" className="truncate text-sm">
+            <p data-private="" className="truncate text-xs">
               {user.email}
             </p>
-            <p data-private="" className="text-sm">
+            <p data-private="" className="text-xs">
               Directory ID <span className="ident text-fg">{user.id}</span>
             </p>
           </div>
         </div>
-        <p className="text-sm">
+        <p className="text-xs">
           Your name comes from your Google account. Change it there, then sign
           in again to update it. Terpsicle doesn't use your Google photo.{" "}
           <WithTooltip label="Opens Google's account page">
@@ -216,7 +216,7 @@ function AccountActions() {
       {/* Sign out is the action. Clearing this device too is the rarer
           one, for a shared computer: a line under it, its words a link,
           flush with the column at every width. */}
-      <p className="text-muted text-sm">
+      <p className="text-muted text-xs">
         On a shared computer?{" "}
         <WithTooltip label={REMOVE_TOOLTIP}>
           <button
@@ -290,7 +290,7 @@ function DeleteAccount() {
       {failed ? (
         <InlineError
           message="That didn't go through. Check your connection and try again."
-          className="pb-0 text-sm"
+          className="pb-0 text-xs"
         />
       ) : null}
     </DataRow>

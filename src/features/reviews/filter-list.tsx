@@ -44,7 +44,7 @@ export function FilterRow({
           {...link}
           aria-current={current ? "page" : undefined}
           activeOptions={{ exact: true, includeSearch: true }}
-          className={cn(ROW_LINK, "block truncate text-base")}
+          className={cn(ROW_LINK, "block truncate text-sm")}
         >
           {label}
         </Link>

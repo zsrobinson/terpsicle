@@ -48,7 +48,7 @@ export function SignInPage({
       ) : error === "unavailable" ? null : (
         <p className="text-muted">{signInErrorMessage("unavailable")}</p>
       )}
-      <p className="text-muted text-sm">
+      <p className="text-muted text-xs">
         If Google says your organization blocked Terpsicle, UMD's Google
         settings stopped that account. Try your other UMD account if you have
         one ({UMD_ACCOUNTS_WORDS}), or ask UMD's IT Service Desk to allow

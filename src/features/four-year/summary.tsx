@@ -161,7 +161,7 @@ export function PlanSummary() {
                 <span className="font-semibold text-2xl leading-none">
                   {totals.total}
                 </span>
-                <span className="text-muted text-sm">of {CREDITS_GOAL}</span>
+                <span className="text-muted text-xs">of {CREDITS_GOAL}</span>
               </span>
               <CreditsMeter />
             </span>
@@ -171,7 +171,7 @@ export function PlanSummary() {
           <span className="tnum font-semibold text-2xl leading-none">
             {covered.covered}
           </span>
-          <span className="tnum text-muted text-sm">of {covered.of}</span>
+          <span className="tnum text-muted text-xs">of {covered.of}</span>
         </Stat>
       </dl>
       <Legend />

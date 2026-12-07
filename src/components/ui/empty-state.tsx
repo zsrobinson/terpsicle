@@ -130,7 +130,7 @@ export function EmptyState(props: EmptyStateProps) {
         <div className="flex size-10 items-center justify-center">{mark}</div>
       ) : null}
       <div className="flex flex-col gap-1">
-        <Heading className="font-medium text-xl tracking-tight">
+        <Heading className="font-medium text-lg tracking-tight">
           {title}
         </Heading>
         <p className="emph-secondary text-pretty">{line}</p>

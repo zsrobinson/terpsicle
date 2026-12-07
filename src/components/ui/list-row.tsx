@@ -27,7 +27,7 @@ import { WithTooltip } from "./tooltip";
  * or a row never draws two. 30px, 44px on phones (`--band-height`).
  */
 export const SECTION_BAND =
-  "-mt-px flex h-(--band-height) shrink-0 items-center gap-2 border-hairline border-y px-4 text-sm";
+  "-mt-px flex h-(--band-height) shrink-0 items-center gap-2 border-hairline border-y px-4 text-xs";
 
 /**
  * One row of any list. The rest of the props go to the row element (pointer
@@ -90,11 +90,11 @@ export function ListRow({
       <div className="min-w-0 flex-1">
         {children}
         {secondary !== undefined ? (
-          <div className="emph-secondary mt-0.5 text-sm">{secondary}</div>
+          <div className="emph-secondary mt-0.5 text-xs">{secondary}</div>
         ) : null}
       </div>
       {trail !== undefined ? (
-        <div className="tnum shrink-0 text-right text-sm">{trail}</div>
+        <div className="tnum shrink-0 text-right text-xs">{trail}</div>
       ) : null}
       {action !== undefined ? (
         <div className="flex w-14 shrink-0 justify-center">{action}</div>
@@ -189,7 +189,7 @@ export function GroupHeader({
           </button>
         </WithTooltip>
       ) : (
-        <Heading className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+        <Heading className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">
           {label}
         </Heading>
       )}

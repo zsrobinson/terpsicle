@@ -8,7 +8,7 @@ import { SKIP_LINKS_SLOT_ID } from "./skip-links-slot";
 // with the focusing done here so the URL doesn't change.
 
 const linkClass =
-  "sr-only rounded-xl border border-keyline bg-raised px-3 py-1.5 font-medium text-base shadow-pop focus:not-sr-only focus:fixed focus:top-2 focus:z-50";
+  "sr-only rounded-xl border border-keyline bg-raised px-3 py-1.5 font-medium text-sm shadow-pop focus:not-sr-only focus:fixed focus:top-2 focus:z-50";
 
 /** Into the slot once it's there (the browser's; the server draws none). */
 function AtTheTop({ children }: { children: ReactNode }) {

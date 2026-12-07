@@ -282,8 +282,8 @@ export function CourseResultRow({
   const lines =
     density === "compact" ? (
       <span className="flex min-w-0 items-baseline gap-2">
-        <span className="ident shrink-0 font-semibold text-sm">{code}</span>
-        <span className="truncate text-muted text-sm">{title}</span>
+        <span className="ident shrink-0 font-semibold text-xs">{code}</span>
+        <span className="truncate text-muted text-xs">{title}</span>
         {meta ? (
           <span className="ml-auto shrink-0 text-muted text-xs">{meta}</span>
         ) : null}
@@ -291,9 +291,9 @@ export function CourseResultRow({
     ) : (
       <>
         <span className="flex items-baseline gap-2">
-          <span className="ident font-semibold text-base">{code}</span>
+          <span className="ident font-semibold text-sm">{code}</span>
           {credits ? (
-            <span className="tnum text-muted text-sm">
+            <span className="tnum text-muted text-xs">
               {creditsLabel(credits.min, credits.max)}
             </span>
           ) : null}
@@ -311,9 +311,9 @@ export function CourseResultRow({
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block truncate text-base">{title}</span>
+        <span className="mt-0.5 block truncate text-sm">{title}</span>
         {meta ? (
-          <span className="tnum mt-0.5 block truncate text-muted text-sm">
+          <span className="tnum mt-0.5 block truncate text-muted text-xs">
             {meta}
           </span>
         ) : null}

@@ -113,7 +113,7 @@ function DocMenu({ onRename }: { onRename: () => void }) {
         <button
           type="button"
           // The kit's one selected fill, as the scheduler's open plan tab.
-          className="flex h-8 min-w-0 items-center gap-1 rounded-md bg-accent-soft pr-1.5 pl-2.5 font-medium text-base transition-colors hover:bg-hover data-popup-open:bg-hover"
+          className="flex h-8 min-w-0 items-center gap-1 rounded-md bg-accent-soft pr-1.5 pl-2.5 font-medium text-sm transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           <span className="truncate">{doc.name}</span>
           <ChevronDown
@@ -327,7 +327,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
           className="flex h-11 min-w-0 items-center gap-1 rounded-md pr-1.5 pl-1.5 text-left transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           <span className="min-w-0">
-            <span className="block truncate font-medium text-base leading-tight">
+            <span className="block truncate font-medium text-sm leading-tight">
               {doc.name}
             </span>
             <span className="tnum block truncate text-muted text-xs leading-tight">

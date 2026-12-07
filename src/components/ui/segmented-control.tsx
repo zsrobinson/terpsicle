@@ -24,7 +24,7 @@ export const SEGMENTS =
 export const SEGMENT = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
-  "relative inline-flex h-full min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-transparent px-3 font-medium text-muted text-base outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit",
+  "relative inline-flex h-full min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-transparent px-3 font-medium text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit",
   "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
   // The current one lifts to the page's paper, with no shadow, as Rhea's
   // active tab; in dark, a soft fill with the field's edge.

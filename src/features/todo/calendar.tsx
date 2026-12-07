@@ -79,7 +79,7 @@ function AddOnDay({
         aria-label={label}
         onClick={() => startTask(date)}
         className={cn(
-          "group flex w-full items-start gap-1 text-muted text-sm transition-colors hover:text-fg",
+          "group flex w-full items-start gap-1 text-muted text-xs transition-colors hover:text-fg",
           hover,
           className,
         )}
@@ -140,7 +140,7 @@ export function ItemDetails({
       />
     );
   const facts = (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted text-sm">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted text-xs">
       <CourseTag code={course} label={item.courseLabel} color={color} />
       <span className="tnum">{dueWords(item, props.today, { eastern })}</span>
       <span>{SOURCE_WORDS[item.source]}</span>
@@ -238,7 +238,7 @@ export function ItemDetails({
   return (
     <div className="flex flex-col gap-2">
       {/* The popover's title: it heads what's under it (DESIGN §7.8). */}
-      <p data-private="" className="emph-title break-words text-base">
+      <p data-private="" className="emph-title break-words text-sm">
         {item.title}
       </p>
       {facts}
@@ -357,7 +357,7 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
             <span
               data-private=""
               className={cn(
-                "line-clamp-3 break-words font-medium text-sm",
+                "line-clamp-3 break-words font-medium text-xs",
                 done && "line-through",
               )}
             >
@@ -430,7 +430,7 @@ function DayHead({
     <h2
       className={cn(
         // Pinned while the week scrolls, as Schedule's day names are.
-        "sticky top-0 z-10 flex shrink-0 items-center gap-1.5 border-hairline border-b px-2 text-sm",
+        "sticky top-0 z-10 flex shrink-0 items-center gap-1.5 border-hairline border-b px-2 text-xs",
         // A day's name heads its column: Label, and today Heading.
         isToday ? "emph-heading" : "emph-label",
         dayShade(date, today).head.className,
@@ -536,24 +536,24 @@ export function WeekAgenda({
             <div className="flex min-h-11 items-center gap-2 pl-1">
               <h2
                 id={`todo-day-${date}`}
-                className="emph-heading flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-base"
+                className="emph-heading flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm"
               >
                 <span className={isToday ? "emph-title" : "emph-heading"}>
                   {dayLabel(date, props.today)}
                 </span>
                 {isToday ? (
-                  <span className={cn("emph-meta tnum text-sm", TODAY_MARK)}>
+                  <span className={cn("emph-meta tnum text-xs", TODAY_MARK)}>
                     {shortDayLabel(date)}
                   </span>
                 ) : date === addDays(props.today, 1) ||
                   date === addDays(props.today, -1) ? (
-                  <span className="emph-meta text-sm">
+                  <span className="emph-meta text-xs">
                     {shortDayLabel(date)}
                   </span>
                 ) : null}
               </h2>
               {items.length === 0 && props.knowsDue ? (
-                <span className="emph-meta shrink-0 text-sm">Nothing due</span>
+                <span className="emph-meta shrink-0 text-xs">Nothing due</span>
               ) : null}
               <WithTooltip label={add} shortcut="Q">
                 <Button

@@ -95,7 +95,7 @@ export function ShareButton({
         aria-describedby={noteId}
         className="w-[380px] max-w-[calc(100vw-16px)] space-y-3"
       >
-        <h2 id={`${fieldId}-title`} className="emph-heading text-base">
+        <h2 id={`${fieldId}-title`} className="emph-heading text-sm">
           {title}
         </h2>
         <div className="flex gap-2">
@@ -112,7 +112,7 @@ export function ShareButton({
               value={url}
               // The whole link at once, ready for ⌘C, if the button can't.
               onFocus={(e) => e.currentTarget.select()}
-              className="ident flex-1 md:text-sm"
+              className="ident flex-1 md:text-xs"
             />
           </WithTooltip>
           <WithTooltip label="Copy the link">
@@ -122,7 +122,7 @@ export function ShareButton({
             </Button>
           </WithTooltip>
         </div>
-        <p id={noteId} className="text-muted text-sm">
+        <p id={noteId} className="text-muted text-xs">
           {note}
         </p>
       </PopoverContent>

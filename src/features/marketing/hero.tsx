@@ -45,7 +45,7 @@ export function HeroWords() {
         </div>
         <p
           className={cn(
-            "text-base text-muted",
+            "text-sm text-muted",
             status === "loading" && "invisible",
           )}
         >

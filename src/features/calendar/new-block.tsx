@@ -116,7 +116,7 @@ export function NewBlockPopover({
             save(label);
           }}
         >
-          <div className="tnum text-muted text-sm">{draftLabel(draft)}</div>
+          <div className="tnum text-muted text-xs">{draftLabel(draft)}</div>
           {/* No tooltip: the field is focused on open, and a focus tooltip
               would cover the time above it. The placeholder says it. */}
           <Input
@@ -134,7 +134,7 @@ export function NewBlockPopover({
                 <button
                   type="button"
                   onClick={() => save(preset)}
-                  className="h-6 rounded-md border border-hairline px-1.5 text-muted text-sm transition-colors hover:bg-hover hover:text-fg"
+                  className="h-6 rounded-md border border-hairline px-1.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg"
                 >
                   {preset}
                 </button>

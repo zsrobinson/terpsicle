@@ -90,7 +90,7 @@ function Card({ item }: { item: SampleItem }) {
       <span className="min-w-0 flex-1">
         <span
           className={cn(
-            "block break-words font-medium text-sm",
+            "block break-words font-medium text-xs",
             item.done && "line-through",
           )}
         >
@@ -129,7 +129,7 @@ function sampleItem(item: SampleItem, uid: string): TodoItem {
 export function SamplePreview() {
   return (
     <figure className="flex flex-col gap-2">
-      <figcaption className="emph-secondary text-sm">
+      <figcaption className="emph-secondary text-xs">
         An example week
       </figcaption>
       <div
@@ -146,7 +146,7 @@ export function SamplePreview() {
           >
             <p
               className={cn(
-                "emph-label border-hairline border-b px-2 py-1.5 text-sm",
+                "emph-label border-hairline border-b px-2 py-1.5 text-xs",
                 shadeOf(day.name).head.className,
               )}
             >
@@ -167,11 +167,11 @@ export function SamplePreview() {
         {DAYS.map((day) => (
           <section key={day.name}>
             <div className="flex min-h-11 items-center gap-2 pl-1">
-              <span className="emph-heading min-w-0 flex-1 text-base">
+              <span className="emph-heading min-w-0 flex-1 text-sm">
                 {day.full}
               </span>
               {day.items.length === 0 ? (
-                <span className="emph-meta shrink-0 text-sm">Nothing due</span>
+                <span className="emph-meta shrink-0 text-xs">Nothing due</span>
               ) : null}
             </div>
             {day.items.length > 0 ? (

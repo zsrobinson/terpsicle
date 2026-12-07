@@ -26,7 +26,7 @@ export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--
  * gliding fill (`GlideFill`); a finger, which the fill skips, gets its own.
  */
 export const MENU_ITEM =
-  "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1.5 text-left text-base outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /** A hairline between groups of items, edge to edge. */
 export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline/50";

@@ -17,7 +17,7 @@ import { dotStyle, tintStyle } from "./tint";
 // (~/components/workbench/canvas-hint): nothing the pointer does moves the
 // grid.
 
-const HINT_CLASS = "@container flex min-w-0 flex-1 items-center gap-2 text-sm";
+const HINT_CLASS = "@container flex min-w-0 flex-1 items-center gap-2 text-xs";
 
 /**
  * A hint's words: one line on a computer; up to two on a phone, where the
@@ -191,7 +191,7 @@ export function UntimedStrip({
 }) {
   if (sections.length === 0) return null;
   return (
-    <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-hairline border-b px-3 py-1 text-muted text-sm">
+    <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-hairline border-b px-3 py-1 text-muted text-xs">
       <span>No set time:</span>
       {sections.map((s) => (
         <WithTooltip

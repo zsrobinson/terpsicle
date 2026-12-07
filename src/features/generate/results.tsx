@@ -210,7 +210,7 @@ export function Results({
         </div>
       ) : null}
       {unfit.length > 0 ? (
-        <p className="px-4 pt-2 pb-2 text-muted text-sm">
+        <p className="px-4 pt-2 pb-2 text-muted text-xs">
           No plan fits <span className="ident">{unfit.join(", ")}</span> with
           the rest of your courses.
         </p>
@@ -219,7 +219,7 @@ export function Results({
         <p
           key={id}
           data-testid="wildcard-note"
-          className="px-4 pt-2 pb-2 text-muted text-sm"
+          className="px-4 pt-2 pb-2 text-muted text-xs"
         >
           {note}
         </p>
@@ -261,7 +261,7 @@ export function Results({
             <Button
               variant="ghost"
               size="sm"
-              className="w-full text-sm"
+              className="w-full text-xs"
               onClick={() => setShown((n) => n + PAGE)}
             >
               Show {Math.min(more, PAGE)} more
@@ -305,7 +305,7 @@ function FilterChip({
         type="button"
         aria-pressed={active}
         onClick={onClick}
-        className={cn(chipClass(active), "gap-1.5 px-2 text-sm")}
+        className={cn(chipClass(active), "gap-1.5 px-2 text-xs")}
       >
         <span className={cn(mono && "ident")}>{label}</span>
         <span className={cn("tnum", active ? "text-muted" : "text-faint")}>
@@ -430,8 +430,8 @@ function ResultRow({
             marks={marks}
           />
         </div>
-        <div className="tnum min-w-0 text-sm">
-          <div className="truncate font-medium text-base">{summary}</div>
+        <div className="tnum min-w-0 text-xs">
+          <div className="truncate font-medium text-sm">{summary}</div>
           {showChoices ? (
             <div
               className="truncate text-muted"

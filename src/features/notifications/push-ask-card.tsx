@@ -43,7 +43,7 @@ export function PushAskCard({
         <p id={titleId} className="font-semibold text-fg">
           {title}
         </p>
-        <p id={lineId} className="text-muted text-sm">
+        <p id={lineId} className="text-muted text-xs">
           {line}
         </p>
       </div>

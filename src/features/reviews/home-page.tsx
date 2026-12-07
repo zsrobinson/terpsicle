@@ -232,7 +232,7 @@ function Browse({ data }: { data: ReviewsHomeData }) {
               </ListRow>
             ))}
           </ul>
-          <p className="text-faint text-sm">
+          <p className="text-faint text-xs">
             Courses offered now, by how many students PlanetTerp's grade data
             counts.
           </p>
@@ -281,7 +281,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
                 </ListRow>
               ))}
           </ul>
-          <p className="text-faint text-sm">
+          <p className="text-faint text-xs">
             Instructors with the most reviews on PlanetTerp.
           </p>
         </PageSection>
@@ -305,7 +305,7 @@ function About({
       // It follows the columns above: it keeps its rule.
       className="first:border-t first:pt-6"
     >
-      <div className="flex flex-col gap-3 text-lg text-muted">
+      <div className="flex flex-col gap-3 text-base text-muted">
         <p>
           Reviews come from students here and on PlanetTerp, a separate UMD
           review site, shown with thanks. Each of PlanetTerp's is marked as
@@ -324,7 +324,7 @@ function About({
       </div>
       <nav
         aria-label="More about Reviews"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-base"
+        className="flex flex-wrap gap-x-4 gap-y-1 text-sm"
       >
         <WithTooltip label="What reviews can and can't say, and how checks work">
           <Link
@@ -345,7 +345,7 @@ function About({
           </WithTooltip>
         ) : null}
       </nav>
-      <p className="text-faint text-sm">
+      <p className="text-faint text-xs">
         Terpsicle isn't affiliated with the University of Maryland.
       </p>
     </PageSection>
@@ -407,7 +407,7 @@ function ReviewAbout({
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
         search={course ? { course } : {}}
-        className="text-lg hover:underline"
+        className="text-base hover:underline"
       >
         <span className="font-medium text-fg">{who}</span>
         {course ? (
@@ -427,7 +427,7 @@ function InstructorLink({ id, name }: { id: InstructorId; name: string }) {
       <Link
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
-        className={cn(ROW_LINK, "block truncate text-lg hover:underline")}
+        className={cn(ROW_LINK, "block truncate text-base hover:underline")}
       >
         {name}
       </Link>
@@ -445,11 +445,11 @@ function CourseLink({ code, title }: { code: CourseCode; title: string }) {
         data-vt-course={code}
         className={cn(
           ROW_LINK,
-          "flex min-w-0 items-baseline gap-2 text-lg hover:underline",
+          "flex min-w-0 items-baseline gap-2 text-base hover:underline",
         )}
       >
         <span className="ident shrink-0 font-medium">{code}</span>
-        <span className="truncate text-base text-muted">{title}</span>
+        <span className="truncate text-sm text-muted">{title}</span>
       </Link>
     </WithTooltip>
   );
@@ -468,7 +468,7 @@ function ResultGroup({
   const id = useId();
   return (
     <div className={cn("flex flex-col gap-1", wide && "sm:col-span-2")}>
-      <h3 id={id} className="emph-heading text-sm">
+      <h3 id={id} className="emph-heading text-xs">
         {title}
       </h3>
       <ul

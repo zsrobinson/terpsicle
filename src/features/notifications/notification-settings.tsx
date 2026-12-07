@@ -285,7 +285,7 @@ function SettingRow({
     <li className="flex items-start gap-3 border-hairline border-b py-2 last:border-b-0 @max-[21rem]:flex-col @max-[21rem]:gap-2">
       <div className="min-w-0 flex-1">
         <div className="font-medium">{title}</div>
-        <div className="emph-secondary mt-0.5 text-sm">{detail}</div>
+        <div className="emph-secondary mt-0.5 text-xs">{detail}</div>
       </div>
       <div
         className={cn(
@@ -615,7 +615,7 @@ function ThisDevice({
       <div>
         <p className={onHere ? "text-fg" : "text-muted"}>{status}</p>
         {devices.length > 0 ? (
-          <p className="mt-0.5 text-muted text-sm">
+          <p className="mt-0.5 text-muted text-xs">
             {devices.length === 1
               ? "1 device in all"
               : `${devices.length} devices in all`}
@@ -660,7 +660,7 @@ function ThisDevice({
         ) : null}
       </div>
       {message ? (
-        <p role="status" className="text-fg text-sm">
+        <p role="status" className="text-fg text-xs">
           {message}
         </p>
       ) : null}

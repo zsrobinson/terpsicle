@@ -195,7 +195,7 @@ describe("the rules", () => {
 
   it("catch what they're for and leave the tokens alone", () => {
     expect(bad(`className="text-[12.5px]"`, RULES.typeScale)).toBe(1);
-    expect(bad(`className="text-sm text-muted"`, RULES.typeScale)).toBe(0);
+    expect(bad(`className="text-xs text-muted"`, RULES.typeScale)).toBe(0);
 
     expect(bad(`className="mt-5 gap-2.5 px-7"`, RULES.spacingSteps)).toBe(3);
     expect(
@@ -225,7 +225,7 @@ describe("the rules", () => {
       ),
     ).toBe(3);
 
-    expect(bad(`<h1 className="text-xl">Todo</h1>`, RULES.pageTitle)).toBe(1);
+    expect(bad(`<h1 className="text-lg">Todo</h1>`, RULES.pageTitle)).toBe(1);
     expect(bad(`<h2>Todo</h2> <h1x /> headingLevel={1}`, RULES.pageTitle)).toBe(
       0,
     );
@@ -235,13 +235,13 @@ describe("the rules", () => {
 
     expect(
       bad(
-        `<h3 className="font-semibold text-muted text-sm"> <p className="text-faint font-medium">`,
+        `<h3 className="font-semibold text-muted text-xs"> <p className="text-faint font-medium">`,
         RULES.lightBold,
       ),
     ).toBe(2);
     expect(
       bad(
-        `"font-medium text-muted hover:text-fg" "font-medium aria-[current=page]:text-fg text-muted" "emph-heading text-muted-x" "font-semibold text-fg" "text-muted text-sm"`,
+        `"font-medium text-muted hover:text-fg" "font-medium aria-[current=page]:text-fg text-muted" "emph-heading text-muted-x" "font-semibold text-fg" "text-muted text-xs"`,
         RULES.lightBold,
       ),
     ).toBe(0);
@@ -250,7 +250,7 @@ describe("the rules", () => {
   it("find headings off the emphasis ladder", () => {
     const off = (source: string) =>
       headingsOffTheLadder({ "x.tsx": source }).length;
-    expect(off(`<h2 className="font-medium text-muted text-sm">A</h2>`)).toBe(
+    expect(off(`<h2 className="font-medium text-muted text-xs">A</h2>`)).toBe(
       1,
     );
     expect(off(`<h3\n  id={id}\n  className="font-semibold">A</h3>`)).toBe(1);
@@ -260,7 +260,7 @@ describe("the rules", () => {
     ).toBe(1);
     expect(
       off(
-        `<h2 className="emph-heading text-base">A</h2> <h3 className="sr-only">B</h3> <h2 className="mk-display mk-h2">C</h2> <h4>D</h4> <legend className="emph-label">E</legend>`,
+        `<h2 className="emph-heading text-sm">A</h2> <h3 className="sr-only">B</h3> <h2 className="mk-display mk-h2">C</h2> <h4>D</h4> <legend className="emph-label">E</legend>`,
       ),
     ).toBe(0);
   });
@@ -271,7 +271,7 @@ describe("the UI", () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(50);
   });
 
-  it("sizes text only with the type scale (text-2xs … text-xl)", () => {
+  it("sizes text only with the type scale (text-2xs … text-lg)", () => {
     expect(scan(SOURCES, RULES.typeScale)).toEqual([]);
   });
 
@@ -802,7 +802,7 @@ describe("the palette", () => {
 
 /**
  * Each `--text-*` step in styles.css, in px at the default 16px rem:
- * `{ base: 13, lg: 15, … }`.
+ * `{ sm: 14, base: 16, … }`.
  */
 const TYPE_SCALE: Record<string, number> = Object.fromEntries(
   [...STYLES.matchAll(/--text-([a-z0-9]+):\s*(\d+(?:\.\d+)?)rem;/g)].map(
@@ -810,7 +810,7 @@ const TYPE_SCALE: Record<string, number> = Object.fromEntries(
   ),
 );
 
-/** The px size a class list sets with the type scale (`text-lg` → 15). */
+/** The px size a class list sets with the type scale (`text-base` → 16). */
 function typeSize(classes: string): number {
   const step = /\btext-(2xs|xs|sm|base|lg|xl|2xl|3xl|prose)\b/.exec(
     classes,
@@ -821,10 +821,10 @@ function typeSize(classes: string): number {
 }
 
 /**
- * What a section's content is set in: 13px body on Settings, Home and the
+ * What a section's content is set in: 14px body (`text-sm`) on Settings, Home and the
  * other note pages; 16px prose on a public reading page (`display`).
  */
-const BODY = TYPE_SCALE.base ?? 0;
+const BODY = TYPE_SCALE.sm ?? 0;
 const PROSE = TYPE_SCALE.prose ?? 0;
 
 describe("a reading page's hierarchy", () => {
@@ -837,9 +837,9 @@ describe("a reading page's hierarchy", () => {
   });
 
   it("reads the type scale from styles.css", () => {
-    expect(BODY).toBe(13);
+    expect(BODY).toBe(14);
     expect(PROSE).toBe(16);
-    expect(typeSize("emph-heading text-lg")).toBe(15);
+    expect(typeSize("emph-heading text-base")).toBe(16);
   });
 
   it("sets a section's title larger than its content", () => {

@@ -93,7 +93,7 @@ export function PageFooter({ className }: { className?: string }) {
     <footer
       data-page-footer
       className={cn(
-        "mx-auto flex h-10 w-full shrink-0 items-stretch gap-4 px-4 text-muted text-sm max-md:h-11 *:flex *:items-center",
+        "mx-auto flex h-10 w-full shrink-0 items-stretch gap-4 px-4 text-muted text-xs max-md:h-11 *:flex *:items-center",
         className,
       )}
     >

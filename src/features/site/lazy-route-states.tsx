@@ -29,7 +29,7 @@ export function RouteErrorUnavailable() {
     <main className="flex min-h-dvh flex-col items-start gap-2 bg-bg p-4 text-fg">
       {/* Not a heading: every page's title is the kit's PageHeader, which
           brings the kit's tooltip, and this has to load without it. */}
-      <p className="font-semibold text-lg">This page didn't load</p>
+      <p className="font-semibold text-base">This page didn't load</p>
       <p role="status">
         Part of Terpsicle didn't arrive. Check your connection, then reload.
       </p>
@@ -56,7 +56,7 @@ export function RouteErrorUnavailable() {
 export function NotFoundUnavailable() {
   return (
     <main className="flex min-h-dvh flex-col items-start gap-2 bg-bg p-4 text-fg">
-      <p className="font-semibold text-lg">Page not found</p>
+      <p className="font-semibold text-base">Page not found</p>
       <p>There's nothing at this address.</p>
     </main>
   );

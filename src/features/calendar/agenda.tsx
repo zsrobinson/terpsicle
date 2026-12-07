@@ -125,7 +125,7 @@ export function DayAgenda({
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
       >
         {items.length === 0 ? (
-          <p className="emph-secondary py-6 text-center text-base">
+          <p className="emph-secondary py-6 text-center text-sm">
             Nothing on {DAY_LONG_NAMES[day]}.
           </p>
         ) : (
@@ -193,7 +193,7 @@ function TimeColumn({ start }: { start: number }) {
       aria-hidden="true"
       className="tnum w-12 shrink-0 pt-2 text-right leading-tight"
     >
-      <span className="block font-semibold text-base">{clock}</span>
+      <span className="block font-semibold text-sm">{clock}</span>
       <span className="block text-muted text-xs">{half}</span>
     </span>
   );
@@ -234,18 +234,18 @@ function ClassCard({
           style={tintStyle(entry.color)}
         >
           <span className="flex items-baseline gap-2">
-            <span className="ident font-semibold text-base">
+            <span className="ident font-semibold text-sm">
               {entry.courseCode}
             </span>
-            <span className="ident text-sm opacity-80">
+            <span className="ident text-xs opacity-80">
               {entry.sectionCode}
             </span>
             {kind ? (
-              <span className="ml-auto text-sm opacity-80">{kind}</span>
+              <span className="ml-auto text-xs opacity-80">{kind}</span>
             ) : null}
           </span>
-          {title ? <span className="truncate text-sm">{title}</span> : null}
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm opacity-80">
+          {title ? <span className="truncate text-xs">{title}</span> : null}
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-80">
             <span className="tnum whitespace-nowrap">
               {formatTimeRange(entry.start, entry.end)}
             </span>
@@ -274,7 +274,7 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed px-3 py-2"
         style={removedStyle(entry.color)}
       >
-        <span className="min-w-0 flex-1 text-muted text-sm">
+        <span className="min-w-0 flex-1 text-muted text-xs">
           <span className="ident font-semibold line-through">
             {entry.courseCode}
           </span>{" "}
@@ -288,7 +288,7 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
             type="button"
             onClick={() => undo("place")}
             aria-label={`Undo removing ${entry.courseCode}`}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-3 font-medium text-base text-fg transition-colors hover:bg-hover"
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover"
           >
             <Undo2 size={13} aria-hidden="true" />
             Undo
@@ -310,8 +310,8 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
           aria-label={`${entry.label}, ${spokenTimeRange(entry.start, entry.end)}, a block`}
           className="stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-xl border border-hairline-strong px-3 py-2 text-left"
         >
-          <span className="font-medium text-base">{entry.label}</span>
-          <span className="tnum text-muted text-sm">
+          <span className="font-medium text-sm">{entry.label}</span>
+          <span className="tnum text-muted text-xs">
             {formatTimeRange(entry.start, entry.end)}
           </span>
         </button>
@@ -338,7 +338,7 @@ function WalkLine({ connection: c }: { connection: Connection }) {
           type="button"
           onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
           className={cn(
-            "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-sm",
+            "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-xs",
             worry ? "font-medium text-warn" : "text-muted",
           )}
         >

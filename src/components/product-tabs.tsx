@@ -209,7 +209,7 @@ export function ProductTabs({
           onFocus: (e: FocusEvent<HTMLAnchorElement>) => onFocus(p.id, e),
           onBlur: () => setFocused((f) => (f === p.id ? null : f)),
           className: cn(
-            "flex h-8 items-center rounded-md px-1.5 font-medium text-base text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+            "flex h-8 items-center rounded-md px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
             CURRENT[p.id],
           ),
         };

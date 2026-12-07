@@ -45,7 +45,7 @@ export function SeatWatchesSection() {
       )}
       {/* With nothing watched, the list's own line says how to start. */}
       {loaded && list.data.length > 0 ? (
-        <p className="text-muted text-sm">
+        <p className="text-muted text-xs">
           We'll let you know when a seat opens. Watches end when the term does.
         </p>
       ) : null}

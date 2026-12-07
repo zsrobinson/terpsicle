@@ -25,7 +25,7 @@ export const CHIP_UNSELECTED =
  * it (`CHIP_ROWS`). A mouse keeps the 24px chip.
  */
 export const CHIP_TOUCH =
-  "relative pointer-coarse:h-8 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
+  "relative pointer-coarse:h-8 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:text-xs pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
 
 /**
  * The space between the lines of a wrapping row of chips: 4px, and 12px
@@ -37,7 +37,7 @@ export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 /** A chip's look: 24px (32px under a finger), a pill, selected or not. */
 export const chipClass = (selected: boolean) =>
   cn(
-    "flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 font-medium text-sm transition-colors",
+    "flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 font-medium text-xs transition-colors",
     CHIP_TOUCH,
     selected ? CHIP_SELECTED : CHIP_UNSELECTED,
   );

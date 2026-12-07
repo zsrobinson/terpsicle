@@ -298,7 +298,7 @@ function withUndo(
           type="button"
           onClick={() => undoJustChecked()}
           aria-label={`Undo: ${title}`}
-          className="-my-3 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 font-medium text-base text-fg transition-colors hover:bg-hover md:-my-1.5 md:h-7 md:rounded-lg md:text-sm"
+          className="-my-3 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 font-medium text-sm text-fg transition-colors hover:bg-hover md:-my-1.5 md:h-7 md:rounded-lg md:text-xs"
         >
           <Undo2 size={13} aria-hidden="true" />
           Undo

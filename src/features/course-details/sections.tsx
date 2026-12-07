@@ -119,7 +119,7 @@ function GradesJump({ onJump }: { onJump: () => void }) {
         type="button"
         onClick={onJump}
         // A 24px target (WCAG 2.5.8) in the bar's line height.
-        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-sm hover:text-fg max-md:my-0 max-md:h-11"
+        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-xs hover:text-fg max-md:my-0 max-md:h-11"
       >
         Grades ↓
       </button>
@@ -315,7 +315,7 @@ function GroupNote({
   const one = group.instructors.length === 1 ? group.name : null;
   const open = one !== null && props.openReviews.has(one);
   return (
-    <div className="flex items-center gap-2 border-hairline border-b px-4 py-1.5 text-sm text-muted">
+    <div className="flex items-center gap-2 border-hairline border-b px-4 py-1.5 text-xs text-muted">
       {group.name ? (
         <InstructorLine
           name={group.name}
@@ -470,7 +470,7 @@ const SectionRow = memo(function SectionRow({
         if (useUi.getState().previewSection === key) setPreview(null);
       }}
       lead={
-        <span className="block w-9 ident font-semibold text-base leading-5">
+        <span className="block w-9 ident font-semibold text-sm leading-5">
           {section.code}
         </span>
       }
@@ -498,7 +498,7 @@ const SectionRow = memo(function SectionRow({
       }
     >
       <WithTooltip label={full}>
-        <div className="min-w-0 text-sm leading-5">
+        <div className="min-w-0 text-xs leading-5">
           {section.meetings.length === 0 ? (
             <span className="text-muted">Contact the department for times</span>
           ) : (

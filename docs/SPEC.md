@@ -255,7 +255,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
   - **UMD red only for the logo.**
   - Semantic colors: green ok, amber warning, red error.
   - Light and dark themes both first-class, following the system setting with a toggle.
-- **Density:** compact, 13px base.
+- **Density:** compact, on Rhea's 14px base (`text-sm`; docs/decisions.md, "Rhea's own type scale").
 - **Tooltips on everything interactive.** Shortcuts appear in tooltips: `/` search, `1`–`7` tabs, `↑`/`↓` preview section, `↵` switch, `Esc` back/close, `⌘Z` undo.
 - **Remember** the open tab and drilled-in item between visits (per browser).
 - **Microcopy:** plain words, active voice, specific errors. The sparkles icon marks LLM output only; no student-facing page has any (owner, 2026-09-29).

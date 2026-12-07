@@ -239,14 +239,14 @@ export function GeneratePanel() {
         // half under the results' sticky bar (QA S10). The chips below say
         // the rest.
         <div className="flex shrink-0 items-baseline gap-2 border-hairline border-b px-4 py-2">
-          <p className="min-w-0 flex-1 truncate text-muted text-sm">
+          <p className="min-w-0 flex-1 truncate text-muted text-xs">
             {coursesSummary(showing.request.items)}
           </p>
           <WithTooltip label="Change the courses">
             <Button
               variant="link"
               size="sm"
-              className="h-auto px-0 text-sm"
+              className="h-auto px-0 text-xs"
               onClick={edit}
             >
               Edit
@@ -257,7 +257,7 @@ export function GeneratePanel() {
       <PanelBody>
         <div ref={topRef} />
         {shared ? (
-          <p className="px-4 pt-4 text-muted text-sm">
+          <p className="px-4 pt-4 text-muted text-xs">
             You're looking at a shared plan. Close it to generate plans of your
             own.
           </p>
@@ -339,7 +339,7 @@ export function GeneratePanel() {
               </WithTooltip>
               {/* Not a live region: it changes many times a second. The
                   start and the end are announced once, at the panel's top. */}
-              <span className="tnum truncate text-muted text-sm">
+              <span className="tnum truncate text-muted text-xs">
                 {mine.kind === "running" && mine.steps > 0
                   ? `Checked ${mine.steps.toLocaleString()} combinations…`
                   : "Generating…"}

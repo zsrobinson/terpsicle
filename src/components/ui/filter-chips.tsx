@@ -89,7 +89,7 @@ export function FilterChips({
             value: code,
             label: (
               <span className="flex min-w-0 items-baseline gap-2">
-                <span className="ident text-sm">{code}</span>
+                <span className="ident text-xs">{code}</span>
                 <span className="truncate text-muted">
                   {GEN_ED_LABELS[code]}
                 </span>

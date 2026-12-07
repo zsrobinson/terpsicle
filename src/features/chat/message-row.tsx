@@ -230,7 +230,7 @@ export const MessageRow = memo(function MessageRow({
               onClick={() => actions.openThread(item)}
               // On a phone the 44px target grows downward, so the words stay
               // by their message, not halfway to the next.
-              className="mt-1 flex items-center gap-1.5 text-sm font-medium text-fg underline-offset-2 hover:underline max-md:min-h-11 max-md:items-start max-md:pt-1"
+              className="mt-1 flex items-center gap-1.5 text-xs font-medium text-fg underline-offset-2 hover:underline max-md:min-h-11 max-md:items-start max-md:pt-1"
             >
               <Reply size={13} aria-hidden="true" className="text-muted" />
               {threadWords(item.thread, nowIso)}
@@ -479,10 +479,10 @@ function LocalState({
 }) {
   const slow = useAfter(item.local?.state === "sending", SENDING_NOTE_AFTER_MS);
   if (item.local?.state === "sending")
-    return slow ? <p className="text-muted text-sm">Sending…</p> : null;
+    return slow ? <p className="text-muted text-xs">Sending…</p> : null;
   if (item.local?.state === "failed")
     return (
-      <div className="flex flex-wrap items-center gap-x-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-2 text-xs">
         <span className="text-muted" role="status">
           {chatErrorWords(
             item.local.error ?? "bad-frame",
@@ -515,7 +515,7 @@ function LocalState({
   if (held)
     return (
       <p
-        className="flex items-start gap-1.5 font-medium text-sm text-warn"
+        className="flex items-start gap-1.5 font-medium text-xs text-warn"
         data-testid="held-note"
       >
         <EyeOff size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -543,7 +543,7 @@ function HelpLine() {
       data-testid="help-line"
       data-private=""
       aria-live="off"
-      className="mt-1 max-w-[72ch] text-muted text-sm"
+      className="mt-1 max-w-[72ch] text-muted text-xs"
     >
       {HELP_LINE_WORDS.before}
       <WithTooltip label="Open 988lifeline.org in a new tab">

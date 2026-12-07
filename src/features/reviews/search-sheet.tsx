@@ -18,7 +18,7 @@ export function SearchSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} initialFocus={input}>
       <div className="flex min-h-[70dvh] flex-col gap-2 px-4 pt-1 pb-4">
-        <SheetTitle className="font-semibold text-lg tracking-tight">
+        <SheetTitle className="font-semibold text-base tracking-tight">
           Search reviews
         </SheetTitle>
         <SearchBox

@@ -183,7 +183,7 @@ function SemesterRow({
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div>
           <div className="font-medium">{termLabel(semester.termId)}</div>
-          <div className="text-muted text-sm">
+          <div className="text-muted text-xs">
             {semester.sentOn ? `Asked on ${semester.sentOn}` : "Not asked yet"}
           </div>
         </div>
