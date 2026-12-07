@@ -46,7 +46,7 @@ export function ConnectedAppsSection() {
     >
       {list.data ? (
         list.data.grants.length === 0 ? (
-          <p className="text-muted text-sm">
+          <p className="text-muted text-xs">
             No apps can act for you. An AI app like Claude or ChatGPT can
             connect to your Terpsicle at{" "}
             <span className="ident text-fg">terpsicle.com/mcp/account</span>,
