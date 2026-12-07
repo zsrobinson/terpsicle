@@ -14,6 +14,7 @@ import { Wordmark } from "./brand/wordmark";
 import { EarlyAccessChip } from "./early-access";
 import { ProductMenu } from "./product-menu";
 import { ProductTabs } from "./product-tabs";
+import { SearchEverything } from "./search-everything";
 
 // The one bar on every page (docs/COHESION.md §4, the "family bar"; the
 // owner, 2026-12-07: docs/decisions.md "One top bar on every page"): the
@@ -25,7 +26,8 @@ import { ProductTabs } from "./product-tabs";
 // course, the room), the same way on every page; off the products, Home or
 // Settings › Notifications.
 // Then the page's own controls in one order (its status, its tools, then
-// Share), and at the end the bell and the account (./account-cluster),
+// Share), the magnifier for one search from anywhere (./search-everything,
+// ⌘K), and at the end the bell and the account (./account-cluster),
 // whose menu holds Feedback, Support, the theme, Settings and About. Below
 // 1100px the marks fold into the product menu, whose trigger names the
 // product you're in, so the crumb starts at the context there. The chip
@@ -207,6 +209,7 @@ export function AppBar({
       >
         {status}
         {share}
+        <SearchEverything />
         <AccountCluster
           feedback={feedback}
           pathname={pathname}

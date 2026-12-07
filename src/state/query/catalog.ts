@@ -25,9 +25,11 @@ import {
   PLANETTERP_MANIFEST_KEY,
   type PlanetTerpDept,
   PlanetTerpDeptSchema,
+  PlanetTerpIndexSchema,
   type PlanetTerpManifest,
   PlanetTerpManifestSchema,
   planetTerpDeptKey,
+  planetTerpIndexKey,
   RouteGeometrySchema,
   routeGeometryKey,
   routesKey,
@@ -244,9 +246,31 @@ export function planetTerpManifestQuery(source: DataSource | null) {
     "planetterp",
     {
       staleTime: REFERENCE_STALE_MS,
-      lists: (m) => m.departments.map((d) => planetTerpDeptKey(d.code, d.hash)),
-      fileSchema: () => PlanetTerpDeptSchema,
+      lists: (m) => [
+        ...m.departments.map((d) => planetTerpDeptKey(d.code, d.hash)),
+        ...(m.index ? [planetTerpIndexKey(m.index.hash)] : []),
+      ],
+      fileSchema: (key) =>
+        key.startsWith("planetterp/index.")
+          ? PlanetTerpIndexSchema
+          : PlanetTerpDeptSchema,
     },
+  );
+}
+
+/**
+ * PlanetTerp's index (who's in which department), at the manifest's hash
+ * (none: nothing to read): one search's Instructors.
+ */
+export function planetTerpIndexQuery(
+  source: DataSource | null,
+  hash: ContentHash | undefined,
+) {
+  return publishedFile(
+    hash ? source : null,
+    hash ? planetTerpIndexKey(hash) : "planetterp/index.none",
+    PlanetTerpIndexSchema,
+    "planetterp",
   );
 }
 
