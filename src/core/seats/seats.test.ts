@@ -42,20 +42,28 @@ const counts = (
 
 describe("seat words", () => {
   it.each([
-    [counts(12, 36), "open", "12 of 36 open"],
-    [counts(6, 36), "open", "6 of 36 open"],
-    [counts(5, 36), "low", "5 left"],
-    [counts(2, 36), "low", "2 left"],
-    [counts(25, 300), "low", "25 left"],
-    [counts(31, 300), "open", "31 of 300 open"],
-    [counts(0, 36, 9), "full", "Full · 9 waitlisted"],
-    [counts(0, 36), "full", "Full"],
-    [counts(0, 36, null), "full", "Full"],
+    [counts(12, 36), "open", "Seats 36 · Open 12 · Waitlist 0"],
+    [counts(6, 36), "open", "Seats 36 · Open 6 · Waitlist 0"],
+    [counts(5, 36), "low", "Seats 36 · Open 5 · Waitlist 0"],
+    [counts(2, 36), "low", "Seats 36 · Open 2 · Waitlist 0"],
+    [counts(25, 300), "low", "Seats 300 · Open 25 · Waitlist 0"],
+    [counts(31, 300), "open", "Seats 300 · Open 31 · Waitlist 0"],
+    [counts(0, 36, 9), "full", "Seats 36 · Open 0 · Waitlist 9"],
+    [counts(0, 36), "full", "Seats 36 · Open 0 · Waitlist 0"],
+    [counts(0, 36, null), "full", "Seats 36 · Open 0"],
     // A holdfile where Testudo shows no waitlist (ARCH271).
-    [counts(0, 36, null, 3), "full", "Full · 3 on holdfile"],
-    [counts(0, 36, 0, 3), "full", "Full · 3 on holdfile"],
-    [counts(0, 36, 9, 3), "full", "Full · 9 waitlisted"],
-    [counts(0, 36, null, 0), "full", "Full"],
+    [counts(0, 36, null, 3), "full", "Seats 36 · Open 0 · Holdfile 3"],
+    [
+      counts(0, 36, 0, 3),
+      "full",
+      "Seats 36 · Open 0 · Waitlist 0 · Holdfile 3",
+    ],
+    [
+      counts(0, 36, 9, 3),
+      "full",
+      "Seats 36 · Open 0 · Waitlist 9 · Holdfile 3",
+    ],
+    [counts(0, 36, null, 0), "full", "Seats 36 · Open 0 · Holdfile 0"],
     [null, "unknown", "Seats unknown"],
   ] as const)("%o is %s: %s", (c, level, words) => {
     expect(seatLevel(c)).toBe(level);

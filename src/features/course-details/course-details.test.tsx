@@ -281,7 +281,7 @@ describe("Course details", () => {
     it("labels each section's fit in words; the plan's own says it's in the plan", async () => {
       await renderDetails();
       expect(row("0101")).toHaveTextContent("Overlaps STAT400");
-      expect(row("0101")).toHaveTextContent("Full");
+      expect(row("0101")).toHaveTextContent(/Open 0\b/);
       expect(row("0201")).toHaveTextContent("Overlaps Work");
       expect(row("0301")).toHaveTextContent("In Plan A");
       expect(row("0301")).toHaveAttribute("aria-current", "true");
@@ -425,7 +425,7 @@ describe("Course details", () => {
       // Lectures alone: no "Lec" before every time.
       expect(row("0101")).toHaveTextContent(/^0101TuTh 12:30–1:45pmESJ 1309/);
       expect(row("0101")).toHaveTextContent("Fits");
-      expect(row("0101")).toHaveTextContent("29 of 33 open");
+      expect(row("0101")).toHaveTextContent("Seats 33 · Open 29");
       expect(
         within(one).queryByRole("button", { name: "Only fits" }),
       ).toBeNull();
@@ -490,7 +490,7 @@ describe("Course details", () => {
     it("can be added like any other, and watched for a seat from the row", async () => {
       const { user } = await renderDetails();
       // CMSC351 0101 is full.
-      expect(row("0101")).toHaveTextContent("Full");
+      expect(row("0101")).toHaveTextContent(/Open 0\b/);
       await user.click(
         within(row("0101")).getByRole("button", { name: "Switch to 0101" }),
       );

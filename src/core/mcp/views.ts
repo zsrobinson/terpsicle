@@ -55,7 +55,7 @@ const DELIVERY_WORDS = {
 } as const;
 
 export type SeatsView = {
-  /** The scheduler's words: "12 of 36 open", "2 left", "Full · 9 waitlisted". */
+  /** The scheduler's words: Testudo's fields: "Seats 36 · Open 0 · Waitlist 9". */
   status: string;
   open: number;
   total: number;

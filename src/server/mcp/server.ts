@@ -148,7 +148,7 @@ export function buildMcpServer(
     {
       title: "Get sections",
       description:
-        'A course\'s sections in a term: key (CMSC351-0101), instructors with ratings, delivery, each meeting ("MWF 10am–10:50am · IRB 0324"), live seats (status words like "Full · 9 waitlisted", with open, total, and waitlist and holdfile, which are null when Testudo doesn\'t show that count; seats is null when Testudo shows none), non-standard dates and restrictions. With fits_with, each section says whether it fits around those sections ("Fits", "Overlaps CMSC330", "Not enough time after ARTT210"). Filter to open sections, an instructor, days_off or fits_only.',
+        'A course\'s sections in a term: key (CMSC351-0101), instructors with ratings, delivery, each meeting ("MWF 10am–10:50am · IRB 0324"), live seats (status words in Testudo\'s fields, like "Seats 36 · Open 0 · Waitlist 9", with open, total, and waitlist and holdfile, which are null when Testudo doesn\'t show that count; seats is null when Testudo shows none), non-standard dates and restrictions. With fits_with, each section says whether it fits around those sections ("Fits", "Overlaps CMSC330", "Not enough time after ARTT210"). Filter to open sections, an instructor, days_off or fits_only.',
       inputSchema: GetSectionsInputSchema,
       annotations: ANNOTATIONS,
     },

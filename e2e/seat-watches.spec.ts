@@ -79,7 +79,7 @@ async function openTab(page: Page, name: string) {
 async function takeFullSection(page: Page) {
   await openCourse(page, "cmsc 351", "CMSC351");
   const row = page.locator('[data-section="0101"]');
-  await expect(row).toContainText("Full");
+  await expect(row).toContainText("Open 0");
   const take = row.getByRole("button", { name: "Switch to 0101" });
   if (await take.isVisible()) await take.click();
   await page.keyboard.press("Escape");

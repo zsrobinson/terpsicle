@@ -123,7 +123,7 @@ Nobody should have to touch the app when a new semester appears.
   - code;
   - **every meeting** on its own line: days, times, building and room, led by its kind (Lec, Dis, Lab) when the course has more than lectures. Never "the lecture once in a header, the discussion in the row";
   - **fit label in words:** Fits · Overlaps ENGL393 · Not enough time after CMSC330 · In Plan A · No set times;
-  - seat words ("12 of 36 open", "2 left", "Full · 9 waitlisted", "Full · 3 on holdfile"), with the meter on hover;
+  - seat words in Testudo's own fields ("Seats 36 · Open 12 · Waitlist 0", "Seats 36 · Open 0 · Waitlist 9 · Holdfile 3"), never rounded into "Full", with the meter on hover;
   - Testudo's notes, whole, under the status line: who can register in amber, the rest muted, and a "click here" sentence as "More on Testudo ↗";
   - one **icon button** with a tooltip: plus adds the section, arrows switch the plan's section to it, and the plan's own shows a check (a minus on hover) that takes it back out, undoably;
   - a bell on low or full sections (§3.12): "Watch for a seat", then "Watching" with a filled bell.

@@ -5,8 +5,10 @@ import {
   seatCountsFromTuple,
 } from "../schema";
 
-// Seat words and meter levels (SPEC §3.4): "12 of 36 open", "2 left",
-// "Full · 9 waitlisted", "Full · 3 on holdfile".
+// Seat words and meter levels (SPEC §3.4). The words are Testudo's fields
+// and values, verbatim ("Seats 36 · Open 0 · Waitlist 9"), never rounded
+// into "Full" or "2 left" (docs/design/hybrid.md §4); the level, and the
+// meter's color, say how close to full that is.
 
 /** The seats file's map, `SeatsFile["seats"]`. A missing key means Testudo shows no counts. */
 export type SeatsMap = Readonly<Record<SectionKey, SeatTuple>>;
@@ -43,8 +45,9 @@ export function seatLevel(counts: SeatCounts | null): SeatLevel {
 export type SeatStatus = {
   readonly level: SeatLevel;
   /**
-   * "12 of 36 open", "2 left", "Full · 9 waitlisted", "Full · 3 on holdfile",
-   * "Full", "Seats unknown".
+   * Testudo's counts in its words and order: "Seats 36 · Open 12 · Waitlist 0",
+   * "Seats 36 · Open 0 · Holdfile 3", or "Seats unknown". A count Testudo
+   * doesn't show is left out.
    */
   readonly words: string;
   /** Share of seats taken, 0–1, for the meter; null when unknown. */
@@ -58,15 +61,12 @@ export function seatStatus(counts: SeatCounts | null): SeatStatus {
     counts.total > 0
       ? Math.min(1, Math.max(0, (counts.total - counts.open) / counts.total))
       : 1;
-  let words: string;
-  if (level === "full") {
-    // Testudo shows a holdfile instead of a waitlist for some full sections
-    // (ARCH271); saying only "Full" hides that people are already queued.
-    if (counts.waitlist) words = `Full · ${counts.waitlist} waitlisted`;
-    else if (counts.holdfile) words = `Full · ${counts.holdfile} on holdfile`;
-    else words = "Full";
-  } else if (level === "low") words = `${counts.open} left`;
-  else words = `${counts.open} of ${counts.total} open`;
+  const parts = [`Seats ${counts.total}`, `Open ${counts.open}`];
+  if (counts.waitlist !== null) parts.push(`Waitlist ${counts.waitlist}`);
+  // Testudo shows a holdfile instead of, or beside, a waitlist for some
+  // sections (ARCH271).
+  if (counts.holdfile !== null) parts.push(`Holdfile ${counts.holdfile}`);
+  const words = parts.join(" · ");
   return { level, words, filled };
 }
 

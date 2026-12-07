@@ -13,7 +13,7 @@ import type { Tone } from "~/lib/emphasis";
 // the Courses tab: "Tight connection to ECON200", "Overlaps Lunch". The row
 // says what's wrong instead of a bare ⚠ that sends people to Problems to find
 // out (UX-REVIEW §4.4; recognition over recall). Full and few-seat problems
-// get no words: the row's seat words already say "Full" or "3 left" in color.
+// get no words: the row's seat words already say "Open 0" or "Open 3", in color.
 
 const courseOf = (s: Subject | undefined): CourseCode | null => {
   if (!s) return null;
