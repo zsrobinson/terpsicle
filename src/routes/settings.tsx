@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { redirectOldSettingsLink } from "~/features/settings/sections";
+import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
 import { initAnalytics } from "~/lib/analytics";
 
@@ -8,10 +8,9 @@ import { initAnalytics } from "~/lib/analytics";
 // of its sections, each its own page beside this one (/settings/account,
 // …). A link to a part of the old one long page (`/settings#watching`, in
 // older seat-alert emails) goes on to that part's page, replacing this one
-// in history.
+// in history (./old-settings-link).
 export const Route = createFileRoute("/settings")({
   ssr: false,
-  beforeLoad: ({ location }) => redirectOldSettingsLink(location.hash),
   head: () => ({
     meta: [
       { title: "Settings · Terpsicle" },
@@ -22,10 +21,11 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsRoute() {
+  const old = useOldSettingsLink();
   // Counted like the products' pages; autocapture stays off here
   // (~/core/analytics).
   useEffect(() => {
     void initAnalytics();
   }, []);
-  return <SettingsPage />;
+  return old ? null : <SettingsPage />;
 }

@@ -15,7 +15,7 @@ import { AccountCluster } from "~/components/account-cluster";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
 import { fakeSeatWatchesClient } from "~/features/alerts/testing";
-import { redirectOldSettingsLink } from "~/features/settings/sections";
+import { useOldSettingsLink } from "~/features/settings/old-settings-link";
 import { SettingsPage } from "~/features/settings/settings-page";
 import { YourDataPage } from "~/features/your-data/your-data-page";
 import { aSeatWatch } from "~/fixtures";
@@ -532,8 +532,9 @@ describe("/settings", () => {
     const list = createRoute({
       getParentRoute: () => root,
       path: "/settings",
-      beforeLoad: ({ location }) => redirectOldSettingsLink(location.hash),
-      component: () => <p>The list</p>,
+      component: function List() {
+        return useOldSettingsLink() ? null : <p>The list</p>;
+      },
     });
     const seatAlerts = createRoute({
       getParentRoute: () => root,
