@@ -148,7 +148,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # The tests take about 4 minutes a shard; the rest is the browser's
+    # system packages, which apt sometimes takes 7 minutes to install.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -161,6 +163,11 @@ jobs:
           only-shell: "true"
       - name: Every screen, every state
         run: pnpm test:screens --shard=${{ matrix.shard }}/4
+      # The same summary, in the log too, for readers who can't download
+      # the artifact.
+      - name: This shard's findings
+        if: ${{ !cancelled() }}
+        run: pnpm tsx scripts/screens-summary.ts test-results/screens
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -183,7 +190,7 @@ jobs:
           pattern: screens-*
           path: screens
       - name: Write the findings to the summary
-        run: pnpm tsx scripts/screens-summary.ts screens >> "$GITHUB_STEP_SUMMARY"
+        run: pnpm tsx scripts/screens-summary.ts screens | tee -a "$GITHUB_STEP_SUMMARY"
 
   check:
     # Branch protection requires this name: keep it.

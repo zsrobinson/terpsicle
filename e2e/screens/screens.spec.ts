@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { pageHydrated } from "../account";
+import { frameHydrated } from "../account";
 import { axeViolations } from "../axe";
 import { newTestUserId } from "../test-user";
 import {
@@ -36,19 +36,25 @@ const OUT = path.resolve("test-results/screens");
 
 const THEMES: readonly Theme[] = ["light", "dark"];
 
-/** Signs a fresh test-mode person in on this device. */
+/**
+ * Signs a fresh test-mode person in on this device, and comes back as
+ * signing in does (its `?signed-in` return), so this browser knows it's
+ * signed in before the state's page loads (~/lib/boot-hints).
+ */
 async function signIn(page: Page): Promise<void> {
   await page.goto("/privacy");
   const userId = newTestUserId();
-  const status = await page.evaluate(async (userId) => {
+  const result = await page.evaluate(async (userId) => {
     const response = await fetch("/api/auth/test-sign-in", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, return: "/settings" }),
+      body: JSON.stringify({ userId, return: "/privacy" }),
     });
-    return response.status;
+    const body: { return?: string } = await response.json().catch(() => ({}));
+    return { status: response.status, back: body.return };
   }, userId);
-  expect(status, "test sign-in").toBe(200);
+  expect(result.status, "test sign-in").toBe(200);
+  if (result.back) await page.goto(result.back);
 }
 
 /** The first line of an error, for a finding. */
@@ -64,6 +70,27 @@ const firstLine = (error: unknown) =>
  * hydrated, skeletons gone, fonts in, and entry animations finished.
  * What doesn't settle is a finding, and the checks still run.
  */
+/**
+ * The bar is React's and the account has answered. Not `pageHydrated`: the
+ * sign-in page's bar has no account button to wait for.
+ */
+async function barHydrated(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const bar = document.querySelector('[data-slot="app-bar"]');
+      return (
+        bar !== null && Object.keys(bar).some((k) => k.startsWith("__react"))
+      );
+    },
+    null,
+    { timeout: 20_000 },
+  );
+  await frameHydrated(page);
+  await expect(page.getByTestId("account-placeholder")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+}
+
 async function settle(page: Page): Promise<Finding[]> {
   const findings: Finding[] = [];
   await page.waitForLoadState("load");
@@ -73,7 +100,7 @@ async function settle(page: Page): Promise<Finding[]> {
     .waitForLoadState("networkidle", { timeout: 5_000 })
     .catch(() => {});
   if ((await page.locator('[data-slot="app-bar"]').count()) > 0)
-    await pageHydrated(page).catch((error: unknown) =>
+    await barHydrated(page).catch((error: unknown) =>
       findings.push({
         check: "load",
         element: '[data-slot="app-bar"]',
@@ -118,7 +145,7 @@ async function axe(page: Page): Promise<Finding[]> {
     v.nodes.map(
       (node): Finding => ({
         check: "axe",
-        element: node.target,
+        element: `${node.target} ${node.html}`,
         detail:
           `${v.rule} (${v.impact ?? "?"}): ${v.help}. ${node.summary ?? ""}`.trim(),
       }),

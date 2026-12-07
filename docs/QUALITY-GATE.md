@@ -63,7 +63,9 @@ delete it then.
 
 - **Summary:** the run's page, under **Screens findings**: every new
   finding as capture, check, element and what's wrong; the known failures
-  seen; and known failures no longer seen.
+  seen; and known failures no longer seen. The same Markdown is in that
+  job's log, and each shard prints its own part in its log ("This shard's
+  findings"), for when the artifacts can't be downloaded.
 - **Pictures:** the `screens-1` … `screens-4` artifacts (one per shard).
   Each has `phone/` and `desktop/` PNGs named
   `<route>--<state>--<size>--<theme>.png`, and `findings/` with the same

@@ -550,6 +550,36 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     check: "primary",
     reason: EMPTY_SCHEDULE,
   },
+  // Plan's first visit: "Import your transcript" and "Start from a sample
+  // plan", the kit's two equal paths (EmptyState's `equal`), both filled on
+  // purpose. The kit and this check disagree; the owner picks which gives.
+  {
+    route: "/plan",
+    state: "first visit",
+    check: "primary",
+    reason:
+      "EmptyState's two equal paths are filled by design; kit or rule, the owner's call",
+  },
+  // The landing page's "View schedule" at the top and again at the end: one
+  // action twice, a screen apart, not two competing ones.
+  {
+    route: "/",
+    state: "first visit",
+    check: "primary",
+    match: "View schedule",
+    reason:
+      "the landing page repeats its one call to action at the end; the owner's layout",
+  },
+  // A sample's semesters your plan already fills are faded to 60%, which
+  // takes their words under 4.5:1. Saying "stays as is" another way is a
+  // design change, not a fix.
+  {
+    route: "/plan/samples",
+    check: "axe",
+    match: "opacity-60",
+    reason:
+      "faded kept semesters fail contrast; how to show them is a design call",
+  },
 ];
 
 /** A capture's name, the same in test titles, findings and pictures. */

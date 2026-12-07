@@ -83,16 +83,16 @@ export function summary(all: CaptureRecord[]): string {
       lines.push(`- ${cell(key)} (${names.size} captures)`);
     lines.push("");
   }
-  // Only meaningful when every capture is here (all shards).
+  // Only for known failures whose states ran here: one shard has a part.
   const seen = new Set(
     all.flatMap((r) =>
       r.knownSeen.map((k) => `${k.route}|${k.state}|${k.check}|${k.match}`),
     ),
   );
-  const ran = new Set(all.map((r) => r.route));
+  const ran = new Set(all.flatMap((r) => [r.route, `${r.route}|${r.state}`]));
   const stale = KNOWN_FAILURES.filter(
     (k) =>
-      ran.has(k.route) &&
+      ran.has(k.state ? `${k.route}|${k.state}` : k.route) &&
       !seen.has(`${k.route}|${k.state}|${k.check}|${k.match}`),
   );
   if (stale.length > 0) {

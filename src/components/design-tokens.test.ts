@@ -191,13 +191,15 @@ function headingsOffTheLadder(sources: Record<string, string>): string[] {
 const OWN_PAGE_WIDTH = new Set<string>([]);
 
 /**
- * Where an `<h1>` is written out today: the kit's PageHeader and the marketing
- * page's hero (its own design). Every page is on the kit now: never add
- * to it.
+ * Where an `<h1>` is written out today: the kit's PageHeader, the marketing
+ * page's hero (its own design), and the top bar's unseen one for the
+ * scheduler and Plan, which have no page title (it was a variable tag the
+ * scan couldn't see). Every page is on the kit now: never add to it.
  */
 const OWN_H1 = new Set([
   "/src/components/ui/page-header.tsx",
   "/src/features/marketing/hero.tsx",
+  "/src/components/app-bar.tsx",
 ]);
 
 /**

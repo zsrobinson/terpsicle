@@ -163,8 +163,10 @@ export function EmptyState(props: EmptyStateProps) {
   return (
     <div
       data-slot="empty-example"
+      // 32px above and below: the card never reaches the "Example" in the
+      // corner, even where it fills a phone's width (docs/QUALITY-GATE.md).
       className={cn(
-        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-3xl border border-hairline border-dashed bg-bg p-4",
+        "relative isolate flex min-h-[340px] w-full items-center justify-center overflow-hidden rounded-3xl border border-hairline border-dashed bg-bg px-4 py-8",
         className,
       )}
     >

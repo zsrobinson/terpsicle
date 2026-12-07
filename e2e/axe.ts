@@ -37,7 +37,7 @@ export type AxeFinding = {
   rule: string;
   impact: string | null | undefined;
   help: string;
-  nodes: { target: string; summary: string | undefined }[];
+  nodes: { target: string; html: string; summary: string | undefined }[];
 };
 
 /**
@@ -64,6 +64,8 @@ export async function axeViolations(page: Page): Promise<AxeFinding[]> {
     help: v.help,
     nodes: v.nodes.slice(0, 6).map((n) => ({
       target: n.target.join(" "),
+      // The element's opening tag: a bare selector ("h3") doesn't say which.
+      html: n.html.replace(/\s+/g, " ").slice(0, 160),
       summary: n.failureSummary?.split("\n").slice(0, 3).join(" "),
     })),
   }));
