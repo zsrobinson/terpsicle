@@ -27,7 +27,7 @@ import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 
 // A class block's tool strip (8B, the owner's pick, 2026-12-07): a click on
 // a class on the calendar pops a small strip from the block with its quick
-// actions, Sections, Colour, Bookmark and Remove, instead of swapping the
+// actions, Sections, Color, Bookmark and Remove, instead of swapping the
 // sidebar under you. Sections opens the full details there. The names slide
 // open on hover like the top bar's marks, and one hover fill glides between
 // them (4B). Phones keep a tap going straight to the course, with its long
@@ -86,8 +86,8 @@ export function BlockTools({
       },
     },
     {
-      key: "colour",
-      label: "Colour",
+      key: "color",
+      label: "Color",
       tooltip: `Change ${courseCode}'s color`,
       icon: Palette,
       run: () => setPalette(true),
