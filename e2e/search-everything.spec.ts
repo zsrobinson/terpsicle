@@ -35,9 +35,7 @@ test("⌘K finds a course from Plan and opens its page", async ({ page }) => {
   await expect(page.getByTestId("palette")).toBeHidden();
 });
 
-test("the magnifier lists pages; Esc clears, then closes", async ({
-  page,
-}) => {
+test("the magnifier lists pages; Esc clears, then closes", async ({ page }) => {
   await page.goto("/home");
   await page.getByTestId("search-everything").click();
   const results = page.getByRole("listbox", { name: "Results" });
