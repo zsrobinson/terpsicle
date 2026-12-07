@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea } from "./account";
 import { signInNewUser } from "./test-user";
 import { liveToasts } from "./toasts";
 
@@ -33,7 +34,7 @@ test.afterEach(() => {
 /** The page's code is running: "Sign in" appears once /api/me answers. */
 async function hydrated(page: Page) {
   await expect(
-    page.getByRole("banner").getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("button", { name: "Sign in" }),
   ).toBeVisible();
 }
 

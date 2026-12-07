@@ -175,7 +175,9 @@ test("phones get a drawer, from the account menu on every bar", async ({
   test.skip(!isMobile, "phones only");
   await openDemo(page);
   // The scheduler's bar has no room: it's in the account menu.
-  await expect(page.getByTestId("feedback-button")).toHaveCount(0);
+  await expect(
+    page.getByTestId("feedback-button").filter({ visible: true }),
+  ).toHaveCount(0);
   await openSheet(page, true);
   await sheet(page).getByRole("radio", { name: "Suggest a feature" }).tap();
   await expect(sheet(page).getByLabel("What would help?")).toBeVisible();
@@ -184,7 +186,9 @@ test("phones get a drawer, from the account menu on every bar", async ({
   // Reviews' bar has no context, and it's in the account menu there too:
   // every phone bar ends the same way (docs/decisions.md).
   await page.goto("/reviews");
-  await expect(page.getByTestId("feedback-button")).toHaveCount(0);
+  await expect(
+    page.getByTestId("feedback-button").filter({ visible: true }),
+  ).toHaveCount(0);
   await openSheet(page, true);
   await expect(sheet(page).getByLabel("What happened?")).toBeVisible();
 });
@@ -204,7 +208,9 @@ test("on a phone, a bar with the product's context sends Feedback to the menu", 
     .getByText(/^(Spring|Summer|Fall|Winter) (\d{4}|’\d{2})$/)
     .filter({ visible: true });
   await expect(term).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("feedback-button")).toHaveCount(0);
+  await expect(
+    page.getByTestId("feedback-button").filter({ visible: true }),
+  ).toHaveCount(0);
   const whole = await term.evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(whole).toBe(true);
   await bar.getByRole("button", { name: /^Account: / }).click();
@@ -229,7 +235,9 @@ test("it's on product pages, not on / or /privacy", async ({
   await expect(
     page.getByRole("heading", { name: "Privacy", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByTestId("feedback-button")).toHaveCount(0);
+  await expect(
+    page.getByTestId("feedback-button").filter({ visible: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Feedback", level: 2 }),
   ).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea } from "./account";
 
 // `/` and the pages around the scheduler (docs/V2.md §1–§2): first visits
 // see the marketing page; anyone with a saved plan or a session goes straight
@@ -128,7 +129,7 @@ test("/?stay shows the marketing page, even to someone returning", async ({
   await expect(page).toHaveURL(/\/\?stay$/);
 });
 
-test("the bar names every product, and narrower, the menu does", async ({
+test("the sidebar names every product, and folded, its marks still do", async ({
   page,
   isMobile,
 }) => {
@@ -158,34 +159,18 @@ test("the bar names every product, and narrower, the menu does", async ({
       }),
     ).toBeVisible();
     return;
-  } else {
-    for (const name of ["Schedule", "Reviews", "Chat"])
-      await expect(tabs.getByRole("link", { name })).toBeVisible();
-    await expect(tabs.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    // Below 1100px the tabs fold into the product menu, which names where
-    // you are.
-    await page.setViewportSize({ width: 900, height: 800 });
-    await expect(tabs).toBeHidden();
-    await page
-      .getByRole("button", { name: /Schedule/ })
-      .first()
-      .click();
   }
-  const menu = page.getByRole("menu");
-  // Home leads it, as it leads the phone's tab bar: the wordmark opens this
-  // menu here instead of going Home.
-  for (const name of [
-    /^Home/,
-    /^Schedule/,
-    /^Reviews/,
-    /^Chat/,
-    /^About Terpsicle/,
-  ])
-    await expect(menu.getByRole("menuitem", { name })).toBeVisible();
-  await menu.getByRole("menuitem", { name: /^Reviews/ }).click();
+  // From md, the sidebar names them, Home first, where you are current.
+  for (const name of ["Home", "Schedule", "Reviews", "Chat", "Plan", "Todo"])
+    await expect(tabs.getByRole("link", { name })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Schedule" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // Narrower, it folds to its marks, which keep their names.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(tabs.getByRole("link", { name: "Reviews" })).toBeVisible();
+  await tabs.getByRole("link", { name: "Reviews" }).click();
   await expect(
     page.getByRole("heading", {
       name: "Terpsicle Reviews",
@@ -299,10 +284,12 @@ test("an unknown path says so and offers the scheduler", async ({
   // A broken link is what people report: the bar keeps Feedback and Support
   // (in the account menu on a phone).
   if (!isMobile) {
-    const bar = page.getByRole("banner");
-    await expect(bar.getByTestId("feedback-button")).toBeVisible();
+    // At the sidebar's foot.
     await expect(
-      bar.getByRole("button", { name: "Support Terpsicle" }),
+      accountArea(page).getByTestId("feedback-button"),
+    ).toBeVisible();
+    await expect(
+      accountArea(page).getByRole("button", { name: "Support Terpsicle" }),
     ).toBeVisible();
   }
   await page.getByRole("link", { name: "View schedule" }).click();

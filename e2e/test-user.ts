@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { accountArea, pageHydrated } from "./account";
 
 /** A separate server-side identity for every test, including retries. */
 export const newTestUserId = () =>
@@ -25,12 +26,14 @@ export async function signInNewUser(
   );
   expect(next).toBeTruthy();
   await page.goto(next ?? path);
-  // The account menu appears after /api/me; links are hydrated by then.
+  // The account menu appears after /api/me (from md, at the sidebar's
+  // foot); the page's own links are hydrated once its bar has one too.
   await expect(
-    page.getByRole("banner").getByRole("button", {
+    accountArea(page).getByRole("button", {
       name: `Account: E2E ${userId.slice(3)}`,
       exact: true,
     }),
   ).toBeVisible();
+  await pageHydrated(page);
   return userId;
 }

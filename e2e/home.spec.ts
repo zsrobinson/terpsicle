@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
+import { accountArea } from "./account";
 import { liveToasts } from "./toasts";
 
 // Home (docs/V3.md §1.5) on `pnpm dev:mock`: Now in the wide column and
@@ -45,6 +46,7 @@ async function withDemoPlans(page: Page) {
 
 test("signed out in the fall: Spring 2027's plan and problems, and a sign-in callout", async ({
   page,
+  isMobile,
 }) => {
   // In Fall 2026, so Spring 2027 is Next and nothing of the demo's is Now.
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
@@ -74,9 +76,13 @@ test("signed out in the fall: Spring 2027's plan and problems, and a sign-in cal
   // Nothing of the account's shows signed out.
   await expect(section(page, /^This week/)).toHaveCount(0);
 
-  // No product tab is selected on Home.
-  const bar = page.locator("[data-slot=app-bar]");
-  await expect(bar.locator("nav [aria-current=page]")).toHaveCount(0);
+  // No product is current on Home: Home is (the desktop sidebar's).
+  await expect(
+    page
+      .getByRole("navigation", { name: "Products" })
+      .locator("[aria-current=page]")
+      .filter({ visible: true }),
+  ).toHaveText(isMobile ? [] : ["Home"]);
 
   await next.getByRole("link", { name: /^Plan A/ }).click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
@@ -166,10 +172,15 @@ test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
   test.skip(isMobile, "phones reach Home from the tab bar");
   for (const path of ["/reviews", "/todo"]) {
     await page.goto(path);
-    const bar = page.locator("[data-slot=app-bar]");
     // Hydrated: the account's answer is in, so the tooltip's handlers are live.
-    await expect(bar.getByRole("button", { name: "Sign in" })).toBeVisible();
-    const home = bar.locator('a[href="/home"]');
+    await expect(
+      accountArea(page).getByRole("button", { name: "Sign in" }),
+    ).toBeVisible();
+    // The desktop sidebar's wordmark.
+    const home = page
+      .getByRole("complementary", { name: "Terpsicle" })
+      .locator('a[href="/home"]')
+      .first();
     await expect(home).toBeVisible();
     await home.hover();
     await expect(page.getByRole("tooltip")).toHaveText("Home");

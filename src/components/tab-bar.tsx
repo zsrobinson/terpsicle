@@ -1,7 +1,8 @@
 import { useRouterState } from "@tanstack/react-router";
+import { cn } from "cn";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
-import { listedProducts, productLink } from "~/lib/products";
+import { PRODUCTS, productLink } from "~/lib/products";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { Mark } from "./brand/mark";
 
@@ -46,24 +47,34 @@ export function TabBar() {
             onReselect={toTop}
           />
         </li>
-        {listedProducts(flags, here)
-          .filter((p) => p.id !== "reviews")
-          .map((p) => {
-            const link = productLink(p, flags, here);
-            return (
-              <li key={p.id} className="flex min-w-0 flex-1">
-                <TabBarItem
-                  to={link.href}
-                  outside={link.outside ? "PlanetTerp" : undefined}
-                  label={p.label}
-                  tooltip={link.outside ? link.tooltip : p.view}
-                  icon={<Mark id={p.id} size={20} />}
-                  current={place.current === p.id}
-                  onReselect={toTop}
-                />
-              </li>
-            );
-          })}
+        {PRODUCTS.filter((p) => p.id !== "reviews").map((p) => {
+          const link = productLink(p, flags, here);
+          return (
+            <li
+              key={p.id}
+              className={cn(
+                "min-w-0 flex-1",
+                // Plan's slot is always drawn, and shown where the head
+                // script found Plan on (or once the account says so), so
+                // the bar never redraws as four tabs and then five
+                // (~/lib/boot-hints). The page you're on always shows.
+                p.id !== "plan" || here === "plan"
+                  ? "flex"
+                  : "hidden [:root[data-boot-plan]_&]:flex",
+              )}
+            >
+              <TabBarItem
+                to={link.href}
+                outside={link.outside ? "PlanetTerp" : undefined}
+                label={p.label}
+                tooltip={link.outside ? link.tooltip : p.view}
+                icon={<Mark id={p.id} size={20} />}
+                current={place.current === p.id}
+                onReselect={toTop}
+              />
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

@@ -5,6 +5,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { accountArea } from "./account";
 
 // Four-year plans sync like the scheduler's plans (docs/V3.md §2.4): the real
 // /api/sync routes over the dev server's local D1, and two browser contexts
@@ -248,8 +249,7 @@ test("signing out and removing plans clears four-year plans too, and the account
 
   // Signing out lives in the scheduler's account menu.
   await page.goto("/schedule");
-  await page
-    .getByRole("banner")
+  await accountArea(page)
     .getByRole("button", { name: `Account: E2E ${user.slice(3)}` })
     .click();
   await page

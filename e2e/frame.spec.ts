@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea, pageHydrated } from "./account";
 
 // The frame on an iPhone (the iPhone redesign's "frame and feedback"): edge
 // to edge with the bars clear of the safe areas, the toolbar and status bar
@@ -20,8 +21,9 @@ const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
 
 /** The page's code is running: "Sign in" appears once /api/me answers. */
 async function hydrated(page: Page) {
+  await pageHydrated(page);
   await expect(
-    bar(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("button", { name: "Sign in" }),
   ).toBeVisible();
 }
 
@@ -39,7 +41,7 @@ function themeColor(page: Page) {
 }
 
 async function pickTheme(page: Page, theme: "System" | "Light" | "Dark") {
-  await bar(page).getByRole("button", { name: "Sign in" }).click();
+  await accountArea(page).getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("menuitemradio", { name: theme }).click();
   await page.keyboard.press("Escape");
 }
@@ -145,7 +147,7 @@ test("a press shows at once, in the soft gray, where hovering can't", async ({
   expect(await background()).toBe(hover);
 });
 
-test("the bar clears the notch", async ({ page }) => {
+test("the bar clears the notch", async ({ page, isMobile }) => {
   await page.goto("/reviews");
   await hydrated(page);
   // Playwright can't give the page real safe areas; an iPhone's, by name.
@@ -153,11 +155,21 @@ test("the bar clears the notch", async ({ page }) => {
     content: ":root { --safe-top: 47px; --safe-bottom: 34px; }",
   });
   const box = await bar(page).boundingBox();
-  expect(box?.height).toBe(48 + 47);
-  const signIn = await bar(page)
-    .getByRole("button", { name: "Sign in" })
+  // From md, Reviews' front page has nothing for its bar beside the
+  // sidebar: it's the safe area alone, and the page starts under it.
+  expect(box?.height).toBe(isMobile ? 48 + 47 : 47);
+  const main = await page.getByRole("main").boundingBox();
+  expect(main?.y).toBeGreaterThanOrEqual(isMobile ? 48 + 47 : 47);
+  // The bar's first control on a phone; from md, the sidebar's, which
+  // starts under the notch too.
+  const first = await page
+    .locator(
+      '[data-slot="app-bar"] :is(a, button), [data-app-sidebar-frame] :is(a, button)',
+    )
+    .filter({ visible: true })
+    .first()
     .boundingBox();
-  expect(signIn?.y).toBeGreaterThanOrEqual(47);
+  expect(first?.y).toBeGreaterThanOrEqual(47);
 });
 
 test.describe("Share", () => {

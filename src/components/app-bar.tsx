@@ -87,112 +87,132 @@ export function AppBar({
   const scrolled = useScrolled(borderOnScroll || titled);
   const mobile = useIsMobile();
   const Brand = heading ? "h1" : "div";
+  // From md, a bar with the sidebar beside it and nothing of the page's own
+  // (Home, Reviews' front page, Chat's front door) would be an empty band
+  // under a rule: it isn't drawn there.
+  const bare = tabbed && !compact && !context && !status && !share;
+  // A bar with the tab bar (or, from md, the sidebar) has no product menu
+  // to be the page's heading: they show where you are, and this says it.
+  // Outside a bar that isn't drawn, so it's still said.
+  const named =
+    heading && tabbed ? (
+      <Brand className="sr-only">
+        {PRODUCTS.find((p) => p.id === current)?.label ?? "Terpsicle"}
+      </Brand>
+    ) : null;
   return (
-    <header
-      data-slot="app-bar"
-      // The shell's view transitions name the bar by this (transitions.css).
-      data-family-bar=""
-      // Which product's bar this is ("site" off the products), for tests.
-      data-bar={current ?? "site"}
-      className={cn(
-        // 48px under whatever the status bar or the notch covers.
-        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center border-hairline border-b pt-(--safe-top)",
-        borderOnScroll && !scrolled && "border-b-transparent",
-        // The bar's rule appears with the small title, as iOS's bars do.
-        titled && !scrolled && "max-md:border-b-transparent",
-        compact ? "gap-1 px-2" : "gap-2 px-3",
-      )}
-    >
-      {compact ? null : (
-        <div className={cn("hidden items-center gap-1", WIDE)}>
-          <Brand className="flex">
-            {/* The wordmark goes Home (docs/decisions.md, "Home is the first
+    <>
+      <header
+        data-slot="app-bar"
+        // The shell's view transitions name the bar by this (transitions.css).
+        data-family-bar=""
+        // Which product's bar this is ("site" off the products), for tests.
+        data-bar={current ?? "site"}
+        className={cn(
+          // 48px under whatever the status bar or the notch covers.
+          "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center border-hairline border-b pt-(--safe-top)",
+          borderOnScroll && !scrolled && "border-b-transparent",
+          // The bar's rule appears with the small title, as iOS's bars do.
+          titled && !scrolled && "max-md:border-b-transparent",
+          compact ? "gap-1 px-2" : "gap-2 px-3",
+          // Only the safe area stays, so the page still clears a notch or an
+          // iPad's status bar.
+          bare && "md:h-(--safe-top) md:overflow-hidden md:border-b-0",
+        )}
+      >
+        {/* From md, a page with the tab bar has the desktop sidebar instead
+          (~/components/app-sidebar): the wordmark, the products and the
+          account are there. */}
+        {compact || tabbed ? null : (
+          <div className={cn("hidden items-center gap-1", WIDE)}>
+            <Brand className="flex">
+              {/* The wordmark goes Home (docs/decisions.md, "Home is the first
                 tab on phones and the wordmark on desktop"). */}
-            <WithTooltip label="Home">
-              <Link to="/home" className="flex h-8 items-center gap-2 px-1">
-                <Mark id="umbrella" size={20} label="Terpsicle" />
-                <Wordmark />
-              </Link>
-            </WithTooltip>
-          </Brand>
-          {/* From 1536px only, on every bar: below that the scheduler's and
+              <WithTooltip label="Home">
+                <Link to="/home" className="flex h-8 items-center gap-2 px-1">
+                  <Mark id="umbrella" size={20} label="Terpsicle" />
+                  <Wordmark />
+                </Link>
+              </WithTooltip>
+            </Brand>
+            {/* From 1536px only, on every bar: below that the scheduler's and
               Plan's bars need its room, and a chip on the other bars alone
               would move the tabs as you switch products. */}
-          <EarlyAccessChip className="max-2xl:hidden" Tooltip={WithTooltip} />
-          <ProductTabs current={current} />
-        </div>
-      )}
-      <Brand
-        className={cn(
-          "flex shrink-0",
-          compact ? null : NARROW,
-          tabbed && "max-md:hidden",
-        )}
-      >
-        <ProductMenu
-          current={current}
-          compact={compact}
-          home={pathname === HOME_PATH}
-        />
-      </Brand>
-      {heading && tabbed ? (
-        // A phone's bar has no product menu to be the page's heading: the
-        // tab bar shows where you are, and this says it.
-        <Brand className="sr-only md:hidden">
-          {PRODUCTS.find((p) => p.id === current)?.label ?? "Terpsicle"}
-        </Brand>
-      ) : null}
-      {context ? (
-        <>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "h-5 w-px shrink-0 bg-hairline",
-              compact ? "hidden" : "mx-1",
-              tabbed && "max-md:hidden",
-            )}
-          />
-          <div
-            className={cn(
-              "flex min-w-0 flex-1 items-center gap-2",
-              // Leading the bar, it lines up with the page's text below.
-              tabbed && "max-md:pl-1",
-            )}
-          >
-            {context}
+            <EarlyAccessChip className="max-2xl:hidden" Tooltip={WithTooltip} />
+            <ProductTabs current={current} />
           </div>
-        </>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center">
-          {titled ? (
-            <PhoneTitle
-              current={current}
-              home={pathname === HOME_PATH}
-              title={phoneTitle}
-            />
-          ) : null}
-        </div>
-      )}
-      <div
-        // Where the bar's status starts, which the context beside it never
-        // runs under (e2e/shell.spec.ts).
-        data-bar-status=""
-        className={cn(
-          "flex shrink-0 items-center",
-          compact ? "gap-1" : "gap-3",
         )}
-      >
-        {status}
-        {share}
-        <AccountCluster
-          feedback={feedback}
-          pathname={pathname}
-          compact={compact}
-          crowded={compact || mobile}
-          tabbed={tabbed}
-        />
-      </div>
-    </header>
+        <Brand
+          className={cn(
+            "flex shrink-0",
+            compact ? null : NARROW,
+            tabbed && "hidden",
+          )}
+        >
+          <ProductMenu
+            current={current}
+            compact={compact}
+            home={pathname === HOME_PATH}
+          />
+        </Brand>
+        {bare ? null : named}
+        {context ? (
+          <>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-5 w-px shrink-0 bg-hairline",
+                compact ? "hidden" : "mx-1",
+                tabbed && "hidden",
+              )}
+            />
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2",
+                // Leading the bar, it lines up with the page's text below.
+                tabbed && "max-md:pl-1",
+              )}
+            >
+              {context}
+            </div>
+          </>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center">
+            {titled ? (
+              <PhoneTitle
+                current={current}
+                home={pathname === HOME_PATH}
+                title={phoneTitle}
+              />
+            ) : null}
+          </div>
+        )}
+        <div
+          // Where the bar's status starts, which the context beside it never
+          // runs under (e2e/shell.spec.ts).
+          data-bar-status=""
+          className={cn(
+            "flex shrink-0 items-center",
+            compact ? "gap-1" : "gap-3",
+          )}
+        >
+          {status}
+          {share}
+          {/* From md the sidebar's foot has it (~/components/app-sidebar). */}
+          <div className={cn("flex", tabbed && "md:hidden")}>
+            <AccountCluster
+              feedback={feedback}
+              pathname={pathname}
+              compact={compact}
+              crowded={compact || mobile}
+              tabbed={tabbed}
+              accountOnly={tabbed}
+            />
+          </div>
+        </div>
+      </header>
+      {bare ? named : null}
+    </>
   );
 }
 

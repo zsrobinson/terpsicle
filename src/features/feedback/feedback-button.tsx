@@ -104,12 +104,16 @@ export function FeedbackButton({
               iconOnly ? "size-8 max-[380px]:size-7" : "h-8 px-2",
               // A tablet's bar gives its context the room.
               !iconOnly && "max-[1100px]:size-8 max-[1100px]:px-0",
+              // The desktop sidebar folded to its marks (~/components/app-sidebar).
+              !iconOnly && "@max-[8rem]:size-8 @max-[8rem]:px-0",
             )}
           >
             <MessageSquareText size={iconOnly ? 16 : 14} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
-              <span className="max-[1100px]:sr-only">Feedback</span>
+              <span className="max-[1100px]:sr-only @max-[8rem]:sr-only">
+                Feedback
+              </span>
             )}
           </button>
         </WithTooltip>

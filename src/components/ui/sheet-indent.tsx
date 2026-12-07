@@ -72,6 +72,8 @@ export function SheetIndent({ children }: { children: ReactNode }) {
             // Opaque, so the ink behind shows only at the scaled page's edges;
             // styles.css paints the paper's grain on it.
             "min-h-dvh bg-bg",
+            // Room for the desktop sidebar beside it (~/components/app-sidebar).
+            "md:pl-(--app-sidebar-width)",
             // The drawer docs' indent: 0.98 and 8px down, eased back as the
             // sheet is dragged away, with no transition while a finger drives it.
             "[--indent-p:var(--drawer-swipe-progress,0)]",

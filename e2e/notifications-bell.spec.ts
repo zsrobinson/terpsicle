@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { accountArea } from "./account";
 import { scan } from "./axe";
 
 // The bell (V2.md §6.7) on `pnpm dev:mock`: tstudent mentions a classmate
@@ -167,14 +168,17 @@ test("a mention lights the bell, and its row opens the room and reads it", async
       )
       .toBe(true);
     await theirs.reload();
-    const bar = theirs.locator('[data-slot="app-bar"]');
+    // The bell and the account: the desktop sidebar's foot, a phone's bar.
+    const bar = accountArea(theirs);
     await expect
       .poll(() => shownUnread(bar, isMobile), { timeout: 10_000 })
       .toBeGreaterThan(0);
     const before = await shownUnread(bar, isMobile);
 
     if (isMobile) {
-      await expect(theirs.getByTestId("notifications-bell")).toHaveCount(0);
+      await expect(
+        theirs.getByTestId("notifications-bell").filter({ visible: true }),
+      ).toHaveCount(0);
       await expect(bar.getByTestId("account-note")).toBeVisible();
       await bar.getByRole("button", { name: /^Account: / }).click();
       await theirs.getByRole("menuitem", { name: /^Notifications/ }).click();

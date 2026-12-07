@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import {
   Bell,
   LogIn,
@@ -79,10 +80,25 @@ export function AccountButton({
       <span
         aria-hidden="true"
         data-testid="account-placeholder"
-        // The avatar button's box, so nothing moves when it arrives.
-        className="flex h-7 items-center px-1.5"
+        className="flex"
       >
-        <span className="size-6 rounded-full bg-hover" />
+        {/* The avatar button's box, so nothing moves when it arrives; or,
+            where this browser was last signed out (the head script's mark,
+            ~/lib/boot-hints), the "Sign in" button's, unseen. */}
+        <span className="flex h-7 items-center px-1.5 [:root[data-boot-account=out]_&]:hidden">
+          <span className="size-6 rounded-full bg-hover" />
+        </span>
+        <span
+          className={cn(
+            compact
+              ? "flex size-8 items-center justify-center max-[380px]:size-7"
+              : triggerClass,
+            "invisible hidden [:root[data-boot-account=out]_&]:flex",
+          )}
+        >
+          <LogIn size={compact ? 15 : 14} />
+          {compact ? null : "Sign in"}
+        </span>
       </span>
     );
   }
@@ -151,9 +167,13 @@ function AccountMenu({
             <LogIn size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : (
-          <button type="button" className={triggerClass}>
+          <button
+            type="button"
+            className={cn(triggerClass, "@max-[8rem]:px-1.5")}
+          >
             <LogIn size={14} aria-hidden="true" />
-            Sign in
+            {/* Its name, even in the desktop sidebar folded to its marks. */}
+            <span className="@max-[8rem]:sr-only">Sign in</span>
           </button>
         )
       }

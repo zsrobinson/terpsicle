@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { MessageSquareText, Settings } from "lucide-react";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { AccountButton } from "~/features/auth/account-button";
@@ -38,6 +39,8 @@ export function AccountCluster({
   compact,
   crowded,
   tabbed,
+  accountOnly = false,
+  className,
 }: {
   /** Where feedback is filed; null where there's no Feedback (`/privacy`). */
   feedback: FeedbackProduct | null;
@@ -49,6 +52,15 @@ export function AccountCluster({
   crowded: boolean;
   /** The page has the phone's tab bar, which took the product menu's place. */
   tabbed: boolean;
+  /**
+   * The account button alone, with Feedback, Notifications and Support as
+   * its menu's items: a page with the desktop sidebar, whose foot holds
+   * them and hosts their sheets (one host, so one sheet opens), so the
+   * bar is the same on the server as on a phone and nothing in it moves.
+   */
+  accountOnly?: boolean;
+  /** The desktop sidebar's foot lays it out its own way. */
+  className?: string;
 }) {
   const phoneMenus = usePhoneMenus();
   // Until /api/me answers, a phone's Feedback doesn't show, so nothing
@@ -56,13 +68,14 @@ export function AccountCluster({
   const accountLoading = useAccount((s) => s.status === "loading");
   const bellShown = useBellShown();
   const unreadNote = useUnreadNote();
-  const inMenu = crowded && feedback !== null;
+  const folded = crowded || accountOnly;
+  const inMenu = folded && feedback !== null;
   return (
     <div
       data-slot="account-cluster"
-      className="flex shrink-0 items-center gap-1"
+      className={cn("flex shrink-0 items-center gap-1", className)}
     >
-      {feedback ? (
+      {feedback && !accountOnly ? (
         <FeedbackButton
           product={feedback}
           pathname={pathname}
@@ -70,7 +83,7 @@ export function AccountCluster({
           showButton={!inMenu && !(crowded && accountLoading)}
         />
       ) : null}
-      <NotificationsBell showButton={!crowded} />
+      {accountOnly ? null : <NotificationsBell showButton={!crowded} />}
       {feedback && !inMenu ? <CoffeeButton /> : null}
       <AccountButton
         compact={compact}
@@ -86,11 +99,11 @@ export function AccountCluster({
         items={
           <MenuItems
             feedback={inMenu}
-            bell={crowded && bellShown}
+            bell={folded && bellShown}
             about={tabbed && phoneMenus}
           />
         }
-        note={crowded ? unreadNote : null}
+        note={folded ? unreadNote : null}
       />
     </div>
   );

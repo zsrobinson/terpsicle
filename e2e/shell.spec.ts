@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
+import { accountArea } from "./account";
 import { scheduleTools } from "./sidebar";
 
 // The M3 shell on `pnpm dev:mock`: first visit, plan tabs with undo, the
@@ -138,7 +139,7 @@ test.describe("desktop", () => {
     });
     await open(page);
     await expect(
-      page.getByRole("banner").getByRole("button", { name: /^Account/ }),
+      accountArea(page).getByRole("button", { name: /^Account/ }),
     ).toBeVisible();
     for (let i = 0; i < 4; i++) {
       await page.getByRole("button", { name: "New plan" }).click();
@@ -177,7 +178,7 @@ test.describe("desktop", () => {
     });
     await open(page, "/schedule?demo=1");
     await expect(
-      page.getByRole("banner").getByRole("button", { name: /^Account/ }),
+      accountArea(page).getByRole("button", { name: /^Account/ }),
     ).toBeVisible();
     await expect(planTabs(page)).toHaveText(["Plan A", "Plan B"]);
     await page.getByRole("button", { name: "New plan" }).click();

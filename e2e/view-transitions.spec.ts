@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea, pageHydrated } from "./account";
 import { OPEN_VIEW, scheduleTools } from "./sidebar";
 
 // Navigations animate through the router's view transitions
@@ -45,11 +46,10 @@ async function nextType(page: Page, before: number): Promise<string> {
 
 /** The page's code is running: "Sign in" appears once /api/me answers. */
 async function hydrated(page: Page) {
+  await pageHydrated(page);
   await expect(
-    page.locator('[data-slot="app-bar"]').getByRole("button", {
-      name: "Sign in",
-    }),
-  ).toBeVisible({ timeout: 20_000 });
+    accountArea(page).getByRole("button", { name: "Sign in" }),
+  ).toBeVisible();
 }
 
 const result = (page: Page, code: string) =>
