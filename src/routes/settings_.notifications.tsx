@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { NotificationsPage } from "~/features/notifications/notifications-page";
+import { settingsSection } from "~/features/settings/sections";
 import { initAnalytics } from "~/lib/analytics";
 
 // Notifications (V2.md §6.2): every type and channel, this device, and the
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/settings_/notifications")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Notifications · Terpsicle" },
+      { title: `${settingsSection("notifications").title} · Terpsicle` },
       { name: "robots", content: "noindex" },
     ],
   }),

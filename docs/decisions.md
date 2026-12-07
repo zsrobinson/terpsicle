@@ -422,6 +422,11 @@ Revisit if: the tags confuse more than they help in a first-time round.
 The main plan map is the old chat plan map renamed. Builds from before it can't read a settings doc without `chatPlans`, so every push writes both, and a body with only `chatPlans` is read as `mainPlans`. No D1 migration.
 Revisit if: no build older than 2026-09-28 is still in use; then stop writing `chatPlans`.
 
+### Settings is a list of sections
+2026-12-07 · owner (15B) · one feature
+Settings is a list of sections, each its own page: Account, Notifications, Seat alerts, Travel times, Connected apps and Your data, at `/settings/<section>`. The bar's crumb reads Settings › the section; on a phone the list comes first, and products link straight to their section (the account menu to Seat alerts, the legal pages to Your data). No two-column layout at any width: the list is a page and each section is a page, in the note-width frame. One list (`src/features/settings/sections.ts`) names them for the rows, the pages' titles and the crumb. `/settings#watching`, in older seat-alert emails, replaces itself with `/settings/seat-alerts`.
+Revisit if: Settings grows past about ten sections, or a section needs another's controls beside it.
+
 ## Schedule
 
 ### Scheduler views are routes, kept mounted by the sidebar

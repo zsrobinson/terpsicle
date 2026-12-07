@@ -73,7 +73,7 @@ export function TermsPage() {
             for a missed registration or deadline, or for lost data. To keep
             your own copy, download your data from{" "}
             <ProseLink
-              to="/settings"
+              to="/settings/your-data"
               tooltip="Download your data, or delete your account"
             >
               Settings
@@ -107,7 +107,7 @@ export function TermsPage() {
             Schedule and Plan work without an account, and keep your plans in
             your browser. Under Your data in{" "}
             <ProseLink
-              to="/settings"
+              to="/settings/your-data"
               tooltip="Download your data, or delete your account"
             >
               Settings

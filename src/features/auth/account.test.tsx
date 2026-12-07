@@ -2,7 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
@@ -12,7 +14,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountCluster } from "~/components/account-cluster";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import type { MeResult, MeUser } from "~/core/schema";
+import { fakeSeatWatchesClient } from "~/features/alerts/testing";
+import { redirectOldSettingsLink } from "~/features/settings/sections";
+import { SettingsPage } from "~/features/settings/settings-page";
+import { YourDataPage } from "~/features/your-data/your-data-page";
+import { aSeatWatch } from "~/fixtures";
 import { api } from "~/server/fns/api";
+import { setSeatWatchesApi } from "~/state/query/seat-watches";
 import { createTestQueryClient } from "~/state/query/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -33,7 +41,7 @@ import {
 } from "./account-store";
 import { initials } from "./avatar";
 import { meKey } from "./me-query";
-import { GOOGLE_PROFILE_URL, SettingsPage } from "./settings-account";
+import { AccountSettingsPage, GOOGLE_PROFILE_URL } from "./settings-account";
 import { SignInPage } from "./signin-page";
 import { TestSignInPage } from "./test-sign-in-page";
 
@@ -100,6 +108,29 @@ async function settings() {
   await screen.findByRole("heading", { name: "Settings", level: 1 });
 }
 
+/** /settings/account, its own page beside the list. */
+async function account() {
+  await inRouter(() => <AccountSettingsPage />, "/settings/account");
+  await screen.findByRole("heading", { name: "Account", level: 1 });
+}
+
+/** /settings/your-data, with Delete account. */
+async function yourData() {
+  await inRouter(() => <YourDataPage />, "/settings/your-data");
+  await screen.findByRole("heading", { name: "Your data", level: 1 });
+}
+
+/** The list's rows: each section's name, and where its link goes. */
+function sectionRows(): [string, string | null][] {
+  const list = screen.getByRole("navigation", { name: "Settings" });
+  return within(list)
+    .getAllByRole("link")
+    .map((a) => [
+      a.querySelector(".font-medium")?.textContent ?? "",
+      a.getAttribute("href"),
+    ]);
+}
+
 /**
  * The family bar. Testing Library also counts the page header's `<header>`
  * as a banner; browsers don't, inside `main`.
@@ -148,7 +179,10 @@ beforeEach(() => {
   fakeHooks();
   localStorage.clear();
 });
-afterEach(() => setAccountClient(api));
+afterEach(() => {
+  setAccountClient(api);
+  setSeatWatchesApi(null);
+});
 
 describe("the top bar's account button", () => {
   it("shows nothing while loading, or where signing in is off", async () => {
@@ -438,9 +472,104 @@ describe("the top bar's account button", () => {
 });
 
 describe("/settings", () => {
-  it("shows the Google profile read-only, with where to change it", async () => {
+  it("lists each section as a link to its page, with where it stands", async () => {
+    await loaded({
+      ...signedIn(),
+      flags: { ...flags({ signIn: true }), seatAlerts: true },
+    });
+    fakeSeatWatchesClient([
+      aSeatWatch(),
+      aSeatWatch({ sectionKey: "CMSC351-0201" }),
+    ]);
+    await settings();
+    expect(sectionRows()).toEqual([
+      ["Account", "/settings/account"],
+      ["Notifications", "/settings/notifications"],
+      ["Seat alerts", "/settings/seat-alerts"],
+      ["Travel times", "/settings/travel-times"],
+      ["Connected apps", "/settings/connected-apps"],
+      ["Your data", "/settings/your-data"],
+    ]);
+    // Who's signed in, under Account; how many watches, under Seat alerts.
+    expect(
+      screen.getByText("Testudo Terrapin · testudo@terpmail.umd.edu"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Watching 2 sections")).toBeInTheDocument();
+    expect(
+      screen.getByText("Download it, add a file back, or delete your account"),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves seat alerts out where they're off", async () => {
     await loaded(signedIn());
     await settings();
+    expect(sectionRows().map(([name]) => name)).not.toContain("Seat alerts");
+  });
+
+  it("shows only the sections that need no account when signed out, Account with the pitch", async () => {
+    await loaded({
+      status: "signed-out",
+      flags: { ...flags({ signIn: true }), seatAlerts: true },
+    });
+    await settings();
+    expect(sectionRows()).toEqual([
+      ["Account", "/settings/account"],
+      ["Travel times", "/settings/travel-times"],
+      ["Your data", "/settings/your-data"],
+    ]);
+    expect(screen.getByText(SIGN_IN_PITCH)).toBeInTheDocument();
+    expect(
+      screen.getByText("Download it, or add a file back"),
+    ).toBeInTheDocument();
+    // The list says it; the Account page has the way in.
+    expect(
+      screen.queryByRole("link", { name: /Sign in with Google/ }),
+    ).toBeNull();
+  });
+
+  it("sends an old #watching link on to Seat alerts, in place of /settings", async () => {
+    const root = createRootRoute({ component: () => <Outlet /> });
+    const list = createRoute({
+      getParentRoute: () => root,
+      path: "/settings",
+      beforeLoad: ({ location }) => redirectOldSettingsLink(location.hash),
+      component: () => <p>The list</p>,
+    });
+    const seatAlerts = createRoute({
+      getParentRoute: () => root,
+      path: "/settings/seat-alerts",
+      component: () => <p>Seat alerts' page</p>,
+    });
+    const history = createMemoryHistory({
+      initialEntries: ["/settings#watching"],
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([list, seatAlerts]),
+      history,
+    });
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByText("Seat alerts' page")).toBeInTheDocument();
+    expect(screen.queryByText("The list")).toBeNull();
+    expect(router.state.location.pathname).toBe("/settings/seat-alerts");
+    // Replaced: Back doesn't return to /settings#watching, to be sent on again.
+    expect(history.length).toBe(1);
+  });
+
+  it("names the section in the bar's crumb: Settings › Account", async () => {
+    await loaded(signedIn());
+    await account();
+    const crumb = familyBar().querySelector("[data-crumb]");
+    expect(crumb).not.toBeNull();
+    expect(crumb?.textContent).toBe("SettingsAccount");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
+  });
+
+  it("shows the Google profile read-only, with where to change it", async () => {
+    await loaded(signedIn());
+    await account();
     expect(screen.getByText("Testudo Terrapin")).toBeInTheDocument();
     expect(screen.getByText("testudo@terpmail.umd.edu")).toBeInTheDocument();
     expect(screen.getByText("testudo")).toBeInTheDocument();
@@ -453,11 +582,17 @@ describe("/settings", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("deletes without a dialog, and offers Undo (signing back in)", async () => {
+  it("deletes without a dialog, in Your data, and offers Undo (signing back in)", async () => {
     const client = await loaded(signedIn());
     const user = userEvent.setup();
-    await settings();
+    await yourData();
+    // Press twice (docs/decisions.md, "Press twice for big deletes"): the
+    // first asks in place, the second deletes.
     await user.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(client.account.delete).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: "Delete your account?" }),
+    );
     expect(client.account.delete).toHaveBeenCalledOnce();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(
@@ -474,7 +609,10 @@ describe("/settings", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Sign in with Google" }),
-    ).toHaveAttribute("href", "/api/auth/google?return=%2Fsettings");
+    ).toHaveAttribute(
+      "href",
+      "/api/auth/google?return=%2Fsettings%2Fyour-data",
+    );
   });
 
   it("says quietly when signing in kept an account that was being deleted", async () => {
@@ -512,7 +650,7 @@ describe("/settings", () => {
   it("signs out and removes plans from this device, with no dialog", async () => {
     const client = await loaded(signedIn());
     const user = userEvent.setup();
-    await settings();
+    await account();
     await user.click(
       screen.getByRole("button", {
         name: "Sign out and remove plans from this device",
@@ -531,17 +669,17 @@ describe("/settings", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("invites signing in when signed out", async () => {
+  it("invites signing in on Account when signed out, back to it", async () => {
     await loaded({
       status: "signed-out",
       flags: flags({ signIn: true }),
     });
-    await settings();
+    await account();
     // The pitch says what signing in adds, then the way in.
     expect(screen.getByText(SIGN_IN_PITCH)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /^Sign in with Google$/ }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute("href", "/api/auth/google?return=%2Fsettings%2Faccount");
   });
 
   it("sits in the site's frame: every product, and your account, one click away", async () => {

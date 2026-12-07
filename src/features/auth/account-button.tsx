@@ -306,7 +306,7 @@ function AccountItems({
       </ActionMenuLinkItem>
       {seatAlerts ? (
         <ActionMenuLinkItem
-          href="/settings#watching"
+          href="/settings/seat-alerts"
           tooltip="See them, or stop one, in Settings"
           // The glossary's "Watching" mark, a filled bell, as beside a
           // watched section: Notifications above it keeps the plain bell.

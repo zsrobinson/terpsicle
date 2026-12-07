@@ -1,0 +1,157 @@
+import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { lazy, type ReactNode, Suspense } from "react";
+import { SIGN_IN_PITCH } from "~/core/auth";
+import { useAccount } from "~/features/auth/account-store";
+import { deletionDay } from "~/features/auth/settings-account";
+import { SitePage } from "~/features/site/site-page";
+import { ListRow } from "~/ui/list-row";
+import { PageHeader } from "~/ui/page-header";
+import { WithTooltip } from "~/ui/tooltip";
+import {
+  type SettingsSection,
+  type SettingsSectionId,
+  visibleSections,
+} from "./sections";
+
+// Two lines load after the list: Settings' first load carries neither
+// Dexie nor the app's stores (scripts/check-bundle.ts).
+const SavedTravelSummary = lazy(() =>
+  import("~/features/travel/saved-travel").then((m) => ({
+    default: m.SavedTravelSummary,
+  })),
+);
+const WatchCountLine = lazy(() =>
+  import("~/features/alerts/watch-count").then((m) => ({
+    default: m.WatchCountLine,
+  })),
+);
+
+const TRAVEL_FALLBACK = "Your pace, extra time per trip and routes";
+const WATCHING_FALLBACK = "The sections you're watching for a seat";
+
+/**
+ * `/settings`: the list of Settings' sections, each its own page
+ * (docs/decisions.md, "Settings is a list of sections"). Each row is the
+ * section's mark and name, a line on where it stands, and a chevron; the
+ * whole row is the link. The sections that need an account show once you're
+ * signed in. A note page in the site's frame, so every product is one click
+ * away, at every width.
+ */
+export function SettingsPage() {
+  const status = useAccount((s) => s.status);
+  const seatAlerts = useAccount((s) => s.flags.seatAlerts);
+  const sections = visibleSections({
+    signedIn: status === "signed-in",
+    seatAlerts,
+  });
+  return (
+    <SitePage>
+      <PageHeader title="Settings" />
+      <nav aria-label="Settings" aria-busy={status === "loading"}>
+        <ul className="flex flex-col">
+          {sections.map((section) => (
+            <li key={section.id}>
+              <SectionRow section={section} />
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </SitePage>
+  );
+}
+
+function SectionRow({ section }: { section: SettingsSection }) {
+  const Icon = section.icon;
+  return (
+    <WithTooltip label={section.tooltip}>
+      <Link
+        to={section.path}
+        data-settings-section={section.id}
+        // Rhea's item: inset so the words line up with the column, a
+        // rounded fill on hover and the soft gray where it's the page
+        // you're on, never inverted, and no rules between rows.
+        className="-mx-2 block rounded-lg text-fg transition-colors hover:bg-hover data-[status=active]:bg-accent-soft"
+      >
+        <ListRow
+          className="mx-0 rounded-lg px-2"
+          lead={
+            <Icon
+              size={16}
+              aria-hidden="true"
+              fill={section.filled ? "currentColor" : "none"}
+              className="text-muted"
+            />
+          }
+          secondary={<SectionLine id={section.id} />}
+          trail={
+            <ChevronRight size={14} aria-hidden="true" className="text-muted" />
+          }
+        >
+          <span className="font-medium">{section.title}</span>
+        </ListRow>
+      </Link>
+    </WithTooltip>
+  );
+}
+
+/** The line under a row's name: where that section stands. */
+function SectionLine({ id }: { id: SettingsSectionId }): ReactNode {
+  switch (id) {
+    case "account":
+      return <AccountLine />;
+    case "notifications":
+      return "Choose what Terpsicle sends you, and where";
+    case "seat-alerts":
+      return <SeatAlertsLine />;
+    case "travel-times":
+      return <TravelLine />;
+    case "connected-apps":
+      return "The apps that can act for you";
+    case "your-data":
+      return <YourDataLine />;
+  }
+}
+
+/** Who's signed in; signed out, what signing in adds. */
+function AccountLine() {
+  const status = useAccount((s) => s.status);
+  const signInOn = useAccount((s) => s.flags.signIn);
+  const user = useAccount((s) => s.user);
+  const deleteAfter = useAccount((s) => s.deleteAfter);
+  if (status === "signed-in" && user)
+    return (
+      <span data-private="" className="block truncate">
+        {user.name} · {user.email}
+      </span>
+    );
+  if (status === "loading") return "Your name, email and directory ID";
+  if (deleteAfter)
+    return `Deleting on ${deletionDay(deleteAfter)}. Sign in to keep it.`;
+  return signInOn ? SIGN_IN_PITCH : "Signing in isn't available yet.";
+}
+
+/** How many sections you're watching. */
+function SeatAlertsLine() {
+  return (
+    <Suspense fallback={WATCHING_FALLBACK}>
+      <WatchCountLine fallback={WATCHING_FALLBACK} />
+    </Suspense>
+  );
+}
+
+/** "Typical pace · +2 min a trip · standard routes", as the Travel tab says it. */
+function TravelLine() {
+  return (
+    <Suspense fallback={TRAVEL_FALLBACK}>
+      <SavedTravelSummary fallback={TRAVEL_FALLBACK} />
+    </Suspense>
+  );
+}
+
+function YourDataLine() {
+  const signedIn = useAccount((s) => s.status === "signed-in");
+  return signedIn
+    ? "Download it, add a file back, or delete your account"
+    : "Download it, or add a file back";
+}
