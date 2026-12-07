@@ -46,7 +46,18 @@ import { userDataForRequest } from "../../security/user-keys";
 import { mcpData } from "../data";
 import { ToolInputError } from "../lookup";
 import { MCP_SERVER_VERSION } from "../server";
-import { ACCOUNT_TOOLS, type AccountToolContext } from "./tools";
+import { PLAN_WRITE_TOOLS } from "./plan-writes";
+import {
+  type AccountTool,
+  type AccountToolContext,
+  ACCOUNT_TOOLS as READ_AND_TODO_TOOLS,
+} from "./tools";
+
+/** The account's own tools, in tools/list order. */
+const ACCOUNT_TOOLS: readonly AccountTool[] = [
+  ...READ_AND_TODO_TOOLS,
+  ...PLAN_WRITE_TOOLS,
+];
 
 export const ACCOUNT_MCP_SERVER_NAME = "terpsicle-account";
 
@@ -58,10 +69,11 @@ export const ACCOUNT_INSTRUCTIONS = `The signed-in person's own Terpsicle (Unive
 
 How the tools fit:
 - terpsicle_list_plans, terpsicle_get_four_year_plan and terpsicle_get_settings read what they've planned. Use Terpsicle's public server (https://terpsicle.com/mcp, umd_ tools) for course data, sections, seats and checking a schedule.
+- terpsicle_create_plan, terpsicle_add_course, terpsicle_remove_course and the other plan tools change their plans, as another of their devices would; the four-year tools add, move and remove courses in Plan. Confirm before deleting anything.
 - terpsicle_list_todo lists what's due; the task tools add, check off and delete their own tasks.
 - umd_watch_section asks Terpsicle to alert them when a seat opens; pass on what its answer's tellThem says.
 
-Scopes: read is always granted. Changing Todo needs todo:write, and seat watches need alerts; when a call answers that it needs a scope, ask the person, then authorize again. Grades are never shared, and some things stay in the app: Chat, reviews, ELMS's link, devices and deleting the account.`;
+Scopes: read is always granted. Changing plans needs plans:write, changing Todo needs todo:write, and seat watches need alerts; when a call answers that it needs a scope, ask the person, then authorize again. Grades are never shared, and some things stay in the app: Chat, reviews, ELMS's link, devices and deleting the account.`;
 
 /** Every tool on the server: the account's own, then seat watches (unchanged). */
 export const ACCOUNT_TOOL_SCOPES: Record<string, AgentScope> =

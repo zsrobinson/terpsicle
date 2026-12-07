@@ -105,7 +105,7 @@ const ROUTE_ERRORS: Record<string, string> = {
 };
 
 /** A route's answer, or its error as the tool's answer. */
-async function answerOf<T>(result: T | Response): Promise<T> {
+export async function answerOf<T>(result: T | Response): Promise<T> {
   if (!(result instanceof Response)) return result;
   const body = z
     .object({ error: z.string() })

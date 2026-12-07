@@ -17,10 +17,6 @@ export const AGENT_EXCLUSIONS: Record<string, string> = {
   "account/export":
     "An export holds everything, Todo's sealed link aside; agents read through tools instead.",
 
-  // Plans: until plans:write ships, writes stay in the app.
-  "sync/push":
-    "Plan writes come with the plans:write tools; until then plans change only in the app.",
-
   // Chat: the owner's (posts), and ours for the rest: Chat is between
   // people, and its rooms list who else is in a class.
   "chat/unread": "Chat stays between people (ours, to revisit).",

@@ -262,7 +262,12 @@ describe("discovery", () => {
     expect(meta.authorization_endpoint).toBe(`${ORIGIN}/oauth/authorize`);
     expect(meta.code_challenge_methods_supported).toEqual(["S256"]);
     // Scopes are offered once their tools exist.
-    expect(meta.scopes_supported).toEqual(["read", "todo:write", "alerts"]);
+    expect(meta.scopes_supported).toEqual([
+      "read",
+      "plans:write",
+      "todo:write",
+      "alerts",
+    ]);
 
     const prm = await send(
       `${ORIGIN}/.well-known/oauth-protected-resource/mcp/account`,
