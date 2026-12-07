@@ -1,6 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { NEW_YORK, newYorkDateOf, resolveZone, zonedToUtc } from "./zones";
+import {
+  NEW_YORK,
+  newYorkDateOf,
+  resolveZone,
+  sameClockAsNewYork,
+  zonedToUtc,
+} from "./zones";
 
 /** A wall-clock time as if it were UTC, the form `zonedToUtc` takes. */
 const wall = (y: number, mo: number, d: number, h: number, mi = 0) =>
@@ -157,5 +163,28 @@ describe("resolveZone", () => {
   it("is null for a zone it can't place", () => {
     expect(resolveZone("Mars/Olympus_Mons")).toBeNull();
     expect(resolveZone("")).toBeNull();
+  });
+});
+
+describe("sameClockAsNewYork", () => {
+  const winter = Date.UTC(2027, 0, 15, 17);
+  const summer = Date.UTC(2027, 6, 15, 16);
+
+  it("is true for New York and zones on its clock", () => {
+    expect(sameClockAsNewYork(NEW_YORK, winter)).toBe(true);
+    expect(sameClockAsNewYork("America/Toronto", summer)).toBe(true);
+    expect(sameClockAsNewYork("America/Detroit", winter)).toBe(true);
+  });
+
+  it("is false for other offsets, and for a zone it can't place", () => {
+    expect(sameClockAsNewYork("America/Los_Angeles", winter)).toBe(false);
+    expect(sameClockAsNewYork("Europe/London", summer)).toBe(false);
+    expect(sameClockAsNewYork("UTC", winter)).toBe(false);
+    expect(sameClockAsNewYork("Not/AZone", winter)).toBe(false);
+  });
+
+  it("follows the date: Panama matches New York only in winter", () => {
+    expect(sameClockAsNewYork("America/Panama", winter)).toBe(true);
+    expect(sameClockAsNewYork("America/Panama", summer)).toBe(false);
   });
 });

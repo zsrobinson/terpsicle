@@ -58,6 +58,11 @@ describe("newYorkClock and dueTimeLabel", () => {
     );
     expect(dueTimeLabel(aTodoItem({ dueAt: null }))).toBe("All day");
   });
+
+  it('says "ET" for a viewer on another clock, never on an all-day item', () => {
+    expect(dueTimeLabel(aTodoItem(), true)).toBe("11:59pm ET");
+    expect(dueTimeLabel(aTodoItem({ dueAt: null }), true)).toBe("All day");
+  });
 });
 
 describe("days and weeks", () => {

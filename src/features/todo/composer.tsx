@@ -26,6 +26,7 @@ import {
   weekStartOf,
 } from "~/core/todo";
 import { dotStyle } from "~/features/calendar/tint";
+import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
@@ -117,9 +118,11 @@ export function addedForWords(
   date: IsoDate,
   minutes: number | null,
   today: IsoDate,
+  eastern = false,
 ): string {
   const day = dayLabel(date, today);
-  const time = minutes === null ? "" : ` at ${formatTime(minutes)}`;
+  const time =
+    minutes === null ? "" : ` at ${formatTime(minutes)}${eastern ? " ET" : ""}`;
   return `Added for ${/^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day}${time}`;
 }
 
@@ -152,6 +155,7 @@ export function Composer({
   className?: string;
 }) {
   const saveTask = useSaveTask();
+  const eastern = useEasternLabel();
   const [text, setText] = useState("");
   const [ignore, setIgnore] = useState<ReadonlySet<QuickAddKind>>(new Set());
   const [choice, setChoice] = useState<QuickAddChoice>({});
@@ -227,7 +231,7 @@ export function Composer({
       fields.dueDate !== null &&
       weekStartOf(fields.dueDate) !== weekFirst
     )
-      noteToast(addedForWords(fields.dueDate, fields.dueTime, today), {
+      noteToast(addedForWords(fields.dueDate, fields.dueTime, today, eastern), {
         id: TASK_TOAST_ID,
       });
     reset();
@@ -389,6 +393,7 @@ export function Composer({
             {date !== null && time !== null ? (
               <span id={clockId} className="emph-secondary truncate">
                 · {formatTime(time)}
+                {eastern ? " ET" : ""}
               </span>
             ) : null}
           </span>

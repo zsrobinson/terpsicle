@@ -46,3 +46,9 @@ vi.mock("@testing-library/react", async (importOriginal) => {
     })) as typeof rtl.renderHook;
   return { ...rtl, render, renderHook };
 });
+
+// Todo's times say "ET" on a device whose clock isn't New York's
+// (src/hooks/use-eastern-label.ts). Test machines run on UTC; UI tests read
+// as a student in College Park would see them. The rule itself is tested in
+// src/core/todo (dueTimeLabel, sameClockAsNewYork).
+vi.mock("~/hooks/use-eastern-label", () => ({ useEasternLabel: () => false }));

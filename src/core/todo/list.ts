@@ -61,10 +61,18 @@ export function newYorkClock(ms: number): { date: IsoDate; minutes: number } {
   };
 }
 
-/** "11:59pm" in New York, or "All day" for an item with only a date. */
-export function dueTimeLabel(item: Pick<TodoItem, "dueAt">): string {
+/**
+ * "11:59pm" in New York, or "All day" for an item with only a date. With
+ * `eastern` (a viewer whose clock isn't New York's), "11:59pm ET", so a
+ * student away from campus doesn't read it as their own time.
+ */
+export function dueTimeLabel(
+  item: Pick<TodoItem, "dueAt">,
+  eastern = false,
+): string {
   if (item.dueAt === null) return "All day";
-  return formatTime(newYorkClock(Date.parse(item.dueAt)).minutes);
+  const time = formatTime(newYorkClock(Date.parse(item.dueAt)).minutes);
+  return eastern ? `${time} ET` : time;
 }
 
 const WEEKDAY_NAMES: Record<Day, string> = {
@@ -89,9 +97,10 @@ export function dayLabel(date: IsoDate, today: IsoDate): string {
 export function dueWords(
   item: Pick<TodoItem, "dueAt" | "dueDate">,
   today: IsoDate,
+  eastern = false,
 ): string {
   if (item.dueDate === null) return NO_DATE;
-  return `${dayLabel(item.dueDate, today)} · ${dueTimeLabel(item)}`;
+  return `${dayLabel(item.dueDate, today)} · ${dueTimeLabel(item, eastern)}`;
 }
 
 /** Where own tasks without a date go, at the bottom of the list. */
