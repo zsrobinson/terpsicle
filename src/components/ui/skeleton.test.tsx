@@ -12,12 +12,13 @@ describe("RowSkeleton and PageSkeleton", () => {
     );
     const rows = screen.getByRole("status", { name: "Loading your deadlines" });
     expect(rows.children).toHaveLength(4);
-    expect(rows.firstElementChild).toHaveClass("px-4", "border-b");
+    expect(rows.firstElementChild).toHaveClass("mx-2", "px-2");
+    expect(rows.firstElementChild).not.toHaveClass("border-b");
     const page = screen.getByRole("status", { name: "Loading Todo" });
     // The page's rows sit flush with its column and aren't a second status.
     expect(screen.getAllByRole("status")).toHaveLength(2);
     expect(
       page.querySelector("[data-slot=row-skeleton] > div"),
-    ).not.toHaveClass("px-4");
+    ).not.toHaveClass("px-2");
   });
 });

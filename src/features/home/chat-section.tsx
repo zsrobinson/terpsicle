@@ -71,7 +71,7 @@ export function ChatSection({
             <ListRow
               key={c.courseCode}
               as="li"
-              className="relative px-0 hover:bg-hover"
+              className="relative mx-0 px-0 hover:bg-hover"
               trail={
                 <span className="font-medium text-fg">
                   {unreadWords(c.unread)}

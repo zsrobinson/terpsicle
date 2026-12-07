@@ -99,7 +99,7 @@ function ClassWeekRow({
     <ListRow
       as="li"
       align="start"
-      className="px-0"
+      className="mx-0 px-0"
       data-home-class={row.key}
       lead={
         next ? (

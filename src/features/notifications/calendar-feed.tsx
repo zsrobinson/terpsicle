@@ -203,7 +203,7 @@ function FeedRow({
   return (
     <ListRow
       as="li"
-      className="px-0"
+      className="mx-0 px-0"
       secondary={detail}
       trail={action}
       align="start"

@@ -171,7 +171,7 @@ export function TodoItemRow({
       as="li"
       align="start"
       data-testid="todo-item"
-      className={cn("px-0", onOpen && "relative")}
+      className={cn("mx-0 px-0", onOpen && "relative")}
       lead={
         <TodoCheckbox
           title={item.title}

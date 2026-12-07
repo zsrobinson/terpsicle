@@ -32,7 +32,7 @@ function RowSkeleton({
   rows?: number;
   /** What's loading, for screen readers ("Loading your deadlines"). */
   label?: string;
-  /** `px-4`, as in a panel; `false` for rows flush with a page's column. */
+  /** Inset as a panel's rows are; `false` for rows flush with a page's column. */
   inset?: boolean;
   className?: string;
 }) {
@@ -49,8 +49,9 @@ function RowSkeleton({
           // biome-ignore lint/suspicious/noArrayIndexKey: see above
           key={i}
           className={cn(
-            "flex items-start gap-3 border-hairline border-b py-2 last:border-b-0",
-            inset && "px-4",
+            // A ListRow's shape: no rules, inset to the panel's gutter.
+            "flex items-start gap-3 py-2",
+            inset && "mx-2 px-2",
           )}
         >
           <Skeleton className="mt-1 size-2 shrink-0 rounded-full" />

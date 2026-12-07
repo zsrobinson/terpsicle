@@ -142,7 +142,7 @@ function ReviewRow({ r }: { r: InstructorToReview }) {
   return (
     <ListRow
       as="li"
-      className="relative px-0 hover:bg-hover"
+      className="relative mx-0 px-0 hover:bg-hover"
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
@@ -192,7 +192,7 @@ function OutsideRow({
   return (
     <ListRow
       as="li"
-      className="relative px-0 hover:bg-hover"
+      className="relative mx-0 px-0 hover:bg-hover"
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">

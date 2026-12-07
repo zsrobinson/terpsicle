@@ -140,7 +140,7 @@ function PlanList({
         as="li"
         // The count sits on the plan's name, not between its two lines.
         align="start"
-        className="relative px-0 hover:bg-hover"
+        className="relative mx-0 px-0 hover:bg-hover"
         secondary={planLine(
           plan,
           catalog ? creditsLabel(planCredits(plan, catalog.index)) : null,
@@ -177,7 +177,7 @@ function OpenWatchRow({ w }: { w: OpenWatch }) {
   return (
     <ListRow
       as="li"
-      className="relative px-0 hover:bg-hover"
+      className="relative mx-0 px-0 hover:bg-hover"
       lead={<BellRing size={14} aria-hidden="true" className="text-muted" />}
       trail={<span className="text-fg">{seatsOpenWords(w.open)}</span>}
     >
