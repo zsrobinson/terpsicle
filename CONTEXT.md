@@ -703,3 +703,13 @@ _Avoid_: onboarding, welcome screen
 
 **Load rule**:
 How much an agent may run locally: `tsc` once, biome on changed files, the relevant tests with one worker. CI is the verdict.
+
+**Quality gate**:
+The CI job ("Screens") that captures every state of every screen at a phone's and a desktop's size, light and dark, and fails a PR on a mechanical UI slip: covered or clipped text, a second filled button, sideways scroll, axe, layout shift, a missing or extra `<h1>`.
+_Avoid_: visual regression (nothing is compared to a saved picture)
+
+**Screen state**:
+One way a person can meet a screen (filled, empty, signed out, signed in, error, long names), listed in the gate's registry (`e2e/screens/registry.ts`). A **capture** is one state at one size in one theme.
+
+**Known failure**:
+A gate finding listed in the registry with the reason it waits, so CI can pass while it's tracked. It's deleted once fixed, never added to quiet a check.

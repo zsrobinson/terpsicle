@@ -973,7 +973,12 @@ Revisit if: runs need to outlive 14 days or be browsable without unzipping (then
 ### Focused merge checks, rich diagnostics on demand
 2026-09-30 · owner · process
 Keep correctness tests and a small high-risk desktop/phone browser gate on every code PR; keep full browser regressions, visual renders, timing benchmarks and the mobile lab available explicitly, without automatic device matrices. Deploy the exact validated main commit using its build; preview success is part of the same-repository PR gate. Selection and contribution rules: docs/TESTING.md.
-Revisit if: a production escape reveals a missing browser seam, or routine checks again spend most of their time on setup, retries or repeated presentation checks.
+Revisit if: a production escape reveals a missing browser seam, or routine checks again spend most of their time on setup, retries or repeated presentation checks. (changed 2026-12-07: the quality gate, next entry, adds one presentation check to every code PR, at the owner's ask.)
+
+### Every screen, every state, checked on every PR
+2026-12-07 · owner (the goal), agent (the checks and their limits) · process
+The owner kept catching small UI slips by eye and wants them impossible to ship. A registry lists every route's states (`e2e/screens/registry.ts`); the Screens job captures each at phone and desktop sizes, light and dark, and fails on covered or clipped text, a second filled button per view, sideways scroll, axe, frame layout shift or CLS over 0.02, and anything but one `<h1>` (docs/QUALITY-GATE.md). It's a set of rules, not a comparison with saved pictures, so nothing needs approving. Findings a PR doesn't fix are listed as known failures with their reason, never by loosening a check. Agent defaults: 30% of a text's sample points under a painted element counts as covered; four shards with two workers each; no retries, since a finding isn't flake.
+Revisit if: the job's time or false findings start costing more than the slips it catches, or a design-critic review of the captures is added on top.
 
 ### Local test servers skip the sign-in limits
 2026-10-05 · owner · process
