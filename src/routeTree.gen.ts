@@ -47,7 +47,12 @@ import { Route as ScheduleProblemsRouteImport } from './routes/schedule.problems
 import { Route as ScheduleRegisterRouteImport } from './routes/schedule.register'
 import { Route as ScheduleSearchRouteImport } from './routes/schedule.search'
 import { Route as ScheduleTravelRouteImport } from './routes/schedule.travel'
+import { Route as SettingsAccountRouteImport } from './routes/settings_.account'
+import { Route as SettingsConnectedAppsRouteImport } from './routes/settings_.connected-apps'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings_.notifications'
+import { Route as SettingsSeatAlertsRouteImport } from './routes/settings_.seat-alerts'
+import { Route as SettingsTravelTimesRouteImport } from './routes/settings_.travel-times'
+import { Route as SettingsYourDataRouteImport } from './routes/settings_.your-data'
 import { Route as TodoIndexRouteImport } from './routes/todo.index'
 import { Route as TodoConnectRouteImport } from './routes/todo.connect'
 import { Route as ChatCourseIndexRouteImport } from './routes/chat.$course.index'
@@ -248,9 +253,34 @@ const ScheduleTravelRoute = ScheduleTravelRouteImport.update({
   path: '/travel',
   getParentRoute: () => ScheduleRoute,
 } as any)
+const SettingsAccountRoute = SettingsAccountRouteImport.update({
+  id: '/settings_/account',
+  path: '/settings/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsConnectedAppsRoute = SettingsConnectedAppsRouteImport.update({
+  id: '/settings_/connected-apps',
+  path: '/settings/connected-apps',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
   id: '/settings_/notifications',
   path: '/settings/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsSeatAlertsRoute = SettingsSeatAlertsRouteImport.update({
+  id: '/settings_/seat-alerts',
+  path: '/settings/seat-alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsTravelTimesRoute = SettingsTravelTimesRouteImport.update({
+  id: '/settings_/travel-times',
+  path: '/settings/travel-times',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsYourDataRoute = SettingsYourDataRouteImport.update({
+  id: '/settings_/your-data',
+  path: '/settings/your-data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TodoIndexRoute = TodoIndexRouteImport.update({
@@ -334,7 +364,12 @@ export interface FileRoutesByFullPath {
   '/schedule/register': typeof ScheduleRegisterRoute
   '/schedule/search': typeof ScheduleSearchRoute
   '/schedule/travel': typeof ScheduleTravelRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/connected-apps': typeof SettingsConnectedAppsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
+  '/settings/seat-alerts': typeof SettingsSeatAlertsRoute
+  '/settings/travel-times': typeof SettingsTravelTimesRoute
+  '/settings/your-data': typeof SettingsYourDataRoute
   '/todo/connect': typeof TodoConnectRoute
   '/admin/': typeof AdminIndexRoute
   '/chat/': typeof ChatIndexRoute
@@ -381,7 +416,12 @@ export interface FileRoutesByTo {
   '/schedule/register': typeof ScheduleRegisterRoute
   '/schedule/search': typeof ScheduleSearchRoute
   '/schedule/travel': typeof ScheduleTravelRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/connected-apps': typeof SettingsConnectedAppsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
+  '/settings/seat-alerts': typeof SettingsSeatAlertsRoute
+  '/settings/travel-times': typeof SettingsTravelTimesRoute
+  '/settings/your-data': typeof SettingsYourDataRoute
   '/todo/connect': typeof TodoConnectRoute
   '/admin': typeof AdminIndexRoute
   '/chat': typeof ChatIndexRoute
@@ -432,7 +472,12 @@ export interface FileRoutesById {
   '/schedule/register': typeof ScheduleRegisterRoute
   '/schedule/search': typeof ScheduleSearchRoute
   '/schedule/travel': typeof ScheduleTravelRoute
+  '/settings_/account': typeof SettingsAccountRoute
+  '/settings_/connected-apps': typeof SettingsConnectedAppsRoute
   '/settings_/notifications': typeof SettingsNotificationsRoute
+  '/settings_/seat-alerts': typeof SettingsSeatAlertsRoute
+  '/settings_/travel-times': typeof SettingsTravelTimesRoute
+  '/settings_/your-data': typeof SettingsYourDataRoute
   '/todo/connect': typeof TodoConnectRoute
   '/admin/': typeof AdminIndexRoute
   '/chat/': typeof ChatIndexRoute
@@ -484,7 +529,12 @@ export interface FileRouteTypes {
     | '/schedule/register'
     | '/schedule/search'
     | '/schedule/travel'
+    | '/settings/account'
+    | '/settings/connected-apps'
     | '/settings/notifications'
+    | '/settings/seat-alerts'
+    | '/settings/travel-times'
+    | '/settings/your-data'
     | '/todo/connect'
     | '/admin/'
     | '/chat/'
@@ -531,7 +581,12 @@ export interface FileRouteTypes {
     | '/schedule/register'
     | '/schedule/search'
     | '/schedule/travel'
+    | '/settings/account'
+    | '/settings/connected-apps'
     | '/settings/notifications'
+    | '/settings/seat-alerts'
+    | '/settings/travel-times'
+    | '/settings/your-data'
     | '/todo/connect'
     | '/admin'
     | '/chat'
@@ -581,7 +636,12 @@ export interface FileRouteTypes {
     | '/schedule/register'
     | '/schedule/search'
     | '/schedule/travel'
+    | '/settings_/account'
+    | '/settings_/connected-apps'
     | '/settings_/notifications'
+    | '/settings_/seat-alerts'
+    | '/settings_/travel-times'
+    | '/settings_/your-data'
     | '/todo/connect'
     | '/admin/'
     | '/chat/'
@@ -620,7 +680,12 @@ export interface RootRouteChildren {
   ReviewsSlugRoute: typeof ReviewsSlugRoute
   ReviewsMineRoute: typeof ReviewsMineRoute
   ReviewsPolicyRoute: typeof ReviewsPolicyRoute
+  SettingsAccountRoute: typeof SettingsAccountRoute
+  SettingsConnectedAppsRoute: typeof SettingsConnectedAppsRoute
   SettingsNotificationsRoute: typeof SettingsNotificationsRoute
+  SettingsSeatAlertsRoute: typeof SettingsSeatAlertsRoute
+  SettingsTravelTimesRoute: typeof SettingsTravelTimesRoute
+  SettingsYourDataRoute: typeof SettingsYourDataRoute
   TodoConnectRoute: typeof TodoConnectRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ReviewsIndexRoute: typeof ReviewsIndexRoute
@@ -897,11 +962,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScheduleTravelRouteImport
       parentRoute: typeof ScheduleRoute
     }
+    '/settings_/account': {
+      id: '/settings_/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof SettingsAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/connected-apps': {
+      id: '/settings_/connected-apps'
+      path: '/settings/connected-apps'
+      fullPath: '/settings/connected-apps'
+      preLoaderRoute: typeof SettingsConnectedAppsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings_/notifications': {
       id: '/settings_/notifications'
       path: '/settings/notifications'
       fullPath: '/settings/notifications'
       preLoaderRoute: typeof SettingsNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/seat-alerts': {
+      id: '/settings_/seat-alerts'
+      path: '/settings/seat-alerts'
+      fullPath: '/settings/seat-alerts'
+      preLoaderRoute: typeof SettingsSeatAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/travel-times': {
+      id: '/settings_/travel-times'
+      path: '/settings/travel-times'
+      fullPath: '/settings/travel-times'
+      preLoaderRoute: typeof SettingsTravelTimesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/your-data': {
+      id: '/settings_/your-data'
+      path: '/settings/your-data'
+      fullPath: '/settings/your-data'
+      preLoaderRoute: typeof SettingsYourDataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/todo/': {
@@ -1058,7 +1158,12 @@ const rootRouteChildren: RootRouteChildren = {
   ReviewsSlugRoute: ReviewsSlugRoute,
   ReviewsMineRoute: ReviewsMineRoute,
   ReviewsPolicyRoute: ReviewsPolicyRoute,
+  SettingsAccountRoute: SettingsAccountRoute,
+  SettingsConnectedAppsRoute: SettingsConnectedAppsRoute,
   SettingsNotificationsRoute: SettingsNotificationsRoute,
+  SettingsSeatAlertsRoute: SettingsSeatAlertsRoute,
+  SettingsTravelTimesRoute: SettingsTravelTimesRoute,
+  SettingsYourDataRoute: SettingsYourDataRoute,
   TodoConnectRoute: TodoConnectRoute,
   AdminIndexRoute: AdminIndexRoute,
   ReviewsIndexRoute: ReviewsIndexRoute,

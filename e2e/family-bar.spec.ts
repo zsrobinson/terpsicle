@@ -101,7 +101,10 @@ test("every page marks its product in the bar and says where you are", async ({
     ["/todo", "Todo", null],
     ["/schedule?demo=1", "Schedule", null],
     ["/home", null, "Home"],
+    ["/settings", null, "Settings"],
     ["/settings/notifications", null, "SettingsNotifications"],
+    ["/settings/travel-times", null, "SettingsTravel times"],
+    ["/settings/your-data", null, "SettingsYour data"],
   ] as const) {
     await page.goto(path);
     await hydrated(page);

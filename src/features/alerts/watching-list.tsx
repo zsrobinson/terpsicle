@@ -10,7 +10,7 @@ import { courseHref, sectionLabel, termLabel } from "./labels";
 import { stopWatchingMutation } from "./seat-watches";
 
 // "Watching": the sections the signed-in person watches for a seat, in
-// Settings (#watching, from the account menu) and in Export. Stop is
+// Settings › Seat alerts (from the account menu) and in Export. Stop is
 // immediate, with Undo in the toast: no dialog (DESIGN §5).
 
 const DAY = new Intl.DateTimeFormat("en-US", {

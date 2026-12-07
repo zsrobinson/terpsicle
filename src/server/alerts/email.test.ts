@@ -33,7 +33,7 @@ describe("the seat-open email", () => {
     expect(email.text).toContain(
       "https://app.testudo.umd.edu/soc/202701/CMSC/CMSC351",
     );
-    expect(email.text).toContain(`${origin}/settings#watching`);
+    expect(email.text).toContain(`${origin}/settings/seat-alerts`);
     expect(email.headers["List-Unsubscribe"]).toBe(`<${stop}>`);
     expect(email.headers["List-Unsubscribe-Post"]).toBe(
       "List-Unsubscribe=One-Click",
@@ -51,7 +51,7 @@ describe("the seat-open email", () => {
     expect(email.subject).toBe("3 seats opened in CMSC351 0101");
     expect(email.html).toContain("Algorithms &lt;&amp; friends&gt;");
     expect(email.html).not.toContain("<& friends>");
-    expect(email.html).toContain(`href="${origin}/settings#watching"`);
+    expect(email.html).toContain(`href="${origin}/settings/seat-alerts"`);
     expect(email.text).not.toContain("Waitlist");
   });
 

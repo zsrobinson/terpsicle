@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeShare, SHARE_PARAM } from "~/core/share";
@@ -7,6 +7,11 @@ import { fixtureTermId } from "~/fixtures";
 import { track } from "~/lib/analytics";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
+// The test DOM has no canvas: a stand-in PNG for the week.
+const picture = new Blob(["png"], { type: "image/png" });
+vi.mock("./week-picture-canvas", () => ({
+  paintWeekPicture: vi.fn(async () => picture),
+}));
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 
@@ -65,11 +70,17 @@ describe("Share, over the calendar", () => {
 
   describe("on a touch screen with a share sheet", () => {
     const share = vi.fn<(data: ShareData) => Promise<void>>();
+    const canShare = vi.fn<(data: ShareData) => boolean>();
 
     beforeEach(() => {
       share.mockReset().mockResolvedValue(undefined);
+      canShare.mockReset().mockReturnValue(true);
       Object.defineProperty(navigator, "share", {
         value: share,
+        configurable: true,
+      });
+      Object.defineProperty(navigator, "canShare", {
+        value: canShare,
         configurable: true,
       });
       vi.spyOn(window, "matchMedia").mockImplementation(
@@ -85,12 +96,24 @@ describe("Share, over the calendar", () => {
 
     afterEach(() => {
       Reflect.deleteProperty(navigator, "share");
+      Reflect.deleteProperty(navigator, "canShare");
       vi.restoreAllMocks();
     });
 
-    it("hands the plan's link to the sheet, with no popover", async () => {
+    it("opens the popover, where Share link hands the link to the sheet", async () => {
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      // Nothing goes anywhere until they press a button in it.
+      expect(share).not.toHaveBeenCalled();
+      expect(
+        within(popover).queryByRole("button", { name: "Copy link" }),
+      ).toBeNull();
+      await user.click(
+        within(popover).getByRole("button", { name: "Share link" }),
+      );
       await vi.waitFor(() =>
         expect(track).toHaveBeenCalledWith("share_link_shared", {
           product: "schedule",
@@ -99,27 +122,79 @@ describe("Share, over the calendar", () => {
       const url = new URL(share.mock.calls[0]?.[0].url ?? "");
       expect(url.pathname).toBe("/schedule");
       expect(url.searchParams.get(SHARE_PARAM)).toBeTruthy();
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(
+        within(popover).getByRole("textbox", { name: "Share link" }),
+      ).toHaveValue(url.toString());
     });
 
     it("does nothing more when the sheet is closed", async () => {
       share.mockRejectedValue(new DOMException("Canceled", "AbortError"));
       const { user } = await renderPlanTab([], "courses");
+      stubClipboard();
       await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      await user.click(
+        within(popover).getByRole("button", { name: "Share link" }),
+      );
       await vi.waitFor(() => expect(share).toHaveBeenCalledOnce());
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(writeText).not.toHaveBeenCalled();
       expect(track).not.toHaveBeenCalled();
     });
 
-    it("falls back to the popover when the browser refuses the sheet", async () => {
+    it("copies the link when the browser refuses the sheet", async () => {
       share.mockRejectedValue(new DOMException("No", "NotAllowedError"));
+      const { user } = await renderPlanTab([], "courses");
+      stubClipboard();
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      await user.click(
+        within(popover).getByRole("button", { name: "Share link" }),
+      );
+      expect(await screen.findByText("Copied link")).toBeVisible();
+      expect(writeText).toHaveBeenCalledOnce();
+    });
+
+    it("sends the week's picture to the sheet as a PNG file", async () => {
+      const { user } = await renderPlanTab([], "courses");
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      const button = within(popover).getByRole("button", {
+        name: "Share picture",
+      });
+      // Drawn as the popover opens, so the sheet gets it within the press.
+      await waitFor(() =>
+        expect(button).not.toHaveAttribute("aria-disabled", "true"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await user.click(button);
+      await vi.waitFor(() =>
+        expect(track).toHaveBeenCalledWith("share_picture_made", {
+          via: "share-sheet",
+        }),
+      );
+      const [file] = share.mock.calls[0]?.[0].files ?? [];
+      expect(file?.name).toBe("Plan A week.png");
+      expect(file?.type).toBe("image/png");
+    });
+
+    it("copies the picture where the sheet takes no files", async () => {
+      canShare.mockImplementation((data) => !data.files);
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
         name: "Share Plan A",
       });
       expect(
-        within(popover).getByRole("button", { name: "Copy link" }),
+        within(popover).getByRole("button", { name: "Share link" }),
+      ).toBeVisible();
+      expect(
+        within(popover).getByRole("button", { name: "Copy picture" }),
       ).toBeVisible();
     });
   });
@@ -161,5 +236,150 @@ describe("Share, over the calendar", () => {
     expect(
       within(popover).getByRole("textbox", { name: "Share link" }),
     ).toBeVisible();
+  });
+  describe("the week", () => {
+    const write = vi.fn<(items: ClipboardItem[]) => Promise<void>>();
+
+    class FakeClipboardItem {
+      constructor(readonly items: Record<string, Promise<Blob>>) {}
+    }
+
+    beforeEach(() => {
+      write.mockReset().mockResolvedValue(undefined);
+      vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    function stubPictureClipboard() {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText, write },
+        configurable: true,
+      });
+    }
+
+    function catchDownloads() {
+      const created: Blob[] = [];
+      vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+        created.push(blob as Blob);
+        return "blob:file";
+      });
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      const names: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+        function (this: HTMLAnchorElement) {
+          names.push(this.download);
+        },
+      );
+      return { created, names };
+    }
+
+    it("shows the plan's week and copies it as a picture", async () => {
+      const { user } = await renderPlanTab([], "courses");
+      stubPictureClipboard();
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      expect(
+        within(popover).getByRole("img", { name: "Plan A's week" }),
+      ).toBeVisible();
+      await user.click(
+        within(popover).getByRole("button", { name: "Copy picture" }),
+      );
+      expect(await screen.findByText("Copied picture")).toBeVisible();
+      const [item] = write.mock.calls[0]?.[0] ?? [];
+      const png = (item as unknown as FakeClipboardItem | undefined)?.items[
+        "image/png"
+      ];
+      // A promise, handed over within the press: Safari takes no other.
+      expect(png).toBeInstanceOf(Promise);
+      expect(await png).toBe(picture);
+      expect(track).toHaveBeenCalledWith("share_picture_made", {
+        via: "clipboard",
+      });
+    });
+
+    it("downloads the picture where the browser can't copy one", async () => {
+      vi.unstubAllGlobals();
+      const { names } = catchDownloads();
+      const { user } = await renderPlanTab([], "courses");
+      stubClipboard();
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      await user.click(
+        within(popover).getByRole("button", { name: "Copy picture" }),
+      );
+      expect(
+        await screen.findByText("Downloaded Plan A week.png"),
+      ).toBeVisible();
+      expect(names).toEqual(["Plan A week.png"]);
+      expect(track).toHaveBeenCalledWith("share_picture_made", {
+        via: "download",
+      });
+    });
+
+    it("downloads the picture when the clipboard refuses it", async () => {
+      write.mockRejectedValue(new DOMException("No", "NotAllowedError"));
+      const { names } = catchDownloads();
+      const { user } = await renderPlanTab([], "courses");
+      stubPictureClipboard();
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      await user.click(
+        within(popover).getByRole("button", { name: "Copy picture" }),
+      );
+      expect(
+        await screen.findByText("Downloaded Plan A week.png"),
+      ).toBeVisible();
+      expect(names).toEqual(["Plan A week.png"]);
+    });
+
+    it("adds the plan to a calendar with the term's .ics", async () => {
+      const { created, names } = catchDownloads();
+      const { user } = await renderPlanTab([], "courses");
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: "Share Plan A",
+      });
+      const button = within(popover).getByRole("button", {
+        name: "Add to calendar",
+      });
+      await waitFor(() =>
+        expect(button).not.toHaveAttribute("aria-disabled", "true"),
+      );
+      await user.click(button);
+      expect(names).toEqual(["terpsicle-spring-2027.ics"]);
+      expect(await created[0]?.text()).toContain("BEGIN:VCALENDAR");
+      expect(track).toHaveBeenCalledWith("ics_downloaded", {
+        events: expect.any(Number),
+      });
+    });
+
+    it("holds the picture and the calendar back while the plan has no classes", async () => {
+      const { user } = await renderPlanTab([], "courses", { demo: false });
+      stubPictureClipboard();
+      await user.click(screen.getByRole("button", { name: "Share" }));
+      const popover = await screen.findByRole("dialog", {
+        name: /^Share /,
+      });
+      const copy = within(popover).getByRole("button", {
+        name: "Copy picture",
+      });
+      const calendar = within(popover).getByRole("button", {
+        name: "Add to calendar",
+      });
+      expect(copy).toHaveAttribute("aria-disabled", "true");
+      expect(calendar).toHaveAttribute("aria-disabled", "true");
+      await user.click(copy);
+      expect(write).not.toHaveBeenCalled();
+    });
   });
 });

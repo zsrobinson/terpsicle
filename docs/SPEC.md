@@ -23,7 +23,7 @@ A class scheduler for University of Maryland students. It's fast and clear, and 
 6. **Local-first; an account is optional (v2).** Everything in the scheduler works signed out, in the browser. Signing in with a UMD Google account syncs plans between devices and unlocks Chat, writing reviews and seat alerts. terpsicle.com sets a cookie only once someone signs in, and signing out removes it. Server-side user data is what `docs/V2.md` lists: the account (Google name and picture, UMD email, directory ID), synced plans, seat watches, notification settings, reviews and chat messages. v3 adds synced four-year plans (with any grades the person imported) and, for Todo, the encrypted ELMS calendar link, the deadlines it lists and done marks (`docs/V3.md` §5).
 7. **AI only on the backend, and only where it's clearly better.** No chatbot and no natural-language input (Chat is people talking to each other). v2: models are used only for moderation (owner, 2026-09-29: "let's remove all AI features for reviews"). The sparkles icon marks LLM output, and only LLM output.
 
-**Not in the first release:** final exams, comparing plans side by side (future), image export, credit-limit warnings (the limit depends on major), and hiding courses from search. (v2: accounts and plan sync are in; `docs/V2.md` §4–5.)
+**Not in the first release:** final exams, comparing plans side by side (future), credit-limit warnings (the limit depends on major), and hiding courses from search. A picture of the week came later, in Share (docs/decisions.md, "Share: link, picture or calendar"). (v2: accounts and plan sync are in; `docs/V2.md` §4–5.)
 
 ---
 
@@ -231,7 +231,7 @@ Registration day's checklist (`/schedule/register`; old `/schedule/export` links
 - Sharing isn't here: it's the Share button over the calendar (§3.11).
 
 ### 3.11 Share and shared links
-- **Share:** an icon in the family bar beside the bell, Feedback and the account, at every width (docs/decisions.md, "One bar at the top"); on a phone or tablet it opens the system's share sheet. Otherwise it opens a popover right below it: the link in a read-only field, **Copy link** ("Copied link"), and one sentence: the link holds a copy of this plan in the URL itself, so it won't change when you edit the plan later. The plan is encoded in the URL, with no server. Plan has the same button over its semesters (`docs/V3.md` §2.14).
+- **Share:** an icon in the family bar beside the bell, Feedback and the account, at every width (docs/decisions.md, "One bar at the top"). It opens a popover right below it: the link in a read-only field, **Copy link** ("Copied link"), and one sentence: the link holds a copy of this plan in the URL itself, so it won't change when you edit the plan later. Under that, Schedule's adds the week: a small preview, **Copy picture** ("Copied picture") and **Add to calendar** (the term's .ics). On a phone or tablet with a share sheet, the buttons read **Share link** and **Share picture** and hand off to it (docs/decisions.md, "Share: link, picture or calendar"). The plan is encoded in the URL, with no server. Plan has the same button over its semesters (`docs/V3.md` §2.14).
 - Opening a share link shows the shared plan **read-only, in place of your plan tabs**: a light-red rounded pill in the top bar reading "Shared plan · Save a copy · ✕".
 - Nothing about you changes until you click Save a copy. ✕ returns to your plans.
 - There are no names (we don't know who shared it).
@@ -243,7 +243,7 @@ Seat alerts are a signed-in feature (`docs/V2.md` §6.5). The owner calls it **S
 - **Signed in:** one click starts the watch, with Undo in the toast ("Watching CMSC351 0101. We'll email you when a seat opens."). No email to type, no confirmation link.
 - **Signed out:** the bell opens a small sign-in sheet ("Sign in to get seat alerts."). The app remembers the section for this tab and turns the watch on when the person comes back signed in.
 - **Watching shows everywhere the section does:** a filled bell and "Watching" on its row in course details and in the Courses tab; a small bell on its calendar block, with "Watching for a seat" in the tooltip; and in Problems, where the full problem becomes a note, "Watching for a seat in CMSC351 0101" (it's taken care of, so it no longer counts as a problem).
-- **The Watching list:** Settings → "Watching for a seat" (`/settings#watching`, "Watching for a seat" in the account menu), and in Register while there are any. Stop is immediate, with Undo. No confirmation dialogs anywhere.
+- **The Watching list:** Settings › Seat alerts (`/settings/seat-alerts`, "Watching for a seat" in the account menu), and in Register while there are any. Stop is immediate, with Undo. No confirmation dialogs anywhere.
 - **When a seat opens:** an email from `alerts@terpsicle.com` when a full section reopens, at most once per 30 minutes per watch and 20 a day per person. Web push joins when `v2/push` lands. The email's one-click unsubscribe (RFC 8058) stops that watch; its links go to the course and to the Watching list.
 - **Limits:** 30 watches per person. Watches end when their term does.
 - It ships when it's end-to-end tested, and not before (`e2e/seat-watches.spec.ts`).

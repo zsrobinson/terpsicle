@@ -177,7 +177,7 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
   const [alert] = await inbox();
   expect(alert?.subject).toBe("3 seats opened in CMSC351 0101");
   expect(alert?.text).toContain("Seats: 3 of 120 open");
-  expect(alert?.text).toContain("/settings#watching");
+  expect(alert?.text).toContain("/settings/seat-alerts");
   expect(alert?.headers?.["List-Unsubscribe"]).toMatch(
     /\/api\/alerts\/one-click\?/,
   );
@@ -185,12 +185,13 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
     "List-Unsubscribe=One-Click",
   );
 
-  // The account menu's Watching list: Stop is immediate, with Undo.
+  // The account menu's Watching list, Settings › Seat alerts: Stop is
+  // immediate, with Undo.
   await accountArea(page)
     .getByRole("button", { name: "Account: Test Student" })
     .click();
   await page.getByRole("menuitem", { name: "Watching for a seat" }).click();
-  await expect(page).toHaveURL(/\/settings#watching$/);
+  await expect(page).toHaveURL(/\/settings\/seat-alerts$/);
   const listed = page.getByTestId("seat-watch-CMSC351-0101");
   await expect(listed).toContainText("Last notified");
   await listed.getByRole("button", { name: "Stop" }).click();
@@ -198,6 +199,13 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(listed).toBeVisible();
   await listed.getByRole("button", { name: "Stop" }).click();
+  await expect(
+    page.getByText("You're not watching any sections."),
+  ).toBeVisible();
+
+  // An older email's link to the one long Settings page lands here too.
+  await page.goto("/settings#watching");
+  await expect(page).toHaveURL(/\/settings\/seat-alerts$/);
   await expect(
     page.getByText("You're not watching any sections."),
   ).toBeVisible();

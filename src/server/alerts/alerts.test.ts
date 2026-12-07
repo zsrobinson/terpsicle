@@ -185,7 +185,7 @@ describe("seat watches", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]?.to).toBe("tstudent@terpmail.umd.edu");
     expect(sent[0]?.subject).toBe("3 seats opened in CMSC351 0101");
-    expect(sent[0]?.text).toContain(`${ORIGIN}/settings#watching`);
+    expect(sent[0]?.text).toContain(`${ORIGIN}/settings/seat-alerts`);
     expect(sent[0]?.headers?.["List-Unsubscribe-Post"]).toBe(
       "List-Unsubscribe=One-Click",
     );
@@ -848,7 +848,7 @@ describe("the one-click stop link", () => {
     // A link scanner's GET goes to Settings and changes nothing.
     const get = await post(url, testEnv, "GET");
     expect(get.status).toBe(303);
-    expect(get.headers.get("Location")).toBe(`${ORIGIN}/settings#watching`);
+    expect(get.headers.get("Location")).toBe(`${ORIGIN}/settings/seat-alerts`);
     expect((await student.list()).status === "ok").toBe(true);
     let listed = await student.list();
     expect(listed.status === "ok" && listed.watches).toHaveLength(2);
