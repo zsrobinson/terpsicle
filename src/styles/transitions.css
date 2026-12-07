@@ -1,14 +1,15 @@
 /*
- * View transitions (docs/decisions.md, "Motion through view transitions";
- * the iPhone plan §5). The router starts one per navigation with a type
- * (~/core/routing/view-transition picks it, ~/lib/view-transition hands it
- * over), and this file draws each:
+ * View transitions (docs/decisions.md, "Motion through view transitions"
+ * and "Navigation is instant; only a phone's push and pop move"). Only a
+ * phone going deeper or coming back gets one (~/core/routing/view-transition
+ * picks it, ~/lib/view-transition hands it over), and this file draws each:
  *
- *   push  a phone slides the new page in from the right over the old one,
- *         which shifts left and dims (UIKit's push); a desktop cross-fades
+ *   push  the new page slides in from the right over the old one, which
+ *         shifts left and dims (UIKit's push)
  *   pop   the reverse
- *   tab   a cross-fade, with the bars holding still
- *   none  Reduce Motion: a short fade, nothing moves
+ *
+ * Everything else, a desktop, another product or tab, and Reduce Motion,
+ * starts no transition: the new page is simply there.
  *
  * Every duration and curve is a motion token (styles.css), and nothing runs
  * longer than --dur-push. Pages share rules through the `page` class, not a
@@ -92,16 +93,6 @@ html:active-view-transition-type(pop) {
     animation-timing-function: var(--ease-sheet);
   }
 }
-html:active-view-transition-type(tab) {
-  &::view-transition-group(*),
-  &::view-transition-image-pair(*),
-  &::view-transition-old(*),
-  &::view-transition-new(*) {
-    animation-duration: var(--dur-tab);
-    animation-timing-function: var(--ease-control);
-  }
-}
-
 /* ---------- push and pop ---------- */
 
 @keyframes vt-enter-from-right {
@@ -161,18 +152,6 @@ html:active-view-transition-type(tab) {
   }
 }
 
-@media (min-width: 768px) {
-  html:active-view-transition-type(push),
-  html:active-view-transition-type(pop) {
-    &::view-transition-group(*),
-    &::view-transition-image-pair(*),
-    &::view-transition-old(*),
-    &::view-transition-new(*) {
-      animation-duration: var(--dur-tab);
-    }
-  }
-}
-
 /* ---------- a course row growing into its details ---------- */
 
 /* ~/lib/view-transition names the pressed row and the header it opens for
@@ -202,32 +181,14 @@ html:active-view-transition-type(tab) {
 
 /* ---------- Reduce Motion ---------- */
 
-/* Nothing slides or grows: every group changes in place with a short fade,
-   as iOS does under Reduce Motion. The router asks for `none` then; the
-   media query holds even for a transition that started otherwise, since
-   styles.css's global rule can't reach these pseudo-elements (`*` doesn't
-   match them). */
-html:active-view-transition-type(none) {
-  &::view-transition-group(*) {
-    animation-name: none;
-  }
-  &::view-transition-old(*),
-  &::view-transition-new(*) {
-    animation-duration: var(--dur-pop);
-    animation-timing-function: var(--ease-pop);
-  }
-}
+/* None starts under Reduce Motion; this holds even for one that started
+   just before the setting changed. styles.css's global rule can't reach
+   these pseudo-elements (`*` doesn't match them). */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) {
-    /* biome-ignore lint/complexity/noImportantStyles: beats every type's rules */
-    animation-name: none !important;
-  }
-  ::view-transition-old(*) {
-    /* biome-ignore lint/complexity/noImportantStyles: beats every type's rules */
-    animation: var(--dur-pop) var(--ease-pop) both vt-fade-out !important;
-  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
   ::view-transition-new(*) {
     /* biome-ignore lint/complexity/noImportantStyles: beats every type's rules */
-    animation: var(--dur-pop) var(--ease-pop) both vt-fade-in !important;
+    animation: none !important;
   }
 }

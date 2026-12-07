@@ -136,6 +136,7 @@ function typeFor(
     to,
     reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     uaAnimated: performance.now() - swipedAt < SWIPE_WINDOW_MS,
+    phone: window.matchMedia(PHONE_QUERY).matches,
   });
 }
 
@@ -372,7 +373,7 @@ const followers = new WeakMap<AnyRouter, HistoryFollower>();
  * move inside the product to this one. A move that arrives while an
  * earlier one is still waiting to render skips it, and goes from where
  * the view still is. Leaving for another product, the view holds its
- * place: the router's cross-fade captures it, and then it's gone.
+ * place until the router renders the next product, instantly.
  */
 export function historyFollower(router: AnyRouter): HistoryFollower {
   const known = followers.get(router);
