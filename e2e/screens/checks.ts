@@ -82,9 +82,12 @@ export function recordLayoutShifts(frame: string): void {
       .slice(0, 32);
     return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}${said ? ` "${said}"` : ""}`;
   };
-  // Wider than the screen while it loads, if only for a frame: a phone's
-  // browser zooms out to fit, and everything fixed, the tab bar first,
-  // jumps. The first time, with what sticks out (the outermost of each).
+  // A phone zooming out while the page loads, if only for a frame: its
+  // browser fits a page wider than the screen, and everything fixed, the
+  // tab bar first, jumps. The viewport tag's minimum-scale=1 rules it out
+  // (src/routes/__root.tsx); this says if anything brings it back. The
+  // first time, with what sticks out (the outermost of each). A page left
+  // wider than the screen once loaded is the `hscroll` check's.
   const sideways: { at: number; width: number; nodes: string[] }[] = [];
   (
     window as unknown as { __screensSideways: typeof sideways }
@@ -160,16 +163,14 @@ export function recordLayoutShifts(frame: string): void {
     });
   };
   const watch = () => {
-    const root = document.documentElement;
     if (!document.body) {
       requestAnimationFrame(watch);
       return;
     }
     if (screenWidth === Number.POSITIVE_INFINITY) screenWidth = innerWidth;
-    const view = Math.min(root.clientWidth, screenWidth);
-    // Even 1px: that's enough for a phone to zoom out.
-    if (root.scrollWidth > view) {
-      if (!sideways.length) record(root.scrollWidth);
+    // The layout viewport grew past the screen: the page zoomed out.
+    if (innerWidth > screenWidth) {
+      if (!sideways.length) record(innerWidth);
       return;
     }
     if (performance.now() < 8_000) requestAnimationFrame(watch);
@@ -258,7 +259,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
     findings.push({
       check: "hscroll",
       element: wide.nodes.join(", ") || "(unknown)",
-      detail: `${wide.width}px wide while loading, at ${wide.at} ms: a phone zooms out and the frame jumps`,
+      detail: `zoomed out to ${wide.width}px while loading, at ${wide.at} ms: everything fixed jumps`,
     });
   const views = await page.evaluate(
     () =>
