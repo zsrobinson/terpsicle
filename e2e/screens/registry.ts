@@ -1178,8 +1178,10 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
-  // Import, a reading page of steps: for a plan that has courses, and from
-  // the first visit.
+  // Import, a reading page of steps: for a plan that has courses, and for
+  // an empty one (the first visit's "Import your transcript", whose click
+  // e2e/plan-import.spec.ts follows). Each opens at the page itself, so the
+  // capture measures Import's layout, not Plan's on the way there.
   {
     route: "/plan/import",
     state: "sample plan",
@@ -1193,14 +1195,9 @@ export const SCREENS: readonly ScreenState[] = [
     route: "/plan/import",
     state: "first visit",
     kind: "empty",
-    path: "/plan",
+    path: "/plan/import",
     clock: PLAN_CLOCK,
-    ready: async (page) => {
-      await page
-        .getByRole("button", { name: "Import your transcript" })
-        .click();
-      await heading("Import your transcript", 1)(page);
-    },
+    ready: heading("Import your transcript", 1),
   },
   // A course in Plan: course details in the sidebar, over Search.
   {
