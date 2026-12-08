@@ -139,7 +139,10 @@ export function recordLayoutShifts(frame: string): void {
         return { el, right, what };
       })
       .filter(
-        (x) => Math.round(x.el.getBoundingClientRect().width) !== innerWidth,
+        // Not a fixed bar across the viewport: it follows the zoom.
+        (x) =>
+          getComputedStyle(x.el).position !== "fixed" ||
+          x.el.getBoundingClientRect().width < innerWidth - 0.5,
       )
       .sort((x, y) => y.right - x.right)
       .slice(0, 3)
