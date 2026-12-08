@@ -319,12 +319,24 @@ export function frameBoxes(
   };
 }
 
+/** The frame as it stands now, to hand `frameSame` as the settled frame. */
+export function settledFrame(page: Page): Promise<SettledFrame> {
+  return page.evaluate(measureFrame, FRAME_REGIONS);
+}
+
+type SettledFrame = Awaited<ReturnType<typeof measureFrame>>;
+
 /**
  * The frame at its first paint against the frame settled, as findings.
- * Scrolled since, its top isn't compared: a bar that scrolls with the page
- * has moved with it, not under it.
+ * Settled is the page loaded, before the state's own steps: a sheet or
+ * menu the state opens scales the page behind it on purpose, which isn't
+ * the frame moving. Scrolled since, its top isn't compared: a bar that
+ * scrolls with the page has moved with it, not under it.
  */
-export async function frameSame(page: Page): Promise<Finding[]> {
+export async function frameSame(
+  page: Page,
+  settled?: SettledFrame,
+): Promise<Finding[]> {
   const first = await page.evaluate(
     () =>
       (
@@ -337,7 +349,7 @@ export async function frameSame(page: Page): Promise<Finding[]> {
       ).__screensFirstFrame ?? null,
   );
   if (first === null) return [];
-  const now = await page.evaluate(measureFrame, FRAME_REGIONS);
+  const now = settled ?? (await settledFrame(page));
   const props: FrameProps =
     now.scrollY === first.scrollY
       ? ALL_FRAME_PROPS
@@ -354,8 +366,14 @@ export async function frameSame(page: Page): Promise<Finding[]> {
   );
 }
 
-/** The level-1 headings the accessibility tree has: exactly one. */
+/**
+ * The level-1 headings the accessibility tree has: exactly one. A modal
+ * sheet or dialog open over the page takes the page out of the tree, its
+ * <h1> with it, as it should: the dialog's own name titles it then.
+ */
 export async function oneH1(page: Page): Promise<Finding[]> {
+  const modal = page.locator('[role="dialog"][aria-modal="true"]:visible');
+  if (await modal.count()) return [];
   const h1s = page.getByRole("heading", { level: 1 });
   const names = await h1s.evaluateAll((els) =>
     els.map(

@@ -19,6 +19,7 @@ import {
   oneH1,
   recordFirstFrame,
   recordLayoutShifts,
+  settledFrame,
 } from "./checks";
 import {
   captureName,
@@ -189,6 +190,8 @@ for (const screen of SCREENS)
       if (screen.clock) await page.clock.setFixedTime(new Date(screen.clock));
 
       const findings: Finding[] = [];
+      // The frame once the page has loaded, before the state's own steps.
+      let loaded: Awaited<ReturnType<typeof settledFrame>> | undefined;
       try {
         if (screen.signedIn) await signIn(page);
         if (screen.setup) await screen.setup(page);
@@ -196,6 +199,7 @@ for (const screen of SCREENS)
           await page.route(screen.fail, (route) => route.abort("failed"));
         await page.goto(screen.path);
         findings.push(...(await settle(page)));
+        loaded = await settledFrame(page).catch(() => undefined);
         if (screen.ready) {
           await screen.ready(page, viewport);
           // What the state's own content brought in.
@@ -218,7 +222,7 @@ for (const screen of SCREENS)
         ["page", () => page.evaluate(inspectPage)],
         ["headings", () => oneH1(page)],
         ["layout shifts", () => layoutShifts(page)],
-        ["frame", () => frameSame(page)],
+        ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],
       ] as const)
         try {

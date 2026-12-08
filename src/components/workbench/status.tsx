@@ -95,12 +95,38 @@ export function CreditsSlot({
 }
 
 /** "16 credits", "62 of 120 credits": the number in ink, the rest muted. */
-export function CreditsStatus({ label }: { label: string | null }) {
+export function CreditsStatus({
+  label,
+  widest,
+}: {
+  label: string | null;
+  /** The longest this label gets: its width is kept from the first paint,
+   * so the bar doesn't shift as the count grows ("8 of 120" → "112 of 120"). */
+  widest?: string;
+}) {
   if (!label) return null;
   const [number, ...rest] = label.split(" ");
-  return (
-    <span className="tnum truncate text-sm text-muted">
+  const shown = (
+    <span
+      className={cn(
+        "tnum col-start-1 row-start-1 truncate text-sm text-muted",
+        // Filling the room the widest takes, so its box holds still too.
+        widest && "text-right",
+      )}
+    >
       <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
+    </span>
+  );
+  if (!widest) return shown;
+  return (
+    <span className="grid min-w-0">
+      <span
+        aria-hidden="true"
+        className="tnum invisible col-start-1 row-start-1 truncate font-medium text-sm"
+      >
+        {widest}
+      </span>
+      {shown}
     </span>
   );
 }

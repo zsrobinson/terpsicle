@@ -19,7 +19,7 @@ import {
   ProblemsSlot,
   ProblemsStatus,
 } from "~/components/workbench/status";
-import { creditsHeadline } from "~/core/four-year/credits";
+import { CREDITS_GOAL, creditsHeadline } from "~/core/four-year/credits";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -293,8 +293,18 @@ function DocSheet({ onRename }: { onRename: () => void }) {
             <span className="block truncate font-medium text-sm leading-tight">
               {doc.name}
             </span>
-            <span className="tnum block truncate text-muted text-xs leading-tight">
-              {creditsHeadline(totals)}
+            {/* As wide as it gets from the first paint, so the ▾ after it
+                doesn't move as the count grows. */}
+            <span className="grid">
+              <span
+                aria-hidden="true"
+                className="tnum invisible col-start-1 row-start-1 truncate text-xs leading-tight"
+              >
+                {creditsHeadline({ total: CREDITS_GOAL })}
+              </span>
+              <span className="tnum col-start-1 row-start-1 truncate text-muted text-xs leading-tight">
+                {creditsHeadline(totals)}
+              </span>
             </span>
           </span>
           <ChevronDown
@@ -425,7 +435,10 @@ export function PlanBar({
             // sidebar says them. Its place is "62 of 120 credits", in
             // tabular figures, until they move to the canvas (§2.2).
             <CreditsSlot className="w-36 max-lg:hidden">
-              <CreditsStatus label={creditsHeadline(totals)} />
+              <CreditsStatus
+                label={creditsHeadline(totals)}
+                widest={creditsHeadline({ total: CREDITS_GOAL })}
+              />
             </CreditsSlot>
           )}
           <ProblemsSlot compact={compact}>

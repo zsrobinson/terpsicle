@@ -38,6 +38,17 @@ async function renderSearch() {
   return { ...view, box };
 }
 
+// The results' status, not the save dot's: the frame keeps one of its own.
+function findResultsStatus(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const status = screen
+      .getAllByRole("status")
+      .find((s) => !s.closest("[data-save-dot]"));
+    if (!status) throw new Error("No results status yet");
+    return status;
+  });
+}
+
 describe("Search tab", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -408,7 +419,7 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.click(screen.getByRole("button", { name: "Fits my plan" }));
     await user.type(box, "zzqx");
-    const status = await screen.findByRole("status");
+    const status = await findResultsStatus();
     expect(status).toHaveTextContent(
       'No courses match "zzqx" with Fits my plan on.',
     );
@@ -418,7 +429,7 @@ describe("Search tab", () => {
     expect(
       screen.getByRole("button", { name: "Fits my plan" }),
     ).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("status")).toHaveTextContent(
+    expect(await findResultsStatus()).toHaveTextContent(
       "Check the spelling, or try the course code",
     );
   });
