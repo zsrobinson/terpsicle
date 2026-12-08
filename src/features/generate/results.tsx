@@ -392,17 +392,23 @@ function ResultRow({
       ? `with ${included.join(" + ")}`
       : "No optional courses"
     : null;
-  const apart =
+  const apartIn = (words: (d: (typeof diffs)[number]) => string) =>
     rank === 1
       ? "Best match"
       : diffs.length > 0
         ? `${diffs
             .slice(0, DIFFS_SHOWN)
-            .map((d) => `${d.courseCode} ${d.sectionCode} ${differenceWhen(d)}`)
+            .map(words)
             .join(
               ", ",
             )}${diffs.length > DIFFS_SHOWN ? ` +${diffs.length - DIFFS_SHOWN}` : ""}`
         : "Otherwise as Option 1";
+  // The name says when; the row shows the sections alone, which fit beside
+  // the preference's words ("CMSC131 0105 MTuWThF 1pm" cut to "C…").
+  const apart = apartIn(
+    (d) => `${d.courseCode} ${d.sectionCode} ${differenceWhen(d)}`,
+  );
+  const apartShort = apartIn((d) => `${d.courseCode} ${d.sectionCode}`);
   // The whole line, for the button's name: on screen it truncates.
   const line = [
     why.words,
@@ -485,7 +491,7 @@ function ResultRow({
               </>
             ) : null}
             <MetaSep />
-            {apart}
+            {apartShort}
           </span>
           {ways}
         </div>

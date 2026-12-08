@@ -276,20 +276,11 @@ export function GeneratePanel() {
           }
           right={
             busy ? (
-              <div className="flex min-w-0 items-center gap-2">
-                {/* Not a live region: it changes many times a second. The
-                    start and the end are announced once, below. */}
-                <span className="tnum truncate text-muted text-xs">
-                  {mine.kind === "running" && mine.steps > 0
-                    ? `Checked ${mine.steps.toLocaleString()} combinations`
-                    : "Loading the sections"}
-                </span>
-                <WithTooltip label="Stop searching and go back to the form">
-                  <Button variant="ghost" size="sm" onClick={stopGenerate}>
-                    Stop
-                  </Button>
-                </WithTooltip>
-              </div>
+              <WithTooltip label="Stop searching and go back to the form">
+                <Button variant="ghost" size="sm" onClick={stopGenerate}>
+                  Stop
+                </Button>
+              </WithTooltip>
             ) : done ? (
               <BestOf request={done.request} result={done.result} />
             ) : null
@@ -317,8 +308,17 @@ export function GeneratePanel() {
         ) : showResults ? (
           <>
             <div className="px-4 pt-1">{prefer}</div>
-            <p className="truncate px-4 pb-2 text-muted text-xs">
+            <p className="tnum truncate px-4 pb-2 text-muted text-xs">
               {coursesSummary(done?.request.items ?? requestItems(draft.items))}
+              {/* The run's progress under the title, where it has room: the
+                  header keeps Edit, the title and Stop. Not a live region:
+                  it changes many times a second; the start and the end are
+                  announced once, above. */}
+              {busy
+                ? mine.kind === "running" && mine.steps > 0
+                  ? ` · Checked ${mine.steps.toLocaleString()} combinations`
+                  : " · Loading the sections"
+                : null}
             </p>
             {busy || !catalog || !done ? (
               <RowSkeleton rows={5} label="Generating plans" />

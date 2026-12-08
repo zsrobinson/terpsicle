@@ -546,7 +546,9 @@ describe("Generate", () => {
     expect(
       await screen.findByRole("heading", { name: "Generating plans" }),
     ).toBeVisible();
-    expect(await screen.findByText("Checked 1,240 combinations")).toBeVisible();
+    expect(
+      await screen.findByText(/· Checked 1,240 combinations$/),
+    ).toBeVisible();
     expect(
       screen.getByRole("status", { name: "Generating plans" }),
     ).toBeInTheDocument();
