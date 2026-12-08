@@ -555,7 +555,7 @@ Revisit if: people want to block time while comparing sections.
 ### Plan's credits: the bar says the number, the sidebar's foot the rest
 2026-10-05 · owner · one feature
 The owner left it to us ("do whatever makes sense"). From 1024px the family bar's status says Plan's credits ("104 of 120 credits"), so the sidebar's foot drops that headline there and keeps what only it has: the progress bar and "52 earned · 12 in progress · 40 planned", over the degree-audit line. From 769 to 1023px the bar has no room for the credits, so the foot says the headline too. Dropping the whole foot at 1024px would have lost the breakdown, which nothing else on the page shows; keeping it whole said the same number twice on one screen.
-Revisit if: the bar's credits move or get a breakdown of their own.
+Revisit if: the bar's credits move or get a breakdown of their own. (changed 2026-12-08: the product model, `docs/PRODUCT-MODEL.md` §3 and §4.2 rule 5, moves the credits out of the bar to the summary line on the canvas, their one home, at every width; the sidebar's foot keeps only "52 earned · 12 in progress · 40 planned" and the degree-audit line.)
 
 ### Four-year plans share by link, versioned
 2026-09-28 · owner · one feature
@@ -941,7 +941,12 @@ Revisit if: people want different colors per plan, or a shared plan should show 
 ### Plan: years as rows (layout A)
 2026-12-07 · owner (picked layout A of the options) · one feature
 The owner on the old board: "feels pretty shitty and information overload. just really doesn't make sense", and it should feel designed by the same person as the rest of the app. Plan's canvas is now a four-year spreadsheet: a summary line (GPA with projected, credits toward 120, GenEds, the departments' colors), "Before UMD" folded to one line once it has credit, then one school year per row across the canvas's whole width, each semester a quiet list of one line per course (department dot, code, title, grade, credits) with "N cr · GPA" in its header. A department's color is a dot or tinted text, never a stripe (the owner). The agent's calls: GenEd chips left the lines for the course's panel; a problem's mark is a small glyph rather than the old left-edge inset, per "No accent bars down a block's left edge"; the phone keeps its stacked semesters, with the summary line in place of the credits card.
-Revisit if: a semester's titles are cut too short at common widths, or people miss GenEd chips on the lines.
+Revisit if: a semester's titles are cut too short at common widths, or people miss GenEd chips on the lines. (changed 2026-12-08: "The four-year grid: semester cards" puts a year's semesters two to a row as cards, and moves a semester's GPA into its ⋯ menu.)
+
+### The four-year grid: semester cards
+2026-12-08 · agent (docs/PRODUCT-MODEL.md §3 and §8, PR 9) · one feature
+A year's semesters are cards of equal height, two to a row wherever the canvas is at least 36rem wide (a container query, so a year with a winter and a summer is two by two), one under another on a phone with the year's label sticky under the bar. Fall and spring always show; a winter or summer only while it holds a course, added from the year's ⋯ menu, which opens Search on it (the card shows while Search adds to it). The agent's calls where §3 leaves room: a semester's own GPA moves from its header to its ⋯ menu, since the header is name, tag, credits and ⋯ and the plan's GPA is the summary line's; a grade shows on a course's line once its semester is done or in progress, so a planned semester's what-if grade counts in the projected GPA but doesn't read as earned; the summary line's GenEds read "9 of 11 planned", with "2 done · 9 planned" in its tooltip from the same `genEdTally`, and the GenEd panel's header no longer repeats a count; the semester foot's View todos shows on the Now card while Todo is on, whether or not Testudo lists the term, since Todo reads ELMS; Before UMD folds even while empty ("Before UMD · No credit yet").
+Revisit if: people miss a semester's GPA at a glance, or the Progress panel (PR 9, part 2) wants a count in its header.
 
 ## Feedback
 
