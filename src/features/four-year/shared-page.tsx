@@ -20,7 +20,7 @@ import { PageSection } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
 import { Board } from "./board";
 import { startFourYear } from "./data";
-import { GenEdPanel, GenEdStatus } from "./gen-ed-panel";
+import { GenEdPanel } from "./gen-ed-panel";
 import {
   PlanModelProvider,
   type PlanNav,
@@ -138,7 +138,8 @@ function Shared({ share }: { share: FourYearShare }) {
             <PageSection title="Semesters">
               <Board />
             </PageSection>
-            <PageSection title="GenEds" aside={<GenEdStatus />}>
+            {/* No count beside it: the summary line over the semesters has it. */}
+            <PageSection title="GenEds">
               <div className="-mx-4 md:mx-0 md:overflow-hidden md:rounded-xl md:border md:border-hairline">
                 <GenEdPanel columns />
               </div>

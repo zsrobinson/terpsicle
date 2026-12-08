@@ -13,13 +13,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
-import {
-  CreditsSlot,
-  CreditsStatus,
-  ProblemsSlot,
-  ProblemsStatus,
-} from "~/components/workbench/status";
-import { CREDITS_GOAL, creditsHeadline } from "~/core/four-year/credits";
+import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -57,9 +51,11 @@ import { planView } from "./views";
 // (V3 §2.3); on a phone the menu is a sheet (the kit's ActionMenu), since
 // its submenu of first semesters has no room there. Its status is where the
 // plan is saved (the save dot, as in Schedule's and Todo's bars: this
-// browser, or the account while signed in), the credits, and the problems,
-// which open the Problems view; then Share. Each slot holds its place from
-// the first paint (docs/PRODUCT-MODEL.md §2.2).
+// browser, or the account while signed in) and the problems, which open the
+// Problems view; then Share. Each slot holds its place from the first paint
+// (docs/PRODUCT-MODEL.md §2.2). The credits aren't here: the summary line
+// over the semesters is their one home (§2.2, "Credits leave Four-year's
+// bar"), and on a phone the bar is the plan's name alone (§3).
 
 function RenameField({
   doc,
@@ -264,7 +260,7 @@ function PlanName() {
  * with the first semester as a list of its own at the end.
  */
 function DocSheet({ onRename }: { onRename: () => void }) {
-  const { doc, today, totals, deptsLoading } = useModel();
+  const { doc, today } = useModel();
   const docs = useFourYear((s) => s.history.present.docs);
   const setActive = useFourYear((s) => s.setActive);
   const history = useFourYear((s) => s.history);
@@ -275,7 +271,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
   return (
     <ActionMenu
       title="Four-year plans"
-      description={`${doc.name} · ${totals.earned} earned, ${totals.inProgress} in progress, ${totals.planned} planned`}
+      description={doc.name}
       tooltip="Switch, rename, copy or delete this four-year plan"
       finalFocus={() => {
         const sent = renaming.current;
@@ -283,32 +279,13 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         return sent ? false : null;
       }}
       trigger={
-        // The plan's name over its credits: a phone's bar says where it
-        // stands, so nothing needs a row of its own under the bar.
+        // The plan's name alone: its figures are the canvas's.
         <button
           type="button"
           className="flex h-11 min-w-0 items-center gap-1 rounded-md pr-1.5 pl-1.5 text-left transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
-          <span className="min-w-0">
-            <span className="block truncate font-medium text-sm leading-tight">
-              {doc.name}
-            </span>
-            {/* As wide as it gets from the first paint, so the ▾ after it
-                doesn't move, and the count only once the courses' credits
-                are in, so its words don't move as it grows. */}
-            <span className="grid">
-              <span
-                aria-hidden="true"
-                className="tnum invisible col-start-1 row-start-1 truncate text-xs leading-tight"
-              >
-                {creditsHeadline({ total: CREDITS_GOAL })}
-              </span>
-              {deptsLoading ? null : (
-                <span className="tnum col-start-1 row-start-1 truncate text-muted text-xs leading-tight">
-                  {creditsHeadline(totals)}
-                </span>
-              )}
-            </span>
+          <span className="min-w-0 truncate font-medium text-sm">
+            {doc.name}
           </span>
           <ChevronDown
             size={14}
@@ -409,7 +386,7 @@ export function PlanBar({
   compact: boolean;
   onOpenProblems: () => void;
 }) {
-  const { totals, deptsLoading: checking } = useModel();
+  const { deptsLoading: checking } = useModel();
   const counts = useProblemCounts();
   // Where an admin's pinned notes are looked up: the view's own path.
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -432,29 +409,15 @@ export function PlanBar({
       share={<PlanShare />}
       save={(phone) => <PlanSaveDot phone={phone} />}
       status={
-        <>
-          {compact ? null : (
-            // From 1024px. A tablet's bar has no room, so there the
-            // sidebar says them. Its place is "62 of 120 credits", in
-            // tabular figures, until they move to the canvas (§2.2).
-            <CreditsSlot className="w-36 max-lg:hidden">
-              {/* Its count only once the courses' credits are in: a count
-                  that grows as they arrive moves its own words. */}
-              <CreditsStatus
-                label={checking ? null : creditsHeadline(totals)}
-              />
-            </CreditsSlot>
-          )}
-          <ProblemsSlot compact={compact}>
-            <ProblemsStatus
-              counts={counts}
-              checking={checking}
-              compact={compact}
-              shortcut={planView("problems").shortcut}
-              onOpen={onOpenProblems}
-            />
-          </ProblemsSlot>
-        </>
+        <ProblemsSlot compact={compact}>
+          <ProblemsStatus
+            counts={counts}
+            checking={checking}
+            compact={compact}
+            shortcut={planView("problems").shortcut}
+            onOpen={onOpenProblems}
+          />
+        </ProblemsSlot>
       }
     />
   );

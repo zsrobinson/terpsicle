@@ -252,7 +252,7 @@ describe("the first visit", () => {
     // The fall or spring you're planning next is Next; later ones, Planned.
     expect(within(column("Spring 2027")).getByText("Next")).toBeVisible();
     expect(within(column("Fall 2027")).getByText("Planned")).toBeVisible();
-    expect(screen.getByText("0 of 120 credits")).toBeVisible();
+    expect(screen.getByTestId("plan-credits")).toHaveTextContent("0 of 120");
 
     const [doc] = await saved();
     expect(doc).toMatchObject({ name: "My plan", firstTermId: "202508" });
@@ -318,7 +318,8 @@ describe("a saved plan", () => {
     const fall = column("Fall 2027");
     expect(within(fall).getByText("CMSC4XX")).toBeVisible();
     expect(within(fall).getByText("Any CMSC 400-level")).toBeVisible();
-    expect(await screen.findByText("6 of 120 credits")).toBeVisible();
+    const credits = await screen.findByTestId("plan-credits");
+    await waitFor(() => expect(credits).toHaveTextContent("6 of 120"));
   });
 
   it("gives a variable-credit course Testudo's range until you pick its credits", async () => {
@@ -549,7 +550,10 @@ describe("a saved plan", () => {
     await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
     expect(grades()).toEqual({ entry_cmsc351: "B+" });
-    expect(within(column("Spring 2027")).getByText("B+")).toBeVisible();
+    // A planned semester's grade is a what-if: it counts toward the
+    // projected GPA, and stays off the course's line until it's done.
+    expect(within(courseList("Spring 2027")).queryByText("B+")).toBeNull();
+    expect(screen.getByText(/^projected/)).toHaveTextContent("projected 3.30");
     await user.click(toastButton("Changed CMSC351's grade", "Undo"));
     expect(grades()).toEqual({});
   });
@@ -777,7 +781,7 @@ describe("the semesters, a year to a row", () => {
       "projected 3.67",
     );
     expect(within(summary).getByText("of 120")).toBeVisible();
-    expect(within(summary).getByText("of 11")).toBeVisible();
+    expect(within(summary).getByText("of 11 planned")).toBeVisible();
   });
 
   it("says — for a plan with no grades", async () => {
@@ -788,30 +792,38 @@ describe("the semesters, a year to a row", () => {
     expect(within(summary).queryByText(/^projected/)).toBeNull();
   });
 
-  it("gives each graded semester its own GPA in its header, and the grades on their lines", async () => {
+  it("gives each graded semester its own GPA in its menu, and the done grades on their lines", async () => {
     await seed(GRADED);
-    renderPlan();
-    const fall = await screen.findByRole("region", { name: /^Fall 2025$/ });
+    const user = renderPlan();
+    const summary = await screen.findByRole("region", { name: "Plan summary" });
     await waitFor(() =>
-      expect(within(fall).getByTestId("term-gpa")).toHaveTextContent("4.00"),
+      expect(within(summary).getByTestId("plan-gpa")).toHaveTextContent("3.50"),
     );
-    expect(within(fall).getByTestId("term-gpa")).toHaveAttribute(
-      "data-private",
-      "",
-    );
-    expect(
-      within(column("Spring 2026")).getByTestId("term-gpa"),
-    ).toHaveTextContent("3.00");
+    /** The semester GPA its ⋯ menu gives, or null for none. */
+    const termGpa = async (term: string) => {
+      await user.click(screen.getByRole("button", { name: `${term} options` }));
+      const menu = await screen.findByRole("menu");
+      const gpa = within(menu).queryByTestId("term-gpa");
+      if (gpa) expect(gpa).toHaveAttribute("data-private", "");
+      const text = gpa?.textContent ?? null;
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      return text;
+    };
+    expect(await termGpa("Fall 2025")).toBe("4.00");
+    expect(await termGpa("Spring 2026")).toBe("3.00");
     // A planned semester's what-if grade gives it one the same way.
-    expect(
-      within(column("Spring 2027")).getByTestId("term-gpa"),
-    ).toHaveTextContent("4.00");
+    expect(await termGpa("Spring 2027")).toBe("4.00");
     // A semester with no grades has none.
-    expect(within(column("Fall 2026")).queryByTestId("term-gpa")).toBeNull();
+    expect(await termGpa("Fall 2026")).toBeNull();
+    // The header keeps to its name, tag, credits and ⋯.
+    expect(within(column("Fall 2025")).queryByText("4.00")).toBeNull();
     expect(within(courseList("Fall 2025")).getByText("A")).toHaveAttribute(
       "data-private",
       "",
     );
+    // A what-if grade stays off a planned semester's line.
+    expect(within(courseList("Spring 2027")).queryByText("A")).toBeNull();
   });
 
   it("puts each year on a row of its own", async () => {
@@ -825,6 +837,31 @@ describe("the semesters, a year to a row", () => {
         .getAllByRole("region")
         .map((r) => r.getAttribute("data-term")),
     ).toEqual(["202608", "202701"]);
+  });
+
+  it("shows a winter or summer only with a course, and adds one from the year's menu", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    const year = await screen.findByRole("region", {
+      name: "Year 2, 2026–27",
+    });
+    expect(within(year).queryByRole("region", { name: /^Winter/ })).toBeNull();
+    await user.click(
+      within(year).getByRole("button", { name: "Year 2 options" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Add Winter 2027" }),
+    );
+    // Search adds to it, and the card stands in its place meanwhile.
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/plan/search"),
+    );
+    expect(String(router.state.location.search.semester)).toBe("202612");
+    expect(
+      within(year)
+        .getAllByRole("region")
+        .map((r) => r.getAttribute("data-term")),
+    ).toEqual(["202608", "202612", "202701"]);
   });
 
   it("folds Before UMD to one line, and opens it in place", async () => {
@@ -842,14 +879,14 @@ describe("the semesters, a year to a row", () => {
     );
     const user = renderPlan();
     const before = await screen.findByRole("region", { name: "Before UMD" });
+    expect(
+      within(before).getByRole("heading", { name: "Before UMD" }),
+    ).toBeVisible();
     const toggle = within(before).getByRole("button", {
-      name: "Before UMD 4 credits · AP, exam and transfer",
+      name: "Before UMD · 4 credits",
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      within(before).getByText(/4 credits · AP, exam and transfer/),
-    ).toBeVisible();
-    expect(within(before).queryByText("AP Chemistry")).toBeNull();
+    expect(within(before).queryByText("AP Chemistry")).not.toBeVisible();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(within(before).getByText("AP Chemistry")).toBeVisible();
@@ -860,21 +897,32 @@ describe("the semesters, a year to a row", () => {
     ).toBeVisible();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(within(before).queryByText("AP Chemistry")).toBeNull();
+    expect(within(before).queryByText("AP Chemistry")).not.toBeVisible();
   });
 
-  it("keeps an empty Before UMD open, with its Add, and no toggle", async () => {
+  it("folds an empty Before UMD too, and opens it to its Add", async () => {
     await seed(PLAN);
-    renderPlan();
+    const user = renderPlan();
     const before = await screen.findByRole("region", { name: "Before UMD" });
-    expect(
-      within(before).queryByRole("button", { name: /^Before UMD/ }),
-    ).toBeNull();
+    const toggle = within(before).getByRole("button", {
+      name: "Before UMD · No credit yet",
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
     expect(
       within(before).getByRole("button", {
         name: "Add a course to Before UMD",
       }),
     ).toBeVisible();
+  });
+
+  it("opens Before UMD while Search adds to it", async () => {
+    await seed(PLAN);
+    renderPlan("/plan/search?semester=before");
+    const before = await screen.findByRole("region", { name: "Before UMD" });
+    expect(
+      within(before).getByRole("button", { name: /^Before UMD/ }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
 
   it("changes a department's color from the legend, everywhere, and back", async () => {
@@ -939,20 +987,25 @@ describe("View schedule", () => {
     ],
   });
 
-  it("sits on the next semester only, and hands it to the scheduler", async () => {
+  it("sits on each semester Testudo lists, and hands it to the scheduler", async () => {
     await seed(NEXT);
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
-    const link = within(spring).getByRole("link", { name: "View schedule" });
+    const link = await within(spring).findByRole("link", {
+      name: "View schedule",
+    });
     expect(link).toHaveAttribute(
       "href",
       "/schedule/courses?term=202701&from=plan",
     );
-    expect(
-      within(column("Fall 2026")).queryByRole("link", {
-        name: "View schedule",
-      }),
-    ).toBeNull();
+    // The mock's term list has Spring 2027 alone: the others have no foot.
+    await waitFor(() =>
+      expect(
+        within(column("Fall 2026")).queryByRole("link", {
+          name: "View schedule",
+        }),
+      ).toBeNull(),
+    );
     expect(
       within(column("Fall 2027")).queryByRole("link", {
         name: "View schedule",
@@ -973,7 +1026,7 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      await within(spring).findByText("From Plan A: 1 of 2 placed"),
+      await within(spring).findByText("1 of 2 have sections in Plan A"),
     ).toBeVisible();
     // The scheduler, in another tab, places MATH141.
     await db.plans.update("plan_linked_a", {
@@ -983,12 +1036,16 @@ describe("View schedule", () => {
       ],
     });
     expect(
-      await within(spring).findByText("From Plan A: 2 of 2 placed"),
+      await within(spring).findByRole("link", { name: "View schedule" }),
     ).toBeVisible();
+    // Once every course has a section, the count goes: nothing's short.
+    await waitFor(() =>
+      expect(within(spring).queryByTestId("linked-plan-count")).toBeNull(),
+    );
     db.close();
   });
 
-  it("counts the main plan's, with its mark, once the term has drafts", async () => {
+  it("counts the main plan's, once the term has drafts", async () => {
     await seed(NEXT);
     const db = new TerpsicleDb();
     await db.plans.bulkPut([
@@ -1012,12 +1069,12 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      await within(spring).findByText("From Plan B, main · 0 of 2 placed"),
+      await within(spring).findByText("0 of 2 have sections in Plan B"),
     ).toBeVisible();
     db.close();
   });
 
-  it("says so, instead of linking, while Testudo doesn't list the term", async () => {
+  it("has no foot while Testudo doesn't list the term", async () => {
     await seed(NEXT);
     // The term list the page reads, the one Schedule reads: Fall 2026 is
     // the newest term on it.
@@ -1037,10 +1094,13 @@ describe("View schedule", () => {
     );
     renderPlan("/plan", client);
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
-    expect(await within(spring).findByText("Not on Testudo yet")).toBeVisible();
     expect(
       within(spring).queryByRole("link", { name: "View schedule" }),
     ).toBeNull();
+    // Fall 2026 is listed: it has the way in.
+    expect(
+      within(column("Fall 2026")).getByRole("link", { name: "View schedule" }),
+    ).toHaveAttribute("href", "/schedule/courses?term=202608&from=plan");
   });
 });
 
@@ -1518,12 +1578,12 @@ describe("the sidebar", () => {
   // One header per view, as the scheduler's tabs have (QA5: "Samples" over
   // "Start from a sample plan", and "104 of 120 credits" over "GenEd").
   it.each([
-    // Nothing in the plan meets a GenEd yet.
-    ["/plan", "GenEd", /^0 of 11 done$/],
+    // The GenEds' count is the summary line's: the view's header is its name.
+    ["/plan", "GenEd", null],
     ["/plan/samples", "Samples", /^A major's courses, semester by semester$/],
     ["/plan/import", "Import", /^Paste your unofficial transcript$/],
   ])(
-    "starts %s with its view's one header, the credits under the view",
+    "starts %s with its view's one header, and no figure of the summary line's",
     async (path, title, line) => {
       await seed(PLAN);
       renderPlan(path);
@@ -1537,29 +1597,26 @@ describe("the sidebar", () => {
         heading,
       ]);
       // The header's own line, right under its title.
-      expect(heading.nextElementSibling).toHaveTextContent(line);
-      const credits = await within(sidebar).findByText("6 of 120 credits");
-      expect(
-        heading.compareDocumentPosition(credits) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      if (line) expect(heading.nextElementSibling).toHaveTextContent(line);
+      const credits = await screen.findByTestId("plan-credits");
+      await waitFor(() => expect(credits).toHaveTextContent("6 of 120"));
+      expect(within(sidebar).queryByText(/of 120/)).toBeNull();
+      expect(within(sidebar).queryByText(/of 11/)).toBeNull();
     },
   );
 
-  it("leaves the credits' headline to the bar from 1024px, and keeps the breakdown", async () => {
-    // The bar's status says "6 of 120 credits" from 1024px (plan-bar.tsx's
-    // `max-lg:hidden`); under that, a tablet's bar has no room, so the
-    // foot says it. The bar and "earned · in progress · planned" are only
-    // the foot's, so they stay at every width.
+  it("leaves the credits to the summary line, and keeps their breakdown in its foot", async () => {
+    // The summary line on the canvas is the credits' one home; the foot
+    // says what they're made of, at every width.
     await seed(PLAN);
     renderPlan("/plan");
     await screen.findByRole("heading", { level: 2, name: "GenEd" });
     const sidebar = document.getElementById(PLAN_SIDEBAR_ID);
     if (!sidebar) throw new Error("No sidebar");
-    const headline = await within(sidebar).findByText("6 of 120 credits");
-    expect(headline).toHaveClass("lg:hidden");
-    const breakdown = within(sidebar).getByText(/ earned · .* planned$/);
+    const breakdown = await within(sidebar).findByText(/ earned · .* planned$/);
+    expect(breakdown).toHaveAttribute("data-figure", "Credits by kind");
     expect(breakdown.closest(".lg\\:hidden")).toBeNull();
+    expect(screen.getAllByTestId("plan-credits")).toHaveLength(1);
   });
 });
 

@@ -64,7 +64,7 @@ test("adds the Computer Science sample plan in one step, and undoes it", async (
   ).toBeVisible();
   await expect(page).not.toHaveURL(/\/plan\/samples/);
   // Placeholders count at once, courses once their departments load.
-  await expect(page.getByText("104 of 120 credits").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
   const first = await semester(page, isMobile, "Fall 2026");
   await expect(first.getByText("MATH140")).toBeVisible();
   await expect(first.getByText("CMSC131")).toBeVisible();
@@ -74,7 +74,7 @@ test("adds the Computer Science sample plan in one step, and undoes it", async (
 
   // One step: Undo takes the whole sample back.
   await page.getByRole("button", { name: "Undo" }).first().click();
-  await expect(page.getByText("0 of 120 credits").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("0 of 120");
   const emptied = await semester(page, isMobile, "Fall 2026");
   await expect(emptied.getByText("MATH140")).toHaveCount(0);
 });

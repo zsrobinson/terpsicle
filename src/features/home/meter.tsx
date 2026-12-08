@@ -13,6 +13,7 @@ export function HomeMeter({
   max,
   words,
   color = null,
+  figure,
   className,
 }: {
   value: number;
@@ -20,6 +21,8 @@ export function HomeMeter({
   /** What it says: "3 of 5 done", "30 of 120 credits". */
   words: string;
   color?: CourseColor | null;
+  /** The student's figure it shows, for the gate's repeat check. */
+  figure?: string;
   className?: string;
 }) {
   const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
@@ -28,7 +31,9 @@ export function HomeMeter({
       className={cn("inline-flex flex-col items-end gap-1", className)}
       data-home-meter=""
     >
-      <span className="tnum text-xs">{words}</span>
+      <span className="tnum text-xs" data-figure={figure}>
+        {words}
+      </span>
       <span
         aria-hidden="true"
         className="forced-track h-1.5 w-16 overflow-hidden rounded-full bg-hover"

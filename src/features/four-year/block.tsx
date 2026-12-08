@@ -10,10 +10,9 @@ import { columnCredits, entryCredits } from "~/core/four-year/credits";
 import { entryDepartment } from "~/core/four-year/department-colors";
 import { displayTitle } from "~/core/four-year/display-title";
 import {
+  betweenTerms,
   entriesInTerm,
   fourYearTermLabel,
-  isSemester,
-  nextSemester,
 } from "~/core/four-year/terms";
 import { courseSlug } from "~/core/reviews/slugs";
 import { GEN_ED_LABELS, planetTerpCourseUrl, type TermId } from "~/core/schema";
@@ -146,17 +145,9 @@ function moveTargets(
   entry: FourYearEntry,
 ): { columns: FourYearTerm[]; extra: TermId[] } {
   if (entry.kind === "credit") return { columns: [], extra: [] };
-  const semesters = columns.filter(isSemester);
-  const extra: TermId[] = [];
-  for (const term of semesters.slice(0, -1)) {
-    const year = Number(term.slice(0, 4));
-    // A fall is followed by its winter; a spring by its summer.
-    const between: TermId = term.endsWith("08") ? `${year}12` : `${year}05`;
-    if (!columns.includes(between)) extra.push(between);
-  }
   return {
     columns: columns.filter((t) => t !== entry.term),
-    extra: extra.filter((t) => t < nextSemester(semesters.at(-1) ?? t)),
+    extra: betweenTerms(columns),
   };
 }
 
@@ -510,9 +501,13 @@ export function EntryBlock({
     entry.kind !== "course" ||
     lookup.courses.has(entry.code) ||
     entry.credits !== null;
-  // A shared plan never carries grades; this keeps it so if one ever did.
+  // A grade once the semester's under way or over; a planned one's what-if
+  // grade is in its menu and the projected GPA, not on the line. A shared
+  // plan never carries grades; this keeps it so if one ever did.
   const grade =
-    entry.kind === "course" && !readOnly ? doc.grades[entry.id] : undefined;
+    entry.kind === "course" && !readOnly && status !== "planned"
+      ? doc.grades[entry.id]
+      : undefined;
   const open =
     entry.kind === "course"
       ? nav.search.course === entry.code
@@ -542,6 +537,9 @@ export function EntryBlock({
   const line = (
     <>
       <DepartmentDot entry={entry} className="self-center" />
+      {/* A problem is a small glyph before the code, never a tint on the
+          row (docs/PRODUCT-MODEL.md §3, the four-year grid). */}
+      <ProblemMark problems={problems} />
       {entry.kind === "course" ? (
         <span className="ident shrink-0 font-medium">{entry.code}</span>
       ) : entry.kind === "wildcard" ? (
@@ -581,7 +579,6 @@ export function EntryBlock({
           </>
         )}
       </span>
-      <ProblemMark problems={problems} />
       {grade ? (
         <span data-private="" className="shrink-0 font-medium">
           {grade}
