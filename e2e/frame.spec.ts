@@ -52,7 +52,7 @@ test("the head runs the app edge to edge, in the app's colors", async ({
   await page.goto("/reviews");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     "content",
-    "width=device-width, initial-scale=1, viewport-fit=cover",
+    "width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover",
   );
   // "default": black-translucent's words are always white, and would vanish
   // on light paper.
