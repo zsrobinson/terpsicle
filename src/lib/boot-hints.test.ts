@@ -3,6 +3,7 @@ import {
   BOOT_ATTRS,
   bootHintsInitScript,
   bootSidebarOpen,
+  FLAGS_KEY,
   FRAME_KEY,
   frameSnapshotOf,
   readFrame,
@@ -99,6 +100,16 @@ describe("the head script", () => {
     expect(root().style.getPropertyValue(BOOT_ATTRS.initials)).toBe("");
     expect(root().hasAttribute(BOOT_ATTRS.term)).toBe(false);
     expect(bootSidebarOpen()).toBe(true);
+  });
+
+  it("marks seat alerts where they were last on, and nowhere else", () => {
+    localStorage.setItem(FLAGS_KEY, JSON.stringify({ seatAlerts: true }));
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.seatAlerts)).toBe(true);
+    root().removeAttribute(BOOT_ATTRS.seatAlerts);
+    localStorage.setItem(FLAGS_KEY, JSON.stringify({ seatAlerts: false }));
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.seatAlerts)).toBe(false);
   });
 
   it("paints nothing from a snapshot something else wrote badly", () => {

@@ -6,7 +6,8 @@
 // closed. The page's first render is anonymous (the server draws the same
 // HTML for everyone), so these are CSS's to read, not React's:
 // `:root[data-boot-plan]`, `:root[data-boot-account="out"]`,
-// `:root[data-boot-signin="off"]`, `:root[data-boot-term]` with
+// `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
+// `:root[data-boot-term]` with
 // `var(--boot-term)`, `:root[data-boot-sidebar="closed"]` and
 // `var(--boot-initials)`. Once /api/me answers, `syncBootHints` keeps the
 // account's to its own answer. The theme and the sidebar's width are the
@@ -55,6 +56,7 @@ export const BOOT_ATTRS = {
   plan: "data-boot-plan",
   account: "data-boot-account",
   signIn: "data-boot-signin",
+  seatAlerts: "data-boot-seat-alerts",
   initials: "--boot-initials",
   term: "data-boot-term",
   termName: "--boot-term",
@@ -88,6 +90,9 @@ function applyBootHints(
     // Where signing in is off, a signed-out bar ends at More alone.
     if (flags !== null && flags.signIn === false)
       root.setAttribute(attrs.signIn, "off");
+    // Seat alerts' row in Settings, where they were last on.
+    if (flags !== null && flags.seatAlerts === true)
+      root.setAttribute(attrs.seatAlerts, "");
     const signedIn = window.localStorage.getItem(signedInKey);
     root.setAttribute(attrs.account, signedIn === "1" ? "in" : "out");
     // The snapshot's words go into CSS's `content`, quoted: only what
@@ -118,13 +123,15 @@ export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.string
 
 /**
  * The account's answer, on <html> for the frame's CSS: Plan on or off,
- * signing in on or off, signed in or out, and the initials. The head script
+ * signing in on or off, seat alerts on or off, signed in or out, and the
+ * initials. The head script
  * set them from the last visit; this corrects them once /api/me answers,
  * and so does the next visit's.
  */
 export function syncBootHints(answer: {
   plan: boolean;
   signIn: boolean;
+  seatAlerts: boolean;
   signedIn: boolean;
   initials: string | null;
 }): void {
@@ -132,6 +139,7 @@ export function syncBootHints(answer: {
   root.toggleAttribute(BOOT_ATTRS.plan, answer.plan);
   if (answer.signIn) root.removeAttribute(BOOT_ATTRS.signIn);
   else root.setAttribute(BOOT_ATTRS.signIn, "off");
+  root.toggleAttribute(BOOT_ATTRS.seatAlerts, answer.seatAlerts);
   root.setAttribute(BOOT_ATTRS.account, answer.signedIn ? "in" : "out");
   if (answer.signedIn && answer.initials)
     root.style.setProperty(BOOT_ATTRS.initials, `"${answer.initials}"`);
