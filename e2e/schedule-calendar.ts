@@ -21,7 +21,10 @@ export async function demoPlanOnScreen(
   const block = scheduleCalendar(page)
     .getByRole("button", { name: /^CMSC351 0301/ })
     .first();
-  if (!(await monday.count())) {
+  // Which view by the region's own name: the day picker's radios only show
+  // once the plan has days, so counting them raced the plan's load.
+  const week = page.getByRole("region", { name: "Week calendar" });
+  if (await week.count()) {
     await expect(block).toBeVisible({ timeout });
     return;
   }
@@ -29,7 +32,7 @@ export async function demoPlanOnScreen(
   // are on it: a tap while the plan was still loading didn't hold, and on
   // any day but Monday or a weekend the agenda stayed on today's classes.
   await expect(async () => {
-    await monday.click();
+    await monday.click({ timeout: 2_000 });
     await expect(block).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout });
 }
