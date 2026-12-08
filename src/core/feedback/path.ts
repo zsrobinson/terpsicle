@@ -21,8 +21,6 @@ export function pathnameOf(path: string): string {
 /** Where "Send feedback" shows, and the product each page reports as. */
 const FEEDBACK_PAGES: readonly [string, FeedbackProduct][] = [
   ["/schedule", "schedule"],
-  // A course's page is the scheduler's course details, on a page.
-  ["/courses", "schedule"],
   ["/reviews", "reviews"],
   ["/chat", "chat"],
   ["/plan", "plan"],

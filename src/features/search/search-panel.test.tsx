@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CourseDetails } from "~/features/course-details/course-details";
+import { ScheduleCourseDetails as CourseDetails } from "~/features/course-details/schedule-course";
 import { renderPlanTab } from "~/features/courses/testing";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";

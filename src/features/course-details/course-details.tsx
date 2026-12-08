@@ -1,129 +1,93 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { PanelBody, SectionHeader } from "~/components/panel";
-import { groupSectionsByInstructor } from "~/core/catalog";
-import { defaultCourseColor, resolveCourseColors } from "~/core/color";
-import { gradesSourceWords } from "~/core/grades";
-import { OFFERING_YEARS } from "~/core/history/offering-pattern";
-import type {
-  Course,
-  CourseCode,
-  CourseDetailsTab,
-  TermId,
-} from "~/core/schema";
-import { openCourse } from "~/features/courses/actions";
-import { usePushAskCard } from "~/features/notifications/push-ask";
-import { PushAskCard } from "~/features/notifications/push-ask-card";
-import { useReadCourseNotifications } from "~/features/notifications/read-here";
-import { switchTerm } from "~/features/schedule/actions";
-import { useDrillEntry } from "~/features/schedule/drill-entry";
-import { track } from "~/lib/analytics";
-import { deptOf, useCatalog } from "~/state/catalog-store";
-import { useCourseDept, useInstructors } from "~/state/data-hooks";
 import {
-  type CurrentPlan,
-  useActiveTerm,
-  useCurrentPlan,
-  useFitContext,
-  useTermCatalog,
-} from "~/state/hooks";
-import { Button } from "~/ui/button";
-import { Skeleton } from "~/ui/skeleton";
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { PanelBody, SectionHeader } from "~/components/panel";
+import { gradesSourceWords } from "~/core/grades";
+import {
+  type CourseCode,
+  type CourseDetailsTab,
+  type PlanetTerpDept,
+  type PlanetTerpSource,
+  planetTerpCourseUrl,
+  type TermId,
+  testudoCourseUrl,
+} from "~/core/schema";
+import type { SeatsMap } from "~/core/seats";
+import { track } from "~/lib/analytics";
+import { OutsideLink } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
+import { CourseFacts } from "./facts";
 import { Grades } from "./grades";
-import { DetailsHeader } from "./header";
-import { UsuallyOffered, useCourseOffering } from "./offering";
-import { hasReviews } from "./reviews";
-import { Sections } from "./sections";
+import { type DetailsCourse, DetailsHeader } from "./header";
+import type { CourseOffering } from "./offering";
 
-// Course details (SPEC §3.4; UX review §3.4, the owner's option A): one page,
-// no tabs. The title, then the facts that could rule the course out, then
-// sections grouped by professor (rating, GPA and "Reviews" in each group's
-// header, where the choice is made), then one course-wide Grades section,
-// a click away from the sticky Sections bar. Opened the one way
-// (`openCourse`), from anywhere.
+// Course details (docs/PRODUCT-MODEL.md §2.6; SPEC §3.4): a course opens in
+// the panel of the workbench that can act on it, and this is that panel in
+// both, Schedule's drill-in (./schedule-course.tsx) and Four-year's
+// (features/four-year/course-panel.tsx). One scroll, no tabs: the header
+// with the product's one action, the facts card, what could rule it out
+// and the description; then the product's own part (Schedule's sections,
+// Four-year's who taught it); then PlanetTerp's grades; then the ways out.
+// It reads no store, so Four-year can show it without the scheduler's.
 
-/** The course drill-in (`/schedule/course/$code`). */
-export function CourseDetails() {
-  const entry = useDrillEntry("course");
-  const { termId, term } = useActiveTerm();
-  const catalog = useTermCatalog(termId);
-  const current = useCurrentPlan();
-  const course = catalog?.index.courses.get(entry.courseCode);
-  // Its department first, ahead of the other ~200: no waiting on them.
-  const dept = deptOf(entry.courseCode);
-  useCourseDept(termId, dept);
-  // A watch can start before the course has loaded (on the way back from
-  // signing in): the drill-in holds its ask's place from the start.
-  usePushAskCard("seat-watch");
-
-  // A missing course is known to be missing once its department has loaded,
-  // or when the term has no such department.
-  const settled =
-    catalog?.complete ||
-    catalog?.depts[dept] === "ready" ||
-    (catalog?.manifest &&
-      !catalog.manifest.departments.some((d) => d.code === dept));
-  if (!termId || !catalog || (!course && !settled)) return <DetailsSkeleton />;
-  if (!course)
-    return (
-      <NotOffered
-        code={entry.courseCode}
-        termId={termId}
-        termName={term?.name ?? "this term"}
-      />
-    );
-  return (
-    <Details
-      key={course.code}
-      course={course}
-      termId={termId}
-      current={current}
-      jumpTo={entry.tab ?? null}
-    />
-  );
+/** A department's PlanetTerp file, as the product on screen read it. */
+export interface PlanetTerpRead {
+  data: PlanetTerpDept | null;
+  state: "idle" | "loading" | "ready" | "error";
+  source: PlanetTerpSource | null;
+  retry: () => void;
 }
 
-function Details({
+/** What the product's own part can ask of the panel. */
+export interface DetailsApi {
+  /** Scrolls Grades into view (the Sections bar's "Grades ↓"). */
+  jumpToGrades: () => void;
+}
+
+export function CourseDetails({
   course,
   termId,
-  current,
-  jumpTo,
+  offering,
+  planetTerp,
+  seats,
+  stale = false,
+  mark,
+  action,
+  aside,
+  seatsFoot,
+  strip = false,
+  jumpTo = null,
+  onOpenCourse,
+  children,
 }: {
-  course: Course;
-  termId: TermId;
-  current: CurrentPlan | null;
-  /**
-   * A remembered or linked drill's `tab`, which now means "take me there":
-   * grades scrolls to Grades, about opens "More about this course", and
-   * instructors opens the first instructor's reviews.
-   */
-  jumpTo: CourseDetailsTab | null;
+  course: DetailsCourse;
+  /** The term the facts are from: Testudo's page for it is a way out. */
+  termId: TermId | null;
+  offering: CourseOffering | null;
+  planetTerp: PlanetTerpRead;
+  seats: SeatsMap | null;
+  /** The server publishes a newer format than this tab reads. */
+  stale?: boolean;
+  mark?: ReactNode;
+  action?: ReactNode;
+  aside?: ReactNode;
+  /** The facts card's foot: when its seat counts are from. */
+  seatsFoot?: ReactNode;
+  /** The offering strip whenever there's history (Four-year). */
+  strip?: boolean;
+  /** A link's jump on arrival: grades scrolls to Grades, about opens it. */
+  jumpTo?: CourseDetailsTab | null;
+  onOpenCourse: (code: CourseCode) => void;
+  children: (api: DetailsApi) => ReactNode;
 }) {
-  const catalog = useTermCatalog(termId);
-  const fit = useFitContext();
-  // Opening the course reads its seat openings (V2.md §6.7).
-  useReadCourseNotifications(termId, course.code);
-  const planetTerp = useInstructors(deptOf(course.code));
-  const stale = useCatalog((s) => s.appStale);
-  const seats = catalog?.seats?.seats ?? null;
-  const entry = current?.plan.courses.find((c) => c.courseCode === course.code);
-  const readOnly = current?.readOnly ?? true;
-  // As the calendar picks it for the course's ghosts: away from the plan's
-  // own colors, so the dot here and the sections there agree.
-  const color =
-    (current
-      ? resolveCourseColors(
-          [...current.plan.courses.map((c) => c.courseCode), course.code],
-          current.colors,
-        )[course.code]
-      : undefined) ?? defaultCourseColor(course.code, []);
   const ptLoading =
     planetTerp.state === "loading" || planetTerp.state === "idle";
   const gradesRef = useRef<HTMLElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
-  const [openReviews, setOpenReviews] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
 
   // Stable, so 92 memoized rows don't all re-render when one thing changes.
   const jumpToGrades = useCallback(() => {
@@ -137,70 +101,47 @@ function Details({
       behavior: still ? "auto" : "smooth",
     });
   }, []);
-  const toggleReviews = useCallback((name: string) => {
-    setOpenReviews((open) => {
-      const next = new Set(open);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  }, []);
 
-  // Honor a deep link once, when the data it points at is there.
+  // Honor a link's jump once, on arrival: it can land a moment after the
+  // panel does (a first entry's view is settled in an effect).
   const jumped = useRef(false);
   useEffect(() => {
-    if (jumped.current || !jumpTo) return;
-    if (jumpTo === "grades") {
-      jumped.current = true;
-      gradesRef.current?.scrollIntoView?.({ block: "start" });
-    } else if (jumpTo === "instructors" && !ptLoading) {
-      jumped.current = true;
-      const first = groupSectionsByInstructor(course)
-        .flatMap((g) => g.instructors)
-        .find((name) => hasReviews(planetTerp.data, name));
-      if (first) setOpenReviews(new Set([first]));
-    }
-  }, [jumpTo, ptLoading, course, planetTerp.data]);
+    if (jumped.current || (jumpTo !== "grades" && jumpTo !== "about")) return;
+    jumped.current = true;
+    if (jumpTo === "about") setAboutOpen(true);
+    else gradesRef.current?.scrollIntoView?.({ block: "start" });
+  }, [jumpTo]);
 
   return (
     <PanelBody>
       <DetailsHeader
         course={course}
-        termId={termId}
-        current={current}
-        color={color}
-        inPlan={Boolean(entry)}
-        readOnly={readOnly}
+        mark={mark}
+        action={action}
+        aside={aside}
+        facts={
+          <CourseFacts
+            course={course}
+            offering={offering}
+            planetTerp={planetTerp.data}
+            ptLoading={ptLoading}
+            seats={seats}
+            foot={seatsFoot}
+            strip={strip}
+          />
+        }
         aboutOpen={aboutOpen}
         onAbout={(open) => {
           if (open) track("course_details_tab", { tab: "about" });
           setAboutOpen(open);
         }}
-        planetTerp={planetTerp.data}
-        ptLoading={ptLoading}
-        seats={seats}
+        onOpenCourse={onOpenCourse}
       />
-      {/* After a watch starts here: notifications on this device? (V2 §6.7) */}
-      <PushAskCard moment="seat-watch" className="mx-4 mt-3" />
-      <Sections
-        course={course}
-        termId={termId}
-        placedCode={entry?.sectionCode ?? null}
-        inPlan={Boolean(entry)}
-        planName={current?.plan.name ?? "your plan"}
-        readOnly={readOnly}
-        fit={fit}
-        seats={seats}
-        planetTerp={planetTerp.data}
-        ptLoading={ptLoading}
-        openReviews={openReviews}
-        onToggleReviews={toggleReviews}
-        onJumpToGrades={jumpToGrades}
-      />
+      {children({ jumpToGrades })}
       <section
         ref={gradesRef}
         aria-label="Grades"
-        className="mt-6 scroll-mt-0 pb-6"
+        className="mt-6 scroll-mt-0"
         data-testid="grades"
       >
         <SectionHeader
@@ -219,83 +160,45 @@ function Details({
           />
         </div>
       </section>
+      <WaysOut code={course.code} termId={termId} />
     </PanelBody>
-  );
-}
-
-function DetailsSkeleton() {
-  return (
-    <div
-      className="flex flex-col gap-2 px-4 py-4"
-      data-testid="details-loading"
-    >
-      <Skeleton className="h-3 w-24" />
-      <Skeleton className="h-4 w-2/3" />
-      <Skeleton className="mt-4 h-3 w-full" />
-      <Skeleton className="h-3 w-5/6" />
-    </div>
   );
 }
 
 /**
- * A course the term doesn't have (opened from a link, or from Search's
- * greyed rows): what it is and when it's offered, and the term that has it
- * when Testudo lists one (the owner, 2026-10-05).
+ * Where else to read about it (§2.6, item 7): Testudo's own page, the
+ * source of everything above, and PlanetTerp's, where its reviews are.
  */
-function NotOffered({
+function WaysOut({
   code,
   termId,
-  termName,
 }: {
   code: CourseCode;
-  termId: TermId;
-  termName: string;
+  termId: TermId | null;
 }) {
-  const offering = useCourseOffering([code], termId, false);
-  const next = offering?.listedNext ?? null;
-  // No title and no term on record: most likely a mistyped code or an old
-  // link, not a course that's resting. "Not enough history to tell" over a
-  // row of empty squares would suggest it might come back.
-  const unknown =
-    offering !== null &&
-    offering.title === null &&
-    offering.summary.pattern.kind === "no-history";
+  const link =
+    "text-xs text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11 inline-flex items-center";
   return (
-    <PanelBody className="px-4 py-4">
-      {offering?.title ? (
-        <h2 className="emph-title mb-2 text-balance text-base leading-5">
-          {offering.title}
-        </h2>
-      ) : null}
-      <p className="text-sm">
-        <span className="ident font-semibold">{code}</span> isn't offered in{" "}
-        {termName}.
-      </p>
-      {unknown ? (
-        <p className="mt-1 text-muted text-xs" data-testid="unknown-course">
-          No term in the last {OFFERING_YEARS} years had it either. Check the
-          code, or search for the course by its name.
-        </p>
-      ) : offering ? (
-        <div className="mt-2 text-xs leading-4">
-          <UsuallyOffered offering={offering} />
-        </div>
-      ) : null}
-      {next ? (
-        <WithTooltip label={`Switch to ${next.name}, which lists ${code}`}>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={() => {
-              switchTerm(next);
-              openCourse(code);
-            }}
-          >
-            Open {next.name}
-          </Button>
+    <p
+      className="flex flex-wrap items-center gap-x-4 px-4 pt-4 pb-6"
+      data-testid="course-ways-out"
+    >
+      {termId ? (
+        <WithTooltip
+          label={`${code} in Testudo's Schedule of Classes, in a new tab`}
+        >
+          <OutsideLink href={testudoCourseUrl(termId, code)} className={link}>
+            On Testudo
+          </OutsideLink>
         </WithTooltip>
       ) : null}
-    </PanelBody>
+      <WithTooltip
+        label={`${code}'s reviews and grades on PlanetTerp, in a new tab`}
+      >
+        <OutsideLink href={planetTerpCourseUrl(code)} className={link}>
+          On PlanetTerp
+        </OutsideLink>
+      </WithTooltip>
+    </p>
   );
 }

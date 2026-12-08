@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import type { Course, CourseCode } from "~/core/schema";
+import type { CourseCode } from "~/core/schema";
 import { WithTooltip } from "~/ui/tooltip";
+import type { DetailsCourse } from "./header";
 import { genEdGroupWords, genEdLabel } from "./words";
 
 // "More about this course", opened in place under the header facts: the
@@ -11,11 +12,11 @@ export function AboutMore({
   course,
   onOpenCourse,
 }: {
-  course: Course;
+  course: DetailsCourse;
   onOpenCourse: (code: CourseCode) => void;
 }) {
   const rows: { label: string; value: ReactNode }[] = [];
-  for (const note of course.otherNotes)
+  for (const note of course.otherNotes ?? [])
     rows.push({ label: note.label, value: note.text });
   if (course.genEds.length > 0)
     rows.push({
@@ -53,16 +54,26 @@ export function AboutMore({
         </span>
       ),
     });
-  if (course.gradingMethods.length > 0)
+  if (course.gradingMethods && course.gradingMethods.length > 0)
     rows.push({ label: "Grading", value: course.gradingMethods.join(", ") });
 
   return (
     <div className="text-xs leading-5">
-      <p>
-        {course.description ?? "Testudo has no description for this course."}
-      </p>
+      {/* Undefined: what's open is the course index's entry, which keeps
+          no description, so there's nothing to say about Testudo's. */}
+      {course.description === undefined ? null : (
+        <p>
+          {course.description ?? "Testudo has no description for this course."}
+        </p>
+      )}
       {rows.length > 0 ? (
-        <dl className="mt-2 space-y-1.5">
+        <dl
+          className={
+            course.description === undefined
+              ? "space-y-1.5"
+              : "mt-2 space-y-1.5"
+          }
+        >
           {rows.map((r) => (
             <div key={r.label}>
               <dt className="emph-secondary">{r.label}</dt>

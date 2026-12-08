@@ -60,6 +60,7 @@ import { createTestQueryClient } from "~/state/query/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { Route } from "./plan";
+import { Route as CourseRoute } from "./plan.course.$code";
 import { Route as ImportRoute } from "./plan.import";
 import { Route as GenEdRoute } from "./plan.index";
 import { Route as ProblemsRoute } from "./plan.problems";
@@ -97,7 +98,8 @@ let router: ReturnType<typeof createRouter>;
 
 /**
  * The real `/plan` routes (the layout's search schema, a route per view,
- * the old `?tab=` redirect, push and replace, Back) on a memory history,
+ * a course's drill-in, the old `?tab=` and `?course=` links, push and
+ * replace, Back) on a memory history,
  * in `client` when given (else a fresh one per render).
  */
 function renderPlan(initial = "/plan", client?: QueryClient) {
@@ -117,6 +119,7 @@ function renderPlan(initial = "/plan", client?: QueryClient) {
       [SearchRoute, "/search"],
       [SamplesRoute, "/samples"],
       [ImportRoute, "/import"],
+      [CourseRoute, "/course/$code"],
     ] as const
   ).map(([view, path]) =>
     view.update({ id: path, path, getParentRoute: () => plan } as never),
@@ -486,7 +489,7 @@ describe("a saved plan", () => {
         ],
       }),
     );
-    const user = renderPlan("/plan?semester=202608&course=CMSC420");
+    const user = renderPlan("/plan/course/CMSC420?semester=202608");
     expect(
       await screen.findByText(
         "Fall 2026 is before CMSC351 and CMSC330 in your plan.",
@@ -506,7 +509,7 @@ describe("a saved plan", () => {
 
   it("offers no second copy in the semester a course is already in", async () => {
     await seed(PLAN);
-    renderPlan("/plan?semester=202701&course=CMSC351");
+    renderPlan("/plan/course/CMSC351?semester=202701");
     expect(
       await screen.findByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
@@ -516,9 +519,13 @@ describe("a saved plan", () => {
     // From another semester, adding it is a choice.
     await act(() =>
       router.navigate({
-        to: "/plan",
-        search: (prev) => ({ ...prev, semester: "202608" }),
-      }),
+        to: "/plan/course/$code",
+        params: { code: "CMSC351" },
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          semester: "202608",
+        }),
+      } as never),
     );
     expect(
       await screen.findByRole("button", { name: /Add to Fall 2026/ }),
@@ -527,7 +534,7 @@ describe("a saved plan", () => {
 
   it("types a grade from a course's panel, and Undo takes it back", async () => {
     await seed(PLAN);
-    const user = renderPlan("/plan?semester=202701&course=CMSC351");
+    const user = renderPlan("/plan/course/CMSC351?semester=202701");
     await user.click(
       await screen.findByRole("button", {
         name: "CMSC351's grade in Spring 2027",
@@ -1253,28 +1260,77 @@ describe("the URL", () => {
 
   it("closes a course opened by a link in place", async () => {
     await seed(PLAN);
-    const user = renderPlan("/plan?course=CMSC351");
+    const user = renderPlan("/plan/course/CMSC351");
     await user.click(
       await screen.findByRole("button", { name: "Back to GenEd" }),
     );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
+    expect(router.state.location.search).not.toHaveProperty("course");
+  });
+
+  it("moves a link from before the course's route to it, in place", async () => {
+    await seed(PLAN);
+    renderPlan("/plan/search?semester=202701&course=CMSC351");
     await waitFor(() =>
-      expect(router.state.location.search).not.toHaveProperty("course"),
+      expect(router.state.location.pathname).toBe("/plan/course/CMSC351"),
     );
-    expect(router.state.location.pathname).toBe("/plan");
+    // The semester stays; the course is the path now.
+    const { semester, ...rest } = router.state.location.search as Record<
+      string,
+      unknown
+    >;
+    expect(String(semester)).toBe("202701");
+    expect(rest).toEqual({ tab: "search" });
+    expect(
+      await screen.findByRole("heading", { name: "Algorithms" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Back to Search" }),
+    ).toBeVisible();
+  });
+
+  it("opens a course from a block over the view, and Back returns to it", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/problems");
+    const spring = await screen.findByRole("region", { name: "Spring 2027" });
+    const row = (await within(spring).findByText("CMSC351")).closest("li");
+    if (!row) throw new Error("CMSC351 has no row");
+    fireEvent.contextMenu(row);
+    const menu = await screen.findByRole("menu", { name: "CMSC351" });
+    await user.click(
+      within(menu).getByRole("menuitem", { name: "About CMSC351" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/plan/course/CMSC351"),
+    );
+    expect(router.state.location.search).toMatchObject({ tab: "problems" });
+    expect(
+      await screen.findByRole("heading", { name: "Algorithms" }),
+    ).toBeVisible();
+    // The ways out, and no page of its own.
+    const out = screen.getByTestId("course-ways-out");
+    expect(
+      within(out).getByRole("link", { name: /On PlanetTerp/ }),
+    ).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Course page/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Back to Problems" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/plan/problems"),
+    );
   });
 });
 
 describe("the rail", () => {
   it("closes a course open over the view before it hides the sidebar", async () => {
     await seed(PLAN);
-    const user = renderPlan("/plan/search?course=CMSC351");
+    const user = renderPlan("/plan/course/CMSC351?tab=search");
     const rail = await screen.findByRole("navigation", { name: "Plan views" });
     const search = within(rail).getByRole("button", { name: "Search" });
     await user.click(search);
     await waitFor(() =>
-      expect(router.state.location.search).not.toHaveProperty("course"),
+      expect(router.state.location.pathname).toBe("/plan/search"),
     );
-    expect(router.state.location.pathname).toBe("/plan/search");
+    expect(router.state.location.search).not.toHaveProperty("tab");
     expect(
       screen.getByRole("complementary", { name: "Sidebar" }),
     ).toBeVisible();

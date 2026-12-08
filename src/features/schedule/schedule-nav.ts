@@ -15,7 +15,10 @@ import {
   TAB_PATHS,
 } from "~/core/routing/schedule-location";
 import type { DrillTarget } from "~/core/schema";
-import type { CourseDetailsTab } from "~/core/schema/primitives";
+import {
+  type CourseDetailsTab,
+  CourseDetailsTabSchema,
+} from "~/core/schema/primitives";
 import {
   GenerateTabSearchSchema,
   type ScheduleHistoryState,
@@ -226,6 +229,22 @@ function goToWithBase(view: ScheduleView): void {
   goTo(view);
 }
 
+/**
+ * A link's `#grades`, `#about` or `#instructors` on a course drill-in
+ * (`/courses/$code?view=` lands with one): where to land, kept in the
+ * entry's history state like an in-app jump, so the hash itself goes.
+ */
+function withJump(
+  view: ScheduleView | null,
+  hash: string,
+): ScheduleView | null {
+  if (view?.drill?.kind !== "course" || view.drill.tab) return view;
+  const tab = CourseDetailsTabSchema.safeParse(hash.replace(/^#/, ""));
+  return tab.success
+    ? { ...view, drill: { ...view.drill, tab: tab.data } }
+    : view;
+}
+
 /** Starts loading a view's route (its chunk), on intent: hover, focus, a touch. */
 export function preloadView(view: ScheduleView): void {
   if (!router) return;
@@ -342,7 +361,7 @@ export function useScheduleNavigation(view: ScheduleView): void {
     const location = latest(r);
     const shared = ScheduleSearchSchema.parse(location.search);
     if (shared.term) setDeepLink(shared.term);
-    const opened = viewAt(r, location);
+    const opened = withJump(viewAt(r, location), location.hash);
     // A generated plan's results aren't saved: it's dropped below instead.
     if (opened?.drill && opened.drill.kind !== "generated-plan")
       goToWithBase(opened);

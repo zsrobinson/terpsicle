@@ -57,6 +57,7 @@ import { Route as TodoIndexRouteImport } from './routes/todo.index'
 import { Route as TodoConnectRouteImport } from './routes/todo.connect'
 import { Route as ChatCourseIndexRouteImport } from './routes/chat.$course.index'
 import { Route as ChatCourseRoomRouteImport } from './routes/chat.$course.$room'
+import { Route as PlanCourseCodeRouteImport } from './routes/plan.course.$code'
 import { Route as ReviewsCoursesCodeRouteImport } from './routes/reviews.courses.$code'
 import { Route as ReviewsInstructorsIdRouteImport } from './routes/reviews.instructors.$id'
 import { Route as ScheduleConnectionConnectionIdRouteImport } from './routes/schedule.connection.$connectionId'
@@ -303,6 +304,11 @@ const ChatCourseRoomRoute = ChatCourseRoomRouteImport.update({
   path: '/$course/$room',
   getParentRoute: () => ChatRoute,
 } as any)
+const PlanCourseCodeRoute = PlanCourseCodeRouteImport.update({
+  id: '/course/$code',
+  path: '/course/$code',
+  getParentRoute: () => PlanRoute,
+} as any)
 const ReviewsCoursesCodeRoute = ReviewsCoursesCodeRouteImport.update({
   id: '/reviews/courses/$code',
   path: '/reviews/courses/$code',
@@ -378,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/schedule/': typeof ScheduleIndexRoute
   '/todo/': typeof TodoIndexRoute
   '/chat/$course/$room': typeof ChatCourseRoomRoute
+  '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
@@ -430,6 +437,7 @@ export interface FileRoutesByTo {
   '/schedule': typeof ScheduleIndexRoute
   '/todo': typeof TodoIndexRoute
   '/chat/$course/$room': typeof ChatCourseRoomRoute
+  '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
@@ -486,6 +494,7 @@ export interface FileRoutesById {
   '/schedule/': typeof ScheduleIndexRoute
   '/todo/': typeof TodoIndexRoute
   '/chat/$course/$room': typeof ChatCourseRoomRoute
+  '/plan/course/$code': typeof PlanCourseCodeRoute
   '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
   '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
   '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
@@ -543,6 +552,7 @@ export interface FileRouteTypes {
     | '/schedule/'
     | '/todo/'
     | '/chat/$course/$room'
+    | '/plan/course/$code'
     | '/reviews/courses/$code'
     | '/reviews/instructors/$id'
     | '/schedule/connection/$connectionId'
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/schedule'
     | '/todo'
     | '/chat/$course/$room'
+    | '/plan/course/$code'
     | '/reviews/courses/$code'
     | '/reviews/instructors/$id'
     | '/schedule/connection/$connectionId'
@@ -650,6 +661,7 @@ export interface FileRouteTypes {
     | '/schedule/'
     | '/todo/'
     | '/chat/$course/$room'
+    | '/plan/course/$code'
     | '/reviews/courses/$code'
     | '/reviews/instructors/$id'
     | '/schedule/connection/$connectionId'
@@ -1032,6 +1044,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatCourseRoomRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/plan/course/$code': {
+      id: '/plan/course/$code'
+      path: '/course/$code'
+      fullPath: '/plan/course/$code'
+      preLoaderRoute: typeof PlanCourseCodeRouteImport
+      parentRoute: typeof PlanRoute
+    }
     '/reviews/courses/$code': {
       id: '/reviews/courses/$code'
       path: '/reviews/courses/$code'
@@ -1090,6 +1109,7 @@ interface PlanRouteChildren {
   PlanSamplesRoute: typeof PlanSamplesRoute
   PlanSearchRoute: typeof PlanSearchRoute
   PlanIndexRoute: typeof PlanIndexRoute
+  PlanCourseCodeRoute: typeof PlanCourseCodeRoute
 }
 
 const PlanRouteChildren: PlanRouteChildren = {
@@ -1098,6 +1118,7 @@ const PlanRouteChildren: PlanRouteChildren = {
   PlanSamplesRoute: PlanSamplesRoute,
   PlanSearchRoute: PlanSearchRoute,
   PlanIndexRoute: PlanIndexRoute,
+  PlanCourseCodeRoute: PlanCourseCodeRoute,
 }
 
 const PlanRouteWithChildren = PlanRoute._addFileChildren(PlanRouteChildren)

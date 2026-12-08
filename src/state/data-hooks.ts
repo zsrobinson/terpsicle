@@ -18,6 +18,7 @@ import type {
 import type { CampusMap } from "~/core/travel";
 import { campusTimeWords, relativeWords } from "~/core/words";
 import { type LoadState, useCatalog } from "./catalog-store";
+import { useInstructors, usePlanetTerpManifest } from "./planetterp";
 import {
   buildingsQuery,
   calendarQuery,
@@ -26,12 +27,13 @@ import {
   isNotPublished,
   planetTerpDeptQuery,
   planetTerpEntry,
-  planetTerpManifestQuery,
   routeGeometryQuery,
   routesQuery,
 } from "./query/catalog";
 import { usePublishedSource } from "./query/published";
 import { reviewsDeptQuery, reviewsManifestQuery } from "./query/review-numbers";
+
+export { useInstructors };
 
 // Hooks for published data beyond the term catalog. Each one starts its own
 // load (cached, validated, once per session) and re-renders when it lands.
@@ -226,55 +228,6 @@ export function useCourseDept(termId: TermId | null, dept: DeptCode): void {
     void ensureDepts(termId, [dept]);
   }, [client, termId, dept, ensureDepts]);
   useInstructors(dept);
-}
-
-/** PlanetTerp's manifest; `load` false only reads what's already loaded. */
-function usePlanetTerpManifest(load: boolean) {
-  const source = usePublishedSource((s) => s.source);
-  const manifest = useQuery({
-    ...planetTerpManifestQuery(source),
-    enabled: load,
-  });
-  return { source, manifest };
-}
-
-/**
- * A department's PlanetTerp file: instructors (by slug), the Testudo name →
- * slug join (`names`, keyed by `instructorNameKey`), and grades per course.
- * `source` says how current PlanetTerp is (null until its manifest loads);
- * `state: "error"` means the file didn't load, which isn't "no data".
- * `retry` asks again (the manifest if that's what failed).
- */
-export function useInstructors(dept: DeptCode | null): {
-  data: PlanetTerpDept | null;
-  state: LoadState | "idle";
-  source: PlanetTerpSource | null;
-  retry: () => void;
-} {
-  const { source, manifest } = usePlanetTerpManifest(dept !== null);
-  const entry = dept ? planetTerpEntry(manifest.data, dept) : undefined;
-  // A file the server deleted asks for the manifest again before it fails
-  // (`planetTerpDeptQuery`), so until then it's loading, never an error.
-  const file = useQuery(planetTerpDeptQuery(source, entry));
-  const state: LoadState | "idle" =
-    !dept || !source
-      ? "idle"
-      : manifest.data === undefined
-        ? manifest.isError
-          ? "error"
-          : "loading"
-        : !entry || file.data
-          ? "ready"
-          : file.isError
-            ? "error"
-            : "loading";
-  return {
-    data: entry ? (file.data ?? null) : null,
-    state,
-    source: manifest.data?.source ?? null,
-    retry: () =>
-      void (manifest.data === undefined ? manifest.refetch() : file.refetch()),
-  };
 }
 
 /**

@@ -104,6 +104,36 @@ describe("old-style URLs", () => {
     expect(currentPath()).toBe("/schedule/generate");
   });
 
+  it("land an old course link's view as the drill-in's jump, and drop the hash", async () => {
+    // `/courses/CMSC216?view=grades` redirects here (routes/courses.$code.tsx).
+    const { router } = await renderShell({
+      routes,
+      path: `/schedule/course/CMSC216?tab=search&term=${TEST_TERM_ID}#grades`,
+    });
+    expect(screen.getByText("Details for CMSC216")).toBeVisible();
+    expect(currentView().drill).toEqual({
+      kind: "course",
+      courseCode: "CMSC216",
+      tab: "grades",
+    });
+    expect(router.history.location.hash).toBe("");
+    // Search was put under it: Back stays in the app.
+    expect(
+      screen.getByRole("button", { name: "Back to Search" }),
+    ).toBeVisible();
+  });
+
+  it("ignore a hash that names no place in course details", async () => {
+    await renderShell({
+      routes,
+      path: `/schedule/course/CMSC216?tab=search&term=${TEST_TERM_ID}#nowhere`,
+    });
+    expect(currentView().drill).toEqual({
+      kind: "course",
+      courseCode: "CMSC216",
+    });
+  });
+
   it("keep a share link on /schedule, and open the saved view under it", async () => {
     await renderShell({ routes, path: "/schedule?plan=abc" });
     expect(currentPath()).toBe("/schedule?plan=abc");

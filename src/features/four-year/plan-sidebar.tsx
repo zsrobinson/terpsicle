@@ -8,7 +8,6 @@ import {
 } from "~/core/four-year/credits";
 import { displayTitle } from "~/core/four-year/display-title";
 import { WithTooltip } from "~/ui/tooltip";
-import { CoursePanel } from "./course-panel";
 import { CreditPanel } from "./credit-panel";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { planView } from "./views";
@@ -18,7 +17,7 @@ import { PLAN_SIDEBAR_ID } from "./workbench-store";
 // route), starting with its panel header as the scheduler's tabs do, then a
 // foot with the credits and the note on what Plan doesn't do. A course
 // opened from a block or a search result is a drill-in over the view, with
-// one Back, as in the scheduler.
+// one Back, as in the scheduler (its route: ./course-drill.tsx).
 
 /** "What Terpsicle doesn't do", always and quietly (V3 §2.1). */
 export const UACHIEVE_URL = "https://uachieve.umd.edu/";
@@ -121,7 +120,8 @@ export function DegreeAuditNote({ className }: { className?: string }) {
 
 /**
  * What the sidebar (or the phone drawer) holds. `view` is the open view's
- * route, which a course replaces while it's open. A phone's drawer has no
+ * route, or a course's drill-in over it (its own route); a transfer credit
+ * replaces it while it's open. A phone's drawer has no
  * room to pin more than the panel: it shows the credits and the note on
  * the semesters instead (`compact`).
  */
@@ -134,7 +134,7 @@ export function PlanSidebarContent({
 }) {
   const nav = usePlanNav();
   const { doc } = useModel();
-  const { course, credit } = nav.search;
+  const { credit } = nav.search;
   const creditEntry = credit
     ? doc.entries.find((e) => e.kind === "credit" && e.id === credit)
     : undefined;
@@ -146,22 +146,7 @@ export function PlanSidebarContent({
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
-      {course ? (
-        <section
-          aria-label={`About ${course}`}
-          className="flex min-h-0 flex-1 flex-col"
-        >
-          <DrillBackBar
-            back={back}
-            name={course}
-            mono
-            onBack={() => nav.back(CLOSE_DRILL)}
-          />
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
-            <CoursePanel code={course} />
-          </div>
-        </section>
-      ) : credit ? (
+      {credit ? (
         <section
           aria-label={
             creditEntry?.kind === "credit"
