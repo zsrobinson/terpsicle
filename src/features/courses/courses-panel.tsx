@@ -39,6 +39,7 @@ import { setCourseColor } from "~/features/schedule/actions";
 import { copyText } from "~/features/share/clipboard";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { TONE_TEXT } from "~/lib/emphasis";
+import { useCatalog } from "~/state/catalog-store";
 import {
   useActiveTerm,
   useCreditsLabel,
@@ -78,6 +79,18 @@ export function CoursesPanel() {
   const phone = useIsMobile();
   const problems = usePlanProblems();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
+  const catalogFailed = useCatalog((s) => s.termsState === "error");
+
+  if (!current && catalogFailed) {
+    // The canvas says what failed, with Try again; the panel doesn't
+    // shimmer as if its courses were coming.
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PanelHeader title="Courses" />
+        <PanelNote>Your courses show here once the catalog loads.</PanelNote>
+      </div>
+    );
+  }
 
   if (!current) {
     return (
