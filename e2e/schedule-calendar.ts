@@ -21,10 +21,11 @@ export async function demoPlanOnScreen(
   const block = scheduleCalendar(page)
     .getByRole("button", { name: /^CMSC351 0301/ })
     .first();
-  // Which view by the region's own name: the day picker's radios only show
-  // once the plan has days, so counting them raced the plan's load.
-  const week = page.getByRole("region", { name: "Week calendar" });
-  if (await week.count()) {
+  // Until the plan loads the calendar is an empty week, even on a phone,
+  // so wait for what only a loaded plan shows: the phone's day picker, or
+  // the class on the week's grid.
+  await expect(monday.or(block).first()).toBeVisible({ timeout });
+  if (!(await monday.count())) {
     await expect(block).toBeVisible({ timeout });
     return;
   }
