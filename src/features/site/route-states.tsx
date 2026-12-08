@@ -5,12 +5,15 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { cn } from "cn";
+import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
+import { CreditsSlot, ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
-import { MOBILE_QUERY } from "~/hooks/use-media-query";
+import { TermPlaceholder, TermSlot } from "~/features/schedule/term-slot";
 import { logError } from "~/lib/activity-log";
+import { BAR_ICON_BUTTON } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
@@ -107,54 +110,63 @@ function Frame({
 }
 
 /**
- * The scheduler's bar (~/features/schedule/top-bar) before its code arrives: the same
- * family bar settings, with the term and plans as skeletons where it'll
- * show them. The Worker draws this for a page that renders only in the
- * browser, before anyone knows the screen's width: there it's the wide
- * shape, which folds its tabs into the product menu on a phone's width by
- * CSS, and the browser switches to the phone's `compact` one (MOBILE_QUERY,
- * as the scheduler) once it hydrates. Only ever one bar: two, even with one
- * hidden, are two bars to anything looking for the bar.
+ * The scheduler's bar (~/features/schedule/top-bar) before its code arrives:
+ * the same family bar, slot for slot, at the widths its slots keep once
+ * they fill, so nothing in the bar moves as the scheduler takes its place
+ * (docs/PRODUCT-MODEL.md §2.2). The Worker draws this for a page that
+ * renders only in the browser, before anyone knows the screen's width, so
+ * it's the wide shape at every width and CSS alone fits it to a phone's:
+ * no hydration switches its shape, which would move the bar under the
+ * reader. Only ever one bar: two, even with one hidden, are two bars to
+ * anything looking for the bar.
  */
 function ScheduleBarPlaceholder() {
-  const phone = usePhoneOrUnknown();
-  const bar = (compact: boolean) => (
+  // The save dot's slot: first in the status from md, beside the account
+  // on a phone, as AppBar places the real one.
+  const saveSlot = (className: string) => (
+    <span
+      aria-hidden="true"
+      data-save-dot=""
+      className={cn("size-6 shrink-0", className)}
+    />
+  );
+  return (
     <AppBar
       current="schedule"
-      compact={compact}
       feedback="schedule"
       pathname={SCHEDULE_PATH}
       context={
-        // Clipped, not overflowing: the server's wide shape on a phone's
-        // width has less room than its skeletons, which slid under Feedback.
-        <span className="flex min-w-0 items-center gap-3 overflow-hidden">
-          <Skeleton className="h-4 w-20 shrink-0" />
-          {compact ? null : (
-            <span aria-hidden="true" className="text-faint">
-              /
-            </span>
-          )}
-          <Skeleton className="h-4 w-16 shrink-0" />
-        </span>
+        <>
+          {/* A phone's bar has no term of its own: its plans menu says it. */}
+          <TermSlot className="max-md:hidden">
+            <TermPlaceholder />
+          </TermSlot>
+          <span aria-hidden="true" className="text-faint max-md:hidden">
+            /
+          </span>
+          <div className="flex h-8 min-w-0 flex-1 items-center overflow-hidden">
+            <Skeleton className="h-4 w-16 shrink-0" />
+          </div>
+        </>
+      }
+      status={
+        <>
+          {saveSlot("max-md:hidden")}
+          <CreditsSlot className="w-24 max-2xl:hidden" />
+          <ProblemsSlot compact={false} wordsFrom="lg" />
+        </>
+      }
+      share={
+        <>
+          <span
+            aria-hidden="true"
+            data-share-slot=""
+            className={cn(BAR_ICON_BUTTON, "pointer-events-none invisible")}
+          />
+          {saveSlot("md:hidden")}
+        </>
       }
     />
-  );
-  return bar(phone === true);
-}
-
-/**
- * Whether the screen is a phone's (MOBILE_QUERY), or null in the server's
- * HTML, which can't know.
- */
-function usePhoneOrUnknown(): boolean | null {
-  return useSyncExternalStore(
-    (onChange) => {
-      const media = window.matchMedia(MOBILE_QUERY);
-      media.addEventListener("change", onChange);
-      return () => media.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(MOBILE_QUERY).matches,
-    () => null,
   );
 }
 

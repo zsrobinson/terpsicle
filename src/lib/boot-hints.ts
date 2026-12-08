@@ -1,11 +1,16 @@
 // What this browser last knew, marked on <html> by a head script before the
-// first paint (./inline-scripts.ts), so the frame draws in its final shape:
-// the tab bar's Plan where Plan is on, and the account's "Sign in" or avatar
-// where each will go. The page's first render is anonymous (the server
-// draws the same HTML for everyone), so these are CSS's to read, not
-// React's: `:root[data-boot-plan]`, `:root[data-boot-account="out"]`.
-// Once /api/me answers,
-// `syncBootHints` keeps them to the account's own answer.
+// first paint (./inline-scripts.ts), so the frame draws in its final shape
+// (docs/PRODUCT-MODEL.md §2.2, the frame snapshot): the tab bar's Plan
+// where Plan is on, the account's "Sign in" or initials where each will go,
+// the initials themselves, the scheduler's term and whether its sidebar was
+// closed. The page's first render is anonymous (the server draws the same
+// HTML for everyone), so these are CSS's to read, not React's:
+// `:root[data-boot-plan]`, `:root[data-boot-account="out"]`,
+// `:root[data-boot-signin="off"]`, `:root[data-boot-term]` with
+// `var(--boot-term)`, `:root[data-boot-sidebar="closed"]` and
+// `var(--boot-initials)`. Once /api/me answers, `syncBootHints` keeps the
+// account's to its own answer. The theme and the sidebar's width are the
+// snapshot's too, in their own head scripts (./theme.ts, ./sidebar-width.ts).
 //
 // This file is evaluated in Node at build time (scripts/inline-scripts.ts):
 // no browser globals at its top level.
@@ -18,18 +23,53 @@ export const FLAGS_KEY = "terpsicle:flags";
 /** "1" or "0": whether this browser was last signed in. */
 export const SIGNED_IN_KEY = "terpsicle:signed-in";
 
-/** The marks' names on <html>. */
+/**
+ * The frame snapshot's own record (docs/PRODUCT-MODEL.md §2.2): what the
+ * bar and the workbench need to paint at their final widths before the app
+ * has read anything. The account's initials (never the name or the
+ * address), the scheduler's term as its switcher names it, and whether its
+ * sidebar was closed. Written on every change (`rememberFrame`), read by
+ * the head script below.
+ */
+export const FRAME_KEY = "terpsicle:frame";
+
+export type FrameSnapshot = {
+  /** The account's initials, while signed in (~/core/auth/initials). */
+  initials?: string;
+  /** The scheduler's term: "Spring 2027", and "Spring ’27" below 1536px. */
+  term?: { name: string; short: string };
+  /** The scheduler's sidebar, where it was last closed. */
+  sidebar?: "closed";
+};
+
+/**
+ * Words the head script may put in CSS's `content`: letters, digits,
+ * spaces and the apostrophes a term's short name has, so the string can
+ * never close itself. The snapshot is read back from storage, which
+ * anything on this device can write, so it's checked going in and out.
+ */
+export const SNAPSHOT_TEXT = /^[\p{L}\p{N} \u2019']{1,24}$/u;
+
+/** The marks' names on <html>, and the custom properties the CSS reads. */
 export const BOOT_ATTRS = {
   plan: "data-boot-plan",
   account: "data-boot-account",
+  signIn: "data-boot-signin",
+  initials: "--boot-initials",
+  term: "data-boot-term",
+  termName: "--boot-term",
+  termShort: "--boot-term-short",
+  sidebar: "data-boot-sidebar",
 } as const;
 
 // Stringified into the document head, so it must be self-contained.
 function applyBootHints(
   flagsKey: string,
   signedInKey: string,
+  frameKey: string,
   signedInParam: string,
-  attrs: { plan: string; account: string },
+  attrs: typeof BOOT_ATTRS,
+  text: string,
 ) {
   const root = document.documentElement;
   try {
@@ -45,25 +85,110 @@ function applyBootHints(
     const flags = JSON.parse(window.localStorage.getItem(flagsKey) ?? "null");
     if (flags === null || flags.plan === true)
       root.setAttribute(attrs.plan, "");
+    // Where signing in is off, a signed-out bar ends at More alone.
+    if (flags !== null && flags.signIn === false)
+      root.setAttribute(attrs.signIn, "off");
     const signedIn = window.localStorage.getItem(signedInKey);
     root.setAttribute(attrs.account, signedIn === "1" ? "in" : "out");
+    // The snapshot's words go into CSS's `content`, quoted: only what
+    // SNAPSHOT_TEXT allows, so a string can't close itself.
+    const safe = new RegExp(text, "u");
+    const quoted = (value: unknown) =>
+      typeof value === "string" && safe.test(value) ? `"${value}"` : null;
+    const frame = JSON.parse(window.localStorage.getItem(frameKey) ?? "null");
+    if (frame === null || typeof frame !== "object") return;
+    const initials = quoted(frame.initials);
+    if (signedIn === "1" && initials !== null && frame.initials.length <= 3)
+      root.style.setProperty(attrs.initials, initials);
+    const term = frame.term;
+    const name = quoted(term?.name);
+    const short = quoted(term?.short);
+    if (name !== null && short !== null) {
+      root.setAttribute(attrs.term, "");
+      root.style.setProperty(attrs.termName, name);
+      root.style.setProperty(attrs.termShort, short);
+    }
+    if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
   } catch {
     // Storage blocked: the frame waits for /api/me, as it always has.
   }
 }
 
-export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)});`;
+export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)});`;
 
 /**
- * The account's answer, on <html> for the frame's CSS: Plan on or off, and
- * signed in or out. The head script set them from the last visit; this
- * corrects them once /api/me answers, and so does the next visit's.
+ * The account's answer, on <html> for the frame's CSS: Plan on or off,
+ * signing in on or off, signed in or out, and the initials. The head script
+ * set them from the last visit; this corrects them once /api/me answers,
+ * and so does the next visit's.
  */
 export function syncBootHints(answer: {
   plan: boolean;
+  signIn: boolean;
   signedIn: boolean;
+  initials: string | null;
 }): void {
   const root = document.documentElement;
   root.toggleAttribute(BOOT_ATTRS.plan, answer.plan);
+  if (answer.signIn) root.removeAttribute(BOOT_ATTRS.signIn);
+  else root.setAttribute(BOOT_ATTRS.signIn, "off");
   root.setAttribute(BOOT_ATTRS.account, answer.signedIn ? "in" : "out");
+  if (answer.signedIn && answer.initials)
+    root.style.setProperty(BOOT_ATTRS.initials, `"${answer.initials}"`);
+  else root.style.removeProperty(BOOT_ATTRS.initials);
+}
+
+/** The snapshot as stored, checked: what isn't safe to paint is dropped. */
+export function readFrame(): FrameSnapshot {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(FRAME_KEY) ?? "null");
+    return frameSnapshotOf(raw);
+  } catch {
+    return {};
+  }
+}
+
+/** Only the parts of `raw` the head script would paint. */
+export function frameSnapshotOf(raw: unknown): FrameSnapshot {
+  if (raw === null || typeof raw !== "object") return {};
+  const record = raw as Record<string, unknown>;
+  const out: FrameSnapshot = {};
+  const text = (v: unknown): v is string =>
+    typeof v === "string" && SNAPSHOT_TEXT.test(v);
+  if (text(record.initials) && record.initials.length <= 3)
+    out.initials = record.initials;
+  const term = record.term as Record<string, unknown> | undefined;
+  if (term && text(term.name) && text(term.short))
+    out.term = { name: term.name, short: term.short };
+  if (record.sidebar === "closed") out.sidebar = "closed";
+  return out;
+}
+
+/**
+ * Changes the frame snapshot for the next first paint: each key given is
+ * set, or removed where it's undefined. What `frameSnapshotOf` wouldn't
+ * keep is never written.
+ */
+export function rememberFrame(patch: Partial<FrameSnapshot>): void {
+  try {
+    const next: Record<string, unknown> = { ...readFrame() };
+    for (const [key, value] of Object.entries(patch))
+      if (value === undefined) delete next[key];
+      else next[key] = value;
+    const kept = frameSnapshotOf(next);
+    if (Object.keys(kept).length === 0) localStorage.removeItem(FRAME_KEY);
+    else localStorage.setItem(FRAME_KEY, JSON.stringify(kept));
+  } catch {
+    // Storage blocked: the next visit waits for the app.
+  }
+}
+
+/**
+ * Whether the scheduler's sidebar should draw open before its saved prefs
+ * are read: the head script's mark, from the last visit. On the server,
+ * open, as most visits are.
+ */
+export function bootSidebarOpen(): boolean {
+  if (typeof document === "undefined") return true;
+  return document.documentElement.getAttribute(BOOT_ATTRS.sidebar) !== "closed";
 }

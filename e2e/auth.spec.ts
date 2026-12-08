@@ -24,7 +24,7 @@ async function open(page: Page, path = "/schedule") {
 }
 
 const signInButton = (page: Page) =>
-  accountArea(page).getByRole("button", { name: "Sign in" });
+  accountArea(page).getByRole("link", { name: "Sign in" });
 const accountButton = (page: Page, name: string) =>
   accountArea(page).getByRole("button", { name: `Account: ${name}` });
 
@@ -49,18 +49,21 @@ test("sign in as a test person, see the account menu, and sign out", {
   // Signed out, Terpsicle sets no cookie at all.
   expect(await page.context().cookies()).toEqual([]);
 
+  // Signed out, ⋯ beside "Sign in" holds the theme (docs/PRODUCT-MODEL.md
+  // §2.5).
+  await accountArea(page).getByRole("button", { name: "More" }).click();
+  await expect(
+    page.getByRole("menu").getByRole("menuitemradio", { name: "Dark" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // "Sign in" goes to the sign-in page, and back to this view after.
   await signInButton(page).click();
-  // One menu at every size holds sign-in and the theme.
-  const sheet = page.getByRole("menu");
-  await expect(
-    sheet.getByText(
-      "Sign in to keep your plans on every device and watch for a seat when a section's full.",
-    ),
-  ).toBeVisible();
-  await expect(
-    sheet.getByRole("menuitemradio", { name: "Dark" }),
-  ).toBeVisible();
-  await sheet.getByRole("menuitem", { name: "Sign in (test mode)" }).click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/signin" && url.searchParams.get("return") === view,
+  );
+  await page.getByRole("link", { name: "Sign in (test mode)" }).click();
 
   // The return is the scheduler with its query: the view to come back to.
   await expect(page).toHaveURL(

@@ -215,15 +215,10 @@ test("on a phone, a bar with the product's context sends Feedback to the menu", 
 
 test("it's on product pages, not on / or /privacy", async ({ page }) => {
   await page.goto("/reviews");
-  // The account menu's, at every width (docs/decisions.md, "One top bar on
-  // every page").
-  await page
-    .getByRole("button", { name: "Sign in" })
-    .filter({ visible: true })
-    .click();
-  await expect(
-    page.getByRole("menuitem", { name: "Send feedback" }),
-  ).toBeVisible();
+  // The bar's from md, the account menu's on a phone (docs/PRODUCT-MODEL.md
+  // §2.2).
+  await openFeedback(page);
+  await expect(sheet(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/privacy");
   await expect(

@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -185,17 +185,38 @@ afterEach(() => {
 });
 
 describe("the top bar's account button", () => {
-  it("shows nothing while loading, or where signing in is off", async () => {
+  it("holds its place while loading, then More alone where signing in is off", async () => {
     wrap(<AccountButton />);
+    // Nobody knows yet: the control's box, quiet, and nothing to press.
+    expect(screen.getByTestId("account-placeholder")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
     await loaded({
       status: "signed-out",
       flags: flags({ signIn: false }),
     });
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
-  it("invites signing in, with Google, back to this page", async () => {
+  // Before any menu opens: closing one quiets tooltips for a moment.
+  it("tells you on Todo that you'll need your ELMS calendar link", async () => {
+    await loaded({
+      status: "signed-out",
+      flags: flags({ signIn: true }),
+    });
+    window.history.replaceState(null, "", "/todo");
+    const user = userEvent.setup();
+    wrap(<AccountButton />);
+    await user.hover(screen.getByRole("link", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("tooltip", {
+        name: "Sign in, then paste your ELMS calendar link to see every deadline in one list.",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("invites signing in with an outline Sign in, to /signin and back to this page", async () => {
     await loaded({
       status: "signed-out",
       flags: flags({ signIn: true }),
@@ -203,27 +224,33 @@ describe("the top bar's account button", () => {
     window.history.replaceState(null, "", "/schedule?plan=abc");
     const user = userEvent.setup();
     wrap(<AccountButton />);
-    const button = screen.getByRole("button", { name: "Sign in" });
-    await user.hover(button);
+    const link = screen.getByRole("link", { name: "Sign in" });
+    // An outline, never filled (docs/PRODUCT-MODEL.md §2.5).
+    expect(link).not.toHaveClass("bg-primary");
+    expect(link).toHaveClass("border");
+    await user.hover(link);
     // What signing in adds here, in Schedule.
     expect(
       await screen.findByRole("tooltip", {
         name: "Sign in to keep your plans on every device and watch for a seat when a section's full.",
       }),
     ).toBeInTheDocument();
-    await user.click(button);
-    // One menu at every size: sign-in, then the theme.
+    // jsdom can't navigate: keep the click on the page.
+    window.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+      capture: true,
+    });
+    fireEvent.click(link);
+    expect(link).toHaveAttribute(
+      "href",
+      "/signin?return=%2Fschedule%3Fplan%3Dabc",
+    );
+    // ⋯ beside it holds the rest: Settings, the theme, About.
+    await user.click(screen.getByRole("button", { name: "More" }));
     const menu = await screen.findByRole("menu");
     expect(
       within(menu).getByRole("menuitemradio", { name: "Dark" }),
     ).toBeInTheDocument();
-    const google = within(menu).getByRole("menuitem", {
-      name: "Sign in with Google",
-    });
-    expect(google).toHaveAttribute(
-      "href",
-      "/api/auth/google?return=%2Fschedule%3Fplan%3Dabc",
-    );
     // Signing in asks nobody to agree to anything (docs/decisions.md,
     // "Privacy and terms: plain words, nothing to accept"); both pages are
     // at the menu's foot.
@@ -284,43 +311,6 @@ describe("the top bar's account button", () => {
       );
   });
 
-  it("tells you on Todo that you'll need your ELMS calendar link", async () => {
-    await loaded({
-      status: "signed-out",
-      flags: flags({ signIn: true }),
-    });
-    window.history.replaceState(null, "", "/todo");
-    const user = userEvent.setup();
-    wrap(<AccountButton />);
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    const menu = await screen.findByRole("menu");
-    expect(
-      within(menu).getByText(
-        "Sign in, then paste your ELMS calendar link to see every deadline in one list.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("says test mode, and leads to /auth/test instead of Google", async () => {
-    await loaded({
-      status: "signed-out",
-      flags: flags({ signIn: true, authTestMode: true }),
-    });
-    window.history.replaceState(null, "", "/schedule");
-    const user = userEvent.setup();
-    wrap(<AccountButton />);
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    const menu = await screen.findByRole("menu");
-    const testMode = within(menu).getByRole("menuitem", {
-      name: "Sign in (test mode)",
-    });
-    expect(testMode).toHaveAttribute(
-      "href",
-      "/api/auth/google?return=%2Fschedule",
-    );
-    expect(within(testMode).queryByRole("img")).toBeNull();
-  });
-
   it("opens a menu with the name, email, Settings and Sign out", async () => {
     const client = await loaded(signedIn());
     const user = userEvent.setup();
@@ -346,7 +336,7 @@ describe("the top bar's account button", () => {
     await user.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
     expect(client.auth.signOut).toHaveBeenCalledWith({ removeLocal: false });
     expect(
-      await screen.findByRole("button", { name: "Sign in" }),
+      await screen.findByRole("link", { name: "Sign in" }),
     ).toBeInTheDocument();
     // Plans stay; sync forgets this account's state, now and at next start.
     expect(hooks.beforeSignOut).not.toHaveBeenCalled();
@@ -396,40 +386,52 @@ describe("the top bar's account button", () => {
     expect(useAccount.getState().status).toBe("signed-in");
   });
 
-  it("on phones, stands in for the theme toggle only once sign-in is on", async () => {
-    const toggle = <button type="button">Theme</button>;
-    const { rerender } = wrap(<AccountButton compact fallback={toggle} />);
-    // Nobody knows yet: the avatar's place, quiet, and nothing to press.
-    expect(screen.getByTestId("account-placeholder")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
-
-    await loaded({ status: "signed-out", flags: flags({ signIn: true }) });
-    rerender(
-      <TooltipProvider delayDuration={0}>
-        <AccountButton compact fallback={toggle} />
-      </TooltipProvider>,
-    );
-    expect(screen.queryByRole("button", { name: "Theme" })).toBeNull();
+  it("keeps the theme in one row of the menu: System, Light, Dark", async () => {
+    await loaded(signedIn());
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    const menu = await screen.findByRole("menu");
-    expect(
-      within(menu).getByRole("menuitem", { name: "Sign in with Google" }),
-    ).toHaveAttribute(
-      "href",
-      expect.stringMatching(/^\/api\/auth\/google\?return=/),
+    wrap(<AccountButton />);
+    await user.click(
+      screen.getByRole("button", { name: "Account: Testudo Terrapin" }),
     );
+    const menu = await screen.findByRole("menu");
+    const theme = within(menu).getByRole("group", { name: "Theme" });
     expect(
-      within(menu).getByRole("menuitemradio", { name: "Dark" }),
+      within(theme)
+        .getAllByRole("menuitemradio")
+        .map((item) => item.textContent),
+    ).toEqual(["System", "Light", "Dark"]);
+    await user.click(
+      within(theme).getByRole("menuitemradio", { name: "Dark" }),
+    );
+    // The menu stays open, so the change shows under it.
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(
+      within(theme).getByRole("menuitemradio", { name: "Dark" }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("says where your changes are, under your name", async () => {
+    await loaded(signedIn());
+    const user = userEvent.setup();
+    wrap(<AccountButton />);
+    await user.click(
+      screen.getByRole("button", { name: "Account: Testudo Terrapin" }),
+    );
+    const menu = await screen.findByRole("menu");
+    // Signed in with sync not started yet: never "saved" before the
+    // account says so (~/core/sync/save-state).
+    expect(
+      within(menu).getByText("Saving to your account"),
     ).toBeInTheDocument();
   });
 
-  it("doesn't offer Sign in again on the sign-in page itself", async () => {
+  it("doesn't offer Sign in again on the sign-in page itself, but keeps its place", async () => {
     await loaded({ status: "signed-out", flags: flags({ signIn: true }) });
-    const toggle = <button type="button">Theme</button>;
-    wrap(<AccountButton signInPage fallback={toggle} />);
-    // Nothing at all: a lone theme toggle there read as stray.
-    expect(screen.queryByRole("button")).toBeNull();
+    wrap(<AccountButton signInPage />);
+    // Unseen and out of reach, so the bar's end is the same everywhere.
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.getByText("Sign in")).toHaveClass("invisible");
+    expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
   it("draws what this browser last saw while /api/me answers, never Sign in first", async () => {
@@ -717,13 +719,14 @@ describe("/settings", () => {
     await settings();
     const header = familyBar();
     expect(productsNav()).toBeInTheDocument();
-    const user = userEvent.setup();
-    await user.click(within(header).getByRole("button", { name: "Sign in" }));
-    expect(
-      within(await screen.findByRole("menu")).getByRole("menuitem", {
-        name: "Sign in with Google",
-      }),
-    ).toHaveAttribute("href", "/api/auth/google?return=%2Fsettings");
+    const link = within(header).getByRole("link", { name: "Sign in" });
+    // jsdom can't navigate: keep the click on the page.
+    window.addEventListener("click", (event) => event.preventDefault(), {
+      once: true,
+      capture: true,
+    });
+    fireEvent.click(link);
+    expect(link).toHaveAttribute("href", "/signin?return=%2Fsettings");
   });
 });
 

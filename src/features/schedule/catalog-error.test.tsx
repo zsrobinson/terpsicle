@@ -81,14 +81,18 @@ describe("catalog load failures", () => {
     reload.mockRestore();
   });
 
-  it("with saved data on screen, only notes it quietly in the top bar", async () => {
+  it("with saved data on screen, says nothing in the bar but its save dot", async () => {
     await renderShell();
     act(() => useCatalog.setState({ network: "offline" }));
 
-    // The bar's own status; loading skeletons are statuses too.
+    // Nothing else announces offline (docs/PRODUCT-MODEL.md §6.1): no word
+    // in the bar and no alert. Signed out, changes are saved in this
+    // browser either way, so the dot keeps saying so.
+    const bar = screen.getByRole("banner");
+    expect(within(bar).queryByText(/offline/i)).toBeNull();
     expect(
-      within(screen.getByRole("banner")).getByRole("status"),
-    ).toHaveTextContent("Offline · showing saved data");
+      within(bar).getByRole("button", { name: "Saved in this browser" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

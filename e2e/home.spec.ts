@@ -174,7 +174,7 @@ test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
     await page.goto(path);
     // Hydrated: the account's answer is in, so the tooltip's handlers are live.
     await expect(
-      accountArea(page).getByRole("button", { name: "Sign in" }),
+      accountArea(page).getByRole("link", { name: "Sign in" }),
     ).toBeVisible();
     // The top bar's wordmark.
     const home = page

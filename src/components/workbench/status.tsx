@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
 import { TONE_FILL } from "~/lib/emphasis";
@@ -8,12 +8,15 @@ import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A workbench's status in the family bar, the same in every product: where
-// its data is (the sync slot), then its credits, then its problems, which
-// open the Problems view (docs/COHESION.md §4, the bar's order).
+// its changes are (the save dot, ~/features/sync/save-dot), then its
+// credits, then its problems, which open the Problems view (docs/COHESION.md
+// §4, the bar's order). Each holds its place from the first paint
+// (docs/PRODUCT-MODEL.md §2.2), so nothing beside it moves as data comes.
 
 /**
- * The sync slot's look: a ghost button, 28px, muted until hovered or open.
- * For a trigger that isn't `SyncSlot`'s own button (Todo's popover).
+ * Todo's ELMS sync slot's look: a ghost button, 28px, muted until hovered
+ * or open. ELMS's sync is a feed you set up, not where your changes are
+ * (that's the save dot), so it keeps its glyph and word.
  */
 export const SYNC_SLOT_CLASS =
   "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
@@ -38,50 +41,56 @@ export function SyncSlotFace({
 }
 
 /**
- * The family bar's sync slot, first in a workbench's status, the same in
- * Schedule, Plan and Todo: a glyph and a word, the whole sentence in its
- * tooltip. A cloud is your plans with your account (plan sync), a monitor
- * your plans in this browser, a calendar Todo's ELMS feed: different things
- * never share a glyph. Pressing it checks again now; without `onPress` it's
- * a status you can focus for its tooltip.
+ * The problem count's place in the bar, kept from the first paint and while
+ * the plan is empty: a fixed width, so nothing beside it moves whatever the
+ * count turns out to be (docs/PRODUCT-MODEL.md §2.2). Room for "2 problems
+ * · 1 note" where the count has words, a longer count truncating with its
+ * whole words in its name; its glyph and a number where it doesn't
+ * (`compact`). Its count sits at its end, beside Share. `wordsFrom` is the
+ * width where the words start (the scheduler's bar folds them to the glyph
+ * below 1024px).
  */
-export function SyncSlot({
-  icon,
-  word,
-  tooltip,
-  onPress,
-  ...rest
+export function ProblemsSlot({
+  compact,
+  wordsFrom,
+  children,
 }: {
-  icon: ReactNode;
-  word: string;
-  tooltip: string;
-  onPress?: () => void;
-} & Omit<ComponentProps<"button">, "children" | "onClick">) {
-  if (!onPress)
-    return (
-      <WithTooltip label={tooltip} side="bottom">
-        <span
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
-          tabIndex={0}
-          role="status"
-          {...(rest as ComponentProps<"span">)}
-          className={cn(SYNC_SLOT_CLASS, "hover:bg-transparent")}
-        >
-          <SyncSlotFace icon={icon} word={word} />
-        </span>
-      </WithTooltip>
-    );
+  compact: boolean;
+  wordsFrom?: "lg";
+  children?: ReactNode;
+}) {
   return (
-    <WithTooltip label={tooltip} side="bottom">
-      <button
-        type="button"
-        {...rest}
-        onClick={onPress}
-        className={SYNC_SLOT_CLASS}
-      >
-        <SyncSlotFace icon={icon} word={word} />
-      </button>
-    </WithTooltip>
+    <div
+      data-problems-slot=""
+      className={cn(
+        "flex min-w-0 shrink-0 justify-end",
+        compact ? "w-14" : wordsFrom ? "w-14 lg:w-40" : "w-40",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The credits' place in the bar, from the first paint: a fixed width (the
+ * caller's) that "104 of 120 credits" fits, so the save dot beside it never
+ * moves as the plan loads.
+ */
+export function CreditsSlot({
+  className,
+  children,
+}: {
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      data-credits-slot=""
+      className={cn("flex min-w-0 shrink-0 justify-end", className)}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -90,7 +99,7 @@ export function CreditsStatus({ label }: { label: string | null }) {
   if (!label) return null;
   const [number, ...rest] = label.split(" ");
   return (
-    <span className="tnum text-sm text-muted">
+    <span className="tnum truncate text-sm text-muted">
       <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
     </span>
   );
@@ -123,12 +132,15 @@ export function ProblemsStatus({
           type="button"
           onClick={onOpen}
           aria-label="Checking for problems"
-          className="flex h-7 items-center rounded-md px-2 hover:bg-hover"
+          // The count's own box: its glyph's place, then (with words) the
+          // place of "No problems", so the answer lands where this was.
+          className="flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-hover"
         >
           <Skeleton
             data-testid="problems-checking"
-            className={compact ? "h-3.5 w-3.5 rounded-full" : "h-3 w-[74px]"}
+            className="size-3.5 shrink-0 rounded-full"
           />
+          {compact ? null : <Skeleton className="h-3 w-19" />}
         </button>
       </WithTooltip>
     );
@@ -146,13 +158,19 @@ export function ProblemsStatus({
         onClick={onOpen}
         aria-label={words}
         className={cn(
-          "flex h-7 items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          // Within its slot's fixed width: a long count truncates.
+          "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
           TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}
       >
-        <Icon size={14} aria-hidden="true" />
-        <span className={cn("tnum", compact && n === 0 && "sr-only")}>
+        <Icon size={14} aria-hidden="true" className="shrink-0" />
+        <span
+          className={cn(
+            "tnum min-w-0 truncate",
+            compact && n === 0 && "sr-only",
+          )}
+        >
           {compact && n > 0 ? n : words}
         </span>
       </button>

@@ -1,10 +1,15 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { AppBar } from "~/components/app-bar";
-import { CreditsStatus, ProblemsStatus } from "~/components/workbench/status";
+import {
+  CreditsSlot,
+  CreditsStatus,
+  ProblemsSlot,
+  ProblemsStatus,
+} from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { ScheduleShare } from "~/features/share/schedule-share";
-import { SyncStatusSlot } from "~/features/sync/status-view";
+import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import {
@@ -15,12 +20,14 @@ import {
 } from "~/state/hooks";
 import { openTab } from "./actions";
 import { tabById } from "./tabs";
+import { TermSlot } from "./term-slot";
 
 // The scheduler's bar (SPEC §2): the family bar (~/components/app-bar.tsx)
-// with the term and plans as its context; sync (the sync slot, as in Plan's
+// with the term and plans as its context; the save dot (as in Four-year's
 // and Todo's bars), credits and the problem count as its status; and Share.
 // The middle (tabs, the phone's plans control or the shared pill) comes from
-// the shell.
+// the shell. Each slot has its final size from the first paint, so nothing
+// in the bar moves as the term's data arrives (docs/PRODUCT-MODEL.md §2.2).
 
 export function TopBar({
   term,
@@ -41,16 +48,17 @@ export function TopBar({
       pathname={SCHEDULE_PATH}
       context={
         <>
-          {term}
+          {term === null ? null : <TermSlot>{term}</TermSlot>}
           {compact || term === null ? null : <Slash />}
-          <div className="flex min-w-0 flex-1 items-center">{plans}</div>
+          {/* As tall as the plan tabs from the first paint, so the row
+              doesn't grow (and its tabs drop) as they arrive. */}
+          <div className="flex h-8 min-w-0 flex-1 items-center">{plans}</div>
         </>
       }
       share={<ScheduleShare />}
+      save={(phone) => <ScheduleSaveDot phone={phone} />}
       status={
         <>
-          <SyncStatusSlot compact={compact} />
-          <OfflineNote compact={compact} />
           {compact ? null : <Credits />}
           <ProblemsButton compact={compact} />
         </>
@@ -68,19 +76,18 @@ function Slash({ className }: { className?: string }) {
 }
 
 /**
- * The only sign of being offline with saved data (SPEC §3.13, DESIGN §5):
- * quiet words, no banner. With nothing saved, the calendar's place shows
- * the error and a retry instead (catalog-error.tsx).
+ * Plan sync's save dot. Being cut off from the catalog counts as offline
+ * too: signed in, the dot's hollow ring is the bar's one sign of it (§6.1;
+ * the panels' "Offline · seats as of …" lines date what's shown). Signed
+ * out, changes are saved in this browser either way, and the dot says so.
  */
-function OfflineNote({ compact }: { compact: boolean }) {
-  const offline = useCatalog(
+function ScheduleSaveDot({ phone }: { phone: boolean }) {
+  const catalogOffline = useCatalog(
     (s) => s.network === "offline" && s.terms !== null,
   );
-  if (!offline) return null;
+  const { state, sync, retry } = usePlanSaveState(false, !catalogOffline);
   return (
-    <span role="status" className="text-faint text-xs">
-      {compact ? "Offline" : "Offline · showing saved data"}
-    </span>
+    <SaveDot state={state} sync={sync} onRetry={retry} quietWhenSaved={phone} />
   );
 }
 
@@ -88,10 +95,11 @@ function Credits() {
   // Below 1536px the product tabs, term, plan tabs and Share fill the bar,
   // and the Courses panel's header already says "N courses · N credits"
   // (QA2; docs/decisions.md, "Crowded bars give their context the room").
+  // From there, a slot "18 credits" fits, held while the plan loads.
   return (
-    <div className="hidden 2xl:flex">
+    <CreditsSlot className="w-24 max-2xl:hidden">
       <CreditsStatus label={useCreditsLabel()} />
-    </div>
+    </CreditsSlot>
   );
 }
 
@@ -110,14 +118,20 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   // An empty plan has nothing to check: "No problems" on a first visit is
   // noise beside the two ways to start. The rail's Problems tab stays.
   const empty = useCurrentPlan()?.plan.courses.length === 0;
-  if (empty) return null;
   return (
-    <ProblemsStatus
-      counts={counts}
-      checking={checking}
-      compact={compact || narrow}
-      shortcut={tabById("problems").shortcut}
-      onOpen={() => openTab("problems", "click")}
-    />
+    // Its place is kept on an empty plan too, so nothing moves when the
+    // first course comes: "No problems" at its widest, the glyph's below
+    // 1024px (ProblemsSlot).
+    <ProblemsSlot compact={compact} wordsFrom="lg">
+      {empty ? null : (
+        <ProblemsStatus
+          counts={counts}
+          checking={checking}
+          compact={compact || narrow}
+          shortcut={tabById("problems").shortcut}
+          onOpen={() => openTab("problems", "click")}
+        />
+      )}
+    </ProblemsSlot>
   );
 }

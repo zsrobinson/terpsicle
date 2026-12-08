@@ -1,12 +1,8 @@
 import { cn } from "cn";
+import { initials } from "~/core/auth/initials";
 
-/** "Testudo Terrapin" → "TT"; one word → its first letter. */
-export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase();
-}
+// Kept here too: callers and tests import it beside the mark.
+export { initials };
 
 /**
  * Someone's initials in ink (the owner: black, not gray; paper in dark).

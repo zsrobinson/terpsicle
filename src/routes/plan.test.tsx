@@ -38,7 +38,6 @@ import {
   syncedPrefs,
 } from "~/features/prefs/synced-prefs";
 import { useSyncStatus } from "~/features/sync/status";
-import { SYNC_STATUS_LOOK } from "~/features/sync/view";
 import {
   aFourYear,
   aFourYearCreditEntry,
@@ -1307,7 +1306,8 @@ describe("on a phone", () => {
     await seed(PLAN);
     const user = renderPlan();
     await user.click(await screen.findByRole("button", { name: /^My plan/ }));
-    expect(await screen.findByText("Saved in this browser.")).toBeVisible();
+    // The save dot's long form: signed out, with the way to keep it.
+    expect(await screen.findByText(/^Saved in this browser\./)).toBeVisible();
   });
 
   it("keeps Undo and Redo in the plan sheet, past the toast", async () => {
@@ -1339,11 +1339,7 @@ describe("on a phone", () => {
 
   it("offers Sync now in the plan sheet while signed in", async () => {
     const syncNow = vi.fn();
-    useSyncStatus.setState({
-      status: "saved",
-      look: SYNC_STATUS_LOOK,
-      syncNow,
-    });
+    useSyncStatus.setState({ status: "saved", syncNow });
     try {
       await seed(PLAN);
       const user = renderPlan();
@@ -1353,7 +1349,7 @@ describe("on a phone", () => {
       );
       expect(syncNow).toHaveBeenCalledOnce();
     } finally {
-      useSyncStatus.setState({ status: "off", look: null, syncNow: null });
+      useSyncStatus.setState({ status: "off", syncNow: null });
     }
   });
 

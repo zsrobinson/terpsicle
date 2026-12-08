@@ -10,6 +10,7 @@ import {
 import type { SyncHost } from "~/features/sync/running";
 import { useSyncStatus } from "~/features/sync/status";
 import { track } from "~/lib/analytics";
+import { rememberFrame } from "~/lib/boot-hints";
 import type { ClientConfig } from "~/lib/config";
 import {
   applyThemePreference,
@@ -48,6 +49,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
     let stopReturning: (() => void) | undefined;
     let stopAccount: (() => void) | undefined;
     let stopTheme: (() => void) | undefined;
+    let stopSidebar: (() => void) | undefined;
     let sync: typeof import("~/features/sync/boot") | undefined;
     const db = new TerpsicleDb();
     // The email-token seat alerts' old local list: seat watches live on the
@@ -138,7 +140,17 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       // The URL's term and plan are followed from here on, and a plain
       // /schedule opens the saved view: before, loading saved prefs or the
       // demo would undo them (schedule-nav.ts).
-      if (!cancelled) useUi.setState({ restored: true });
+      if (!cancelled) {
+        useUi.setState({ restored: true });
+        // The frame snapshot's sidebar, for the next first paint
+        // (~/lib/boot-hints): kept as it changes from here on.
+        const remember = (open: boolean) =>
+          rememberFrame({ sidebar: open ? undefined : "closed" });
+        remember(useUi.getState().sidebarOpen);
+        stopSidebar = useUi.subscribe((next, prev) => {
+          if (next.sidebarOpen !== prev.sidebarOpen) remember(next.sidebarOpen);
+        });
+      }
     })();
 
     void (async () => {
@@ -158,6 +170,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       releaseSync();
       stopAccount?.();
       stopTheme?.();
+      stopSidebar?.();
       sync?.stopSync();
       persistence?.stop();
       stopReturning?.();

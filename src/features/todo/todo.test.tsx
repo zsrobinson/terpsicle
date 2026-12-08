@@ -691,9 +691,19 @@ describe("syncing, in the bar", () => {
     renderTodo();
     const bar = await screen.findByRole("banner");
     expect(await within(bar).findByText(/^ELMS synced/)).toBeVisible();
-    // Opening the page says nothing.
-    const spoken = within(bar).getByRole("status");
+    // Opening the page says nothing: ELMS's line, or the save dot's.
+    const [spoken, saved] = ["elms", "save"].map((which) => {
+      const region = within(bar)
+        .getAllByRole("status")
+        .find(
+          (el) =>
+            (el.closest("[data-save-dot]") !== null) === (which === "save"),
+        );
+      if (!region) throw new Error(`no ${which} status`);
+      return region;
+    }) as [HTMLElement, HTMLElement];
     expect(spoken).toBeEmptyDOMElement();
+    expect(saved).toBeEmptyDOMElement();
     // Sync now says what it did, in a region that was there before.
     const user = userEvent.setup();
     const settings = await openElms(user);
@@ -708,13 +718,21 @@ describe("syncing, in the bar", () => {
     await waitFor(() => expect(answer).toHaveTextContent("Synced just now."));
     // The bar says only what moved: still synced, so nothing.
     expect(spoken).toBeEmptyDOMElement();
-    // Going offline, and coming back, are.
+    // Going offline, and coming back, are: the save dot says it, once.
     await user.keyboard("{Escape}");
     try {
       act(() => onlineManager.setOnline(false));
-      await waitFor(() => expect(spoken).toHaveTextContent(/^Offline · /));
+      await waitFor(() =>
+        expect(saved).toHaveTextContent(
+          "Offline, changes are kept on this device",
+        ),
+      );
       act(() => onlineManager.setOnline(true));
-      await waitFor(() => expect(spoken).toHaveTextContent(/^ELMS synced/));
+      await waitFor(() =>
+        expect(saved).toHaveTextContent("Back online, saved"),
+      );
+      // ELMS's line never says "Offline": it keeps the time it last read.
+      expect(within(bar).queryByText(/Offline/)).toBeNull();
     } finally {
       onlineManager.setOnline(true);
     }
@@ -1232,7 +1250,13 @@ describe("offline", () => {
     signedIn();
     renderTodo();
     const bar = await screen.findByRole("banner");
-    expect(await within(bar).findByText("Offline")).toBeVisible();
+    // The save dot's hollow ring, and its sentence (§6.1): no word in the bar.
+    expect(
+      await within(bar).findByRole("button", {
+        name: "Offline. Changes stay on this device and save when you're back.",
+      }),
+    ).toHaveAttribute("data-save-shape", "unsaved");
+    expect(within(bar).queryByText("Offline")).toBeNull();
     expect(
       await screen.findByText(/^This week shows once you're connected again/),
     ).toBeVisible();

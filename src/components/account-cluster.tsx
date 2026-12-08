@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { MessageSquareText, Settings } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { AccountButton } from "~/features/auth/account-button";
 import { useAccount } from "~/features/auth/account-store";
-import { CoffeeMenuItem } from "~/features/coffee/coffee-button";
+import { CoffeeButton, CoffeeMenuItem } from "~/features/coffee/coffee-button";
 import {
   FeedbackButton,
   openFeedbackSheet,
@@ -14,24 +14,17 @@ import {
   useBellShown,
   useUnreadNote,
 } from "~/features/notifications/bell";
-import { InstallAppMenuItem } from "~/features/pwa/install-entry";
-import {
-  ActionMenuItem,
-  ActionMenuLinkItem,
-  ActionMenuSeparator,
-  usePhoneMenus,
-} from "~/ui/action-menu";
-import { AboutItems } from "./product-menu";
-import { ThemeToggle } from "./theme-toggle";
+import { ActionMenuItem } from "~/ui/action-menu";
 
-// The account cluster (the owner, 2026-09-30; its end trimmed 2026-12-07,
-// docs/decisions.md "One top bar on every page"): the end of the bar, the
-// same on every page, so no page reorders it. The bell (signed in) and the
-// account, nothing else: Feedback, Support, the theme, Settings and About
-// are the account menu's. Whatever a page adds (its status, its tools,
-// Share) sits to the left of it (docs/COHESION.md §4). On phones, and on
-// the scheduler's measured phone layout, the bell is an item in the menu
-// too, and the avatar wears the dot for what's unread.
+// The account cluster (docs/PRODUCT-MODEL.md §2.2 and §2.5; the owner,
+// 2026-09-30): the end of the bar, identical on every page at a given width
+// and sign-in state (the gate's `frame-same`), so no page reorders it.
+// Feedback, the bell (signed in), Support, then the account control, last.
+// Whatever a page adds (its save dot, status, tools, Share) sits to the
+// left of it (docs/COHESION.md §4). On phones, and on the scheduler's
+// measured phone layout, it's the account control alone: Feedback, Support
+// and the bell are rows of its menu, and the initials wear the dot for
+// what's unread.
 
 export function AccountCluster({
   feedback,
@@ -42,7 +35,10 @@ export function AccountCluster({
   side = "bottom",
   className,
 }: {
-  /** Where feedback is filed; null where there's no Feedback (`/privacy`). */
+  /**
+   * Where feedback is filed; null on a page that's no product's (`/privacy`),
+   * which files it as the site's, so the cluster is the same there too.
+   */
   feedback: FeedbackProduct | null;
   /** Where an admin's pinned notes are looked up. */
   pathname: string;
@@ -56,34 +52,31 @@ export function AccountCluster({
   side?: "bottom" | "right";
   className?: string;
 }) {
-  const phoneMenus = usePhoneMenus();
   // Until /api/me answers, the bell holds its place (below).
   const accountLoading = useAccount((s) => s.status === "loading");
   const bellShown = useBellShown();
   // On a page with the tab bar, the bell is drawn at every width and CSS
   // hides it on phones, so the server's bar is a phone's and a desktop's
-  // alike and nothing moves as it hydrates; the menu's item and the
-  // avatar's dot take its place there once the page knows it's a phone.
+  // alike and nothing moves as it hydrates; the menu's row and the
+  // initials' dot take its place there once the page knows it's a phone.
+  // Feedback and Support are hidden on phones the same way.
   const bellByCss = tabbed && !compact;
   const bellButton = bellByCss || !crowded;
   const unreadNote = useUnreadNote();
-  const folded = crowded;
-  // Feedback and Support are the menu's at every width (7B).
-  const inMenu = feedback !== null;
+  const product = feedback ?? "site";
   return (
     <div
       data-slot="account-cluster"
       className={cn("flex shrink-0 items-center gap-1", className)}
     >
-      {feedback ? (
-        <FeedbackButton
-          product={feedback}
-          pathname={pathname}
-          compact={compact}
-          showButton={false}
-          side={side}
-        />
-      ) : null}
+      <FeedbackButton
+        product={product}
+        pathname={pathname}
+        compact={compact}
+        showButton={!compact}
+        side={side}
+        className="max-md:hidden"
+      />
       <NotificationsBell
         showButton={bellButton}
         side={side}
@@ -102,26 +95,12 @@ export function AccountCluster({
           )}
         />
       ) : null}
+      {compact ? null : <CoffeeButton side={side} />}
       <AccountButton
-        compact={compact}
-        // Where signing in is off there's no account menu: its stand-in
-        // holds what the account menu would, so a phone still reaches
-        // Settings, Feedback, Support and About (docs/design/phone-parity.md).
-        fallback={
-          <ThemeToggle side="bottom" more>
-            <MoreItems feedback={inMenu} />
-          </ThemeToggle>
-        }
         signInPage={isSignInPath(pathname)}
         side={side}
-        items={
-          <MenuItems
-            feedback={inMenu}
-            bell={folded && bellShown}
-            about={tabbed && phoneMenus}
-          />
-        }
-        note={folded ? unreadNote : null}
+        phoneItems={crowded ? <PhoneItems bell={bellShown} /> : null}
+        note={crowded ? unreadNote : null}
       />
     </div>
   );
@@ -133,73 +112,20 @@ function isSignInPath(pathname: string): boolean {
 }
 
 /**
- * The "More" menu's items, where sign-in is off: Install and Settings, then
- * (on a phone, where the bar has no room for their buttons) Send feedback
- * and Support, then About, Privacy, Terms and the early-access note.
+ * What a phone's bar moves into the account menu (§2.5's row 6): Send
+ * feedback, Support and, signed in, Notifications.
  */
-function MoreItems({ feedback }: { feedback: boolean }) {
+function PhoneItems({ bell }: { bell: boolean }) {
   return (
     <>
-      <InstallAppMenuItem />
-      <ActionMenuSeparator />
-      <ActionMenuLinkItem
-        href="/settings"
-        tooltip="Download your data, or add a data file"
-        icon={<Settings aria-hidden="true" className="text-muted" />}
+      <ActionMenuItem
+        icon={<MessageSquareText aria-hidden="true" className="text-muted" />}
+        onSelect={() => openFeedbackSheet()}
       >
-        Settings
-      </ActionMenuLinkItem>
-      {feedback ? (
-        <>
-          <ActionMenuItem
-            icon={
-              <MessageSquareText aria-hidden="true" className="text-muted" />
-            }
-            onSelect={() => openFeedbackSheet()}
-          >
-            Send feedback
-          </ActionMenuItem>
-          <CoffeeMenuItem />
-        </>
-      ) : null}
-      <ActionMenuSeparator />
-      <AboutItems icons />
-    </>
-  );
-}
-
-/** What a phone's bar moves into the account menu. */
-function MenuItems({
-  feedback,
-  bell,
-  about,
-}: {
-  /** Feedback and Support. */
-  feedback: boolean;
-  bell: boolean;
-  /** The product menu's foot, where the tab bar took its place. */
-  about: boolean;
-}) {
-  if (!feedback && !bell && !about) return null;
-  return (
-    <>
-      {feedback || bell ? <ActionMenuSeparator /> : null}
-      {feedback ? (
-        <ActionMenuItem
-          icon={<MessageSquareText aria-hidden="true" className="text-muted" />}
-          onSelect={() => openFeedbackSheet()}
-        >
-          Send feedback
-        </ActionMenuItem>
-      ) : null}
+        Send feedback
+      </ActionMenuItem>
+      <CoffeeMenuItem />
       {bell ? <NotificationsMenuItem /> : null}
-      {feedback ? <CoffeeMenuItem /> : null}
-      {about ? (
-        <>
-          <ActionMenuSeparator />
-          <AboutItems icons />
-        </>
-      ) : null}
     </>
   );
 }

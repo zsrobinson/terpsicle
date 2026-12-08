@@ -117,8 +117,10 @@ test("a reload with /data out of reach starts from what's saved", {
       ]),
     );
 
-  // /data out of reach: the catalog comes from this device, search finds
-  // the course with its sections, and the bar says so quietly.
+  // /data out of reach: the catalog comes from this device, and search
+  // finds the course with its sections. Nothing in the bar says offline
+  // but its save dot (docs/PRODUCT-MODEL.md §6.1), which, signed out, still
+  // says the plan is saved in this browser.
   let cut = 0;
   await page.route("**/data/**", (route) => {
     cut++;
@@ -128,7 +130,13 @@ test("a reload with /data out of reach starts from what's saved", {
   await planOnScreen(page);
   await searchFor("cmsc 351");
   await expect(result).toContainText("4 sections", { timeout: 15_000 });
-  await expect(page.getByText("Offline · showing saved data")).toBeVisible();
+  await expect(page.getByText("Offline · showing saved data")).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-slot="app-bar"]')
+      .getByRole("button", { name: "Saved in this browser" })
+      .filter({ visible: true }),
+  ).toHaveCount(1);
   // The page did ask (the manifest's check), and was cut off.
   await expect.poll(() => cut).toBeGreaterThan(0);
 });

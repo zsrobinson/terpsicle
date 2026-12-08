@@ -1,0 +1,117 @@
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  BOOT_ATTRS,
+  bootHintsInitScript,
+  bootSidebarOpen,
+  FRAME_KEY,
+  frameSnapshotOf,
+  readFrame,
+  rememberFrame,
+  SIGNED_IN_KEY,
+} from "./boot-hints";
+
+// The frame snapshot (docs/PRODUCT-MODEL.md §2.2): kept as the app changes,
+// and painted by the head script before the page's code runs.
+
+const root = () => document.documentElement;
+
+/** The head script, as the document's head runs it. */
+function runHeadScript() {
+  new Function(bootHintsInitScript)();
+}
+
+afterEach(() => {
+  localStorage.clear();
+  for (const name of root().getAttributeNames())
+    if (name.startsWith("data-boot-")) root().removeAttribute(name);
+  root().removeAttribute("style");
+});
+
+describe("rememberFrame", () => {
+  it("keeps each part as it changes, and forgets one set to undefined", () => {
+    rememberFrame({ initials: "TS" });
+    rememberFrame({ term: { name: "Spring 2027", short: "Spring ’27" } });
+    rememberFrame({ sidebar: "closed" });
+    expect(readFrame()).toEqual({
+      initials: "TS",
+      term: { name: "Spring 2027", short: "Spring ’27" },
+      sidebar: "closed",
+    });
+    rememberFrame({ initials: undefined, sidebar: undefined });
+    expect(readFrame()).toEqual({
+      term: { name: "Spring 2027", short: "Spring ’27" },
+    });
+  });
+
+  it("leaves nothing in storage once it holds nothing", () => {
+    rememberFrame({ sidebar: "closed" });
+    rememberFrame({ sidebar: undefined });
+    expect(localStorage.getItem(FRAME_KEY)).toBeNull();
+  });
+
+  it("never keeps words CSS could break out of", () => {
+    rememberFrame({ initials: 'A"}' });
+    rememberFrame({ term: { name: "Fall 2026", short: "x\\" } });
+    expect(readFrame()).toEqual({});
+  });
+});
+
+describe("frameSnapshotOf", () => {
+  it("drops what the head script wouldn't paint", () => {
+    expect(
+      frameSnapshotOf({
+        initials: "ABCD",
+        term: { name: "Fall 2026" },
+        sidebar: "open",
+        name: "Test Student",
+      }),
+    ).toEqual({});
+    expect(frameSnapshotOf("TS")).toEqual({});
+    expect(frameSnapshotOf(null)).toEqual({});
+  });
+});
+
+describe("the head script", () => {
+  it("paints the term, the initials and a closed sidebar from the snapshot", () => {
+    localStorage.setItem(SIGNED_IN_KEY, "1");
+    rememberFrame({
+      initials: "TS",
+      term: { name: "Spring 2027", short: "Spring ’27" },
+      sidebar: "closed",
+    });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.account)).toBe("in");
+    expect(root().style.getPropertyValue(BOOT_ATTRS.initials)).toBe('"TS"');
+    expect(root().hasAttribute(BOOT_ATTRS.term)).toBe(true);
+    expect(root().style.getPropertyValue(BOOT_ATTRS.termName)).toBe(
+      '"Spring 2027"',
+    );
+    expect(root().style.getPropertyValue(BOOT_ATTRS.termShort)).toBe(
+      '"Spring ’27"',
+    );
+    expect(bootSidebarOpen()).toBe(false);
+  });
+
+  it("draws no initials for someone signed out, and a first visit as most are", () => {
+    rememberFrame({ initials: "TS" });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.account)).toBe("out");
+    expect(root().style.getPropertyValue(BOOT_ATTRS.initials)).toBe("");
+    expect(root().hasAttribute(BOOT_ATTRS.term)).toBe(false);
+    expect(bootSidebarOpen()).toBe(true);
+  });
+
+  it("paints nothing from a snapshot something else wrote badly", () => {
+    localStorage.setItem(SIGNED_IN_KEY, "1");
+    localStorage.setItem(
+      FRAME_KEY,
+      JSON.stringify({
+        initials: '"; background: red',
+        term: { name: "Fall 2026", short: '") }' },
+      }),
+    );
+    runHeadScript();
+    expect(root().style.getPropertyValue(BOOT_ATTRS.initials)).toBe("");
+    expect(root().hasAttribute(BOOT_ATTRS.term)).toBe(false);
+  });
+});

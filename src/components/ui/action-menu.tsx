@@ -31,6 +31,7 @@ import {
   POPUP_LAYER,
   POSITIONER,
 } from "./popup";
+import { SEGMENT, SEGMENTS } from "./segmented-control";
 import type { Sheet as SheetComponent } from "./sheet";
 import { quietTooltips, WithTooltip } from "./tooltip";
 
@@ -940,6 +941,87 @@ function ActionMenuRadioItem({
   );
 }
 
+/**
+ * A pick-one set in one row, drawn as the kit's segmented control: its
+ * label, then the segments (the account menu's Theme, docs/PRODUCT-MODEL.md
+ * §2.5). In a menu each segment is a radio item, so the arrow keys reach it
+ * as they reach any row. Picking keeps the menu open: the change shows at
+ * once, and the menu holds more.
+ */
+function ActionMenuSegments<T extends string>({
+  label,
+  value,
+  onValueChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onValueChange: (value: T) => void;
+  options: readonly { value: T; label: string }[];
+}) {
+  const shape = useContext(ShapeContext);
+  const labelId = useId();
+  const pick = (next: string) => {
+    const option = options.find((o) => o.value === next);
+    if (option) onValueChange(option.value);
+  };
+  const row = (segments: ReactNode) => (
+    <div
+      data-menu-segments=""
+      className={cn(
+        "flex items-center justify-between gap-3 text-sm",
+        shape.kind === "menu" ? "py-1 pr-1 pl-2" : "px-4 py-2",
+      )}
+    >
+      <span id={labelId}>{label}</span>
+      {segments}
+    </div>
+  );
+  if (shape.kind === "menu")
+    return row(
+      <Menu.RadioGroup
+        value={value}
+        onValueChange={(next: string) => pick(next)}
+        aria-labelledby={labelId}
+        className={SEGMENTS}
+      >
+        {options.map((option) => (
+          <Menu.RadioItem
+            key={option.value}
+            value={option.value}
+            closeOnClick={false}
+            // The menu's highlight is focus here: the field's ring.
+            className={cn(
+              SEGMENT,
+              "px-2.5 data-highlighted:border-ring data-highlighted:text-fg",
+            )}
+          >
+            {option.label}
+            <HapticTap />
+          </Menu.RadioItem>
+        ))}
+      </Menu.RadioGroup>,
+    );
+  return row(
+    // biome-ignore lint/a11y/useSemanticElements: a menu's group of radio items (WAI-ARIA), not a form's fieldset
+    <div role="group" aria-labelledby={labelId} className={SEGMENTS}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="menuitemradio"
+          aria-checked={option.value === value}
+          onClick={() => pick(option.value)}
+          className={cn(SEGMENT, "px-2.5")}
+        >
+          {option.label}
+          {option.value === value ? null : <HapticTap />}
+        </button>
+      ))}
+    </div>,
+  );
+}
+
 /** A setting that turns on and off. The menu stays open between taps. */
 function ActionMenuCheckboxItem({
   checked,
@@ -1212,6 +1294,7 @@ export {
   ActionMenuLinkItem,
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
+  ActionMenuSegments,
   ActionMenuSeparator,
   ActionMenuSub,
   ActionMenuText,

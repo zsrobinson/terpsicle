@@ -3,6 +3,7 @@ import type { TermId } from "~/core/schema";
 import { useSeatWatchesSync } from "~/features/alerts/seat-watches";
 import { usePlanHandoff } from "~/features/plan-handoff/use-plan-handoff";
 import { track } from "~/lib/analytics";
+import { bootSidebarOpen } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCampus, useCatalogPolling } from "~/state/data-hooks";
@@ -125,7 +126,10 @@ function Shell({
  * default would flash it back first.
  */
 function SchedulerSidebar() {
-  const open = useUi((s) => s.sidebarOpen);
+  // Until the saved prefs are read, closed if the last visit left it so
+  // (the frame snapshot's head-script mark), so it never closes after the
+  // first paint and pulls the calendar left.
+  const open = useUi((s) => s.sidebarOpen && (s.restored || bootSidebarOpen()));
   const width = useUi((s) => (s.restored ? s.sidebarWidth : null));
   const setWidth = useUi((s) => s.setSidebarWidth);
   return (

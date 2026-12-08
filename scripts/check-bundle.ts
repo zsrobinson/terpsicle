@@ -124,8 +124,8 @@ export const NEVER_EAGER: readonly { pattern: RegExp; why: string }[] = [
     why: "Notifications' list and client load on the bell's first hover, focus or open",
   },
   {
-    // Only its status (a tiny store and the top bar's icon) is eager.
-    pattern: /^src\/features\/sync\/(?!status)/,
+    // Only its status (a tiny store) and the bar's save dot are eager.
+    pattern: /^src\/features\/sync\/(?!status\.ts$|save-dot\.tsx$)/,
     why: "plan sync loads only once someone is signed in",
   },
 ];
