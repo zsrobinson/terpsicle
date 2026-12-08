@@ -234,7 +234,7 @@ export function ProductTabs({
             <span
               data-tab-name=""
               className={cn(
-                "grid transition-[grid-template-columns,opacity] duration-(--dur-reveal) ease-(--ease-sheet)",
+                "grid transition-[grid-template-columns,opacity] duration-(--dur-slow) ease-out",
                 shown
                   ? "grid-cols-[1fr] opacity-100"
                   : "grid-cols-[0fr] opacity-0",

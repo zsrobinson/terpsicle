@@ -8,15 +8,22 @@ export const POPUP_CARD =
   "rounded-2xl bg-raised text-fg shadow-lg outline-none ring-1 ring-fg/5 dark:ring-fg/10";
 
 /**
- * Enter and exit: a quick fade and zoom from 95%, as Rhea's (the `--dur-pop` motion token), from
- * the point it grew out of. Base UI sets the starting and ending styles, and
+ * A floating layer's way in and out (docs/PRODUCT-MODEL.md §5, row 6): it
+ * grows from the point it came out of (Base UI's `--transform-origin`),
+ * from 96% with a fade on `--dur-base`, and leaves quicker than it came, on
+ * `--dur-quick`. Base UI sets the starting and ending styles, and
  * `data-instant` when a close shouldn't animate (a pick, Esc). Under Reduce
  * Motion it only fades, as iOS does (the `!` beats styles.css's blanket
  * `transition: none`). ActionMenu's desktop menu uses these too, so every
  * menu looks and moves the same.
  */
-export const POPUP_MOTION =
-  "origin-(--transform-origin) transition-[opacity,scale] duration-(--dur-pop) ease-pop data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none motion-reduce:transition-opacity! motion-reduce:duration-(--dur-pop)! motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100 motion-reduce:data-instant:transition-none!";
+const LAYER_MOTION =
+  "transition-[opacity,scale] duration-(--dur-base) ease-out data-ending-style:duration-(--dur-quick) data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:transition-none motion-reduce:transition-opacity! motion-reduce:duration-(--dur-quick)! motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100 motion-reduce:data-instant:transition-none!";
+
+export const POPUP_MOTION = `origin-(--transform-origin) data-starting-style:scale-96 data-ending-style:scale-96 ${LAYER_MOTION}`;
+
+/** A dialog's: from 97%, from its own middle; it has no trigger to grow from. */
+export const DIALOG_MOTION = `data-starting-style:scale-97 data-ending-style:scale-97 ${LAYER_MOTION}`;
 
 /** A menu's card: at least 180px wide, scrolling past the screen's edge. */
 export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;

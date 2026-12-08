@@ -99,6 +99,22 @@ const RULES = {
         )
       ),
   },
+  /**
+   * duration-150, ease-[cubic-bezier(…)], transition-all: motion takes its
+   * duration and curve from the tokens (docs/PRODUCT-MODEL.md §5; styles.css),
+   * and names what moves. `duration-0` (no motion at all) is fine, and so is
+   * a value built from the tokens (`duration-[calc(var(--dur-sheet)*…)]`).
+   */
+  motionValue: {
+    pattern:
+      /\b(?:duration|delay)-(?:\d+|\[[^\]\s"'`]*\])|\bease-\[[^\]\s"'`]*\]|\bcubic-bezier\(|\btransition-all\b/g,
+    tsxOnly: true,
+    allow: (m: string) =>
+      m === "duration-0" ||
+      m === "delay-0" ||
+      (/var\(--(?:dur|ease)-/.test(m) &&
+        !/\d(?:ms|s)\b/.test(m.replace(/var\([^)]*\)/g, ""))),
+  },
   /** #e21833: use a token (bg-logo, text-muted, …). */
   hexColor: {
     pattern: /(?<=["'`\s(:])#(?:[0-9a-fA-F]{3}){1,2}(?:[0-9a-fA-F]{2})?\b/g,
@@ -420,6 +436,27 @@ describe("the rules", () => {
     ).toBe(0);
   });
 
+  it("catch raw motion values and leave the tokens alone", () => {
+    for (const line of [
+      'className="transition-opacity duration-150"',
+      'className="ease-[cubic-bezier(.2,.8,.2,1)]"',
+      'className="transition-all"',
+      'className="duration-[280ms]"',
+      'className="duration-[calc(var(--x)*400ms)]"',
+      'className="delay-75"',
+    ]) {
+      expect(bad(line, RULES.motionValue), line).toBe(1);
+    }
+    for (const line of [
+      'className="duration-(--dur-base) ease-out"',
+      'className="group-active:duration-0"',
+      'className="duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]"',
+      'className="transition-[opacity,scale]"',
+    ]) {
+      expect(bad(line, RULES.motionValue), line).toBe(0);
+    }
+  });
+
   it("find filled buttons made outside the kit", () => {
     const filled = (source: string) =>
       filledOutsideTheKit({ "/src/features/x.tsx": source }).length;
@@ -476,6 +513,10 @@ describe("the UI", () => {
   it("spaces things on the 4px rhythm", () => {
     expect(scan(SOURCES, RULES.spacingSteps)).toEqual([]);
     expect(scan(SOURCES, RULES.spacingArbitrary)).toEqual([]);
+  });
+
+  it("moves only on the motion tokens, never a raw duration or curve", () => {
+    expect(scan(SOURCES, RULES.motionValue)).toEqual([]);
   });
 
   it("colors only with tokens (bg-panel, text-muted, …), never raw values", () => {

@@ -378,13 +378,13 @@ Each rule is checkable. The check is named; "gate" means the Screens job, "token
 
 Motion shows a relationship from the model, or it isn't there. Navigation between products, tools and pages is instant on a desktop. Under Reduce Motion nothing moves; state simply changes.
 
-### Tokens (in `styles.css`; the old names stay as aliases)
+### Tokens (in `styles.css`)
 
 | Token | Value | Use |
 |---|---|---|
-| `--dur-quick` | 120ms | exits, text and icon swaps (`--dur-pop` aliases to it for exits) |
-| `--dur-base` | 180ms | popups in, rows making room, the sliding pill (`--dur-control`) |
-| `--dur-slow` | 280ms | accordions, toasts, a tab's name (`--dur-reveal`) |
+| `--dur-quick` | 120ms | exits, text and icon swaps |
+| `--dur-base` | 180ms | popups in, rows making room, the sliding pill |
+| `--dur-slow` | 280ms | accordions, toasts, a tab's name |
 | `--dur-push` / `--dur-pop-back` | 350ms / 300ms | a phone's push and pop (unchanged) |
 | `--dur-sheet` | 450ms | sheets and drawer detents (unchanged) |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | entrances, swaps |
@@ -411,7 +411,7 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 
 Left out on purpose: page and product cross-fades, skeleton pulses, error shakes, tilt, gradient text, anything on scroll. Confetti exists once, on finishing Todo's week. The sparkles shimmer is defined but unused, since no student-facing page has LLM output.
 
-Doc fixes that go with this: the glossary's "Push, pop and tab" still says a tab switch cross-fades (ended Dec 7); `--dur-tab`'s comment calls it "the product switch's cross-fade".
+The names before these (`--dur-pop`, `--dur-control`, `--dur-reveal`, `--dur-tab`, `--ease-pop`, `--ease-control`) were retired with PR 14 rather than kept as aliases: every caller names its moment's token, and the glossary's "Push, pop and tab" no longer says a tab switch cross-fades.
 
 ---
 

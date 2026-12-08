@@ -79,7 +79,7 @@ export function SheetIndent({ children }: { children: ReactNode }) {
             // dismissal: the page stays back at both (./sheet.tsx).
             "[body:has([data-slot=sheet][data-detent])_&]:[--indent-p:0]",
             "[--indent-t:calc(1-clamp(0,calc(var(--indent-p)*100000),1))]",
-            "transition-transform duration-[calc(400ms*var(--indent-t))] ease-sheet",
+            "transition-transform duration-[calc(var(--dur-indent)*var(--indent-t))] ease-sheet",
             "max-md:data-active:[transform:scale(calc(0.98+0.02*var(--indent-p)))_translateY(calc(8px*(1-var(--indent-p))))]",
             // A sheet the provider can't see (above) holds it back the same.
             "max-md:data-held:[transform:scale(calc(0.98+0.02*var(--indent-p)))_translateY(calc(8px*(1-var(--indent-p))))]",

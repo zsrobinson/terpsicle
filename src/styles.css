@@ -162,40 +162,99 @@
 }
 
 /*
- * Motion tokens (the iPhone plan §5; docs/decisions.md, "Motion through view
- * transitions"): every moving thing takes its duration and curve from here.
- * The numbers are Base UI's docs demos' (popups, the switch, the drawer;
- * vaul used the same sheet curve) and UIKit's push. Curves are theme keys,
- * so each is a utility too (`ease-pop`, `ease-sheet`). Reduce Motion stops
- * transitions outright (at the end of this file).
+ * Motion tokens (docs/PRODUCT-MODEL.md §5): every moving thing takes its
+ * duration and curve from here, and only for one of §5's moments. A raw
+ * duration or curve anywhere else fails the design-tokens test. Exits are
+ * quicker than entrances. Curves are theme keys, so each is a utility too
+ * (`ease-out`, `ease-in-out`, `ease-spring`, `ease-sheet`). Reduce Motion
+ * stops transitions outright (at the end of this file).
  *
- *   --dur-pop      menus, popovers, selects, dialogs, tooltips: scale from
- *                  98% and fade (tooltips fade only), on --ease-pop
- *   --dur-control  switches, segment fills, a tab's press, toasts
- *   --dur-tab      the product switch's cross-fade
- *   --dur-reveal   a family-bar tab's name opening and closing, on
- *                  --ease-sheet
- *   --dur-push     a push in, and --dur-pop-back its way back
- *   --dur-sheet    sheets and the workbench drawer's snaps (`duration-450`),
- *                  on --ease-sheet
- *   --dur-indent   the page behind a modal sheet scaling back, on --ease-sheet
- *   --dur-panel    a workbench sidebar sliding shut or open, on --ease-sheet
+ *   --dur-quick     120ms  exits; text and icon swaps; a digit rolling
+ *   --dur-base      180ms  popups in; rows making room; the sliding pill;
+ *                          something of yours settling in
+ *   --dur-slow      280ms  accordions; toasts; a tab's name opening
+ *   --dur-push      350ms  a phone's push in, and --dur-pop-back its way
+ *                          back (300ms)
+ *   --dur-sheet     450ms  sheets and the workbench drawer's snaps
+ *   --dur-indent    400ms  the page behind a modal sheet scaling back
+ *   --dur-panel     300ms  a workbench sidebar sliding shut or open
+ *
+ *   --ease-out      entrances and swaps
+ *   --ease-in-out   things that move while staying on screen
+ *   --ease-spring   a spring with about 4% overshoot: a switch's thumb, a
+ *                   drawn check
+ *   --ease-sheet    sheets, the drawer, the sidebar panel
+ *
+ * The names before §5 (--dur-pop, --dur-control, --dur-reveal, --dur-tab,
+ * --ease-pop, --ease-control) are gone: each caller now names the moment's
+ * own token, and navigation between products and tools is instant.
  */
 @theme {
-  --ease-pop: ease-out;
-  --ease-control: ease;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: linear(
+    0,
+    0.039 4%,
+    0.133 8%,
+    0.257 12%,
+    0.392 16%,
+    0.523 20%,
+    0.671 25%,
+    0.793 30%,
+    0.901 36%,
+    0.973 42%,
+    1.023 50%,
+    1.04 60%,
+    1.03 72%,
+    1.012 86%,
+    1
+  );
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 :root {
-  --dur-pop: 100ms;
-  --dur-control: 150ms;
-  --dur-tab: 150ms;
-  --dur-reveal: 250ms;
+  --dur-quick: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 280ms;
   --dur-push: 350ms;
   --dur-pop-back: 300ms;
   --dur-sheet: 450ms;
   --dur-indent: 400ms;
   --dur-panel: 300ms;
+}
+
+/*
+ * The motion kit's own steps (~/ui/swap, ~/ui/digits): a word or icon that
+ * changed arrives through a soft blur (§5 row 4); a digit that changed
+ * rolls in from the way the number went (row 3). Each plays once, when its
+ * element mounts, so a swap is a remount with a new key.
+ */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.96);
+  }
+}
+@keyframes digit-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+}
+@keyframes digit-down {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5em);
+  }
+}
+@utility animate-swap-in {
+  animation: swap-in var(--dur-quick) var(--ease-out);
+}
+@utility animate-digit-up {
+  animation: digit-up var(--dur-quick) var(--ease-out);
+}
+@utility animate-digit-down {
+  animation: digit-down var(--dur-quick) var(--ease-out);
 }
 
 /*
@@ -1135,7 +1194,7 @@
   }
 }
 /*
- * It steps down out of the way (--dur-tab, on the sheets' curve) while the
+ * It steps down out of the way (--dur-base, on the sheets' curve) while the
  * workbench drawer is pulled all the way up (the owner: "when the sheet is
  * all the way expanded … hide the tab/component switcher"), in a Chat room,
  * and while a finger's text field has the keyboard up: iOS lays the
@@ -1144,7 +1203,7 @@
  */
 [data-tab-bar] {
   transition:
-    transform var(--dur-tab) var(--ease-sheet),
+    transform var(--dur-base) var(--ease-sheet),
     visibility 0s;
 }
 :root[data-drawer-snap="full"] [data-tab-bar],
@@ -1152,8 +1211,8 @@
   transform: translateY(100%);
   visibility: hidden;
   transition:
-    transform var(--dur-tab) var(--ease-sheet),
-    visibility 0s linear var(--dur-tab);
+    transform var(--dur-base) var(--ease-sheet),
+    visibility 0s linear var(--dur-base);
 }
 @media (pointer: coarse) {
   /*
@@ -1203,8 +1262,8 @@
     transform: translateY(100%);
     visibility: hidden;
     transition:
-      transform var(--dur-tab) var(--ease-sheet),
-      visibility 0s linear var(--dur-tab);
+      transform var(--dur-base) var(--ease-sheet),
+      visibility 0s linear var(--dur-base);
   }
 }
 

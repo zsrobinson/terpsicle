@@ -96,7 +96,7 @@ export function OneHint({ id }: { id: HintId }) {
   return (
     <div
       data-one-hint={id}
-      className="flex min-w-0 flex-1 animate-in items-center gap-2 text-xs duration-150 fade-in-0 motion-reduce:animate-none"
+      className="flex min-w-0 flex-1 animate-in items-center gap-2 text-xs duration-(--dur-quick) fade-in-0 motion-reduce:animate-none"
     >
       <span
         aria-hidden="true"

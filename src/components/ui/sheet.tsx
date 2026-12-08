@@ -25,7 +25,7 @@ import { WithTooltip } from "./tooltip";
 // `detents={["medium", "large"]}` it opens at half the screen, and a drag or
 // a tap on the grabber takes it to full and back.
 //
-// Motion is the drawer docs': 450ms on cubic-bezier(.32,.72,0,1), and a
+// Motion is the drawer docs': --dur-sheet (450ms) on --ease-sheet, and a
 // release as quick as the fling. Reduce Motion: no slide and no scale-back,
 // the sheet fades.
 //
@@ -135,13 +135,13 @@ function Sheet({
               // progress runs from large to medium (the undimmed detent of
               // Maps), but a modal sheet dims the page at both, as iOS does.
               !steps && "opacity-[calc(1-var(--drawer-swipe-progress,0))]",
-              "transition-opacity duration-450 ease-sheet data-swiping:duration-0",
+              "transition-opacity duration-(--dur-sheet) ease-sheet data-swiping:duration-0",
               "data-ending-style:opacity-0 data-starting-style:opacity-0",
-              "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]",
+              "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]",
               // iOS 26 draws the page under Safari's bars; an absolute
               // backdrop reaches under them where a fixed one stops short.
               "supports-[-webkit-touch-callout:none]:absolute",
-              "motion-reduce:transition-opacity! motion-reduce:duration-200!",
+              "motion-reduce:transition-opacity! motion-reduce:duration-(--dur-base)!",
             )}
           />
           <Drawer.Viewport
@@ -169,9 +169,9 @@ function Sheet({
                   : "max-h-[calc(100dvh-var(--sheet-gap))]",
                 // Under the finger, then back on the sheet's curve.
                 "[transform:translateY(calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)))]",
-                "transition-transform duration-450 ease-sheet data-swiping:select-none",
+                "transition-transform duration-(--dur-sheet) ease-sheet data-swiping:select-none",
                 "data-starting-style:[transform:translateY(calc(100%+2px))] data-ending-style:[transform:translateY(calc(100%+2px))]",
-                "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]",
+                "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--dur-indent))]",
                 // What's below the screen's edge at medium becomes padding, so
                 // the list inside ends where the screen does and scrolls to
                 // its last row; then the home indicator's inset and the
@@ -184,7 +184,7 @@ function Sheet({
                 // Reduce Motion: it fades in and out where it rests.
                 "motion-reduce:data-starting-style:[transform:translateY(var(--drawer-snap-point-offset,0px))] motion-reduce:data-starting-style:opacity-0",
                 "motion-reduce:data-ending-style:opacity-0",
-                "motion-reduce:transition-opacity! motion-reduce:duration-200!",
+                "motion-reduce:transition-opacity! motion-reduce:duration-(--dur-base)!",
                 className,
               )}
             >

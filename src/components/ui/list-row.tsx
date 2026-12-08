@@ -182,7 +182,7 @@ export function GroupHeader({
               size={13}
               aria-hidden="true"
               className={cn(
-                "shrink-0 text-muted transition-transform duration-150",
+                "shrink-0 text-muted transition-transform duration-(--dur-slow) ease-out",
                 !open && "-rotate-90",
               )}
             />

@@ -281,7 +281,7 @@ function Layer({
         "absolute inset-0 flex flex-col bg-bg outline-none",
         !active && "invisible",
         animate &&
-          "fade-in-0 slide-in-from-left-2 animate-in duration-150 ease-out",
+          "fade-in-0 slide-in-from-left-2 animate-in duration-(--dur-base) ease-out",
       )}
       inert={!active}
       aria-hidden={!active}

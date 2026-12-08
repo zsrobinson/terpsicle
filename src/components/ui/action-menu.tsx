@@ -56,7 +56,7 @@ import { quietTooltips, WithTooltip } from "./tooltip";
 //
 // The desktop menu is the kit's DropdownMenu card and rows (./popup.ts):
 // Ink's look (a raised card, a hairline, the soft gray highlight) with the
-// Base UI docs' pop (--dur-pop: 100ms, scale 0.98 and a fade). The phone's
+// popups' growth from the trigger (POPUP_MOTION). The phone's
 // sheet is ./sheet.tsx, loaded only on phones.
 
 /** Below `md` (768px), where the family bar becomes the phone's bars. */
