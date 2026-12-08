@@ -502,8 +502,8 @@ function YearRow({ row, index }: { row: FourYearRow; index: number }) {
   const years = academicYearLabel(row.year);
   return (
     <section aria-label={`${name}, ${years}`} data-year={row.year}>
-      <div className="mb-1.5 flex min-h-7 items-center gap-1 px-1 max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:bg-bg max-md:px-5 max-md:py-1.5">
-        <h2 className="tnum font-medium text-muted text-xs">
+      <div className="mb-1.5 flex min-h-7 items-center gap-1 px-1 max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:bg-bg max-md:px-4 max-md:py-1.5">
+        <h2 className="emph-label tnum text-xs">
           {name} · {years}
         </h2>
         {readOnly ? null : <YearMenu year={row.year} label={name} />}
@@ -534,7 +534,7 @@ export function Board() {
   const rows = yearsOf(columns, open);
   return (
     <DepartmentColorsProvider>
-      <div className="@container space-y-5">
+      <div className="@container space-y-6">
         <ProblemDescriptions />
         <PlanSummary />
         {/* A shared plan with no credit before UMD doesn't say "None". */}
