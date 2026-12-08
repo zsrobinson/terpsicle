@@ -18,7 +18,8 @@ import {
   type GenEdRequirement,
   genEdProgressLabel,
   genEdRequirementOf,
-  genEdStatusLine,
+  genEdTally,
+  genEdTallyLine,
 } from "./gen-ed";
 import { statusAround } from "./test-helpers";
 
@@ -431,25 +432,25 @@ describe("genEdProgressLabel", () => {
   });
 });
 
-describe("genEdStatusLine", () => {
+describe("genEdTally", () => {
   const req = (needed: number) =>
     ({
       ...GEN_ED_REQUIREMENTS[0],
       needed,
     }) as GenEdRequirement;
-  it("says what's done, and what the plan adds only when it adds something", () => {
+  it("counts the categories finished courses meet, and those the plan meets", () => {
+    const tally = genEdTally([
+      { requirement: req(1), done: 1, short: 0 },
+      { requirement: req(2), done: 1, short: 0 },
+      { requirement: req(2), done: 0, short: 2 },
+    ]);
+    expect(tally).toEqual({ done: 1, planned: 2, of: 3 });
+    expect(genEdTallyLine(tally)).toBe("1 done · 2 planned");
+  });
+
+  it("says 0 done for a plan with nothing finished", () => {
     expect(
-      genEdStatusLine([
-        { requirement: req(1), done: 1, short: 0 },
-        { requirement: req(2), done: 1, short: 0 },
-        { requirement: req(2), done: 0, short: 2 },
-      ]),
-    ).toBe("1 of 3 done, 2 with what's planned");
-    expect(
-      genEdStatusLine([
-        { requirement: req(1), done: 1, short: 0 },
-        { requirement: req(2), done: 0, short: 2 },
-      ]),
-    ).toBe("1 of 2 done");
+      genEdTallyLine(genEdTally([{ requirement: req(1), done: 0, short: 0 }])),
+    ).toBe("0 done · 1 planned");
   });
 });

@@ -166,15 +166,15 @@ export function addedLine(added: readonly CourseCode[]): string {
 }
 
 /**
- * Plan's count on the next semester's column: "From Plan A: 4 of 5 placed",
- * or "From Plan A, main · 4 of 5 placed" when the term has other plans too.
+ * A semester card's foot, beside "View schedule": "2 of 4 have sections in
+ * Plan A" while the term's main plan hasn't placed them all; null once it
+ * has, or when the semester has no courses to place.
  */
-export function placedLine(
+export function sectionsLine(
   planName: string,
   { placed, total }: { readonly placed: number; readonly total: number },
-  drafts = false,
-): string {
-  return drafts
-    ? `From ${planName}, main · ${placed} of ${total} placed`
-    : `From ${planName}: ${placed} of ${total} placed`;
+): string | null {
+  if (total === 0 || placed >= total) return null;
+  const verb = total === 1 ? "has" : "have";
+  return `${placed} of ${total} ${verb} sections in ${planName}`;
 }

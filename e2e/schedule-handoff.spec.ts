@@ -63,7 +63,7 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
   await add(page, isMobile, "cmsc4xx", "Add CMSC4XX to Spring 2027");
 
-  // Only the next semester hands off.
+  // Spring 2027, the term Testudo lists, hands off.
   const column = await spring(page, isMobile);
   const view = column.getByRole("link", { name: "View schedule" });
   await expect(view).toBeVisible();
@@ -96,7 +96,7 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await line.getByRole("link", { name: "View four-year plan" }).click();
   await expect(page).toHaveURL(/\/plan\?semester=202701/);
   const back = page.getByRole("region", { name: "Spring 2027", exact: true });
-  await expect(back.getByText("From Plan A: 0 of 2 placed")).toBeVisible();
+  await expect(back.getByText("0 of 2 have sections in Plan A")).toBeVisible();
 
   // Again: the same plan, as it is.
   await back.getByRole("link", { name: "View schedule" }).click();
@@ -108,6 +108,21 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   ]);
   await expect(page.getByRole("heading", { name: "Plan A" })).toBeVisible();
   await expect.poll(() => springPlanCount(page)).toBe(1);
+
+  // The term's menu ends with the way back out, to the same semester (on a
+  // phone, the term and plan's one control).
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /^Spring 2027(,|$)/ })
+    .click();
+  await page
+    .getByRole("menu")
+    .getByRole("menuitem", { name: "View four-year plan" })
+    .click();
+  await expect(page).toHaveURL(/\/plan\?semester=202701/);
+  await expect(
+    page.getByRole("region", { name: "Spring 2027", exact: true }),
+  ).toBeVisible();
 });
 
 /** How many scheduler plans this browser has for Spring 2027. */

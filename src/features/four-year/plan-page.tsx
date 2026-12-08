@@ -68,8 +68,8 @@ import {
 // `/plan` (docs/V3.md §2.13): the four-year plan, local first, on the
 // scheduler's workbench (src/components/workbench; docs/COHESION.md §4): the family
 // bar with the plan's name, a rail of Plan's views, the open view in the
-// sidebar and the semesters as the canvas. A phone shows a strip of
-// semesters and one at a time, with the sidebar in the same drawer as the
+// sidebar and the four-year grid as the canvas (./board.tsx). A phone
+// stacks the grid's cards, with the sidebar in the same drawer as the
 // scheduler's. The first visit, with no plan yet, is a page of its own.
 
 // The phone drawer (Base UI's Drawer) is its own chunk, fetched at once on phones only.
@@ -300,13 +300,13 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           drawer={<PlanDrawer view={view} onPreload={preload} />}
           canvas={
             <>
-              {/* Share and the credits are in the family bar: nothing sits
-                  under it (docs/decisions.md, "One bar at the top"). */}
+              {/* Share is in the family bar, and nothing sits under it
+                  (docs/decisions.md, "One bar at the top"); the plan's
+                  figures are the grid's summary line. */}
               {mobile ? (
-                // Stacked semesters (docs/design/hybrid.md §2): the
-                // board's summary line, then every semester, each with its
-                // own Add, View schedule and View todos. The board stacks on
-                // its own below 36rem; the semester Search aims at is ringed.
+                // The grid stacked (docs/PRODUCT-MODEL.md §3): the summary
+                // line's three figures in a row, then every semester, a
+                // card each, the year's label sticky under the bar.
                 <div className="space-y-4 px-4 pt-3 pb-4">
                   <Board />
                   <DegreeAuditNote />

@@ -28,6 +28,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `h1` | The page doesn't have exactly one level-1 heading. |
 | `brand-fill` | Google's sign-in button's fill isn't Google's (`--google-fill`), or something inside it (a chip, a ring, a background or a shadow) is painted behind the G (`docs/PRODUCT-MODEL.md` §4.4 rule 12). It reads the page's styles, not pixels: in test mode the G isn't drawn. `/signin` captures the button at rest, hovered, focused and pressed. |
 | `panel-anatomy` | On a phone, a workbench panel (Schedule's or Plan's, `data-workbench-panel`) has more than one header row, a header (`data-panel-header`) that isn't 48px give or take a pixel, more than one area that scrolls, or the tool strip showing over a drill-in's Back bar (`docs/PRODUCT-MODEL.md` §4 rule 17). A panel with no header passes (Search's field stands in for one), and so does one the drawer holds at peek. Desktop waits on its own pass: a desktop panel header with a status line is 52px. |
+| `repeat` | The same figure of the student's shows twice in one capture: two visible elements, outside an open popup, menu or sheet, with the same `data-figure` label (`docs/PRODUCT-MODEL.md` §4.2 rule 5, one number, one home). A figure's one home marks itself (`data-figure="Credits"`, `"GPA"`, `"GenEds"`, `"Credits by kind"`); two that agree are still a repeat. |
 | `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
 
 The design-system test (`src/components/design-tokens.test.ts`) holds the
@@ -90,6 +91,9 @@ slots, the save dot) took the scheduler's and Plan's bars off the list.
 Empty and signed-out states, one way (product model PR 6) took off the first
 three: an empty plan's canvas, Plan's first visit and the landing page's
 closing link each have one filled button and the other path outlined.
+The four-year grid (product model PR 9, part 1) took Plan's credits out of
+the bar into the summary line on the canvas, and turned the `repeat` check
+on.
 
 ## Read a run
 

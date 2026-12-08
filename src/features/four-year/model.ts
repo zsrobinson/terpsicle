@@ -17,7 +17,11 @@ import {
 } from "~/core/four-year/offerings";
 import { detectFourYearProblems } from "~/core/four-year/problems";
 import { type StatusOf, statusResolver } from "~/core/four-year/status";
-import { defaultTargetTerm, fourYearColumns } from "~/core/four-year/terms";
+import {
+  betweenTerms,
+  defaultTargetTerm,
+  fourYearColumns,
+} from "~/core/four-year/terms";
 import type {
   DeptCode,
   IsoDate,
@@ -57,7 +61,7 @@ export type PlanModel = {
   readonly offerings: FourYearOfferings | null;
   /** Problems by the entries they're about, for the blocks' quiet inset. */
   readonly problemsByEntry: ReadonlyMap<LocalId, readonly FourYearProblem[]>;
-  /** Where Add puts a course: the picked semester, else the one in progress or next. */
+  /** Where Add puts a course: the picked semester (a column, or a winter or summer between them), else the one in progress or next. */
   readonly target: FourYearTerm;
   /** The next semester, which hands its courses to the scheduler (V3 §2.12). */
   readonly handoffTerm: TermId | null;
@@ -145,8 +149,11 @@ export function usePlanModel(
       // Only when a planned term's grades add something to it.
       projectedGpa: projected.credits > gpa.credits ? projected : null,
       termGpas: gpaByTerm(doc, lookup),
+      // A winter or summer a year's ⋯ added counts, though nothing's in
+      // it yet: the grid shows it while Search adds to it.
       target:
-        picked !== undefined && columns.includes(picked)
+        picked !== undefined &&
+        (columns.includes(picked) || betweenTerms(columns).includes(picked))
           ? picked
           : defaultTargetTerm(columns, statusOf),
     };

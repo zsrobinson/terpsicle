@@ -3,7 +3,6 @@ import { PanelNote } from "~/components/panel";
 import {
   type GenEdProgress,
   genEdProgressLabel,
-  genEdStatusLine,
 } from "~/core/four-year/gen-ed";
 import { Button } from "~/ui/button";
 import { GroupHeader, ListRow } from "~/ui/list-row";
@@ -138,16 +137,15 @@ export function GenEdPanel({ columns = false }: { columns?: boolean }) {
   );
 }
 
-/** "4 of 11 done, 7 with what's planned", for the view's header. */
-export function GenEdStatus() {
-  const { genEds } = useModel();
-  return <span className="tnum">{genEdStatusLine(genEds.progress)}</span>;
-}
-
-/** The GenEd view, on its route (`/plan`). */
+/**
+ * The GenEd view, on its route (`/plan`). Its header has no count: the
+ * summary line over the semesters is the count's one home (docs/
+ * PRODUCT-MODEL.md §4.2 rule 5), and reads the same allocation by
+ * `genEdTally`; the rows say each category's part of it.
+ */
 export function GenEdView() {
   return (
-    <PlanView tab="gened" status={<GenEdStatus />}>
+    <PlanView tab="gened">
       <GenEdPanel />
     </PlanView>
   );

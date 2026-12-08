@@ -1,4 +1,3 @@
-import type { GenEdProgress } from "../four-year/gen-ed";
 import type {
   ChatUnreadRoom,
   CourseCode,
@@ -113,17 +112,6 @@ export function planLine(
   const registered = plan.registered?.length ?? 0;
   if (registered > 0) parts.push(`${registered} registered`);
   return parts.join(" · ");
-}
-
-/** GenEd categories met, counting planned courses: "5 of 11". */
-export function genEdsCovered(progress: readonly GenEdProgress[]): {
-  covered: number;
-  of: number;
-} {
-  return {
-    covered: progress.filter((p) => p.short === 0).length,
-    of: progress.length,
-  };
 }
 
 /** Sorted and without repeats: one list, one query key. */

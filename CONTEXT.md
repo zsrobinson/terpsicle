@@ -601,14 +601,22 @@ Where a term in a four-year plan stands: done, in progress or planned, worked ou
 A wildcard in a four-year plan ("CMSC4XX", "Any DSHS course"), its department's dot hollow, counting 3 credits by default until you pick a real course.
 
 **View schedule (from a semester)**:
-Opens the term's main plan in Schedule (or makes "Plan A" with the semester's courses when the term has none). Never a copy; "From Plan A: 4 of 5 placed" counts it ("From Plan A, main · 4 of 5 placed" when the term has drafts too).
-_Avoid_: linked plan (it's the main plan, since 2026-09-28)
+In the foot of every semester card Testudo lists: opens the term's main plan in Schedule (or makes "Plan A" with the semester's courses when the term has none). Never a copy; while that plan is short, "2 of 4 have sections in Plan A" beside it says so. Schedule's term menu ends with "View four-year plan", the way back to the same semester.
+_Avoid_: linked plan (it's the main plan, since 2026-09-28), placed (say "have sections")
+
+**Four-year grid**:
+Plan's canvas: the summary line, Before UMD, then a row per school year ("Year 2 · 2026–27") holding its semesters as cards of equal height, two to a row from a tablet's width up, one under another on a phone. Fall and spring always show; a winter or summer only while it holds a course, added from the year's ⋯ menu. Code says `Board`, `YearRow`.
+_Avoid_: board (in copy), columns (they're cards)
+
+**Semester card**:
+One semester on the four-year grid: a header (its name, Now or Next, or Done or Planned, its credits and ⋯), a line per course (department dot, code, title, the grade once it's done, credits), "Add a course", and a foot for a term Testudo lists (View schedule; View todos on the Now term too). Only the Now card wears Plan's color, as a ring; a semester's own GPA is in its ⋯ menu. Code says `TermColumn`.
+_Avoid_: column (in copy), tile
 
 **Plan view**:
 One of Plan's five views on its rail: GenEd, Problems, Search, Samples and Import (`1` to `5`). Each is a route (`/plan`, `/plan/problems`, …), and a course opens over it as a drill-in.
 
 **Before UMD**:
-The four-year plan's column before the first semester: AP, exam and transfer credit, however many schools it came from. It always counts as done. Once it has credit it folds to one line ("Before UMD · 12 credits · AP, exam and transfer") that opens in place.
+The four-year plan's column before the first semester: AP, exam and transfer credit, however many schools it came from. It always counts as done. It folds to one line over the years ("Before UMD · 12 credits", or "Before UMD · No credit yet") that opens in place, and opens itself while Search adds to it.
 _Avoid_: Transfer column, semester 0
 
 **Transfer credit**:
@@ -645,7 +653,7 @@ _Avoid_: target GPA, expected GPA
 The palette color a department's blocks wear in Plan ("CMSC is violet"), as a dot before each line's code, never a stripe. One you pick follows you to every four-year plan; the others are worked out from the plan. Change it from the summary line's legend or a course's "Color for CMSC".
 
 **Plan summary**:
-The line over Plan's semesters: GPA (and projected GPA), credits toward 120, GenEds covered, and the department colors' legend. A shared four-year plan's has no GPA. Code says `PlanSummary`.
+The line over Plan's semesters, and the one home of its figures: GPA (with the projected GPA under it), Credits "104 of 120" with a bar, GenEds "9 of 11 planned" with a bar ("2 done · 9 planned" in its tooltip, `genEdTally`), and the department colors' legend. No other place on the page repeats one of them; the plan's bar shows only its name. A shared four-year plan's has no GPA. Code says `PlanSummary`.
 _Avoid_: dashboard, stats bar
 _Avoid_: course color (Schedule colors each course on its own)
 

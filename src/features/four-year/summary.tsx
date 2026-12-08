@@ -2,8 +2,8 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { COURSE_COLOR_LABELS } from "~/core/color";
 import { CREDITS_GOAL, CREDITS_GOAL_TOOLTIP } from "~/core/four-year/credits";
+import { genEdTally, genEdTallyLine } from "~/core/four-year/gen-ed";
 import { formatPlanGpa } from "~/core/four-year/gpa";
-import { genEdsCovered } from "~/core/home";
 import type { CourseColor, DeptCode } from "~/core/schema";
 import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
@@ -15,51 +15,129 @@ import {
 } from "./department-colors";
 import { useModel, usePlanReadOnly } from "./model";
 
-// The line over the semesters (layout A, docs/decisions.md "Plan: years as
-// rows"): the plan's GPA, its credits toward 120 and its GenEds, each a
-// number with a small word over it, and the departments' colors at the
-// end. A shared plan has no grades, so it shows no GPA at all.
+// The summary line at the top of the grid (docs/PRODUCT-MODEL.md §3): the
+// one home of the plan's GPA, its credits toward 120 and its GenEds. They
+// appear nowhere else on the page (rule 5; the gate's `repeat` check reads
+// `data-figure`), and the GenEds are counted by `genEdTally`, as the GenEd
+// panel counts them. Each figure is a label, a number with its unit beside
+// it, and a third line (a bar, or the projected GPA) at the same height in
+// all three, in tabular figures in a width of its own, so nothing moves as
+// the numbers change. The departments' dots sit at the right, as a legend.
+// A phone fits the three in one row; a shared plan has no grades, so no GPA.
 
-function Stat({
+/** Label over figure over a third line, in a width the figure can't outgrow. */
+function Figure({
   label,
-  children,
+  figure,
+  value,
+  extra,
   className,
 }: {
   label: string;
-  children: ReactNode;
+  /** The gate's name for it (`data-figure`): one per screen. */
+  figure: string;
+  value: ReactNode;
+  extra?: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-0.5", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <dt className="text-muted text-xs">{label}</dt>
-      <dd className="flex items-baseline gap-1.5">{children}</dd>
+      <dd
+        data-figure={figure}
+        className="tnum flex min-w-0 items-baseline gap-1 whitespace-nowrap"
+      >
+        {value}
+      </dd>
+      {/* The bar's line, even where there's nothing on it. */}
+      <dd className="flex h-4 min-w-0 items-center">{extra}</dd>
     </div>
   );
 }
 
-/** Earned in Plan's green, what's still to come as an outline: for the eye. */
-function CreditsMeter() {
-  const { totals } = useModel();
-  const scale = Math.max(CREDITS_GOAL, totals.total);
-  const rest = totals.inProgress + totals.planned;
+/** The figure's number, and its muted unit ("of 120"). */
+function FigureNumber({
+  n,
+  unit,
+  testId,
+  width,
+  privateValue = false,
+}: {
+  n: string;
+  unit?: string;
+  testId: string;
+  /** Room for its widest value, in characters, so the unit never moves. */
+  width: string;
+  privateValue?: boolean;
+}) {
+  return (
+    <span
+      data-testid={testId}
+      data-private={privateValue ? "" : undefined}
+      className="flex items-baseline gap-1"
+    >
+      <span className={cn("font-semibold text-xl leading-none", width)}>
+        {n}
+      </span>
+      {unit ? <span className="text-muted text-xs"> {unit}</span> : null}
+    </span>
+  );
+}
+
+/**
+ * A bar of `of` parts in ink: done filled, the rest of what's planned an
+ * outline, the remainder the track. Told apart by fill, not shade alone.
+ */
+function Meter({
+  done,
+  planned,
+  of,
+}: {
+  done: number;
+  planned: number;
+  of: number;
+}) {
+  const scale = Math.max(of, planned);
+  const rest = Math.max(0, planned - done);
   return (
     <span
       aria-hidden="true"
-      className="forced-track mt-1 flex h-1 w-24 gap-px overflow-hidden rounded-full bg-hover"
+      className="forced-track flex h-1 w-full max-w-24 gap-px overflow-hidden rounded-full bg-hover"
     >
-      {totals.earned > 0 ? (
+      {done > 0 ? (
         <span
-          className="forced-fill bg-product-plan"
-          style={{ width: `${(totals.earned / scale) * 100}%` }}
+          className="forced-fill bg-fg"
+          style={{ width: `${(done / scale) * 100}%` }}
         />
       ) : null}
       {rest > 0 ? (
         <span
-          className="ring-1 ring-product-plan ring-inset"
+          className="ring-1 ring-fg/50 ring-inset"
           style={{ width: `${(rest / scale) * 100}%` }}
         />
       ) : null}
     </span>
+  );
+}
+
+/** A figure with a tooltip of its own: a focus stop, so the keyboard reaches it. */
+function Explained({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <WithTooltip label={label}>
+      <span
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
+        tabIndex={0}
+        className="rounded-sm"
+      >
+        {children}
+      </span>
+    </WithTooltip>
   );
 }
 
@@ -113,7 +191,7 @@ function Legend() {
   return (
     <ul
       aria-label="Department colors"
-      className="flex flex-wrap items-center gap-0.5 md:ml-auto md:justify-end"
+      className="-mx-1.5 flex flex-wrap items-center gap-0.5 md:mx-0 md:ml-auto md:max-w-[50%] md:justify-end"
     >
       {[...colors].map(([dept, color]) => (
         <LegendItem key={dept} dept={dept} color={color} />
@@ -125,54 +203,83 @@ function Legend() {
 export function PlanSummary() {
   const { gpa, projectedGpa, totals, genEds } = useModel();
   const readOnly = usePlanReadOnly();
-  const covered = genEdsCovered(genEds.progress);
+  const tally = genEdTally(genEds.progress);
   return (
     <section
       aria-label="Plan summary"
-      className="flex flex-col gap-3 px-1 md:flex-row md:flex-wrap md:items-end md:gap-x-8"
+      className="flex flex-col gap-3 px-1 md:flex-row md:items-end md:gap-x-8"
     >
-      <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
-        {readOnly ? null : (
-          <Stat label="GPA">
-            <span
-              data-private=""
-              data-testid="plan-gpa"
-              className="tnum font-semibold text-2xl leading-none"
-            >
-              {formatPlanGpa(gpa.gpa)}
-            </span>
-            {projectedGpa ? (
-              <span className="tnum text-muted text-xs">
-                projected{" "}
-                <span data-private="">{formatPlanGpa(projectedGpa.gpa)}</span>
-              </span>
-            ) : null}
-          </Stat>
+      <dl
+        className={cn(
+          "grid gap-x-3 md:flex md:gap-x-8",
+          readOnly ? "grid-cols-2" : "grid-cols-3",
         )}
-        <Stat label="Credits" className="items-start">
-          <WithTooltip label={CREDITS_GOAL_TOOLTIP}>
-            {/* A focus stop, so the keyboard reaches the tooltip. */}
-            <span
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
-              tabIndex={0}
-              className="flex flex-col"
-            >
-              <span className="tnum flex items-baseline gap-1">
-                <span className="font-semibold text-2xl leading-none">
-                  {totals.total}
+      >
+        {readOnly ? null : (
+          <Figure
+            label="GPA"
+            figure="GPA"
+            className="md:w-24"
+            value={
+              <FigureNumber
+                n={formatPlanGpa(gpa.gpa)}
+                testId="plan-gpa"
+                width="min-w-[4ch]"
+                privateValue
+              />
+            }
+            extra={
+              projectedGpa ? (
+                <span className="tnum truncate text-muted text-xs">
+                  projected{" "}
+                  <span data-private="">{formatPlanGpa(projectedGpa.gpa)}</span>
                 </span>
-                <span className="text-muted text-xs">of {CREDITS_GOAL}</span>
-              </span>
-              <CreditsMeter />
-            </span>
-          </WithTooltip>
-        </Stat>
-        <Stat label="GenEds">
-          <span className="tnum font-semibold text-2xl leading-none">
-            {covered.covered}
-          </span>
-          <span className="tnum text-muted text-xs">of {covered.of}</span>
-        </Stat>
+              ) : null
+            }
+          />
+        )}
+        <Figure
+          label="Credits"
+          figure="Credits"
+          className="md:w-28"
+          value={
+            <Explained label={CREDITS_GOAL_TOOLTIP}>
+              <FigureNumber
+                n={String(totals.total)}
+                unit={`of ${CREDITS_GOAL}`}
+                testId="plan-credits"
+                width="min-w-[3ch]"
+              />
+            </Explained>
+          }
+          extra={
+            <Meter
+              done={totals.earned}
+              planned={totals.total}
+              of={CREDITS_GOAL}
+            />
+          }
+        />
+        <Figure
+          label="GenEds"
+          figure="GenEds"
+          className="md:w-32"
+          value={
+            <Explained
+              label={`${genEdTallyLine(tally)}. Counted from the GenEd codes Testudo gives each course.`}
+            >
+              <FigureNumber
+                n={String(tally.planned)}
+                unit={`of ${tally.of} planned`}
+                testId="plan-gened"
+                width="min-w-[2ch]"
+              />
+            </Explained>
+          }
+          extra={
+            <Meter done={tally.done} planned={tally.planned} of={tally.of} />
+          }
+        />
       </dl>
       <Legend />
     </section>

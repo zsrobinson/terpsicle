@@ -52,6 +52,12 @@ export type CheckId =
    * area (docs/PRODUCT-MODEL.md §4 rule 17).
    */
   | "panel-anatomy"
+  /**
+   * A figure of the student's shown twice in one capture: two visible
+   * elements with the same `data-figure` label (docs/PRODUCT-MODEL.md §4.2
+   * rule 5, "one number, one home").
+   */
+  | "repeat"
   /** The state didn't come up (its content, hydration or data). */
   | "load";
 
@@ -270,6 +276,10 @@ async function openAccountMenu(page: Page) {
 /** Plan's fixed day (as its specs use): Fall 2026, eight semesters ahead. */
 const PLAN_CLOCK = "2026-09-26T16:00:00Z";
 
+/** The sample plan's credits, in the grid's summary line. */
+const sampleCredits = (page: Page) =>
+  expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
+
 /** The Computer Science sample plan, added from the first visit. */
 async function samplePlan(page: Page) {
   await page.goto("/plan");
@@ -278,7 +288,7 @@ async function samplePlan(page: Page) {
     .click();
   const card = page.getByRole("region", { name: "Computer Science" });
   await card.getByRole("button", { name: "Add to My plan" }).click();
-  await expect(page.getByText("104 of 120 credits").first()).toBeVisible(LOAD);
+  await sampleCredits(page);
 }
 
 /** A same-origin POST from the page, as the app makes them. */
@@ -1015,7 +1025,7 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/plan",
     clock: PLAN_CLOCK,
     setup: samplePlan,
-    ready: text("104 of 120 credits"),
+    ready: sampleCredits,
   },
   // The course list's departments held back, then failing, with nothing
   // saved to fall back on: the semesters' titles wait, then say so.
@@ -1054,7 +1064,7 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/plan",
     clock: PLAN_CLOCK,
     setup: samplePlan,
-    ready: offline(text("104 of 120 credits")),
+    ready: offline(sampleCredits),
   },
   {
     route: "/plan",
@@ -1074,7 +1084,7 @@ export const SCREENS: readonly ScreenState[] = [
       clock: PLAN_CLOCK,
       setup: samplePlan,
       ready: async (page, viewport) => {
-        await text("104 of 120 credits")(page);
+        await sampleCredits(page);
         await raiseDrawer(page, viewport);
       },
     }),
@@ -1126,7 +1136,7 @@ export const SCREENS: readonly ScreenState[] = [
     clock: PLAN_CLOCK,
     setup: samplePlan,
     ready: async (page) => {
-      await text("104 of 120 credits")(page);
+      await sampleCredits(page);
       await page.keyboard.press("ControlOrMeta+k");
       await expect(page.locator("#plan-search")).toBeFocused(LOAD);
     },

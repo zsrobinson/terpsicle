@@ -7,15 +7,20 @@ import { formatPlanGpa } from "~/core/four-year/gpa";
 import {
   academicYearLabel,
   academicYearOf,
+  betweenTerms,
   entriesInTerm,
+  type FourYearRow,
   fourYearTermLabel,
+  yearsOf,
 } from "~/core/four-year/terms";
+import type { TermId } from "~/core/schema";
 import type { FourYearTerm, FourYearTermStatus } from "~/core/schema/four-year";
 import {
   ActionContextMenu,
   ActionMenu,
   ActionMenuItem,
   ActionMenuSeparator,
+  ActionMenuText,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { CARD_SURFACE } from "~/ui/card";
@@ -28,18 +33,19 @@ import {
   EntryBlock,
   ProblemDescriptions,
 } from "./block";
-import { ViewSchedule, ViewTodos } from "./column-links";
+import { SemesterFoot, useFoot } from "./column-links";
 import { DepartmentColorsProvider } from "./department-colors";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
 import { PlanSummary } from "./summary";
 
-// The semesters (V3 §2.13), the workbench's canvas, laid out as a four-year
-// spreadsheet (layout A): the summary line, "Before UMD" folded to a line,
-// then one school year to a row, its fall and spring (and any summer or
-// winter) side by side, each a quiet list of one line per course. Phone:
-// the same board, stacked, one semester at a time (it stacks on its own
-// below 36rem; docs/design/hybrid.md §2).
+// The four-year grid (docs/PRODUCT-MODEL.md §3, "The four-year grid"), the
+// workbench's canvas, laid out as years in rows (layout A): the summary line,
+// the one home of the plan's GPA, credits and GenEds; "Before UMD" folded to
+// a line; then a row per school year, its fall and spring (and a winter or
+// summer once one holds a course, added from the year's ⋯) side by side as
+// cards of equal height, each a quiet list of one line per course. A phone
+// stacks the same cards, each year's label sticky under the bar.
 
 export const STATUS_WORDS: Record<FourYearTermStatus, string> = {
   done: "Done",
@@ -153,11 +159,24 @@ function DropLine() {
 
 /** A semester's own items: on its ⋯ button and a right click on it. */
 function SemesterMenuItems({ term }: { term: FourYearTerm }) {
-  const { doc } = useModel();
+  const { doc, termGpas } = useModel();
   const nav = usePlanNav();
   const graded = entriesInTerm(doc, term).some((e) => doc.grades[e.id]);
+  // The semester's own GPA: a fact about it, not a figure of the page (the
+  // plan's GPA is the summary line's), so it's here rather than on the card.
+  const gpa = termGpas.get(term)?.gpa ?? null;
   return (
     <>
+      {gpa === null ? null : (
+        <ActionMenuText>
+          <p className="tnum">
+            {"Semester GPA "}
+            <span data-private="" data-testid="term-gpa">
+              {formatPlanGpa(gpa)}
+            </span>
+          </p>
+        </ActionMenuText>
+      )}
       <ActionMenuItem
         icon={<Plus aria-hidden="true" />}
         onSelect={() => {
@@ -192,7 +211,7 @@ function SemesterMenu({ term }: { term: FourYearTerm }) {
           variant="ghost"
           size="icon-sm"
           aria-label={`${label} options`}
-          className="-my-1 size-6 shrink-0 self-center"
+          className="size-6 shrink-0"
         >
           <MoreHorizontal aria-hidden="true" />
         </Button>
@@ -203,41 +222,37 @@ function SemesterMenu({ term }: { term: FourYearTerm }) {
   );
 }
 
-/** "13 cr · GPA 3.52": the right end of a semester's header. */
-function TermFigures({ term }: { term: FourYearTerm }) {
-  const { summaries, termGpas } = useModel();
-  const readOnly = usePlanReadOnly();
+/** "13 cr": a semester's credits, at the right end of its header. */
+function TermCredits({ term }: { term: FourYearTerm }) {
+  const { summaries } = useModel();
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
-  // A planned term's what-if grades make its GPA the same way.
-  const gpa = readOnly ? null : (termGpas.get(term)?.gpa ?? null);
   return (
     <span className="tnum shrink-0 text-muted text-xs">
       {columnCredits(summary)}
-      {gpa === null ? null : (
-        <>
-          {" · GPA "}
-          <span data-private="" data-testid="term-gpa">
-            {formatPlanGpa(gpa)}
-          </span>
-        </>
-      )}
     </span>
   );
 }
 
-/** One semester: its header, a line per course and "Add a course". */
+/**
+ * One semester, a card (docs/PRODUCT-MODEL.md §3, the four-year grid): a
+ * header with its name, its tag (Now, Next) or a status word (Done,
+ * Planned), its credits and ⋯; a line per course; "Add a course"; and, for
+ * a term Testudo lists, a foot that zooms in to it in Schedule. The Now
+ * term is the one card ringed in the product's hue; the one Search adds
+ * to is ringed in ink.
+ */
 export function TermColumn({
   term,
   className,
   heading: Heading = "h3",
 }: {
-  term: FourYearTerm;
+  term: TermId;
   className?: string;
-  /** h3 under a year's heading on desktop; h2 alone on a phone. */
+  /** h3 under a year's label; h2 where a semester stands alone. */
   heading?: "h2" | "h3";
 }) {
-  const { doc, statusOf, handoffTerm, tags } = useModel();
+  const { doc, statusOf, tags } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   const drop = useDrop(term);
@@ -245,7 +260,9 @@ export function TermColumn({
   const entries = entriesInTerm(doc, term);
   const status = statusOf(term);
   const tag = termTagOf(term, tags);
+  const now = status === "in-progress";
   const picked = nav.search.tab === "search" && nav.search.semester === term;
+  const foot = useFoot(term, { now: tag === "now", next: tag === "next" });
   const id = `term-${term}`;
   // The rows, with the drop line where a drop would land (the dragged row
   // itself left out of the count, as the drop leaves it out).
@@ -262,22 +279,21 @@ export function TermColumn({
   // The header is the semester's own: a right click there opens its menu
   // (one on a course opens the course's).
   const header = (
-    <header className="flex min-w-0 items-baseline gap-2 px-3 pt-3 pb-1">
-      <Heading id={id} className="emph-heading min-w-0 truncate">
+    <header className="flex min-h-10 min-w-0 items-center gap-2 py-1.5 pr-1.5 pl-3">
+      <Heading id={id} className="emph-heading min-w-0 truncate text-sm">
         {fourYearTermLabel(term)}
       </Heading>
       {tag ? (
         // Now and Next, as every product tags them; the status says the rest.
-        <TermTag tag={tag} className="self-center" />
+        <TermTag tag={tag} />
       ) : status === "done" && entries.length === 0 ? null : (
         // A past semester with nothing in it isn't "Done": the name is enough.
         <span className="min-w-0 truncate text-muted text-xs">
           {STATUS_WORDS[status]}
         </span>
       )}
-      {/* Credits, GPA and the ⋯ at the right end, the figures or not. */}
       <span className="flex-1" />
-      <TermFigures term={term} />
+      <TermCredits term={term} />
       {readOnly ? null : <SemesterMenu term={term} />}
     </header>
   );
@@ -285,19 +301,18 @@ export function TermColumn({
     <section
       aria-labelledby={id}
       data-term={term}
+      data-now={now ? "" : undefined}
       {...handlers}
       className={cn(
-        // Rhea's card holding a list. The semester in progress wears
-        // Plan's hue as a 2px ring; the one Search adds to is ringed in ink.
-        "flex min-w-0 flex-col p-1",
+        // Rhea's card holding a list. No colored edge: the Now term wears
+        // Four-year's hue as a 2px ring, the one Search adds to an ink one.
+        "flex min-w-0 flex-col",
         CARD_SURFACE,
-        status === "in-progress" && "ring-2 ring-primary dark:ring-primary",
+        now && "ring-2 ring-primary dark:ring-primary",
         picked && "ring-2 ring-fg dark:ring-fg",
         className,
       )}
     >
-      {/* Name and tag on the left, credits and GPA on the right; anything
-          too wide ends in an ellipsis inside the column. */}
       {readOnly ? (
         header
       ) : (
@@ -318,25 +333,27 @@ export function TermColumn({
           <div className="pb-1.5" />
         )
       ) : (
-        <>
-          <div className="px-1 pb-1">
-            <AddButton term={term} />
-          </div>
-          {/* The links at the foot line up across a year's semesters. */}
-          <div className="flex-1" />
-          {term === handoffTerm ? <ViewSchedule termId={term} /> : null}
-          {status === "in-progress" ? <ViewTodos /> : null}
-        </>
+        <div className="px-1 pb-1">
+          <AddButton term={term} />
+        </div>
+      )}
+      {/* The feet line up across a row: the cards are of equal height. */}
+      <div className="flex-1" />
+      {readOnly ? null : (
+        <SemesterFoot
+          termId={term}
+          schedule={foot.schedule}
+          todos={foot.todos}
+        />
       )}
     </section>
   );
 }
 
 /**
- * AP, exam and transfer credit, across the top: one line once it has
- * some ("Before UMD · 12 credits · AP, exam and transfer"), opened in
- * place by its button. Empty in your own plan, it stays open, so its "Add
- * a course" is there.
+ * AP, exam and transfer credit: one folded row over the years, "Before UMD
+ * · 12 credits", that opens in place on a click (a disclosure button), and
+ * opens itself while Search adds to it.
  */
 function BeforeRow() {
   const { doc, summaries } = useModel();
@@ -351,10 +368,13 @@ function BeforeRow() {
   const picked =
     nav.search.tab === "search" && nav.search.semester === "before";
   const [expanded, setExpanded] = useState(false);
-  const folds = entries.length > 0;
-  const open = !folds ? !readOnly : expanded;
+  const open = expanded || picked;
   const listId = "before-umd-list";
   const credits = summary && summary.entries > 0 ? summary.credits : 0;
+  const words =
+    entries.length === 0
+      ? "No credit yet"
+      : `${credits} ${credits === 1 ? "credit" : "credits"}`;
   return (
     <section
       aria-labelledby="term-before"
@@ -367,120 +387,160 @@ function BeforeRow() {
         over && "outline-2 outline-fg outline-dashed -outline-offset-2",
       )}
     >
-      <header className="flex min-w-0 items-center px-1 py-1">
-        {folds ? (
-          // The whole line is the button: its words say what's folded.
-          <h2 className="emph-heading min-w-0 flex-1">
-            <WithTooltip
-              label={
-                expanded
-                  ? "Hide credit from before UMD"
-                  : "Show credit from before UMD"
-              }
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={expanded}
-                aria-controls={listId}
-                onClick={() => setExpanded((was) => !was)}
-                className="w-full min-w-0 justify-start gap-2 px-2"
-              >
-                <ChevronRight
-                  aria-hidden="true"
-                  className={cn("text-muted", expanded && "rotate-90")}
-                />
-                <span id="term-before" className="shrink-0 font-semibold">
-                  Before UMD
-                </span>
-                <span className="tnum min-w-0 truncate font-normal text-muted text-xs">
-                  {credits} {credits === 1 ? "credit" : "credits"} · AP, exam
-                  and transfer
-                </span>
-              </Button>
-            </WithTooltip>
-          </h2>
-        ) : (
-          <>
-            <h2 id="term-before" className="emph-heading shrink-0 px-2 py-1">
+      {/* Named "Before UMD" like its region; the button adds its credits. */}
+      <h2 aria-labelledby="term-before" className="emph-heading min-w-0">
+        <WithTooltip
+          label={
+            open
+              ? "Hide credit from before UMD"
+              : "Show AP, exam and transfer credit"
+          }
+        >
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setExpanded(!open)}
+            className="w-full min-w-0 justify-start gap-2 px-2 max-md:h-11"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={cn(
+                "text-muted transition-transform duration-(--dur-slow) ease-(--ease-out)",
+                open && "rotate-90",
+              )}
+            />
+            <span id="term-before" className="shrink-0 font-semibold">
               Before UMD
-            </h2>
-            <span className="min-w-0 truncate text-muted text-xs">
-              AP, exam and transfer
             </span>
-          </>
+            <span className="tnum min-w-0 truncate font-normal text-muted text-xs">
+              · {words}
+            </span>
+          </Button>
+        </WithTooltip>
+      </h2>
+      <div id={listId} hidden={!open} className="px-1 pb-1">
+        {entries.length > 0 ? (
+          <ul
+            aria-label="Before UMD courses"
+            className="grid w-full grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-3"
+          >
+            {entries.map((entry) => (
+              <EntryBlock key={entry.id} entry={entry} status="done" />
+            ))}
+          </ul>
+        ) : null}
+        {readOnly ? null : (
+          <div className="max-w-[260px]">
+            <AddButton term="before" />
+          </div>
         )}
-      </header>
-      {open ? (
-        <div id={listId} className="px-1 pb-1">
-          {folds ? (
-            <ul
-              aria-label="Before UMD courses"
-              className="grid w-full grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-3"
-            >
-              {entries.map((entry) => (
-                <EntryBlock key={entry.id} entry={entry} status="done" />
-              ))}
-            </ul>
-          ) : null}
-          {readOnly ? null : (
-            <div className="max-w-[260px]">
-              <AddButton term="before" />
-            </div>
-          )}
-        </div>
-      ) : (
-        // Folded, the list's id still names something for aria-controls.
-        <div id={listId} hidden />
-      )}
+      </div>
     </section>
   );
 }
 
-// A year's semesters side by side, or stacked in a narrow canvas (a tablet,
-// with the sidebar open). Every year has the canvas's whole width, a row
-// of a four-year spreadsheet; in a canvas too narrow for a winter and a
-// summer beside its fall and spring, they go two to a line.
-function yearTerms(terms: number): string {
-  if (terms >= 4) return "@xl:grid-cols-2 @3xl:grid-cols-4";
-  if (terms === 3) return "@xl:grid-cols-2 @3xl:grid-cols-3";
-  return "@xl:auto-cols-[minmax(0,1fr)] @xl:grid-flow-col";
+/** The winter and summer a year can add: what its ⋯ offers. */
+function yearOpenings(
+  year: number,
+  columns: readonly FourYearTerm[],
+): TermId[] {
+  return betweenTerms(columns).filter(
+    (t) => academicYearOf(t) === year && !columns.includes(t),
+  );
 }
 
-/** Desktop: every semester at once. */
+/** A year's ⋯: adds its winter or summer, by opening Search pointed at it. */
+function YearMenu({ year, label }: { year: number; label: string }) {
+  const { columns } = useModel();
+  const nav = usePlanNav();
+  const openings = yearOpenings(year, columns);
+  if (openings.length === 0) return null;
+  return (
+    <ActionMenu
+      title={label}
+      tooltip={`Add a winter or summer to ${label}`}
+      align="start"
+      className="w-[200px]"
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`${label} options`}
+          className="size-6 shrink-0 text-muted"
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      }
+    >
+      {openings.map((term) => (
+        <ActionMenuItem
+          key={term}
+          icon={<Plus aria-hidden="true" />}
+          onSelect={() => {
+            nav.go(addCourseSearch(term));
+            focusSearch("column");
+          }}
+        >
+          Add {fourYearTermLabel(term)}
+        </ActionMenuItem>
+      ))}
+    </ActionMenu>
+  );
+}
+
+/**
+ * A school year's row: a quiet label ("Year 1 · 2026–27"), sticky under the
+ * bar on a phone, then its semesters as cards of equal height, two to a
+ * line once the canvas has room (a year with a winter and a summer goes
+ * two by two, never four across), one above another on a phone.
+ */
+function YearRow({ row, index }: { row: FourYearRow; index: number }) {
+  const readOnly = usePlanReadOnly();
+  const name = `Year ${index + 1}`;
+  const years = academicYearLabel(row.year);
+  return (
+    <section aria-label={`${name}, ${years}`} data-year={row.year}>
+      <div className="mb-1.5 flex min-h-7 items-center gap-1 px-1 max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:bg-bg max-md:px-4 max-md:py-1.5">
+        <h2 className="emph-label tnum text-xs">
+          {name} · {years}
+        </h2>
+        {readOnly ? null : <YearMenu year={row.year} label={name} />}
+      </div>
+      <div className="grid gap-3 @xl:grid-cols-2">
+        {row.terms.map((term) => (
+          <TermColumn key={term} term={term} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The canvas: the summary line, Before UMD, then a row per school year. */
 export function Board() {
   const { columns, doc } = useModel();
+  const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   const hasBefore = doc.entries.some((e) => e.term === "before");
-  const years = new Map<number, FourYearTerm[]>();
-  for (const term of columns) {
-    if (term === "before") continue;
-    const year = academicYearOf(term);
-    years.set(year, [...(years.get(year) ?? []), term]);
-  }
-  const ordered = [...years.entries()].sort(([a], [b]) => a - b);
+  // A winter or summer a year's ⋯ added shows while Search adds to it,
+  // though nothing's in it yet.
+  const adding =
+    !readOnly && nav.search.tab === "search" ? nav.search.semester : undefined;
+  const open =
+    adding !== undefined && betweenTerms(columns).includes(adding as TermId)
+      ? adding
+      : undefined;
+  const rows = yearsOf(columns, open);
   return (
     <DepartmentColorsProvider>
-      <div className="@container space-y-4">
+      <div className="@container space-y-6">
         <ProblemDescriptions />
         <PlanSummary />
         {/* A shared plan with no credit before UMD doesn't say "None". */}
         {readOnly && !hasBefore ? null : <BeforeRow />}
-        {ordered.map(([year, terms], i) => (
-          <section
-            key={year}
-            aria-label={`Year ${i + 1}, ${academicYearLabel(year)}`}
-          >
-            <h2 className="emph-heading mb-1.5 flex items-baseline gap-2 px-1 text-sm">
-              <span>Year {i + 1}</span>
-              <span className="emph-meta">{academicYearLabel(year)}</span>
-            </h2>
-            <div className={cn("grid gap-2", yearTerms(terms.length))}>
-              {terms.map((term) => (
-                <TermColumn key={term} term={term} />
-              ))}
-            </div>
-          </section>
+        {rows.map((row, i) => (
+          <YearRow key={row.year} row={row} index={i} />
         ))}
       </div>
     </DepartmentColorsProvider>

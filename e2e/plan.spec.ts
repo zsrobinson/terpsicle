@@ -135,11 +135,9 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
     .getByRole("button", { name: "Add CMSC4XX to Spring 2027", exact: true })
     .click();
   await expect(spring.getByText("Any CMSC 400-level")).toBeVisible();
-  // The bar's credits: its status on a desktop, under the plan's name on a
-  // phone (nothing sits under the bar).
-  await expect(
-    page.getByRole("banner").getByText("6 of 120 credits"),
-  ).toBeVisible();
+  // The credits' one home: the summary line over the semesters, not the bar.
+  await expect(page.getByTestId("plan-credits")).toHaveText("6 of 120");
+  await expect(page.getByRole("banner").getByText(/of 120/)).toHaveCount(0);
 
   // Move CMSC351 with the keyboard alone: its menu, Move to…, Fall 2027.
   await spring.getByRole("button", { name: "CMSC351 options" }).focus();

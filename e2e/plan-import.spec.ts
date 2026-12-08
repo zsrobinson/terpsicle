@@ -109,17 +109,15 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await expect(
     page.getByText("Imported 20 courses from 4 semesters and Before UMD"),
   ).toBeVisible();
-  await expect(page.getByText("68 of 120 credits").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
   // GenEd progress counts what came in: ENGL101 by AP is Academic Writing,
   // and AP Calculus (MATH140 and MATH141) is Math and Analytic Reasoning.
   // ARTH200 and PHIL140 aren't in the mock catalog, so the transcript's
   // DSHU counts for them: Humanities. AP Chemistry stays credit with the
   // transcript's DSNL, which with AP Physics's DSNS is Natural Sciences.
+  // Every semester of the fixture is done: the 7 planned are the 7 done.
+  await expect(page.getByTestId("plan-gened")).toHaveText("7 of 11 planned");
   const gened = page.getByRole("region", { name: "GenEd progress" });
-  await expect(
-    // Every semester of the fixture is done: nothing is only planned.
-    gened.getByText("7 of 11 done", { exact: true }),
-  ).toBeVisible();
   await expect(
     gened.getByRole("listitem").filter({ hasText: "Natural Sciences" }),
   ).toContainText("Done");
@@ -145,9 +143,9 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
 
   // One step: undo takes the whole import back, redo brings it again.
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByText("0 of 120 credits").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("0 of 120");
   await page.keyboard.press("ControlOrMeta+Shift+z");
-  await expect(page.getByText("68 of 120 credits").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
 
   // Grades show on done blocks, and one menu item removes them all.
   const fallAgain = await semester(page, isMobile, "Fall 2024");
@@ -156,7 +154,7 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await page.getByRole("menuitem", { name: "Remove grades" }).click();
   await expect(page.getByText("Removed the grades from My plan")).toBeVisible();
   await expect(fallAgain.getByText("A-", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("68 of 120 credits").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("68 of 120");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(fallAgain.getByText("A-", { exact: true })).toBeVisible();
 });
@@ -239,11 +237,13 @@ test("a year with a winter and a summer keeps every semester's text inside its c
           page.getByRole("region", { name, exact: true }).boundingBox(),
         ),
       );
-      for (const box of boxes) {
-        // One line of four, each wide enough for a block's code and title.
-        expect(box?.y).toBe(boxes[0]?.y);
-        expect(box?.width).toBeGreaterThanOrEqual(200);
-      }
+      // Two to a row: Fall and Winter over Spring and Summer, each wide
+      // enough for a block's code and title.
+      const [fallBox, winterBox, springBox, summerBox] = boxes;
+      expect(winterBox?.y).toBe(fallBox?.y);
+      expect(summerBox?.y).toBe(springBox?.y);
+      expect(springBox?.y ?? 0).toBeGreaterThan(fallBox?.y ?? 0);
+      for (const box of boxes) expect(box?.width).toBeGreaterThanOrEqual(200);
     }
   }
 });

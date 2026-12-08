@@ -7,9 +7,13 @@ import {
   creditsHeadline,
   creditTotals,
 } from "~/core/four-year/credits";
-import { allocateGenEds } from "~/core/four-year/gen-ed";
+import {
+  allocateGenEds,
+  genEdTally,
+  genEdTallyLine,
+} from "~/core/four-year/gen-ed";
 import { statusResolver } from "~/core/four-year/status";
-import { fourYearDepts, genEdsCovered } from "~/core/home";
+import { fourYearDepts } from "~/core/home";
 import type { AcademicCalendar, IsoDate } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { ListRow } from "~/ui/list-row";
@@ -38,13 +42,12 @@ export function PlanSection({
     if (!lookup) return null;
     const statusOf = statusResolver(today, calendars);
     const totals = creditTotals(doc, lookup, statusOf);
-    const genEds = genEdsCovered(
-      allocateGenEds(doc, lookup, statusOf).progress,
-    );
+    const genEds = genEdTally(allocateGenEds(doc, lookup, statusOf).progress);
     return {
       total: totals.total,
       credits: creditsHeadline(totals),
-      genEds: `${genEds.covered} of ${genEds.of} GenEds covered`,
+      // Four-year's words for the count (genEdTally), not a second phrasing.
+      genEds: `GenEds: ${genEdTallyLine(genEds)}`,
     };
   }, [doc, lookup, today, calendars]);
 
@@ -61,7 +64,9 @@ export function PlanSection({
           className="relative mx-0 px-0 hover:bg-hover"
           secondary={
             line ? (
-              <span className="tnum">{line.genEds}</span>
+              <span className="tnum" data-figure="GenEds">
+                {line.genEds}
+              </span>
             ) : (
               <Skeleton className="mt-1 h-3 w-40" />
             )
@@ -72,6 +77,7 @@ export function PlanSection({
                 value={line.total}
                 max={CREDITS_GOAL}
                 words={line.credits}
+                figure="Credits"
                 className="text-fg"
               />
             ) : (

@@ -11,7 +11,6 @@ import {
   aSectionSnapshot,
   aTimedMeeting,
 } from "~/fixtures";
-import { GEN_ED_REQUIREMENTS, type GenEdProgress } from "../four-year/gen-ed";
 import {
   type ChatUnreadRoom,
   DEFAULT_TRAVEL_SETTINGS,
@@ -22,7 +21,6 @@ import { campusMap, EMPTY_CAMPUS } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
   fourYearDepts,
-  genEdsCovered,
   greeting,
   openWatches,
   planDepts,
@@ -353,26 +351,6 @@ describe("openWatches", () => {
       { termId: "202701", courseCode: "MATH240", sectionCode: "0201", open: 1 },
     ]);
     expect(openWatches([watch("CMSC351-0101")], "202701", null)).toEqual([]);
-  });
-});
-
-describe("genEdsCovered", () => {
-  it("counts the categories with nothing short", () => {
-    const progress = GEN_ED_REQUIREMENTS.map(
-      (requirement, n): GenEdProgress => ({
-        requirement,
-        done: 0,
-        inProgress: 0,
-        planned: 0,
-        entryIds: [],
-        short: n < 3 ? 0 : 1,
-        searchCodes: [],
-      }),
-    );
-    expect(genEdsCovered(progress)).toEqual({
-      covered: 3,
-      of: GEN_ED_REQUIREMENTS.length,
-    });
   });
 });
 
