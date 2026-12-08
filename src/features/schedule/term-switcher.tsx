@@ -1,16 +1,26 @@
+import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
 import { rememberFrame } from "~/lib/boot-hints";
+import { crossLinkClicked } from "~/lib/cross-link";
 import { useCatalog } from "~/state/catalog-store";
+import {
+  fourYearLinkDb,
+  readFourYearColumn,
+  useLiveQuery,
+} from "~/state/four-year-link";
 import { useActiveTerm, useTermTags } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
 import { useWorkspace } from "~/state/workspace-store";
 import {
   ActionMenu,
+  ActionMenuLinkItem,
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
   ActionMenuSeparator,
@@ -84,6 +94,7 @@ export function TermSwitcher() {
         plans={plans}
         mainPlans={mainPlans}
       />
+      <ViewFourYearItem termId={term.id} />
     </ActionMenu>
   );
 }
@@ -141,6 +152,39 @@ export function TermItems({
           </ActionMenuRadioGroup>
         </>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * The term menu's last item: the way out to the same term at the farthest
+ * zoom, the four-year plan (docs/PRODUCT-MODEL.md §1, "Zooming must be
+ * visible and two-way"). A semester card there has "View schedule" back.
+ * The term menu's and the phone's plans sheet's; as with the Courses tab's
+ * four-year line, only for someone with a four-year plan in this browser,
+ * or once Plan is listed.
+ */
+export function ViewFourYearItem({ termId }: { termId: string }) {
+  const listed = useAccount((s) => s.flags.plan);
+  const column = useLiveQuery(termId, () =>
+    readFourYearColumn(fourYearLinkDb(), termId),
+  );
+  if (!listed && !column?.hasDoc) return null;
+  return (
+    <>
+      <ActionMenuSeparator />
+      <ActionMenuLinkItem
+        tooltip="This term among all your semesters, in your four-year plan"
+        render={
+          <Link
+            to="/plan"
+            search={{ semester: termId }}
+            onClick={() => crossLinkClicked("schedule", "plan")}
+          />
+        }
+      >
+        <IntegrationLabel product="plan" />
+      </ActionMenuLinkItem>
     </>
   );
 }

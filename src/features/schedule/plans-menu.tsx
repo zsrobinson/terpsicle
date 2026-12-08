@@ -33,7 +33,7 @@ import {
   renamePlan,
 } from "./actions";
 import { RenameInput } from "./plan-tabs";
-import { TermItems } from "./term-switcher";
+import { TermItems, ViewFourYearItem } from "./term-switcher";
 
 // The phone's term and plan (docs/decisions.md, "One bar at the top"): one
 // control in the family bar, "Spring ’27 Next / Plan A", opening one sheet
@@ -216,6 +216,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         plans={allPlans}
         mainPlans={mainPlans}
       />
+      <ViewFourYearItem termId={term.id} />
     </ActionMenu>
   );
 }
