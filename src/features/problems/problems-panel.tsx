@@ -1,5 +1,5 @@
 import { MessageText } from "~/components/message-text";
-import { PanelBody, PanelHeader } from "~/components/panel";
+import { PanelBody, PanelHeader, PanelNote } from "~/components/panel";
 import {
   ProblemAction,
   ProblemList,
@@ -18,6 +18,7 @@ import {
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { sectionMeetingWords } from "~/features/course-details/words";
+import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { planLabel } from "~/features/schedule/plan-label";
 import {
   useCurrentPlan,
@@ -45,6 +46,8 @@ export function ProblemsPanel() {
   const current = useCurrentPlan();
   const { problems, checking } = usePlanProblemsState();
   const hasPlaced = current?.plan.courses.some((c) => c.sectionCode !== null);
+  // Nothing to check the plan against until the term's courses load.
+  const failed = useCatalogFailure() !== null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -60,7 +63,11 @@ export function ProblemsPanel() {
         }
       />
       <PanelBody>
-        {(checking || !current) && hasPlaced !== false ? (
+        {failed && (checking || !current) ? (
+          <PanelNote>
+            Problems show here once this term's courses load.
+          </PanelNote>
+        ) : (checking || !current) && hasPlaced !== false ? (
           <Checking />
         ) : problems.length === 0 ? (
           <ProblemsClear>
