@@ -175,14 +175,18 @@ function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
           />
         )}
       </PageSection>
-      <PageSection title="Add a calendar file">
-        <p className="text-muted">
-          Deadlines that aren't in ELMS? Add an .ics file you exported. It's
-          read on this device, and only its deadlines are saved. A file doesn't
-          update, so add a new one when your deadlines change.
-        </p>
-        <FileDrop />
-      </PageSection>
+      {/* With the connection, not before it: the steps above are taller
+          than their placeholder, so this would move down as they came. */}
+      {phase === "loading" ? null : (
+        <PageSection title="Add a calendar file">
+          <p className="text-muted">
+            Deadlines that aren't in ELMS? Add an .ics file you exported. It's
+            read on this device, and only its deadlines are saved. A file
+            doesn't update, so add a new one when your deadlines change.
+          </p>
+          <FileDrop />
+        </PageSection>
+      )}
     </>
   );
 }

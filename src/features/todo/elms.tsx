@@ -396,6 +396,30 @@ export function TodoSyncButton({
 }
 
 /**
+ * The sync slot's place while the account answers, where this browser was
+ * last signed in (the head script's mark, ~/lib/boot-hints): unseen, the
+ * slot's own glyph and word, so nothing beside it moves when it arrives.
+ */
+export function TodoSyncPlaceholder() {
+  const Icon = ICONS.loading;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="todo-sync-placeholder"
+      className={cn(
+        SYNC_SLOT_CLASS,
+        "pointer-events-none invisible hidden [:root[data-boot-account=in]_&]:flex",
+      )}
+    >
+      <SyncSlotFace
+        icon={<Icon size={15} strokeWidth={1.75} />}
+        word={SYNC_NAME}
+      />
+    </span>
+  );
+}
+
+/**
  * The sync's settings on a phone: a sheet over the page, opened from the
  * bar's sync slot or the first visit. It's the page's, outside the drawer, so
  * it covers the tab bar as every sheet does.

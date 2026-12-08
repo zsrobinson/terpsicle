@@ -21,3 +21,18 @@ export function TodoSaveDot({ phone }: { phone: boolean }) {
   });
   return <SaveDot state={state} quietWhenSaved={phone} />;
 }
+
+/**
+ * The save dot's place while the account answers, where this browser was
+ * last signed in (the head script's mark, ~/lib/boot-hints): the bar's end
+ * doesn't move left when the dot arrives with the account.
+ */
+export function TodoSaveDotPlaceholder() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="todo-save-placeholder"
+      className="hidden size-6 shrink-0 [:root[data-boot-account=in]_&]:block"
+    />
+  );
+}

@@ -47,11 +47,16 @@ import { WithTooltip } from "~/ui/tooltip";
 import { WeekAgenda, WeekGrid } from "./calendar";
 import { startTask } from "./composer";
 import { todoCourseColors, useSchedulerCourses } from "./course-colors";
-import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
+import {
+  SyncLine,
+  SyncSheet,
+  TodoSyncButton,
+  TodoSyncPlaceholder,
+} from "./elms";
 import { showUndoInRow } from "./just-checked";
 import { PhoneWeek } from "./phone-week";
 import { SampleWeek } from "./sample";
-import { TodoSaveDot } from "./save-dot";
+import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
   type CourseRow,
   type SidebarSchedule,
@@ -463,6 +468,7 @@ function useTodoWeek(
       onHide,
       courses: taskCourses,
       colors,
+      ready: phase === "ready",
     },
     hasFileItems: items.some((i) => i.source === "file"),
   };
@@ -608,7 +614,8 @@ function TodoCanvas({
         />
       </div>
     );
-  // While it loads, the week's days are already there, empty.
+  // While it loads, the week's days are already there, empty: on a desktop
+  // as their headings; as a list, once the week has come.
   const toSync = week.firstVisit || (online && feed?.status === "broken");
   const hint = week.firstVisit ? (
     <FirstVisitHint stacked={agenda} />
@@ -630,13 +637,17 @@ function TodoCanvas({
         sidebar={week.sidebar}
         hint={hint ? <div className={aside}>{hint}</div> : null}
         elms={feed !== null && feed.status !== "broken"}
+        ready={week.phase === "ready"}
       />
     );
   if (agenda)
     return (
       <>
         {hint ? <div className={cn("p-3", aside)}>{hint}</div> : null}
-        <WeekAgenda anchor={anchor} props={week.props} />
+        {/* Its days appear with the week, not one by one pushed down. */}
+        {week.phase === "ready" ? (
+          <WeekAgenda anchor={anchor} props={week.props} />
+        ) : null}
       </>
     );
   const floats = hint && !week.firstVisit;
@@ -650,7 +661,11 @@ function TodoCanvas({
         floats ? ({ "--todo-hint-room": "6rem" } as CSSProperties) : undefined
       }
     >
-      <WeekGrid anchor={anchor} props={week.props} />
+      <WeekGrid
+        anchor={anchor}
+        props={week.props}
+        ready={week.phase === "ready"}
+      />
       {hint && week.firstVisit ? (
         // Floats under the day names, as Schedule's hints do: the week is
         // empty, so it covers nothing.
@@ -737,10 +752,16 @@ function TodoWorkbench({
               />
             ) : undefined
           }
+          // While the account answers, the save dot's and the sync slot's
+          // places are held where this browser was last signed in, so the
+          // bar's end doesn't jump left when they arrive (the gate's
+          // frame-shift).
           save={
             signedIn
               ? (phone: boolean) => <TodoSaveDot phone={phone} />
-              : undefined
+              : status === "loading"
+                ? () => <TodoSaveDotPlaceholder />
+                : undefined
           }
           status={
             signedIn ? (
@@ -749,6 +770,8 @@ function TodoWorkbench({
                 now={week.props.now}
                 ready={week.phase === "ready"}
               />
+            ) : status === "loading" ? (
+              <TodoSyncPlaceholder />
             ) : undefined
           }
         />

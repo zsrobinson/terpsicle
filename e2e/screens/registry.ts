@@ -1713,11 +1713,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         "signed in",
         "the loading section gives way to the settings",
       ],
-      ["/todo", "ELMS connected", "the week moves as its tasks arrive"],
-      ["/todo", "long task title", "the week moves as its tasks arrive"],
-      ["/todo", "offline", "the week moves as its tasks arrive"],
-      ["/todo", "no ELMS yet", "the connect card moves as the page loads"],
-      ["/todo/connect", "signed in", "the steps move as the page loads"],
     ] as const
   ).map(
     ([route, state, why]): KnownFailure => ({
