@@ -889,6 +889,8 @@ export function inspectPage(): {
       let points = 0;
       let covered = 0;
       let coveredBy: Element | null = null;
+      // Where it was hit, for the finding: what of it shows, and the cover's top.
+      let where = "";
       for (const r of range.getClientRects()) {
         if (r.width < 2 || r.height < 2) continue;
         const rect = { l: r.left, t: r.top, r: r.right, b: r.bottom };
@@ -917,6 +919,8 @@ export function inspectPage(): {
             const cover = coverAt(owner, x, y);
             if (cover) {
               covered++;
+              if (!coveredBy)
+                where = ` (it shows from y ${t.toFixed(1)} to ${b.toFixed(1)}; the cover starts at ${cover.getBoundingClientRect().top.toFixed(1)})`;
               coveredBy ??= cover;
             }
           }
@@ -927,7 +931,7 @@ export function inspectPage(): {
         out.push({
           check: "covered",
           element: describe(owner),
-          detail: `${Math.round((covered / points) * 100)}% of it is under ${describe(coveredBy)}`,
+          detail: `${Math.round((covered / points) * 100)}% of it is under ${describe(coveredBy)}${where}`,
         });
       }
     }
