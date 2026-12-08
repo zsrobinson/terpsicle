@@ -232,6 +232,9 @@ function useSharedLink(
   const [saving, setSaving] = useState(false);
   // Saving takes fresh snapshots from the catalog, so it waits for it.
   const catalogReady = useCatalog((s) => s.termsState === "ready");
+  // The catalog didn't load (the canvas says so, with Try again): the plans'
+  // place stays empty rather than shimmer as if they were coming.
+  const catalogFailed = useCatalog((s) => s.termsState === "error");
 
   useEffect(() => {
     if (!param) {
@@ -293,7 +296,7 @@ function useSharedLink(
     ) : (
       <PlanTabs termId={termId} maxVisible={5} />
     )
-  ) : (
+  ) : catalogFailed ? null : (
     <Skeleton className="h-4 w-16" />
   );
   return { plans, pill: shared !== null };

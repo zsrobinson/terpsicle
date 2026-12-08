@@ -5,6 +5,7 @@ import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { rememberFrame } from "~/lib/boot-hints";
+import { useCatalog } from "~/state/catalog-store";
 import { useActiveTerm, useTermTags } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
 import { useWorkspace } from "~/state/workspace-store";
@@ -31,6 +32,7 @@ export function TermSwitcher() {
   const tags = useTermTags();
   const plans = useWorkspace((s) => s.plans);
   const mainPlans = useWorkspace((s) => s.mainPlans);
+  const failed = useCatalog((s) => s.termsState === "error");
 
   // The frame snapshot's term for the next first paint (~/lib/boot-hints).
   const name = term?.name;
@@ -38,7 +40,7 @@ export function TermSwitcher() {
     if (name) rememberFrame({ term: { name, short: shortTermName(name) } });
   }, [name]);
 
-  if (!terms || !term) return <TermPlaceholder />;
+  if (!terms || !term) return <TermPlaceholder failed={failed} />;
   if (sharing)
     return (
       <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">

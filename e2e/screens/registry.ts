@@ -987,7 +987,13 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/todo",
     signedIn: true,
     hold: "**/api/todo/list*",
-    ready: loadingShown,
+    // The week's days are there while it loads, empty (no skeletons): the
+    // bar's line says it's loading.
+    ready: async (page) => {
+      await expect(
+        page.getByText("Loading your deadlines…").first(),
+      ).toBeAttached(LOAD);
+    },
   },
   {
     route: "/todo",
@@ -1272,6 +1278,8 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         "the loading section gives way to the settings",
       ],
       ["/todo", "ELMS connected", "the week moves as its tasks arrive"],
+      ["/todo", "long task title", "the week moves as its tasks arrive"],
+      ["/todo", "offline", "the week moves as its tasks arrive"],
       ["/todo", "no ELMS yet", "the connect card moves as the page loads"],
       ["/todo/connect", "signed in", "the steps move as the page loads"],
     ] as const

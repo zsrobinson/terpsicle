@@ -126,20 +126,38 @@ async function settle(
       }),
     );
   // A loading state's skeletons are what it's captured for.
-  if (!loading)
-    await expect(
-      page.locator(
-        '[data-testid="panel-skeleton"]:visible, [data-slot="skeleton"]:visible',
-      ),
-    )
+  if (!loading) {
+    const shimmer = page.locator(
+      '[data-testid="panel-skeleton"]:visible, [data-slot="skeleton"]:visible',
+    );
+    await expect(shimmer)
       .toHaveCount(0, { timeout: 20_000 })
-      .catch(() =>
+      .catch(async () =>
         findings.push({
           check: "load",
           element: "skeletons",
-          detail: "still loading after 20 s",
+          detail: `still loading after 20 s: ${await shimmer
+            .evaluateAll((els) =>
+              // Each by where it sits: its nearest named or marked ancestor.
+              els.slice(0, 3).map((el) => {
+                const name = (a: Element | null | undefined) => {
+                  if (!a) return "?";
+                  const slot = a.getAttribute("data-slot");
+                  const id = a.getAttribute("data-testid");
+                  const label = a.getAttribute("aria-label");
+                  return `${a.tagName.toLowerCase()}${slot ? `[data-slot=${slot}]` : ""}${id ? `[data-testid=${id}]` : ""}${label ? ` "${label}"` : ""}`;
+                };
+                const near = el.parentElement?.closest(
+                  "[aria-label], [data-slot], [data-testid], header, nav, main, aside, section",
+                );
+                return `${name(el)} in ${name(near)}`;
+              }),
+            )
+            .then((where) => where.join("; "))
+            .catch(() => "?")}`,
         }),
       );
+  }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   // Entry animations (drill-ins, popups, toasts): a moment for ones about
   // to start, then every one that ends (a spinner's never does).
