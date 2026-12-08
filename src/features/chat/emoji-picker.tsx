@@ -254,7 +254,7 @@ const EmojiSection = memo(function EmojiSection({
     <div role="group" aria-labelledby={labelId}>
       <h3
         id={labelId}
-        className="sticky top-0 z-[1] bg-raised px-1 pt-2 pb-1 font-medium text-muted text-xs"
+        className="sticky top-0 z-[1] bg-raised emph-label px-1 pt-2 pb-1 text-xs"
       >
         {section.label}
       </h3>
