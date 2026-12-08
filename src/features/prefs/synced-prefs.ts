@@ -77,9 +77,16 @@ export function subscribeSyncedPrefs(listener: () => void): () => void {
  * Changes the prefs: shown at once, then saved to IndexedDB and, signed in,
  * sent to the account. `change` returns its input when nothing changes.
  */
+// Each save's number. Saves land in IndexedDB in order, so the newest one's
+// answer holds every earlier change; an older answer arriving after a newer
+// save has been shown would put back what that save changed.
+let latestSave = 0;
+
 export async function saveSyncedPrefs(
   change: (prefs: SyncedPrefs) => SyncedPrefs,
 ): Promise<void> {
+  latestSave += 1;
+  const save = latestSave;
   // Signed in, before plan sync's first step on this page: on a device's
   // first sign-in that step joins the account and keeps the account's value
   // for every pref both sides have, undoing this. It's made again once the
@@ -89,7 +96,8 @@ export async function saveSyncedPrefs(
   showSyncedPrefs(change(syncedPrefs()));
   try {
     const { savePrefs } = await import("./save");
-    showSyncedPrefs(await savePrefs(change));
+    const saved = await savePrefs(change);
+    if (save === latestSave) showSyncedPrefs(saved);
   } catch (error) {
     // IndexedDB blocked or broken: the copy holds it for this browser.
     console.error(error);

@@ -16,6 +16,7 @@ import {
   saveSyncedPrefs,
   settleAccountPrefs,
   showSyncedPrefs,
+  subscribeSyncedPrefs,
   syncedPrefs,
   useAccountPrefsSettled,
 } from "./synced-prefs";
@@ -56,6 +57,23 @@ describe("saving the prefs", () => {
     });
     // Nothing to send: this device doesn't sync with an account.
     expect(await db.syncDocs.get(SETTINGS_DOC_KEY)).toBeUndefined();
+  });
+
+  it("never shows an older save's answer over a newer change", async () => {
+    const shown: unknown[] = [];
+    const stop = subscribeSyncedPrefs(() => shown.push(syncedPrefs()));
+    // Two quick changes, the second undoing the first, before either lands.
+    const first = saveSyncedPrefs((p) => withCalloutDismissed(p, "plan", true));
+    const second = saveSyncedPrefs((p) =>
+      withCalloutDismissed(p, "plan", false),
+    );
+    const undone = syncedPrefs();
+    await Promise.all([first, second]);
+    stop();
+    // Once the undo shows, nothing brings the first change back.
+    const after = shown.slice(shown.indexOf(undone));
+    expect(after).not.toContainEqual({ home: { dismissed: ["plan"] } });
+    expect((await db.settings.get("prefs"))?.value).toEqual(undone);
   });
 
   it("keeps the other prefs this device holds, known or not", async () => {
