@@ -6,9 +6,9 @@ import { todoCourseColors } from "./course-colors";
 import { DAY_SHADES } from "./day-shade";
 import { TodoItemRow } from "./todo-item";
 
-// The front door's picture of Todo (V3 §3.9): a made-up week, drawn like the
-// real one, so someone signed out sees what they'd get. Nothing in it can be
-// pressed.
+// The signed-out page's picture of Todo (V3 §3.9): a made-up week, drawn
+// like the real one, so someone signed out sees what they'd get. Nothing in
+// it can be pressed.
 
 interface SampleItem {
   title: string;
@@ -126,16 +126,14 @@ function sampleItem(item: SampleItem, uid: string): TodoItem {
   };
 }
 
-export function SamplePreview() {
+/**
+ * The week, made up: shown under the signed-out page's "Example" label
+ * (`EmptyExample`), which hides it from screen readers and the pointer.
+ */
+export function SampleWeek() {
   return (
-    <figure className="flex flex-col gap-2">
-      <figcaption className="emph-secondary text-xs">
-        An example week
-      </figcaption>
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-7 overflow-hidden rounded-xl border border-hairline max-lg:hidden"
-      >
+    <>
+      <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-hairline max-lg:hidden">
         {DAYS.map((day) => (
           <div
             key={day.name}
@@ -163,7 +161,7 @@ export function SamplePreview() {
       {/* Narrower, the list a phone (or a narrow window) shows: each day's
           name over a card of its rows, as the real week's day cards are
           (./calendar), an empty day its name alone. Nothing to press. */}
-      <div aria-hidden="true" className="flex flex-col gap-4 lg:hidden">
+      <div className="flex flex-col gap-4 lg:hidden">
         {DAYS.map((day) => (
           <section key={day.name}>
             <div className="flex min-h-11 items-center gap-2 pl-1">
@@ -192,6 +190,6 @@ export function SamplePreview() {
           </section>
         ))}
       </div>
-    </figure>
+    </>
   );
 }

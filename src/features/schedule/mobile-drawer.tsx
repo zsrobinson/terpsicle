@@ -9,7 +9,7 @@ import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { ScheduleDrawerStrip } from "./drawer-strip";
 import { currentView } from "./schedule-nav";
 import { drillName } from "./schedule-view";
-import { SIDEBAR_PANEL_ID, SidebarContent } from "./sidebar";
+import { SidebarContent } from "./sidebar";
 import { useSidebarStack } from "./sidebar-stack";
 import { tabById } from "./tabs";
 
@@ -20,7 +20,9 @@ import { tabById } from "./tabs";
 // takes the strip's place. What moves it on its own is the scheduler's: a
 // tool or a drill-in opened from elsewhere (a shortcut, the calendar)
 // raises a resting drawer to half; reading a course on the calendar keeps
-// the calendar in view; and a first visit shows its guide.
+// the calendar in view; and a plan of bookmarks alone shows them. A first
+// visit rests at peek: an empty plan's way in is on the canvas (the
+// calendar's empty state).
 
 const getSnap = (): DrawerSnap => useUi.getState().drawerSnap;
 
@@ -34,7 +36,7 @@ export function MobileDrawer() {
   // Every arrival rests at peek, whatever the address and wherever the
   // drawer was when you left: the calendar is what you see, and nothing
   // moves as the plan loads. Once per mount (StrictMode's second run in
-  // dev keeps the ref), before the first visit's guide below decides.
+  // dev keeps the ref).
   const arrived = useRef(false);
   useEffect(() => {
     if (arrived.current) return;
@@ -58,73 +60,23 @@ export function MobileDrawer() {
       setSnap("half");
   }, [tab, depth, setSnap]);
 
-  // A plan with nothing placed has nothing on its calendar, and the Courses
-  // tab has the first-visit guide (and any bookmarks, as when Plan's "View
-  // schedule" makes the plan): open far enough to show it, once, on arrival.
-  // Half when it fits there (most phones), full on short screens. The one
-  // arrival that doesn't rest at peek: peek would hide the only way in.
-  // When the empty state moves onto the canvas (docs/PRODUCT-MODEL.md §3,
-  // its PR 6), the drawer rests at peek here too and this goes.
-  const empty =
-    useCurrentPlan()?.plan.courses.every((c) => c.sectionCode === null) ===
-    true;
-  const greeted = useRef(false);
-  // Raised to half and not yet measured: survives a remount (StrictMode's,
-  // in dev) that cancels the measurement's frame.
-  const rising = useRef(false);
+  // A plan of bookmarks alone (Plan's "View schedule" makes one, and so
+  // does the first visit's "Add" from the four-year plan) has nothing on its
+  // calendar and its courses in the drawer: open to half to show them, once.
+  // An empty plan stays at peek: its way in is on the canvas.
+  const courses = useCurrentPlan()?.plan.courses;
+  const bookmarksOnly =
+    courses !== undefined &&
+    courses.length > 0 &&
+    courses.every((c) => c.sectionCode === null);
+  const shown = useRef(false);
   useEffect(() => {
-    if (!empty) {
-      // Something placed before the guide came: nothing left to show.
-      rising.current = false;
-      return;
-    }
-    if (!greeted.current) {
-      greeted.current = true;
-      const here = currentView();
-      if (
-        here.tab !== "courses" ||
-        here.drill ||
-        useUi.getState().drawerSnap !== "peek"
-      )
-        return;
+    if (!bookmarksOnly || shown.current) return;
+    shown.current = true;
+    const here = currentView();
+    if (here.tab === "courses" && !here.drill && getSnap() === "peek")
       setSnap("half");
-      rising.current = true;
-    }
-    if (!rising.current) return;
-    // Measure once the half-height panel has laid out. On a cold page the
-    // plan can be ready before the Courses panel has drawn its guide, so
-    // wait for it, unless the student has moved on (another tab, or the
-    // drawer moved) before it came.
-    let frame = 0;
-    const measure = () => {
-      if (
-        currentView().tab !== "courses" ||
-        useUi.getState().drawerSnap !== "half"
-      ) {
-        rising.current = false;
-        return;
-      }
-      const body = document.querySelector(
-        `#${SIDEBAR_PANEL_ID} > [data-layer][data-active] [data-panel-body]`,
-      );
-      if (!body) {
-        frame = requestAnimationFrame(measure);
-        return;
-      }
-      rising.current = false;
-      // Every way in (the guide's buttons) on screen; padding may overflow.
-      // Both move with the drawer's slide, so compare them to each other.
-      const bottom = body.getBoundingClientRect().bottom;
-      const cut = [...body.querySelectorAll("button")].some(
-        (b) => b.getBoundingClientRect().bottom > bottom + 1,
-      );
-      if (cut) setSnap("full");
-    };
-    frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(measure);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [empty, setSnap]);
+  }, [bookmarksOnly, setSnap]);
 
   return (
     <WorkbenchDrawer

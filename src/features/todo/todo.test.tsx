@@ -285,7 +285,9 @@ describe("who's looking", () => {
     expect(
       screen.getByRole("link", { name: "Sign in with Google" }),
     ).toHaveAttribute("href", expect.stringContaining("return=%2Ftodo"));
-    expect(screen.getByText("An example week")).toBeVisible();
+    // The example below it in flow, under its "Example" label.
+    expect(screen.getByText("Example")).toBeVisible();
+    expect(screen.getByText("Before you sign in")).toBeVisible();
     // A picture: nothing in it can be pressed, and no sidebar yet.
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();

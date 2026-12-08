@@ -11,7 +11,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Mark } from "~/components/brand/mark";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import { Workbench, WorkbenchSidebar } from "~/components/workbench/layout";
 import { SkipLinks } from "~/components/workbench/skip-links";
@@ -31,7 +30,7 @@ import {
   weekStartOf,
 } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
-import { useSignInAction } from "~/features/auth/sign-in-panel";
+import { SignedOutPage } from "~/features/auth/signed-out-page";
 import {
   ComingSoonPage,
   SiteHeader,
@@ -42,9 +41,7 @@ import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { track } from "~/lib/analytics";
 import { useShortcut } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
-import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
-import { PAGE_WIDTH, PageFooter } from "~/ui/product-page";
 import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { WeekAgenda, WeekGrid } from "./calendar";
@@ -53,7 +50,7 @@ import { todoCourseColors, useSchedulerCourses } from "./course-colors";
 import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
 import { showUndoInRow } from "./just-checked";
 import { PhoneWeek } from "./phone-week";
-import { SamplePreview } from "./sample";
+import { SampleWeek } from "./sample";
 import { TodoSaveDot } from "./save-dot";
 import {
   type CourseRow,
@@ -119,34 +116,32 @@ export function TodoOff() {
   );
 }
 
-/** Todo's words for its first visit: what it does, in one sentence. */
+/** Todo's words for its signed-out page: what it does, in one sentence. */
 const WHAT_TODO_DOES =
-  "Connect ELMS and your assignments and quizzes show up on their due dates. Add your own tasks the way you'd say them, check things off through the week, and get a reminder the evening before something's due.";
+  "Connect ELMS and your assignments and quizzes show up on their due dates, beside your own tasks.";
 
-/** Signed out: the first visit (V3 §3.9), Sign in, and what it looks like. */
+/** What else it does, for the "Before you sign in" list. */
+const TODO_SIGN_IN_POINTS = [
+  "Add your own tasks the way you'd say them, and check things off through the week.",
+  "Get a reminder the evening before something's due.",
+] as const;
+
+/**
+ * Signed out: the shared template (V3 §3.9), with an example week below it,
+ * inside the workbench's canvas, which is the page's main landmark.
+ */
 function FrontDoor({ returnTo }: { returnTo: string }) {
-  const signIn = useSignInAction(returnTo, "todo");
   return (
-    // Inside the workbench's canvas, which is the page's main landmark.
-    <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div
-        className={cn(
-          "mx-auto flex w-full flex-1 flex-col gap-8 px-4 pt-6 pb-8",
-          PAGE_WIDTH.app,
-        )}
-      >
-        <EmptyState
-          headingLevel={1}
-          mark={<Mark id="todo" size={40} />}
-          title="Your ELMS deadlines and your own tasks"
-          line={WHAT_TODO_DOES}
-          primary={signIn}
-        />
-        <SamplePreview />
-      </div>
-      {/* A page you read, like Chat's and Plan's front doors. */}
-      <PageFooter className={PAGE_WIDTH.app} />
-    </div>
+    <SignedOutPage
+      inCanvas
+      product="todo"
+      title="Your ELMS deadlines and your own tasks"
+      line={WHAT_TODO_DOES}
+      returnTo={returnTo}
+      from="todo"
+      before={TODO_SIGN_IN_POINTS}
+      example={<SampleWeek />}
+    />
   );
 }
 

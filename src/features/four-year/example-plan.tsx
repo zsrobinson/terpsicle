@@ -150,46 +150,42 @@ function Block({ block }: { block: ExampleBlock }) {
   );
 }
 
+/**
+ * Shown under the first visit's "Example" label (`EmptyExample`), which
+ * hides it from screen readers and the pointer.
+ */
 export function ExamplePlan({ first }: { first: TermId }) {
   const terms = semesterIds(first);
   return (
-    <figure className="flex flex-col gap-2">
-      <figcaption className="emph-secondary text-xs">
-        An example plan
-      </figcaption>
-      {/* A phone shows the first year; wider, two years side by side. */}
-      <ol
-        aria-hidden="true"
-        className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {EXAMPLE_SEMESTERS.map((blocks, i) => {
-          const term = terms[i];
-          if (!term) return null;
-          const credits = blocks.reduce((sum, b) => sum + b.credits, 0);
-          return (
-            <li
-              key={term}
-              className={cn(
-                "flex min-w-0 flex-col rounded-xl border border-hairline bg-panel",
-                i > 1 && "max-sm:hidden",
-              )}
-            >
-              <p className="flex items-baseline gap-2 px-2 pt-2 pb-1.5">
-                <span className="emph-heading">{fourYearTermLabel(term)}</span>
-                <span className="tnum ml-auto text-muted text-xs">
-                  {blocks.length} courses · {credits} cr
-                </span>
-              </p>
-              <ul className="flex flex-col gap-1 px-1.5 pb-1.5">
-                {blocks.map((block, k) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a semester can hold the same placeholder twice
-                  <Block key={k} block={block} />
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-    </figure>
+    // A phone shows the first year; wider, two years side by side.
+    <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+      {EXAMPLE_SEMESTERS.map((blocks, i) => {
+        const term = terms[i];
+        if (!term) return null;
+        const credits = blocks.reduce((sum, b) => sum + b.credits, 0);
+        return (
+          <li
+            key={term}
+            className={cn(
+              "flex min-w-0 flex-col rounded-xl border border-hairline bg-panel",
+              i > 1 && "max-sm:hidden",
+            )}
+          >
+            <p className="flex items-baseline gap-2 px-2 pt-2 pb-1.5">
+              <span className="emph-heading">{fourYearTermLabel(term)}</span>
+              <span className="tnum ml-auto text-muted text-xs">
+                {blocks.length} courses · {credits} cr
+              </span>
+            </p>
+            <ul className="flex flex-col gap-1 px-1.5 pb-1.5">
+              {blocks.map((block, k) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a semester can hold the same placeholder twice
+                <Block key={k} block={block} />
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

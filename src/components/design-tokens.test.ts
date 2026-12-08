@@ -279,6 +279,32 @@ const GOOGLE_MARK = /M24 9\.5c3\.54|--google-g-|google-g\.svg/g;
 /** The one file that draws it. */
 const GOOGLE_BUTTON = "/src/components/ui/google-button.tsx";
 
+/** Who may draw `GoogleButton`: the sign-in helpers and the empty state's action. */
+const GOOGLE_BUTTON_IMPORTERS = new Set([
+  "/src/components/ui/empty-state.tsx",
+  "/src/features/auth/sign-in-panel.tsx",
+]);
+/** Sign-in as an `EmptyState`'s action: the signed-out template's alone. */
+const SIGN_IN_ACTION = new Set([
+  "/src/features/auth/sign-in-panel.tsx",
+  "/src/features/auth/signed-out-page.tsx",
+]);
+/**
+ * Google's button inside a page that isn't a signed-out page: /signin's
+ * own panel and the one sign-in callout of a page that works signed out.
+ */
+const SIGN_IN_CALLOUTS = new Set([
+  "/src/features/auth/sign-in-panel.tsx",
+  "/src/features/auth/signin-page.tsx",
+  "/src/features/auth/settings-account.tsx",
+  "/src/features/settings/section-page.tsx",
+  "/src/features/home/callouts.tsx",
+  "/src/features/sync/save-dot.tsx",
+  "/src/features/course-details/seat-bell.tsx",
+  "/src/features/reviews/review-box.tsx",
+  "/src/features/reviews/sign-in-prompt.tsx",
+]);
+
 /** Every source under src/, and the public folder's pictures. */
 const EVERYTHING = {
   ...import.meta.glob<string>(
@@ -516,6 +542,33 @@ describe("the UI", () => {
     )?.[1];
     expect(props).toBeDefined();
     expect(props).not.toMatch(/\b(?:className|variant|size|style)\??:/);
+  });
+
+  // A signed-out page is one template, `SignedOutPage`
+  // (docs/PRODUCT-MODEL.md §4.4 rule 12): Google's button reaches a page of
+  // its own only through it or /signin. Everywhere else it's one sign-in
+  // callout inside a page that works signed out (Home's, Settings', a seat
+  // watch's), listed here.
+  it("draws Google's button on a signed-out page only through SignedOutPage or /signin", () => {
+    const offenders = Object.entries(SOURCES).flatMap(([file, source]) => {
+      const found: string[] = [];
+      if (
+        /from "[^"]*google-button"/.test(source) &&
+        !GOOGLE_BUTTON_IMPORTERS.has(file)
+      )
+        found.push(`${file}: imports GoogleButton`);
+      if (/\buseSignInAction\(/.test(source) && !SIGN_IN_ACTION.has(file))
+        found.push(`${file}: useSignInAction (use SignedOutPage)`);
+      if (
+        /<(?:GoogleSignIn|SignInPanel)\b/.test(source) &&
+        !SIGN_IN_CALLOUTS.has(file)
+      )
+        found.push(`${file}: a sign-in callout that isn't listed`);
+      return found;
+    });
+    expect(offenders).toEqual([]);
+    for (const file of SIGN_IN_CALLOUTS)
+      expect(SOURCES[file], `${file} is gone: delete it`).toBeDefined();
   });
 
   it("never sets a label bold but light (font-medium text-muted)", () => {

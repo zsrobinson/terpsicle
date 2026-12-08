@@ -55,7 +55,10 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
   await add(page, isMobile, "cmsc4xx", "Add CMSC4XX to Spring 2027");
@@ -137,22 +140,29 @@ test("a second visit in the same page fills the empty plan an earlier visit made
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
 
   // A look at the scheduler first: its first visit makes an empty Plan A,
-  // and the Courses tab names what the four-year plan has.
+  // and its empty state offers what the four-year plan has.
   await page.goto("/schedule/courses?term=202701");
-  const line = page.getByTestId("four-year-line");
-  await expect(line).toContainText(
-    "From your four-year plan: CMSC351 and STAT400 aren't here.",
-  );
+  const guide = page.getByTestId("first-visit");
+  await expect(guide).toContainText("From your four-year plan");
+  await expect(
+    guide.getByRole("button", { name: "Add CMSC351 and STAT400" }),
+  ).toBeVisible();
+  // The panel says only that it's empty.
+  await expect(page.getByTestId("four-year-line")).toHaveCount(0);
   await expect.poll(() => springPlanCount(page)).toBe(1);
 
-  // To Plan and back without a reload: the scheduler mounts again.
-  await line.getByRole("link", { name: "View four-year plan" }).click();
-  await expect(page).toHaveURL(/\/plan\?semester=202701/);
+  // Back to Plan, and View schedule from there: the scheduler mounts again
+  // on the plan the first visit left.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/plan/);
   await page
     .getByRole("region", { name: "Spring 2027", exact: true })
     .getByRole("link", { name: "View schedule" })

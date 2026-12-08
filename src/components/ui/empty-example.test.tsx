@@ -1,0 +1,21 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { EmptyExample } from "./empty-example";
+
+describe("EmptyExample", () => {
+  it("says it's an example, and keeps its picture out of reach", () => {
+    render(
+      <EmptyExample>
+        <button type="button">Add to My plan</button>
+      </EmptyExample>,
+    );
+    const label = screen.getByText("Example");
+    expect(label.tagName).toBe("FIGCAPTION");
+    expect(label).toBeVisible();
+    // Nothing in a picture can be pressed or read out as the page's own.
+    expect(screen.queryByRole("button")).toBeNull();
+    const picture = label.nextElementSibling;
+    expect(picture).toHaveAttribute("aria-hidden", "true");
+    expect(picture).toHaveAttribute("inert");
+  });
+});

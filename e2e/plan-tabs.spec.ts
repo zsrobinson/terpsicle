@@ -54,12 +54,20 @@ async function openTab(page: Page, name: string) {
     .click();
 }
 
-test("first visit shows two equal ways to start", async ({ page }) => {
+test("first visit puts two ways in on the canvas, one filled and one outline", async ({
+  page,
+}) => {
   await page.goto("/schedule");
-  const guide = page.getByTestId("first-visit");
+  const guide = calendar(page).getByTestId("first-visit");
   await expect(
-    guide.getByRole("heading", { name: "Build your Spring 2027 schedule" }),
+    guide.getByRole("heading", { name: "Plan A is empty" }),
   ).toBeVisible();
+  await expect(
+    guide.getByText("Search for a course, or tell Generate what you need."),
+  ).toBeVisible();
+  // The panel says only that.
+  await expect(sidebar(page).getByText("No courses yet")).toBeVisible();
+  await expect(sidebar(page).getByTestId("first-visit")).toHaveCount(0);
   const build = guide.getByRole("button", { name: "Search for a course" });
   const generate = guide.getByRole("button", { name: "Generate plans" });
   const [a, b] = await Promise.all([
@@ -67,11 +75,10 @@ test("first visit shows two equal ways to start", async ({ page }) => {
     generate.boundingBox(),
   ]);
   if (!a || !b) throw new Error("paths not measured");
-  // Both filled, the same height: neither path is styled as the default.
+  // Side by side, the same height: equally reachable, not equally loud.
   expect(a.height).toBeCloseTo(b.height, 0);
-  expect(await build.getAttribute("class")).toBe(
-    await generate.getAttribute("class"),
-  );
+  await expect(build).toHaveAttribute("data-variant", "default");
+  await expect(generate).toHaveAttribute("data-variant", "outline");
 
   await build.click();
   await expect(

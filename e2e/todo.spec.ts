@@ -119,7 +119,7 @@ test("signed out, /todo is the front door", async ({ page }) => {
   await expect(
     page.getByText(/Connect ELMS and your assignments and quizzes/),
   ).toBeVisible();
-  await expect(page.getByText("An example week")).toBeVisible();
+  await expect(page.getByText("Example", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Sign in (test mode)" }),
   ).toBeVisible();

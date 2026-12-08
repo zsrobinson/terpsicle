@@ -137,7 +137,7 @@ test("signed in, Plan, Todo and a chat room with its socket: no CSP violations",
   await signInNewUser(page, "/plan");
 
   await expect(
-    page.getByRole("heading", { name: "Plan your four years" }),
+    page.getByRole("heading", { name: "Start your four-year plan" }),
   ).toBeVisible();
   await expectNoViolations(page, csp);
 

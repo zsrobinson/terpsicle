@@ -103,7 +103,10 @@ test("Plan notes a spring-only course in a fall, and moves it", async ({
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   // Both semesters are light already, so moving makes no new problem and
   // the Move is offered.
   await add(page, isMobile, "Fall 2027", "CMSC452");

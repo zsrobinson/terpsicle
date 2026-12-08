@@ -53,13 +53,6 @@ export function entryName(entry: FourYearEntry): string {
   return displayTitle(entry.title);
 }
 
-export function createDoc(firstTermId: TermId): void {
-  if (
-    dispatch({ type: "create", id: newLocalId(), firstTermId, now: nowIso() })
-  )
-    track("four_year_created", { source: "empty" });
-}
-
 /** The empty state's "Import your transcript": a plan to import into. */
 export function createDocForImport(firstTermId: TermId): void {
   if (
@@ -68,7 +61,7 @@ export function createDocForImport(firstTermId: TermId): void {
     track("four_year_created", { source: "import" });
 }
 
-/** The empty state's "Start from a sample plan": a plan to add one to. */
+/** The empty state's "Start from a sample": a plan to add one to. */
 export function createDocForTemplates(firstTermId: TermId): void {
   if (
     dispatch({ type: "create", id: newLocalId(), firstTermId, now: nowIso() })
@@ -487,6 +480,14 @@ export function applyTemplate(
   );
   if (changed) track("template_applied", { template: template.id });
   return changed;
+}
+
+/**
+ * The Samples view's "Empty semesters": no sample, the plan's own empty
+ * semesters to fill. Counted with the samples, as `empty`.
+ */
+export function chooseEmptySemesters(): void {
+  track("template_applied", { template: "empty" });
 }
 
 /** "Start a new four-year plan from it": a new four-year plan with the sample, in one step Undo takes back. */

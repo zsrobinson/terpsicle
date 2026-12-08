@@ -16,7 +16,12 @@ import { RouteError } from "~/features/site/route-states";
 import { Button } from "~/ui/button";
 import { Card } from "~/ui/card";
 import { WithTooltip } from "~/ui/tooltip";
-import { applyTemplate, newDocFromTemplate, setFirstTerm } from "./actions";
+import {
+  applyTemplate,
+  chooseEmptySemesters,
+  newDocFromTemplate,
+  setFirstTerm,
+} from "./actions";
 import { FirstTermSelect } from "./first-term-select";
 import { useModel, usePlanNav } from "./model";
 import { PlanView } from "./views";
@@ -174,15 +179,53 @@ function TemplateCard({ template }: { template: FourYearTemplate }) {
   );
 }
 
+/**
+ * The first sample: none. For laying the plan out yourself, with
+ * placeholders like CMSC4XX until you know which course. Only while the
+ * plan is empty, since a plan with courses has its semesters already.
+ */
+function EmptySemestersCard() {
+  const nav = usePlanNav();
+  const headingId = useId();
+  return (
+    <Card role="region" aria-labelledby={headingId} className="gap-3">
+      <div className="space-y-0.5">
+        <h3 id={headingId} className="emph-heading">
+          Empty semesters
+        </h3>
+        <p className="text-muted text-xs">
+          Eight semesters to fill yourself, with placeholders like{" "}
+          <span className="ident">CMSC4XX</span> until you know which course.
+        </p>
+      </div>
+      <WithTooltip label="Go to your semesters and add courses yourself">
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => {
+            chooseEmptySemesters();
+            nav.go({ tab: undefined });
+            showBoard();
+          }}
+        >
+          Use empty semesters
+        </Button>
+      </WithTooltip>
+    </Card>
+  );
+}
+
 export function TemplatePanel({
   templates,
 }: {
   templates: readonly FourYearTemplate[];
 }) {
+  const { doc } = useModel();
   return (
     <div className="space-y-3 px-4 py-3">
       {/* Each sample says what it fills and what it leaves, by its button. */}
       <StartsIn />
+      {doc.entries.length === 0 ? <EmptySemestersCard /> : null}
       {templates.map((t) => (
         <TemplateCard key={t.id} template={t} />
       ))}

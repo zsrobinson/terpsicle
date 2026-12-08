@@ -88,6 +88,29 @@ afterEach(() => {
 });
 
 describe("the Samples tab", () => {
+  it("lists Empty semesters first while the plan is empty, and it goes to the semesters", async () => {
+    const { user, go } = await renderPanel();
+    const regions = screen.getAllByRole("region");
+    expect(regions[0]).toHaveAccessibleName("Empty semesters");
+    await user.click(
+      within(regions[0] as HTMLElement).getByRole("button", {
+        name: "Use empty semesters",
+      }),
+    );
+    expect(openDoc().entries).toEqual([]);
+    expect(go).toHaveBeenCalledWith({ tab: undefined });
+    expect(track).toHaveBeenCalledWith("template_applied", {
+      template: "empty",
+    });
+  });
+
+  it("leaves Empty semesters out once the plan has courses", async () => {
+    await renderPanel({ entries: [aFourYearEntry({ term: "202608" })] });
+    expect(
+      screen.queryByRole("region", { name: "Empty semesters" }),
+    ).toBeNull();
+  });
+
   it("shows the sample by semester from the plan's start, with its credit and source", async () => {
     const { card } = await renderPanel();
     const semesters = within(
@@ -244,6 +267,30 @@ describe("the Samples tab", () => {
 });
 
 describe("the first visit", () => {
+  it("offers a sample filled and the transcript outline, over an example", () => {
+    useFourYear.setState({ ...INITIAL_FOUR_YEAR_STORE, phase: "ready" });
+    render(
+      <TooltipProvider>
+        <PlanFirstVisit today={TODAY} nav={nav(vi.fn())} />
+      </TooltipProvider>,
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Start your four-year plan",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Start from a sample" }),
+    ).toHaveAttribute("data-variant", "default");
+    expect(
+      screen.getByRole("button", { name: "Import your transcript" }),
+    ).toHaveAttribute("data-variant", "outline");
+    // Two ways in, no quiet third: empty semesters is the first sample.
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByText("Example")).toBeVisible();
+  });
+
   it("opens a new plan on the Samples tab", async () => {
     useFourYear.setState({ ...INITIAL_FOUR_YEAR_STORE, phase: "ready" });
     const go = vi.fn();
@@ -254,7 +301,7 @@ describe("the first visit", () => {
     );
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "Start from a sample plan" }));
+      .click(screen.getByRole("button", { name: "Start from a sample" }));
     expect(useFourYear.getState().history.present.docs).toHaveLength(1);
     expect(openDoc().firstTermId).toBe("202608");
     expect(go).toHaveBeenCalledWith({ tab: "templates" });
@@ -272,7 +319,7 @@ describe("the first visit", () => {
       </TooltipProvider>,
     );
     expect(
-      screen.getByText(/It's all in this browser, with nothing to sign up for/),
+      screen.getByText(/saved in this browser with nothing to sign up for/),
     ).toBeInTheDocument();
     unmount();
 
@@ -282,14 +329,8 @@ describe("the first visit", () => {
         <PlanFirstVisit today={TODAY} nav={nav(vi.fn())} />
       </TooltipProvider>,
     );
-    expect(
-      screen.queryByText(/in this browser, with nothing to sign up for/),
-    ).toBeNull();
-    expect(
-      screen.getByText(
-        /It's saved to your account, and a transcript you import never leaves your browser/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/in this browser/)).toBeNull();
+    expect(screen.getByText(/saved to your account\.$/)).toBeInTheDocument();
     useAccount.setState({ status: "loading" });
   });
 
@@ -305,7 +346,7 @@ describe("the first visit", () => {
     await user.click(screen.getByLabelText("I started at UMD in"));
     await user.click(await screen.findByRole("option", { name: "Fall 2025" }));
     await user.click(
-      screen.getByRole("button", { name: "Start from a sample plan" }),
+      screen.getByRole("button", { name: "Start from a sample" }),
     );
     expect(openDoc().firstTermId).toBe("202508");
     expect(go).toHaveBeenCalledWith({ tab: "templates" });

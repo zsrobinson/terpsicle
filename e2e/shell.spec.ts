@@ -327,8 +327,26 @@ test.describe("phone", () => {
     page,
   }) => {
     await open(page);
+    // A first visit's plan is empty: the drawer rests at peek, and the
+    // canvas is its empty state, both ways in on screen, over the week. No
+    // Day | Week until there's a class to read either way.
+    await page.getByTestId("first-visit").waitFor();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+    await expect(
+      page.getByRole("button", { name: "Search for a course" }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("button", { name: "Generate plans" }),
+    ).toBeInViewport();
+    await expect(page.locator("[data-calendar-scroll]")).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: "Calendar view" }),
+    ).toHaveCount(0);
+
     // The strip is the rail turned sideways: every tool, the one you're in
     // pressed, and More with the two the strip folds away.
+    await page.locator("[data-drawer-peek]").tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     const tools = scheduleTools(page);
     await expect(tools.getByRole("button")).toHaveCount(6);
     for (const [i, name] of [
@@ -350,27 +368,23 @@ test.describe("phone", () => {
     ]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
-    // A phone's calendar opens on the day's agenda (Day | Week).
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("a phone's calendar opens on the day's agenda once there are classes", {
+    tag: "@phone",
+  }, async ({ page }) => {
+    await open(page, "/schedule?demo=1");
     await expect(
       page.getByRole("region", { name: /^\w+day's classes$/ }),
     ).toBeVisible();
     await expect(
       page.getByRole("radiogroup", { name: "Calendar view" }),
     ).toBeVisible();
-    // A first visit's plan is empty: the drawer opens to half, far enough to
-    // show the first-visit guide's two ways in.
-    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
-    await expect(page.getByTestId("first-visit")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Search for a course" }),
-    ).toBeInViewport();
-    await expect(
-      page.getByRole("button", { name: "Generate plans" }),
-    ).toBeInViewport();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expect(page.getByTestId("first-visit")).toHaveCount(0);
   });
 
   test("a link rests the drawer at peek; a tool is a tab, and the handle moves it", {
@@ -442,11 +456,12 @@ test.describe("phone", () => {
   }, async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 659 });
     await open(page);
-    // The guide comes with Plan A, which waits for the term list: on a cold
-    // page that can take most of 5 s, so it's waited for as an action would.
+    // The way in comes with Plan A, which waits for the term list: on a
+    // cold page that can take most of 5 s, so it's waited for as an action
+    // would.
     await page.getByTestId("first-visit").waitFor();
-    // The guide cannot fit at half; this is intentional, not a tab's rise.
-    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
+    // On the canvas, above the resting drawer: nothing to raise.
+    await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
     await expect(
       page.getByRole("button", { name: "Search for a course" }),
     ).toBeInViewport();

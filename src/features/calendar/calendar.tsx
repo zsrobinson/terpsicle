@@ -18,6 +18,7 @@ import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
 import { DAY_LONG_NAMES } from "~/core/time";
 import { CourseContextMenu } from "~/features/courses/courses-panel";
+import { FirstVisit } from "~/features/courses/first-visit";
 import { switchSection, undo } from "~/features/schedule/actions";
 import {
   closeToTab,
@@ -179,9 +180,24 @@ export function Calendar() {
   const empty = model.columns.every(
     (c) => c.entries.length === 0 && c.ghosts.length === 0,
   );
+  // An empty plan's way in sits on the week it'll fill (./first-visit in
+  // courses), until something's searched, previewed or added. A shared
+  // plan can't be added to, so it gets none.
+  const firstVisit =
+    empty &&
+    current.plan.courses.length === 0 &&
+    !current.readOnly &&
+    !view.previewing &&
+    previewing === null;
+  // A phone's Day and Week are two ways to read classes: nothing to switch
+  // between until there's one.
+  const classOnWeek = model.columns.some((c) =>
+    c.entryItems.some((e) => e.kind === "class"),
+  );
 
   if (
     mobile &&
+    !firstVisit &&
     !view.previewing &&
     !model.ghost &&
     (calendarView === "day" || !weekFits)
@@ -231,9 +247,14 @@ export function Calendar() {
       // Its room stays while there's nothing to say, so opening a course
       // never moves the week under the pointer.
       holdOverlayRoom
+      center={firstVisit ? <FirstVisit plan={current.plan} /> : null}
       top={
         <>
-          {mobile && weekFits && !view.previewing && !model.ghost ? (
+          {mobile &&
+          weekFits &&
+          classOnWeek &&
+          !view.previewing &&
+          !model.ghost ? (
             <div className="flex justify-end px-3 pt-2 pb-1">
               <CalendarViewSwitch />
             </div>
