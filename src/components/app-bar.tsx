@@ -223,7 +223,7 @@ export function AppBar({
   );
 }
 
-/** Where you are off the products: Home, Settings and its section, a course. */
+/** Where you are off the products: Home, Settings and its section. */
 function pageTrail(pathname: string): readonly string[] | null {
   if (pathname === HOME_PATH) return ["Home"];
   // Settings' sections, from the one list of them: Settings › Seat alerts.
@@ -231,11 +231,6 @@ function pageTrail(pathname: string): readonly string[] | null {
   if (section) return ["Settings", section.title];
   if (pathname === "/settings" || pathname.startsWith("/settings/"))
     return ["Settings"];
-  // A course's page: Courses › CMSC131.
-  const course = /^\/courses\/([A-Za-z]{4}\d{3}[A-Za-z]?)\/?$/.exec(
-    pathname,
-  )?.[1];
-  if (course) return ["Courses", course.toUpperCase()];
   return null;
 }
 

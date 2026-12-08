@@ -47,7 +47,7 @@ export function Grades({
   onRetry,
   stale = false,
 }: {
-  course: Course;
+  course: Pick<Course, "code"> & Partial<Pick<Course, "sections">>;
   planetTerp: PlanetTerpDept | null;
   loading: boolean;
   /** The department's PlanetTerp file didn't load: say so, not "no grades". */

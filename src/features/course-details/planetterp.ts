@@ -20,9 +20,11 @@ export function instructorFor(
 }
 
 /** Everyone who teaches a section this term, in section order, TBA left out. */
-export function courseInstructors(course: Course): string[] {
+export function courseInstructors(
+  course: Partial<Pick<Course, "sections">>,
+): string[] {
   const names: string[] = [];
-  for (const s of course.sections)
+  for (const s of course.sections ?? [])
     for (const n of s.instructors) if (!names.includes(n)) names.push(n);
   return names;
 }

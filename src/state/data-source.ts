@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { PublishedFiles } from "~/core/routing/request-context";
 import {
   AcademicCalendarSchema,
   type BuildingCode,
@@ -340,3 +341,19 @@ export function createDataReader(source: DataSource) {
   };
 }
 export type DataReader = ReturnType<typeof createDataReader>;
+
+/** The Worker's R2 files as a data source; a missing file reads as missing. */
+export function publishedSource(files: PublishedFiles): DataSource {
+  return {
+    kind: "live",
+    readJson: async (key) => {
+      const value = await files.readJson(key);
+      if (value === null)
+        throw new DataError(key, "missing", `No data at ${key}`);
+      return value;
+    },
+    readBinary: async (key) => {
+      throw new DataError(key, "invalid", "Server renders read JSON only");
+    },
+  };
+}

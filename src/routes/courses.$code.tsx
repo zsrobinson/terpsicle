@@ -1,43 +1,40 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
-import { useEffect } from "react";
-// Not the barrels: the route tree carries these schemas to every page.
-import { CoursePageSearchSchema } from "~/core/schema/course-page-url";
+// Not the barrels: the route tree carries these to every page.
+import { scheduleCourseLocation } from "~/core/routing/course-link";
+import { CourseLinkSearchSchema } from "~/core/schema/course-link-url";
 import { CourseCodeSchema } from "~/core/schema/primitives";
-import { CoursePage } from "~/features/course-page/course-page";
-import { initAnalytics } from "~/lib/analytics";
+import { registeringTermId } from "~/lib/registering-term";
 
-// A course's page (docs/decisions.md, "One page per course"): Courses ›
-// CMSC131, opened from Home, Plan, Chat and search. Its plans and catalog
-// live in this browser, as the scheduler's do, so it renders there only.
-// `/courses/cmsc131` is the same page, spelled as Testudo spells it.
+// An old course link (`/courses/CMSC351?view=grades`; docs/PRODUCT-MODEL.md
+// §2.6): a course opens in the workbench that can act on it, so this is
+// no page, only a redirect to Schedule's drill-in, in the term students are
+// registering for, over Search so Back stays in Schedule. Where the link
+// pointed (`?view=`, or the old page's `?tab=`) becomes a hash, which the
+// scheduler turns into its jump on arrival.
+//
+// A redirect from the loader, not from an effect: this route renders on
+// the server, so a first visit gets a 307 before any HTML and nothing
+// hydrates here. PR 405 waited for an effect because the server never
+// sees a URL's hash; this redirect is decided by the path and query alone,
+// which it does see. Not permanent: the registering term moves.
 export const Route = createFileRoute("/courses/$code")({
-  ssr: false,
-  validateSearch: CoursePageSearchSchema,
-  beforeLoad: ({ params, search }) => {
-    const upper = params.code.toUpperCase();
-    if (!CourseCodeSchema.safeParse(upper).success) throw notFound();
-    if (upper !== params.code)
-      throw redirect({
-        to: "/courses/$code",
-        params: { code: upper },
-        search,
-        replace: true,
-      });
+  validateSearch: CourseLinkSearchSchema,
+  // `/courses/cmsc131` is the same course, spelled as Testudo spells it.
+  beforeLoad: ({ params }) => {
+    if (!CourseCodeSchema.safeParse(params.code.toUpperCase()).success)
+      throw notFound();
   },
-  head: ({ params }) => ({
-    meta: [
-      { title: `${params.code.toUpperCase()} · Terpsicle` },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: CourseRoute,
+  loaderDeps: ({ search }) => ({ view: search.view ?? search.tab }),
+  // The term list's read is the loader's own chunk: none of it loads with
+  // other pages.
+  codeSplitGroupings: [["loader"]],
+  loader: async ({ params, deps, serverContext }) => {
+    const code = CourseCodeSchema.parse(params.code.toUpperCase());
+    const term = await registeringTermId(serverContext);
+    throw redirect({
+      ...scheduleCourseLocation(code, term, deps.view),
+      replace: true,
+    });
+  },
+  head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
 });
-
-function CourseRoute() {
-  const { code } = Route.useParams();
-  const { tab } = Route.useSearch();
-  useEffect(() => {
-    void initAnalytics();
-  }, []);
-  return <CoursePage code={code} tab={tab ?? "sections"} />;
-}

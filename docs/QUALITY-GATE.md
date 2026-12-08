@@ -65,9 +65,12 @@ the landing page's repeated "View schedule" (the owner's calls); faded
 sample semesters under 4.5:1; a phone's week blocks narrower than a course
 code; and layout shift from content that arrives after the first paint, in
 the scheduler's bar and workbench, Plan's sidebar and bar, and a few pages
-(Home, Reviews, a course, Settings › Notifications, Todo). The frame's own
+(Home, Reviews, Settings › Notifications, Todo). The frame's own
 first-visit shifts, the second `<h1>`, a course page's heading order and the
-example card's covered label were fixed when it started.
+example card's covered label were fixed when it started. A course page's
+shift went with the page (2026-12-07, product model PR 3): `/courses/$code`
+only redirects now, and a course opens in Schedule's or Plan's drill-in,
+whose captures share their workbench's known shifts.
 
 ## Read a run
 

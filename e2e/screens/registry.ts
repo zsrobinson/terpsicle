@@ -385,6 +385,38 @@ export const SCREENS: readonly ScreenState[] = [
       ready: text("104 of 120 credits"),
     }),
   ),
+  // A course in Plan: course details in the sidebar, over Search.
+  {
+    route: "/plan/course/$code",
+    state: "CMSC351",
+    kind: "filled",
+    path: "/plan/course/CMSC351?tab=search",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page) => {
+      await heading(/Algorithms/, 2)(page);
+      await expect(page.getByTestId("who-taught-it")).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/plan/course/$code",
+    state: "long title",
+    kind: "long names",
+    // The mock catalog's longest title (111 characters).
+    path: "/plan/course/GEOL204?tab=search",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: heading(/Dinosaurs/, 2),
+  },
+  {
+    route: "/plan/course/$code",
+    state: "no such course",
+    kind: "error",
+    path: "/plan/course/ZZZZ999?tab=search",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: text("ZZZZ999 isn't in Testudo's course list."),
+  },
   {
     route: "/plan/search",
     state: "search focused by ⌘K",
@@ -522,28 +554,6 @@ export const SCREENS: readonly ScreenState[] = [
     state: "filled",
     kind: "filled",
     path: "/reviews/policy",
-  },
-
-  // A course's page
-  {
-    route: "/courses/$code",
-    state: "CMSC351",
-    kind: "filled",
-    path: "/courses/cmsc351",
-    ready: heading(/Algorithms/, 1),
-  },
-  {
-    route: "/courses/$code",
-    state: "long title",
-    kind: "long names",
-    path: "/courses/geol204",
-    ready: heading(/Dinosaurs/, 1),
-  },
-  {
-    route: "/courses/$code",
-    state: "no such course",
-    kind: "error",
-    path: "/courses/zzzz999",
   },
 
   // Settings
@@ -709,7 +719,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     [
       ["/home", "signed in", "Home's sections move up as its cards settle"],
       ["/reviews", "signed out", "Reviews' list moves down as it loads"],
-      ["/courses/$code", "long title", "a course's views move as it loads"],
       [
         "/settings/notifications",
         "signed in",
