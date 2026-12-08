@@ -99,7 +99,9 @@ User actions that should be counted go through `actions.ts`, which records the a
 - sections: `switchSection(courseCode, sectionCode, via)` puts a course in a section (switches, places a saved course, or adds a new one), undoable, with `via` = `"list"` from course details;
 - `setCourseColor(courseCode, color)` and `addBlock({ label, days, start, end }, via)` (`via` = `"form"` from the Blocks tab);
 - `openTab`, `switchTerm`, `setTheme`, `undo`, `redo`.
-- `startGenerate()` opens the Generate tab with its course field focused: the first-visit guide's **Generate plans** button calls it (`+` → Generate plans… does too).
+- `startGenerate()` opens the Generate tab with its course field focused: the first visit's **Generate plans** button calls it (`+` → Generate plans… does too).
+
+An empty plan's first visit (`~/features/courses/first-visit.tsx`) is drawn on the calendar's canvas, centered over the faint week (`WeekFrame`'s `center`), not in the panel: "Plan A is empty", **Search for a course** filled and **Generate plans** outlined, or, when the four-year plan has this term's courses, **Add** them filled and Search outlined. The panel says only "No courses yet". A phone has no Day/Week switch until a class is on the week, and its drawer rests at peek; a plan of bookmarks alone raises it to half once, so they show.
 
 ## Courses, problems and seat alerts
 

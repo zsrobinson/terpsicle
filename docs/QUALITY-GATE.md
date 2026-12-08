@@ -26,6 +26,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `frame-same` | The bar, its start (the wordmark and product tabs) or its account cluster isn't where and as wide as it was at the first paint, give or take a pixel (`docs/PRODUCT-MODEL.md` §2.2). Two more runs per size hold it across the products: a page of each product, Home and Settings, signed out and signed in, where only the start's width (the current product's pill) may differ. |
 | `cls` | Layout shift without recent input, from navigation to settled, totals over 0.02. |
 | `h1` | The page doesn't have exactly one level-1 heading. |
+| `brand-fill` | Google's sign-in button's fill isn't Google's (`--google-fill`), or something inside it (a chip, a ring, a background or a shadow) is painted behind the G (`docs/PRODUCT-MODEL.md` §4.4 rule 12). It reads the page's styles, not pixels: in test mode the G isn't drawn. `/signin` captures the button at rest, hovered, focused and pressed. |
 | `panel-anatomy` | On a phone, a workbench panel (Schedule's or Plan's, `data-workbench-panel`) has more than one header row, a header (`data-panel-header`) that isn't 48px give or take a pixel, more than one area that scrolls, or the tool strip showing over a drill-in's Back bar (`docs/PRODUCT-MODEL.md` §4 rule 17). A panel with no header passes (Search's field stands in for one), and so does one the drawer holds at peek. Desktop waits on its own pass: a desktop panel header with a status line is 52px. |
 | `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
 
@@ -33,24 +34,35 @@ The design-system test (`src/components/design-tokens.test.ts`) holds the
 static half: Google's G drawn only in `src/components/ui/google-button.tsx`
 (which takes no variant or className), Google's colors as tokens with its
 words readable on its fill, no color written into an arbitrary value, no
-spacing value of its own in brackets, and no filled button made outside the
-kit's `Button` (which would dodge the `primary` count).
+spacing value of its own in brackets, no filled button made outside the
+kit's `Button` (which would dodge the `primary` count), and Google's button
+reached on a signed-out page only through `SignedOutPage` or `/signin`.
 
 ## Add a screen or a state
 
 Add an entry to `SCREENS` in `e2e/screens/registry.ts`:
 
 - `route` as in `src/routes`, a `state` name unique to it, and its `kind`
-  (filled, empty, signed out, signed in, error, long names).
+  (filled, empty, loading, signed out, signed in, error, offline, long
+  names).
 - `path`: the address captured. Its page load is the one measured.
 - `signedIn`, `clock` (a fixed date), `setup` (seed data through the app or
   its API first; it may navigate), `fail` (requests to fail, for an error
-  state), `ready` (wait for the state's own content), `only` (one size).
+  state), `hold` (requests that never answer, for a loading state: the
+  capture doesn't wait for skeletons to go), `ready` (wait for the state's
+  own content), `only` (one size).
 
-A new route gets at least its filled and empty states, signed out and signed
-in where they differ, an error state where a fixture or a failed request can
-force one, and long names where the catalog has them. Fixtures and test mode
-only, never real data.
+Every route declares the six states of `docs/PRODUCT-MODEL.md` §4.4 rule
+10: empty, loading, error, signed out, offline and full (the `long names`
+kind), each by a state of that kind. A state that can't occur on a route
+(Schedule and Plan work fully signed out; the front page loads no data) goes
+in `STATE_WAIVERS` with why; one that can but isn't captured yet is missing,
+not waived. For every product's front door (`SIX_STATES_REQUIRED`: `/`,
+`/signin`, `/schedule`, `/plan`, `/todo`, `/chat`) the rule is hard:
+`scripts/screens-states.test.ts` fails on any state missing there. For every
+other route the run's summary lists what it still lacks. Signed in and
+filled come on top where they differ. Fixtures and test mode only, never
+real data.
 
 ## Known failures
 
@@ -75,6 +87,9 @@ only redirects now, and a course opens in Schedule's or Plan's drill-in,
 whose captures share their workbench's known shifts. The frame painting
 once (product model PR 4: the frame snapshot, fixed status and context
 slots, the save dot) took the scheduler's and Plan's bars off the list.
+Empty and signed-out states, one way (product model PR 6) took off the first
+three: an empty plan's canvas, Plan's first visit and the landing page's
+closing link each have one filled button and the other path outlined.
 
 ## Read a run
 
