@@ -138,17 +138,11 @@ export function recordLayoutShifts(frame: string): void {
         }
         return { el, right, what };
       })
-      .filter(
-        // Not a fixed bar across the viewport: it follows the zoom.
-        (x) =>
-          getComputedStyle(x.el).position !== "fixed" ||
-          x.el.getBoundingClientRect().width < innerWidth - 0.5,
-      )
       .sort((x, y) => y.right - x.right)
       .slice(0, 3)
       .map(
         (x) =>
-          `nearest ${name(x.el)} to ${x.right.toFixed(2)}${x.what} (${getComputedStyle(x.el).position})`,
+          `nearest ${name(x.el)} to ${x.right.toFixed(3)}${x.what} (${getComputedStyle(x.el).position})`,
       );
   const record = (width: number) => {
     const out = pastEdge()
