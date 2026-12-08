@@ -69,6 +69,11 @@ Revisit if: a product needs its own domain.
 The manifest's `start_url` is `/home`. Home is Terpsicle's first place: the first tab of the phone tab bar, and where the Terpsicle mark and wordmark in the family bar go on a desktop. It pulls the facts from each product that matter now (today's classes, this week's todos across classes, credit counts) and suggests setting up a product you don't use yet. The owner's layout idea: two-thirds for now, one-third for what's next. It stays `noindex`. (changed 2026-09-28: it was reachable only from the installed app; the owner: "just so you don't lose that page after clicking away from it".)
 Revisit if: people land on Home and look for Schedule.
 
+### Home settles its shape before it paints
+2026-12-08 · agent · one feature
+Home (docs/PRODUCT-MODEL.md §3, "/home") draws nothing under the date until the device's plans are read, then lays out from what this browser already knows: the plans, the account's last answer and Home's snapshot (`terpsicle:home`: each part's row count and the callout chosen last visit). A part that loads later fills the rows held for it. The one setup callout is chosen once everything it hangs on is known and shown from the next visit, at the end of Next and beyond; signed out, the sign-in callout stands where the account's parts would be, in Now. With no plan anywhere, the empty state takes Today's place and no setup callout shows, so its button is the only filled one. To review is always there, holding Reviews' way in on a phone, which has no Reviews tab.
+Revisit if: people miss a callout that only shows on their next visit, or Home's first paint waits noticeably on IndexedDB.
+
 ### Phones get a tab bar: Home and the five products
 2026-09-28 · owner · app-wide
 Below `md`, a bottom tab bar replaces the product menu: six labeled tabs, Home (the Terpsicle mark) first, then the products in color order, edge to edge, marks always in color. A sheet or drawer pulled all the way up hides it; at every other height it stays. The top bar keeps only the product's context. Mockups: the iPhone plan (https://claude.ai/artifact/2n51EifS1pjTzmBP8U8g7a). (changed 2026-09-29, `v3/shell-tab-bar`: it also steps aside while a text field has the keyboard up on a touch screen, and in an open Chat room, whose composer takes the bottom edge, as the approved mockups show.)

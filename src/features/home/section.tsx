@@ -3,6 +3,9 @@ import { cn } from "cn";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
+import { CourseCode } from "~/components/course-code";
+import type { CourseCode as Code, CourseColor, TermId } from "~/core/schema";
+import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
 import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
@@ -11,11 +14,15 @@ import { PageSection } from "~/ui/page-section";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// One product's part of Home (docs/V3.md §1.5): the kit's `PageSection`,
-// never a box, under the product's mark and a plain title, with the
-// product's "View …" link at the right (or, for a product that lives on
-// another site for now, a way out there). A part that loads keeps the
-// height of its skeleton, so nothing under it moves when it fills in.
+// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the kit's
+// `PageSection`, never a box, under the product's mark and a plain title,
+// with the product's one "View …" link at the right (rubric 5), or, for a
+// product that lives on another site for now, a way out there.
+//
+// Every row and every one-line note is one height (`HOME_ROW`), and a part
+// that loads reserves its rows at that height (`HomeSkeleton`, from the
+// last visit's count), so when it fills in it fills its own rows and moves
+// nothing under it.
 
 export function HomeSection({
   product,
@@ -33,7 +40,7 @@ export function HomeSection({
   title: string;
   /** After the title: the term's tag, as everywhere a term is named. */
   tag?: ReactNode;
-  /** Muted facts after the title: "5 of 9 done". */
+  /** Muted words after the title: "as of 2:10 PM". */
   meta?: ReactNode;
   /** Where "View …" goes. */
   to: LinkProps["to"];
@@ -96,12 +103,27 @@ export function homeLinkClicked(to: ProductId): void {
   track("home_link_clicked", { to });
 }
 
-/** Rows loading, at the height the rows will have. */
+/**
+ * Every row on Home and every note standing in for rows: one height, so a
+ * part is as tall as its row count. Its words keep the column's edge; its
+ * hover fill reaches past it, as Rhea's inset rows do in a panel.
+ */
+export const HOME_ROW = "-mx-2 min-h-14";
+
+/** A row's height, for reserving rows that haven't come yet. */
+const ROW_REM = 3.5;
+
+/** Rows loading, holding the height the rows will have. */
 export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {
-  return <RowSkeleton rows={rows} inset={false} label={label} />;
+  if (rows <= 0) return null;
+  return (
+    <div style={{ minHeight: `${rows * ROW_REM}rem` }}>
+      <RowSkeleton rows={rows} inset={false} label={label} />
+    </div>
+  );
 }
 
-/** One quiet line where a part has nothing to list ("No more classes today"). */
+/** One quiet line where a part has nothing to list, a row's height. */
 export function HomeNote({
   children,
   className,
@@ -110,9 +132,81 @@ export function HomeNote({
   className?: string;
 }) {
   return (
-    <p className={cn("emph-secondary py-2 text-xs", className)}>{children}</p>
+    <p
+      className={cn(
+        "emph-secondary flex min-h-14 items-center text-pretty text-xs",
+        className,
+      )}
+    >
+      {children}
+    </p>
   );
 }
 
 /** A row's one link, answering for the whole row (which is `relative`). */
 export const ROW_LINK = "after:absolute after:inset-0";
+
+/** A course's color, as a dot: the same course, the same color, in every part. */
+export function CourseDot({ color }: { color: CourseColor | null }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("block size-2 shrink-0 rounded-full", !color && "bg-fg")}
+      style={color ? dotStyle(color) : undefined}
+    />
+  );
+}
+
+/**
+ * A course code on Home: a View link to Schedule's drill-in, in its term
+ * (rule 2, `CourseCode`), never cut short. With `title`, the course's title
+ * follows it inside the link and takes what room is left, cut short with
+ * the whole of it in the tooltip; the link answers for the row.
+ */
+export function HomeCourseLink({
+  code,
+  termId,
+  title,
+  color,
+  muted = false,
+  stretch = true,
+}: {
+  code: Code;
+  termId: TermId | null;
+  title?: string | null;
+  color: CourseColor | null;
+  /** A class that's over today: quieter, never faded. */
+  muted?: boolean;
+  /** Answers for the whole row; false where the row has other controls. */
+  stretch?: boolean;
+}) {
+  return (
+    <WithTooltip
+      label={`${title ? `${code}: ${title}` : code}. View it in Schedule`}
+    >
+      <CourseCode
+        code={code}
+        termId={termId}
+        onClick={() => homeLinkClicked("schedule")}
+        className={cn(stretch && ROW_LINK, "flex min-w-0 items-center gap-2")}
+      >
+        <CourseDot color={color} />
+        <span
+          className={cn(
+            "ident shrink-0 font-semibold",
+            muted ? "text-muted" : "text-fg",
+          )}
+        >
+          {code}
+        </span>
+        {title ? (
+          <span
+            className={cn("min-w-0 truncate", muted ? "text-muted" : "text-fg")}
+          >
+            {title}
+          </span>
+        ) : null}
+      </CourseCode>
+    </WithTooltip>
+  );
+}

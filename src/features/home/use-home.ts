@@ -5,14 +5,15 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type TermTags, termTags } from "~/core/catalog/term-tag";
-import type { ItemCourse } from "~/core/home";
-import { addDays } from "~/core/ics/dates";
+import { type ItemCourse, planDepts } from "~/core/home";
 import type {
   AcademicCalendar,
   CourseCode,
   CourseColor,
+  Flags,
   IsoDate,
   Minutes,
+  Plan,
   TodoItem,
 } from "~/core/schema";
 import {
@@ -22,6 +23,7 @@ import {
   newYorkClock,
 } from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
+import { useAccount } from "~/features/auth/account-store";
 import {
   type SchedulerCourses,
   todoCourseColors,
@@ -39,8 +41,14 @@ import {
   useTodoList,
   weekPhase,
 } from "~/features/todo/use-todo";
+import { FLAGS_KEY } from "~/lib/boot-hints";
+import type { PlanCatalog } from "./data";
 import { type HomeLocal, readHomeLocal } from "./local";
-import { homeCalendarsQuery, homeCampusQuery } from "./queries";
+import {
+  homeCalendarsQuery,
+  homeCampusQuery,
+  planCatalogQuery,
+} from "./queries";
 
 // Home's shared state: the clock, what's on the device, and the published
 // files every part reads (./queries.ts). Local first: the device's plans
@@ -136,25 +144,13 @@ export interface HomeTodo {
 }
 
 /**
- * Todo's weeks, asked for when `on` (signed in, with Todo on): the same
- * queries as /todo, so a check here is a check there, and a week either
+ * Todo's week, asked for when `on` (signed in, with Todo on): the same
+ * query as /todo's, so a check here is a check there, and a week either
  * page has read shows on the other at once.
  */
 export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
-  // This week, and the three after it for Coming up's 21 days. Four
-  // `useQuery`s rather than `useQueries`, which Home would load for this alone.
   const thisWeek = useQuery({ ...todoWeekQuery(today), enabled: on });
-  const after = [
-    useQuery({ ...todoWeekQuery(addDays(today, 7)), enabled: on }),
-    useQuery({ ...todoWeekQuery(addDays(today, 14)), enabled: on }),
-    useQuery({ ...todoWeekQuery(addDays(today, 21)), enabled: on }),
-  ];
-  // This week decides; the weeks after it fill in Coming up when they can.
-  const shown = weekPhase(on, thisWeek);
-  const phase =
-    shown === "ready" && after.some((w) => w.data === undefined && !w.isError)
-      ? "loading"
-      : shown;
+  const phase = weekPhase(on, thisWeek);
   const { items: all, done, hidden } = useTodoList();
   const { feed } = useElmsSync();
   useAskElms(on);
@@ -198,4 +194,64 @@ export function useHomeColors(
     () => todoCourseColors(key ? key.split(",") : [], scheduler.colors),
     [key, scheduler.colors],
   );
+}
+
+/**
+ * A term's catalog as far as a plan needs it (titles, credits, problems,
+ * seats): undefined while it loads, null when it can't be read. Another
+ * plan, or another department in it, keeps what's shown until its own load.
+ */
+export function usePlanCatalog(plan: Plan | null): {
+  catalog: PlanCatalog | null | undefined;
+  retry: () => void;
+} {
+  const query = useQuery({
+    ...planCatalogQuery(plan?.termId ?? "", plan ? planDepts(plan) : []),
+    enabled: plan !== null,
+    placeholderData: keepPreviousData,
+  });
+  const { refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  return {
+    catalog: plan === null ? null : query.isError ? null : query.data,
+    retry,
+  };
+}
+
+/** Who's here, as Home draws it before /api/me answers. */
+export interface HomeAccount {
+  /** Signed in, or, while /api/me answers, last signed in on this browser. */
+  signedIn: boolean;
+  /** /api/me has answered: what needs the account can ask. */
+  known: boolean;
+  flags: Flags;
+}
+
+/**
+ * The account as Home lays out by. While /api/me answers, the page takes
+ * this browser's last answer (`lastKnown`, the remembered flags), the frame
+ * snapshot's own guess, so its parts are where they'll stay. A first visit,
+ * with nothing remembered, draws what first visits get, as the frame's head
+ * script does (~/lib/boot-hints): signed out, with signing in and Plan on.
+ */
+export function useHomeAccount(): HomeAccount {
+  const status = useAccount((s) => s.status);
+  const lastKnown = useAccount((s) => s.lastKnown);
+  const flags = useAccount((s) => s.flags);
+  const [firstVisit] = useState(() => {
+    try {
+      return localStorage.getItem(FLAGS_KEY) === null;
+    } catch {
+      return false;
+    }
+  });
+  return useMemo(() => {
+    const known = status !== "loading";
+    return {
+      known,
+      signedIn: known ? status === "signed-in" : lastKnown === "signed-in",
+      flags:
+        !known && firstVisit ? { ...flags, plan: true, signIn: true } : flags,
+    };
+  }, [status, lastKnown, flags, firstVisit]);
 }

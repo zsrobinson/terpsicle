@@ -23,11 +23,13 @@ import { Button } from "~/ui/button";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 
-// Home's setup callouts (docs/V3.md §1.5): for a product you haven't set
-// up, one quiet box where its part of Home would be, saying what you'd
-// see there and linking to the one step that sets it up. Closing one keeps
-// it closed (a synced pref, so every device agrees once you're signed in),
-// with Undo. `chooseCallouts` (~/core/home) picks which, two at most.
+// Home's callouts (docs/PRODUCT-MODEL.md §3, "/home"): at most one setup
+// callout, for a product you haven't set up, saying what you'd see and
+// linking to the one step that sets it up, its button the page's one
+// filled button; or, signed out, the one that says what signing in adds.
+// Which setup callout is the page's, decided before it paints (~/core/home
+// `calloutThisVisit`). Closing one keeps it closed (a synced pref, so every
+// device agrees once you're signed in), with Undo.
 
 /** The callouts you've closed; null until they can be read (the account's, signed in). */
 export function useDismissedCallouts(): ReadonlySet<string> | null {
@@ -62,7 +64,7 @@ type Words = {
   action: ReactNode;
 };
 
-/** The one step, as the kit's outline button: a link into the product. */
+/** The one step, as the kit's filled button: a link into the product. */
 function StepLink({
   id,
   label,
@@ -71,7 +73,8 @@ function StepLink({
   search,
 }: {
   id: CalloutId;
-  label: string;
+  /** A way into another product says it with the product's mark. */
+  label: ReactNode;
   /** Its tooltip: where it goes. */
   hint: string;
   to: LinkProps["to"];
@@ -80,7 +83,6 @@ function StepLink({
   return (
     <WithTooltip label={hint}>
       <Button
-        variant="outline"
         className="w-fit"
         render={
           <Link
@@ -105,7 +107,7 @@ function wordsFor(
       return {
         mark: "todo",
         title: "See this week's assignments here",
-        line: "Connect your ELMS calendar, and Home shows what's due in each class, with what's done and what's left.",
+        line: "Connect your ELMS calendar, and Home shows what's due in each class and how much of it you've done.",
         action: (
           <StepLink
             id={id}
@@ -123,7 +125,7 @@ function wordsFor(
         action: (
           <StepLink
             id={id}
-            label="Open Chat"
+            label={<IntegrationLabel product="chat" />}
             hint="Your class chats"
             to="/chat"
             search={context.now ? { term: context.now } : undefined}
@@ -143,7 +145,7 @@ function wordsFor(
         action: (
           <StepLink
             id={id}
-            label="Start a plan"
+            label={<IntegrationLabel product="schedule" />}
             hint={`Open Schedule for ${term}`}
             to="/schedule"
             search={{ term: next }}
@@ -155,7 +157,7 @@ function wordsFor(
       return {
         mark: "plan",
         title: "Map out your four years",
-        line: "Lay out every semester and watch your credits and GenEds add up. Start from your transcript or a sample plan.",
+        line: "Lay out every semester and see your credits and GenEds add up. Start from your transcript or a sample plan.",
         action: (
           <StepLink
             id={id}

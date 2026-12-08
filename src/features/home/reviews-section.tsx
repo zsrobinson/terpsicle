@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PenLine, X } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 import { courseDept } from "~/core/catalog/plan-diff";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -20,25 +20,37 @@ import {
   planetTerpCourseUrl,
   planetTerpUrl,
 } from "~/core/schema";
+import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import {
   saveSyncedPrefs,
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
 import { Button } from "~/ui/button";
+import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import type { HomeLocal } from "./local";
 import { planetTerpSlugsQuery, reviewedKeysQuery } from "./queries";
-import { HomeSection, homeLinkClicked, ROW_LINK } from "./section";
+import {
+  HOME_ROW,
+  HomeNote,
+  HomeSection,
+  HomeSkeleton,
+  homeLinkClicked,
+  ROW_LINK,
+} from "./section";
+import { reservedRows, useRememberRows } from "./snapshot";
 
-// "Review your instructors" (owner, 2026-09-28: "encourage reviews of
-// professors based on the information we know about the user like the
-// courses they're signed up for"), the same list /reviews shows
-// (`instructorsToReview`), from each term's main plan: the classes you
-// took. Gone when there's nobody.
+// "To review" (docs/PRODUCT-MODEL.md §3, "/home"; owner, 2026-09-28:
+// "encourage reviews of professors based on the information we know about
+// the user like the courses they're signed up for"), the same list /reviews
+// shows (`instructorsToReview`), from each term's main plan: the classes
+// you finished. It's always there, so a phone, whose tab bar has no Reviews
+// tab, always has its way in, and it holds the last visit's rows while it
+// works out who's left.
 //
 // While reviews live on PlanetTerp (docs/decisions.md, "Reviews link out
 // to PlanetTerp"), it's the nudge that sends reviews there: each row opens
@@ -54,22 +66,29 @@ export function ReviewsSection({
   local,
   today,
   outside,
-  fallback = null,
+  signedIn,
+  snapshot,
 }: {
   local: HomeLocal;
   today: IsoDate;
   /** Reviews live on PlanetTerp: our pages are off. */
   outside: boolean;
-  /**
-   * What shows when there's no one to review (no classes yet, or all
-   * reviewed): a phone's way to Reviews, which has no tab there.
-   */
-  fallback?: ReactNode;
+  signedIn: boolean;
+  snapshot: HomeSnapshot;
 }) {
-  const reviewed = useReviewedKeys(outside);
+  const reviewed = useQuery({
+    ...reviewedKeysQuery(),
+    enabled: !outside && signedIn,
+  });
   const dismissed = useDismissedRows(outside);
+  // Who to leave out: null until it's known. Signed out, nobody: you
+  // haven't written any here.
+  const skip = outside
+    ? dismissed
+    : signedIn
+      ? (reviewed.data ?? null)
+      : NOBODY;
   const rows = useMemo(() => {
-    const skip = outside ? dismissed : reviewed;
     if (skip === null) return null;
     // Each term's main plan, the one you took (V2 §5.5), not the drafts:
     // picked inside, the same way /reviews asks for it.
@@ -77,7 +96,9 @@ export function ReviewsSection({
       0,
       SHOWN,
     );
-  }, [local, today, reviewed, dismissed, outside]);
+  }, [local, today, skip]);
+  // A note stands in a row's place: one row's height.
+  useRememberRows("review", rows ? Math.max(1, rows.length) : null);
 
   // Where each row goes on PlanetTerp: read once there are rows.
   const people = useMemo(
@@ -91,12 +112,10 @@ export function ReviewsSection({
     useQuery({ ...planetTerpSlugsQuery(people), enabled: people.length > 0 })
       .data ?? {};
 
-  // Nothing to ask: no section at all, never an empty one.
-  if (!rows || rows.length === 0) return fallback;
   return (
     <HomeSection
       product="reviews"
-      title="Review your instructors"
+      title="To review"
       to="/reviews"
       tooltip={
         outside
@@ -107,24 +126,47 @@ export function ReviewsSection({
         outside ? { href: PLANETTERP_HOME, label: "PlanetTerp" } : undefined
       }
     >
-      <ul aria-label="Instructors to review">
-        {rows.map((r) =>
-          outside ? (
-            <OutsideRow
-              key={reviewedKey(r.course, r.name)}
-              r={r}
-              slug={
-                slugs[`${courseDept(r.course)}:${instructorNameKey(r.name)}`]
-              }
-            />
-          ) : (
-            <ReviewRow key={reviewedKey(r.course, r.name)} r={r} />
-          ),
-        )}
-      </ul>
+      {rows !== null ? (
+        rows.length === 0 ? (
+          <HomeNote>No finished classes left to review.</HomeNote>
+        ) : (
+          <ul aria-label="Instructors to review">
+            {rows.map((r) =>
+              outside ? (
+                <OutsideRow
+                  key={reviewedKey(r.course, r.name)}
+                  r={r}
+                  slug={
+                    slugs[
+                      `${courseDept(r.course)}:${instructorNameKey(r.name)}`
+                    ]
+                  }
+                />
+              ) : (
+                <ReviewRow key={reviewedKey(r.course, r.name)} r={r} />
+              ),
+            )}
+          </ul>
+        )
+      ) : !outside && reviewed.isError ? (
+        <InlineError
+          message="Couldn't check which instructors you've reviewed."
+          onRetry={() => void reviewed.refetch()}
+        />
+      ) : !outside && reviewed.fetchStatus === "paused" ? (
+        // Asking for ones already written would be worse than waiting.
+        <HomeNote>Who's left to review shows when you're back online.</HomeNote>
+      ) : (
+        <HomeSkeleton
+          rows={reservedRows(snapshot, "review")}
+          label="Loading instructors to review"
+        />
+      )}
     </HomeSection>
   );
 }
+
+const NOBODY: ReadonlySet<string> = new Set();
 
 function RowName({ r }: { r: InstructorToReview }) {
   return (
@@ -142,7 +184,7 @@ function ReviewRow({ r }: { r: InstructorToReview }) {
   return (
     <ListRow
       as="li"
-      className="relative mx-0 px-0 hover:bg-hover"
+      className={`${HOME_ROW} relative hover:bg-hover`}
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
@@ -192,7 +234,7 @@ function OutsideRow({
   return (
     <ListRow
       as="li"
-      className="relative mx-0 px-0 hover:bg-hover"
+      className={`${HOME_ROW} relative hover:bg-hover`}
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
@@ -228,15 +270,6 @@ function OutsideRow({
       </WithTooltip>
     </ListRow>
   );
-}
-
-/**
- * The reviews you've written here, as `reviewedKey`s; null while loading,
- * and offline: ask nothing rather than ask for ones already written. Not
- * asked while reviews live on PlanetTerp.
- */
-function useReviewedKeys(outside: boolean): ReadonlySet<string> | null {
-  return useQuery({ ...reviewedKeysQuery(), enabled: !outside }).data ?? null;
 }
 
 /** The rows you've closed; null until the account's prefs are read. */

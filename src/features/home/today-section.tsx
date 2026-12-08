@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Footprints } from "lucide-react";
+import { Fragment } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import {
   type ClassDay,
@@ -12,7 +13,6 @@ import {
   type TodayClass,
   walkWords,
 } from "~/core/home";
-import { mainPlanFor } from "~/core/plans/main-plan";
 import type {
   AcademicCalendar,
   CourseCode,
@@ -22,46 +22,51 @@ import type {
 } from "~/core/schema";
 import { formatTime, formatTimeRange, spokenTimeRange } from "~/core/time";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
-import { tintStyle } from "~/features/calendar/tint";
 import { meetingKindWords } from "~/features/course-details/words";
-import { CourseTag } from "~/features/todo/todo-item";
 import { ListRow } from "~/ui/list-row";
 import type { HomeLocal } from "./local";
-import { HomeNote, HomeSection, HomeSkeleton } from "./section";
-import type { HomeClock } from "./use-home";
+import { HOME_ROW, HomeCourseLink, HomeNote, HomeSection } from "./section";
+import { type HomeClock, usePlanCatalog } from "./use-home";
 
-// "Today" (docs/V3.md §1.5): the day's classes in the main plan of the
-// term in session (Now), each with its room and, between two buildings,
-// the walk, as the Travel tab works it out. The class under way says
-// "Now", the next one "Next" with how long until it starts; the ones that
-// are over stay, quietly, so the day reads whole. Once they're all over
-// (or on a day without classes), the next day with classes follows. From
-// the plan's own snapshots, so it shows at once, offline too; the walk
-// fills in when the campus map loads.
+// "Today" (docs/PRODUCT-MODEL.md §3, "/home"): the day's classes in the
+// main plan of the term in session (Now), a row each, the next one tagged,
+// and between two buildings, the walk, as the Travel tab works it out. The
+// ones that are over stay, quieter, so the day reads whole; once they're
+// all over (or on a day without classes), the next day with classes
+// follows. From the plan's own snapshots, so it shows at once, offline
+// too: the walks fill in when the campus map loads, and the courses'
+// titles when the term's catalog does, each inside a row already drawn.
 
 type Colors = Readonly<Record<CourseCode, CourseColor>>;
 
+/** A course's title, once the catalog says it. */
+type Titles = (code: CourseCode) => string | null;
+
 export function TodaySection({
   clock,
-  local,
+  plan,
   now,
   calendars,
   campus,
+  travel,
   signedIn,
   colors,
 }: {
   clock: HomeClock;
-  local: HomeLocal | null;
+  /** The Now term's main plan. */
+  plan: Plan | null;
   /** The term in session; null between terms. */
   now: TermId | null;
   calendars: readonly AcademicCalendar[];
   campus: CampusMap | null;
+  travel: HomeLocal["travel"];
   /** Signed in, plans sync: "on this device" would undersell them. */
   signedIn: boolean;
   colors: Colors;
 }) {
-  const plan =
-    local && now ? mainPlanFor(now, local.plans, local.mainPlans) : null;
+  const { catalog } = usePlanCatalog(plan);
+  const titles: Titles = (code) =>
+    catalog?.index.courses.get(code)?.title ?? null;
   return (
     <HomeSection
       product="schedule"
@@ -70,20 +75,17 @@ export function TodaySection({
       search={plan ? { term: plan.termId, planId: plan.id } : undefined}
       tooltip={plan ? `Open ${plan.name} in Schedule` : "Plan your classes"}
     >
-      {local === null ? (
-        <HomeSkeleton rows={3} label="Loading today's classes" />
-      ) : (
-        <TodayBody
-          clock={clock}
-          plan={plan}
-          now={now}
-          calendar={calendars.find((c) => c.termId === now) ?? null}
-          campus={campus}
-          travel={local.travel}
-          signedIn={signedIn}
-          colors={colors}
-        />
-      )}
+      <TodayBody
+        clock={clock}
+        plan={plan}
+        now={now}
+        calendar={calendars.find((c) => c.termId === now) ?? null}
+        campus={campus}
+        travel={travel}
+        signedIn={signedIn}
+        colors={colors}
+        titles={titles}
+      />
     </HomeSection>
   );
 }
@@ -97,6 +99,7 @@ function TodayBody({
   travel,
   signedIn,
   colors,
+  titles,
 }: {
   clock: HomeClock;
   plan: Plan | null;
@@ -106,6 +109,7 @@ function TodayBody({
   travel: HomeLocal["travel"];
   signedIn: boolean;
   colors: Colors;
+  titles: Titles;
 }) {
   if (now === null)
     return <HomeNote>No classes today: it's between semesters.</HomeNote>;
@@ -121,7 +125,16 @@ function TodayBody({
   const over =
     day.kind === "classes" && day.classes.every((c) => c.end <= clock.minutes);
   if (day.kind === "classes" && !over)
-    return <ClassList classes={day.classes} clock={clock} colors={colors} />;
+    return (
+      <ClassList
+        label="Today's classes"
+        classes={day.classes}
+        statusOf={(c, i, all) => statusAt(c, i, all, clock)}
+        termId={plan.termId}
+        colors={colors}
+        titles={titles}
+      />
+    );
 
   const note =
     day.kind === "break"
@@ -135,21 +148,17 @@ function TodayBody({
       <HomeNote>{note}</HomeNote>
       {later ? (
         <div className="flex flex-col">
-          <h3 className="emph-heading pt-1 text-xs">
+          <h3 className="emph-heading text-xs">
             {laterDayWords(later.date, clock.today)}
           </h3>
-          <ul
-            aria-label={`${laterDayWords(later.date, clock.today)}'s classes`}
-          >
-            {later.classes.map((c) => (
-              <ClassRow
-                key={`${c.sectionKey}:${c.start}`}
-                c={c}
-                status="later"
-                color={colors[c.courseCode] ?? null}
-              />
-            ))}
-          </ul>
+          <ClassList
+            label={`${laterDayWords(later.date, clock.today)}'s classes`}
+            classes={later.classes}
+            statusOf={() => "later"}
+            termId={plan.termId}
+            colors={colors}
+            titles={titles}
+          />
         </div>
       ) : null}
     </>
@@ -161,37 +170,79 @@ type Status =
   | "over"
   | "now"
   | { next: string | null }
+  /** On a later day. */
   | "later"
   /** Later today, after the next one. */
   | "today";
 
+function statusAt(
+  c: TodayClass,
+  i: number,
+  all: readonly TodayClass[],
+  clock: HomeClock,
+): Status {
+  if (isUnderWay(c, clock.minutes)) return "now";
+  if (c.end <= clock.minutes) return "over";
+  const nextIndex = all.findIndex((x) => x.start > clock.minutes);
+  return i === nextIndex
+    ? { next: startsInWords(c.start, clock.minutes) }
+    : "today";
+}
+
+/**
+ * The day's classes, a row each, every one of the day (it never runs past
+ * a day: a day has a few). A walk sits between two classes in different
+ * buildings, until the later one starts.
+ */
 function ClassList({
+  label,
   classes,
-  clock,
+  statusOf,
+  termId,
   colors,
+  titles,
 }: {
+  label: string;
   classes: readonly TodayClass[];
-  clock: HomeClock;
+  statusOf: (c: TodayClass, i: number, all: readonly TodayClass[]) => Status;
+  termId: TermId;
   colors: Colors;
+  titles: Titles;
 }) {
-  const nextIndex = classes.findIndex((c) => c.start > clock.minutes);
   return (
-    <ul aria-label="Today's classes">
+    <ul aria-label={label}>
       {classes.map((c, i) => {
-        const status: Status = isUnderWay(c, clock.minutes)
-          ? "now"
-          : c.end <= clock.minutes
-            ? "over"
-            : i === nextIndex
-              ? { next: startsInWords(c.start, clock.minutes) }
-              : "today";
+        const status = statusOf(c, i, classes);
+        const walkFirst =
+          c.walk !== null &&
+          i > 0 &&
+          (status === "today" ||
+            status === "later" ||
+            typeof status === "object");
         return (
-          <ClassRow
-            key={`${c.sectionKey}:${c.start}`}
-            c={c}
-            status={status}
-            color={colors[c.courseCode] ?? null}
-          />
+          <Fragment key={`${c.sectionKey}:${c.start}`}>
+            {walkFirst && c.walk ? (
+              <ListRow
+                as="li"
+                density="compact"
+                className="-mx-2 text-muted text-xs"
+                lead={
+                  <span className="flex w-16 justify-end">
+                    <Footprints size={12} aria-hidden="true" />
+                  </span>
+                }
+              >
+                <span className="block truncate">{walkWords(c.walk)}</span>
+              </ListRow>
+            ) : null}
+            <ClassRow
+              c={c}
+              status={status}
+              termId={termId}
+              color={colors[c.courseCode] ?? null}
+              title={titles(c.courseCode)}
+            />
+          </Fragment>
         );
       })}
     </ul>
@@ -201,36 +252,29 @@ function ClassList({
 function ClassRow({
   c,
   status,
+  termId,
   color,
+  title,
 }: {
   c: TodayClass;
   status: Status;
+  termId: TermId;
   color: CourseColor | null;
+  title: string | null;
 }) {
   const place = classPlaceWords(c);
   const kind = meetingKindWords(c.kind);
-  const over = status === "over";
   const soon = status === "now" || typeof status === "object";
-  // The walk is worth saying before a class starts, not once it has.
-  const walk = c.walk && (status === "today" || typeof status === "object");
   return (
     <ListRow
       as="li"
       align="start"
-      // The class under way, or the next one, is a card in its course's
-      // tint (docs/design/hybrid.md §2, Home): the one thing a glance is
-      // for. The rest of the day stays rows.
-      className={cn(
-        "px-0",
-        soon && "my-1 rounded-xl border px-3 [li:not(:last-child)>&]:border-b",
-        soon && !color && "border-hairline-strong bg-panel",
-      )}
-      style={soon && color ? tintStyle(color) : undefined}
+      className={cn(HOME_ROW, "relative hover:bg-hover")}
       data-class-status={typeof status === "object" ? "next" : status}
       lead={
         <span
           className={cn(
-            "tnum block w-14 pt-px text-xs",
+            "tnum block w-16 pt-px text-xs",
             soon ? "font-semibold text-fg" : "text-muted",
           )}
         >
@@ -238,33 +282,29 @@ function ClassRow({
         </span>
       }
       secondary={
-        over ? undefined : (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="tnum">
-              <span aria-hidden="true">{formatTimeRange(c.start, c.end)}</span>
-              <span className="sr-only">{spokenTimeRange(c.start, c.end)}</span>
-            </span>
-            {walk && c.walk ? (
-              <span className="flex items-center gap-1">
-                <Footprints size={12} aria-hidden="true" />
-                {walkWords(c.walk)}
-              </span>
-            ) : null}
+        <span className="block truncate">
+          <span className="tnum">
+            <span aria-hidden="true">{formatTimeRange(c.start, c.end)}</span>
+            <span className="sr-only">{spokenTimeRange(c.start, c.end)}</span>
           </span>
-        )
+          {place ? (
+            <>
+              {" · "}
+              <span className="ident">{place}</span>
+            </>
+          ) : null}
+          {` · ${kind.long}`}
+        </span>
       }
       trail={<StatusTag status={status} />}
     >
-      <p
-        className={cn(
-          "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5",
-          over && "opacity-60",
-        )}
-      >
-        <CourseTag code={c.courseCode} label={null} color={color} />
-        {place ? <span className="ident text-fg">{place}</span> : null}
-        <span className="text-muted">{kind.long}</span>
-      </p>
+      <HomeCourseLink
+        code={c.courseCode}
+        termId={termId}
+        title={title}
+        color={color}
+        muted={status === "over"}
+      />
     </ListRow>
   );
 }

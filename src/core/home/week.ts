@@ -10,8 +10,8 @@ import type {
 import { compareItems } from "../todo/list";
 import { type WeekStart, weekStartOf } from "../todo/weeks";
 
-// Home's "This week" and "Coming up" (docs/V3.md §1.5): Todo's items,
-// a class at a time for the week you're in, and the few after it. The week
+// Home's "This week" (docs/V3.md §1.5): Todo's items, a class at a time
+// for the week you're in. The week
 // is Todo's: Monday to Sunday, or from Sunday when you set it so. Pure: the
 // page passes the date, the list and how items file under courses.
 
@@ -88,49 +88,6 @@ export function weekByClass(
     if (bn) return 1;
     return a.key.localeCompare(b.key);
   });
-}
-
-/** The week's done and due across every class: "7 of 12 done". */
-export function weekTotals(rows: readonly ClassWeek[]): {
-  done: number;
-  total: number;
-} {
-  let done = 0;
-  let total = 0;
-  for (const row of rows) {
-    done += row.done;
-    total += row.total;
-  }
-  return { done, total };
-}
-
-/** How far "Coming up" looks past the week: three weeks, where exams sit. */
-export const COMING_UP_DAYS = 21;
-
-/** At most this many items in "Coming up". */
-export const COMING_UP_MAX = 4;
-
-/**
- * "Coming up": open items due after the week (`after`, its last day), within
- * the next COMING_UP_DAYS days, soonest first. What to start on early.
- */
-export function comingUp(
-  items: readonly TodoItem[],
-  done: ReadonlySet<string>,
-  after: IsoDate,
-  max: number = COMING_UP_MAX,
-): TodoItem[] {
-  const last = addDays(after, COMING_UP_DAYS);
-  return items
-    .filter(
-      (i) =>
-        i.dueDate !== null &&
-        i.dueDate > after &&
-        i.dueDate <= last &&
-        !done.has(i.uid),
-    )
-    .sort(compareItems)
-    .slice(0, max);
 }
 
 /**

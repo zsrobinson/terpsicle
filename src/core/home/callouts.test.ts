@@ -2,20 +2,22 @@ import { describe, expect, it } from "vitest";
 import { SyncedPrefsSchema } from "../schema";
 import {
   type CalloutFacts,
-  chooseCallouts,
+  calloutThisVisit,
   DISMISSED_CALLOUTS_MAX,
   dismissedCallouts,
   inRegistrationSeason,
+  isSetupCallout,
+  setupCallouts,
+  showsSignIn,
   withCalloutDismissed,
 } from "./callouts";
 
-// Home's setup callouts (docs/V3.md §1.5): which products to suggest, in
-// what order, and remembering the ones you closed.
+// Home's setup callouts (docs/PRODUCT-MODEL.md §3, "/home"): which products
+// to suggest, in what order, one at a time, decided before paint or on the
+// next visit; and remembering the ones you closed.
 
 /** Nothing set up, signed in, in Fall 2026 with Spring 2027 next. */
 const NEW_STUDENT: CalloutFacts = {
-  signedIn: true,
-  signInOn: true,
   todo: { connected: false },
   chat: { active: false },
   plan: { hasPlan: false },
@@ -38,30 +40,29 @@ describe("inRegistrationSeason", () => {
   });
 });
 
-describe("chooseCallouts", () => {
-  it("shows two at most, ELMS first in a term, then Chat", () => {
-    expect(chooseCallouts(NEW_STUDENT, NONE, SEPTEMBER)).toEqual([
+describe("setupCallouts", () => {
+  it("puts ELMS first in a term, then Chat, then the plans", () => {
+    expect(setupCallouts(NEW_STUDENT, NONE, SEPTEMBER)).toEqual([
       "todo",
       "chat",
+      "next-term",
+      "plan",
     ]);
   });
 
   it("puts the next term's plan first in registration season", () => {
-    expect(chooseCallouts(NEW_STUDENT, NONE, OCTOBER)).toEqual([
-      "next-term",
-      "todo",
-    ]);
+    expect(setupCallouts(NEW_STUDENT, NONE, OCTOBER)[0]).toBe("next-term");
   });
 
   it("leaves out what you've closed, and the next one moves up", () => {
     expect(
-      chooseCallouts(NEW_STUDENT, new Set(["todo", "chat"]), SEPTEMBER),
+      setupCallouts(NEW_STUDENT, new Set(["todo", "chat"]), SEPTEMBER),
     ).toEqual(["next-term", "plan"]);
   });
 
   it("suggests nothing that's set up, or that isn't known yet", () => {
     expect(
-      chooseCallouts(
+      setupCallouts(
         {
           ...NEW_STUDENT,
           todo: { connected: null },
@@ -75,9 +76,9 @@ describe("chooseCallouts", () => {
     ).toEqual([]);
   });
 
-  it("leaves out a product that's off", () => {
+  it("leaves out a product that's off, or that needs an account signed out", () => {
     expect(
-      chooseCallouts(
+      setupCallouts(
         { ...NEW_STUDENT, todo: null, chat: null, plan: null },
         NONE,
         SEPTEMBER,
@@ -87,24 +88,45 @@ describe("chooseCallouts", () => {
 
   it("between terms, has no Chat to suggest and ELMS waits behind the plan", () => {
     expect(
-      chooseCallouts({ ...NEW_STUDENT, now: null }, NONE, "2026-08-10"),
-    ).toEqual(["next-term", "todo"]);
+      setupCallouts({ ...NEW_STUDENT, now: null }, NONE, "2026-08-10"),
+    ).toEqual(["next-term", "todo", "plan"]);
+  });
+});
+
+describe("showsSignIn", () => {
+  it("stands in for the account's parts while signed out, unless closed", () => {
+    const out = { signedIn: false, signInOn: true };
+    expect(showsSignIn(out, NONE)).toBe(true);
+    expect(showsSignIn(out, new Set(["sign-in"]))).toBe(false);
+    expect(showsSignIn({ ...out, signInOn: false }, NONE)).toBe(false);
+    expect(showsSignIn({ ...out, signedIn: true }, NONE)).toBe(false);
+  });
+});
+
+describe("calloutThisVisit", () => {
+  it("shows the last visit's choice at once, while the facts come in", () => {
+    expect(calloutThisVisit("todo", null)).toBe("todo");
   });
 
-  it("signed out, one sign-in callout stands for Todo and Chat", () => {
-    const signedOut: CalloutFacts = {
-      ...NEW_STUDENT,
-      signedIn: false,
-      todo: null,
-      chat: null,
-    };
-    expect(chooseCallouts(signedOut, NONE, SEPTEMBER)).toEqual([
-      "sign-in",
-      "next-term",
-    ]);
-    expect(
-      chooseCallouts({ ...signedOut, signInOn: false }, NONE, SEPTEMBER),
-    ).toEqual(["next-term", "plan"]);
+  it("keeps it while it still applies, even when another now ranks first", () => {
+    expect(calloutThisVisit("plan", ["next-term", "plan"])).toBe("plan");
+  });
+
+  it("drops it once it's set up or closed", () => {
+    expect(calloutThisVisit("todo", ["plan"])).toBeNull();
+    expect(calloutThisVisit("todo", [])).toBeNull();
+  });
+
+  it("leaves a callout that only now applies for the next visit", () => {
+    expect(calloutThisVisit(null, ["todo"])).toBeNull();
+    expect(calloutThisVisit(undefined, null)).toBeNull();
+  });
+
+  it("ignores anything stored that isn't a setup callout", () => {
+    expect(calloutThisVisit("sign-in", null)).toBeNull();
+    expect(calloutThisVisit("<b>", ["todo"])).toBeNull();
+    expect(isSetupCallout("next-term")).toBe(true);
+    expect(isSetupCallout(3)).toBe(false);
   });
 });
 
