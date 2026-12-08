@@ -264,7 +264,7 @@ function PlanName() {
  * with the first semester as a list of its own at the end.
  */
 function DocSheet({ onRename }: { onRename: () => void }) {
-  const { doc, today, totals } = useModel();
+  const { doc, today, totals, deptsLoading } = useModel();
   const docs = useFourYear((s) => s.history.present.docs);
   const setActive = useFourYear((s) => s.setActive);
   const history = useFourYear((s) => s.history);
@@ -294,7 +294,8 @@ function DocSheet({ onRename }: { onRename: () => void }) {
               {doc.name}
             </span>
             {/* As wide as it gets from the first paint, so the ▾ after it
-                doesn't move as the count grows. */}
+                doesn't move, and the count only once the courses' credits
+                are in, so its words don't move as it grows. */}
             <span className="grid">
               <span
                 aria-hidden="true"
@@ -302,9 +303,11 @@ function DocSheet({ onRename }: { onRename: () => void }) {
               >
                 {creditsHeadline({ total: CREDITS_GOAL })}
               </span>
-              <span className="tnum col-start-1 row-start-1 truncate text-muted text-xs leading-tight">
-                {creditsHeadline(totals)}
-              </span>
+              {deptsLoading ? null : (
+                <span className="tnum col-start-1 row-start-1 truncate text-muted text-xs leading-tight">
+                  {creditsHeadline(totals)}
+                </span>
+              )}
             </span>
           </span>
           <ChevronDown
@@ -435,7 +438,11 @@ export function PlanBar({
             // sidebar says them. Its place is "62 of 120 credits", in
             // tabular figures, until they move to the canvas (§2.2).
             <CreditsSlot className="w-36 max-lg:hidden">
-              <CreditsStatus label={creditsHeadline(totals)} />
+              {/* Its count only once the courses' credits are in: a count
+                  that grows as they arrive moves its own words. */}
+              <CreditsStatus
+                label={checking ? null : creditsHeadline(totals)}
+              />
             </CreditsSlot>
           )}
           <ProblemsSlot compact={compact}>

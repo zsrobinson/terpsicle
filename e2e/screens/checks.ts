@@ -76,6 +76,37 @@ export function recordLayoutShifts(frame: string): void {
       .slice(0, 32);
     return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}${said ? ` "${said}"` : ""}`;
   };
+  // Wider than the screen while it loads, if only for a frame: a phone's
+  // browser zooms out to fit, and everything fixed, the tab bar first,
+  // jumps. The first time, with what sticks out (the outermost of each).
+  const sideways: { at: number; width: number; nodes: string[] }[] = [];
+  (
+    window as unknown as { __screensSideways: typeof sideways }
+  ).__screensSideways = sideways;
+  const watch = () => {
+    const root = document.documentElement;
+    if (!document.body) {
+      requestAnimationFrame(watch);
+      return;
+    }
+    const view = root.clientWidth;
+    if (root.scrollWidth > view + 1) {
+      const out = [...document.body.querySelectorAll("*")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.right <= view + 1) return false;
+        const parent = el.parentElement?.getBoundingClientRect();
+        return !parent || parent.right <= view + 1;
+      });
+      sideways.push({
+        at: Math.round(performance.now()),
+        width: root.scrollWidth,
+        nodes: out.slice(0, 3).map((el) => name(el)),
+      });
+      return;
+    }
+    if (performance.now() < 8_000) requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -131,6 +162,20 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
       ).__screensShifts ?? [],
   );
   const findings: Finding[] = [];
+  const sideways = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensSideways?: { at: number; width: number; nodes: string[] }[];
+        }
+      ).__screensSideways ?? [],
+  );
+  for (const wide of sideways)
+    findings.push({
+      check: "hscroll",
+      element: wide.nodes.join(", ") || "(unknown)",
+      detail: `${wide.width}px wide while loading, at ${wide.at} ms: a phone zooms out and the frame jumps`,
+    });
   for (const shift of shifts)
     for (const source of shift.sources)
       if (source.frame)
