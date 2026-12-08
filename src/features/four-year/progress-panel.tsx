@@ -1,0 +1,118 @@
+import { PanelFooter, SectionHeader } from "~/components/panel";
+import { genEdTally, genEdTallyLine } from "~/core/four-year/gen-ed";
+import { ListRow } from "~/ui/list-row";
+import { WithTooltip } from "~/ui/tooltip";
+import { GenEdPanel } from "./gen-ed-panel";
+import { useModel } from "./model";
+import { PlanView } from "./views";
+
+// Progress, the first tool on Plan's rail (docs/PRODUCT-MODEL.md §3): what's
+// in the plan, broken down. Credits by kind (earned, in progress, planned)
+// and every GenEd category as a row with its state. The totals ("104 of
+// 120", "11 of 11 planned") are the summary line's over the semesters, their
+// one home (§4.2 rule 5), so this says how they split, never the totals
+// again; the GenEds' split is `genEdTally`'s, as the summary line's tooltip
+// reads it ("0 done · 11 planned"). What Terpsicle doesn't check, and the
+// degree audit that does, is pinned at the foot.
+
+const cr = (n: number) => `${n} cr`;
+
+/** "What Terpsicle doesn't do", always and quietly (V3 §2.1). */
+export const UACHIEVE_URL = "https://uachieve.umd.edu/";
+
+/** "What Terpsicle doesn't do", and the way out to what does. */
+export function DegreeAuditNote() {
+  return (
+    <p className="text-muted text-xs">
+      Terpsicle doesn't check your major's requirements.{" "}
+      <WithTooltip label="UMD's degree audit, in a new tab">
+        <a
+          href={UACHIEVE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="text-fg underline underline-offset-2"
+        >
+          Your degree audit does.
+        </a>
+      </WithTooltip>
+    </p>
+  );
+}
+
+/** The plan's credits by kind, each a row: the summary line has their total. */
+function CreditRows() {
+  const { totals } = useModel();
+  const rows = [
+    {
+      figure: "Credits earned",
+      label: "Earned",
+      detail: "Done semesters and Before UMD",
+      n: totals.earned,
+    },
+    {
+      figure: "Credits in progress",
+      label: "In progress",
+      detail: "This semester",
+      n: totals.inProgress,
+    },
+    {
+      figure: "Credits planned",
+      label: "Planned",
+      detail: "Semesters still ahead",
+      n: totals.planned,
+    },
+  ];
+  return (
+    <ul aria-label="Credits by kind">
+      {rows.map((row) => (
+        <ListRow
+          key={row.figure}
+          as="li"
+          secondary={row.detail}
+          trail={<span data-figure={row.figure}>{cr(row.n)}</span>}
+        >
+          {row.label}
+        </ListRow>
+      ))}
+    </ul>
+  );
+}
+
+export function ProgressPanel() {
+  const { genEds } = useModel();
+  return (
+    <div className="pb-2">
+      <section aria-label="Credits">
+        <SectionHeader title="Credits" />
+        <CreditRows />
+      </section>
+      <section aria-label="GenEds">
+        <SectionHeader
+          title="GenEds"
+          count={
+            <span data-figure="GenEds by state">
+              {genEdTallyLine(genEdTally(genEds.progress))}
+            </span>
+          }
+        />
+        <GenEdPanel nested />
+      </section>
+    </div>
+  );
+}
+
+/** Progress, on its route (`/plan`). Its header has no count: the summary line's are the totals. */
+export function ProgressView() {
+  return (
+    <PlanView
+      tab="progress"
+      footer={
+        <PanelFooter>
+          <DegreeAuditNote />
+        </PanelFooter>
+      }
+    >
+      <ProgressPanel />
+    </PlanView>
+  );
+}

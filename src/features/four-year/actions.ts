@@ -389,7 +389,7 @@ export function setCreditInfo(
 }
 
 /**
- * The Import tab's one step (V3 §2.10): the transcript replaces the done and
+ * Import's one step (V3 §2.10): the transcript replaces the done and
  * in-progress semesters, in one action that Undo takes back whole.
  */
 export function importTranscript(
@@ -460,7 +460,7 @@ export function removeGrades(doc: FourYearDoc, term?: FourYearTerm): void {
 }
 
 /**
- * The Samples tab's "Add" (V3 §2.11): fills the plan's empty semesters from
+ * Samples' "Use this sample" (V3 §2.11): fills the plan's empty semesters from
  * its first one, and never touches a semester that has something.
  */
 export function applyTemplate(

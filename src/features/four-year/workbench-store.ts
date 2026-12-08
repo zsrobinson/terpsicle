@@ -57,13 +57,14 @@ export function planDrawerSnap(): DrawerSnap {
 }
 
 /**
- * The first visit's ways in that open a view (Import, Samples): that view
- * is what was asked for, so on a phone it opens with the drawer all the way
- * up rather than resting at peek as an arrival does. The plan page's first
- * look at the URL keeps it (plan-page.tsx).
+ * The first visit's way in that opens a view (Samples): that view is what
+ * was asked for, so on a phone it opens with the drawer at half rather
+ * than resting at peek as an arrival does, with the semesters above it to
+ * show the sample you pick. The plan page's first look at the URL keeps it
+ * (plan-page.tsx).
  */
 export function arriveWithDrawerUp(): void {
-  usePlanWorkbench.setState({ drawerSnap: "full", keepDrawer: true });
+  usePlanWorkbench.setState({ drawerSnap: "half", keepDrawer: true });
 }
 
 /** The board's id: skip links and focus land there. */
@@ -74,7 +75,7 @@ export const PLAN_BOARD_ID = "plan-board";
  * sample plan added, a transcript imported): on a phone, the drawer goes
  * down and the board back to its top, or to `term`'s card (the latest
  * semester an import brought in) once the stacked board has laid out. Call
- * it with the move to GenEd that goes with it, which then leaves the
+ * it with the move to Progress that goes with it, which then leaves the
  * drawer down.
  */
 export function showBoard(term?: string): void {
@@ -100,7 +101,7 @@ export const PLAN_SIDEBAR_ID = "plan-sidebar-panel";
 /**
  * Moves focus to `id` once it's on the page (the workbench may still be
  * loading), for a control that just went away with what it did: the first
- * visit's buttons, a sample's "Add to My plan". Without it, focus falls to
+ * visit's buttons, Samples' "Use this sample". Without it, focus falls to
  * the page and the keyboard starts over at the top.
  */
 export function focusOnceShown(id: string, frames = 60): void {

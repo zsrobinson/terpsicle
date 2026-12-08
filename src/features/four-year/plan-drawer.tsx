@@ -48,7 +48,7 @@ export function PlanDrawer({
         isDrilled(nav.search) ? null : <PlanToolStrip onPreload={onPreload} />
       }
     >
-      <PlanSidebarContent view={view} compact />
+      <PlanSidebarContent view={view} />
     </WorkbenchDrawer>
   );
 }

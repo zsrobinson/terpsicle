@@ -7,10 +7,20 @@ import { usePlanWorkbench } from "./workbench-store";
 // (src/features/schedule/actions.ts `clickRailTab`, drawer-strip.tsx `chooseTool`). A view
 // is a route, so each move is a navigation; the sidebar and drawer follow.
 
-/** Goes to a view, closing any course open over it; Search takes focus. */
+/**
+ * Goes to a view, closing any course open over it; Search takes focus. Search
+ * from here isn't scoped to a semester: a semester card's "Add a course" is
+ * what scopes it.
+ */
 function go(nav: PlanNav, tab: PlanTab): void {
   if (tab !== nav.search.tab || isDrilled(nav.search))
-    nav.go({ tab, ...CLOSE_DRILL });
+    nav.go({
+      tab,
+      ...CLOSE_DRILL,
+      ...(tab === "search" && tab !== nav.search.tab
+        ? { semester: undefined }
+        : {}),
+    });
   if (tab === "search") focusSearch();
 }
 

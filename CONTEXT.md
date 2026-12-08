@@ -351,7 +351,7 @@ One section in a list: its code, every meeting, a fit label, seats, and one add,
 Whether a section works with the plan: no overlap, enough time to get there, and clear of blocks. Fit labels are words ("Fits", "Overlaps ENGL393", "Not enough time after CMSC330").
 
 **Ghost**:
-A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections").
+A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections"). In Plan, a sample plan's courses previewed on the semesters they'd fill while Samples has it picked: a dashed outline around text at full contrast, never faded.
 
 **Block**:
 Busy time you add, with a label (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel.
@@ -613,7 +613,15 @@ One semester on the four-year grid: a header (its name, Now or Next, or Done or 
 _Avoid_: column (in copy), tile
 
 **Plan view**:
-One of Plan's five views on its rail: GenEd, Problems, Search, Samples and Import (`1` to `5`). Each is a route (`/plan`, `/plan/problems`, …), and a course opens over it as a drill-in.
+One of Plan's places, each a route. Three are tools on its rail, as Schedule's first three: **Progress** (`/plan`, `1`), Search (`2`) and Problems (`3`). **Samples** (`/plan/samples`) is a panel view off the rail, opened from the first visit and the plan's menu, with one Back. **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
+
+**Progress**:
+Plan's first tool (`/plan`): the credits by kind (earned, in progress, planned) and every GenEd category as a row with its state, in the summary line's words ("0 done · 11 planned"), with "Terpsicle doesn't check your major's requirements" and the degree audit pinned at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
+_Avoid_: GenEd tab, dashboard
+
+**Scoped search**:
+Plan's Search opened from a semester card's "Add a course": Add puts courses in that semester, which a chip under the search box says ("Adding to Fall 2027") and its ✕ removes. Without a scope, Add goes to the semester its menu names. The scope is `?semester=` in the URL.
+_Avoid_: target (in copy)
 
 **Before UMD**:
 The four-year plan's column before the first semester: AP, exam and transfer credit, however many schools it came from. It always counts as done. It folds to one line over the years ("Before UMD · 12 credits", or "Before UMD · No credit yet") that opens in place, and opens itself while Search adds to it.
@@ -632,13 +640,13 @@ What you tell Plan about a course Testudo doesn't list anymore (an honors semina
 _Avoid_: course details (that's the scheduler's course drill-in), override
 
 **Transcript import**:
-Pasting Testudo's unofficial transcript into Plan: Paste, Check, Import. The paste never leaves the browser and is never saved; only the courses you import are, and grades stay private.
+Pasting Testudo's unofficial transcript into Plan, on its own reading page: copy it, paste it, then check what will be added and "Add 14 courses". The paste never leaves the browser and is never saved; only the courses you add are, and grades stay private.
 
 **Template**:
-A hand-made starting four-year plan for a major, credited to its source. Copy calls it a **sample plan**, in Plan's Samples view, and adding one fills only empty semesters.
+A hand-made starting four-year plan for a major, credited to its source. Copy calls it a **sample plan**, listed by major in Plan's Samples view. Picking one previews it on the semesters as ghosts, the ones you've filled tagged "Stays as is"; "Use this sample" fills only empty semesters.
 
 **Empty semesters**:
-The first choice in Plan's Samples view while your plan has nothing in it: start with every semester blank and add courses yourself. Code says `chooseEmptySemesters`.
+The first sample in Plan's Samples list while your plan has nothing in it: start with every semester blank and add courses yourself. Code says `chooseEmptySemesters`.
 _Avoid_: roadmap, preset
 
 **GPA**:

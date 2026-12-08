@@ -86,6 +86,44 @@ export function templateFit(
   return { fills, keeps };
 }
 
+/** What a template does to one semester: fills it with its courses, or leaves it as it is. */
+export type TemplateLanding =
+  | {
+      readonly kind: "fills";
+      readonly entries: readonly FourYearTemplateEntry[];
+      readonly credits: number;
+    }
+  | { readonly kind: "keeps" };
+
+/**
+ * Each semester a template names, by term, and what it would do there: what
+ * Samples previews on the semesters before you use it (`templateFit`, a
+ * semester at a time).
+ */
+export function templateLanding(
+  doc: Pick<FourYearDoc, "firstTermId" | "entries">,
+  template: Pick<FourYearTemplate, "semesters">,
+): ReadonlyMap<TermId, TemplateLanding> {
+  const semesters = semesterIds(doc.firstTermId);
+  const used = new Set<string>(doc.entries.map((e) => e.term));
+  const out = new Map<TermId, TemplateLanding>();
+  for (const semester of template.semesters) {
+    const term = semesters[semester.index];
+    if (term === undefined) continue;
+    out.set(
+      term,
+      used.has(term)
+        ? { kind: "keeps" }
+        : {
+            kind: "fills",
+            entries: semester.entries,
+            credits: semester.credits,
+          },
+    );
+  }
+  return out;
+}
+
 /** Every credit the template lays out, as its semesters say. */
 export function templateCredits(
   template: Pick<FourYearTemplate, "semesters">,

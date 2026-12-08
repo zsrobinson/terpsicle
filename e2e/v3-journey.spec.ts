@@ -106,7 +106,7 @@ test("Plan to Schedule to Todo: import, placeholder, View schedule, sync, ELMS, 
     await laptop
       .getByRole("button", { name: "Import your transcript" })
       .click();
-    await laptop.getByLabel("Paste your unofficial transcript").fill(PASTE);
+    await laptop.getByLabel("Paste it here").fill(PASTE);
     await laptop
       .getByRole("radiogroup", { name: /PSYC100/ })
       .getByText("DSNS", { exact: true })

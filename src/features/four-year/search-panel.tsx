@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
+import { OfferingStrip } from "~/components/offering-strip";
 import { PanelNote } from "~/components/panel";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import {
@@ -11,8 +12,15 @@ import {
 import { fourYearTermLabel } from "~/core/four-year/terms";
 import { parsePlaceholder } from "~/core/four-year/wildcards";
 import {
+  offeredTermsIn,
+  offeringRecord,
+  offeringStrip,
+  offeringSummary,
+} from "~/core/history/offering-pattern";
+import {
   CourseCodeSchema,
   type CourseSearchRow,
+  type TermId,
   type Wildcard,
 } from "~/core/schema";
 import { type FourYearTerm, WILDCARD_CREDITS } from "~/core/schema/four-year";
@@ -23,6 +31,7 @@ import {
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
 import { searchKeyWords } from "~/lib/shortcuts";
+import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
 import { useSearchEngine } from "~/state/search-engine";
 import {
   ActionMenu,
@@ -30,6 +39,7 @@ import {
   ActionMenuRadioItem,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { chipClass } from "~/ui/chip";
 import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
@@ -46,18 +56,21 @@ import {
   entryName,
   pickForPlaceholder,
 } from "./actions";
-import { useCourseSearch } from "./data";
+import { useCourseSearch, useFourYearFacts } from "./data";
 import { useModel, usePlanNav } from "./model";
 import { showPlanNote } from "./toasts";
 import { PlanView } from "./views";
 import { showAdded } from "./workbench-store";
 
-// The Search tab (V3 §2.9, §2.13): every course in the course index, any
-// term, on the same engine, box, chips and rows as the scheduler's Search
-// (~/core/search, ~/ui/course-search). Typing CMSC4XX or "any DSHS", or
-// one GenEd chip alone, offers a placeholder first. From a placeholder's
-// "Pick a course", results are what can replace it; from the GenEd tab's
-// "Find a course", its GenEd's chip is on.
+// The Search tool (V3 §2.9, docs/PRODUCT-MODEL.md §3): every course in
+// the course index, any term, on the same engine, box, chips and rows as the
+// scheduler's Search (~/core/search, ~/ui/course-search), each row with its
+// offering strip where Schedule's has seats. A semester card's "Add a
+// course" scopes it to that semester (`?semester=`), said by a chip you can
+// remove; without one, Add goes to the semester its menu names. Typing
+// CMSC4XX or "any DSHS", or one GenEd chip alone, offers a placeholder
+// first. From a placeholder's "Pick a course", results are what can replace
+// it; from Progress's "Find a course", its GenEd's chip is on.
 
 export const SEARCH_INPUT_ID = "plan-search";
 
@@ -99,6 +112,7 @@ function ResultRow({
   addedTo = null,
   active,
   enter,
+  history,
 }: {
   index: number;
   row: CourseSearchRow;
@@ -111,6 +125,8 @@ function ResultRow({
   active: boolean;
   /** Enter in the box would act on it. */
   enter: boolean;
+  /** The rows' departments' offering history, once it's in. */
+  history: OfferingStrips | null;
 }) {
   const nav = usePlanNav();
   const { doc } = useModel();
@@ -128,6 +144,9 @@ function ResultRow({
       credits={{ min, max }}
       genEds={genEds}
       note={where.length > 0 ? `In ${where.join(", ")}` : undefined}
+      // Where Schedule's rows have seats: when it runs, at a glance. The
+      // line keeps its height while the history loads.
+      meta={history ? <RowOffering code={code} history={history} /> : "\u00a0"}
       state={active ? "previewed" : undefined}
       className="relative hover:bg-hover"
       action={
@@ -172,6 +191,50 @@ function ResultRow({
         </WithTooltip>
       )}
     </CourseResultRow>
+  );
+}
+
+/** What a row's offering strip reads: the history, and the newest term Testudo lists. */
+type OfferingStrips = {
+  readonly history: OfferingHistory;
+  readonly now: TermId;
+};
+
+/** A course's falls and springs at a glance, said in words for a screen reader. */
+function RowOffering({
+  code,
+  history,
+}: {
+  code: string;
+  history: OfferingStrips;
+}) {
+  const { recorded, depts } = history.history;
+  const offered = offeredTermsIn(depts, [code]);
+  const now = history.now;
+  return (
+    <OfferingStrip
+      cells={offeringStrip({ offered, recorded, now })}
+      label={
+        offeringRecord(offeringSummary({ offered, recorded, now })) ??
+        "When it was offered, fall and spring"
+      }
+    />
+  );
+}
+
+/** The offering history of the courses a search shows. */
+function useResultOfferings(
+  rows: readonly CourseSearchRow[] | undefined,
+): OfferingStrips | null {
+  const depts = useMemo(
+    () => [...new Set((rows ?? []).map((r) => r[0].slice(0, 4)))].sort(),
+    [rows],
+  );
+  const history = useOfferingHistory(depts);
+  const now = useFourYearFacts((s) => s.latestTermId);
+  return useMemo(
+    () => (history && now ? { history, now } : null),
+    [history, now],
   );
 }
 
@@ -237,6 +300,7 @@ export function SearchPanel() {
         : null,
     [rows, engine, query, filters, resolving],
   );
+  const offerings = useResultOfferings(result?.rows);
   const offer = resolving ? null : placeholderOffer(query, filters);
   // A code Testudo's list doesn't have (an honors seminar that isn't
   // offered now, a course since dropped): it can still go in the plan, and
@@ -357,6 +421,8 @@ export function SearchPanel() {
                 <span className="ident">{entryName(resolving)}</span> in{" "}
                 {fourYearTermLabel(resolving.term)}
               </>
+            ) : nav.search.semester === target ? (
+              <ScopeChip />
             ) : (
               <TargetMenu />
             )}
@@ -504,6 +570,7 @@ export function SearchPanel() {
                   onAct={() => pick(row[0])}
                   active={active === index}
                   enter={enterRow === index}
+                  history={offerings}
                 />
               ) : (
                 <ResultRow
@@ -516,6 +583,7 @@ export function SearchPanel() {
                   addedTo={inTarget.has(row[0]) ? target : null}
                   active={active === index}
                   enter={enterRow === index}
+                  history={offerings}
                 />
               );
             })}
@@ -529,6 +597,31 @@ export function SearchPanel() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Search scoped to a semester, as a semester card's "Add a course" opens
+ * it: "Adding to Fall 2027" as a chip, which its ✕ removes. Add then goes
+ * where the menu in its place says.
+ */
+function ScopeChip() {
+  const { target } = useModel();
+  const nav = usePlanNav();
+  const name = fourYearTermLabel(target);
+  return (
+    <WithTooltip label={`Stop adding only to ${name}`}>
+      <button
+        type="button"
+        data-search-scope={target}
+        aria-label={`Adding to ${name}. Remove`}
+        onClick={() => nav.go({ semester: undefined })}
+        className={chipClass(true)}
+      >
+        Adding to {name}
+        <X aria-hidden="true" className="size-3 text-muted" />
+      </button>
+    </WithTooltip>
   );
 }
 

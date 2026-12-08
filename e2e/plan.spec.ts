@@ -68,7 +68,10 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
 
   // A course, from the semester's own "Add a course".

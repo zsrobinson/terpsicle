@@ -96,7 +96,10 @@ async function signedInWithPlan(page: Page, user: string) {
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   await addCourse(page, "CMSC351");
   await signIn(page, user);
   await saved(page);
@@ -128,7 +131,10 @@ test("a four-year plan goes up at sign-in, and two devices see each other's edit
   await laptop
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await laptop.getByRole("button", { name: "Use empty semesters" }).click();
+  await laptop
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await laptop.getByRole("button", { name: "Use this sample" }).click();
   await addCourse(laptop, "CMSC351");
   await expect(savedInBrowser(laptop)).toBeVisible();
 
@@ -187,7 +193,10 @@ test("a second device opens the account's four-year plan, and keeps its own as a
   await phone
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await phone.getByRole("button", { name: "Use empty semesters" }).click();
+  await phone
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await phone.getByRole("button", { name: "Use this sample" }).click();
   await addCourse(phone, "MATH240");
   await signIn(phone, user);
 
@@ -229,7 +238,7 @@ test("the same four-year plan changed on two devices, one offline, keeps both", 
   await expect(
     b.getByRole("searchbox", { name: "Search courses" }),
   ).toBeVisible();
-  await rail.getByRole("button", { name: "GenEd" }).click();
+  await rail.getByRole("button", { name: "Progress" }).click();
 
   await b.context().setOffline(true);
   await addCourse(b, "MATH240");

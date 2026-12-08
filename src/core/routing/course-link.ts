@@ -29,12 +29,12 @@ export function scheduleCourseLocation(
   };
 }
 
-/** Plan's drill-in for a course, over the view `tab` (GenEd when absent). */
+/** Plan's drill-in for a course, over the view `tab` (Progress when absent). */
 export function planCourseLocation(code: CourseCode, tab: PlanTab | null) {
   return {
     to: "/plan/course/$code" as const,
     params: { code },
-    search: tab && tab !== "gened" ? { tab } : {},
+    search: tab && tab !== "progress" ? { tab } : {},
   };
 }
 

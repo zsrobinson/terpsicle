@@ -162,7 +162,10 @@ test("Plan's course menu opens the course on PlanetTerp", async ({
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   // A phone stacks every semester on the page: its card, scrolled to the
   // top of the board, as a person would to use it.
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });

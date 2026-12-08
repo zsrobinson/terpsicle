@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GenEdView } from "~/features/four-year/gen-ed-panel";
+import { ProgressView } from "~/features/four-year/progress-panel";
 
-// Plan's GenEd view, its first (V3 §2.7), in the sidebar at `/plan`.
+// Plan's Progress tool, its first (docs/PRODUCT-MODEL.md §3): credits by
+// kind and every GenEd, in the sidebar at `/plan`.
 export const Route = createFileRoute("/plan/")({
-  staticData: { planView: "gened" },
-  component: GenEdView,
+  staticData: { planView: "progress" },
+  component: ProgressView,
 });

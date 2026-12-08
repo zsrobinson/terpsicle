@@ -1,20 +1,17 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { cn } from "cn";
 import { ExternalLink } from "lucide-react";
-import { useId } from "react";
+import { PanelFooter, SectionHeader } from "~/components/panel";
 import {
   templateCredits,
   templateFit,
   templateFitSentence,
 } from "~/core/four-year/templates";
-import { fourYearTermLabel, semesterIds } from "~/core/four-year/terms";
-import type {
-  FourYearTemplate,
-  FourYearTemplateEntry,
-} from "~/core/schema/four-year";
+import { fourYearTermLabel } from "~/core/four-year/terms";
+import type { FourYearTemplate } from "~/core/schema/four-year";
 import { RouteError } from "~/features/site/route-states";
 import { Button } from "~/ui/button";
-import { Card } from "~/ui/card";
+import { ListRow } from "~/ui/list-row";
+import { BackButton } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   applyTemplate,
@@ -27,101 +24,121 @@ import { useModel, usePlanNav } from "./model";
 import { PlanView } from "./views";
 import { showBoard } from "./workbench-store";
 
-// The Samples tab (`?tab=templates`, docs/V3.md §2.11): a major's courses
-// laid out semester by semester, credited to where they come from. Adding
-// one fills the plan's empty semesters from its first, and never moves,
-// replaces or removes anything already there; Undo takes it back whole.
+// Samples (`/plan/samples`, docs/PRODUCT-MODEL.md §3; V3 §2.11): a panel
+// view off the rail, opened from the first visit and the plan's menu, with
+// one Back. A list of sample plans by major; picking one (`?sample=`)
+// previews it on the semesters as ghosts (./board.tsx), and the pinned
+// footer's "Use this sample" adds it. A sample fills the plan's empty
+// semesters from its first, and never moves, replaces or removes anything
+// already there; Undo takes it back whole.
 
-/** A block in the preview: a course code, or a dashed placeholder like the board's. */
-function Chip({ entry }: { entry: FourYearTemplateEntry }) {
-  if (entry.kind === "course")
-    return (
-      <li className="ident rounded-md border border-hairline-strong bg-panel px-1 text-xs">
-        {entry.code}
-      </li>
-    );
-  // As the board writes it: a pattern's code, or "Any DSHU course" in
-  // words with the GenEd's code in mono (a sentence never is).
+/** "Empty semesters", the first in the list: no sample at all. */
+export const EMPTY_SAMPLE = "empty";
+
+/** The Samples header's line: what a sample plan is. */
+const SAMPLES_STATUS = "A major's courses, semester by semester";
+
+/** Samples' Back: to Progress, where the plan's tools start. */
+function SamplesBack() {
+  const nav = usePlanNav();
   return (
-    <li className="rounded-md border border-hairline-strong border-dashed px-1 text-muted text-xs">
-      {entry.wildcard.kind === "pattern" ? (
-        <span className="ident">{entry.wildcard.pattern}</span>
-      ) : (
-        <span>
-          Any <span className="ident">{entry.wildcard.code}</span> course
-        </span>
-      )}
-    </li>
+    <WithTooltip label="Back to Progress" shortcut="Esc">
+      <BackButton onClick={() => nav.back({ tab: undefined })}>
+        <span className="sr-only">Back to </span>Progress
+      </BackButton>
+    </WithTooltip>
   );
 }
 
 function StartsIn() {
   const { doc, today } = useModel();
   return (
-    <FirstTermSelect
-      label="Your four-year plan starts in"
-      tooltip="Sample plans count semesters from here"
-      value={doc.firstTermId}
-      today={today}
-      onChange={(term) => setFirstTerm(doc, term)}
-    />
+    <div className="px-4 py-3">
+      <FirstTermSelect
+        label="Your four-year plan starts in"
+        tooltip="Sample plans count semesters from here"
+        value={doc.firstTermId}
+        today={today}
+        onChange={(term) => setFirstTerm(doc, term)}
+      />
+    </div>
   );
 }
 
-function TemplateCard({ template }: { template: FourYearTemplate }) {
+/** One sample in the list: the whole row picks it. */
+function SampleRow({
+  id,
+  name,
+  facts,
+  tooltip,
+  picked,
+  onPick,
+}: {
+  id: string;
+  name: string;
+  facts: string;
+  tooltip: string;
+  picked: boolean;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <ListRow
+      as="li"
+      state={picked ? "current" : undefined}
+      secondary={facts}
+      className="relative hover:bg-hover"
+    >
+      <WithTooltip label={tooltip}>
+        <button
+          type="button"
+          aria-pressed={picked}
+          data-sample={id}
+          onClick={() => onPick(id)}
+          // The whole row picks it.
+          className="block w-full text-left font-medium text-sm after:absolute after:inset-0"
+        >
+          {name}
+        </button>
+      </WithTooltip>
+    </ListRow>
+  );
+}
+
+/** What the picked sample is and where it comes from, under the list. */
+function SampleDetails({ template }: { template: FourYearTemplate }) {
   const { doc } = useModel();
   const nav = usePlanNav();
-  const headingId = useId();
-  const terms = semesterIds(doc.firstTermId);
-  const fit = templateFit(doc, template);
-  const kept = new Set<string>(fit.keeps);
-  const credits = templateCredits(template);
-  const add = () => {
-    if (!applyTemplate(doc, template)) return;
-    // The semesters are the result: show them, from the top on a phone.
-    nav.go({ tab: undefined });
-    showBoard();
-  };
   return (
-    <Card role="region" aria-labelledby={headingId} className="gap-3">
-      <div className="space-y-0.5">
-        <h3 id={headingId} className="emph-heading">
-          {template.name}
-        </h3>
-        <p className="tnum text-muted text-xs">
-          {template.semesters.length} semesters · {credits} credits ·{" "}
-          {template.year} requirements
-        </p>
-      </div>
-      <p className="text-xs">{template.summary}</p>
-      {/* What it does and the button first: the semesters under them run
-          past a laptop's screen. */}
-      <p role="status" className="text-muted text-xs">
-        {templateFitSentence(fit)}
-      </p>
-      <div className="space-y-2">
-        <WithTooltip
-          label={
-            fit.fills.length === 0
-              ? "Every semester it covers already has courses"
-              : "Fill your empty semesters. Undo takes it back."
-          }
-        >
-          <Button
-            className="w-full"
-            disabled={fit.fills.length === 0}
-            onClick={add}
+    <section aria-labelledby="plan-sample-details">
+      <SectionHeader
+        title={<span id="plan-sample-details">{template.name}</span>}
+      />
+      <div className="space-y-2 px-4 pb-3 text-xs">
+        <p>{template.summary}</p>
+        <p className="text-muted">
+          {template.credit}{" "}
+          <WithTooltip
+            label={`The ${template.department}'s page, in a new tab`}
           >
-            Add to {doc.name}
-          </Button>
-        </WithTooltip>
-        {doc.entries.length > 0 ? (
+            <a
+              href={template.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 text-fg underline underline-offset-2"
+            >
+              See the source
+              <ExternalLink aria-hidden="true" className="size-3" />
+            </a>
+          </WithTooltip>
+        </p>
+        {doc.entries.length > 0 &&
+        templateFit(doc, template).fills.length > 0 ? (
           <WithTooltip
             label={`A new four-year plan with just this sample, starting in ${fourYearTermLabel(doc.firstTermId)}`}
           >
             <Button
               variant="outline"
-              className="w-full"
+              size="sm"
               onClick={() => {
                 newDocFromTemplate(template, doc.firstTermId);
                 nav.go({ tab: undefined });
@@ -133,118 +150,143 @@ function TemplateCard({ template }: { template: FourYearTemplate }) {
           </WithTooltip>
         ) : null}
       </div>
-      <ol
-        aria-label={`${template.name} by semester`}
-        className="space-y-2 border-hairline border-t pt-3"
-      >
-        {template.semesters.map((semester) => {
-          const term = terms[semester.index];
-          if (term === undefined) return null;
-          const has = kept.has(term);
-          return (
-            <li key={semester.index} className={cn(has && "opacity-60")}>
-              <p className="tnum flex justify-between gap-2 text-muted text-xs">
-                <span className="font-medium text-fg">
-                  {fourYearTermLabel(term)}
-                </span>
-                <span>
-                  {has ? "Has courses, stays as is" : `${semester.credits} cr`}
-                </span>
-              </p>
-              <ul className="mt-1 flex flex-wrap gap-1">
-                {semester.entries.map((entry, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a semester can list the same placeholder twice
-                  <Chip key={i} entry={entry} />
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="text-muted text-xs">
-        {template.credit}{" "}
-        <WithTooltip label={`The ${template.department}'s page, in a new tab`}>
-          <a
-            href={template.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-0.5 text-fg underline underline-offset-2"
-          >
-            See the source
-            <ExternalLink aria-hidden="true" className="size-3" />
-          </a>
-        </WithTooltip>
-      </p>
-    </Card>
+    </section>
   );
 }
 
 /**
- * The first sample: none. For laying the plan out yourself, with
- * placeholders like CMSC4XX until you know which course. Only while the
- * plan is empty, since a plan with courses has its semesters already.
+ * The pinned footer: what using the picked sample does, over the one
+ * button that does it. With none picked, what to do first.
  */
-function EmptySemestersCard() {
+function SamplesFooter({
+  template,
+  empty,
+}: {
+  template: FourYearTemplate | null;
+  empty: boolean;
+}) {
+  const { doc } = useModel();
   const nav = usePlanNav();
-  const headingId = useId();
-  return (
-    <Card role="region" aria-labelledby={headingId} className="gap-3">
-      <div className="space-y-0.5">
-        <h3 id={headingId} className="emph-heading">
-          Empty semesters
-        </h3>
-        <p className="text-muted text-xs">
+  const done = () => {
+    // The semesters are the result: show them, from the top on a phone.
+    nav.go({ tab: undefined });
+    showBoard();
+  };
+  if (empty)
+    return (
+      <PanelFooter className="flex-col items-stretch py-3">
+        <p role="status" className="text-muted text-xs">
           Eight semesters to fill yourself, with placeholders like{" "}
           <span className="ident">CMSC4XX</span> until you know which course.
         </p>
-      </div>
-      <WithTooltip label="Go to your semesters and add courses yourself">
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={() => {
-            chooseEmptySemesters();
-            nav.go({ tab: undefined });
-            showBoard();
-          }}
-        >
-          Use empty semesters
-        </Button>
-      </WithTooltip>
-    </Card>
-  );
-}
-
-export function TemplatePanel({
-  templates,
-}: {
-  templates: readonly FourYearTemplate[];
-}) {
-  const { doc } = useModel();
+        <WithTooltip label="Go to your semesters and add courses yourself">
+          <Button
+            onClick={() => {
+              chooseEmptySemesters();
+              done();
+            }}
+          >
+            Use this sample
+          </Button>
+        </WithTooltip>
+      </PanelFooter>
+    );
+  if (!template)
+    return (
+      <PanelFooter className="py-3">
+        <p className="text-muted text-xs">
+          Pick a sample to see it on your semesters.
+        </p>
+      </PanelFooter>
+    );
+  const fit = templateFit(doc, template);
   return (
-    <div className="space-y-3 px-4 py-3">
-      {/* Each sample says what it fills and what it leaves, by its button. */}
-      <StartsIn />
-      {doc.entries.length === 0 ? <EmptySemestersCard /> : null}
-      {templates.map((t) => (
-        <TemplateCard key={t.id} template={t} />
-      ))}
-    </div>
+    <PanelFooter className="flex-col items-stretch py-3">
+      <p role="status" className="text-muted text-xs">
+        {templateFitSentence(fit)}
+      </p>
+      {fit.fills.length > 0 ? (
+        <WithTooltip label="Fill your empty semesters. Undo takes it back.">
+          <Button
+            onClick={() => {
+              if (applyTemplate(doc, template)) done();
+            }}
+          >
+            Use this sample
+          </Button>
+        </WithTooltip>
+      ) : (
+        // Nothing to fill here: the sample can still start a plan of its own.
+        <WithTooltip
+          label={`A new four-year plan with just this sample, starting in ${fourYearTermLabel(doc.firstTermId)}`}
+        >
+          <Button
+            onClick={() => {
+              newDocFromTemplate(template, doc.firstTermId);
+              done();
+            }}
+          >
+            Start a new four-year plan from it
+          </Button>
+        </WithTooltip>
+      )}
+    </PanelFooter>
   );
 }
-
-/** The Samples header's line: what a sample plan is. */
-const SAMPLES_STATUS = "A major's courses, semester by semester";
 
 /** The Samples view, on its route (`/plan/samples`), whose loader brings the sample plans. */
 export function SamplesView({
   templates,
+  sample,
+  onPick,
 }: {
   templates: readonly FourYearTemplate[];
+  /** The picked sample's id (`?sample=`). */
+  sample: string | undefined;
+  /** Picks one in place: the semesters preview it, and Back still leaves Samples. */
+  onPick: (id: string) => void;
 }) {
+  const { doc } = useModel();
+  // Empty semesters only while the plan is: a plan with courses has its
+  // semesters already.
+  const offerEmpty = doc.entries.length === 0;
+  const empty = offerEmpty && sample === EMPTY_SAMPLE;
+  const picked = templates.find((t) => t.id === sample) ?? null;
   return (
-    <PlanView tab="templates" status={SAMPLES_STATUS}>
-      <TemplatePanel templates={templates} />
+    <PlanView
+      tab="templates"
+      status={SAMPLES_STATUS}
+      lead={<SamplesBack />}
+      footer={<SamplesFooter template={picked} empty={empty} />}
+    >
+      <StartsIn />
+      <section aria-labelledby="plan-samples-list">
+        <SectionHeader title={<span id="plan-samples-list">By major</span>} />
+        <ul aria-labelledby="plan-samples-list" className="pb-2">
+          {offerEmpty ? (
+            <SampleRow
+              id={EMPTY_SAMPLE}
+              name="Empty semesters"
+              facts="No sample: fill them yourself"
+              tooltip="No sample: your semesters, to fill yourself"
+              picked={empty}
+              onPick={onPick}
+            />
+          ) : null}
+          {templates.map((t) => (
+            <SampleRow
+              key={t.id}
+              id={t.id}
+              name={t.name}
+              facts={`${t.semesters.length} semesters · ${templateCredits(t)} credits · ${t.year} requirements`}
+              tooltip={`See the ${t.name} sample on your semesters`}
+              picked={picked?.id === t.id}
+              onPick={onPick}
+            />
+          ))}
+        </ul>
+      </section>
+      {picked ? <SampleDetails template={picked} /> : null}
     </PlanView>
   );
 }
@@ -256,7 +298,7 @@ export function SamplesView({
  */
 export function SamplesFailed(props: ErrorComponentProps) {
   return (
-    <PlanView tab="templates" status={SAMPLES_STATUS}>
+    <PlanView tab="templates" status={SAMPLES_STATUS} lead={<SamplesBack />}>
       <RouteError {...props} />
     </PlanView>
   );

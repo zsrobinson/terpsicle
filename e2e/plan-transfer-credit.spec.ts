@@ -79,7 +79,7 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
       "Your transcript is read here, in your browser, and never saved or sent. Only the courses you import are saved.",
     ),
   ).toBeVisible();
-  await page.getByLabel("Paste your unofficial transcript").fill(PASTE);
+  await page.getByLabel("Paste it here").fill(PASTE);
 
   // IB is exam credit; a wrapped title reads whole; UMD hasn't evaluated
   // one course, so it's left out and says why.
@@ -97,7 +97,7 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   await expect(
     page.getByRole("checkbox", { name: "Import Anatomy and Physiology I" }),
   ).not.toBeChecked();
-  await page.getByRole("button", { name: "Import 4 courses" }).click();
+  await page.getByRole("button", { name: "Add 4 courses" }).click();
   await expect(
     page.getByText("Imported 4 courses from 1 semester and Before UMD"),
   ).toBeVisible();

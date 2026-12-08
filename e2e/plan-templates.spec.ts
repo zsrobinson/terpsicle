@@ -1,9 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 
-// Terpsicle Plan's sample plans (docs/V3.md §2.11) on `pnpm dev:mock`: from
-// the first visit, pick the Computer Science sample, add it in one step, and
-// undo it.
+// Terpsicle Plan's sample plans (docs/V3.md §2.11, docs/PRODUCT-MODEL.md
+// §3) on `pnpm dev:mock`: from the first visit, pick the Computer Science
+// sample, see it previewed on the semesters as ghosts, use it in one step,
+// and undo it.
 
 let errors: string[] = [];
 
@@ -49,16 +50,25 @@ test("adds the Computer Science sample plan in one step, and undoes it", async (
     .click();
   await expect(page).toHaveURL(/\/plan\/samples/);
 
-  const card = page.getByRole("region", { name: "Computer Science" });
+  await page
+    .getByRole("button", { name: "Computer Science", exact: true })
+    .click();
+  await expect(page).toHaveURL(/sample=cmsc-2026/);
   await expect(
-    card.getByText("Fills 8 empty semesters, from Fall 2026."),
+    page.getByText("Fills 8 empty semesters, from Fall 2026."),
   ).toBeVisible();
   await expect(
-    card.getByRole("link", { name: "See the source" }),
+    page
+      .getByRole("region", { name: "Computer Science" })
+      .getByRole("link", { name: "See the source" }),
   ).toHaveAttribute("href", /^https:\/\//);
-  await axe(page, "the Samples tab");
+  // Previewed on the semesters as ghosts, before anything changes.
+  const previewed = await semester(page, isMobile, "Fall 2026");
+  await expect(previewed.locator("[data-ghost]").first()).toBeVisible();
+  await expect(page.getByTestId("plan-credits")).toHaveText("0 of 120");
+  await axe(page, "Samples, previewing a sample");
 
-  await card.getByRole("button", { name: "Add to My plan" }).click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   await expect(
     page.getByText("Added the Computer Science sample plan to 8 semesters"),
   ).toBeVisible();

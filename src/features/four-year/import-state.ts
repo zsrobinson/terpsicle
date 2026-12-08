@@ -9,8 +9,8 @@ import {
 } from "~/core/four-year/transcript";
 import type { GenEdCode, TranscriptParse } from "~/core/schema";
 
-// The Import tab's working state (docs/V3.md §2.10), shared by the paste in
-// the side panel and the check list beside it on desktop. Memory only: it's
+// Import's working state (docs/V3.md §2.10), shared by the paste and the
+// check step on its reading page. Memory only: it's
 // never written to storage, the URL, analytics or a log, and `reset` drops
 // it when the import is done or the tab closes.
 

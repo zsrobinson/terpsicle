@@ -11,6 +11,7 @@ import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
 // Not the barrels: the route tree carries these schemas to every page.
 import {
   PlanDrillSearchSchema,
+  PlanSamplesSearchSchema,
   type PlanSearch,
   PlanSearchSchema,
   type PlanTab,
@@ -22,16 +23,19 @@ import type {
   PlanNav,
   PlanNavOptions,
   PlanPlace,
+  SamplePreview,
 } from "~/features/four-year/model";
 import { initAnalytics } from "~/lib/analytics";
 import { routeHead } from "~/lib/route-head";
 
-// Terpsicle Plan (docs/V3.md §1.1, §2.13): the four-year plan, on the
-// scheduler's workbench. Each view on its rail is a child route
-// (plan.index.tsx is GenEd, plan.<view>.tsx the rest) whose panel shows in
-// the sidebar, where this layout puts its <Outlet />, and so is a course
-// opened over a view (plan.course.$code.tsx); the search params every view
-// keeps are here. It lives in this browser's IndexedDB, so it
+// Terpsicle Plan (docs/V3.md §1.1, docs/PRODUCT-MODEL.md §3): the four-year
+// plan, on the scheduler's workbench. Each tool on its rail is a child
+// route (plan.index.tsx is Progress, plan.<view>.tsx the rest) whose panel
+// shows in the sidebar, where this layout puts its <Outlet />, and so are
+// Samples (a panel view off the rail) and a course opened over a view
+// (plan.course.$code.tsx); Import is a reading page of its own, drawn by
+// the page in the workbench's place. The search params every view keeps
+// are here. It lives in this browser's IndexedDB, so it
 // renders in the browser only.
 export const Route = createFileRoute("/plan")({
   ssr: false,
@@ -47,6 +51,9 @@ const DRILL_KEY = "planDrill";
 /** The course drill-in's route (plan.course.$code.tsx). */
 const COURSE_ROUTE = "/plan/course/$code";
 
+/** Samples' route (plan.samples.tsx), whose `?sample=` the semesters preview. */
+const SAMPLES_ROUTE = "/plan/samples";
+
 type Patch = Partial<PlanSearch> & { readonly tab?: PlanTab | undefined };
 
 /**
@@ -56,10 +63,11 @@ type Patch = Partial<PlanSearch> & { readonly tab?: PlanTab | undefined };
  */
 function placeOf(here: PlanPlace, patch: Patch) {
   const { tab: nextTab, course: _course, ...rest } = patch;
-  const tab = "tab" in patch ? (nextTab ?? "gened") : here.tab;
+  const tab = "tab" in patch ? (nextTab ?? "progress") : here.tab;
   const course = "course" in patch ? patch.course : here.course;
+  // Samples' pick is its own route's: leaving Samples leaves it behind.
   const search = (prev: Record<string, unknown>) => {
-    const { tab: _t, course: _c, ...kept } = prev;
+    const { tab: _t, course: _c, sample: _s, ...kept } = prev;
     return { ...kept, ...rest } as PlanSearch;
   };
   return course
@@ -102,7 +110,25 @@ function PlanRoute() {
       return parsed.success ? parsed.data : undefined;
     },
   });
-  const tab: PlanTab = viewTab ?? drillTab ?? "gened";
+  const tab: PlanTab = viewTab ?? drillTab ?? "progress";
+  // The sample Samples has picked, with the samples its loader brought: the
+  // semesters preview it as ghosts.
+  const sampleId = useChildMatches({
+    select: (matches) =>
+      matches[0]?.routeId === SAMPLES_ROUTE
+        ? PlanSamplesSearchSchema.parse(matches[0].search).sample
+        : undefined,
+  });
+  const samples = useChildMatches({
+    select: (matches) =>
+      matches[0]?.routeId === SAMPLES_ROUTE
+        ? (matches[0].loaderData as readonly SamplePreview[] | undefined)
+        : undefined,
+  });
+  const preview = useMemo(
+    () => samples?.find((t) => t.id === sampleId) ?? null,
+    [sampleId, samples],
+  );
   // A link from before the course's route (`/plan?course=CMSC351`) shows
   // the course at once, and moves to its route in place.
   const course = drillCode ?? search.course;
@@ -124,7 +150,7 @@ function PlanRoute() {
             : {}),
         } as never);
       },
-      back: (patch: Partial<PlanSearch>) => {
+      back: (patch) => {
         const state = router.history.location.state as unknown as Record<
           string,
           unknown
@@ -144,5 +170,5 @@ function PlanRoute() {
     } as never);
   }, [drillCode, search, tab, navigate]);
 
-  return <PlanPage nav={nav} view={<Outlet />} />;
+  return <PlanPage nav={nav} view={<Outlet />} preview={preview} />;
 }

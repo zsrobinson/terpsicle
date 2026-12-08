@@ -34,6 +34,7 @@ import type {
 import type {
   FourYearDoc,
   FourYearProblem,
+  FourYearTemplate,
   FourYearTerm,
 } from "~/core/schema/four-year";
 import { useOfferingHistory } from "~/state/offerings";
@@ -193,7 +194,7 @@ export type PlanNav = {
   readonly search: PlanPlace;
   /**
    * Moves within Plan. A `tab` in the patch goes to that view's route
-   * (`tab: undefined` is GenEd); without one, the view stays.
+   * (`tab: undefined` is Progress); without one, the view stays.
    */
   readonly go: (
     patch: Partial<PlanSearch> & { readonly tab?: PlanTab | undefined },
@@ -204,8 +205,21 @@ export type PlanNav = {
    * the app, so the two are one thing (decisions.md, "Back and Forward undo
    * navigation"); else, after a link straight to it, `patch` in place.
    */
-  readonly back: (patch: Partial<PlanSearch>) => void;
+  readonly back: (
+    patch: Partial<PlanSearch> & { readonly tab?: PlanTab | undefined },
+  ) => void;
 };
+
+/** A sample plan Samples has picked, which the semesters preview as ghosts. */
+export type SamplePreview = FourYearTemplate;
+
+const PreviewContext = createContext<SamplePreview | null>(null);
+export const SamplePreviewProvider = PreviewContext.Provider;
+
+/** The sample the semesters preview, while Samples has one picked. */
+export function useSamplePreview(): SamplePreview | null {
+  return useContext(PreviewContext);
+}
 
 /** Closes what's open over the view: a course, or a transfer credit. */
 export const CLOSE_DRILL = { course: undefined, credit: undefined } as const;

@@ -4,6 +4,8 @@ import {
   ChevronDown,
   Copy,
   Eraser,
+  FileText,
+  LayoutGrid,
   Pencil,
   Plus,
   Redo2,
@@ -40,10 +42,16 @@ import {
   renameDoc,
   setFirstTerm,
 } from "./actions";
-import { useModel, useProblemCounts } from "./model";
+import {
+  CLOSE_DRILL,
+  type PlanNav,
+  useModel,
+  usePlanNav,
+  useProblemCounts,
+} from "./model";
 import { PlanShare } from "./share";
 import { useFourYear } from "./store";
-import { planView } from "./views";
+import { planToolShortcut } from "./views";
 
 // Plan's bar (V3 §2.13): the family bar (~/components/app-bar), as the scheduler's.
 // Its context is the open plan's name with its ▾ menu (switch, Rename,
@@ -88,6 +96,42 @@ function RenameField({
       }}
       className="w-40 font-medium"
     />
+  );
+}
+
+/**
+ * Samples and Import, off the rail (docs/PRODUCT-MODEL.md §2.1): a panel
+ * view with Back, and a reading page. The plan's menu is their way in once
+ * the plan exists, beside the first visit's.
+ */
+function openSamples(nav: PlanNav): void {
+  nav.go({ tab: "templates", ...CLOSE_DRILL }, { drill: true });
+}
+
+function openImport(nav: PlanNav): void {
+  nav.go({ tab: "import", ...CLOSE_DRILL });
+}
+
+/** The plan menu's ways to add many courses at once. */
+function FillItems() {
+  const nav = usePlanNav();
+  return (
+    <>
+      <ActionMenuItem
+        icon={<LayoutGrid aria-hidden="true" />}
+        tooltip="A major's courses by semester, to fill your empty semesters"
+        onSelect={() => openSamples(nav)}
+      >
+        Sample plans
+      </ActionMenuItem>
+      <ActionMenuItem
+        icon={<FileText aria-hidden="true" />}
+        tooltip="Add the courses you've taken from Testudo's unofficial transcript"
+        onSelect={() => openImport(nav)}
+      >
+        Import your transcript
+      </ActionMenuItem>
+    </>
   );
 }
 
@@ -153,6 +197,8 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           ))}
         </ActionMenuRadioGroup>
       </ActionMenuSub>
+      <ActionMenuSeparator />
+      <FillItems />
       <ActionMenuSeparator />
       {Object.keys(doc.grades).length > 0 ? (
         <ActionMenuItem onSelect={() => removeGrades(doc)}>
@@ -346,6 +392,7 @@ function DocSheet({ onRename }: { onRename: () => void }) {
       >
         Rename
       </ActionMenuItem>
+      <FillItems />
       {Object.keys(doc.grades).length > 0 ? (
         <ActionMenuItem
           icon={<Eraser aria-hidden="true" />}
@@ -414,7 +461,7 @@ export function PlanBar({
             counts={counts}
             checking={checking}
             compact={compact}
-            shortcut={planView("problems").shortcut}
+            shortcut={planToolShortcut("problems")}
             onOpen={onOpenProblems}
           />
         </ProblemsSlot>

@@ -1,9 +1,21 @@
 import { cn } from "cn";
 import { ChevronRight, MoreHorizontal, Plus } from "lucide-react";
-import { type DragEvent, type ReactNode, useState } from "react";
+import {
+  createContext,
+  type DragEvent,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
+import type { FourYearCourses } from "~/core/four-year/course-lookup";
 import { columnCredits } from "~/core/four-year/credits";
 import { formatPlanGpa } from "~/core/four-year/gpa";
+import {
+  type TemplateLanding,
+  templateLanding,
+} from "~/core/four-year/templates";
 import {
   academicYearLabel,
   academicYearOf,
@@ -14,7 +26,11 @@ import {
   yearsOf,
 } from "~/core/four-year/terms";
 import type { TermId } from "~/core/schema";
-import type { FourYearTerm, FourYearTermStatus } from "~/core/schema/four-year";
+import type {
+  FourYearTemplateEntry,
+  FourYearTerm,
+  FourYearTermStatus,
+} from "~/core/schema/four-year";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -34,8 +50,15 @@ import {
   ProblemDescriptions,
 } from "./block";
 import { SemesterFoot, useFoot } from "./column-links";
+import { useIndexDepts } from "./data";
 import { DepartmentColorsProvider } from "./department-colors";
-import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
+import {
+  CLOSE_DRILL,
+  useModel,
+  usePlanNav,
+  usePlanReadOnly,
+  useSamplePreview,
+} from "./model";
 import { focusSearch } from "./search-panel";
 import { PlanSummary } from "./summary";
 
@@ -222,6 +245,83 @@ function SemesterMenu({ term }: { term: FourYearTerm }) {
   );
 }
 
+/**
+ * The sample Samples has picked, laid over the semesters: what it would do
+ * to each one, and the catalog for its courses' titles. Null with none.
+ */
+type Ghosts = {
+  readonly landing: ReadonlyMap<string, TemplateLanding>;
+  readonly lookup: FourYearCourses;
+};
+
+const GhostsContext = createContext<Ghosts | null>(null);
+
+/** The sample's courses' departments, for their titles. */
+function useGhosts(): Ghosts | null {
+  const { doc } = useModel();
+  const preview = useSamplePreview();
+  const landing = useMemo(
+    () => (preview ? templateLanding(doc, preview) : null),
+    [doc, preview],
+  );
+  const depts = useMemo(() => {
+    const out = new Set<string>();
+    for (const semester of preview?.semesters ?? [])
+      for (const entry of semester.entries)
+        if (entry.kind === "course") out.add(entry.code.slice(0, 4));
+    return [...out].sort();
+  }, [preview]);
+  const { lookup } = useIndexDepts(depts);
+  return useMemo(
+    () => (landing ? { landing, lookup } : null),
+    [landing, lookup],
+  );
+}
+
+/**
+ * One of a previewed sample's courses, where it would go: the row's own
+ * line in a dashed outline, its text at full contrast (nothing faded, so it
+ * reads as well as what's there: docs/PRODUCT-MODEL.md §3, Samples).
+ */
+function GhostRow({
+  entry,
+  lookup,
+}: {
+  entry: FourYearTemplateEntry;
+  lookup: FourYearCourses;
+}) {
+  const course =
+    entry.kind === "course" ? lookup.courses.get(entry.code) : undefined;
+  const credits =
+    entry.kind === "wildcard" ? entry.credits : (course?.credits.min ?? null);
+  return (
+    <li
+      data-ghost=""
+      className="flex min-w-0 items-baseline gap-2 rounded-lg border border-hairline-strong border-dashed px-2 py-1 text-xs max-md:min-h-11 max-md:items-center"
+    >
+      {entry.kind === "course" ? (
+        <>
+          <span className="ident shrink-0 font-medium">{entry.code}</span>
+          <span className="min-w-0 flex-1 truncate">{course?.title ?? ""}</span>
+        </>
+      ) : (
+        <span className="min-w-0 flex-1 truncate font-medium">
+          {entry.wildcard.kind === "pattern" ? (
+            <span className="ident">{entry.wildcard.pattern}</span>
+          ) : (
+            <>
+              Any <span className="ident">{entry.wildcard.code}</span> course
+            </>
+          )}
+        </span>
+      )}
+      {credits === null ? null : (
+        <span className="tnum shrink-0">{credits} cr</span>
+      )}
+    </li>
+  );
+}
+
 /** "13 cr": a semester's credits, at the right end of its header. */
 function TermCredits({ term }: { term: FourYearTerm }) {
   const { summaries } = useModel();
@@ -263,6 +363,8 @@ export function TermColumn({
   const now = status === "in-progress";
   const picked = nav.search.tab === "search" && nav.search.semester === term;
   const foot = useFoot(term, { now: tag === "now", next: tag === "next" });
+  const ghosts = useContext(GhostsContext);
+  const landing = ghosts?.landing.get(term) ?? null;
   const id = `term-${term}`;
   // The rows, with the drop line where a drop would land (the dragged row
   // itself left out of the count, as the drop leaves it out).
@@ -276,6 +378,13 @@ export function TermColumn({
     rows.push(<EntryBlock key={entry.id} entry={entry} status={status} />);
   }
   if (at !== null && shown <= at) rows.push(<DropLine key="drop-line" />);
+  if (ghosts && landing?.kind === "fills")
+    landing.entries.forEach((entry, i) => {
+      rows.push(
+        // biome-ignore lint/suspicious/noArrayIndexKey: a semester can list the same placeholder twice
+        <GhostRow key={`ghost-${i}`} entry={entry} lookup={ghosts.lookup} />,
+      );
+    });
   // The header is the semester's own: a right click there opens its menu
   // (one on a course opens the course's).
   const header = (
@@ -292,8 +401,23 @@ export function TermColumn({
           {STATUS_WORDS[status]}
         </span>
       )}
+      {landing?.kind === "keeps" ? (
+        // The previewed sample leaves it alone: said, not shown by fading.
+        <span
+          data-sample-keeps=""
+          className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-hairline-strong px-1.5 text-muted text-xs leading-none"
+        >
+          Stays as is
+        </span>
+      ) : null}
       <span className="flex-1" />
-      <TermCredits term={term} />
+      {landing?.kind === "fills" ? (
+        <span className="tnum shrink-0 text-muted text-xs">
+          {landing.credits} cr
+        </span>
+      ) : (
+        <TermCredits term={term} />
+      )}
       {readOnly ? null : <SemesterMenu term={term} />}
     </header>
   );
@@ -322,7 +446,10 @@ export function TermColumn({
       )}
       <ul
         aria-label={`${fourYearTermLabel(term)} courses`}
-        className="flex flex-col px-1"
+        className={cn(
+          "flex flex-col px-1",
+          landing?.kind === "fills" && "gap-1",
+        )}
       >
         {rows}
       </ul>
@@ -532,17 +659,20 @@ export function Board() {
       ? adding
       : undefined;
   const rows = yearsOf(columns, open);
+  const ghosts = useGhosts();
   return (
     <DepartmentColorsProvider>
-      <div className="@container space-y-6">
-        <ProblemDescriptions />
-        <PlanSummary />
-        {/* A shared plan with no credit before UMD doesn't say "None". */}
-        {readOnly && !hasBefore ? null : <BeforeRow />}
-        {rows.map((row, i) => (
-          <YearRow key={row.year} row={row} index={i} />
-        ))}
-      </div>
+      <GhostsContext.Provider value={readOnly ? null : ghosts}>
+        <div className="@container space-y-6">
+          <ProblemDescriptions />
+          <PlanSummary />
+          {/* A shared plan with no credit before UMD doesn't say "None". */}
+          {readOnly && !hasBefore ? null : <BeforeRow />}
+          {rows.map((row, i) => (
+            <YearRow key={row.year} row={row} index={i} />
+          ))}
+        </div>
+      </GhostsContext.Provider>
     </DepartmentColorsProvider>
   );
 }

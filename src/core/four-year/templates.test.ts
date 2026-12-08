@@ -14,6 +14,7 @@ import {
   templateCredits,
   templateFit,
   templateFitSentence,
+  templateLanding,
   templateRef,
   templateSemesters,
 } from "./templates";
@@ -97,6 +98,21 @@ describe("templateFit", () => {
       fills: ["202701"],
       keeps: ["202608"],
     });
+  });
+
+  it("says what it does to each semester, for the preview", () => {
+    const doc = aFourYear({
+      firstTermId: "202608",
+      entries: [aFourYearEntry({ term: "202608" })],
+    });
+    const landing = templateLanding(doc, template);
+    expect(landing.get("202608")).toEqual({ kind: "keeps" });
+    expect(landing.get("202701")).toEqual({
+      kind: "fills",
+      entries: template.semesters[1]?.entries,
+      credits: template.semesters[1]?.credits,
+    });
+    expect(landing.size).toBe(2);
   });
 
   it("says so in words", () => {

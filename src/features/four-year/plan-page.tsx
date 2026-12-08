@@ -38,7 +38,6 @@ import { PageSkeleton } from "~/ui/skeleton";
 import { createDocForImport, createDocForTemplates } from "./actions";
 import { Board } from "./board";
 import { fourYearDb, startFourYear, useReloadWhenIndexStale } from "./data";
-import { ImportCheck, useImportRecognized } from "./import-panel";
 import { resetTranscriptImport } from "./import-state";
 import {
   CLOSE_DRILL,
@@ -46,14 +45,12 @@ import {
   PlanModelProvider,
   type PlanNav,
   PlanNavProvider,
+  type SamplePreview,
+  SamplePreviewProvider,
   usePlanModel,
 } from "./model";
 import { PlanBar } from "./plan-bar";
-import {
-  DegreeAuditNote,
-  PLAN_SIDEBAR_FRAME_ID,
-  PlanSidebarContent,
-} from "./plan-sidebar";
+import { PLAN_SIDEBAR_FRAME_ID, PlanSidebarContent } from "./plan-sidebar";
 import { useActiveFourYear, useFourYear } from "./store";
 import { PlanToasts } from "./toasts";
 import { clickRailView, openView } from "./view-nav";
@@ -67,10 +64,12 @@ import {
 
 // `/plan` (docs/V3.md §2.13): the four-year plan, local first, on the
 // scheduler's workbench (src/components/workbench; docs/COHESION.md §4): the family
-// bar with the plan's name, a rail of Plan's views, the open view in the
-// sidebar and the four-year grid as the canvas (./board.tsx). A phone
-// stacks the grid's cards, with the sidebar in the same drawer as the
-// scheduler's. The first visit, with no plan yet, is a page of its own.
+// bar with the plan's name, a rail of Plan's three tools (Progress, Search,
+// Problems), the open view in the sidebar and the four-year grid as the
+// canvas (./board.tsx), which previews the sample Samples has picked. A
+// phone stacks the grid's cards, with the sidebar in the same drawer as the
+// scheduler's. The first visit, with no plan yet, is a page of its own, and
+// so is Import, a reading page (docs/PRODUCT-MODEL.md §3).
 
 // The phone drawer (Base UI's Drawer) is its own chunk, fetched at once on phones only.
 const PlanDrawer = lazyDrawer(() =>
@@ -147,7 +146,7 @@ function usePlanSync(ready: boolean) {
   }, [ready, signedIn, userId]);
 }
 
-/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`5` the views, Esc closes a course. */
+/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`3` the tools, Esc closes a course or Samples. */
 function Shortcuts({ nav }: { nav: PlanNav }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
@@ -175,8 +174,9 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
     },
   );
   useShortcut({ key: "Escape" }, () => {
-    if (!isDrilled(nav.search)) return false;
-    nav.back(CLOSE_DRILL);
+    if (isDrilled(nav.search)) nav.back(CLOSE_DRILL);
+    else if (nav.search.tab === "templates") nav.back({ tab: undefined });
+    else return false;
     return true;
   });
   return null;
@@ -194,7 +194,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
   const last = useRef<string | null>(null);
   useEffect(() => {
-    const first = last.current === null;
+    // Import is a page of its own: coming back from it is an arrival too.
+    const first = last.current === null || last.current.startsWith("import ");
     const moved = last.current !== place;
     last.current = place;
     if (first) {
@@ -219,7 +220,15 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
   }, [place]);
 }
 
-function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
+function Workspace({
+  nav,
+  view,
+  preview,
+}: {
+  nav: PlanNav;
+  view: ReactNode;
+  preview: SamplePreview | null;
+}) {
   // biome-ignore lint/style/noNonNullAssertion: rendered only with an open doc
   const doc = useActiveFourYear()!;
   const today = useToday();
@@ -234,100 +243,106 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   const preload = usePreloadView();
   const { tab } = nav.search;
   const importing = tab === "import";
-  const checking = useImportRecognized() && importing && !mobile;
-  // Leaving the Import view, or Plan, forgets the paste. A resize that
-  // moves the sidebar into the drawer doesn't.
+  // Leaving Import, or Plan, forgets the paste.
   useEffect(() => {
     if (!importing) resetTranscriptImport();
   }, [importing]);
   useEffect(() => resetTranscriptImport, []);
+  if (importing)
+    return (
+      <PlanNavProvider value={nav}>
+        <PlanModelProvider value={model}>
+          <Shortcuts nav={nav} />
+          {/* A reading page (docs/PRODUCT-MODEL.md §3): its steps, one
+              column, and no canvas until they're done. */}
+          <div className="flex min-h-dvh flex-col bg-bg text-fg">
+            <SiteHeader />
+            <ProductPage width="reading">{view}</ProductPage>
+          </div>
+        </PlanModelProvider>
+      </PlanNavProvider>
+    );
   return (
     <PlanNavProvider value={nav}>
       <PlanModelProvider value={model}>
-        <Shortcuts nav={nav} />
-        <Workbench
-          mobile={mobile}
-          before={
-            <SkipLinks
-              canvasId={PLAN_BOARD_ID}
-              canvasName="semesters"
-              sidebarId={PLAN_SIDEBAR_ID}
-              onSidebar={toSidebar}
-            />
-          }
-          bar={
-            <PlanBar
-              compact={mobile}
-              onOpenProblems={() => openView(nav, "problems")}
-            />
-          }
-          rail={
-            <WorkbenchRail
-              label="Plan views"
-              footer={<InstallAppButton side="right" />}
-            >
-              {PLAN_VIEWS.map((v) => (
-                <RailButton
-                  key={v.tab}
-                  icon={v.icon}
-                  label={v.label}
-                  hint={railHint(v.label, {
-                    current: v.tab === tab,
-                    open: sidebarOpen,
-                    drilled: isDrilled(nav.search),
-                  })}
-                  shortcut={v.shortcut}
-                  current={v.tab === tab}
-                  open={sidebarOpen}
-                  controls={PLAN_SIDEBAR_ID}
-                  onClick={() => clickRailView(nav, v.tab)}
-                  onPreload={() => preload(v.tab)}
-                  badge={v.tab === "problems" ? <ProblemsBadge /> : null}
-                />
-              ))}
-            </WorkbenchRail>
-          }
-          sidebar={
-            <WorkbenchSidebar
-              id={PLAN_SIDEBAR_FRAME_ID}
-              open={sidebarOpen}
-              width={sidebarWidth}
-              onWidth={setSidebarWidth}
-            >
-              <PlanSidebarContent view={view} />
-            </WorkbenchSidebar>
-          }
-          drawer={<PlanDrawer view={view} onPreload={preload} />}
-          canvas={
-            <>
-              {/* Share is in the family bar, and nothing sits under it
+        <SamplePreviewProvider value={tab === "templates" ? preview : null}>
+          <Shortcuts nav={nav} />
+          <Workbench
+            mobile={mobile}
+            before={
+              <SkipLinks
+                canvasId={PLAN_BOARD_ID}
+                canvasName="semesters"
+                sidebarId={PLAN_SIDEBAR_ID}
+                onSidebar={toSidebar}
+              />
+            }
+            bar={
+              <PlanBar
+                compact={mobile}
+                onOpenProblems={() => openView(nav, "problems")}
+              />
+            }
+            rail={
+              <WorkbenchRail
+                label="Plan views"
+                footer={<InstallAppButton side="right" />}
+              >
+                {PLAN_VIEWS.map((v) => (
+                  <RailButton
+                    key={v.tab}
+                    icon={v.icon}
+                    label={v.label}
+                    hint={railHint(v.label, {
+                      current: v.tab === tab,
+                      open: sidebarOpen,
+                      drilled: isDrilled(nav.search),
+                    })}
+                    shortcut={v.shortcut}
+                    current={v.tab === tab}
+                    open={sidebarOpen}
+                    controls={PLAN_SIDEBAR_ID}
+                    onClick={() => clickRailView(nav, v.tab)}
+                    onPreload={() => preload(v.tab)}
+                    badge={v.tab === "problems" ? <ProblemsBadge /> : null}
+                  />
+                ))}
+              </WorkbenchRail>
+            }
+            sidebar={
+              <WorkbenchSidebar
+                id={PLAN_SIDEBAR_FRAME_ID}
+                open={sidebarOpen}
+                width={sidebarWidth}
+                onWidth={setSidebarWidth}
+              >
+                <PlanSidebarContent view={view} />
+              </WorkbenchSidebar>
+            }
+            drawer={<PlanDrawer view={view} onPreload={preload} />}
+            canvas={
+              <>
+                {/* Share is in the family bar, and nothing sits under it
                   (docs/decisions.md, "One bar at the top"); the plan's
                   figures are the grid's summary line. */}
-              {mobile ? (
-                // The grid stacked (docs/PRODUCT-MODEL.md §3): the summary
-                // line's three figures in a row, then every semester, a
-                // card each, the year's label sticky under the bar.
-                <div className="space-y-4 px-4 pt-3 pb-4">
-                  <Board />
-                  <DegreeAuditNote />
-                </div>
-              ) : checking ? (
-                // The check step, live next to the paste (V3 §2.10).
-                <div className="p-3">
-                  <div className="overflow-hidden rounded-xl border border-hairline bg-panel">
-                    <ImportCheck columns />
+                {mobile ? (
+                  // The grid stacked (docs/PRODUCT-MODEL.md §3): the summary
+                  // line's three figures in a row, then every semester, a
+                  // card each, the year's label sticky under the bar.
+                  <div className="px-4 pt-3 pb-4">
+                    <Board />
                   </div>
-                </div>
-              ) : (
-                <div className="p-3">
-                  <Board />
-                </div>
-              )}
-            </>
-          }
-          canvasId={PLAN_BOARD_ID}
-          canvasClassName="scroll-thin overflow-y-auto overscroll-y-contain"
-        />
+                ) : (
+                  <div className="p-3">
+                    <Board />
+                  </div>
+                )}
+              </>
+            }
+            canvasId={PLAN_BOARD_ID}
+            canvasClassName="scroll-thin overflow-y-auto overscroll-y-contain"
+          />
+        </SamplePreviewProvider>
       </PlanModelProvider>
     </PlanNavProvider>
   );
@@ -399,7 +414,16 @@ function useArrivalWithoutPlan(
   }, [ready, hasPlan, tab, today]);
 }
 
-export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
+export function PlanPage({
+  nav,
+  view,
+  preview,
+}: {
+  nav: PlanNav;
+  view: ReactNode;
+  /** The sample Samples has picked, which the semesters preview. */
+  preview: SamplePreview | null;
+}) {
   const phase = useFourYear((s) => s.phase);
   const doc = useActiveFourYear();
   const today = useToday();
@@ -423,7 +447,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
     <>
       <PlanToasts />
       {doc && phase !== "loading" ? (
-        <Workspace nav={nav} view={view} />
+        <Workspace nav={nav} view={view} preview={preview} />
       ) : (
         // The first visit, and the moment before the plans are read, are
         // a page like Todo's front door: the app's width, for the example

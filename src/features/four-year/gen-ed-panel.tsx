@@ -9,10 +9,10 @@ import { GroupHeader, ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
-import { PlanView } from "./views";
 
-// The GenEd tab (V3 §2.7): one row per category, done and planned against
-// what it needs, and "Find a course" for one that's short. Not an audit.
+// The GenEd categories (V3 §2.7), in Progress and on a shared plan's page:
+// one row per category, done and planned against what it needs, and "Find
+// a course" for one that's short. Not an audit.
 
 const GROUPS = [
   "Fundamental Studies",
@@ -71,6 +71,7 @@ function Row({ p }: { p: GenEdProgress }) {
                   credits: undefined,
                   level: undefined,
                   wildcard: undefined,
+                  semester: undefined,
                   ...CLOSE_DRILL,
                   q: undefined,
                 });
@@ -103,9 +104,16 @@ function Row({ p }: { p: GenEdProgress }) {
 /**
  * `columns`: a wide page (the shared plan) sets the four groups two by two,
  * Fundamental beside Distributive, rather than one long list whose rows
- * fill a fifth of their width.
+ * fill a fifth of their width. `nested`: under a section's label
+ * (Progress's "GenEds"), each group a step under it.
  */
-export function GenEdPanel({ columns = false }: { columns?: boolean }) {
+export function GenEdPanel({
+  columns = false,
+  nested = false,
+}: {
+  columns?: boolean;
+  nested?: boolean;
+}) {
   const { genEds } = useModel();
   return (
     <div className="pb-2">
@@ -118,7 +126,11 @@ export function GenEdPanel({ columns = false }: { columns?: boolean }) {
               columns && i % 2 === 1 && "md:border-hairline md:border-l",
             )}
           >
-            <GroupHeader title={group} headingLevel={3} />
+            <GroupHeader
+              title={group}
+              headingLevel={nested ? 4 : 3}
+              nested={nested}
+            />
             <ul>
               {genEds.progress
                 .filter((p) => p.requirement.group === group)
@@ -129,24 +141,10 @@ export function GenEdPanel({ columns = false }: { columns?: boolean }) {
           </section>
         ))}
       </div>
-      {/* The sidebar's foot already says the degree audit is the check. */}
+      {/* Not an audit: Progress names the degree audit at its foot. */}
       <PanelNote className="text-xs">
         Counted from the GenEd codes Testudo gives each course.
       </PanelNote>
     </div>
-  );
-}
-
-/**
- * The GenEd view, on its route (`/plan`). Its header has no count: the
- * summary line over the semesters is the count's one home (docs/
- * PRODUCT-MODEL.md §4.2 rule 5), and reads the same allocation by
- * `genEdTally`; the rows say each category's part of it.
- */
-export function GenEdView() {
-  return (
-    <PlanView tab="gened">
-      <GenEdPanel />
-    </PlanView>
   );
 }
