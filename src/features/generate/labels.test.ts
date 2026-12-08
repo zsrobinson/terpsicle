@@ -6,6 +6,8 @@ import {
   differenceLabel,
   filledTip,
   freeDaysLabel,
+  nothingFitsTitle,
+  overlapSentence,
   seatsLabel,
   seatsShortLabel,
   spanLabel,
@@ -146,5 +148,22 @@ describe("wildcard notes", () => {
         { wildcard: "gen-ed:DSHS", courseCode: "ANTH210" },
       ]),
     ).toBe("CMSC420 for Any CMSC 400-level, ANTH210 for Any DSHS course");
+  });
+});
+
+describe("nothingFitsTitle", () => {
+  it("counts the courses every plan had to hold, in words up to ten", () => {
+    expect(nothingFitsTitle(0)).toBe("No plan fits.");
+    expect(nothingFitsTitle(1)).toBe("No plan fits that course.");
+    expect(nothingFitsTitle(2)).toBe("No plan fits both.");
+    expect(nothingFitsTitle(5)).toBe("No plan fits all five.");
+    expect(nothingFitsTitle(10)).toBe("No plan fits all ten.");
+    expect(nothingFitsTitle(12)).toBe("No plan fits all 12.");
+  });
+
+  it("names the two courses that can't share a week", () => {
+    expect(overlapSentence(["CMSC351", "MATH240"])).toBe(
+      "CMSC351 and MATH240 always overlap.",
+    );
   });
 });

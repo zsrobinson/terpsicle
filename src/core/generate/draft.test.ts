@@ -9,6 +9,7 @@ import {
   activeMustHaves,
   addWildcard,
   draftCourseCodes,
+  moreFiltersChanged,
   planCourseItems,
   relaxDraft,
   removeWildcard,
@@ -228,5 +229,43 @@ describe("withFourYearColumn", () => {
         placeholders: [dshs],
       }),
     ).toEqual(next);
+  });
+});
+
+describe("moreFiltersChanged", () => {
+  it("is empty at the defaults", () => {
+    expect(moreFiltersChanged(DEFAULT_MUST_HAVES, true)).toEqual([]);
+  });
+
+  it("names the hidden filters that moved, and only those", () => {
+    expect(
+      moreFiltersChanged(
+        {
+          ...DEFAULT_MUST_HAVES,
+          // Shown filters don't count.
+          earliestStart: 600,
+          openSeatsOnly: true,
+          latestEnd: 17 * 60,
+          credits: { min: 12, max: null },
+          enoughTravelTime: false,
+          respectBlocks: false,
+        },
+        true,
+      ),
+    ).toEqual([
+      "latest-end",
+      "credits",
+      "enough-travel-time",
+      "respect-blocks",
+    ]);
+  });
+
+  it("leaves blocks out when the term has none", () => {
+    expect(
+      moreFiltersChanged(
+        { ...DEFAULT_MUST_HAVES, respectBlocks: false },
+        false,
+      ),
+    ).toEqual([]);
   });
 });

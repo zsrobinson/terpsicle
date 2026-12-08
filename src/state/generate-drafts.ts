@@ -1,12 +1,14 @@
 import { create } from "zustand";
-import { planCourseItems } from "~/core/generate/draft";
+import { planCourseItems, withFourYearColumn } from "~/core/generate/draft";
 import {
+  type CourseCode,
   DEFAULT_MUST_HAVES,
   DEFAULT_RANK_BY,
   type GenerateDraft,
   type GenerateDrafts,
   type Plan,
   type TermId,
+  type Wildcard,
 } from "~/core/schema";
 
 // What the person has typed into Generate, per term (SPEC §3.9), kept in
@@ -31,21 +33,31 @@ export const useGenerateDrafts = create<GenerateDraftsState>()((set, get) => ({
     set({ drafts: { ...get().drafts, [termId]: draft } }),
 }));
 
+/** A four-year plan's semester, as the form takes it. */
+export type FourYearSemester = {
+  readonly courses: readonly CourseCode[];
+  readonly placeholders: readonly Wildcard[];
+};
+
 /**
  * A term's draft. Before the person has touched the form, it starts with
- * the open plan's courses (QA S16: an empty form with a disabled button
- * read as broken to someone with a plan). The prefill is never stored, so
- * it follows the plan until the first edit, and a saved draft, even one
- * emptied on purpose, always wins: it can't replace a list someone built.
+ * the open plan's courses and the four-year plan's semester for the term
+ * (QA S16: an empty form with a disabled button read as broken to someone
+ * with a plan). The prefill is never stored, so it follows the plan and the
+ * four-year plan until the first edit, and a saved draft, even one emptied
+ * on purpose, always wins: it can't replace a list someone built.
  */
 export function draftFor(
   drafts: GenerateDrafts,
   termId: TermId,
   plan: Pick<Plan, "termId" | "courses"> | null = null,
+  semester: FourYearSemester | null = null,
 ): GenerateDraft {
   const saved = drafts[termId];
   if (saved) return saved;
-  if (!plan || plan.termId !== termId || plan.courses.length === 0)
-    return EMPTY_DRAFT;
-  return { ...EMPTY_DRAFT, items: planCourseItems(plan.courses) };
+  const fromPlan =
+    plan && plan.termId === termId ? planCourseItems(plan.courses) : [];
+  const items = semester ? withFourYearColumn(fromPlan, semester) : fromPlan;
+  if (items.length === 0) return EMPTY_DRAFT;
+  return { ...EMPTY_DRAFT, items };
 }

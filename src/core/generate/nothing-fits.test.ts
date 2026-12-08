@@ -50,7 +50,12 @@ describe("alwaysOverlapping", () => {
   });
 
   it("reads a course's sections as the form restricts them", () => {
-    const only: GenItem = { ...course("STAT400"), sections: ["0101"] };
+    const only: GenItem = {
+      kind: "course",
+      courseCode: "STAT400",
+      required: true,
+      sections: ["0101"],
+    };
     expect(alwaysOverlapping([course("CMSC351"), only], index)).toEqual([
       "CMSC351",
       "STAT400",
