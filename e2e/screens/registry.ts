@@ -143,6 +143,24 @@ async function raiseDrawer(page: Page, viewport: Viewport) {
   if ((await drawer.getAttribute("data-snap")) !== "peek") return;
   await page.locator("[data-drawer-peek]").click();
   await expect(drawer).toHaveAttribute("data-snap", "half", LOAD);
+  // The attribute changes as the slide starts; the capture waits for the
+  // slide to end, when the panel's box ends above the tab bar. Mid-slide
+  // its last rows were still under the bar, and read as covered.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const panel = document.querySelector("[data-drawer-panel]");
+          const bar = document.querySelector('nav[aria-label="Tab bar"]');
+          if (!panel || !bar) return false;
+          return (
+            panel.getBoundingClientRect().bottom <=
+            bar.getBoundingClientRect().top + 1
+          );
+        }),
+      LOAD,
+    )
+    .toBe(true);
 }
 
 /**
