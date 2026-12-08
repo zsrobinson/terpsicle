@@ -92,6 +92,34 @@ export function recordLayoutShifts(frame: string): void {
   // The screen's own width: once a phone has zoomed out, the root is as
   // wide as the page, and a page before its viewport tag is 980px wide.
   const screenWidth = screen.width;
+  // What sticks out past the screen's edge, the outermost of each. Not
+  // what's fixed, or inside it: that follows the viewport, so once a phone
+  // has zoomed out it's as wide as the zoom, never the reason for it.
+  const pastEdge = () =>
+    [...document.body.querySelectorAll("*")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.right <= screenWidth + 0.5) return false;
+      const parent = el.parentElement?.getBoundingClientRect();
+      if (parent && parent.right > screenWidth + 0.5) return false;
+      for (let at: Element | null = el; at; at = at.parentElement)
+        if (getComputedStyle(at).position === "fixed") return false;
+      return true;
+    });
+  const record = (width: number) =>
+    sideways.push({
+      at: Math.round(performance.now()),
+      width,
+      nodes: pastEdge()
+        .slice(0, 3)
+        .map((el) => name(el)),
+    });
+  // The zoom itself: the layout viewport grows past the screen. Its resize
+  // comes in the frame that laid out what caused it.
+  addEventListener("resize", function zoomed() {
+    if (innerWidth <= screenWidth || !document.body) return;
+    removeEventListener("resize", zoomed);
+    record(innerWidth);
+  });
   const watch = () => {
     const root = document.documentElement;
     if (!document.body) {
@@ -101,17 +129,7 @@ export function recordLayoutShifts(frame: string): void {
     const view = Math.min(root.clientWidth, screenWidth);
     // Even 1px: that's enough for a phone to zoom out.
     if (root.scrollWidth > view) {
-      const out = [...document.body.querySelectorAll("*")].filter((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.right <= view + 0.5) return false;
-        const parent = el.parentElement?.getBoundingClientRect();
-        return !parent || parent.right <= view + 0.5;
-      });
-      sideways.push({
-        at: Math.round(performance.now()),
-        width: root.scrollWidth,
-        nodes: out.slice(0, 3).map((el) => name(el)),
-      });
+      if (!sideways.length) record(root.scrollWidth);
       return;
     }
     if (performance.now() < 8_000) requestAnimationFrame(watch);
