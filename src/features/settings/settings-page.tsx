@@ -9,6 +9,7 @@ import { ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
 import {
+  SETTINGS_SECTIONS,
   type SettingsSection,
   type SettingsSectionId,
   visibleSections,
@@ -41,17 +42,23 @@ const WATCHING_FALLBACK = "The sections you're watching for a seat";
 export function SettingsPage() {
   const status = useAccount((s) => s.status);
   const seatAlerts = useAccount((s) => s.flags.seatAlerts);
-  const sections = visibleSections({
-    signedIn: status === "signed-in",
-    seatAlerts,
-  });
+  // While the account answers, every row is drawn and CSS shows the ones
+  // this browser had last time (~/lib/boot-hints), so the rows below them
+  // don't drop as Notifications, Seat alerts and Connected apps arrive.
+  const loading = status === "loading";
+  const sections = loading
+    ? SETTINGS_SECTIONS
+    : visibleSections({ signedIn: status === "signed-in", seatAlerts });
   return (
     <SitePage>
       <PageHeader title="Settings" />
       <nav aria-label="Settings" aria-busy={status === "loading"}>
         <ul className="flex flex-col">
           {sections.map((section) => (
-            <li key={section.id}>
+            <li
+              key={section.id}
+              className={loading ? HELD_ROW[section.shows] : undefined}
+            >
               <SectionRow section={section} />
             </li>
           ))}
@@ -60,6 +67,14 @@ export function SettingsPage() {
     </SitePage>
   );
 }
+
+/** A row's place while the account answers: shown where it was last time. */
+const HELD_ROW: Record<SettingsSection["shows"], string | undefined> = {
+  always: undefined,
+  "signed-in": "hidden [:root[data-boot-account=in]_&]:block",
+  "seat-alerts":
+    "hidden [:root[data-boot-account=in][data-boot-seat-alerts]_&]:block",
+};
 
 function SectionRow({ section }: { section: SettingsSection }) {
   const Icon = section.icon;

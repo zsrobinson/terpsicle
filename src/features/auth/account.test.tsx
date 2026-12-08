@@ -502,6 +502,26 @@ describe("/settings", () => {
     ).toBeInTheDocument();
   });
 
+  it("draws every row while the account answers, for CSS to show last time's", async () => {
+    useAccount.setState({ status: "loading", user: null });
+    await settings();
+    // The signed-in rows wait in place under the head script's marks
+    // (~/lib/boot-hints), so the rows below them never drop.
+    expect(sectionRows().map(([name]) => name)).toEqual([
+      "Account",
+      "Notifications",
+      "Seat alerts",
+      "Travel times",
+      "Connected apps",
+      "Your data",
+    ]);
+    const held = (name: string) =>
+      screen.getByText(name, { selector: ".font-medium" }).closest("li");
+    expect(held("Notifications")).toHaveClass("hidden");
+    expect(held("Seat alerts")).toHaveClass("hidden");
+    expect(held("Travel times")).not.toHaveClass("hidden");
+  });
+
   it("leaves seat alerts out where they're off", async () => {
     await loaded(signedIn());
     await settings();

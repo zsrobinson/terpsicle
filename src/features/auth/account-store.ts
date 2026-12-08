@@ -214,6 +214,7 @@ function mirrorAnswer(answer: MeResult): void {
     syncBootHints({
       plan: answer.flags.plan,
       signIn: answer.flags.signIn,
+      seatAlerts: answer.flags.seatAlerts,
       signedIn: answer.status === "signed-in",
       initials: kept,
     });
