@@ -74,3 +74,10 @@ export function shouldSkipMarketing({
 }): boolean {
   return hasSessionCookie || returningFlag || (planCount ?? 0) > 0;
 }
+
+/**
+ * Where the Worker renders a page someone may not load (an admin page, for
+ * anyone else): the app's 404, without the address they asked for, so the
+ * page doesn't tell them whether it exists.
+ */
+export const NOT_FOUND_PATH = "/__not-found";

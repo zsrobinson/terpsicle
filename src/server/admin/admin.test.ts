@@ -4,6 +4,7 @@ import {
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { NOT_FOUND_PATH } from "~/core/routing";
 import {
   CSP_NONCE_HEADER,
   PLANETTERP_MANIFEST_KEY,
@@ -21,7 +22,7 @@ import { type ApiEnv, handleApi } from "../api/router";
 import { hit } from "../counters";
 import { CAP_COUNTER, CAP_WINDOW } from "../moderation/service";
 import { insertDecision, upsertQueueItem } from "../moderation/store";
-import { createWorker, NOT_FOUND_PATH } from "../worker";
+import { createWorker } from "../worker";
 import { addSamples } from "./samples";
 
 // The admin panel's routes (V2 §10) and its pages' gate, in test mode:

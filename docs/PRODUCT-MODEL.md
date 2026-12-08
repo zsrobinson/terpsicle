@@ -308,12 +308,12 @@ Redirects per §2.6. The route file, `src/features/course-page`, the glossary's 
 - **States**. *Error* (not a UMD account): the sentence is replaced by the specific error, with the button still there. *Offline*: "Needs a connection" beside the button.
 
 ### The missing page (25C)
-- **Purpose**: turn a dead address into the nearest live thing. Rendered by the root's `notFoundComponent`, in the frame, tab bar and all.
+- **Purpose**: turn a dead address into the nearest live thing. Rendered by the splat route (`src/routes/$.tsx`, whose loader finds the match; the root's `notFoundComponent` stays the fallback for a 404 thrown under another route), in the frame, tab bar and all.
 - **Layout** (note, 560): `<h1>` "Nothing's at this address". Then:
   1. **The closest match**, if the address reads like something we have. A course code anywhere in the path (`/courses/cmsc13l`, `/schedule/course/CMSC13`): "Did you mean **CMSC131**, Object-Oriented Programming I?" with the primary **View CMSC131** (Schedule's drill-in). Matching uses the course engine in `src/core/search` on the path's words; only a confident match shows (exact after normalizing, or one edit away). An instructor's name: a row to them on Reviews (or PlanetTerp). A room path, signed in: the room.
   2. **The products**, five `ListRow`s with marks and one line each of what you'd find there (plain, no taglines: "Schedule · Build a week for Spring 2027").
 - **Primary**: the match's button when there's a match; otherwise none.
-- **States**. *Loading*: there is none to see. The match is worked out before paint from the course index already on the device; if the index isn't there yet, the page shows the product rows alone and never adds a match afterwards, so nothing is pushed. *Offline*: matches come from the persisted index. *Signed out*: no room matches. *Full*: a very long address wraps in a muted line under the title and never widens the page.
+- **States**. *Loading*: there is none to see. The match is worked out before paint, in the route's loader: on the server from the published course index and PlanetTerp's (so a dead link's first page has it), in the browser from /data, given at most 1.5 seconds. Without it the page shows the product rows alone and never adds a match afterwards, so nothing is pushed. A typo that's one edit from two courses (`CMSC13` is a letter from CMSC131 and CMSC132) matches neither. A room path isn't a missing page: Chat's room route answers every one. *Offline*: a page already drawn keeps its match; a new dead address offline shows the product rows alone. *Signed out*: no room matches. *Full*: a very long address wraps in a muted line under the title and never widens the page.
 
 ### `/privacy`, `/terms`, `/agents`
 Reading pages (720) in the frame, with the footer. No change beyond the frame.

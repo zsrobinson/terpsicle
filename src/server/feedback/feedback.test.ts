@@ -6,6 +6,7 @@ import {
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NOT_FOUND_PATH } from "~/core/routing";
 import {
   FeedbackListResultSchema,
   FeedbackPinsResultSchema,
@@ -14,7 +15,7 @@ import {
 } from "~/core/schema/feedback";
 import { type ApiEnv, handleApi, ROUTES } from "../api/router";
 import { purgeDueAccounts } from "../auth/purge";
-import { createWorker, NOT_FOUND_PATH } from "../worker";
+import { createWorker } from "../worker";
 import { type FeedbackRow, pruneFeedback } from "./store";
 
 const ORIGIN = "http://localhost:3000";

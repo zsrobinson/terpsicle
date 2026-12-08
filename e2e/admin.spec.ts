@@ -61,7 +61,10 @@ test("anyone else signed in gets the plain 404, and the API refuses them", {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(
-      page.getByRole("heading", { name: "Page not found", level: 1 }),
+      page.getByRole("heading", {
+        name: "Nothing's at this address",
+        level: 1,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Moderation queue")).toHaveCount(0);
   }
