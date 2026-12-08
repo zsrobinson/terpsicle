@@ -360,6 +360,41 @@ export function allocateGenEds(
   return { picks: dense, progress };
 }
 
+/** The GenEd count, one way everywhere: categories met, and of how many. */
+export type GenEdTally = {
+  /** Met by courses you've finished. */
+  readonly done: number;
+  /** Met counting what's in progress and planned too (done ones included). */
+  readonly planned: number;
+  /** Every category (11). */
+  readonly of: number;
+};
+
+/**
+ * How many GenEd categories are met: with finished courses alone, and with
+ * everything planned. The plan's summary line and its GenEd panel both
+ * read it, so the two never disagree (docs/PRODUCT-MODEL.md §3, the
+ * four-year grid; it replaced "11 of 11" on the board beside "0 of 11
+ * done" in the panel).
+ */
+export function genEdTally(
+  progress: readonly Pick<GenEdProgress, "done" | "short" | "requirement">[],
+): GenEdTally {
+  return {
+    done: progress.filter((p) => p.done >= p.requirement.needed).length,
+    planned: progress.filter((p) => p.short === 0).length,
+    of: progress.length,
+  };
+}
+
+/** The tally in words: "0 done · 11 planned". */
+export function genEdTallyLine({
+  done,
+  planned,
+}: Pick<GenEdTally, "done" | "planned">): string {
+  return `${done} done · ${planned} planned`;
+}
+
 /**
  * A category's line in words: "Needs 2 courses", "1 planned, needs 1 more",
  * "1 done, 1 planned", "Done", and "Done · 1 more planned" when courses
@@ -367,24 +402,6 @@ export function allocateGenEds(
  * courses count as planned. (QA P2: "1 planned · of 1" read as a sum, not a
  * status.)
  */
-/**
- * The GenEd view's line: how many of the categories are done with courses
- * you've finished, and how many more what's planned covers. "4 of 11 done,
- * 7 with what's planned", "11 of 11 done", "0 of 11 done, 3 with what's
- * planned". (It said "6 of 11 covered, with planned courses" when nothing
- * was planned at all.)
- */
-export function genEdStatusLine(
-  progress: readonly Pick<GenEdProgress, "done" | "short" | "requirement">[],
-): string {
-  const total = progress.length;
-  const done = progress.filter((p) => p.done >= p.requirement.needed).length;
-  const covered = progress.filter((p) => p.short === 0).length;
-  return covered > done
-    ? `${done} of ${total} done, ${covered} with what's planned`
-    : `${done} of ${total} done`;
-}
-
 export function genEdProgressLabel(p: GenEdProgress): string {
   const planned = p.inProgress + p.planned;
   const parts: string[] = [];

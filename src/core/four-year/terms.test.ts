@@ -9,6 +9,7 @@ import { statusResolver, termSpan, termStatus } from "./status";
 import {
   academicYearLabel,
   academicYearOf,
+  betweenTerms,
   compareFourYearTerms,
   defaultFirstTerm,
   defaultTargetTerm,
@@ -23,6 +24,7 @@ import {
   nextSemester,
   previousSemester,
   semesterIds,
+  yearsOf,
 } from "./terms";
 
 describe("columns", () => {
@@ -189,5 +191,41 @@ describe("latestTermOf", () => {
   it("is Before UMD when that's all there is, and null for nothing", () => {
     expect(latestTermOf([aFourYearEntry({ term: "before" })])).toBe("before");
     expect(latestTermOf([])).toBeNull();
+  });
+});
+
+describe("the grid's years", () => {
+  const columns = fourYearColumns(aFourYear({ firstTermId: "202608" }));
+
+  it("offers the winter and summer between each pair of semesters, not after the last", () => {
+    const between = betweenTerms(columns);
+    expect(between[0]).toBe("202612");
+    expect(between[1]).toBe("202705");
+    expect(between).toHaveLength(7);
+    // Spring 2030 is the last semester: no summer after it.
+    expect(between).not.toContain("203005");
+  });
+
+  it("leaves out one that's already a column", () => {
+    expect(betweenTerms([...columns, "202612"])).not.toContain("202612");
+    expect(betweenTerms(["before"])).toEqual([]);
+  });
+
+  it("rows the terms by school year, a winter or summer with its year", () => {
+    const rows = yearsOf([...columns, "202705"]);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toEqual({
+      year: 2026,
+      terms: ["202608", "202701", "202705"],
+    });
+  });
+
+  it("shows the term Search is adding to, though it's empty", () => {
+    expect(yearsOf(columns, "202612")[0]?.terms).toEqual([
+      "202608",
+      "202612",
+      "202701",
+    ]);
+    expect(yearsOf(columns, "before")[0]?.terms).toEqual(["202608", "202701"]);
   });
 });

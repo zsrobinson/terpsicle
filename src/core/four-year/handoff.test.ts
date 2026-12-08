@@ -16,9 +16,9 @@ import {
   missingLine,
   pickFourYearDoc,
   placedInPlan,
-  placedLine,
   placeholderLine,
   planHandoff,
+  sectionsLine,
 } from "./handoff";
 
 const SPRING = "202701";
@@ -204,12 +204,14 @@ describe("the words", () => {
     );
   });
 
-  it("counts what's placed, naming the main plan when there are others", () => {
-    expect(placedLine("Plan A", { placed: 4, total: 5 })).toBe(
-      "From Plan A: 4 of 5 placed",
+  it("says how many have sections while the main plan is short, and nothing once it isn't", () => {
+    expect(sectionsLine("Plan A", { placed: 2, total: 4 })).toBe(
+      "2 of 4 have sections in Plan A",
     );
-    expect(placedLine("Plan B", { placed: 4, total: 5 }, true)).toBe(
-      "From Plan B, main · 4 of 5 placed",
+    expect(sectionsLine("Plan B", { placed: 0, total: 1 })).toBe(
+      "0 of 1 has sections in Plan B",
     );
+    expect(sectionsLine("Plan A", { placed: 4, total: 4 })).toBeNull();
+    expect(sectionsLine("Plan A", { placed: 0, total: 0 })).toBeNull();
   });
 });

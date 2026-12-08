@@ -127,6 +127,55 @@ export function academicYearLabel(year: number): string {
 }
 
 /**
+ * The winters and summers a plan can add between its semesters: the one
+ * after each fall or spring but the last, that isn't a column yet. Fall
+ * 2026 is followed by Winter 2027 (202612), Spring 2027 by Summer 2027.
+ * What a year's ⋯ menu offers, and what "Move to…" lists after the columns.
+ */
+export function betweenTerms(columns: readonly FourYearTerm[]): TermId[] {
+  const semesters = columns.filter(isSemester);
+  const last = semesters.at(-1);
+  if (!last) return [];
+  const out: TermId[] = [];
+  for (const term of semesters.slice(0, -1)) {
+    const year = Number(term.slice(0, 4));
+    const between: TermId = term.endsWith("08") ? `${year}12` : `${year}05`;
+    if (!columns.includes(between) && between < nextSemester(last))
+      out.push(between);
+  }
+  return out;
+}
+
+/** One school year's row of the grid: its terms in order. */
+export type FourYearRow = {
+  /** The year its fall starts (`academicYearOf`). */
+  readonly year: number;
+  readonly terms: readonly TermId[];
+};
+
+/**
+ * The grid's rows (layout A): a row per school year, each with its terms
+ * in order, "Before UMD" left out. `open` is a term shown though nothing's
+ * in it yet: the winter or summer Search is adding to.
+ */
+export function yearsOf(
+  columns: readonly FourYearTerm[],
+  open?: FourYearTerm,
+): FourYearRow[] {
+  const terms = new Set(columns);
+  if (open !== undefined) terms.add(open);
+  const years = new Map<number, TermId[]>();
+  for (const term of [...terms].sort(compareFourYearTerms)) {
+    if (term === "before") continue;
+    const year = academicYearOf(term);
+    years.set(year, [...(years.get(year) ?? []), term]);
+  }
+  return [...years]
+    .sort(([a], [b]) => a - b)
+    .map(([year, list]) => ({ year, terms: list }));
+}
+
+/**
  * A new plan's first semester: most people start in a fall, so the fall of
  * the school year you're in, or the coming one from May on (someone
  * admitted in spring plans over the summer).
