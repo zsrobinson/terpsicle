@@ -3,7 +3,7 @@ import { clearGenerateCourses } from "./generate-form";
 import { OPEN_VIEW } from "./sidebar";
 
 // Generate on `pnpm dev:mock?demo=1` (SPEC §3.9): start from Plan A's
-// courses, generate, re-rank with a chip, preview a result on the calendar
+// courses, generate, re-rank with Prefer, preview a result on the calendar
 // and add it as Plan C; and when nothing fits, apply a suggested relaxation.
 
 test.skip(({ isMobile }) => isMobile, "desktop flows");
@@ -44,7 +44,7 @@ async function addCourse(page: Page, code: string) {
   await expect(page.getByTestId(`gen-course-${code}`)).toBeVisible();
 }
 
-test("generate from Plan A's courses, re-rank with a chip, and add one as Plan C", {
+test("generate from Plan A's courses, re-rank with Prefer, and add one as Plan C", {
   tag: "@critical",
 }, async ({ page }) => {
   // `+` → Generate plans… opens the tab with the course field focused.
@@ -54,7 +54,7 @@ test("generate from Plan A's courses, re-rank with a chip, and add one as Plan C
 
   // It starts with Plan A's courses: placed ones required, bookmarked ones
   // optional. Keep four.
-  await expect(page.getByText(/^From Plan A\./)).toBeVisible();
+  await expect(page.getByText(/^From Plan A/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "CMSC351, required" }),
   ).toBeVisible();
@@ -71,13 +71,14 @@ test("generate from Plan A's courses, re-rank with a chip, and add one as Plan C
   const results = page.getByRole("list", { name: "Generated plans" });
   await expect(results.getByRole("listitem").first()).toBeVisible();
 
-  // The chips sit over the results; a preference re-ranks them in place.
-  const prefs = page.getByRole("group", { name: "Preferences" });
-  await prefs.getByRole("button", { name: "Later starts: off" }).click();
-  await expect(
-    prefs.getByRole("button", { name: "Later starts: on" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/prefer=/);
+  // Prefer sits over the results; changing it re-ranks them in place.
+  const heading = page.getByRole("heading", { name: /^\d+ plans?$/ });
+  await expect(heading).toBeVisible();
+  await page.getByRole("combobox", { name: "Prefer: Compact days" }).click();
+  await page.getByRole("option", { name: "Later starts" }).click();
+  const prefer = page.getByRole("combobox", { name: "Prefer: Later starts" });
+  await expect(prefer).toBeVisible();
+  await expect(page).toHaveURL(/prefer=later-starts/);
   await expect(results).toHaveAttribute("aria-busy", "false");
   await expect(
     results
@@ -86,23 +87,31 @@ test("generate from Plan A's courses, re-rank with a chip, and add one as Plan C
       .getByText(/ avg start$/),
   ).toBeVisible();
 
-  // Hovering a chip opens its card: how the plans spread out on what it
-  // ranks by, the top plan marked. (The pointer is still on the chip it
-  // clicked, and a click closes a tooltip until the pointer comes back.)
-  await page.getByRole("heading", { name: "Generate" }).first().hover();
-  await prefs.getByRole("button", { name: "Later starts: on" }).hover();
+  // Hovering Prefer opens its card: how the plans spread out on what it
+  // ranks by, the top plan marked.
+  await heading.hover();
+  await prefer.hover();
   const card = page.getByRole("tooltip");
   await expect(card).toContainText("Average start of a class day");
   await expect(card.getByTestId("chip-spread")).toBeVisible();
   await expect(card).toContainText(/Your top plan:.* avg start/);
-  await page.getByRole("heading", { name: "Generate" }).first().hover();
+  await heading.hover();
   await expect(card).toHaveCount(0);
 
   // Hovering a result previews it, like Search; moving away ends it.
   await results.getByTestId("generated-plan").nth(1).hover();
   await expect(page.getByText("Previewing Option 2.")).toBeVisible();
-  await page.getByRole("heading", { name: "Generate" }).first().hover();
+  await heading.hover();
   await expect(page.getByText("Previewing Option 2.")).toHaveCount(0);
+
+  // So does arrowing through them.
+  await results.getByRole("button", { name: /^Option 1: / }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByText("Previewing Option 2.")).toBeVisible();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByText("Previewing Option 1.")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Previewing Option 1.")).toHaveCount(0);
 
   // A result's arrow previews it and opens every course and section.
   await results.getByRole("button", { name: /^Option 1: / }).click();
@@ -161,15 +170,11 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
   await page.getByRole("option", { name: "1pm" }).click();
   await page.getByRole("button", { name: "Generate plans" }).click();
 
-  // The form gives way to a line of the courses, with the chips under it.
+  // The form gives way to the results: a line of the courses, under Prefer.
   await expect(page.getByText("2 courses", { exact: true })).toBeVisible();
-  await expect(
-    filters.getByRole("button", {
-      name: "No classes before: No classes before 1pm",
-    }),
-  ).toBeVisible();
+  await expect(filters).toHaveCount(0);
   const nothing = page.getByTestId("nothing-fits");
-  await expect(nothing).toContainText("Nothing fits all of that.");
+  await expect(nothing).toContainText("No plan fits both.");
   await expect(
     nothing.getByRole("list", { name: "Closest plans" }).getByRole("listitem"),
   ).not.toHaveCount(0);
@@ -182,10 +187,7 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Generated plans" }).getByRole("listitem"),
   ).not.toHaveCount(0);
-  // The loosened filter is off in the chips, and in the form too.
-  await expect(
-    filters.getByRole("button", { name: "No classes before: any time" }),
-  ).toBeVisible();
+  // The loosened filter is off in the form.
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(
     page
