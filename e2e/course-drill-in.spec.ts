@@ -74,7 +74,10 @@ test("a course in Plan opens in Plan's drill-in, and Back returns", async ({
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   const spring = page.getByRole("region", { name: "Spring 2027", exact: true });
   await spring
     .getByRole("button", { name: "Add a course to Spring 2027" })

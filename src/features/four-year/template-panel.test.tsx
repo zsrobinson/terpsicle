@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FourYearTemplate } from "~/core/schema/four-year";
 import { useAccount } from "~/features/auth/account-store";
 import { aFourYear, aFourYearEntry } from "~/fixtures";
 import { track } from "~/lib/analytics";
@@ -16,21 +17,30 @@ import {
 } from "./model";
 import { activeDoc, INITIAL_FOUR_YEAR_STORE, useFourYear } from "./store";
 import { loadTemplates } from "./template-files";
-import { TemplatePanel } from "./template-panel";
+import { SamplesView } from "./template-panel";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
-// The Samples tab (docs/V3.md §2.11) with the real Computer Science sample:
-// it fills empty semesters from the plan's first, never touches one that has
-// something, and Undo takes it back whole.
+// Samples (docs/V3.md §2.11, docs/PRODUCT-MODEL.md §3) with the real
+// Computer Science sample: a list to pick from, and the pinned footer's
+// "Use this sample", which fills empty semesters from the plan's first,
+// never touches one that has something, and Undo takes it back whole.
 
 const TODAY = "2026-09-26";
 
-function nav(go: PlanNav["go"]): PlanNav {
-  return { search: { tab: "templates" }, go, back: vi.fn() };
+function nav(go: PlanNav["go"], back: PlanNav["back"] = vi.fn()): PlanNav {
+  return { search: { tab: "templates" }, go, back };
 }
 
-function Harness({ children, go }: { children: ReactNode; go: PlanNav["go"] }) {
+function Harness({
+  children,
+  go,
+  back,
+}: {
+  children: ReactNode;
+  go: PlanNav["go"];
+  back: PlanNav["back"];
+}) {
   const doc = useFourYear(activeDoc);
   const model = usePlanModel(
     // biome-ignore lint/style/noNonNullAssertion: each test opens a doc first
@@ -40,7 +50,7 @@ function Harness({ children, go }: { children: ReactNode; go: PlanNav["go"] }) {
   );
   return (
     <TooltipProvider>
-      <PlanNavProvider value={nav(go)}>
+      <PlanNavProvider value={nav(go, back)}>
         <PlanModelProvider value={model}>{children}</PlanModelProvider>
       </PlanNavProvider>
     </TooltipProvider>
@@ -56,16 +66,27 @@ async function renderPanel(docOverrides: Parameters<typeof aFourYear>[0] = {}) {
     activeId: doc.id,
   });
   const go = vi.fn();
+  const back = vi.fn();
   const user = userEvent.setup();
   const templates = await loadTemplates();
   render(
-    <Harness go={go}>
-      <TemplatePanel templates={templates} />
+    <Harness go={go} back={back}>
+      <Picking templates={templates} />
     </Harness>,
   );
-  const card = await screen.findByRole("region", { name: "Computer Science" });
-  return { user, go, card };
+  await screen.findByRole("button", { name: "Computer Science" });
+  return { user, go, back };
 }
+
+/** Samples with its `?sample=` kept in state, as its route keeps it in the URL. */
+function Picking({ templates }: { templates: readonly FourYearTemplate[] }) {
+  const [sample, setSample] = useState<string | undefined>();
+  return (
+    <SamplesView templates={templates} sample={sample} onPick={setSample} />
+  );
+}
+
+const useIt = () => screen.getByRole("button", { name: "Use this sample" });
 
 const openDoc = () => {
   const doc = activeDoc(useFourYear.getState());
@@ -87,16 +108,26 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the Samples tab", () => {
+describe("Samples", () => {
   it("lists Empty semesters first while the plan is empty, and it goes to the semesters", async () => {
     const { user, go } = await renderPanel();
-    const regions = screen.getAllByRole("region");
-    expect(regions[0]).toHaveAccessibleName("Empty semesters");
-    await user.click(
-      within(regions[0] as HTMLElement).getByRole("button", {
-        name: "Use empty semesters",
-      }),
-    );
+    const rows = within(
+      screen.getByRole("list", { name: "By major" }),
+    ).getAllByRole("button");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Empty semesters",
+      "Computer Science",
+    ]);
+    // Nothing picked: nothing to use yet, and no button that can't be pressed.
+    expect(
+      screen.queryByRole("button", { name: "Use this sample" }),
+    ).toBeNull();
+    expect(
+      screen.getByText("Pick a sample to see it on your semesters."),
+    ).toBeInTheDocument();
+    await user.click(rows[0] as HTMLElement);
+    expect(rows[0]).toHaveAttribute("aria-pressed", "true");
+    await user.click(useIt());
     expect(openDoc().entries).toEqual([]);
     expect(go).toHaveBeenCalledWith({ tab: undefined });
     expect(track).toHaveBeenCalledWith("template_applied", {
@@ -107,45 +138,43 @@ describe("the Samples tab", () => {
   it("leaves Empty semesters out once the plan has courses", async () => {
     await renderPanel({ entries: [aFourYearEntry({ term: "202608" })] });
     expect(
-      screen.queryByRole("region", { name: "Empty semesters" }),
+      screen.queryByRole("button", { name: "Empty semesters" }),
     ).toBeNull();
   });
 
-  it("shows the sample by semester from the plan's start, with its credit and source", async () => {
-    const { card } = await renderPanel();
-    const semesters = within(
-      within(card).getByRole("list", { name: "Computer Science by semester" }),
-    ).getAllByRole("listitem");
-    expect(semesters[0]).toHaveTextContent(/^Fall 202614 cr/);
-    expect(semesters[0]).toHaveTextContent(
-      /MATH140.*CMSC131.*ENGL101.*Any DSHU course/,
-    );
-    expect(card).toHaveTextContent("8 semesters · 104 credits · 2026–27");
+  it("says what a picked sample is, where it comes from and what it fills", async () => {
+    const { user } = await renderPanel();
     expect(
-      within(card).getByText("Fills 8 empty semesters, from Fall 2026."),
+      screen.getByText("8 semesters · 104 credits · 2026–27 requirements"),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Computer Science" }));
+    const details = screen.getByRole("region", { name: "Computer Science" });
+    expect(
+      within(details).getByText(
+        /Department of Computer Science's General Track/,
+      ),
     ).toBeInTheDocument();
     expect(
-      within(card).getByText(/Department of Computer Science's General Track/),
-    ).toBeInTheDocument();
-    expect(
-      within(card).getByRole("link", { name: "See the source" }),
+      within(details).getByRole("link", { name: "See the source" }),
     ).toHaveAttribute(
       "href",
       "https://undergrad.cs.umd.edu/degree-requirements-cs-major",
     );
+    expect(
+      screen.getByText("Fills 8 empty semesters, from Fall 2026."),
+    ).toBeInTheDocument();
     // An empty plan has nothing to keep apart from: one way to add it.
     expect(
-      within(card).queryByRole("button", {
+      screen.queryByRole("button", {
         name: "Start a new four-year plan from it",
       }),
     ).toBeNull();
   });
 
   it("fills an empty plan in one step, which Undo takes back", async () => {
-    const { user, go, card } = await renderPanel();
-    await user.click(
-      within(card).getByRole("button", { name: "Add to My plan" }),
-    );
+    const { user, go } = await renderPanel();
+    await user.click(screen.getByRole("button", { name: "Computer Science" }));
+    await user.click(useIt());
     const doc = openDoc();
     expect(doc.entries).toHaveLength(32);
     expect(doc.entries.every((e) => e.source === "template")).toBe(true);
@@ -183,18 +212,14 @@ describe("the Samples tab", () => {
       term: "202608",
       code: "MATH140",
     });
-    const { user, card } = await renderPanel({ entries: [mine] });
+    const { user } = await renderPanel({ entries: [mine] });
+    await user.click(screen.getByRole("button", { name: "Computer Science" }));
     expect(
-      within(card).getByText(
+      screen.getByText(
         "Fills 7 empty semesters, from Spring 2027. Fall 2026 has courses, so it stays as it is.",
       ),
     ).toBeInTheDocument();
-    expect(
-      within(card).getByText("Has courses, stays as is"),
-    ).toBeInTheDocument();
-    await user.click(
-      within(card).getByRole("button", { name: "Add to My plan" }),
-    );
+    await user.click(useIt());
     const doc = openDoc();
     expect(doc.entries.filter((e) => e.term === "202608")).toEqual([mine]);
     expect(doc.entries).toHaveLength(1 + 28);
@@ -203,7 +228,7 @@ describe("the Samples tab", () => {
     );
   });
 
-  it("has nothing to add once every semester it covers has something", async () => {
+  it("offers a plan of its own once every semester it covers has something", async () => {
     const entries = [
       "202608",
       "202701",
@@ -214,19 +239,27 @@ describe("the Samples tab", () => {
       "202908",
       "203001",
     ].map((term, i) => aFourYearEntry({ id: `entry_${i}`, term }));
-    const { card } = await renderPanel({ entries });
+    const { user } = await renderPanel({ entries });
+    await user.click(screen.getByRole("button", { name: "Computer Science" }));
     expect(
-      within(card).getByRole("button", { name: "Add to My plan" }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Use this sample" }),
+    ).toBeNull();
     expect(
-      within(card).getByText(
+      screen.getByText(
         "Every semester it covers already has courses, so there's nothing to fill.",
       ),
     ).toBeInTheDocument();
+    // The footer's one button, filled: never a disabled one.
+    expect(
+      screen.getByRole("button", {
+        name: "Start a new four-year plan from it",
+      }),
+    ).toBeEnabled();
   });
 
-  it("counts semesters from the plan's start, which the tab can change", async () => {
-    const { user, card } = await renderPanel();
+  it("counts semesters from the plan's start, which it can change", async () => {
+    const { user } = await renderPanel();
+    await user.click(screen.getByRole("button", { name: "Computer Science" }));
     await user.click(screen.getByLabelText("Your four-year plan starts in"));
     await user.click(
       await screen.findByRole("option", { name: "Spring 2026" }),
@@ -234,20 +267,19 @@ describe("the Samples tab", () => {
     expect(openDoc().firstTermId).toBe("202601");
     await waitFor(() =>
       expect(
-        within(card).getByText("Fills 8 empty semesters, from Spring 2026."),
+        screen.getByText("Fills 8 empty semesters, from Spring 2026."),
       ).toBeInTheDocument(),
     );
-    await user.click(
-      within(card).getByRole("button", { name: "Add to My plan" }),
-    );
+    await user.click(useIt());
     expect(termsOf(openDoc().entries)[0]).toBe("202601");
   });
 
   it("starts a new plan from it, leaving the open one as it is", async () => {
     const mine = aFourYearEntry({ id: "entry_mine", term: "202608" });
-    const { user, card } = await renderPanel({ entries: [mine] });
+    const { user } = await renderPanel({ entries: [mine] });
+    await user.click(screen.getByRole("button", { name: "Computer Science" }));
     await user.click(
-      within(card).getByRole("button", {
+      screen.getByRole("button", {
         name: "Start a new four-year plan from it",
       }),
     );
@@ -263,6 +295,12 @@ describe("the Samples tab", () => {
     });
     useFourYear.getState().undo();
     expect(useFourYear.getState().history.present.docs).toHaveLength(1);
+  });
+
+  it("goes back to Progress", async () => {
+    const { user, back } = await renderPanel();
+    await user.click(screen.getByRole("button", { name: "Back to Progress" }));
+    expect(back).toHaveBeenCalledWith({ tab: undefined });
   });
 });
 
@@ -291,7 +329,7 @@ describe("the first visit", () => {
     expect(screen.getByText("Example")).toBeVisible();
   });
 
-  it("opens a new plan on the Samples tab", async () => {
+  it("opens a new plan on Samples", async () => {
     useFourYear.setState({ ...INITIAL_FOUR_YEAR_STORE, phase: "ready" });
     const go = vi.fn();
     render(

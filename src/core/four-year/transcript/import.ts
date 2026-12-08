@@ -18,7 +18,7 @@ import type { FourYearCourses } from "../course-lookup";
 import type { StatusOf } from "../status";
 import { compareFourYearTerms } from "../terms";
 
-// The Import tab's check step, pure (docs/V3.md §2.10): what a paste turns
+// Import's check step, pure (docs/V3.md §2.10): what a paste turns
 // into once the person has looked it over. Three fix-ups only: pick the
 // GenEd where Testudo says "or", tick a line in or out, and say what AP,
 // exam or transfer credit with no UMD course counts as. The result is one

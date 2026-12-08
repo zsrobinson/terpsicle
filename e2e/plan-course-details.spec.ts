@@ -46,12 +46,12 @@ test("a course Testudo dropped gets its course info, from its base course or by 
 }) => {
   await page.goto("/plan");
   await page.getByRole("button", { name: "Import your transcript" }).click();
-  await page.getByLabel("Paste your unofficial transcript").fill(PASTE);
+  await page.getByLabel("Paste it here").fill(PASTE);
   // The seminar's GenEds come from the transcript; the other two wait on details.
   await expect(
     page.getByText(/imports with the GenEds your transcript lists/),
   ).toHaveCount(1);
-  await page.getByRole("button", { name: "Import 3 courses" }).click();
+  await page.getByRole("button", { name: "Add 3 courses" }).click();
   await expect(
     page.getByText("Imported 3 courses from 1 semester"),
   ).toBeVisible();
@@ -130,7 +130,7 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   ).toBeVisible();
   // Its Humanities, and the seminar's History and I-Series, count.
   await page.goto("/plan");
-  const gened = page.getByRole("region", { name: "GenEd progress" });
+  const gened = page.getByRole("region", { name: "Credits and GenEds" });
   for (const label of ["Humanities", "History and Social Sciences", "I-Series"])
     await expect(
       gened.getByRole("listitem").filter({ hasText: label }),

@@ -23,11 +23,17 @@ function param<T extends z.ZodType<unknown, string>>(schema: T) {
   return Text.pipe(schema).optional().catch(undefined);
 }
 
-/** The views on Plan's rail, GenEd first. */
+/**
+ * Where Plan is: the three tools on its rail (Progress, Search, Problems,
+ * as Schedule's first three), then Samples, a panel view opened from the
+ * first visit and the plan's menu, and Import, a reading page of its own
+ * (docs/PRODUCT-MODEL.md §2.1, the rail test). Samples is `templates` in
+ * code (CONTEXT.md, "Template").
+ */
 export const PlanTabSchema = z.enum([
-  "gened",
-  "problems",
+  "progress",
   "search",
+  "problems",
   "templates",
   "import",
 ]);
@@ -35,7 +41,7 @@ export type PlanTab = z.infer<typeof PlanTabSchema>;
 
 /**
  * A drill-in's own param, on top of the layout's: the view it's over
- * (`/plan/course/CMSC351?tab=search`), GenEd when absent.
+ * (`/plan/course/CMSC351?tab=search`), Progress when absent.
  */
 export const PlanDrillSearchSchema = z.object({
   tab: param(PlanTabSchema),
@@ -56,8 +62,8 @@ export const PlanSearchSchema = z.object({
   wildcard: param(LocalIdSchema),
   /**
    * Search's filter chips, as the scheduler's Search spells them
-   * (`gened=DSHS,DSHU&credits=3&level=400`). The GenEd view's "Find a
-   * course" puts on one GenEd.
+   * (`gened=DSHS,DSHU&credits=3&level=400`). A GenEd's "Find a course"
+   * in Progress puts on one GenEd.
    */
   gened: searchList(GenEdCodeSchema),
   credits: searchList(z.string().regex(/^[1-5]$/)),
@@ -66,6 +72,17 @@ export const PlanSearchSchema = z.object({
   q: param(z.string().max(100)),
 });
 export type PlanSearch = z.infer<typeof PlanSearchSchema>;
+
+/**
+ * Samples' own param (`/plan/samples?sample=cmsc-2026`): the sample picked,
+ * which the semesters preview as ghosts until "Use this sample". `empty` is
+ * Empty semesters. Only on Samples' route, so it never rides along to
+ * another view.
+ */
+export const PlanSamplesSearchSchema = z.object({
+  sample: param(z.string().regex(/^[a-z0-9-]{1,40}$/)),
+});
+export type PlanSamplesSearch = z.infer<typeof PlanSamplesSearchSchema>;
 
 /**
  * `/plan/shared?plan=1.…`: a four-year plan someone shared, read-only

@@ -59,7 +59,7 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
 }, async ({ page, isMobile }) => {
   await page.goto("/plan");
   await page.getByRole("button", { name: "Import your transcript" }).click();
-  const box = page.getByLabel("Paste your unofficial transcript");
+  const box = page.getByLabel("Paste it here");
   await expect(box).toBeFocused();
   await expect(page).toHaveURL(/\/plan\/import/);
 
@@ -75,14 +75,14 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   await box.fill(PASTE);
   expect(page.url()).not.toContain("Testudo");
   await expect(
-    page.getByRole("heading", { name: "Check what we read" }),
+    page.getByRole("heading", { name: "Check what will be added" }),
   ).toBeVisible();
   // Until Testudo's "or"s are picked, the button goes to them, not importing.
   await expect(
     page.getByRole("button", { name: "Pick a GenEd for 2 courses" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Import 21 courses" }),
+    page.getByRole("button", { name: "Add 21 courses" }),
   ).toHaveCount(0);
   await axe(page, "the check step");
 
@@ -102,9 +102,9 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   // Leave one line out.
   await page.getByRole("checkbox", { name: "Import CMSC100" }).uncheck();
   await expect(
-    page.getByRole("button", { name: "Import 20 courses" }),
+    page.getByRole("button", { name: "Add 20 courses" }),
   ).toBeEnabled();
-  await page.getByRole("button", { name: "Import 20 courses" }).click();
+  await page.getByRole("button", { name: "Add 20 courses" }).click();
 
   await expect(
     page.getByText("Imported 20 courses from 4 semesters and Before UMD"),
@@ -117,7 +117,7 @@ test("pastes a transcript, checks it, imports in one step, undoes, redoes and re
   // transcript's DSNL, which with AP Physics's DSNS is Natural Sciences.
   // Every semester of the fixture is done: the 7 planned are the 7 done.
   await expect(page.getByTestId("plan-gened")).toHaveText("7 of 11 planned");
-  const gened = page.getByRole("region", { name: "GenEd progress" });
+  const gened = page.getByRole("region", { name: "Credits and GenEds" });
   await expect(
     gened.getByRole("listitem").filter({ hasText: "Natural Sciences" }),
   ).toContainText("Done");
@@ -195,7 +195,7 @@ test("a year with a winter and a summer keeps every semester's text inside its c
   isMobile,
 }) => {
   await page.goto("/plan/import");
-  await page.getByLabel("Paste your unofficial transcript").fill(PASTE);
+  await page.getByLabel("Paste it here").fill(PASTE);
   await page
     .getByRole("radiogroup", { name: /PSYC100/ })
     .getByText("DSNS", { exact: true })
@@ -204,7 +204,7 @@ test("a year with a winter and a summer keeps every semester's text inside its c
     .getByRole("radiogroup", { name: /AASP100/ })
     .getByText("DSHU", { exact: true })
     .click();
-  await page.getByRole("button", { name: "Import 21 courses" }).click();
+  await page.getByRole("button", { name: "Add 21 courses" }).click();
   await expect(
     page.getByText("Imported 21 courses from 4 semesters and Before UMD"),
   ).toBeVisible();

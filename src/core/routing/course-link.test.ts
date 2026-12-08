@@ -45,7 +45,7 @@ describe("planCourseLocation", () => {
       params: { code: "CMSC351" },
       search: { tab: "search" },
     });
-    expect(planCourseLocation("CMSC351", "gened").search).toEqual({});
+    expect(planCourseLocation("CMSC351", "progress").search).toEqual({});
     expect(planCourseLocation("CMSC351", null).search).toEqual({});
   });
 });
@@ -62,8 +62,8 @@ describe("inPlan", () => {
 
 describe("planTabAt", () => {
   it("names the view a Plan path shows", () => {
-    expect(planTabAt("/plan")).toBe("gened");
-    expect(planTabAt("/plan/")).toBe("gened");
+    expect(planTabAt("/plan")).toBe("progress");
+    expect(planTabAt("/plan/")).toBe("progress");
     expect(planTabAt("/plan/search")).toBe("search");
     expect(planTabAt("/plan/samples")).toBe("templates");
     expect(planTabAt("/plan/course/CMSC351")).toBeNull();

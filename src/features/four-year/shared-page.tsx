@@ -41,7 +41,7 @@ const SHARED_ID = "shared_fouryear_plan";
 
 /** Nothing moves in a shared plan, so nothing navigates. */
 const STILL_NAV: PlanNav = {
-  search: { tab: "gened" },
+  search: { tab: "progress" },
   go: () => {},
   back: () => {},
 };

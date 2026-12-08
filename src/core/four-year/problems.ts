@@ -255,7 +255,7 @@ function repeatedProblems({
  * A GenEd placeholder still planned for a category that courses you've
  * finished or are taking already meet: after an import, a sample plan's
  * "Any DSHU course" can be one you no longer need. Counted the way the
- * GenEd view counts, from Testudo's codes, never the planned courses.
+ * Progress panel counts GenEds, from Testudo's codes, never the planned courses.
  */
 function unneededPlaceholderProblems({
   doc,

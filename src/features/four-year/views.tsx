@@ -1,8 +1,8 @@
 import {
-  BookOpen,
   CircleAlert,
   FileText,
   LayoutGrid,
+  LayoutList,
   type LucideIcon,
   Search,
 } from "lucide-react";
@@ -12,9 +12,13 @@ import { CountBadge } from "~/components/workbench/rail";
 import type { PlanTab } from "~/core/schema";
 import { useProblemCounts } from "./model";
 
-// Plan's views (V3 §2.13), on its workbench rail and in its phone drawer,
-// in this order. Each is a route (~/core/routing/plan-location); its panel
-// fills the sidebar under a panel header, as the scheduler's tabs do.
+// Plan's places (docs/PRODUCT-MODEL.md §2.1, §3). Three tools on its rail
+// and its phone drawer's strip, in this order, matching Schedule's first
+// three in role and icon (what's in it, find, check): Progress, Search,
+// Problems. Samples is a panel view opened from the first visit and the
+// plan's menu, with Back; Import is a reading page. Each is a route
+// (~/core/routing/plan-location); a tool's panel fills the sidebar under a
+// panel header, as the scheduler's tabs do.
 
 export type PlanViewInfo = {
   readonly tab: PlanTab;
@@ -22,52 +26,69 @@ export type PlanViewInfo = {
   /** What it's for: the name of its region in the sidebar. */
   readonly tip: string;
   readonly icon: LucideIcon;
-  /** `1`–`5`, as the scheduler's `1`–`7`. */
+};
+
+/** A tool on the rail, with its key. */
+export type PlanToolInfo = PlanViewInfo & {
+  /** `1`–`3`, as the scheduler's `1`–`3` for the same roles. */
   readonly shortcut: string;
 };
 
-export const PLAN_VIEWS: readonly PlanViewInfo[] = [
+/** The rail's tools. */
+export const PLAN_VIEWS: readonly PlanToolInfo[] = [
   {
-    tab: "gened",
-    label: "GenEd",
-    tip: "GenEd progress",
-    icon: BookOpen,
+    tab: "progress",
+    label: "Progress",
+    tip: "Credits and GenEds",
+    icon: LayoutList,
     shortcut: "1",
-  },
-  {
-    tab: "problems",
-    label: "Problems",
-    tip: "Prerequisites and credits",
-    icon: CircleAlert,
-    shortcut: "2",
   },
   {
     tab: "search",
     label: "Search",
     tip: "Find a course to add",
     icon: Search,
+    shortcut: "2",
+  },
+  {
+    tab: "problems",
+    label: "Problems",
+    tip: "Prerequisites and credits",
+    icon: CircleAlert,
     shortcut: "3",
   },
+];
+
+/** The places off the rail. */
+const OTHER_VIEWS: readonly PlanViewInfo[] = [
   {
     tab: "templates",
     label: "Samples",
-    tip: "Start from a sample plan",
+    tip: "Sample plans",
     icon: LayoutGrid,
-    shortcut: "4",
   },
   {
     tab: "import",
     label: "Import",
     tip: "Import your transcript",
     icon: FileText,
-    shortcut: "5",
   },
 ];
 
 export function planView(tab: PlanTab): PlanViewInfo {
-  const view = PLAN_VIEWS.find((v) => v.tab === tab);
+  const view = [...PLAN_VIEWS, ...OTHER_VIEWS].find((v) => v.tab === tab);
   if (!view) throw new Error(`Unknown Plan view ${tab}`);
   return view;
+}
+
+/** A tool on the rail's key: Problems' is `3`. */
+export function planToolShortcut(tab: PlanTab): string | undefined {
+  return PLAN_VIEWS.find((v) => v.tab === tab)?.shortcut;
+}
+
+/** Whether a place is a tool on the rail (Samples and Import aren't). */
+export function isPlanTool(tab: PlanTab): boolean {
+  return PLAN_VIEWS.some((v) => v.tab === tab);
 }
 
 /**
@@ -86,18 +107,24 @@ export function ProblemsBadge({ className }: { className?: string }) {
 }
 
 /**
- * A view's panel: its header, then its body, the one scroll area. The body
- * takes Tab, since a view may have nothing focusable to scroll to (GenEd
- * with every category covered).
+ * A view's panel: its header (with a Back before it, off the rail), then its
+ * body, the one scroll area, then an optional pinned `footer`. The body
+ * takes Tab, since a view may have nothing focusable to scroll to.
  */
 export function PlanView({
   tab,
   status,
+  lead,
+  footer,
   children,
 }: {
   tab: PlanTab;
-  /** The header's one line: "4 of 11 done, 7 with what's planned", "1 problem". */
+  /** The header's one line: "1 problem". */
   status?: ReactNode;
+  /** Before the title: a panel view's Back (Samples). */
+  lead?: ReactNode;
+  /** Pinned under the body: the panel's one action, or Progress's way out. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const view = planView(tab);
@@ -107,10 +134,12 @@ export function PlanView({
       <PanelHeader
         title={<span id={titleId}>{view.label}</span>}
         sub={status}
+        lead={lead}
       />
       <PanelBody focusable labelledBy={titleId}>
         {children}
       </PanelBody>
+      {footer}
     </section>
   );
 }

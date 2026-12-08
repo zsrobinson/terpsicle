@@ -280,15 +280,31 @@ const PLAN_CLOCK = "2026-09-26T16:00:00Z";
 const sampleCredits = (page: Page) =>
   expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
 
-/** The Computer Science sample plan, added from the first visit. */
+/** The Computer Science sample plan, picked and used from the first visit. */
 async function samplePlan(page: Page) {
   await page.goto("/plan");
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  const card = page.getByRole("region", { name: "Computer Science" });
-  await card.getByRole("button", { name: "Add to My plan" }).click();
+  await page
+    .getByRole("button", { name: "Computer Science", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   await sampleCredits(page);
+}
+
+/**
+ * A phone's Plan drawer at rest: at peek, naming the tool (Progress) and no
+ * figure the summary line shows (docs/PRODUCT-MODEL.md §3, rubric 10).
+ */
+async function drawerAtPeek(page: Page, viewport: Viewport) {
+  if (viewport !== "phone") return;
+  const drawer = page.locator("[data-workbench-drawer]");
+  await expect(drawer).toHaveAttribute("data-snap", "peek", LOAD);
+  await expect(page.locator("[data-drawer-peek]")).toHaveAccessibleName(
+    "Progress. Raise the panel",
+    LOAD,
+  );
 }
 
 /** A same-origin POST from the page, as the app makes them. */
@@ -430,7 +446,10 @@ async function longTitlePlan(page: Page) {
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
   await fall.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await fall.getByRole("button", { name: "Add a course to Fall 2026" }).click();
@@ -1025,7 +1044,26 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/plan",
     clock: PLAN_CLOCK,
     setup: samplePlan,
-    ready: sampleCredits,
+    ready: async (page, viewport) => {
+      await sampleCredits(page);
+      await drawerAtPeek(page, viewport);
+    },
+  },
+  // Progress, the first tool, with the phone's drawer raised to show it.
+  {
+    route: "/plan",
+    state: "Progress",
+    kind: "filled",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page, viewport) => {
+      await sampleCredits(page);
+      await raiseDrawer(page, viewport);
+      await expect(
+        page.getByRole("list", { name: "Credits by kind" }),
+      ).toBeVisible(LOAD);
+    },
   },
   // The course list's departments held back, then failing, with nothing
   // saved to fall back on: the semesters' titles wait, then say so.
@@ -1075,7 +1113,7 @@ export const SCREENS: readonly ScreenState[] = [
     setup: longTitlePlan,
     ready: text(LONG_TITLE),
   },
-  ...(["search", "problems", "samples", "import"] as const).map(
+  ...(["search", "problems", "samples"] as const).map(
     (tab): ScreenState => ({
       route: `/plan/${tab}`,
       state: "sample plan",
@@ -1089,6 +1127,78 @@ export const SCREENS: readonly ScreenState[] = [
       },
     }),
   ),
+  // Search scoped to a semester, as its card's "Add a course" opens it.
+  {
+    route: "/plan/search",
+    state: "scoped to a semester",
+    kind: "filled",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: async (page) => {
+      await sampleCredits(page);
+      const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
+      await fall.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await fall
+        .getByRole("button", { name: "Add a course to Fall 2026" })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Adding to Fall 2026. Remove" }),
+      ).toBeVisible(LOAD);
+      await page.getByRole("searchbox", { name: "Search courses" }).blur();
+    },
+  },
+  // Samples, a sample picked: its courses as ghosts on the semesters, and
+  // the one the plan already fills tagged "Stays as is".
+  {
+    route: "/plan/samples",
+    state: "previewing a sample",
+    kind: "filled",
+    path: "/plan/samples?sample=cmsc-2026",
+    clock: PLAN_CLOCK,
+    setup: longTitlePlan,
+    ready: async (page) => {
+      await expect(page.getByText("Stays as is").first()).toBeVisible(LOAD);
+      await expect(page.locator("[data-ghost]").first()).toBeAttached(LOAD);
+    },
+  },
+  // Samples from the first visit: nothing picked yet, the drawer at half.
+  {
+    route: "/plan/samples",
+    state: "first visit",
+    kind: "empty",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    ready: async (page) => {
+      await page
+        .getByRole("button", { name: "Start from a sample", exact: true })
+        .click();
+      await expect(
+        page.getByText("Pick a sample to see it on your semesters."),
+      ).toBeVisible(LOAD);
+    },
+  },
+  // Import, a reading page of steps: for a plan that has courses, and for
+  // an empty one (the first visit's "Import your transcript", whose click
+  // e2e/plan-import.spec.ts follows). Each opens at the page itself, so the
+  // capture measures Import's layout, not Plan's on the way there.
+  {
+    route: "/plan/import",
+    state: "sample plan",
+    kind: "filled",
+    path: "/plan/import",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: heading("Import your transcript", 1),
+  },
+  {
+    route: "/plan/import",
+    state: "first visit",
+    kind: "empty",
+    path: "/plan/import",
+    clock: PLAN_CLOCK,
+    ready: heading("Import your transcript", 1),
+  },
   // A course in Plan: course details in the sidebar, over Search.
   {
     route: "/plan/course/$code",
@@ -1412,17 +1522,6 @@ const PLAN = [
 ];
 
 export const KNOWN_FAILURES: readonly KnownFailure[] = [
-  // A sample's semesters your plan already fills are faded to 60%, which
-  // takes their words under 4.5:1. Saying "stays as is" another way is a
-  // design change, not a fix.
-  {
-    route: "/plan/samples",
-    check: "axe",
-    match: "opacity-60",
-    reason:
-      "faded kept semesters fail contrast; how to show them is a design call",
-  },
-
   // What's left of layout shift after the first run's fixes: content that
   // arrives after the first paint and moves what's drawn. Each waits on its
   // own change. The frame itself paints once (docs/PRODUCT-MODEL.md §2.2):
@@ -1452,7 +1551,7 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     reason: "a phone's week blocks are narrower than a course code",
   },
   // Plan: the sidebar opens after the page hydrates, pushing the board
-  // 359px right on a desktop (Import's check step draws no board to push).
+  // 359px right on a desktop (Import, a reading page, draws no board).
   ...PLAN.filter((route) => route !== "/plan/import").map(
     (route): KnownFailure => ({
       route,

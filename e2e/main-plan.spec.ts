@@ -81,7 +81,10 @@ test("Generate from four-year plan fills the list from the semester and generate
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   const spring = page.getByRole("region", { name: "Spring 2027", exact: true });
   // Plan tags its semesters the same way.
   await expect(spring.getByText("Next", { exact: true })).toBeVisible();

@@ -58,7 +58,10 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
   await add(page, isMobile, "cmsc4xx", "Add CMSC4XX to Spring 2027");
@@ -158,7 +161,10 @@ test("a second visit in the same page fills the empty plan an earlier visit made
   await page
     .getByRole("button", { name: "Start from a sample", exact: true })
     .click();
-  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
 

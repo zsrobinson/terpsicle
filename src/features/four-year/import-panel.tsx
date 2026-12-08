@@ -35,6 +35,8 @@ import { Checkbox } from "~/ui/checkbox";
 import { InlineError } from "~/ui/inline-error";
 import { Input, Textarea } from "~/ui/input";
 import { GroupHeader } from "~/ui/list-row";
+import { PageHeader } from "~/ui/page-header";
+import { PageSection } from "~/ui/page-section";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 import { importTranscript } from "./actions";
@@ -50,25 +52,20 @@ import {
 } from "./import-state";
 import { useModel, usePlanNav } from "./model";
 import { activeDoc, useFourYear } from "./store";
-import { PlanView } from "./views";
 import { showBoard } from "./workbench-store";
 
-// The Import tab (docs/V3.md §2.10): paste, check, import. The paste is in
-// the side panel; the check list sits beside it on desktop, in the board's
-// place, and under it on a phone. The paste lives in memory (./import-state)
-// and nowhere else: never stored, sent, logged or put in the URL, and gone
-// once the import is done or the tab closes. While checking, the only thing
-// fetched is the search file every visit loads anyway, so nothing about the
-// paste leaves the browser until the import. Analytics get counts and a
-// boolean.
+// Import (`/plan/import`, docs/V3.md §2.10, docs/PRODUCT-MODEL.md §3): a
+// reading page of steps, each a section: copy the transcript, paste it,
+// then check what will be added, with "Add 14 courses" at the end. The
+// paste lives in memory (./import-state) and nowhere else: never stored,
+// sent, logged or put in the URL, and gone once the import is done or the
+// page is left. While checking, the only thing fetched is the search file
+// every visit loads anyway, so nothing about the paste leaves the browser
+// until the import. Analytics get counts and a boolean.
 
-export const IMPORT_INPUT_ID = "plan-import-paste";
+const IMPORT_INPUT_ID = "plan-import-paste";
 
-/**
- * The paste's label is the view's header line, so the panel has one header
- * (QA5: "Import" over a second heading) and the field's name is the words
- * you see over it.
- */
+/** The paste step's heading, which names the field under it. */
 const IMPORT_LABEL_ID = "plan-import-paste-label";
 
 /** How long a paste sits still before `transcript_parsed` counts it. */
@@ -396,89 +393,68 @@ function importScope(rows: readonly TranscriptRow[]): string {
   return from.length > 0 ? `${courses} from ${from.join(" and ")}` : courses;
 }
 
-/** What we read, by semester: the check step's list. */
-export function ImportCheck({ columns = false }: { columns?: boolean }) {
+/** What we read, by semester: the last step's list of what will be added. */
+function ImportCheck() {
   const rows = useTranscriptImport((s) => s.rows);
   const unreadable = useTranscriptImport((s) => s.unreadable);
   const checks = useTranscriptImport((s) => s.checks);
   const mappingText = useTranscriptImport((s) => s.mappingText);
   const search = useSearchRows();
-  const included = rows.filter((r) => rowIncluded(r, checks));
   const terms = [...new Set(rows.map((r) => r.line.term))];
   return (
-    <section aria-labelledby="plan-import-check">
-      <div className="space-y-1 px-4 py-3">
-        <h2 id="plan-import-check" className="emph-heading">
-          Check what we read
-        </h2>
-        <p role="status" className="text-muted text-xs">
-          {importScope(included)} to import. Untick anything you'd rather leave
-          out.
-        </p>
-      </div>
-      <div
-        className={cn(
-          columns &&
-            "gap-3 px-3 pb-3 lg:columns-2 2xl:columns-3 [&>section]:mb-3 [&>section]:break-inside-avoid [&>section]:border [&>section]:border-hairline [&>section]:bg-raised",
-        )}
-      >
-        {terms.map((term) => {
-          const termRows = rows.filter((r) => r.line.term === term);
-          return (
-            <TermGroup key={term} term={term} rows={termRows}>
-              {termRows.map((r) => (
-                <Row
-                  key={r.key}
-                  row={r}
-                  checks={checks}
-                  search={search}
-                  mappingText={mappingText[r.key] ?? ""}
-                  onToggle={() => toggleRow(r.key)}
-                  onChoose={(g, c) => chooseGenEd(r.key, g, c)}
-                  onMap={(t) => mapRow(r.key, t)}
-                />
-              ))}
-            </TermGroup>
-          );
-        })}
-        {unreadable.length > 0 ? (
-          <section aria-label="Lines we couldn't read">
-            <GroupHeader
-              headingLevel={3}
-              title={
-                unreadable.length === 1
-                  ? "One line we couldn't read"
-                  : `${unreadable.length} lines we couldn't read`
-              }
-            />
-            <p className="px-4 pt-2 text-muted text-xs">
-              {unreadable.length === 1
-                ? "It's left out. Add it from Search if you need it."
-                : "They're left out. Add them from Search if you need them."}
-            </p>
-            <ul className="space-y-0.5 px-4 pt-1 pb-2">
-              {unreadable.map((raw, i) => (
-                <li
-                  // By position: a key made of pasted text could reach a console warning.
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the list only changes with the paste
-                  key={i}
-                  data-private
-                  className="ident break-words text-muted text-xs"
-                >
-                  {raw}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-      </div>
-    </section>
+    // The rows' own 16px inset lines their words up with the page's.
+    <div className="-mx-4">
+      {terms.map((term) => {
+        const termRows = rows.filter((r) => r.line.term === term);
+        return (
+          <TermGroup key={term} term={term} rows={termRows}>
+            {termRows.map((r) => (
+              <Row
+                key={r.key}
+                row={r}
+                checks={checks}
+                search={search}
+                mappingText={mappingText[r.key] ?? ""}
+                onToggle={() => toggleRow(r.key)}
+                onChoose={(g, c) => chooseGenEd(r.key, g, c)}
+                onMap={(t) => mapRow(r.key, t)}
+              />
+            ))}
+          </TermGroup>
+        );
+      })}
+      {unreadable.length > 0 ? (
+        <section aria-label="Lines we couldn't read">
+          <GroupHeader
+            headingLevel={3}
+            title={
+              unreadable.length === 1
+                ? "One line we couldn't read"
+                : `${unreadable.length} lines we couldn't read`
+            }
+          />
+          <p className="px-4 pt-2 text-muted text-xs">
+            {unreadable.length === 1
+              ? "It's left out. Add it from Search if you need it."
+              : "They're left out. Add them from Search if you need them."}
+          </p>
+          <ul className="space-y-0.5 px-4 pt-1 pb-2">
+            {unreadable.map((raw, i) => (
+              <li
+                // By position: a key made of pasted text could reach a console warning.
+                // biome-ignore lint/suspicious/noArrayIndexKey: the list only changes with the paste
+                key={i}
+                data-private
+                className="ident break-words text-muted text-xs"
+              >
+                {raw}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
-}
-
-/** True once a paste reads as a transcript: the check list has something to show. */
-export function useImportRecognized(): boolean {
-  return useTranscriptImport((s) => s.parse?.recognized === true);
 }
 
 /**
@@ -524,7 +500,8 @@ export function afterImportNote(
   return `${parts.join(" and ")}; Problems can remove ${them}`;
 }
 
-export function ImportPanel() {
+/** The steps, each a section of the page. */
+function ImportSteps() {
   const { doc, columns, statusOf } = useModel();
   const nav = usePlanNav();
   const wide = !useIsMobile();
@@ -609,7 +586,7 @@ export function ImportPanel() {
     if (!done) {
       setImportStatus(
         false,
-        "A four-year plan holds up to 150 courses, and this would go past that. Remove some planned courses or leave some lines out, then import again.",
+        "A four-year plan holds up to 150 courses, and this would go past that. Remove some planned courses or leave some lines out, then add again.",
       );
       return;
     }
@@ -622,16 +599,14 @@ export function ImportPanel() {
   };
 
   return (
-    <div className="flex flex-col">
-      <div className="space-y-2 px-4 py-3">
-        <p className="text-muted text-xs">
+    <>
+      <PageSection title="Copy your unofficial transcript">
+        <p className="text-sm">
           In Testudo, open Unofficial Transcript, select everything on the page
-          ({modKey("A")}), copy, and paste it here.
+          ({modKey("A")}) and copy it.
         </p>
-        <p className="text-muted text-xs">
-          Your transcript is read here, in your browser, and never saved or
-          sent. Only the courses you import are saved.
-        </p>
+      </PageSection>
+      <PageSection title={<span id={IMPORT_LABEL_ID}>Paste it here</span>}>
         <div className="space-y-1">
           <WithTooltip label="Paste the whole Unofficial Transcript page">
             <Textarea
@@ -645,7 +620,7 @@ export function ImportPanel() {
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
-              rows={recognized ? 3 : 6}
+              rows={recognized ? 3 : 8}
               placeholder="Paste here"
               className="ident block resize-y placeholder:font-sans md:text-xs"
             />
@@ -668,28 +643,24 @@ export function ImportPanel() {
           ) : null}
         </div>
         {parse && !recognized ? (
-          <p role="status" className="text-xs">
+          <p role="status" className="text-sm">
             That doesn't look like a UMD unofficial transcript. Copy the whole
             page from Testudo's Unofficial Transcript.
           </p>
-        ) : recognized && wide ? (
-          // The count is over the list beside this; here, what to do.
-          <p role="status" className="text-muted text-xs">
-            Check what we read beside this, then import.
-          </p>
         ) : null}
-      </div>
-
+      </PageSection>
       {recognized ? (
-        <>
-          {wide ? null : (
-            <div className="border-hairline border-t">
-              <ImportCheck />
-            </div>
-          )}
-          <div className="space-y-3 border-hairline border-t bg-raised px-4 py-3">
+        <PageSection
+          title="Check what will be added"
+          aside={<span role="status">{importScope(included)} to add</span>}
+        >
+          <p className="text-muted text-xs">
+            Untick anything you'd rather leave out.
+          </p>
+          <ImportCheck />
+          <div className="space-y-3 pt-1">
             {error ? <InlineError message={error} className="py-0" /> : null}
-            {/* What importing does, right over the button that does it. */}
+            {/* What adding does, right over the button that does it. */}
             {replacing ? (
               <p className="text-muted text-xs">
                 This replaces your done and in-progress semesters. Courses you
@@ -701,27 +672,25 @@ export function ImportPanel() {
                 take you to them: a disabled one said only that it couldn't. */}
             {pending > 0 ? (
               <WithTooltip label='Testudo says "or" for these: pick which GenEd each counts for. Goes to the first one.'>
-                <Button className="w-full" onClick={showUnpicked}>
+                <Button onClick={showUnpicked}>
                   Pick a GenEd for {countWords(pending, "course", "courses")}
                 </Button>
               </WithTooltip>
+            ) : included.length === 0 ? (
+              <p className="text-sm">
+                Nothing's ticked, so there's nothing to add.
+              </p>
             ) : (
               <WithTooltip label="Add these to your four-year plan. Undo takes it back.">
-                <Button
-                  className="w-full"
-                  disabled={busy || included.length === 0}
-                  onClick={() => void run()}
-                >
-                  {included.length === 0
-                    ? "Nothing to import"
-                    : `Import ${countWords(included.length, "course", "courses")}`}
+                <Button disabled={busy} onClick={() => void run()}>
+                  Add {countWords(included.length, "course", "courses")}
                 </Button>
               </WithTooltip>
             )}
           </div>
-        </>
+        </PageSection>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -742,16 +711,17 @@ function showUnpicked(): void {
   });
 }
 
-/** The Import view, on its route (`/plan/import`). */
+/** Import, on its route (`/plan/import`): a reading page, drawn in the workbench's place. */
 export function ImportView() {
+  const { doc } = useModel();
   return (
-    <PlanView
-      tab="import"
-      status={
-        <span id={IMPORT_LABEL_ID}>Paste your unofficial transcript</span>
-      }
-    >
-      <ImportPanel />
-    </PlanView>
+    <>
+      <PageHeader
+        title="Import your transcript"
+        status="Your transcript stays in this browser. Only the courses you add are saved."
+        back={{ label: doc.name, to: "/plan" }}
+      />
+      <ImportSteps />
+    </>
   );
 }

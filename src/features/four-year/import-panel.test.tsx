@@ -24,6 +24,7 @@ import { track } from "~/lib/analytics";
 import { DataError } from "~/state/data-source";
 import { courseIndexSource } from "~/state/query/course-index-testing";
 import { connectPublished } from "~/state/query/published";
+import { renderInRouter } from "~/ui/test-utils";
 import { TooltipProvider } from "~/ui/tooltip";
 import { removeGrades } from "./actions";
 import { PlanFirstVisit } from "./first-visit";
@@ -39,8 +40,8 @@ import { activeDoc, INITIAL_FOUR_YEAR_STORE, useFourYear } from "./store";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
-// The Import tab (docs/V3.md §2.10) at phone width, where the check list sits
-// under the paste: paste, check (skip, "or", mapping), import.
+// Import (docs/V3.md §2.10), a reading page of steps, at phone width: copy,
+// paste, then check what will be added (skip, "or", mapping) and add it.
 
 const TODAY = "2026-09-26";
 
@@ -71,7 +72,7 @@ function Harness({ children, go }: { children: ReactNode; go: PlanNav["go"] }) {
   );
 }
 
-function renderPanel(docOverrides: Parameters<typeof aFourYear>[0] = {}) {
+async function renderPanel(docOverrides: Parameters<typeof aFourYear>[0] = {}) {
   const doc = aFourYear({ firstTermId: "202408", ...docOverrides });
   useFourYear.setState({
     ...INITIAL_FOUR_YEAR_STORE,
@@ -81,13 +82,14 @@ function renderPanel(docOverrides: Parameters<typeof aFourYear>[0] = {}) {
   });
   const go = vi.fn();
   const user = userEvent.setup();
-  render(
+  renderInRouter(
     <Harness go={go}>
       <ImportView />
     </Harness>,
+    "/plan/import",
   );
-  // Named by the view's header line, its one header.
-  const box = screen.getByLabelText("Paste your unofficial transcript");
+  // Named by its step's heading.
+  const box = await screen.findByLabelText("Paste it here");
   return {
     user,
     go,
@@ -143,40 +145,44 @@ afterEach(() => {
 });
 
 describe("paste", () => {
-  it("says where to copy from, and that the transcript stays in the browser", () => {
-    renderPanel();
-    expect(screen.getByText(/open Unofficial Transcript/)).toBeInTheDocument();
+  it("says where to copy from, and that the transcript stays in the browser, once", async () => {
+    await renderPanel();
     expect(
-      screen.getByText(
-        "Your transcript is read here, in your browser, and never saved or sent. Only the courses you import are saved.",
-      ),
+      screen.getByRole("heading", { level: 1, name: "Import your transcript" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText("Paste your unofficial transcript"),
-    ).toHaveFocus();
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toEqual(["Copy your unofficial transcript", "Paste it here"]);
+    expect(screen.getByText(/open Unofficial Transcript/)).toBeInTheDocument();
+    expect(screen.getAllByText(/stays in this browser/)).toHaveLength(1);
+    expect(screen.getByLabelText("Paste it here")).toHaveFocus();
+    expect(screen.getByRole("link", { name: "My plan" })).toHaveAttribute(
+      "href",
+      "/plan",
+    );
   });
 
   it("says so when the paste isn't a transcript, and where to copy it from", async () => {
-    const { paste: type } = renderPanel();
+    const { paste: type } = await renderPanel();
     await type("Dear Sam, your advising appointment is on Tuesday.");
     expect(
       screen.getByText(
         "That doesn't look like a UMD unofficial transcript. Copy the whole page from Testudo's Unofficial Transcript.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Import/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
   });
 
-  it("keeps the paste out of spell checkers and analytics", () => {
-    renderPanel();
-    const box = screen.getByLabelText("Paste your unofficial transcript");
+  it("keeps the paste out of spell checkers and analytics", async () => {
+    await renderPanel();
+    const box = screen.getByLabelText("Paste it here");
     expect(box).toHaveAttribute("spellcheck", "false");
     expect(box).toHaveAttribute("data-private");
   });
 
   it("counts a paste for analytics with numbers only, once it settles", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const { paste: type } = renderPanel();
+    const { paste: type } = await renderPanel();
     await type(paste("synthetic-in-progress"));
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(track).toHaveBeenCalledTimes(1);
@@ -197,7 +203,7 @@ describe("paste", () => {
 
 describe("check", () => {
   it("shows what was read by semester, with the catalog title and the transcript's", async () => {
-    const { paste: type } = renderPanel();
+    const { paste: type } = await renderPanel();
     await type(paste("synthetic-ap-transfer"));
     const fall = screen.getByRole("region", {
       name: "Fall 2024, from your transcript",
@@ -222,7 +228,7 @@ describe("check", () => {
   });
 
   it("flags a code Testudo doesn't have", async () => {
-    const { paste: type } = renderPanel();
+    const { paste: type } = await renderPanel();
     await type(paste("synthetic-ap-transfer"));
     const fall = screen.getByRole("region", {
       name: "Fall 2024, from your transcript",
@@ -236,7 +242,7 @@ describe("check", () => {
   });
 
   it("says nothing about Testudo's list for a course that's left out", async () => {
-    const { paste: type } = renderPanel();
+    const { paste: type } = await renderPanel();
     await type(paste("synthetic-in-progress"));
     // MUSC205 was withdrawn (W): left out, so not "it imports with…".
     const row = screen
@@ -249,12 +255,10 @@ describe("check", () => {
   });
 
   it("waits for each 'or' to be chosen before importing", async () => {
-    const { paste: type, user } = renderPanel();
+    const { paste: type, user } = await renderPanel();
     await type(paste("synthetic-ap-transfer"));
     // Until then, the button takes you to the picks rather than importing.
-    expect(
-      screen.queryByRole("button", { name: "Import 21 courses" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add 21 courses" })).toBeNull();
     await user.click(
       screen.getByRole("button", { name: "Pick a GenEd for 2 courses" }),
     );
@@ -267,15 +271,15 @@ describe("check", () => {
     const aasp = screen.getByRole("radiogroup", { name: /AASP100/ });
     await user.click(within(aasp).getByRole("radio", { name: "DSHU" }));
     expect(
-      screen.getByRole("button", { name: "Import 21 courses" }),
+      screen.getByRole("button", { name: "Add 21 courses" }),
     ).toBeEnabled();
   });
 
   it("leaves a line out, and ticks a skipped one back in", async () => {
-    const { paste: type, user } = renderPanel();
+    const { paste: type, user } = await renderPanel();
     await type(paste("synthetic-in-progress"));
     // The count is in the check's summary while "or"s wait for picks.
-    const summary = screen.getByText(/to import\. Untick/);
+    const summary = screen.getByText(/ to add$/);
     const count = Number(summary.textContent?.match(/\d+/)?.[0]);
     await user.click(screen.getByRole("checkbox", { name: "Import BMGT110" }));
     expect(
@@ -289,7 +293,7 @@ describe("check", () => {
   });
 
   it("says what transfer credit counts as, or keeps it as credit", async () => {
-    const { paste: type, user } = renderPanel();
+    const { paste: type, user } = await renderPanel();
     await type(paste("synthetic-ap-transfer"));
     const field = screen.getByLabelText(/Testudo lists it as CHEM1XX/);
     expect(
@@ -306,7 +310,7 @@ describe("check", () => {
   });
 
   it("shows each grade it will bring in, with no box to leave them out", async () => {
-    const { paste: type } = renderPanel();
+    const { paste: type } = await renderPanel();
     await type(paste("synthetic-ap-transfer"));
     const fall = screen.getByRole("region", {
       name: "Fall 2024, from your transcript",
@@ -318,7 +322,7 @@ describe("check", () => {
 
 describe("import", () => {
   async function checked() {
-    const panel = renderPanel();
+    const panel = await renderPanel();
     await panel.paste(paste("synthetic-ap-transfer"));
     for (const [course, code] of [
       ["PSYC100", "DSNS"],
@@ -335,7 +339,7 @@ describe("import", () => {
   it("imports in one undoable step, then forgets the paste", async () => {
     const { user, go } = await checked();
     const before = useFourYear.getState().history;
-    await user.click(screen.getByRole("button", { name: "Import 21 courses" }));
+    await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
     await waitFor(() => expect(openDoc().entries).toHaveLength(21));
     const { history, notice } = useFourYear.getState();
     expect(history.past).toEqual([before.present]);
@@ -371,7 +375,7 @@ describe("import", () => {
     });
     const { user } = await checked();
     const first = openDoc();
-    await user.click(screen.getByRole("button", { name: "Import 21 courses" }));
+    await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
     // Meanwhile, another plan opens.
     const other = aFourYear({ id: "fouryear_other", name: "Other plan" });
     act(() =>
@@ -405,9 +409,7 @@ describe("import", () => {
     });
     onlineManager.setOnline(false);
     try {
-      await user.click(
-        screen.getByRole("button", { name: "Import 21 courses" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
       expect(
         await screen.findByText(
           "We couldn't reach terpsicle.com to look up these courses. Check your connection and try again.",
@@ -423,7 +425,7 @@ describe("import", () => {
   it("sends analytics a count, never what was imported", async () => {
     const { user } = await checked();
     vi.mocked(track).mockClear();
-    await user.click(screen.getByRole("button", { name: "Import 21 courses" }));
+    await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
     await waitFor(() =>
       expect(track).toHaveBeenCalledWith("transcript_imported", {
         lines: 21,
@@ -442,12 +444,10 @@ describe("import", () => {
       term: "202408",
       code: "CMSC216",
     });
-    renderPanel({ entries: [typed, planned] });
+    await renderPanel({ entries: [typed, planned] });
     expect(screen.queryByText(/This replaces your done/)).toBeNull();
     const panel = { user: userEvent.setup() };
-    await panel.user.click(
-      screen.getByLabelText("Paste your unofficial transcript"),
-    );
+    await panel.user.click(screen.getByLabelText("Paste it here"));
     await panel.user.paste(paste("synthetic-four-semesters"));
     expect(
       screen.getByText(/This replaces your done and in-progress semesters/),
@@ -463,7 +463,7 @@ describe("import", () => {
         ).getByRole("radio", { name: code }),
       );
     await panel.user.click(
-      screen.getByRole("button", { name: "Import 24 courses" }),
+      screen.getByRole("button", { name: "Add 24 courses" }),
     );
     await waitFor(() => expect(openDoc().entries).toHaveLength(26));
     expect(openDoc().entries.map((e) => e.id)).toEqual(
@@ -473,7 +473,7 @@ describe("import", () => {
 
   it("removes every grade afterwards in one step, with undo", async () => {
     const { user } = await checked();
-    await user.click(screen.getByRole("button", { name: "Import 21 courses" }));
+    await user.click(screen.getByRole("button", { name: "Add 21 courses" }));
     await waitFor(() => expect(Object.keys(openDoc().grades)).toHaveLength(18));
     removeGrades(openDoc());
     expect(openDoc().grades).toEqual({});
@@ -486,7 +486,7 @@ describe("import", () => {
 });
 
 describe("the first visit's import card", () => {
-  it("opens a plan on the Import tab", async () => {
+  it("opens a plan on the Import page", async () => {
     useFourYear.setState({ ...INITIAL_FOUR_YEAR_STORE, phase: "ready" });
     const go = vi.fn();
     render(

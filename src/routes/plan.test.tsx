@@ -62,7 +62,7 @@ import { TooltipProvider } from "~/ui/tooltip";
 import { Route } from "./plan";
 import { Route as CourseRoute } from "./plan.course.$code";
 import { Route as ImportRoute } from "./plan.import";
-import { Route as GenEdRoute } from "./plan.index";
+import { Route as ProgressRoute } from "./plan.index";
 import { Route as ProblemsRoute } from "./plan.problems";
 import { Route as SamplesRoute } from "./plan.samples";
 import { Route as SearchRoute } from "./plan.search";
@@ -114,7 +114,7 @@ function renderPlan(initial = "/plan", client?: QueryClient) {
   } as never);
   const views = (
     [
-      [GenEdRoute, "/"],
+      [ProgressRoute, "/"],
       [ProblemsRoute, "/problems"],
       [SearchRoute, "/search"],
       [SamplesRoute, "/samples"],
@@ -234,9 +234,12 @@ describe("the first visit", () => {
     await user.click(
       screen.getByRole("button", { name: "Start from a sample" }),
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Use empty semesters" }),
-    );
+    // Empty semesters is the first in Samples' list.
+    const list = await screen.findByRole("list", { name: "By major" });
+    const [empty] = within(list).getAllByRole("button");
+    expect(empty).toHaveTextContent("Empty semesters");
+    await user.click(empty as HTMLElement);
+    await user.click(screen.getByRole("button", { name: "Use this sample" }));
 
     expect(await screen.findByText("My plan")).toBeVisible();
     // The button went away with the Samples view: focus lands on the semesters.
@@ -260,7 +263,7 @@ describe("the first visit", () => {
 });
 
 describe("the first visit's ways in", () => {
-  it("lands focus on the view they open, and Add to My plan on the semesters", async () => {
+  it("lands focus on the view they open, and Use this sample on the semesters", async () => {
     const user = renderPlan();
     await user.click(
       await screen.findByRole("button", { name: "Start from a sample" }),
@@ -269,8 +272,9 @@ describe("the first visit's ways in", () => {
       expect(document.getElementById(PLAN_SIDEBAR_ID)).toHaveFocus(),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Add to My plan" }),
+      await screen.findByRole("button", { name: "Computer Science" }),
     );
+    await user.click(screen.getByRole("button", { name: "Use this sample" }));
     await waitFor(() =>
       expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
     );
@@ -295,7 +299,10 @@ describe("a link straight to a view, with no plan yet", () => {
   it("opens Import on a new plan instead of the first visit", async () => {
     renderPlan("/plan/import");
     expect(
-      await screen.findByText("Paste your unofficial transcript"),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Import your transcript",
+      }),
     ).toBeVisible();
     expect(
       screen.queryByRole("heading", {
@@ -371,11 +378,38 @@ describe("a saved plan", () => {
     expect((await saved())[0]?.entries).toHaveLength(2);
   });
 
+  it("scopes Search to a semester with a chip, which removes the scope", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(
+      within(
+        await screen.findByRole("region", { name: "Fall 2026" }),
+      ).getByRole("button", { name: "Add a course to Fall 2026" }),
+    );
+    const chip = await screen.findByRole("button", {
+      name: "Adding to Fall 2026. Remove",
+    });
+    expect(router.state.location.pathname).toBe("/plan/search");
+    expect(router.state.location.href).toContain("semester=202608");
+    await user.click(chip);
+    await waitFor(() =>
+      expect(router.state.location.href).not.toContain("semester="),
+    );
+    // Unscoped, Add goes where the menu in its place says.
+    expect(
+      await screen.findByRole("button", {
+        name: /^Adding to .*\. Change the semester$/,
+      }),
+    ).toBeVisible();
+  });
+
   it("changes where Add puts a course from Search itself", async () => {
     await seed(PLAN);
-    const user = renderPlan("/plan/search?semester=202608");
+    const user = renderPlan("/plan/search");
     await user.click(
-      await screen.findByRole("button", { name: /^Adding to Fall 2026/ }),
+      await screen.findByRole("button", {
+        name: /^Adding to .*\. Change the semester$/,
+      }),
     );
     await user.click(
       await screen.findByRole("menuitemradio", { name: "Spring 2027" }),
@@ -383,10 +417,13 @@ describe("a saved plan", () => {
     await waitFor(() =>
       expect(router.state.location.href).toContain("semester=202701"),
     );
+    expect(
+      screen.getByRole("button", { name: "Adding to Spring 2027. Remove" }),
+    ).toBeVisible();
     // A choice, so Back takes it back.
     await act(() => router.history.back());
     await waitFor(() =>
-      expect(router.state.location.href).toContain("semester=202608"),
+      expect(router.state.location.href).not.toContain("semester="),
     );
     await act(() => router.history.forward());
     const box = screen.getByRole("searchbox", { name: "Search courses" });
@@ -697,7 +734,7 @@ describe("a saved plan", () => {
     expect(await screen.findByText("CMSC351")).toBeVisible();
   });
 
-  it("lists GenEd progress, and Find a course searches that GenEd", async () => {
+  it("lists GenEd progress, and Find searches that GenEd", async () => {
     await seed(PLAN);
     const user = renderPlan();
     const writing = await screen.findByRole("region", {
@@ -706,7 +743,7 @@ describe("a saved plan", () => {
     expect(within(writing).getByText("Academic Writing")).toBeVisible();
     await user.click(
       within(writing).getAllByRole("button", {
-        name: "Find a course",
+        name: /^Find an? \w+ course$/,
       })[0] as HTMLElement,
     );
     // Search opens with that GenEd's chip on, listing only what counts for it.
@@ -1271,10 +1308,16 @@ describe("the URL", () => {
     expect(
       within(rail).getByRole("button", { name: /^Problems/ }),
     ).toHaveAttribute("aria-pressed", "true");
-    await user.click(within(rail).getByRole("button", { name: "Samples" }));
+    await user.click(within(rail).getByRole("button", { name: "Search" }));
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/plan/samples"),
+      expect(router.state.location.pathname).toBe("/plan/search"),
     );
+    // Three tools, as Schedule's first three: no Samples or Import.
+    expect(
+      within(rail)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent),
+    ).not.toContain("Samples");
     router.history.back();
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/plan/problems"),
@@ -1288,13 +1331,13 @@ describe("the URL", () => {
     await seed(PLAN);
     const user = renderPlan();
     const rail = await screen.findByRole("navigation", { name: "Plan views" });
-    const gened = within(rail).getByRole("button", { name: "GenEd" });
-    await user.click(gened);
+    const progress = within(rail).getByRole("button", { name: "Progress" });
+    await user.click(progress);
     expect(
       screen.getByRole("complementary", { hidden: true }),
     ).not.toBeVisible();
-    expect(gened).toHaveAttribute("aria-pressed", "false");
-    await user.keyboard("3");
+    expect(progress).toHaveAttribute("aria-pressed", "false");
+    await user.keyboard("2");
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/plan/search"),
     );
@@ -1315,7 +1358,7 @@ describe("the URL", () => {
       ).toHaveFocus(),
     );
     const rail = screen.getByRole("navigation", { name: "Plan views" });
-    await user.click(within(rail).getByRole("button", { name: "GenEd" }));
+    await user.click(within(rail).getByRole("button", { name: "Progress" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
     router.history.back();
     // A phone's keyboard, and the drawer with it, stay down.
@@ -1328,7 +1371,7 @@ describe("the URL", () => {
     await seed(PLAN);
     const user = renderPlan("/plan/course/CMSC351");
     await user.click(
-      await screen.findByRole("button", { name: "Back to GenEd" }),
+      await screen.findByRole("button", { name: "Back to Progress" }),
     );
     await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
     expect(router.state.location.search).not.toHaveProperty("course");
@@ -1481,7 +1524,7 @@ describe("on a phone", () => {
     expect(content).toHaveAttribute("data-snap", "peek");
     expect(screen.queryByRole("navigation", { name: "Plan views" })).toBeNull();
     await user.click(
-      screen.getByRole("button", { name: "GenEd. Raise the panel" }),
+      screen.getByRole("button", { name: "Progress. Raise the panel" }),
     );
     expect(content).toHaveAttribute("data-snap", "half");
     const tools = await strip();
@@ -1489,9 +1532,9 @@ describe("on a phone", () => {
       within(tools)
         .getAllByRole("button")
         .map((b) => b.textContent?.replace(/\d+ to look at$/, "")),
-    ).toEqual(["GenEd", "Problems", "Search", "Samples", "Import"]);
+    ).toEqual(["Progress", "Search", "Problems"]);
     expect(
-      within(tools).getByRole("button", { name: "GenEd" }),
+      within(tools).getByRole("button", { name: "Progress" }),
     ).toHaveAttribute("aria-pressed", "true");
     await user.click(within(tools).getByRole("button", { name: /^Problems/ }));
     await waitFor(() =>
@@ -1555,22 +1598,41 @@ describe("on a phone", () => {
     const user = renderPlan("/plan/samples");
     const { content } = await drawer();
     await user.click(
-      await screen.findByRole("button", { name: "Add to My plan" }),
+      await screen.findByRole("button", { name: "Computer Science" }),
     );
+    await user.click(screen.getByRole("button", { name: "Use this sample" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
     expect(content).toHaveAttribute("data-snap", "peek");
+    // At rest it names the tool, and never a figure the semesters show.
+    expect(
+      screen.getByRole("button", { name: "Progress. Raise the panel" }),
+    ).toBeVisible();
   });
 
-  it("opens the first visit's import with the drawer all the way up", async () => {
+  it("opens the first visit's Samples with the drawer at half, the semesters above it", async () => {
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Start from a sample" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/plan/samples"),
+    );
+    const { content } = await drawer();
+    expect(content).toHaveAttribute("data-snap", "half");
+  });
+
+  it("opens the first visit's import as a page of its own, with no drawer", async () => {
     const user = renderPlan();
     await user.click(
       await screen.findByRole("button", { name: "Import your transcript" }),
     );
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/plan/import"),
-    );
-    const { content } = await drawer();
-    expect(content).toHaveAttribute("data-snap", "full");
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Import your transcript",
+      }),
+    ).toBeVisible();
+    expect(document.querySelector("[data-workbench-drawer]")).toBeNull();
   });
 });
 
@@ -1579,9 +1641,8 @@ describe("the sidebar", () => {
   // "Start from a sample plan", and "104 of 120 credits" over "GenEd").
   it.each([
     // The GenEds' count is the summary line's: the view's header is its name.
-    ["/plan", "GenEd", null],
+    ["/plan", "Progress", null],
     ["/plan/samples", "Samples", /^A major's courses, semester by semester$/],
-    ["/plan/import", "Import", /^Paste your unofficial transcript$/],
   ])(
     "starts %s with its view's one header, and no figure of the summary line's",
     async (path, title, line) => {
@@ -1605,28 +1666,73 @@ describe("the sidebar", () => {
     },
   );
 
-  it("leaves the credits to the summary line, and keeps their breakdown in its foot", async () => {
-    // The summary line on the canvas is the credits' one home; the foot
-    // says what they're made of, at every width.
+  it("leaves the totals to the summary line: Progress has the breakdowns, and the degree audit at its foot", async () => {
     await seed(PLAN);
     renderPlan("/plan");
-    await screen.findByRole("heading", { level: 2, name: "GenEd" });
+    await screen.findByRole("heading", { level: 2, name: "Progress" });
     const sidebar = document.getElementById(PLAN_SIDEBAR_ID);
     if (!sidebar) throw new Error("No sidebar");
-    const breakdown = await within(sidebar).findByText(/ earned · .* planned$/);
-    expect(breakdown).toHaveAttribute("data-figure", "Credits by kind");
-    expect(breakdown.closest(".lg\\:hidden")).toBeNull();
+    const kinds = within(sidebar).getByRole("list", {
+      name: "Credits by kind",
+    });
+    // Once the course list says what CMSC351 is worth.
+    await waitFor(() =>
+      expect(
+        within(kinds)
+          .getAllByRole("listitem")
+          .map((row) => row.textContent),
+      ).toEqual([
+        "EarnedDone semesters and Before UMD0 cr",
+        "In progressThis semester0 cr",
+        "PlannedSemesters still ahead6 cr",
+      ]),
+    );
+    // Every GenEd as a row, its state in the summary line's words.
+    await waitFor(() =>
+      expect(
+        within(sidebar).getByText(/^\d+ done · \d+ planned$/),
+      ).toHaveAttribute("data-figure", "GenEds by state"),
+    );
+    expect(
+      within(sidebar).getByText(/Terpsicle doesn't check your major's/),
+    ).toBeVisible();
     expect(screen.getAllByTestId("plan-credits")).toHaveLength(1);
   });
 });
 
 describe("the Samples view", () => {
+  it("previews the picked sample on the semesters: its courses as ghosts, and the ones it leaves tagged", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/samples");
+    await user.click(
+      await screen.findByRole("button", { name: "Computer Science" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.href).toContain("sample=cmsc-2026"),
+    );
+    // Its first semester is the plan's first, empty: filled with ghosts.
+    const fall = column("Fall 2025");
+    await waitFor(() =>
+      expect(fall.querySelectorAll("[data-ghost]").length).toBeGreaterThan(0),
+    );
+    expect(within(fall).getByText("MATH140")).toBeVisible();
+    // Spring 2027 has CMSC351: it stays as it is, said, not faded.
+    const spring = column("Spring 2027");
+    expect(within(spring).getByText("Stays as is")).toBeVisible();
+    expect(spring.querySelectorAll("[data-ghost]")).toHaveLength(0);
+    // Nothing changed yet: leaving Samples leaves the plan as it was.
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
+    expect(document.querySelectorAll("[data-ghost]")).toHaveLength(0);
+    expect((await saved())[0]?.entries).toHaveLength(2);
+  });
+
   it("says the sample plans didn't load, under its header, and Try again loads them", async () => {
     await seed(aFourYear({ firstTermId: "202608" }));
     templateLoads.fail = new Error("The sample files didn't answer");
     const user = renderPlan("/plan/samples");
     const view = await screen.findByRole("region", {
-      name: "Start from a sample plan",
+      name: "Sample plans",
     });
     expect(
       await within(view).findByText(/^Something went wrong on our side/),
@@ -1635,7 +1741,7 @@ describe("the Samples view", () => {
     expect(screen.queryByText(/didn't answer/)).toBeNull();
     await user.click(within(view).getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("region", { name: "Computer Science" }),
+      await screen.findByRole("button", { name: "Computer Science" }),
     ).toBeVisible();
   });
 

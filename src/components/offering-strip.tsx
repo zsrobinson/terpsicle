@@ -23,9 +23,15 @@ function pairs(cells: readonly StripCell[]): StripCell[][] {
 export function OfferingStrip({
   cells,
   label,
+  quiet = false,
   className,
 }: {
   cells: readonly StripCell[];
+  /**
+   * In a list of rows (Plan's Search), the filled cells take the muted ink,
+   * so sixty strips don't outweigh the course names beside them.
+   */
+  quiet?: boolean;
   /** What it shows in words, for screen readers. */
   label: string;
   className?: string;
@@ -54,7 +60,8 @@ export function OfferingStrip({
               }`}
               className={cn(
                 "block h-2.5 w-2 rounded-[1px] border",
-                cell.state === "offered" && "border-fg bg-fg",
+                cell.state === "offered" &&
+                  (quiet ? "border-muted bg-muted" : "border-fg bg-fg"),
                 cell.state === "not-offered" && "border-hairline-strong",
                 cell.state === "not-on-record" &&
                   "border-hairline-strong border-dashed opacity-60",

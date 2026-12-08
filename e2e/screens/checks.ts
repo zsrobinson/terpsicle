@@ -408,9 +408,26 @@ export function recordFirstFrame(regions: Record<string, string>): void {
     return boxes;
   };
   const bar = Object.values(regions)[0] ?? "";
+  /** Whether the parser has passed the element: a node after it, or after an ancestor. */
+  const followed = (el: Element): boolean => {
+    for (let n: Node | null = el; n && n !== document.body; n = n.parentNode)
+      if (n.nextSibling) return true;
+    return false;
+  };
   const tick = () => {
-    const drawn = document.querySelector(bar)?.getBoundingClientRect();
-    if (drawn && drawn.height > 0) {
+    const el = document.querySelector(bar);
+    const drawn = el?.getBoundingClientRect();
+    // The parser can yield, and a frame run, partway through the bar's own
+    // HTML: the wordmark drawn and the account cluster not yet parsed. That
+    // is the network's chunking, not the page's code, and it read as "account
+    // appeared" on a random route about one run in three. So the first frame
+    // is the first one after the bar's closing tag: something follows it in
+    // the document, or the document is parsed. A cluster the page itself
+    // adds later (a Suspense fallback swapped in) still shows as appeared.
+    const parsed =
+      document.readyState !== "loading" ||
+      (el !== null && el !== undefined && followed(el));
+    if (drawn && drawn.height > 0 && parsed) {
       store.__screensFirstFrame = {
         boxes: measure(),
         scrollY: Math.round(window.scrollY),

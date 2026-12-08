@@ -20,8 +20,8 @@ import {
 // every product's (docs/PRODUCT-MODEL.md §4.4 rule 11). Two ways in, a
 // sample filled and the transcript outline beside it: equally reachable,
 // not equally loud (rule 7). A sample opens a plan on the Samples view,
-// whose first card is "Empty semesters" for laying it out yourself.
-// Importing opens a plan on the Import view, and the import sets the first
+// whose first row is "Empty semesters" for laying it out yourself.
+// Importing opens a plan on the Import page, and the import sets the first
 // semester from the transcript. The one question both start from, when you
 // started, sits above them; the picture of a plan sits below, in flow.
 
@@ -64,7 +64,6 @@ export function PlanFirstVisit({
           onClick: () => {
             // Import puts focus in its paste box itself.
             createDocForImport(first);
-            arriveWithDrawerUp();
             nav.go({ tab: "import" });
           },
         }}
