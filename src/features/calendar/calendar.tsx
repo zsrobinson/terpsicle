@@ -182,13 +182,17 @@ export function Calendar() {
   );
   // An empty plan's way in sits on the week it'll fill (./first-visit in
   // courses), until something's searched, previewed or added. A shared
-  // plan can't be added to, so it gets none.
+  // plan can't be added to, so it gets none. Generate's own form is that
+  // way in, so with it open the week stays clear for what it previews
+  // (one "Generate plans" on the screen, not two).
+  const onGenerate = sidebarOpen && !place.drill && place.tab === "generate";
   const firstVisit =
     empty &&
     current.plan.courses.length === 0 &&
     !current.readOnly &&
     !view.previewing &&
-    previewing === null;
+    previewing === null &&
+    !onGenerate;
   // A phone's Day and Week are two ways to read classes: nothing to switch
   // between until there's one.
   const classOnWeek = model.columns.some((c) =>

@@ -1,7 +1,14 @@
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ListRow, SectionHeader } from "~/components/panel";
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { ListRow, MetaSep } from "~/components/panel";
 import type { CatalogIndex } from "~/core/catalog";
 import {
   chosenCourses,
@@ -10,11 +17,7 @@ import {
   hasChoices,
   type SectionDifference,
 } from "~/core/generate/describe";
-import {
-  activePreferences,
-  preferenceLevels,
-  preferenceMark,
-} from "~/core/generate/preferences";
+import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { changesFrom } from "~/core/generate/result-plan";
 import type {
   CourseCode,
@@ -27,12 +30,11 @@ import type {
   SectionKey,
 } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
-import { useIsMobile } from "~/hooks/use-media-query";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { CHIP_ROWS, chipClass } from "~/ui/chip";
 import { WithTooltip } from "~/ui/tooltip";
-import { PREFERENCE_LABELS } from "./chips";
+import { PREFERENCE_LABELS } from "./filter-words";
 import {
   differenceLabel,
   differenceWhen,
@@ -40,8 +42,6 @@ import {
   filledTip,
   freeDaysLabel,
   optionLabel,
-  seatsLabel,
-  seatsShortLabel,
   spanLabel,
   unfitWildcardNote,
   wildcardNote,
@@ -50,12 +50,13 @@ import { MiniWeek, type MiniWeekMark } from "./mini-week";
 import { coursesOf, nextPlanNameIn } from "./save";
 import { ScoreBar } from "./score-bar";
 
-// The ranked list (SPEC §3.9, prototype screenshot 08). Neighbors often look
-// alike, so each row leads with what sets it apart: free days and hours, the
-// pick-N and optional courses it includes, and the sections where it differs
-// from Option 1. Under that, a mark per preference that's on says why it
-// ranks where it does; with none on, stats sit in aligned columns, like a
-// Linear list. The arrow opens its details, where it's added as a plan.
+// The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
+// plan with a one-line summary (free days and hours), and under it one
+// muted line that says why it ranks there (Prefer's mark), what it includes
+// when the person left a choice open, and where it differs from Option 1.
+// Pointing at a row, or arrowing to it, previews it on the calendar, so the
+// canvas is live the whole time. The row opens its details, where it's
+// added as a plan.
 
 const PAGE = 50;
 /** Sections named per row before "+2 more". */
@@ -92,12 +93,9 @@ export function Results({
   const [filter, setFilter] = useState<string | null>(null);
   const { results } = result;
   const top = results[0];
-  // The ranking these came from, not the chips' latest: the marks explain
+  // The ranking these came from, not Prefer's latest: the marks explain
   // this order until the new one lands.
-  const ranked = useMemo(
-    () => activePreferences(preferenceLevels(request.rankBy)),
-    [request.rankBy],
-  );
+  const ranked = preferenceOf(request.rankBy);
   const nextName = nextPlanNameIn(request.termId);
 
   const rows = useMemo(
@@ -151,30 +149,26 @@ export function Results({
   const visible =
     filter === null ? rows : rows.filter((r) => r.choiceKey === filter);
   const more = visible.length - shown;
-  const start = useResultsInView();
+  // Arrowing moves between rows and previews each one; a plain focus (Esc
+  // back from the details) doesn't, so the preview leaves with them.
+  const arrowing = useRef(false);
+  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const buttons = [
+      ...e.currentTarget.querySelectorAll<HTMLElement>("[data-result-open]"),
+    ];
+    const at = buttons.findIndex((b) => b === document.activeElement);
+    if (at === -1) return;
+    const next = buttons[at + (e.key === "ArrowDown" ? 1 : -1)];
+    e.preventDefault();
+    if (!next) return;
+    arrowing.current = true;
+    next.focus();
+    arrowing.current = false;
+  };
 
   return (
     <>
-      {/* Where the list starts, for a phone's drawer to scroll to. */}
-      <div ref={start} aria-hidden="true" />
-      <SectionHeader
-        sticky
-        title={results.length === 1 ? "1 plan" : `${results.length} plans`}
-        right={
-          // Only when there were more: the kept best are merged by week, so
-          // the count above can be under the cap and "best 200" would jar.
-          result.capped || result.truncated ? (
-            <WithTooltip
-              label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
-            >
-              <span className="tnum cursor-default text-muted text-xs">
-                Best of {result.totalFound.toLocaleString()}
-                {result.truncated ? "+" : ""} combinations
-              </span>
-            </WithTooltip>
-          ) : null
-        }
-      />
       {choices.length > 0 ? (
         <div
           role="toolbar"
@@ -227,14 +221,12 @@ export function Results({
       <ul
         aria-label="Generated plans"
         aria-busy={refreshing}
+        onKeyDown={onKeyDown}
         className={cn(
           "transition-opacity",
-          // The last results stay put, dimmed, while a chip's run finishes:
+          // The last results stay put, dimmed, while a re-run finishes:
           // the list never blinks empty.
           refreshing && "opacity-60",
-          // The bar's own hairline closes it when nothing sits between.
-          (choices.length > 0 || unfit.length > 0 || notes.length > 0) &&
-            "border-hairline border-t",
         )}
       >
         {visible.slice(0, shown).map((row, i, all) => (
@@ -252,6 +244,7 @@ export function Results({
             plan={plan}
             ranked={ranked}
             nextName={nextName}
+            arrowing={arrowing}
           />
         ))}
       </ul>
@@ -270,6 +263,31 @@ export function Results({
         </div>
       ) : null}
     </>
+  );
+}
+
+/**
+ * "Best of 12,400 combinations", for the results' header: only when there
+ * were more than the list keeps (the kept best are merged by week, so the
+ * count can be under the cap, and "best 200" would jar).
+ */
+export function BestOf({
+  request,
+  result,
+}: {
+  request: GenerateRequest;
+  result: GenerateResult;
+}) {
+  if (!result.capped && !result.truncated) return null;
+  return (
+    <WithTooltip
+      label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
+    >
+      <span className="tnum cursor-default whitespace-nowrap text-muted text-xs">
+        Best of {result.totalFound.toLocaleString()}
+        {result.truncated ? "+" : ""}
+      </span>
+    </WithTooltip>
   );
 }
 
@@ -327,6 +345,7 @@ function ResultRow({
   plan,
   ranked,
   nextName,
+  arrowing,
 }: {
   row: Row;
   top: GeneratedPlan | undefined;
@@ -337,10 +356,12 @@ function ResultRow({
   index: CatalogIndex;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   plan: Plan | null;
-  /** The preferences the list is ranked by, double ones first. */
-  ranked: readonly RankFactor[];
+  /** What the list is ranked by. */
+  ranked: RankFactor;
   /** What adding it would name it: "Plan C". */
   nextName: string;
+  /** True while the list moves focus with the arrow keys. */
+  arrowing: RefObject<boolean>;
 }) {
   const { result, rank, chosen } = row;
   // What the person left open: the pick-N and optional courses it takes,
@@ -363,18 +384,45 @@ function ResultRow({
     top && rank > 1
       ? byNeighbor(differencesFrom(result, top, index), prev)
       : [];
-  const seats = seatsShortLabel(result.stats);
   const summary = `${freeDaysLabel(free, result.stats)} · ${spanLabel(result.stats)}`;
-  const why = ranked.map((f) => ({
-    factor: f,
-    ...preferenceMark(f, result.breakdown, result.stats),
-  }));
+  const why = preferenceMark(ranked, result.breakdown, result.stats);
   const preview = usePreview(plan, result, request, label);
+  const includes = showChoices
+    ? included.length
+      ? `with ${included.join(" + ")}`
+      : "No optional courses"
+    : null;
+  const apartIn = (words: (d: (typeof diffs)[number]) => string) =>
+    rank === 1
+      ? "Best match"
+      : diffs.length > 0
+        ? `${diffs
+            .slice(0, DIFFS_SHOWN)
+            .map(words)
+            .join(
+              ", ",
+            )}${diffs.length > DIFFS_SHOWN ? ` +${diffs.length - DIFFS_SHOWN}` : ""}`
+        : "Otherwise as Option 1";
+  // The name says when; the row shows the sections alone, which fit beside
+  // the preference's words ("CMSC131 0105 MTuWThF 1pm" cut to "C…").
+  const apart = apartIn(
+    (d) => `${d.courseCode} ${d.sectionCode} ${differenceWhen(d)}`,
+  );
+  const apartShort = apartIn((d) => `${d.courseCode} ${d.sectionCode}`);
+  // The whole line, for the button's name: on screen it truncates.
+  const line = [
+    why.words,
+    includes,
+    apart,
+    result.equivalents.count > 1 ? `${result.equivalents.count} ways` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const ways =
     result.equivalents.count > 1 ? (
       <WithTooltip label={equivalentsTip(result.equivalents)} side="top">
         {/* Words, not "×2": a bare multiplier said nothing until hovered. */}
-        <span className="tnum relative z-10 shrink-0 cursor-default whitespace-nowrap text-faint">
+        <span className="relative z-10 shrink-0 cursor-default whitespace-nowrap text-faint">
           {result.equivalents.count} ways
         </span>
       </WithTooltip>
@@ -384,20 +432,74 @@ function ResultRow({
     <ListRow
       as="li"
       data-testid="generated-plan"
-      // The arrow's click area covers the row (its `after:`), so the whole
+      // The button's click area covers the row (its `after:`), so the whole
       // row opens the details with one button and one tab stop.
       className="relative hover:bg-hover"
-      // Like Search (#48): only a mouse previews. A finger's tap opens the
+      // Like Search (#48): a mouse previews. A finger's tap opens the
       // result, which previews it anyway.
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") preview.show();
       }}
       onPointerLeave={preview.hide}
+      lead={
+        <div className="h-11 w-[60px]">
+          <MiniWeek
+            sections={result.sections}
+            index={index}
+            colors={colors}
+            marks={marks}
+          />
+        </div>
+      }
+      secondary={
+        <div className="flex min-w-0 items-center gap-1.5 text-muted">
+          <span
+            data-testid="rank-marks"
+            title={PREFERENCE_LABELS[ranked]}
+            className="flex shrink-0 items-center gap-1"
+          >
+            <ScoreBar score={why.score} />
+            <span>{why.words}</span>
+          </span>
+          <span
+            className="min-w-0 flex-1 truncate"
+            title={
+              [
+                includes,
+                result.filled.length > 0 ? filledTip(result.filled) : null,
+                diffs.length > 0
+                  ? diffs.map(differenceLabel).join(", ")
+                  : apart,
+              ]
+                .filter(Boolean)
+                .join("\n") || undefined
+            }
+          >
+            {includes ? (
+              <>
+                <MetaSep />
+                {included.length ? (
+                  <>
+                    with{" "}
+                    <span className="ident text-fg">
+                      {included.join(" + ")}
+                    </span>
+                  </>
+                ) : (
+                  includes
+                )}
+              </>
+            ) : null}
+            <MetaSep />
+            {apartShort}
+          </span>
+          {ways}
+        </div>
+      }
       trail={
-        // Rank, then the drill-in chevron every list uses: the summary gets
-        // the width, so it no longer cuts off at 350px.
+        // Rank, then the drill-in chevron every list uses.
         <div className="flex items-center gap-0.5">
-          <span className="tnum text-faint text-xs">{rank}</span>
+          <span className="text-faint">{rank}</span>
           {/* Above, not beside: beside it would cover the preview. */}
           <WithTooltip
             label={`See every course and section, then add it as ${nextName}`}
@@ -406,10 +508,15 @@ function ResultRow({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`${label}: ${summary}${why.length > 0 ? `. ${why.map((w) => `${PREFERENCE_LABELS[w.factor]}: ${w.words}`).join(". ")}` : ""}`}
+              data-result-open=""
+              aria-label={`${label}: ${summary}. ${PREFERENCE_LABELS[ranked]}: ${line}`}
               onClick={() =>
                 openDrill({ kind: "generated-plan", resultId: result.id })
               }
+              onFocus={() => {
+                if (arrowing.current) preview.show();
+              }}
+              onBlur={preview.hide}
               className="text-faint after:absolute after:inset-0 after:content-['']"
             >
               <ChevronRight aria-hidden="true" />
@@ -418,118 +525,18 @@ function ResultRow({
         </div>
       }
     >
-      <div className="grid w-full min-w-0 grid-cols-[76px_minmax(0,1fr)] gap-x-3 text-left">
-        <div className="h-14">
-          <MiniWeek
-            sections={result.sections}
-            index={index}
-            colors={colors}
-            marks={marks}
-          />
-        </div>
-        <div className="tnum min-w-0 text-xs">
-          <div className="truncate font-medium text-sm">{summary}</div>
-          {showChoices ? (
-            <div
-              className="truncate text-muted"
-              title={
-                result.filled.length > 0 ? filledTip(result.filled) : undefined
-              }
-            >
-              {included.length ? (
-                <>
-                  with{" "}
-                  <span className="ident text-fg">{included.join(" + ")}</span>
-                </>
-              ) : (
-                "No optional courses"
-              )}
-            </div>
-          ) : null}
-          <div
-            className="truncate text-muted"
-            title={diffs.map(differenceLabel).join(", ") || undefined}
-          >
-            {rank === 1 ? (
-              "Best match"
-            ) : diffs.length > 0 ? (
-              <>
-                {diffs.slice(0, DIFFS_SHOWN).map((d, i) => (
-                  <span key={`${d.courseCode}-${d.sectionCode}`}>
-                    {i > 0 ? ", " : null}
-                    <span className="ident">
-                      {d.courseCode} {d.sectionCode}
-                    </span>{" "}
-                    {differenceWhen(d)}
-                  </span>
-                ))}
-                {diffs.length > DIFFS_SHOWN ? (
-                  <span className="text-faint">
-                    {" "}
-                    +{diffs.length - DIFFS_SHOWN}
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              "Otherwise as Option 1"
-            )}
-          </div>
-          {why.length > 0 ? (
-            // Why it ranks here: a mark per preference, its score as a bar.
-            <div
-              data-testid="rank-marks"
-              className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted text-xs"
-            >
-              {why.map((w) => (
-                <span
-                  key={w.factor}
-                  title={PREFERENCE_LABELS[w.factor]}
-                  className="flex min-w-0 items-center gap-1"
-                >
-                  <ScoreBar score={w.score} />
-                  <span className="truncate">{w.words}</span>
-                </span>
-              ))}
-              {ways}
-            </div>
-          ) : (
-            <div className="grid grid-cols-[2rem_3.25rem_minmax(0,1fr)_auto] gap-x-2 text-muted text-xs">
-              {/* No reviews or grades: the cell stays empty (and the columns
-                  aligned) rather than saying "– GPA". */}
-              <span>
-                {result.stats.avgRating !== null
-                  ? `★ ${result.stats.avgRating.toFixed(1)}`
-                  : null}
-              </span>
-              <span>
-                {result.stats.avgGpa !== null
-                  ? `${result.stats.avgGpa.toFixed(2)} GPA`
-                  : null}
-              </span>
-              <span
-                title={seatsLabel(result.stats) ?? undefined}
-                className={cn(
-                  "truncate",
-                  result.stats.fewestOpenSeats === 0 && "text-warn",
-                )}
-              >
-                {seats ?? `${result.stats.credits} credits`}
-              </span>
-              {ways}
-            </div>
-          )}
-        </div>
-      </div>
+      <div className="tnum truncate font-medium text-sm">{summary}</div>
     </ListRow>
   );
 }
 
 /**
- * A result on the calendar while the mouse is over it (QA S2), as Search
- * previews a course's sections: the same preview its details show, gone
- * when the pointer leaves. It only clears its own, so the details opened by
- * a click keep theirs. Not on focus: Esc from the details hands focus back
- * to the row, and the preview should go away with them.
+ * A result on the calendar while the mouse is over it (QA S2) or the arrow
+ * keys are on it, as Search previews a course's sections: the same preview
+ * its details show, gone when the pointer or focus leaves. It only clears
+ * its own, so the details opened by a click keep theirs. Not on a plain
+ * focus: Esc from the details hands focus back to the row, and the preview
+ * should go away with them.
  */
 function usePreview(
   plan: Plan | null,
@@ -556,37 +563,4 @@ function usePreview(
   // biome-ignore lint/correctness/useExhaustiveDependencies: unmount only
   useEffect(() => hide, []);
   return { show, hide };
-}
-
-/**
- * On a phone, brings the list to the top of the drawer when the results
- * first arrive: at half height, the chips over them filled the drawer and a
- * finished run looked like nothing happened. Once only: a chip's re-run
- * leaves the scroll where the person put it.
- */
-function useResultsInView() {
-  const ref = useRef<HTMLDivElement>(null);
-  const phone = useIsMobile();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
-  useEffect(() => {
-    const start = ref.current;
-    if (!phone || !start) return;
-    // The drawer's own scroller, by the exact offset: scrollIntoView stopped
-    // short of it there.
-    let scroller = start.parentElement;
-    while (
-      scroller &&
-      !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)
-    )
-      scroller = scroller.parentElement;
-    if (!scroller) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    scroller.scrollBy({
-      top:
-        start.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top,
-      behavior: still ? "auto" : "smooth",
-    });
-  }, []);
-  return ref;
 }

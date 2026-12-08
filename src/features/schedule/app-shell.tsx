@@ -235,6 +235,9 @@ function useSharedLink(
   // The catalog didn't load (the canvas says so, with Try again): the plans'
   // place stays empty rather than shimmer as if they were coming.
   const catalogFailed = useCatalog((s) => s.termsState === "error");
+  // Until the saved plans are in, the phone's menu would say "No plan yet"
+  // and then move for "Plan A": it holds its place until it knows.
+  const hydrated = useWorkspace((s) => s.hydrated);
 
   useEffect(() => {
     if (!param) {
@@ -290,7 +293,7 @@ function useSharedLink(
         onClear?.();
       }}
     />
-  ) : termId ? (
+  ) : termId && (hydrated || !mobile) ? (
     mobile ? (
       <PlansMenu termId={termId} />
     ) : (

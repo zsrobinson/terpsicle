@@ -117,6 +117,7 @@ export function PageHeader({
   actions,
   size = "page",
   eyebrow,
+  lead,
   className,
 }: {
   title: ReactNode;
@@ -129,6 +130,11 @@ export function PageHeader({
   size?: "page" | "panel" | "display";
   /** `display` only: what the page is ("Instructor"), over the title. */
   eyebrow?: ReactNode;
+  /**
+   * `panel` only: a `BackButton` before the title, for a view of the panel
+   * that steps back within it (Generate's results: "‹ Edit").
+   */
+  lead?: ReactNode;
   className?: string;
 }) {
   if (size === "display")
@@ -174,6 +180,7 @@ export function PageHeader({
           )}
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
+          {lead}
           <div className="min-w-0 flex-1">
             <h2 className="emph-heading truncate text-sm">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}

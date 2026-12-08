@@ -18,6 +18,7 @@ import {
   useProblemCounts,
 } from "~/state/hooks";
 import { openTab } from "./actions";
+import { useCatalogFailure } from "./catalog-error";
 import { tabById } from "./tabs";
 import { TermSlot } from "./term-slot";
 
@@ -109,13 +110,17 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   // An empty plan has nothing to check: "No problems" on a first visit is
   // noise beside the two ways to start. The rail's Problems tab stays.
   const empty = useCurrentPlan()?.plan.courses.length === 0;
+  // The term's courses didn't load, so there's nothing to check them
+  // against: the canvas says so, with Try again, and the slot stays empty
+  // rather than shimmer as if a count were coming.
+  const failed = useCatalogFailure() !== null;
   return (
     // Its place is kept on an empty plan too, so nothing moves when the
     // first course comes: "No problems" at its widest, the glyph's below
     // 1536px, where the term's plans need the room (as for the credits),
     // and its words are its name and in its tooltip (ProblemsSlot).
     <ProblemsSlot compact={compact} wordsFrom="2xl">
-      {empty ? null : (
+      {empty || failed ? null : (
         <ProblemsStatus
           counts={counts}
           checking={checking}

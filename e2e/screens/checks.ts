@@ -870,6 +870,18 @@ export function inspectPage(): {
   const paints = (el: Element, x: number, y: number): boolean => {
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || Number(cs.opacity) < 0.1) return false;
+    // Hit outside its own box: only its ::before or ::after is there (a
+    // row's stretched click area), and an element's fill stays in its box.
+    const own = el.getBoundingClientRect();
+    if (x < own.left || x > own.right || y < own.top || y > own.bottom)
+      return (["::before", "::after"] as const).some((pseudo) => {
+        const ps = getComputedStyle(el, pseudo);
+        return (
+          ps.content !== "none" &&
+          ps.visibility !== "hidden" &&
+          (alpha(ps.backgroundColor) >= 0.5 || ps.backgroundImage !== "none")
+        );
+      });
     if (alpha(cs.backgroundColor) >= 0.5) return true;
     if (cs.backgroundImage !== "none") return true;
     if (["IMG", "VIDEO", "CANVAS", "IFRAME"].includes(el.tagName)) return true;

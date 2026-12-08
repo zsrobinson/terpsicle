@@ -8,11 +8,12 @@ import {
 } from "~/core/schema";
 import { aGeneratedPlan } from "~/fixtures";
 import { TooltipProvider } from "~/ui/tooltip";
-import { FilterChipsForGenerate, PreferenceChips } from "./chips";
+import { FilterFields, PreferSetting } from "./filter-fields";
 
-// Each Generate chip's card (the owner, 2026-10-05: "hovering should display
-// more information, like that histogram thing"): what the plans look like on
-// what the chip ranks or filters by.
+// Generate's settings (PRODUCT-MODEL /schedule/generate): three filters,
+// More filters for the rest, one Prefer select. Each control's card (the
+// owner, 2026-10-05: "hovering should display more information, like that
+// histogram thing"): what the plans look like on what it ranks or filters by.
 
 const plans = [
   // Best first: no gaps, then two with about two hours, one with four.
@@ -22,11 +23,11 @@ const plans = [
   aGeneratedPlan({ id: "d", breakdown: { compact: 1 - 240 / 1200 } }),
 ];
 
-describe("PreferenceChips' cards", () => {
+describe("Prefer's card", () => {
   it("chart how the plans spread out, with the top plan marked", async () => {
     render(
       <TooltipProvider delayDuration={0}>
-        <PreferenceChips
+        <PreferSetting
           rankBy={{ preset: "compact" }}
           onChange={() => {}}
           plans={plans}
@@ -35,7 +36,7 @@ describe("PreferenceChips' cards", () => {
     );
     await userEvent.setup().tab();
     const card = await screen.findByRole("tooltip");
-    expect(card).toHaveTextContent("Least idle time between classes");
+    expect(card).toHaveTextContent("Least idle time between classes first");
     expect(card).toHaveTextContent("Gaps between classes, a week");
     expect(card).toHaveTextContent("Your top plan:No gaps");
     expect(card).toHaveTextContent("Ranks higher");
@@ -49,7 +50,7 @@ describe("PreferenceChips' cards", () => {
   it("are plain tooltips before there are plans", async () => {
     render(
       <TooltipProvider delayDuration={0}>
-        <PreferenceChips rankBy={{ preset: "compact" }} onChange={() => {}} />
+        <PreferSetting rankBy={{ preset: "compact" }} onChange={() => {}} />
       </TooltipProvider>,
     );
     await userEvent.setup().tab();
@@ -58,7 +59,7 @@ describe("PreferenceChips' cards", () => {
   });
 });
 
-describe("FilterChipsForGenerate's cards", () => {
+describe("the filters' cards", () => {
   const counts = new Map<Relaxable, FilterCount>([
     [
       "earliest-start",
@@ -69,7 +70,7 @@ describe("FilterChipsForGenerate's cards", () => {
   it("say what a filter that's on took out", async () => {
     render(
       <TooltipProvider delayDuration={0}>
-        <FilterChipsForGenerate
+        <FilterFields
           mustHaves={{ ...DEFAULT_MUST_HAVES, earliestStart: 600 }}
           onChange={() => {}}
           blockCount={0}
@@ -91,7 +92,7 @@ describe("FilterChipsForGenerate's cards", () => {
   it("chart the plans on screen for a filter that's off", async () => {
     render(
       <TooltipProvider delayDuration={0}>
-        <FilterChipsForGenerate
+        <FilterFields
           mustHaves={DEFAULT_MUST_HAVES}
           onChange={() => {}}
           blockCount={0}

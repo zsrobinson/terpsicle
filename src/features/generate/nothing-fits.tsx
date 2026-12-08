@@ -1,33 +1,40 @@
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { useMemo } from "react";
 import { MessageText, messageToText } from "~/components/message-text";
 import { ListRow, SectionHeader } from "~/components/panel";
 import type { CatalogIndex } from "~/core/catalog";
+import { alwaysOverlapping, requiredCount } from "~/core/generate/nothing-fits";
 import type {
   CourseCode,
   CourseColor,
+  GenerateRequest,
   GenerateResult,
   NearMiss,
   Relaxation,
   SectionKey,
 } from "~/core/schema";
 import { WithTooltip } from "~/ui/tooltip";
-import { wildcardNote } from "./labels";
+import { nothingFitsTitle, overlapSentence, wildcardNote } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
 
-// When nothing fits (SPEC §3.9): what loosening each filter would unlock,
-// and the closest plans with what stops them marked. Information, not an
-// alarm: no red, no banner (DESIGN §5).
+// When nothing fits (SPEC §3.9; PRODUCT-MODEL "Empty results"): one
+// sentence that says so ("No plan fits all five. CMSC351 and MATH240 always
+// overlap."), then each one-click loosening as a row with what it would
+// unlock, then the closest plans with what stops them marked. Information,
+// not an alarm: no red, no banner (DESIGN §5).
 
 /** Conflict lines per closest plan; the rest are counted (UX-REVIEW §4.8). */
 const CONFLICTS_SHOWN = 2;
 
 export function NothingFits({
+  request,
   result,
   index,
   colors,
   termName,
   onRelax,
 }: {
+  request: GenerateRequest;
   result: GenerateResult;
   index: CatalogIndex;
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
@@ -35,6 +42,10 @@ export function NothingFits({
   onRelax: (relaxation: Relaxation) => void;
 }) {
   const { relaxations, nearMisses } = result;
+  const overlap = useMemo(
+    () => alwaysOverlapping(request.items, index),
+    [request.items, index],
+  );
   // A wildcard with nothing to pick from is usually the whole story.
   const notes = result.wildcards.flatMap((report) => {
     const note = wildcardNote(report, termName);
@@ -42,50 +53,64 @@ export function NothingFits({
   });
   return (
     <div data-testid="nothing-fits">
-      <SectionHeader title="No plans" />
+      <p className="px-4 pt-3 text-sm">
+        {nothingFitsTitle(requiredCount(request.items))}
+        {overlap ? ` ${overlapSentence(overlap)}` : null}
+      </p>
       {notes.map(({ id, note }) => (
-        <p key={id} data-testid="wildcard-note" className="px-4 pb-2 text-sm">
+        <p
+          key={id}
+          data-testid="wildcard-note"
+          className="px-4 pt-2 text-muted text-xs"
+        >
           {note}
         </p>
       ))}
-      <p className="px-4 text-sm">
-        Nothing fits all of that.{" "}
-        {relaxations.length > 0 ? (
-          <span className="text-muted">Loosening one of these would help:</span>
-        ) : (
-          <span className="text-muted">
-            Loosening one filter isn't enough. Try removing a course, or fewer
-            filters at once.
-          </span>
-        )}
-      </p>
       {relaxations.length > 0 ? (
-        <ul
-          aria-label="Suggested changes"
-          className="mt-2 flex flex-col gap-1 px-4"
-        >
-          {relaxations.map((r) => (
-            <li key={`${r.constraint}:${r.label}`}>
-              <WithTooltip label="Change this and generate again">
-                <button
-                  type="button"
-                  onClick={() => onRelax(r)}
-                  className="flex w-full items-start gap-2 rounded-md border border-hairline bg-raised px-2.5 py-1.5 text-left text-sm hover:bg-hover"
-                >
-                  {/* Wraps rather than truncates: the label is the choice. */}
-                  <span className="min-w-0 flex-1 text-pretty">{r.label}</span>
-                  <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-faint" />
-                  <span className="tnum shrink-0 text-muted">
+        <>
+          <SectionHeader className="mt-3" title="Loosen one" />
+          <ul aria-label="Suggested changes">
+            {relaxations.map((r) => (
+              <ListRow
+                as="li"
+                key={`${r.constraint}:${r.label}`}
+                className="relative hover:bg-hover"
+                trail={
+                  <span className="text-muted">
                     {r.unlockCount.toLocaleString()}
                     {r.atLeast ? "+" : ""}
                     {r.unlockCount === 1 && !r.atLeast ? " plan" : " plans"}
                   </span>
-                </button>
-              </WithTooltip>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+                }
+                action={
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 text-faint"
+                  />
+                }
+              >
+                <WithTooltip label="Change this and generate again">
+                  {/* The button's area covers the row, so the whole row is
+                      one press and one tab stop. Wraps rather than
+                      truncates: the label is the choice. */}
+                  <button
+                    type="button"
+                    onClick={() => onRelax(r)}
+                    className="text-pretty text-left text-sm outline-hidden after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30"
+                  >
+                    {r.label}
+                  </button>
+                </WithTooltip>
+              </ListRow>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="px-4 pt-1 text-muted text-xs">
+          Loosening one filter isn't enough. Remove a course, or turn off more
+          than one filter.
+        </p>
+      )}
       {nearMisses.length > 0 ? (
         <>
           <SectionHeader className="mt-4" title="Closest plans" />

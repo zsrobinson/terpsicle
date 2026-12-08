@@ -6,6 +6,7 @@ import {
 } from "~/core/catalog";
 import type { SectionDifference } from "~/core/generate/describe";
 import type {
+  CourseCode,
   Day,
   Equivalents,
   GeneratedPlan,
@@ -151,4 +152,36 @@ export function filledTip(filled: GeneratedPlan["filled"]): string {
       return `${f.courseCode} for ${wildcard ? wildcardLabel(wildcard) : f.wildcard}`;
     })
     .join(", ");
+}
+
+const SMALL_NUMBERS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+];
+
+/**
+ * The first words when nothing fits (PRODUCT-MODEL, "Empty results"), from
+ * how many courses every plan had to hold: "No plan fits all five."
+ */
+export function nothingFitsTitle(required: number): string {
+  if (required <= 0) return "No plan fits.";
+  if (required === 1) return "No plan fits that course.";
+  if (required === 2) return "No plan fits both.";
+  return `No plan fits all ${SMALL_NUMBERS[required] ?? required.toLocaleString("en-US")}.`;
+}
+
+/** "CMSC351 and MATH240 always overlap." */
+export function overlapSentence(
+  pair: readonly [CourseCode, CourseCode],
+): string {
+  return `${pair[0]} and ${pair[1]} always overlap.`;
 }

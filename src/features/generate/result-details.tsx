@@ -9,11 +9,7 @@ import {
 } from "~/components/panel";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
 import type { SectionRef } from "~/core/catalog/catalog-index";
-import {
-  activePreferences,
-  preferenceLevels,
-  preferenceMark,
-} from "~/core/generate/preferences";
+import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
 import { planProblems } from "~/core/problems";
@@ -41,7 +37,7 @@ import {
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
-import { PREFERENCE_LABELS } from "./chips";
+import { PREFERENCE_LABELS } from "./filter-words";
 import { optionLabel, statsLine } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
 import { useGenerateRun } from "./run-store";
@@ -253,7 +249,7 @@ export function ResultDetails() {
   const filledFor = new Map(result.filled.map((f) => [f.courseCode, f]));
   const chosen = new Set<string>(result.sections);
   const s = result.stats;
-  const why = activePreferences(preferenceLevels(request.rankBy));
+  const why = [preferenceOf(request.rankBy)];
   const name = nextPlanNameIn(request.termId);
   const planName = current.plan.name;
 

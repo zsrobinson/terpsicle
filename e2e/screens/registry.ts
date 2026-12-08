@@ -3,6 +3,7 @@ import { QUERY_CACHE_DB_NAME } from "../../src/core/schema/query-cache";
 import { encodeShare } from "../../src/core/share/share";
 import { newYorkClock } from "../../src/core/todo/list";
 import { TEST_FEED_TOKENS, testFeedLink } from "../../src/core/todo/test-feed";
+import { clearGenerateCourses } from "../generate-form";
 import { demoPlanOnScreen } from "../schedule-calendar";
 
 // Every screen Terpsicle has, in each state a person can meet it, for the
@@ -115,6 +116,16 @@ export const STATE_WAIVERS: StateWaivers = {
     full: "shows nothing of yours to run long",
   },
   "/schedule": { "signed out": NO_ACCOUNT },
+  "/schedule/generate": { "signed out": NO_ACCOUNT },
+  "/schedule/result/$resultId": {
+    "signed out": NO_ACCOUNT,
+    empty:
+      "a generated plan always has its sections: one with none is never a result",
+    loading:
+      "its details come from the run in memory, so there's nothing to load: the run's own loading is Generate's",
+    error:
+      "it loads nothing, so nothing can fail: a result gone after a reload opens Generate's form",
+  },
   "/plan": { "signed out": NO_ACCOUNT },
 };
 
@@ -434,6 +445,58 @@ async function longTask(page: Page) {
     dueDate: tomorrow(),
     dueTime: null,
   });
+}
+
+/** Generate's form on screen, its course field ready. */
+async function generateForm(page: Page, viewport: Viewport) {
+  await scheduleView(page, viewport);
+  await expect(
+    page.getByRole("combobox", { name: "Add a course" }),
+  ).toBeVisible(LOAD);
+}
+
+/** Generate's form, then Generate plans pressed. */
+async function pressGenerate(page: Page, viewport: Viewport) {
+  await generateForm(page, viewport);
+  await page.getByRole("button", { name: "Generate plans" }).click();
+}
+
+/** Generate's form with one course in it: the mock catalog's longest title. */
+async function longTitleForm(page: Page, viewport: Viewport) {
+  await generateForm(page, viewport);
+  await clearGenerateCourses(page);
+  const field = page.getByRole("combobox", { name: "Add a course" });
+  await field.fill("geol204");
+  await expect(
+    page
+      .getByRole("listbox", { name: "Suggested courses" })
+      .getByRole("option")
+      .first(),
+  ).toContainText("GEOL204", LOAD);
+  await field.press("Enter");
+  await expect(page.getByTestId("gen-course-GEOL204")).toBeVisible(LOAD);
+}
+
+/** Generated plans, listed. */
+const generatedPlans = (page: Page) =>
+  expect(
+    page
+      .getByRole("list", { name: "Generated plans" })
+      .getByRole("listitem")
+      .first(),
+  ).toBeVisible(LOAD);
+
+/** A result's details, opened from the list. */
+async function openFirstResult(page: Page, viewport: Viewport) {
+  await generatedPlans(page);
+  await page
+    .getByRole("list", { name: "Generated plans" })
+    .getByRole("button", { name: /^Option 1: / })
+    .click();
+  await scheduleView(page, viewport);
+  await expect(
+    page.getByRole("list", { name: "Courses and sections" }),
+  ).toBeVisible(LOAD);
 }
 
 const SCHEDULE_TABS = [
@@ -756,6 +819,132 @@ export const SCREENS: readonly ScreenState[] = [
       ready: scheduleView,
     }),
   ),
+  // Generate (docs/PRODUCT-MODEL.md §8 row 8): the form empty and filled
+  // (the demo plan's, above), Generate plans pressed with nothing to fit,
+  // the run under way, the results, nothing fitting, a load that fails,
+  // offline, and a long title in the list. Then a result's details.
+  {
+    route: "/schedule/generate",
+    state: "empty",
+    kind: "empty",
+    path: "/schedule/generate",
+    ready: generateForm,
+  },
+  {
+    route: "/schedule/generate",
+    state: "add a course first",
+    kind: "empty",
+    path: "/schedule/generate",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await expect(page.getByText("Add a course first")).toBeVisible(LOAD);
+    },
+  },
+  // The departments held back: the run waits on them, counting in the
+  // results' header with skeleton rows, the calendar left alone.
+  {
+    route: "/schedule/generate",
+    state: "running",
+    kind: "loading",
+    path: "/schedule/generate?demo=1",
+    setup: async (page) => {
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    hold: "**/data/courses/dept/**",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await heading("Generating plans")(page);
+      await loadingShown(page);
+    },
+  },
+  {
+    route: "/schedule/generate",
+    state: "results",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await generatedPlans(page);
+    },
+  },
+  // No classes before 9pm (`start=1260`): nothing fits, and the loosenings
+  // are rows.
+  {
+    route: "/schedule/generate",
+    state: "no results",
+    kind: "empty",
+    path: "/schedule/generate?demo=1&start=1260",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await expect(page.getByTestId("nothing-fits")).toBeVisible(LOAD);
+      await text(/^No plan fits/)(page);
+    },
+  },
+  // The term's manifest failing, with nothing saved: the run says so in
+  // the form, with Try again.
+  {
+    route: "/schedule/generate",
+    state: "run fails",
+    kind: "error",
+    path: "/schedule/generate?demo=1",
+    setup: async (page) => {
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    fail: "**/data/catalog/*/manifest.json*",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await text(/^Couldn't/)(page);
+    },
+  },
+  {
+    route: "/schedule/generate",
+    state: "offline",
+    kind: "offline",
+    path: "/schedule/generate?demo=1",
+    ready: offline(async (page, viewport) => {
+      await generateForm(page, viewport);
+    }),
+  },
+  {
+    route: "/schedule/generate",
+    state: "long title",
+    kind: "long names",
+    path: "/schedule/generate?demo=1",
+    ready: longTitleForm,
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "Option 1",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await openFirstResult(page, viewport);
+    },
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "offline",
+    kind: "offline",
+    path: "/schedule/generate?demo=1",
+    ready: offline(async (page, viewport) => {
+      await pressGenerate(page, viewport);
+      await openFirstResult(page, viewport);
+    }),
+  },
+  {
+    route: "/schedule/result/$resultId",
+    state: "long title",
+    kind: "long names",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await longTitleForm(page, viewport);
+      await page.getByRole("button", { name: "Generate plans" }).click();
+      await openFirstResult(page, viewport);
+    },
+  },
   {
     route: "/schedule/search",
     state: "results",

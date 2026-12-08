@@ -370,25 +370,31 @@ Something about a plan worth knowing: an error (not enough time, a cancelled or 
 The one-click remedy a problem offers: "Switch to 0205" when a section solves it without new problems, or "Watch for a seat" for a full section. The owner calls this **auto-resolution**.
 
 **Generate**:
-Making new plans from the courses you need, filters and preferences. It creates plans; it never edits one.
+Making new plans from the courses you need, filters and a preference. It creates plans; it never edits one. Its panel has four parts: **Courses to fit**, **Filters**, **Prefer** and the footer's **Generate plans**.
 _Avoid_: AI (it's an algorithm)
 
+**Courses to fit**:
+Generate's list of courses, each a row (Required or Optional, and Remove), plus pick-N groups and wildcards. Untouched, it starts with the open plan's courses and the four-year plan's semester for the term ("From Plan A and your four-year plan.").
+
 **Generate from four-year plan**:
-Generate's full-width button, under "Plan A's courses" and "Pick one of several", when the four-year plan has courses for the term: it adds the semester's courses (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed under it.
+The "Four-year plan, Spring 2027" item in Add from…, while the four-year plan's semester has courses the list doesn't: it adds them (required) and its placeholders (as wildcards) to the list and generates. The courses it draws from are listed in the item.
 
 **Generate result**:
-One ranked candidate plan from Generate, with a mini week, plain stats and a mark for each preference that's on. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
+One ranked candidate plan from Generate: a row with a mini week, a one-line summary (free days and hours), and Prefer's mark. Pointing at it, or arrowing to it, previews it on the calendar. Its arrow opens its details, where "Add as Plan C" (the next plan name) makes it a plan.
 
 **Filter** (in Generate):
-A chip that takes plans out: every Generate result follows it ("No classes before 10am", "No Fridays", "Only open seats", "Time to walk"). While on, it shows a funnel and how many plans it took out ("−38"). In code and the schema these are still `mustHaves`. A **relaxation** loosens one when nothing fits.
+A setting that takes plans out: every Generate result follows it ("No classes before 10am", "Days off", "Only open seats", "Time to walk"). While on, its row says how many plans it took out ("Hides 38 plans"). In code and the schema these are still `mustHaves`. A **relaxation** loosens one when nothing fits.
 _Avoid_: must-have (in UI copy), constraint
 
-**Preference**:
-A chip that ranks Generate's results without taking any out: Compact days, Fewer days, Later starts, Best-rated, Higher GPAs, Safest seats. A click cycles it off → on → 2× (counts double) → off.
+**More filters**:
+The disclosure under Generate's three most used filters (No classes before, Days off, Only open seats) that opens the rest on a click: No classes after, Credits, Time to walk, Keep my blocks free. Closed, it says how many of them are changed ("· 1 changed").
+
+**Prefer** (a **preference**):
+Generate's one select for what ranks the results without taking any out: Compact days, Fewer days, Later starts, Best-rated, Higher GPAs, Safest seats. One at a time; nothing counts double.
 _Avoid_: weight, sort, rank by (in UI copy)
 
 **Chip card**:
-What hovering, focusing or (on a phone) holding a Generate chip opens under its words: a histogram of the plans on screen on what the chip looks at, with **your top plan** marked, or for a filter that's on, what it took out ("Kept 52 · Took out 568"). Code: `WithTooltip`'s `card`, `SpreadChart` and `RemovalBar`, from `planSpread` and `filterRemoval`.
+What hovering, focusing or (on a phone) holding a Generate filter or Prefer opens under its tooltip: a histogram of the plans on screen on what it looks at, with **your top plan** marked, or for a filter that's on, what it took out ("Kept 52 · Took out 568"). The name is from when these were chips. Code: `WithTooltip`'s `card`, `SpreadChart` and `RemovalBar`, from `planSpread` and `filterRemoval`.
 _Avoid_: hover card, popover (for this)
 
 **Share**:

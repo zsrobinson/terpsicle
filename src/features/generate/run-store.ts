@@ -5,10 +5,7 @@ import {
   draftCourseCodes,
   requestItems,
 } from "~/core/generate/draft";
-import {
-  activePreferences,
-  preferenceLevels,
-} from "~/core/generate/preferences";
+import { normalRankBy, preferenceOf } from "~/core/generate/preferences";
 import { ranksByQuality } from "~/core/generate/score";
 import { sameChips } from "~/core/generate/url";
 import {
@@ -75,7 +72,9 @@ export function buildRequest(
     termId,
     items: requestItems(draft.items),
     mustHaves: draft.mustHaves,
-    rankBy: draft.rankBy,
+    // One preference (Prefer): a draft saved before it was one choice may
+    // still hold mixed weights, which rank as their heaviest.
+    rankBy: normalRankBy(draft.rankBy),
     blocks: blocks.filter((b) => b.termId === termId),
     travel,
     limits: DEFAULT_GENERATE_LIMITS,
@@ -148,14 +147,16 @@ async function gatherInput(
   };
 }
 
-/** The form the latest run was started from, so a chip change runs once. */
+/** The form the latest run was started from, so a filter change runs once. */
 let asked: { termId: TermId; draft: GenerateDraft } | null = null;
 
 /**
  * Generates plans for the form as it is. A newer run replaces an older one.
  * `relaxed` marks a run started from a suggested relaxation (analytics).
- * `live` is a chip changed over results already on screen: they stay, dimmed,
- * until the new ones land, and the view doesn't change.
+ * `live` is a filter or Prefer changed over results already on screen: they
+ * stay, dimmed, until the new ones land, and the view doesn't change. Any
+ * other run shows the results view at once, where its header counts the
+ * combinations checked while it runs (PRODUCT-MODEL, "Loading").
  */
 export async function runGenerate(
   termId: TermId,
@@ -180,6 +181,8 @@ export async function runGenerate(
       ? { refreshing: true }
       : { termId, status: { kind: "loading" }, refreshing: false },
   );
+  if (!keep && useGenerateRun.getState().view !== "results")
+    showGenerateView("results");
   const started = performance.now();
   const request = buildRequest(termId, draft);
   try {
@@ -203,7 +206,8 @@ export async function runGenerate(
       status: { kind: "done", request, result, durationMs },
       refreshing: false,
     });
-    if (!keep && isCurrent()) showGenerateView("results");
+    if (!keep && isCurrent() && useGenerateRun.getState().view !== "results")
+      showGenerateView("results");
     track("generate_run", {
       courses: draftCourseCodes(request.items).length,
       wildcards: request.items.flatMap((i) =>
@@ -211,7 +215,7 @@ export async function runGenerate(
       ),
       mustHaves: activeMustHaves(request.mustHaves, request.blocks.length > 0),
       rankBy: request.rankBy.preset,
-      preferences: activePreferences(preferenceLevels(request.rankBy)),
+      preferences: [preferenceOf(request.rankBy)],
       results: result.results.length,
       durationMs,
       truncated: result.truncated,
@@ -235,7 +239,7 @@ export async function runGenerate(
   }
 }
 
-/** How long the chips wait for the next click before running (a burst runs once). */
+/** How long a filter or Prefer waits for the next change before running (a burst runs once). */
 export const LIVE_RUN_DELAY_MS = 250;
 let liveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -245,9 +249,9 @@ function cancelLiveRun(): void {
 }
 
 /**
- * Whether a form differs from the latest run's only in its chips: the same
- * courses, other filters or preferences. Those run again on their own; a
- * changed course list waits for Generate again.
+ * Whether a form differs from the latest run's only in its filters or
+ * Prefer: the same courses. Those run again on their own; a changed course
+ * list waits for Generate plans.
  */
 export function chipsChangedSinceRun(
   termId: TermId,
@@ -261,8 +265,8 @@ export function chipsChangedSinceRun(
 }
 
 /**
- * Ranks again after a chip changes (SPEC §3.9, "Live results"), once the
- * clicks stop for a moment, in the worker like any run.
+ * Ranks again after a filter or Prefer changes (SPEC §3.9, "Live
+ * results"), once the changes stop for a moment, in the worker like any run.
  */
 export function runLive(
   termId: TermId,
@@ -288,13 +292,20 @@ export function showGenerateView(view: GenerateView): void {
     goTo({ tab: "generate", drill: null });
 }
 
-/** Stops the run in progress, back to the form. */
+/** Stops the run in progress, back to the form (in place: Back doesn't return to a stopped run). */
 export function stopGenerate(): void {
   const running = current;
   if (!running) return;
   running.cancel();
   current = null;
-  useGenerateRun.setState({ status: { kind: "idle" }, refreshing: false });
+  useGenerateRun.setState({
+    status: { kind: "idle" },
+    refreshing: false,
+    view: "form",
+  });
+  const here = currentView();
+  if (here.tab === "generate" && !here.drill)
+    goTo({ tab: "generate", drill: null }, { replace: true });
 }
 
 /** Forgets the last run (switching terms, tests). */

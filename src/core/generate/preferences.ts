@@ -1,64 +1,45 @@
-import type { PlanStats, RankBy, RankFactor, ScoreBreakdown } from "../schema";
+import {
+  DEFAULT_RANK_BY,
+  type PlanStats,
+  type RankBy,
+  type RankFactor,
+  type ScoreBreakdown,
+} from "../schema";
 import { formatDuration, formatTime } from "../time/format";
 import { EARLY, LATE, RANK_FACTORS, WORST_GAP_MINUTES } from "./score";
 
-// Generate's preferences (SPEC §3.9): each ranking factor is a chip that's
-// off, on, or counted double. They're stored as the ranking the generator
-// already takes (`RankBy`), so a saved draft from before the chips still
-// reads: one factor on is its preset, anything else is custom weights.
+// Generate's preference (SPEC §3.9, docs/PRODUCT-MODEL.md §3): one Select,
+// "Prefer", that puts the plans in order by one factor. It replaced six
+// chips that cycled off, on and "counts double" (docs/decisions.md, "Generate
+// ranks by one preference"). The generator still takes a `RankBy`, which
+// can carry weights (the MCP server and saved drafts from before the Select
+// may have them); the form reads any ranking as its one factor and writes
+// back that factor's preset.
 
-/** Off, on (1×) or double (2×). */
-export type PreferenceLevel = 0 | 1 | 2;
-export type PreferenceLevels = Readonly<Record<RankFactor, PreferenceLevel>>;
-
-export const NO_PREFERENCES: PreferenceLevels = {
-  compact: 0,
-  "fewer-days": 0,
-  "later-starts": 0,
-  "best-rated": 0,
-  "higher-gpa": 0,
-  "safest-seats": 0,
-};
-
-/** A click on a preference chip: off → on → double → off. */
-export function nextLevel(level: PreferenceLevel): PreferenceLevel {
-  return level === 0 ? 1 : level === 1 ? 2 : 0;
+/** The one factor a ranking puts first: its preset, or its heaviest weight. */
+export function preferenceOf(rankBy: RankBy): RankFactor {
+  if (rankBy.preset !== "custom") return rankBy.preset;
+  let best: RankFactor | null = null;
+  let most = 0;
+  // Ties go to the earlier factor in the Select's order.
+  for (const f of RANK_FACTORS) {
+    const w = rankBy.weights[f] ?? 0;
+    if (w > most) {
+      best = f;
+      most = w;
+    }
+  }
+  return best ?? preferenceOf(DEFAULT_RANK_BY);
 }
 
-/** A weight as a chip: nothing is off, up to half is on, more is double. */
-function levelOf(weight: number): PreferenceLevel {
-  return weight <= 0 ? 0 : weight <= 0.5 ? 1 : 2;
+/** The ranking that puts one factor first (with the preset's tie-breaker). */
+export function rankByFor(factor: RankFactor): RankBy {
+  return { preset: factor };
 }
 
-/** The chips a ranking shows. */
-export function preferenceLevels(rankBy: RankBy): PreferenceLevels {
-  if (rankBy.preset !== "custom")
-    return { ...NO_PREFERENCES, [rankBy.preset]: 1 };
-  const out = { ...NO_PREFERENCES };
-  for (const f of RANK_FACTORS) out[f] = levelOf(rankBy.weights[f] ?? 0);
-  return out;
-}
-
-/**
- * The ranking the chips ask for. One factor on is its preset, which keeps
- * the preset's tie-breaker; otherwise on weighs half what double does. With
- * none on, the weights are all 0: an even mix (`rankWeights`).
- */
-export function rankByFromLevels(levels: PreferenceLevels): RankBy {
-  const on = RANK_FACTORS.filter((f) => levels[f] > 0);
-  const [only] = on;
-  if (only && on.length === 1 && levels[only] === 1) return { preset: only };
-  const weights = { ...NO_PREFERENCES } as Record<RankFactor, number>;
-  for (const f of RANK_FACTORS) weights[f] = levels[f] / 2;
-  return { preset: "custom", weights };
-}
-
-/** The factors that are on, double ones first, each group in chip order. */
-export function activePreferences(levels: PreferenceLevels): RankFactor[] {
-  return [
-    ...RANK_FACTORS.filter((f) => levels[f] === 2),
-    ...RANK_FACTORS.filter((f) => levels[f] === 1),
-  ];
+/** A ranking as the form asks for it: one factor, never weights. */
+export function normalRankBy(rankBy: RankBy): RankBy {
+  return rankByFor(preferenceOf(rankBy));
 }
 
 export type PreferenceMark = {

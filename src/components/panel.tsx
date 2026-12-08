@@ -32,12 +32,23 @@ export function PanelHeader({
   title,
   sub,
   right,
+  lead,
 }: {
   title: ReactNode;
   sub?: ReactNode;
   right?: ReactNode;
+  /** A `BackButton` before the title, for a view that steps back in the panel. */
+  lead?: ReactNode;
 }) {
-  return <PageHeader size="panel" title={title} status={sub} actions={right} />;
+  return (
+    <PageHeader
+      size="panel"
+      title={title}
+      status={sub}
+      actions={right}
+      lead={lead}
+    />
+  );
 }
 
 /** At most two sticky levels inside a PanelBody: a bar, then a group header. */

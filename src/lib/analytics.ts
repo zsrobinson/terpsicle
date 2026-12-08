@@ -85,7 +85,7 @@ export interface AnalyticsEvents {
     /** The must-haves that narrowed the search, by name. */
     mustHaves: Relaxable[];
     rankBy: RankBy["preset"];
-    /** The preferences that were on, double ones first. */
+    /** The preference the plans were ranked by (one, since Prefer is one choice). */
     preferences: RankFactor[];
     results: number;
     durationMs: number;
@@ -93,14 +93,14 @@ export interface AnalyticsEvents {
     truncated: boolean;
     /** Started from a suggested relaxation. */
     relaxed: boolean;
-    /** Started by a chip changing after an earlier run (live results). */
+    /** Started by a filter or Prefer changing after an earlier run (live results). */
     live: boolean;
   };
   generate_result_previewed: { rank: number };
   generate_plans_saved: { count: number };
-  /** A preference chip clicked: the level it went to (0 off, 1 on, 2 double). */
-  generate_preference_changed: { factor: RankFactor; level: 0 | 1 | 2 };
-  /** A filter chip turned on, off or changed. */
+  /** Prefer set to a new factor. */
+  generate_preference_changed: { factor: RankFactor };
+  /** A filter turned on, off or changed. */
   generate_filter_changed: { filter: Relaxable; on: boolean };
   generate_relaxation_applied: { constraint: Relaxable };
   /** Debounced; the query's length only, never its text. */

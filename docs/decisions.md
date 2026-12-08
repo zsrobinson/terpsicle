@@ -495,6 +495,7 @@ Revisit if: people mostly clear the prefilled list before generating.
 2026-09-28 · owner · one feature
 "click on a chip to enable or disable that given factor … and maybe a double click for a 2x mattering for it, then cycling back to none. … the filters should also carry over some similar UI … but should be clear that they completely filter, not sort." The must-haves are filter chips (Search's square look, a funnel, "No…"/"Only…" words and how many plans each took out); the ranking is preference pills that cycle off → on → 2× → off. The same chips sit over the results, which re-rank live. A single click cycles all three (an agent's call on "double click"): it works on touch and with Enter or Space, and a click never waits to see whether a second one follows.
 Revisit if: people miss the 2× state, or ask for finer weights.
+(changed 2026-12-08, agent, per docs/PRODUCT-MODEL.md §8 row 8: the chips are gone. Filters are settings rows, three showing and the rest behind More filters, and the preferences are one Prefer select; see "Generate ranks by one preference". Filters still only take plans out and Prefer only ranks, and both still re-run the results in place.)
 
 ### Add one generated plan at a time
 2026-09-28 · owner · one feature
@@ -592,6 +593,11 @@ After a privacy review, the owner approved sealing the rest of what each account
 
 Chat membership is kept only for people who open Chat (`0029`); the review's cost, "Chat would track only people who open it", was part of what was approved. Rooms list, count, offer for mentions and show joining only people who've opened a room; everyone else's own unread counts are worked out from their plans when asked and stored nowhere. Keyed hashes for the rows that remain were left out: the room's other members see those people by name anyway, so hashing them would hide little, and every room query would have to hash its sections first.
 Revisit if: a feature needs to match one person's sealed value against another's, which a per-account index can't do.
+
+### Generate ranks by one preference
+2026-12-08 · agent (docs/PRODUCT-MODEL.md §8 row 8) · one feature
+Prefer is one select of six (Compact days to start), stored as the generator's preset, and nothing counts double: the six chips that cycled off → on → 2× and the "click again to count double" trick are gone, because the model found nobody reading the 2× state and a mix of weights hard to predict. Mixed weights from an old link (`prefer=compact,best-rated*2`) or a saved draft rank as their heaviest factor (ties to the earlier in the list), never as a mix; the generator, the MCP server and `RankBy`'s `custom` weights are unchanged, so a mix could come back without a migration.
+Revisit if: people ask to weigh two things at once, such as "compact but best-rated".
 
 ### One hint at a time
 2026-12-07 · owner (Round 5, 21B) · Schedule

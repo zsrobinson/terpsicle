@@ -178,10 +178,35 @@ describe("Generate", () => {
 
     await user.click(screen.getByRole("button", { name: "Remove CMSC132" }));
     expect(draft()?.items).toEqual([]);
-    expect(
-      screen.getByRole("button", { name: "Generate plans" }),
-    ).toBeDisabled();
     expect(await addFrom(user, /Plan A's courses/)).toBeVisible();
+  });
+
+  it("never disables Generate plans: with nothing to fit, it says what's missing", async () => {
+    const { user } = await renderGenerate();
+    emptyForm();
+    const button = screen.getByRole("button", { name: "Generate plans" });
+    expect(button).toBeEnabled();
+    expect(screen.queryByText("Add a course first")).toBeNull();
+    await user.click(button);
+    expect(courseField()).toHaveFocus();
+    expect(screen.getByText("Add a course first")).toBeVisible();
+    expect(useGenerateRun.getState().status.kind).toBe("idle");
+    // A course takes the words away.
+    await addCourse(user, "CMSC35");
+    expect(screen.queryByText("Add a course first")).toBeNull();
+  });
+
+  it("draws a course's sections on the calendar while its row is pointed at", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "STAT400"));
+    const row = screen.getByTestId("gen-course-STAT400");
+    await user.hover(row);
+    expect(useUi.getState().hoverCourse).toBe("STAT400");
+    await user.unhover(row);
+    expect(useUi.getState().hoverCourse).toBeNull();
+    // Tabbing to the row's buttons does the same.
+    within(row).getByRole("button", { name: "STAT400, required" }).focus();
+    expect(useUi.getState().hoverCourse).toBe("STAT400");
   });
 
   it("generates from the four-year plan's semester, placeholders and all", async () => {
@@ -218,6 +243,32 @@ describe("Generate", () => {
     await waitFor(() =>
       expect(useGenerateRun.getState().status.kind).toBe("done"),
     );
+    await db.fourYear.clear();
+  });
+
+  it("starts an untouched form with the four-year plan's semester too", async () => {
+    const db = fourYearLinkDb();
+    await db.fourYear.clear();
+    await db.fourYear.put(
+      aFourYear({
+        entries: [
+          aFourYearEntry({ id: "entry_one", code: "CMSC351" }),
+          aFourYearEntry({ id: "entry_two", code: "MATH240" }),
+        ],
+      }),
+    );
+    const { user } = await renderGenerate();
+    expect(
+      await screen.findByText(/^From Plan A and your four-year plan\./),
+    ).toBeVisible();
+    // Plan A's courses, then what the semester adds; nothing twice.
+    expect(screen.getByTestId("gen-course-MATH240")).toBeVisible();
+    expect(screen.getAllByTestId("gen-course-CMSC351")).toHaveLength(1);
+    // Everything's already listed: Add from doesn't offer it again.
+    await openAddFrom(user);
+    expect(
+      screen.queryByRole("menuitem", { name: /Four-year plan/ }),
+    ).toBeNull();
     await db.fourYear.clear();
   });
 
@@ -417,7 +468,15 @@ describe("Generate", () => {
     );
     await user.click(screen.getByRole("button", { name: "Generate plans" }));
     const nothing = await screen.findByTestId("nothing-fits");
-    expect(nothing).toHaveTextContent("Nothing fits all of that.");
+    expect(nothing).toHaveTextContent(/^No plan fits both\./);
+    expect(screen.getByRole("heading", { name: "No plans" })).toBeVisible();
+    // Each loosening is a row: one press, with what it would unlock.
+    const suggested = within(nothing).getByRole("list", {
+      name: "Suggested changes",
+    });
+    expect(within(suggested).getAllByRole("listitem")[0]).toHaveTextContent(
+      /\d+\+? plans?$/,
+    );
     const relax = within(nothing).getByRole("button", {
       name: /^Allow classes before 9pm/,
     });
@@ -433,64 +492,111 @@ describe("Generate", () => {
     );
   });
 
-  it("keeps the courses above the results, and edits them in the form", async () => {
+  it("shows the results in place of the form, and Edit goes back to it", async () => {
     const { user } = await renderGenerate();
     emptyForm();
     await addCourse(user, "CMSC351");
     await user.click(screen.getByRole("button", { name: "Generate plans" }));
     await screen.findByRole("list", { name: "Generated plans" });
-    // The form gives way to a line of what was asked for, and the chips.
+    // The form gives way to a line of what was asked for, under Prefer.
     expect(screen.getByText("1 course")).toBeVisible();
-    expect(screen.getByRole("group", { name: "Filters" })).toBeVisible();
-    expect(screen.getByRole("group", { name: "Preferences" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: /^Prefer: / })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
     expect(
       screen.queryByRole("combobox", { name: "Add a course" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^\d+ plans?$/ })).toBeVisible();
+    // One filled button at a time: the form's isn't here.
+    expect(screen.queryByRole("button", { name: "Generate plans" })).toBeNull();
 
-    // Unchanged, the form leads back to the same plans.
+    // Unchanged, the form leads back to the same plans without a new run.
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    await user.click(screen.getByRole("button", { name: /^See \d+ plans?$/ }));
+    expect(courseField()).toBeVisible();
+    vi.mocked(track).mockClear();
+    await user.click(screen.getByRole("button", { name: "Generate plans" }));
     await screen.findByRole("list", { name: "Generated plans" });
+    expect(track).not.toHaveBeenCalledWith("generate_run", expect.anything());
 
-    // With other courses, it offers a new run, and the earlier plans stay
-    // reachable.
+    // With other courses, the same button runs again.
     await user.click(screen.getByRole("button", { name: "Edit" }));
     await addCourse(user, "CMSC330");
-    expect(
-      screen.getByRole("button", { name: "Generate again" }),
-    ).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "See earlier plans" }));
-    expect(screen.getByText("1 course")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Generate plans" }));
+    await waitFor(() => expect(screen.getByText("2 courses")).toBeVisible());
+    await screen.findByRole("list", { name: "Generated plans" });
   });
 
-  it("re-ranks the results in place as a preference chip cycles", async () => {
+  it("counts the combinations checked while it runs, and Stop goes back to the form", async () => {
+    // A search that reports progress and never finishes on its own.
+    let cancelled = false;
+    setGenerator({
+      run: (_request, _input, onProgress) => {
+        // As the worker's port does: after the run has started.
+        setTimeout(() => onProgress({ steps: 1240, found: 3 }), 0);
+        return {
+          result: new Promise(() => {}),
+          cancel: () => {
+            cancelled = true;
+          },
+        };
+      },
+    });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(screen.getByRole("button", { name: "Generate plans" }));
+    expect(
+      await screen.findByRole("heading", { name: "Generating plans" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByText(/· Checked 1,240 combinations$/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("status", { name: "Generating plans" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(currentPath()).toMatch(/view=results/));
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(cancelled).toBe(true);
+    expect(courseField()).toBeVisible();
+    expect(currentPath()).not.toMatch(/view=results/);
+  });
+
+  it("re-ranks the results in place when Prefer changes", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
     await user.click(screen.getByRole("button", { name: "Generate plans" }));
     const list = await screen.findByRole("list", { name: "Generated plans" });
-    const prefs = screen.getByRole("group", { name: "Preferences" });
-    // Compact days is on by default; the rows say how compact each is.
+    // Compact days by default; the rows say how compact each is.
     expect(
-      within(prefs).getByRole("button", { name: "Compact days: on" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("combobox", { name: "Prefer: Compact days" }),
+    ).toBeVisible();
     expect(within(list).getAllByTestId("rank-marks")[0]).toHaveTextContent(
       /gaps$/i,
     );
 
-    // A click turns Later starts on; the list re-ranks without leaving.
+    // One choice of six; the list re-ranks without leaving.
     await user.click(
-      within(prefs).getByRole("button", { name: "Later starts: off" }),
+      screen.getByRole("combobox", { name: "Prefer: Compact days" }),
     );
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Compact days",
+      "Fewer days",
+      "Later starts",
+      "Best-rated",
+      "Higher GPAs",
+      "Safest seats",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Later starts" }));
+    expect(draft()?.rankBy).toEqual({ preset: "later-starts" });
     expect(track).toHaveBeenCalledWith("generate_preference_changed", {
       factor: "later-starts",
-      level: 1,
     });
     await waitFor(() =>
       expect(track).toHaveBeenCalledWith(
         "generate_run",
         expect.objectContaining({
           live: true,
-          preferences: ["compact", "later-starts"],
+          rankBy: "later-starts",
+          preferences: ["later-starts"],
         }),
       ),
     );
@@ -505,31 +611,37 @@ describe("Generate", () => {
         / avg start$/,
       ),
     ).toBeVisible();
-
-    // Again counts it double; again turns it off. Keyboard works too.
-    const later = within(prefs).getByRole("button", {
-      name: "Later starts: on",
-    });
-    later.focus();
-    await user.keyboard("{Enter}");
-    const doubled = within(prefs).getByRole("button", {
-      name: "Later starts: counts double",
-    });
-    expect(doubled).toHaveTextContent("Later starts2×");
-    await user.keyboard(" ");
-    expect(
-      within(prefs).getByRole("button", { name: "Later starts: off" }),
-    ).toHaveAttribute("aria-pressed", "false");
-    expect(draft()?.rankBy).toEqual({ preset: "compact" });
-    // Each chip is a place: the URL says what's on, and Back undoes it.
-    await waitFor(() => expect(currentPath()).toMatch(/view=/));
+    // It's a place: the URL says so, and Back would undo it.
+    expect(currentPath()).toMatch(/prefer=later-starts/);
   });
 
-  it("filters the results in place, and says how many plans each filter took out", async () => {
+  it("previews each result on the calendar as the arrow keys move through them", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(screen.getByRole("button", { name: "Generate plans" }));
+    await screen.findByRole("list", { name: "Generated plans" });
+    const first = screen.getByRole("button", { name: /^Option 1: / });
+    // A plain focus doesn't preview: Esc back from the details lands here.
+    first.focus();
+    expect(useUi.getState().previewPlan).toBeNull();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("button", { name: /^Option 2: / })).toHaveFocus();
+    expect(useUi.getState().previewPlan?.label).toBe("Option 2");
+    await user.keyboard("{ArrowUp}");
+    expect(first).toHaveFocus();
+    expect(useUi.getState().previewPlan?.label).toBe("Option 1");
+    // Leaving the list takes the preview with it.
+    await user.tab();
+    expect(useUi.getState().previewPlan).toBeNull();
+    expect(currentView().drill).toBeNull();
+  });
+
+  it("runs again as a filter changes, and says how many plans each filter took out", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("ENGL101", "CMSC132"));
     await user.click(screen.getByRole("button", { name: "Generate plans" }));
     await screen.findByRole("list", { name: "Generated plans" });
+    await user.click(screen.getByRole("button", { name: "Edit" }));
     const filters = screen.getByRole("group", { name: "Filters" });
 
     await user.click(within(filters).getByRole("button", { name: "Days off" }));
@@ -542,7 +654,7 @@ describe("Generate", () => {
       filter: "days-off",
       on: true,
     });
-    // A chip is a place: the URL says so, and Back would undo it.
+    // A filter is a place: the URL says so, and Back would undo it.
     expect(currentPath()).toMatch(/off=/);
     await waitFor(() => {
       const { status } = useGenerateRun.getState();
@@ -550,10 +662,8 @@ describe("Generate", () => {
         status.kind === "done" && status.request.mustHaves.daysOff,
       ).toEqual(["Th"]);
     });
-    // The results stay on screen, re-run in place.
-    expect(
-      screen.getByRole("list", { name: "Generated plans" }),
-    ).toBeInTheDocument();
+    // The form stays on screen; the results behind it are up to date.
+    expect(courseField()).toBeVisible();
     const { status } = useGenerateRun.getState();
     if (status.kind !== "done") throw new Error("the run should be done");
     const count = status.result.filterCounts.find(
@@ -561,10 +671,13 @@ describe("Generate", () => {
     );
     expect(count?.removed).toBeGreaterThan(0);
     expect(
-      within(filters).getByRole("button", {
-        name: "Days off: No Thursdays",
-      }),
-    ).toHaveTextContent(`No Thursdayshides ${count?.removed.toLocaleString()}`);
+      within(filters).getByRole("button", { name: "Days off: Thursdays" }),
+    ).toBeVisible();
+    expect(
+      await within(filters).findByText(
+        `Hides ${count?.removed.toLocaleString()} plans`,
+      ),
+    ).toBeVisible();
     // No plan left has a Thursday class.
     for (const result of status.result.results)
       for (const key of result.sections) {
@@ -642,53 +755,81 @@ describe("Generate", () => {
     ).toBeVisible();
   });
 
-  it("sets filters as settings and preferences as toggles", async () => {
+  it("shows the three most used filters, and the rest behind More filters", async () => {
     const { user } = await renderGenerate();
+    const filters = screen.getByRole("group", { name: "Filters" });
     await user.click(
-      screen.getByRole("combobox", { name: "No classes before: any time" }),
+      within(filters).getByRole("combobox", {
+        name: "No classes before: any time",
+      }),
     );
     await user.click(await screen.findByRole("option", { name: "10am" }));
     expect(draft()?.mustHaves.earliestStart).toBe(600);
     expect(
       screen.getByRole("combobox", { name: "No classes before: 10am" }),
     ).toBeVisible();
-
+    expect(
+      within(filters).getByRole("button", { name: "Days off" }),
+    ).toBeVisible();
     await user.click(screen.getByRole("switch", { name: "Only open seats" }));
     expect(draft()?.mustHaves.openSeatsOnly).toBe(true);
-    expect(
-      screen.getByRole("switch", { name: "Only open seats" }),
-    ).toBeChecked();
 
+    // The rest wait for a click, never a hover.
+    const more = within(filters).getByRole("button", { name: /^More filters/ });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("spinbutton", { name: "Fewest credits" }),
+    ).toBeNull();
+    await user.hover(more);
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("combobox", { name: "No classes after: any time" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("switch", { name: "Time to walk between classes" }),
+    ).toBeChecked();
+    // Keep my blocks free waits for a block, and says so.
+    expect(
+      screen.getByRole("switch", { name: /Keep my .*blocks free/ }),
+    ).toBeVisible();
     await user.type(
       screen.getByRole("spinbutton", { name: "Fewest credits" }),
       "12",
     );
     expect(draft()?.mustHaves.credits).toEqual({ min: 12, max: null });
 
-    // Keep my blocks free waits for a block, and says so.
-    expect(
-      screen.getByRole("switch", { name: /Keep my .*blocks free/ }),
-    ).toBeVisible();
+    // Folded again, it says something behind it is set.
+    await user.click(more);
+    expect(more).toHaveTextContent("More filters· 1 changed");
+  });
 
-    // Compact days is on by default: a click counts it double, then off.
-    await user.click(screen.getByRole("button", { name: "Compact days: on" }));
-    expect(draft()?.rankBy).toEqual({
-      preset: "custom",
-      weights: {
-        compact: 1,
-        "fewer-days": 0,
-        "later-starts": 0,
-        "best-rated": 0,
-        "higher-gpa": 0,
-        "safest-seats": 0,
-      },
+  it("ranks by one preference, picked from Prefer", async () => {
+    const { user } = await renderGenerate();
+    const prefer = screen.getByRole("combobox", {
+      name: "Prefer: Compact days",
     });
-    await user.click(
-      screen.getByRole("button", { name: "Compact days: counts double" }),
-    );
+    await user.click(prefer);
+    await user.click(await screen.findByRole("option", { name: "Fewer days" }));
+    expect(draft()?.rankBy).toEqual({ preset: "fewer-days" });
     expect(
-      screen.getByRole("button", { name: "Compact days: off" }),
+      screen.getByRole("combobox", { name: "Prefer: Fewer days" }),
     ).toBeVisible();
+    // No toggles, and nothing counts double.
+    expect(screen.queryByText("2×")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Preferences" })).toBeNull();
+  });
+
+  it("says when it's working from the saved catalog offline", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await renderGenerate();
+    expect(screen.getByText(/^Offline · using the/)).toBeVisible();
+    // It still generates: the button is there and live.
+    expect(
+      screen.getByRole("button", { name: "Generate plans" }),
+    ).toBeEnabled();
+    online.mockRestore();
   });
 
   it("says what sets each plan apart, and filters by the courses it includes", async () => {

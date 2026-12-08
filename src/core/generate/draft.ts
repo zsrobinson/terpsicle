@@ -1,6 +1,7 @@
 import { wildcardId } from "../catalog/wildcard";
 import {
   type CourseCode,
+  DEFAULT_MUST_HAVES,
   type GenerateDraft,
   type GenerateDraftItem,
   type GenItem,
@@ -148,6 +149,38 @@ export function activeMustHaves(
   if (mustHaves.respectBlocks && hasBlocks) out.push("respect-blocks");
   if (mustHaves.credits.min !== null || mustHaves.credits.max !== null)
     out.push("credits");
+  return out;
+}
+
+/** The three filters the form always shows; the rest wait behind More filters. */
+export const SHOWN_FILTERS: readonly Relaxable[] = [
+  "earliest-start",
+  "days-off",
+  "open-seats-only",
+];
+
+/**
+ * The filters behind More filters that differ from where they start, so
+ * the closed disclosure can say "2 changed" and nothing set is out of mind.
+ * Blocks only count when the term has some: with none, the switch does
+ * nothing either way.
+ */
+export function moreFiltersChanged(
+  mustHaves: MustHaves,
+  hasBlocks: boolean,
+): Relaxable[] {
+  const out: Relaxable[] = [];
+  if (mustHaves.latestEnd !== DEFAULT_MUST_HAVES.latestEnd)
+    out.push("latest-end");
+  if (
+    mustHaves.credits.min !== DEFAULT_MUST_HAVES.credits.min ||
+    mustHaves.credits.max !== DEFAULT_MUST_HAVES.credits.max
+  )
+    out.push("credits");
+  if (mustHaves.enoughTravelTime !== DEFAULT_MUST_HAVES.enoughTravelTime)
+    out.push("enough-travel-time");
+  if (hasBlocks && mustHaves.respectBlocks !== DEFAULT_MUST_HAVES.respectBlocks)
+    out.push("respect-blocks");
   return out;
 }
 
