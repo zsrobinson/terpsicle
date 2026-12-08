@@ -1285,7 +1285,7 @@ describe("a conversation", () => {
       req: react,
       room: courseRoom,
       id,
-      reaction: "eyes",
+      reaction: "👀",
       on: true,
     });
     await b.client.next("ack", (f) => f.req === react);
@@ -1362,29 +1362,130 @@ describe("a conversation", () => {
       req,
       room: courseRoom,
       id,
-      reaction: "check",
+      reaction: "✅",
       on: true,
     });
     expect(
       (await b.client.next("ack", (f) => f.req === req)).message?.reactions,
     ).toEqual({
-      check: ["tclassmate"],
+      "✅": ["tclassmate"],
     });
     expect(await a.client.next("reactions")).toEqual({
       type: "reactions",
       room: courseRoom,
       id,
-      reactions: { check: ["tclassmate"] },
+      reactions: { "✅": ["tclassmate"] },
     });
     b.client.send({
       type: "react",
       req: b.client.req(),
       room: courseRoom,
       id,
-      reaction: "check",
+      reaction: "✅",
       on: false,
     });
     expect((await a.client.next("reactions")).reactions).toEqual({});
+  });
+
+  it("holds 12 distinct reactions, a skin tone counting as its base", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "pick one");
+    const react = async (reaction: string) => {
+      const req = b.client.req();
+      b.client.send({
+        type: "react",
+        req,
+        room: courseRoom,
+        id,
+        reaction,
+        on: true,
+      });
+      return req;
+    };
+    for (const emoji of [
+      "😀",
+      "😃",
+      "😄",
+      "😁",
+      "😆",
+      "😅",
+      "🤣",
+      "😂",
+      "🙂",
+      "🙃",
+      "😉",
+      "👍",
+    ]) {
+      const req = await react(emoji);
+      await b.client.next("ack", (f) => f.req === req);
+    }
+    // A thirteenth is refused, and nobody hears of it.
+    expect((await b.client.error(await react("🎉"))).code).toBe("full");
+    // Another skin tone of one already there still fits.
+    const toned = await react("👍🏽");
+    expect(
+      Object.keys(
+        (await b.client.next("ack", (f) => f.req === toned)).message
+          ?.reactions ?? {},
+      ),
+    ).toHaveLength(13);
+  });
+
+  it("refuses a reaction that isn't one emoji", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "hi");
+    for (const reaction of ["heart", "👍👍", "<b>hi</b>"]) {
+      a.client.send({
+        type: "react",
+        req: a.client.req(),
+        room: courseRoom,
+        id,
+        reaction,
+        on: true,
+      });
+      expect((await a.client.next("error")).code).toBe("bad-frame");
+    }
+  });
+
+  it("reads reactions saved as words, from before any emoji, as their emoji", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "old message");
+    await runInDurableObject(stub(), (_instance, state) => {
+      for (const [word, user] of [
+        ["thumbs", "tstudent"],
+        ["thumbs", "tclassmate"],
+        ["laugh", "tstudent"],
+      ])
+        state.storage.sql.exec(
+          "INSERT INTO reactions (message_id, reaction, user_id, at) VALUES (?, ?, ?, ?)",
+          id,
+          word,
+          user,
+          "2026-09-01T12:00:00.000Z",
+        );
+      // Someone who had both the word and its emoji keeps one.
+      state.storage.sql.exec(
+        "INSERT INTO reactions (message_id, reaction, user_id, at) VALUES (?, ?, ?, ?)",
+        id,
+        "👍",
+        "tstudent",
+        "2026-09-01T12:01:00.000Z",
+      );
+    });
+    // Waking again, the object moves them over.
+    await evictDurableObject(stub(), { webSockets: "close" }).catch(() => {});
+    const words = await runInDurableObject(stub(), (_instance, state) =>
+      state.storage.sql
+        .exec("SELECT reaction, user_id FROM reactions ORDER BY rowid")
+        .toArray(),
+    );
+    expect(words.map((r) => `${r.reaction} ${r.user_id}`).sort()).toEqual(
+      ["👍 tclassmate", "👍 tstudent", "😂 tstudent"].sort(),
+    );
   });
 
   it("puts replies in the room's stream, each quoting the message it answers", async () => {
@@ -1712,7 +1813,7 @@ describe("purgeAuthor", () => {
       req: react,
       room: courseRoom,
       id: theirs,
-      reaction: "check",
+      reaction: "✅",
       on: true,
     });
     await a.client.next("ack", (f) => f.req === react);
@@ -1721,7 +1822,7 @@ describe("purgeAuthor", () => {
       req: b.client.req(),
       room: courseRoom,
       id: shown,
-      reaction: "thumbs",
+      reaction: "👍",
       on: true,
     });
     await b.client.flush();
@@ -1989,7 +2090,7 @@ describe("reports", () => {
       req: a.client.req(),
       room: courseRoom,
       id,
-      reaction: "thumbs",
+      reaction: "👍",
       on: true,
     });
     await c.client.next("reactions", (f) => f.id === id);

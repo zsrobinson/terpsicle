@@ -8,16 +8,17 @@ import {
   localId,
   newestInRoom,
 } from "~/core/chat";
-import type {
-  ChatClientFrame,
-  ChatErrorCode,
-  ChatMessage,
-  ChatMessageId,
-  ChatServerFrame,
-  CourseCode,
-  Reaction,
-  RoomId,
-  TermId,
+import {
+  type ChatClientFrame,
+  type ChatErrorCode,
+  type ChatMessage,
+  type ChatMessageId,
+  type ChatServerFrame,
+  type CourseCode,
+  canAddReaction,
+  type Reaction,
+  type RoomId,
+  type TermId,
 } from "~/core/schema";
 import { claimHelpLine } from "./help-line";
 import { ChatSocket, type SocketLike, type SocketStatus } from "./socket";
@@ -435,6 +436,9 @@ export class CourseChatSession {
   ): Promise<ChatResult> {
     const you = this.#snapshot.conversation.you;
     const message = this.#snapshot.conversation.byId[id];
+    // A message that has all it can hold: the object would say so too.
+    if (on && message && !canAddReaction(message.reactions, reaction))
+      return { ok: false, code: "full", retryAfter: null };
     // Shown at once; the ack (or the next reactions frame) settles it.
     if (you && message) {
       const who = message.reactions[reaction] ?? [];

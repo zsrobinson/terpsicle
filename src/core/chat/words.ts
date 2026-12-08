@@ -1,10 +1,4 @@
-import type {
-  CourseCode,
-  Meeting,
-  Minutes,
-  Reaction,
-  SectionCode,
-} from "../schema";
+import type { CourseCode, Meeting, Minutes, SectionCode } from "../schema";
 import { formatDays, formatTime } from "../time/format";
 
 // Plain words for rooms' details and descriptions (SPEC §3.13): "MWF 10am ·
@@ -127,17 +121,6 @@ export function sectionRoomDescription(
 ): string {
   return `People in section ${sectionCode} of ${courseCode}, from their plans`;
 }
-
-// ---------- reactions ----------
-
-/** Accessible names and tooltips for the reaction set. */
-export const REACTION_WORDS = {
-  thumbs: "Thumbs up",
-  check: "Done",
-  eyes: "Looking",
-  laugh: "Funny",
-  question: "Question",
-} as const satisfies Record<Reaction, string>;
 
 /**
  * What's left of a message its author deleted after the room saw it (the

@@ -6,7 +6,9 @@
 // answer as if every table were empty and the schema is made on first write.
 import { z } from "zod";
 import {
+  canAddReaction,
   HeldReasonSchema,
+  LEGACY_REACTIONS,
   type Reaction,
   ReactionSchema,
   type Reactions,
@@ -136,6 +138,18 @@ export class ObjectStore {
       this.sql.exec("ALTER TABLE messages ADD COLUMN deleted_at TEXT");
     // Objects made before reports hid messages per reader.
     this.sql.exec(HIDES);
+    // Reactions stored as the five words from before any emoji (23C) take
+    // their emoji. Where someone had both, the emoji row stays.
+    for (const [word, emoji] of Object.entries(LEGACY_REACTIONS))
+      this.sql.exec(
+        "UPDATE OR IGNORE reactions SET reaction = ? WHERE reaction = ?",
+        emoji,
+        word,
+      );
+    this.sql.exec(
+      "DELETE FROM reactions WHERE reaction IN (SELECT value FROM json_each(?))",
+      JSON.stringify(Object.keys(LEGACY_REACTIONS)),
+    );
   }
 
   private get sql(): SqlStorage {
@@ -400,15 +414,20 @@ export class ObjectStore {
     return out;
   }
 
-  /** Adds or takes back one person's reaction. */
+  /**
+   * Adds or takes back one person's reaction. False, and nothing changes,
+   * when adding a new one to a message that has all it can hold.
+   */
   setReaction(
     id: string,
     reaction: Reaction,
     userId: string,
     on: boolean,
     at: string,
-  ): void {
-    if (on)
+  ): boolean {
+    if (on) {
+      const held = this.reactionsFor([id]).get(id) ?? {};
+      if (!canAddReaction(held, reaction)) return false;
       this.sql.exec(
         "INSERT INTO reactions (message_id, reaction, user_id, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
         id,
@@ -416,13 +435,14 @@ export class ObjectStore {
         userId,
         at,
       );
-    else
+    } else
       this.sql.exec(
         "DELETE FROM reactions WHERE message_id = ? AND reaction = ? AND user_id = ?",
         id,
         reaction,
         userId,
       );
+    return true;
   }
 
   /**

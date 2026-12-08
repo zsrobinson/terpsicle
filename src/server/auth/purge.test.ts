@@ -141,7 +141,7 @@ async function seedChat(course: string, people: readonly string[]) {
     people.forEach((person, n) => {
       const other = ids[(n + 1) % ids.length];
       if (other)
-        store.setReaction(other, "check", person, true, NOW.toISOString());
+        store.setReaction(other, "✅", person, true, NOW.toISOString());
       const reported = ids[(n + 2) % ids.length];
       if (reported && reported !== ids[n])
         store.hide(reported, person, NOW.toISOString());

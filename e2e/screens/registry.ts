@@ -372,9 +372,40 @@ async function syncedPlan(
   });
 }
 
+/**
+ * The reaction picker open on a message of yours. In its own room, so the
+ * empty-room state stays empty.
+ */
+async function reactionPicker(page: Page, viewport: Viewport) {
+  const field = page.getByRole("textbox", { name: /^Message CMSC351/ });
+  await expect(field).toBeVisible(LOAD);
+  await field.fill("Anyone want to study for the midterm?");
+  await field.press("Enter");
+  const mine = page
+    .getByRole("log", { name: "Messages" })
+    .getByRole("article")
+    .filter({ hasText: "Anyone want to study for the midterm?" })
+    .last();
+  await expect(mine).toBeVisible(LOAD);
+  const react = mine.getByRole("button", { name: "React", exact: true });
+  await expect(async () => {
+    if (!(await react.isVisible())) {
+      if (viewport === "phone") await mine.locator("[data-message-body]").tap();
+      else await mine.hover();
+    }
+    await react.click({ timeout: 1_000 });
+  }).toPass(LOAD);
+  await expect(
+    page
+      .getByRole("dialog", { name: "Add a reaction" })
+      .getByRole("option", { name: "Thumbs up", exact: true })
+      .first(),
+  ).toBeVisible(LOAD);
+}
+
 /** A room, with its rules read once, as a returning person sees it. */
-async function roomRead(page: Page) {
-  await page.goto("/chat/CMSC131/everyone");
+async function roomRead(page: Page, path = "/chat/CMSC131/everyone") {
+  await page.goto(path);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible(LOAD);
   const gotIt = page.getByRole("button", { name: "Got it" });
   if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
@@ -1573,6 +1604,15 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
+  {
+    route: "/chat/$course/$room",
+    state: "reaction picker",
+    kind: "filled",
+    path: "/chat/CMSC351/everyone",
+    signedIn: true,
+    setup: (page) => roomRead(page, "/chat/CMSC351/everyone"),
+    ready: reactionPicker,
+  },
 
   // Reviews
   {
@@ -1673,6 +1713,17 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
   // its slots keep their widths from the first paint, so neither the
   // scheduler's bar nor Plan's lists a frame shift any more.
 
+  // A room that already has messages (the reaction picker's, from the
+  // capture before it) can shift on a phone as its history lands: the day
+  // line, the join line and the newest message come in after the first
+  // paint. The empty room doesn't. Waits on the room's own loading fix.
+  {
+    route: "/chat/$course/$room",
+    state: "reaction picker",
+    viewport: "phone",
+    check: "cls",
+    reason: "a phone's room with history shifts as its messages arrive",
+  },
   // The scheduler's workbench settles as its data loads: the calendar moves
   // down 50px on a desktop, a phone's sheet and lists move as their rows
   // come (§6.8 row 6: the grid's fixed position and the phone drawer). The

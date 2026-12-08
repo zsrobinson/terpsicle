@@ -4,6 +4,7 @@ import type {
   HeldReason,
   Moderation,
 } from "../schema";
+import { MAX_REACTIONS } from "../schema/reactions";
 import { campusDate, stopEndWords } from "../time/format";
 
 // Plain words for a conversation (SPEC §3.13, with contractions): times and
@@ -156,6 +157,9 @@ function waitWords(seconds: number): string {
   return `${hours} hour${hours === 1 ? "" : "s"}`;
 }
 
+/** What the picker says in place of its grid when a message can't take more. */
+export const FULL_REACTIONS_WORDS = `This message has all ${MAX_REACTIONS} reactions it can hold`;
+
 /** Why a send or change didn't go through, in words (never red). */
 export function chatErrorWords(
   code: ChatErrorCode,
@@ -183,6 +187,8 @@ export function chatErrorWords(
       return "Terpsicle was updated. Reload to keep chatting.";
     case "bad-frame":
       return "That didn't send. Try again.";
+    case "full":
+      return `${FULL_REACTIONS_WORDS}.`;
   }
 }
 

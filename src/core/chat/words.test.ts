@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { anUntimedMeeting, aTbaMeeting, aTimedMeeting } from "~/fixtures";
-import { REACTIONS } from "../schema";
 import { instructorShortName, instructorsWords } from "./room-paths";
 import {
   compactTimeRange,
   placeWords,
-  REACTION_WORDS,
   rangeWords,
   sectionCodesWords,
   startWords,
@@ -86,8 +84,4 @@ describe("sectionCodesWords", () => {
       "0101, 0103 and 0201",
     );
   });
-});
-
-it("names every reaction", () => {
-  expect(Object.keys(REACTION_WORDS)).toEqual([...REACTIONS]);
 });

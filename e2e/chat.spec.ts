@@ -269,12 +269,14 @@ test(
 
     const theirs = message(classmate.page, first);
     await messageAction(theirs, "React", isMobile);
+    // The picker opens on "Frequently used", which starts with 👍.
     await classmate.page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Thumbs up", exact: true })
+      .getByRole("dialog", { name: "Add a reaction" })
+      .getByRole("option", { name: "Thumbs up", exact: true })
+      .first()
       .click();
     await expect(
-      message(page, first).getByRole("button", { name: "Thumbs up: 1 person" }),
+      message(page, first).getByRole("button", { name: "👍, 1 reaction" }),
     ).toBeVisible();
 
     // A reply goes in the room's stream with a quote of the message it
