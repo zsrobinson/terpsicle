@@ -149,6 +149,31 @@ export function recordLayoutShifts(frame: string): void {
           const r = el.getBoundingClientRect();
           return `${name(el)} [${r.left.toFixed(2)}–${r.right.toFixed(2)}, ${getComputedStyle(el).position}]`;
         });
+    // Still nothing: what reaches nearest the edge, its ::after included
+    // (a 44px hit area around a smaller button).
+    if (sideways.at(-1)?.nodes.length === 0) {
+      const reach = [...document.body.querySelectorAll("*")]
+        .filter((el) => getComputedStyle(el).position !== "fixed")
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const after = getComputedStyle(el, "::after");
+          const pseudo =
+            after.content !== "none" && after.position === "absolute"
+              ? r.left + r.width / 2 + Number.parseFloat(after.width) / 2
+              : 0;
+          return {
+            el,
+            right: Math.max(r.right, pseudo),
+            pseudo: pseudo > r.right,
+          };
+        })
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 3);
+      (sideways.at(-1) as { nodes: string[] }).nodes = reach.map(
+        (x) =>
+          `nearest ${name(x.el)} to ${x.right.toFixed(2)}${x.pseudo ? " (its ::after)" : ""}, body ${document.body.scrollWidth}`,
+      );
+    }
   });
   const watch = () => {
     const root = document.documentElement;
