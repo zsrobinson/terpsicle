@@ -24,10 +24,10 @@ test.afterEach(() => {
 async function openGenerate(page: Page, isMobile: boolean) {
   await openScheduleTool(page, isMobile, "Generate");
   if (isMobile)
-    // A tool is a pushed page on a phone: the drawer at full.
+    // A tool is a tab on a phone: raised from peek, the drawer at half.
     await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
       "data-snap",
-      "full",
+      "half",
     );
   await expect(
     page.getByRole("heading", { name: "Generate" }).first(),

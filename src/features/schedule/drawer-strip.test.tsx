@@ -4,15 +4,17 @@ import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { switchSection } from "./actions";
+import { chooseTool } from "./drawer-strip";
 import { closeToTab, currentView, openDrill } from "./schedule-nav";
 import { renderShell, settle } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
-// The phone's courses sheet (docs/design/hybrid.md §2): the drawer's strip
-// names the tool you're in and opens the Tools menu; a tool is a pushed
-// page (full, the tab bar stepped aside), Courses rests at half, and a
-// course read over a tool comes down to half, over the calendar.
+// The phone's tool strip (docs/PRODUCT-MODEL.md §2.3): the drawer's header
+// is the rail turned sideways, every tool a button and the one you're on a
+// named pill. Choosing a tool is a tab, not a push: the drawer stays where
+// it is, or rises from peek to show it. Travel and Blocks are in its More
+// menu, with Undo and Redo. A drill-in's Back row takes the strip's place.
 
 let media: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -34,62 +36,106 @@ const tools = () => screen.findByRole("navigation", { name: "Tools" });
 const snap = () => useUi.getState().drawerSnap;
 
 describe("a phone's schedule strip", () => {
-  it("names the tool and lists every one in the Tools menu", async () => {
-    const { user } = await renderShell();
-    const strip = await tools();
-    await user.click(
-      within(strip).getByRole("button", { name: "Courses. Choose a tool" }),
-    );
-    const menu = await screen.findByRole("menu");
-    const items = within(menu).getAllByRole("menuitemradio");
-    expect(items.map((i) => i.textContent)).toEqual([
-      "Courses",
-      "Search",
-      "Problems",
-      "Travel",
-      "Blocks",
-      "Generate",
-      "Register",
-    ]);
+  it("arrives at peek, wherever the drawer was", async () => {
+    act(() => useUi.getState().setDrawerSnap("full"));
+    // Not Courses, so no first-visit guide to rise for.
+    await renderShell({ path: "/schedule/search" });
+    await settle();
+    expect(snap()).toBe("peek");
+    expect(screen.queryByRole("navigation", { name: "Tools" })).toBeNull();
     expect(
-      within(menu).getByRole("menuitemradio", { name: "Courses" }),
-    ).toHaveAttribute("aria-checked", "true");
+      screen.getByRole("button", { name: /^Search\. Raise the panel$/ }),
+    ).toBeVisible();
   });
 
-  it("opens a tool as a pushed page, and Back returns to Courses at half", async () => {
-    const { user } = await renderShell();
+  it("shows the tools, the one you're on pressed", async () => {
+    await renderShell();
     const strip = await tools();
-    await user.click(within(strip).getByRole("button", { name: "Search" }));
-    expect(currentView().tab).toBe("search");
-    expect(snap()).toBe("full");
-    await user.click(
-      within(await tools()).getByRole("button", { name: "Back to Courses" }),
-    );
-    expect(currentView().tab).toBe("courses");
-    expect(snap()).toBe("half");
+    const buttons = within(strip).getAllByRole("button");
+    expect(
+      buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent),
+    ).toMatchInlineSnapshot(`
+      [
+        "Courses",
+        "Search",
+        "Problems",
+        "Generate",
+        "Register",
+        "More tools",
+      ]
+    `);
+    expect(
+      within(strip).getByRole("button", { name: "Courses" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(strip).getByRole("button", { name: "Search" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("brings a course read over a tool down to half, and back to the tool's page", async () => {
+  it("moves between tools where the drawer is, and raises it from peek", async () => {
     const { user } = await renderShell();
+    act(() => useUi.getState().setDrawerSnap("full"));
     await user.click(
       within(await tools()).getByRole("button", { name: "Search" }),
     );
+    expect(currentView().tab).toBe("search");
     expect(snap()).toBe("full");
+    act(() => useUi.getState().setDrawerSnap("half"));
+    await user.click(
+      within(await tools()).getByRole("button", { name: /^Problems/ }),
+    );
+    expect(currentView().tab).toBe("problems");
+    expect(snap()).toBe("half");
+    act(() => useUi.getState().setDrawerSnap("peek"));
+    act(() => chooseTool("generate"));
+    await settle();
+    expect(currentView().tab).toBe("generate");
+    expect(snap()).toBe("half");
+  });
+
+  it("keeps Travel and Blocks in its More menu", async () => {
+    const { user } = await renderShell();
+    await user.click(
+      within(await tools()).getByRole("button", { name: "More tools" }),
+    );
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitemradio")
+        .map((i) => i.textContent),
+    ).toEqual(["Travel", "Blocks"]);
+    await user.click(
+      within(menu).getByRole("menuitemradio", { name: "Travel" }),
+    );
+    expect(currentView().tab).toBe("travel");
+    // The folded tool you're on shows on the More button, pressed in look.
+    expect(
+      within(await tools()).getByRole("button", { name: "Travel. More tools" }),
+    ).toBeVisible();
+  });
+
+  it("gives a drill-in one header row, and brings a course down to half", async () => {
+    await renderShell();
+    act(() => useUi.getState().setDrawerSnap("full"));
     act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
     await settle();
     expect(currentView().drill?.kind).toBe("course");
+    // Read on the calendar: the drawer comes down so the week shows.
     expect(snap()).toBe("half");
+    // Back and the course's name, in place of the strip, not under it.
+    expect(screen.queryByRole("navigation", { name: "Tools" })).toBeNull();
     act(() => closeToTab());
     await settle();
-    expect(currentView()).toMatchObject({ tab: "search", drill: null });
-    expect(snap()).toBe("full");
+    expect(currentView()).toMatchObject({ tab: "courses", drill: null });
+    expect(await tools()).toBeVisible();
+    expect(snap()).toBe("half");
   });
 
-  it("keeps Undo and Redo in the Tools menu, naming the change", async () => {
+  it("keeps Undo and Redo in the More menu, naming the change", async () => {
     const { user } = await renderShell();
     const menu = async () => {
       await user.click(
-        within(await tools()).getByRole("button", { name: /Choose a tool$/ }),
+        within(await tools()).getByRole("button", { name: /More tools$/ }),
       );
       return screen.findByRole("menu");
     };

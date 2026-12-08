@@ -119,6 +119,14 @@ How a page sits under the family bar: note (560px: Settings, sign-in), reading (
 **Workbench**:
 A product laid out like the scheduler: the rail of views, the sidebar and the canvas, with the same drawer on phones. Schedule and Plan are workbenches. Code has it in `src/components/workbench`.
 
+**Workbench drawer**:
+The sidebar on a phone: a bottom drawer that's always there, with three **detents**. **Peek** is one 56px row on the tab bar, the tool's name and its one line ("Courses · 4 courses, 14 credits"), the whole row a button that raises it. **Half** shows the tool strip and the panel with the canvas above; **full** is the panel alone, the tab bar stepped aside. Arriving at any address rests it at peek; choosing a tool raises it from peek and otherwise leaves it where it is. Code says `WorkbenchDrawer`, `DrawerSnap` and `PeekRow`.
+_Avoid_: sheet (a sheet comes and goes), pushed page (a tool isn't one)
+
+**Tool strip**:
+The workbench drawer's header on a phone: the rail turned sideways, every tool a button and the one you're on a named pill, drawn with the tab bar's sliding pill. Schedule's two that don't fit (Travel and Blocks) are in its **More** menu, with Undo and Redo. A drill-in's Back row takes its place, so the drawer has one header row. Code says `ToolStrip` and `SlidingPill`.
+_Avoid_: tools menu, drawer tabs
+
 **Term**:
 A semester Testudo lists (fall, spring, summer or winter). A term is **active** while Testudo lists it and **archived** after, shown under "Past terms".
 

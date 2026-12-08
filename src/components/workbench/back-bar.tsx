@@ -25,7 +25,11 @@ export function DrillBackBar({
   // From one plan's CMSC351 back to another's: "Back", not "CMSC351".
   const same = back.label === name;
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-hairline border-b px-4">
+    <div
+      // One row, in place of the panel's header (the gate's panel-anatomy).
+      data-panel-header="drill"
+      className="flex h-12 shrink-0 items-center gap-2 border-hairline border-b px-4"
+    >
       <WithTooltip
         label={same ? "Back" : `Back to ${back.label}`}
         shortcut="Esc"

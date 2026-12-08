@@ -168,7 +168,7 @@ The theme can only be changed inside `/schedule` (the only uses are `ThemeToggle
   - ink fill: `filter-chips.tsx:32-38`, `sections.tsx:163-172`, `block-form.tsx:89-97` presets
   - accent fill: `must-haves.tsx:161-172`, `block-form.tsx:130-140`, `results.tsx:272-281`
   - bg-hover: `grades.tsx:184-195`
-- **Rail vs drawer tab buttons**: `RailButton` and `DrawerTab` (`components/workbench/rail.tsx`, `drawer.tsx`), one each for every workbench.
+- **Rail vs drawer tab buttons**: `RailButton` and `ToolStripItem` (`components/workbench/rail.tsx`, `tool-strip.tsx`), one each for every workbench.
 - **Search boxes, one style left** (Reviews, Chat and Schedule use `SearchField`):
 - **Text inputs** (no shared Input):
 - **Account entry, 3**: `AccountButton`, `AccountLink`, and the marketing Sign-in.

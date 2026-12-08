@@ -1042,3 +1042,8 @@ Revisit if: people report deleting by accident anyway, or find the second press 
 2026-12-07 · owner (17B) · phones
 "just do everything", taking 17B: the tab you're on is a 40px pill in its product's soft tint (Home's is ink's), its mark in color and its name in semibold ink at 14px; the other tabs are their marks alone, gray at half strength, with their names kept for screen readers and tooltips. Moving to a tab opens its name from nothing to its width over 280ms (`cubic-bezier(.2,.8,.2,1)`), with no width animation under Reduce Motion. Tap-to-top, Plan's slot, the hide rules and `aria-current` stay. It fits from 320 points. This changes "Phones get a tab bar"'s labeled tabs.
 Revisit if: people can't find a tab by its mark alone.
+
+### The phone workbench: arrive at peek, a tool is a tab
+2026-12-08 · agent (docs/PRODUCT-MODEL.md §8, PR 5) · phones
+Schedule's and Plan's drawers rest at peek on every arrival, a link to a tool or a course included, so the canvas is what you see and nothing moves as the page loads; only a first visit's way in raises them (Schedule's guide until it moves to the canvas, Plan's Import and Samples). Choosing a tool from the tool strip is a tab, not a pushed page: it raises peek to half and otherwise leaves the drawer where it is. Schedule's seven tools don't fit 390px, so Travel and Blocks fold into the strip's More menu (with Undo and Redo) rather than scrolling sideways, until they fold into Problems and Courses (PR 7); the strip still scrolls as a fallback for large text. This replaces the pushed pages of docs/design/hybrid.md §2.
+Revisit if: people arriving from a link look for the panel and don't find the peek row, or PR 7 leaves more than five tools.

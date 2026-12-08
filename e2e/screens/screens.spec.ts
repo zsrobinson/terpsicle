@@ -17,6 +17,7 @@ import {
   layoutShifts,
   measureFrame,
   oneH1,
+  panelAnatomy,
   recordFirstFrame,
   recordLayoutShifts,
   settledFrame,
@@ -36,7 +37,8 @@ import {
 // light and dark. Each capture is saved under test-results/screens/ and
 // checked for covered or clipped text, more than one filled button per
 // view, sideways scroll, axe, layout shift in the frame or over 0.02, the
-// frame the same at first paint and settled, and one <h1>. Then the frame
+// frame the same at first paint and settled, one <h1>, and a phone panel's
+// anatomy (one 48px header row, one scroll area). Then the frame
 // across the products, signed out and in (`frame-same`). A finding fails
 // the capture unless the registry lists it as a known failure with its
 // reason.
@@ -221,6 +223,7 @@ for (const screen of SCREENS)
       for (const [what, check] of [
         ["page", () => page.evaluate(inspectPage)],
         ["headings", () => oneH1(page)],
+        ["panel", () => panelAnatomy(page, viewport)],
         ["layout shifts", () => layoutShifts(page)],
         ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],

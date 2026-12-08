@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { OPEN_VIEW, scheduleTools } from "./sidebar";
+import { OPEN_VIEW, raiseDrawer, scheduleTools } from "./sidebar";
 
 // Search and course details on `pnpm dev:mock?demo=1`: hover a result for
 // its ghosts, open it, switch from the section list; filter chips; course
@@ -35,7 +35,7 @@ const calendar = (page: Page) =>
   page.getByRole("region", { name: "Week calendar" });
 const searchBox = (page: Page) =>
   page.getByRole("combobox", { name: "Search courses" });
-/** The phone strip's Search, which opens Search as a pushed page. */
+/** The phone strip's Search: the tool, where the drawer is. */
 const searchTab = (page: Page) =>
   scheduleTools(page).getByRole("button", { name: "Search", exact: true });
 /**
@@ -288,12 +288,18 @@ test.describe("desktop", () => {
 
 test.describe("phone", () => {
   test.skip(({ isMobile }) => !isMobile, "phone layout");
-  // Each test starts by tapping the drawer's Search tab, which comes with
-  // the demo, before the term's catalog: waited for as the tap will. The
+  // Each test starts by raising the drawer from peek and tapping the
+  // strip's Search, which come with the demo, before the term's catalog:
+  // waited for as the taps will. The
   // calendar's first paint waits for the catalog, and on a cold WebKit page
   // that took most of an assertion's 5 s (PR #250). Search's results wait
   // for it too, and the taps on them wait for them.
-  test.beforeEach(({ page }) => open(page, (p) => searchTab(p).waitFor()));
+  test.beforeEach(({ page }) =>
+    open(page, async (p) => {
+      await raiseDrawer(p);
+      await searchTab(p).waitFor();
+    }),
+  );
 
   test("search and open a course in the drawer", { tag: "@phone" }, async ({
     page,

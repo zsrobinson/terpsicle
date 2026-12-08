@@ -10,7 +10,7 @@ import { scheduleTools } from "./sidebar";
 test.skip(({ isMobile }) => !isMobile, "phone layout");
 
 const drawer = (page: Page) => page.locator("[data-workbench-drawer]");
-/** The strip's Search, which opens Search as a pushed page (full). */
+/** The strip's Search: the tool, where the drawer is. */
 const searchButton = (page: Page) =>
   scheduleTools(page).getByRole("button", { name: "Search", exact: true });
 

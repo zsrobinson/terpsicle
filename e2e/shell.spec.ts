@@ -327,12 +327,27 @@ test.describe("phone", () => {
     page,
   }) => {
     await open(page);
-    // The strip names the tool you're in; its menu lists every one.
+    // The strip is the rail turned sideways: every tool, the one you're in
+    // pressed, and More with the two the strip folds away.
     const tools = scheduleTools(page);
-    const trigger = tools.getByRole("button", { name: /Choose a tool$/ });
-    await expect(trigger).toHaveAttribute("aria-label", /^Courses[.,]/);
-    await trigger.tap();
-    await expect(page.getByRole("menuitemradio")).toHaveText(TAB_LABELS);
+    await expect(tools.getByRole("button")).toHaveCount(6);
+    for (const [i, name] of [
+      "Courses",
+      "Search",
+      "Problems",
+      "Generate",
+      "Register",
+      "More tools",
+    ].entries())
+      await expect(tools.getByRole("button").nth(i)).toHaveAccessibleName(name);
+    await expect(
+      tools.getByRole("button", { name: "Courses", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await tools.getByRole("button", { name: "More tools" }).tap();
+    await expect(page.getByRole("menuitemradio")).toHaveText([
+      "Travel",
+      "Blocks",
+    ]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
     // A phone's calendar opens on the day's agenda (Day | Week).
@@ -358,7 +373,7 @@ test.describe("phone", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  test("a tool is a pushed page, Back returns to Courses at half, and the handle still moves it", {
+  test("a link rests the drawer at peek; a tool is a tab, and the handle moves it", {
     tag: "@phone",
   }, async ({ page }) => {
     // With a populated plan there is no adaptive first-visit rise to race.
@@ -371,36 +386,46 @@ test.describe("phone", () => {
     // 5 s (the app's modules, unbundled): waited for as an action would.
     await drawer(page).waitFor();
     await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+    // At peek, one row: the tool and its status, and no strip.
+    const peek = page.locator("[data-drawer-peek]");
+    await expect(peek).toHaveAttribute(
+      "aria-label",
+      /^Courses, \d+ courses?, .+\. Raise the panel$/,
+    );
+    await expect(tools).toHaveCount(0);
 
-    // Search opens as a pushed page: full, under the family bar, with the
-    // tab bar stepped aside.
-    await tools.getByRole("button", { name: "Search", exact: true }).tap();
-    await expect(drawer(page)).toHaveAttribute("data-snap", "full");
-    await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
-    await expect.poll(() => drawerTop(page)).toBeCloseTo(48, -1);
-    await expect(tabBar).toBeHidden();
-
-    // Back is Courses, at half: the calendar shows again, and the tab bar.
-    await tools.getByRole("button", { name: "Back to Courses" }).tap();
+    // The row raises it to half, the strip its header.
+    await peek.tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     await expect
       .poll(() => drawerTop(page))
       .toBeCloseTo(viewport.height / 2, -1);
-    await expect(tabBar).toBeVisible();
 
-    // The handle still moves it: half, full, then down to peek.
+    // A tool is a tab: Search, where the drawer is.
+    await tools.getByRole("button", { name: "Search", exact: true }).tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
+    await expect(
+      tools.getByRole("button", { name: "Search", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    // Full is under the family bar, with the tab bar stepped aside; a tool
+    // chosen there stays there.
     await page.getByRole("button", { name: "Raise the panel" }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "full");
-    await page.getByRole("button", { name: "Lower the panel" }).tap();
-    await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
-
-    // Search lowered to peek: the search box still shows; tapping it raises
-    // the drawer all the way, so the results aren't typed below the
-    // screen's edge or under the keyboard (e2e/drawer-keyboard.spec.ts).
-    await tools.getByRole("button", { name: "Search", exact: true }).tap();
+    await expect.poll(() => drawerTop(page)).toBeCloseTo(48, -1);
+    await expect(tabBar).toBeHidden();
+    await tools.getByRole("button", { name: "Courses", exact: true }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "full");
     await page.getByRole("button", { name: "Lower the panel" }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+    await expect(tabBar).toBeVisible();
+
+    // Tapping the search box raises the drawer all the way, so the results
+    // aren't typed below the screen's edge or under the keyboard
+    // (e2e/drawer-keyboard.spec.ts).
+    await peek.tap();
+    await tools.getByRole("button", { name: "Search", exact: true }).tap();
+    await expect(drawer(page)).toHaveAttribute("data-snap", "half");
     await page.getByRole("combobox", { name: "Search courses" }).tap();
     await expect(drawer(page)).toHaveAttribute("data-snap", "full");
     await page.keyboard.type("cmsc 401");

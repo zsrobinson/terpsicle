@@ -17,7 +17,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 
 | Check | Fails when |
 | --- | --- |
-| `covered` | A visible text's box is 30% or more under another painted element. Ignored: tooltips, an open popup or dialog over the page, and the fixed frame or a sheet over content that scrolls under it. |
+| `covered` | A visible text's box is 30% or more under another painted element. Ignored: tooltips, an open popup or dialog over the page, and the fixed frame or a sheet over content that scrolls under it, and a line scrolled nearly out of its list (under a third of it showing at the edge). The finding says what of the words shows and where the cover starts. |
 | `clipped` | A text runs past an ancestor that hides overflow by more than a few pixels, without the kit's truncation (`truncate`, `line-clamp-*`). Scroll containers don't count: you can scroll to the rest. |
 | `primary` | More than one filled button (the kit's `Button` with its default look, `data-variant="default"`) in one view: the page, or one open dialog, menu or popup. |
 | `hscroll` | The page scrolls sideways once loaded, or a phone zoomed out while it loaded (fixed bars jump); the finding names what sticks out. |
@@ -26,6 +26,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `frame-same` | The bar, its start (the wordmark and product tabs) or its account cluster isn't where and as wide as it was at the first paint, give or take a pixel (`docs/PRODUCT-MODEL.md` §2.2). Two more runs per size hold it across the products: a page of each product, Home and Settings, signed out and signed in, where only the start's width (the current product's pill) may differ. |
 | `cls` | Layout shift without recent input, from navigation to settled, totals over 0.02. |
 | `h1` | The page doesn't have exactly one level-1 heading. |
+| `panel-anatomy` | On a phone, a workbench panel (Schedule's or Plan's, `data-workbench-panel`) has more than one header row, a header (`data-panel-header`) that isn't 48px give or take a pixel, more than one area that scrolls, or the tool strip showing over a drill-in's Back bar (`docs/PRODUCT-MODEL.md` §4 rule 17). A panel with no header passes (Search's field stands in for one), and so does one the drawer holds at peek. Desktop waits on its own pass: a desktop panel header with a status line is 52px. |
 | `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
 
 The design-system test (`src/components/design-tokens.test.ts`) holds the

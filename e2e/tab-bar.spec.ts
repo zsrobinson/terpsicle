@@ -180,20 +180,20 @@ test("the drawer rests on the tab bar, and pulled all the way up covers it", asy
     "data-drawer-snap",
     "peek",
   );
-  // At peek, the drawer's strip and its panel's header sit above the bar.
+  // At peek, one 56px row sits on the bar: the tool and its status, with
+  // no strip and none of the panel.
   const bar = await box(page, "[data-tab-bar]");
+  const peek = page.locator("[data-drawer-peek]");
   await expect
     .poll(async () => {
-      const strip = await page
-        .getByRole("navigation", { name: "Tools", exact: true })
-        .boundingBox();
-      return strip ? strip.y + strip.height <= bar.y : false;
+      const row = await peek.boundingBox();
+      return row ? Math.round(bar.y - (row.y + row.height)) : null;
     })
-    .toBe(true);
-  const header = await drawer(page)
-    .getByText("Plan A", { exact: true })
-    .boundingBox();
-  expect((header?.y ?? 0) + (header?.height ?? 0)).toBeLessThanOrEqual(bar.y);
+    .toBeGreaterThanOrEqual(0);
+  expect(Math.round((await peek.boundingBox())?.height ?? 0)).toBe(56);
+  await expect(
+    page.getByRole("navigation", { name: "Tools", exact: true }),
+  ).toHaveCount(0);
 
   // At full, the tab bar steps aside; any lower snap brings it back.
   await page.getByRole("button", { name: "Raise the panel" }).tap();
@@ -216,6 +216,9 @@ test("a sheet covers it, even one opened from inside the drawer", {
     content: ":root { --safe-top: 47px; --safe-bottom: 34px; }",
   });
   await expect(tabBar(page)).toBeVisible();
+  // A link rests the drawer at peek: raised, the course shows.
+  await page.locator("[data-drawer-peek]").tap();
+  await expect(drawer(page)).toHaveAttribute("data-snap", "half");
   // Course details' Reviews preview: a sheet opened inside the workbench
   // drawer, which Base UI would nest under the tab bar.
   await drawer(page)

@@ -4,7 +4,7 @@ import { focusSearch } from "./search-panel";
 import { usePlanWorkbench } from "./workbench-store";
 
 // Moving between Plan's views, as the scheduler's rail and drawer do
-// (src/features/schedule/actions.ts `clickRailTab`, mobile-drawer.tsx `tapTab`). A view
+// (src/features/schedule/actions.ts `clickRailTab`, drawer-strip.tsx `chooseTool`). A view
 // is a route, so each move is a navigation; the sidebar and drawer follow.
 
 /** Goes to a view, closing any course open over it; Search takes focus. */
@@ -37,11 +37,12 @@ export function clickRailView(nav: PlanNav, tab: PlanTab): void {
 }
 
 /**
- * A view from a phone's strip or its Views menu (docs/design/hybrid.md §2):
- * GenEd, Plan's home, rests at half; every other view is a pushed page, at
- * full, with the tab bar stepped aside.
+ * A view from a phone's tool strip (docs/PRODUCT-MODEL.md §2.3): the view,
+ * in the drawer where it is. Moving between views is a tab, not a push, so
+ * nothing else moves.
  */
 export function chooseView(nav: PlanNav, tab: PlanTab): void {
   go(nav, tab);
-  usePlanWorkbench.getState().setDrawerSnap(tab === "gened" ? "half" : "full");
+  const ui = usePlanWorkbench.getState();
+  if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
 }

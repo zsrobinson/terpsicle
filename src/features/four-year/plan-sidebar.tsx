@@ -144,6 +144,8 @@ export function PlanSidebarContent({
       id={PLAN_SIDEBAR_ID}
       // The skip link lands here.
       tabIndex={-1}
+      // The gate's panel-anatomy check reads the panel under this.
+      data-workbench-panel=""
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
       {credit ? (

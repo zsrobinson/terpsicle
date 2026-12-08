@@ -165,7 +165,7 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
 
   // Saved in this browser.
   await page.reload();
-  // The reload keeps Search, a pushed page over the semesters on a phone.
+  // The reload keeps Search; a phone's drawer rests at peek, over nothing.
   if (isMobile) await showPlanBoard(page);
   const again = await semester(page, isMobile, "Spring 2027");
   await expect(again.getByText("CMSC351")).toBeVisible();

@@ -56,6 +56,16 @@ export function planDrawerSnap(): DrawerSnap {
   return usePlanWorkbench.getState().drawerSnap;
 }
 
+/**
+ * The first visit's ways in that open a view (Import, Samples): that view
+ * is what was asked for, so on a phone it opens with the drawer all the way
+ * up rather than resting at peek as an arrival does. The plan page's first
+ * look at the URL keeps it (plan-page.tsx).
+ */
+export function arriveWithDrawerUp(): void {
+  usePlanWorkbench.setState({ drawerSnap: "full", keepDrawer: true });
+}
+
 /** The board's id: skip links and focus land there. */
 export const PLAN_BOARD_ID = "plan-board";
 

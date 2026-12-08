@@ -9,7 +9,8 @@ import type {
 
 // The gate's checks that read the page itself (docs/QUALITY-GATE.md): text
 // covered or clipped, filled buttons per view, sideways scroll, the
-// level-1 headings, and the layout shifts since the page started loading.
+// level-1 headings, a phone panel's anatomy, and the layout shifts since
+// the page started loading.
 // Axe runs beside them (../axe.ts). Each returns findings rather than
 // asserting, so one capture lists everything wrong with it.
 
@@ -550,6 +551,111 @@ export async function oneH1(page: Page): Promise<Finding[]> {
   ];
 }
 
+/** A panel header's height (docs/PRODUCT-MODEL.md §4 rule 17). */
+export const PANEL_HEADER_HEIGHT = 48;
+
+/**
+ * The workbench panel's anatomy on a phone (rule 17): one header row of
+ * 48px, a drill-in's Back bar in place of the tool strip rather than under
+ * it, and one scroll area. Panels with no header pass (Search's field
+ * stands in for one); a panel the drawer hides at peek has no height and
+ * isn't read. Desktop panel headers keep their 52px with a status line
+ * until the desktop pass, so this reads phones only.
+ */
+export async function panelAnatomy(
+  page: Page,
+  viewport: Viewport,
+): Promise<Finding[]> {
+  if (viewport !== "phone") return [];
+  const found = await page.evaluate(inspectPanels, PANEL_HEADER_HEIGHT);
+  return found.map((f) => ({ check: "panel-anatomy", ...f }));
+}
+
+/**
+ * `panelAnatomy`'s reading, in the page. Serialized into the page whole, so
+ * it uses nothing from outside itself.
+ */
+export function inspectPanels(
+  height: number,
+): { element: string; detail: string }[] {
+  const out: { element: string; detail: string }[] = [];
+  const shown = (el: Element): boolean => {
+    const r = el.getBoundingClientRect();
+    return (
+      r.width > 0 &&
+      r.height > 0 &&
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+    );
+  };
+  const words = (el: Element): string =>
+    `"${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 50)}"`;
+  const name = (el: Element): string => {
+    const id = el.id ? `#${el.id}` : "";
+    const header = el.getAttribute("data-panel-header");
+    const attr =
+      header === null
+        ? ""
+        : header
+          ? `[data-panel-header=${header}]`
+          : "[data-panel-header]";
+    return `${el.tagName.toLowerCase()}${id}${attr}`;
+  };
+
+  for (const panel of document.querySelectorAll("[data-workbench-panel]")) {
+    if (!shown(panel)) continue;
+    // The scheduler keeps each visited view mounted as a layer; only the
+    // active one is the panel you see.
+    const view =
+      panel.querySelector(":scope > [data-layer][data-active]") ?? panel;
+    const within = (el: Element) =>
+      !el.closest("[data-layer]:not([data-active])") && shown(el);
+
+    const headers = [...view.querySelectorAll("[data-panel-header]")].filter(
+      within,
+    );
+    if (headers.length > 1)
+      out.push({
+        element: headers.map((h) => `${name(h)} ${words(h)}`).join(", "),
+        detail: `${headers.length} header rows: a panel has one (a drill-in's Back bar replaces the header)`,
+      });
+    for (const h of headers) {
+      const px = h.getBoundingClientRect().height;
+      if (Math.abs(px - height) > 1)
+        out.push({
+          element: `${name(h)} ${words(h)}`,
+          detail: `the header is ${Math.round(px)}px: a panel's is ${height}px`,
+        });
+    }
+
+    const scrollers = [view, ...view.querySelectorAll("*")].filter((el) => {
+      if (!(el instanceof HTMLElement) || !within(el)) return false;
+      const y = getComputedStyle(el).overflowY;
+      return (
+        (y === "auto" || y === "scroll") &&
+        el.scrollHeight > el.clientHeight + 1
+      );
+    });
+    if (scrollers.length > 1)
+      out.push({
+        element: scrollers.map((el) => `${name(el)} ${words(el)}`).join(", "),
+        detail: `${scrollers.length} scroll areas: a panel scrolls in one`,
+      });
+  }
+
+  // A drill-in's Back bar is the drawer's one header row: the tool strip
+  // steps aside for it.
+  const drill = [
+    ...document.querySelectorAll('[data-panel-header="drill"]'),
+  ].find(shown);
+  const strip = [...document.querySelectorAll("[data-tool-strip]")].find(shown);
+  if (drill && strip)
+    out.push({
+      element: `${name(drill)} ${words(drill)}`,
+      detail: "the tool strip shows over a drill-in's Back bar: one header row",
+    });
+  return out;
+}
+
 /**
  * Covered and clipped text, filled buttons per view and sideways scroll,
  * read in the page. Serialized into the page whole, so it uses nothing
@@ -783,6 +889,8 @@ export function inspectPage(): {
       let points = 0;
       let covered = 0;
       let coveredBy: Element | null = null;
+      // Where it was hit, for the finding: what of it shows, and the cover's top.
+      let where = "";
       for (const r of range.getClientRects()) {
         if (r.width < 2 || r.height < 2) continue;
         const rect = { l: r.left, t: r.top, r: r.right, b: r.bottom };
@@ -802,7 +910,12 @@ export function inspectPage(): {
         const rr = Math.min(box.r, vw);
         const t = Math.max(box.t, 0);
         const b = Math.min(box.b, vh);
-        if (rr - l < 4 || b - t < 2) continue;
+        // A line scrolled nearly out of its list shows a sliver at the
+        // list's edge: you scroll to read it, and a point a pixel from that
+        // edge hit-tests whatever borders it (the tab bar under a drawer).
+        // Under a third of its height showing, it's scrolled away, not
+        // covered.
+        if (rr - l < 4 || b - t < Math.max(2, (r.bottom - r.top) / 3)) continue;
         for (const fy of [0.3, 0.7])
           for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) {
             const x = l + (rr - l) * fx;
@@ -811,6 +924,8 @@ export function inspectPage(): {
             const cover = coverAt(owner, x, y);
             if (cover) {
               covered++;
+              if (!coveredBy)
+                where = ` (it shows from y ${t.toFixed(1)} to ${b.toFixed(1)}; the cover starts at ${cover.getBoundingClientRect().top.toFixed(1)})`;
               coveredBy ??= cover;
             }
           }
@@ -821,7 +936,7 @@ export function inspectPage(): {
         out.push({
           check: "covered",
           element: describe(owner),
-          detail: `${Math.round((covered / points) * 100)}% of it is under ${describe(coveredBy)}`,
+          detail: `${Math.round((covered / points) * 100)}% of it is under ${describe(coveredBy)}${where}`,
         });
       }
     }

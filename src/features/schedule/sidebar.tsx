@@ -144,6 +144,8 @@ export function SidebarContent() {
     <div
       ref={containerRef}
       id={SIDEBAR_PANEL_ID}
+      // The gate's panel-anatomy check reads the active layer under this.
+      data-workbench-panel=""
       className="relative min-h-0 flex-1"
     >
       {shownTabs.map((t) => (
