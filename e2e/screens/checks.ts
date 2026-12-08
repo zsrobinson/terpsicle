@@ -53,7 +53,13 @@ export function recordLayoutShifts(frame: string): void {
     value: number;
     hadRecentInput: boolean;
     startTime: number;
-    sources: { node: string; frame: boolean; from: string; to: string }[];
+    sources: {
+      node: string;
+      frame: boolean;
+      tabBar: boolean;
+      from: string;
+      to: string;
+    }[];
   };
   const store: Shift[] = [];
   (window as unknown as { __screensShifts: Shift[] }).__screensShifts = store;
@@ -107,6 +113,20 @@ export function recordLayoutShifts(frame: string): void {
     if (performance.now() < 8_000) requestAnimationFrame(watch);
   };
   requestAnimationFrame(watch);
+  // The viewport as it changes while loading: a frame that jumps with no
+  // shift inside the page moved with the viewport (its height, its zoom).
+  const views: { at: number; view: string }[] = [];
+  (window as unknown as { __screensViews: typeof views }).__screensViews =
+    views;
+  const look = () => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const view = `inner ${window.innerWidth}×${window.innerHeight}, root ${root.clientWidth}×${root.clientHeight} (scroll ${root.scrollWidth}×${root.scrollHeight}), visual ${Math.round(vv?.width ?? 0)}×${Math.round(vv?.height ?? 0)} at ${vv?.scale ?? 1}, scrollY ${Math.round(window.scrollY)}`;
+    if (views.at(-1)?.view !== view)
+      views.push({ at: Math.round(performance.now()), view });
+    if (performance.now() < 8_000) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -129,6 +149,7 @@ export function recordLayoutShifts(frame: string): void {
             return {
               node: name(s.node),
               frame: Boolean(el?.closest(frame)),
+              tabBar: Boolean(el?.closest("[data-tab-bar]")),
               from: box(s.previousRect),
               to: box(s.currentRect),
             };
@@ -154,6 +175,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
             sources: {
               node: string;
               frame: boolean;
+              tabBar: boolean;
               from: string;
               to: string;
             }[];
@@ -176,13 +198,31 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
       element: wide.nodes.join(", ") || "(unknown)",
       detail: `${wide.width}px wide while loading, at ${wide.at} ms: a phone zooms out and the frame jumps`,
     });
+  const views = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensViews?: { at: number; view: string }[];
+        }
+      ).__screensViews ?? [],
+  );
+  // The viewport just before and after a shift, to say what moved the frame.
+  const viewAround = (at: number) => {
+    const before = views.filter((v) => v.at <= at).at(-1);
+    const after = views.find((v) => v.at > at && v.at <= at + 200);
+    return after && before
+      ? `; viewport ${before.view} → ${after.view} at ${after.at} ms`
+      : before
+        ? `; viewport ${before.view}`
+        : "";
+  };
   for (const shift of shifts)
     for (const source of shift.sources)
       if (source.frame)
         findings.push({
           check: "frame-shift",
           element: source.node,
-          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms`,
+          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}`,
         });
   const counted = shifts.filter((s) => !s.hadRecentInput);
   const total = counted.reduce((sum, s) => sum + s.value, 0);
