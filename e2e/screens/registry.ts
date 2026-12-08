@@ -1197,11 +1197,42 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
     },
   },
+  // The missing page (docs/PRODUCT-MODEL.md §3): every address no route
+  // has, with what it most likely meant.
   {
-    route: "/schedule/*",
-    state: "not found",
+    route: "/$",
+    state: "no match",
     kind: "error",
     path: "/schedule/nowhere",
+    ready: text("/schedule/nowhere"),
+  },
+  {
+    route: "/$",
+    state: "course match",
+    kind: "filled",
+    path: "/class/cmsc-351",
+    ready: text(/Did you mean CMSC351/),
+  },
+  {
+    route: "/$",
+    state: "instructor match",
+    kind: "filled",
+    path: "/professor/ashdown-keiko",
+    ready: text(/Did you mean .*Ashdown/),
+  },
+  {
+    route: "/$",
+    state: "offline",
+    kind: "offline",
+    path: "/class/cmsc-351",
+    ready: offline(text(/Did you mean CMSC351/)),
+  },
+  {
+    route: "/$",
+    state: "long address",
+    kind: "long names",
+    path: `/old-links/${"a-very-long-address-segment-".repeat(6)}end`,
+    ready: text(/a-very-long-address-segment/),
   },
 
   // Plan
@@ -1692,12 +1723,10 @@ export type KnownFailure = {
   reason: string;
 };
 
-/** The scheduler's routes with its workbench (not its not-found page). */
+/** The scheduler's routes, each with its workbench. */
 const SCHEDULER = [
   ...new Set(
-    SCREENS.map((s) => s.route).filter(
-      (r) => r.startsWith("/schedule") && r !== "/schedule/*",
-    ),
+    SCREENS.map((s) => s.route).filter((r) => r.startsWith("/schedule")),
   ),
 ];
 
@@ -1759,11 +1788,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
   ...(
     [
       ["/reviews", "signed out", "Reviews' list moves down as it loads"],
-      [
-        "/settings/notifications",
-        "signed in",
-        "the loading section gives way to the settings",
-      ],
     ] as const
   ).map(
     ([route, state, why]): KnownFailure => ({

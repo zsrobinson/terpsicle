@@ -134,7 +134,7 @@ test("the sidebar names every product, and folded, its marks still do", async ({
   isMobile,
 }) => {
   await page.goto("/schedule");
-  const tabs = page.getByRole("navigation", { name: "Products" });
+  const tabs = page.getByRole("navigation", { name: "Where to go" });
   if (isMobile) {
     // A phone's tab bar names them, Home first, where you are current;
     // Reviews is a part of Home there.
@@ -272,12 +272,15 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
   ).toHaveAttribute("href", "/privacy");
 });
 
-test("an unknown path says so and offers the scheduler", async ({ page }) => {
+test("an unknown path says so and offers the products", async ({ page }) => {
   const response = await page.goto("/schedule/nowhere");
   expect(response?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { name: "Page not found", level: 1 }),
+    page.getByRole("heading", { name: "Nothing's at this address", level: 1 }),
   ).toBeVisible();
+  await expect(page.getByText("/schedule/nowhere")).toBeVisible();
+  // Nothing here reads like a course or an instructor: no guess.
+  await expect(page.getByText("Did you mean")).toHaveCount(0);
   // A broken link is what people report: the account menu keeps Feedback
   // and Support, at every width.
   await accountArea(page).getByRole("button").last().click();
@@ -285,6 +288,29 @@ test("an unknown path says so and offers the scheduler", async ({ page }) => {
     page.getByRole("menuitem", { name: "Send feedback" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "View schedule" }).click();
+  await page
+    .getByRole("navigation", { name: "Where to go" })
+    .getByRole("link", { name: "Schedule" })
+    .click();
   await expect(page).toHaveURL(/\/schedule$/);
+});
+
+test("a dead address that names a course offers it", async ({ page }) => {
+  const response = await page.goto("/class/cmsc-351");
+  expect(response?.status()).toBe(404);
+  // In the server's page: the match is never added after the first paint.
+  await expect(page.getByText(/Did you mean CMSC351/)).toBeVisible();
+  await page.getByRole("link", { name: "View CMSC351" }).click();
+  await expect(page).toHaveURL(/\/schedule\/course\/CMSC351/);
+});
+
+test("a dead address that names an instructor offers their reviews", async ({
+  page,
+}) => {
+  const response = await page.goto("/professor/ashdown-keiko");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByText(/Did you mean .*Ashdown/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "View reviews" }),
+  ).toHaveAttribute("href", "/reviews/ashdown-keiko");
 });

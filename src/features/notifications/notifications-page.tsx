@@ -5,7 +5,10 @@ import {
 } from "~/features/settings/section-page";
 import { RowSkeleton } from "~/ui/skeleton";
 import { CalendarFeedSection } from "./calendar-feed";
-import { NotificationSettingsSection } from "./notification-settings";
+import {
+  NotificationSettingsLoading,
+  NotificationSettingsSection,
+} from "./notification-settings";
 import { useForgetSettingsOnSignOut } from "./settings-queries";
 
 /**
@@ -15,17 +18,26 @@ import { useForgetSettingsOnSignOut } from "./settings-queries";
 export function NotificationsPage() {
   useForgetSettingsOnSignOut();
   const status = useAccount((s) => s.status);
+  // While /api/me answers, a browser last signed in draws the signed-in
+  // page with its switches loading, so the values fill in and nothing moves.
+  const likelyIn = useAccount(
+    (s) =>
+      s.status === "signed-in" ||
+      (s.status === "loading" && s.lastKnown === "signed-in"),
+  );
   return (
     <SettingsSectionPage
       id="notifications"
       busy={status === "loading"}
       status={
-        status === "signed-in"
+        likelyIn
           ? "Everything also shows in the bell, whatever you turn off here."
           : undefined
       }
     >
-      {status === "loading" ? (
+      {status === "loading" && likelyIn ? (
+        <NotificationSettingsLoading />
+      ) : status === "loading" ? (
         <RowSkeleton
           rows={4}
           inset={false}

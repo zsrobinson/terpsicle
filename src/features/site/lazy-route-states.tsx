@@ -56,8 +56,7 @@ export function RouteErrorUnavailable() {
 export function NotFoundUnavailable() {
   return (
     <main className="flex min-h-dvh flex-col items-start gap-2 bg-bg p-4 text-fg">
-      <p className="font-semibold text-base">Page not found</p>
-      <p>There's nothing at this address.</p>
+      <p className="font-semibold text-base">Nothing's at this address</p>
     </main>
   );
 }

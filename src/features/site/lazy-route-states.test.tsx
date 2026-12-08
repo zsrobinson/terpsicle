@@ -22,9 +22,6 @@ describe("the route states' stand-ins", () => {
 
   it("still says there's nothing at the address", () => {
     render(<NotFoundUnavailable />);
-    expect(screen.getByText("Page not found")).toBeInTheDocument();
-    expect(
-      screen.getByText("There's nothing at this address."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Nothing's at this address")).toBeInTheDocument();
   });
 });

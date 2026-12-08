@@ -195,7 +195,7 @@ describe("the admin gate", () => {
     });
     wrap(<RouterProvider router={router} />);
     expect(
-      await screen.findByRole("heading", { name: "Page not found" }),
+      await screen.findByRole("heading", { name: "Nothing's at this address" }),
     ).toBeInTheDocument();
     expect(document.title).toBe("Page not found · Terpsicle");
     expect(screen.queryByText("the panel")).toBeNull();

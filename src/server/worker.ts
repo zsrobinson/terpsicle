@@ -1,5 +1,5 @@
 import { signInPagePath } from "~/core/auth";
-import type { PageRequestContext } from "~/core/routing";
+import { NOT_FOUND_PATH, type PageRequestContext } from "~/core/routing";
 import { CSP_NONCE_HEADER, CSP_REPORT_PATH } from "~/core/schema";
 import { runScheduled } from "~/jobs/index";
 import { APEX_HOST } from "./apex";
@@ -55,9 +55,6 @@ function withCacheControl(response: Response, value: string): Response {
   out.headers.set("Cache-Control", value);
   return out;
 }
-
-/** A path no route matches: the app answers it with its 404 page. */
-export const NOT_FOUND_PATH = "/__not-found";
 
 /**
  * A page only some people may load (src/server/auth/pages.ts): the page

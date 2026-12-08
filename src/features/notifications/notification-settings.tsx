@@ -7,11 +7,12 @@ import {
   NOTIFICATION_CHANNELS,
   withChannel,
 } from "~/core/notifications";
-import type {
-  Channel,
-  NotificationSettings,
-  NotificationType,
-  PushDevice,
+import {
+  type Channel,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type NotificationSettings,
+  type NotificationType,
+  type PushDevice,
 } from "~/core/schema/notifications";
 import { useAccount } from "~/features/auth/account-store";
 import { InstallAppSetting } from "~/features/pwa/install-setting";
@@ -23,7 +24,7 @@ import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
-import { RowSkeleton } from "~/ui/skeleton";
+import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { Switch } from "~/ui/switch";
 import { dismissToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -172,10 +173,7 @@ export function NotificationSettingsSection() {
         }}
       />
     );
-  if (!answer || !devices)
-    return (
-      <RowSkeleton rows={4} inset={false} label="Loading your notifications" />
-    );
+  if (!answer || !devices) return <NotificationSettingsLoading />;
 
   const { settings } = answer;
   const shown = devices.filter((d) => !removing.has(d.id));
@@ -208,6 +206,38 @@ export function NotificationSettingsSection() {
         </PageSection>
       )}
       {pushOn ? <Devices devices={shown} /> : null}
+    </>
+  );
+}
+
+/**
+ * The section while your settings are on their way: every row as it will
+ * be, its switches still loading, so the values fill in without moving
+ * anything (docs/PRODUCT-MODEL.md §8, PR 12). The words follow the
+ * defaults, which most people keep.
+ */
+export function NotificationSettingsLoading() {
+  const pushOn = useAccount((s) => s.flags.push);
+  return (
+    <>
+      {PRODUCTS.map((product, i) => (
+        <ProductRows
+          key={product.id}
+          product={product}
+          columns={i === 0}
+          settings={DEFAULT_NOTIFICATION_SETTINGS}
+          pending
+          pushOn={pushOn}
+        />
+      ))}
+      <WhenAndHow
+        settings={DEFAULT_NOTIFICATION_SETTINGS}
+        pending
+        pushOn={pushOn}
+      />
+      <PageSection title="This device">
+        <RowSkeleton rows={1} inset={false} label="Loading this device" />
+      </PageSection>
     </>
   );
 }
@@ -324,12 +354,15 @@ function ProductRows({
   product,
   columns,
   settings,
+  pending = false,
   pushOn,
 }: {
   product: { id: Product; name: string };
   /** The first group carries the columns' names. */
   columns: boolean;
   settings: NotificationSettings;
+  /** The settings are still loading: their switches wait. */
+  pending?: boolean;
   pushOn: boolean;
 }) {
   const { error, save } = useSave();
@@ -349,7 +382,7 @@ function ProductRows({
               <ChannelSwitch
                 row={row}
                 channel={channel}
-                on={channelOn(settings, row.type, channel)}
+                on={pending ? null : channelOn(settings, row.type, channel)}
                 available={row.sending && (channel !== "push" || pushOn)}
                 onToggle={(on) =>
                   save(withChannel(settings, row.type, channel, on))
@@ -393,9 +426,12 @@ function ProductRows({
  */
 function WhenAndHow({
   settings,
+  pending = false,
   pushOn,
 }: {
   settings: NotificationSettings;
+  /** The settings are still loading: their switches wait. */
+  pending?: boolean;
   pushOn: boolean;
 }) {
   const { error, save } = useSave();
@@ -409,7 +445,7 @@ function WhenAndHow({
           push={
             <SettingSwitch
               label="Quiet hours"
-              on={quiet}
+              on={pending ? null : quiet}
               available={pushOn}
               tooltip={
                 quiet
@@ -426,7 +462,7 @@ function WhenAndHow({
           push={
             <SettingSwitch
               label="Seat openings come through quiet hours"
-              on={settings.seatThroughQuiet}
+              on={pending ? null : settings.seatThroughQuiet}
               available={pushOn && quiet}
               unavailableWords={
                 pushOn ? "Quiet hours are off, so nothing waits" : undefined
@@ -446,7 +482,7 @@ function WhenAndHow({
           push={
             <SettingSwitch
               label="Show message text"
-              on={settings.showText}
+              on={pending ? null : settings.showText}
               available={pushOn}
               tooltip={
                 settings.showText
@@ -477,7 +513,8 @@ function SettingSwitch({
 }: {
   /** The switch's name, for screen readers: the row's words. */
   label: string;
-  on: boolean;
+  /** Null while the settings load: a switch-sized placeholder holds its place. */
+  on: boolean | null;
   available: boolean;
   /** The tooltip while it can't be switched. */
   unavailableWords?: string | undefined;
@@ -485,6 +522,12 @@ function SettingSwitch({
   tooltip: string;
   onToggle: (on: boolean) => void;
 }) {
+  if (on === null)
+    return (
+      <div className={cn(CELL_SWITCH, "flex items-center")}>
+        <Skeleton className="h-5 w-8 rounded-full" />
+      </div>
+    );
   return (
     <WithTooltip label={available ? tooltip : unavailableWords}>
       <Switch
@@ -508,7 +551,7 @@ function ChannelSwitch({
 }: {
   row: TypeRow;
   channel: Channel;
-  on: boolean;
+  on: boolean | null;
   available: boolean;
   /** The tooltip while it can't be switched. */
   unavailableWords?: string | undefined;

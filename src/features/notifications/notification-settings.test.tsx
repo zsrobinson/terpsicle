@@ -110,9 +110,11 @@ afterEach(async () => {
 describe("NotificationSettingsSection", () => {
   it("lists every type; the ones that send switch and save, the rest stay quiet", async () => {
     const user = renderSection();
+    // The rows are there at once; their switches come with the settings.
     for (const row of TYPE_ROWS)
-      expect(await screen.findByText(row.title)).toBeInTheDocument();
-    const seatEmail = screen.getByRole("switch", {
+      expect(screen.getByText(row.title)).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).toBeNull();
+    const seatEmail = await screen.findByRole("switch", {
       name: "Seat openings: Email",
     });
     expect(seatEmail).toHaveAttribute("aria-checked", "true");
