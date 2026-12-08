@@ -78,11 +78,13 @@ async function saved(page: Page) {
 }
 
 /**
- * Checks with the account now: the page opening again pulls first (the
- * save dot offers "Try again" only when a save failed).
+ * Checks with the account now, as the tab coming back to the front does
+ * (the save dot offers "Try again" only when a save failed). Not a reload:
+ * that waits on the sync engine's chunk and the account again, which a
+ * busy dev server can take longer than an assertion's wait to give.
  */
 async function pull(page: Page) {
-  await page.reload();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await saved(page);
 }
 
