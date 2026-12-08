@@ -5,6 +5,7 @@ import { newLocalId, nowIso } from "~/state/ids";
 import { SyncEngine } from "./engine";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { runningEngine, setRunning, syncHost } from "./running";
+import { SYNC_CHANGED_EVENT } from "./status";
 import { dexieSyncStorage } from "./storage";
 
 // Plan sync's part of signing out (V2 §4.7), loaded only when someone signs
@@ -106,6 +107,8 @@ export async function afterSignOut(options: {
     // In the scheduler or Plan, its plans are gone from under it: start over
     // at `/`. A page that only synced the prefs has nothing gone.
     if (host?.workspace || host?.fourYear) window.location.assign("/");
+    // A page that reads IndexedDB itself (Home) reads it again.
+    else window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
   } finally {
     device?.db.close();
   }

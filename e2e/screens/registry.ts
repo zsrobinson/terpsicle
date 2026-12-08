@@ -138,6 +138,7 @@ export const STATE_WAIVERS: StateWaivers = {
 /** The routes the six-state rule holds for: every product's front door. */
 export const SIX_STATES_REQUIRED = [
   "/",
+  "/home",
   "/signin",
   "/schedule",
   "/plan",
@@ -463,6 +464,32 @@ async function longTitlePlan(page: Page) {
 /** The mock catalog's longest course title (111 characters). */
 const LONG_TITLE = /^Dinosaurs, Early Humans, Ancestors/;
 
+/** Home's days: in Fall 2026 (Spring 2027 is next), and a Monday morning in Spring 2027. */
+const HOME_FALL = "2026-09-28T13:00:00Z";
+const HOME_SPRING = "2027-02-01T14:00:00Z";
+
+/** Home's title, the date, on screen. */
+const homeReady = heading(/^\w+day, \w+ \d{1,2}$/, 1);
+
+/** The demo's plans (Spring 2027) saved on this device, where Home reads them. */
+async function homeDemoPlans(page: Page) {
+  await page.goto("/schedule/courses?demo=1");
+  await demoPlanOnScreen(page, LOAD.timeout);
+  // Saved to IndexedDB, which Home reads.
+  await page.waitForTimeout(1000);
+}
+
+/** Home with today's classes listed. */
+async function todayShown(page: Page) {
+  await homeReady(page);
+  await expect(
+    page
+      .getByRole("list", { name: "Today's classes" })
+      .getByRole("listitem")
+      .first(),
+  ).toBeVisible(LOAD);
+}
+
 /** An own task with a long title, due tomorrow, beside ELMS's. */
 async function longTask(page: Page) {
   await connectElms(page);
@@ -567,12 +594,29 @@ export const SCREENS: readonly ScreenState[] = [
       await expect(page.locator('[data-marketing="ready"]')).toBeAttached(LOAD);
     }),
   },
+  // Home (docs/PRODUCT-MODEL.md §3, "/home"): its shape is settled before
+  // the first paint, so every state here is held to `cls` with the rest.
+  {
+    route: "/home",
+    state: "empty",
+    kind: "empty",
+    path: "/home",
+    // In Fall 2026: the term you'd build next is Spring 2027.
+    clock: HOME_FALL,
+    ready: async (page) => {
+      await homeReady(page);
+      await expect(page.locator('[data-slot="empty-state"]')).toBeVisible(LOAD);
+    },
+  },
   {
     route: "/home",
     state: "signed out",
     kind: "signed out",
     path: "/home",
-    ready: heading(/^Good /, 1),
+    // Monday morning in Spring 2027, the demo's term: a day of classes.
+    clock: HOME_SPRING,
+    setup: homeDemoPlans,
+    ready: todayShown,
   },
   {
     route: "/home",
@@ -580,7 +624,108 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "signed in",
     path: "/home",
     signedIn: true,
-    ready: heading(/^Good /, 1),
+    setup: async (page) => {
+      await homeDemoPlans(page);
+      await connectElms(page);
+    },
+    ready: async (page) => {
+      await homeReady(page);
+      // This week's rows, from test mode's ELMS feed, or its note.
+      await expect(
+        page
+          .locator("[data-home-class]")
+          .or(page.getByText("Nothing's due this week."))
+          .first(),
+      ).toBeVisible(LOAD);
+    },
+  },
+  // One setup callout, chosen on one visit and shown from the next, so it
+  // never appears after the page has painted.
+  {
+    route: "/home",
+    state: "setup callout",
+    kind: "signed in",
+    path: "/home",
+    signedIn: true,
+    setup: async (page) => {
+      await homeDemoPlans(page);
+      await page.goto("/home");
+      await expect(
+        page.locator("[data-home-callout-next]"),
+      ).not.toHaveAttribute("data-home-callout-next", "", LOAD);
+    },
+    ready: async (page) => {
+      await homeReady(page);
+      await expect(page.locator("[data-home-callout]")).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/home",
+    state: "loading",
+    kind: "loading",
+    path: "/home",
+    signedIn: true,
+    setup: homeDemoPlans,
+    hold: "**/api/todo/list*",
+    ready: async (page) => {
+      await homeReady(page);
+      await loadingShown(page);
+    },
+  },
+  {
+    route: "/home",
+    state: "error",
+    kind: "error",
+    path: "/home",
+    signedIn: true,
+    setup: homeDemoPlans,
+    fail: "**/api/todo/list*",
+    ready: text("Couldn't load your deadlines."),
+  },
+  {
+    route: "/home",
+    state: "offline",
+    kind: "offline",
+    path: "/home",
+    // In Fall 2026, so Spring 2027's plan, with its seats, is Next.
+    clock: HOME_FALL,
+    setup: homeDemoPlans,
+    ready: offline(async (page) => {
+      await homeReady(page);
+      await expect(
+        page.getByRole("heading", { name: /^Spring 2027/ }),
+      ).toBeVisible(LOAD);
+    }),
+  },
+  // The mock catalog's longest title (GEOL204), in today's classes.
+  {
+    route: "/home",
+    state: "long title",
+    kind: "long names",
+    path: "/home",
+    clock: HOME_SPRING,
+    setup: async (page) => {
+      await page.goto(
+        `/schedule?plan=${encodeShare({
+          v: 1,
+          termId: "202701",
+          sections: ["GEOL204-0101", "CMSC351-0101"],
+        })}`,
+      );
+      await page
+        .getByRole("button", { name: "Save a copy" })
+        .first()
+        .click(LOAD);
+      await expect(
+        page.getByRole("button", { name: "Save a copy" }),
+      ).toHaveCount(0, LOAD);
+      // Saved to IndexedDB, which Home reads.
+      await page.waitForTimeout(1000);
+    },
+    ready: async (page) => {
+      await todayShown(page);
+      await expect(page.getByText(LONG_TITLE).first()).toBeAttached(LOAD);
+    },
   },
   // The account control (docs/PRODUCT-MODEL.md §2.5): signed in, its menu;
   // signed out, Sign in and ⋯'s menu. A phone's is a sheet.
@@ -592,7 +737,7 @@ export const SCREENS: readonly ScreenState[] = [
     signedIn: true,
     only: "desktop",
     ready: async (page) => {
-      await heading(/^Good /, 1)(page);
+      await homeReady(page);
       await openAccountMenu(page);
     },
   },
@@ -602,7 +747,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "signed out",
     path: "/home",
     ready: async (page) => {
-      await heading(/^Good /, 1)(page);
+      await homeReady(page);
       await page
         .locator('[data-slot="app-bar"]')
         .getByRole("button", { name: "More" })
@@ -618,7 +763,7 @@ export const SCREENS: readonly ScreenState[] = [
     signedIn: true,
     only: "phone",
     ready: async (page) => {
-      await heading(/^Good /, 1)(page);
+      await homeReady(page);
       await openAccountMenu(page);
     },
   },
@@ -1562,13 +1707,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
   // Pages whose content arrives late and pushes what's below it.
   ...(
     [
-      ["/home", "signed in", "Home's sections move up as its cards settle"],
-      ["/home", "account sheet", "Home's sections move up as its cards settle"],
-      [
-        "/home",
-        "account menu signed in",
-        "Home's sections move up as its cards settle",
-      ],
       ["/reviews", "signed out", "Reviews' list moves down as it loads"],
       [
         "/settings/notifications",

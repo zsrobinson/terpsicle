@@ -2,7 +2,6 @@ import type {
   ChatUnreadRoom,
   CourseCode,
   DeptCode,
-  Minutes,
   Plan,
   RoomId,
   SeatWatch,
@@ -13,13 +12,6 @@ import { type SeatsMap, seatCounts } from "../seats/seats";
 
 // The small facts Home shows from each product (docs/V3.md §1.5), one
 // line or a few rows each. Pure: the page reads the data and the clock.
-
-/** "Good morning" until noon, "Good afternoon" until 5pm, then "Good evening". */
-export function greeting(minutes: Minutes): string {
-  if (minutes < 12 * 60) return "Good morning";
-  if (minutes < 17 * 60) return "Good afternoon";
-  return "Good evening";
-}
 
 /** One course's unread messages across your rooms in it. */
 export type UnreadCourse = {

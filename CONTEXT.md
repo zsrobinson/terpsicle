@@ -131,12 +131,14 @@ _Avoid_: tools menu, drawer tabs
 A semester Testudo lists (fall, spring, summer or winter). A term is **active** while Testudo lists it and **archived** after, shown under "Past terms".
 
 **Home**:
-Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: a greeting, then two columns split by time. **Now** (two thirds): **Today** (the day's classes in Now's main plan, the next one tagged "Next · in 40 min", with the walk between buildings; once they're over, the next day's), **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and unread chat. **Next** (one third): the next term's main plan with its credits, problems and seats that opened, the four-year plan's credits and GenEds, **Coming up** (deadlines in the three weeks after this one) and instructors to review. One column on a phone, Now first. It isn't indexed. Code says `HomePage`, `HOME_PATH`.
-_Avoid_: dashboard, start page (in copy)
+Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds): **Today** (the day's classes in Now's main plan, the next one tagged "Next · in 40 min", with the walk between buildings; once they're over, the next day's), **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, and **To review** (the instructors of classes you've finished). With no plan anywhere, the empty state stands in Today's place. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`.
+_Avoid_: dashboard, greeting
 
 **Setup callout**:
-On Home, one quiet card for a product you haven't set up, in the place its part would be: connect ELMS, your class chats, plan the next term, start a four-year plan, or (signed out) sign in. Two at most, the most useful first; the next term's plan leads in registration season. Closing one keeps it closed, on every device once you're signed in. Code says `CalloutId`, `chooseCallouts`, `HomeCallout`.
-_Avoid_: banner, nag, promo
+On Home, the one card for a product you haven't set up: connect ELMS, your class chats, plan the next term or start a four-year plan, its button the page's one filled button, at the end of Next and beyond. One at most, chosen on one visit and shown from the next, so it never appears after the page paints; the next term's plan leads in registration season. Signed out, one **sign-in callout** stands in for the parts that need an account instead. Closing one keeps it closed, on every device once you're signed in. Code says `SetupCalloutId`, `setupCallouts`, `calloutThisVisit`, `HomeCallout`.
+
+**Home snapshot**:
+What the last visit to Home settled on, kept on the device: how many rows each part had and which callout the next visit shows. Home reads it before it paints, so a part that loads late fills rows already held for it. Code says `HomeSnapshot` (`terpsicle:home`).
 
 **Term tag**:
 The small tag beside a term's name wherever it's named: **Now** (an ink border) on the term in session, **Next** (a hairline) on the first fall or spring still to start, the one you're registering for. Other terms get none; winter and summer are only ever Now. Worked out from the academic calendar, as Plan's term status is, so every product agrees. Code says `TermTag`.

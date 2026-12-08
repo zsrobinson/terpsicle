@@ -3,12 +3,15 @@ import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
 import { accountArea } from "./account";
 import { liveToasts } from "./toasts";
 
-// Home (docs/V3.md §1.5) on `pnpm dev:mock`: Now in the wide column and
-// Next in the narrow one on a desktop, one column on a phone; the bar's
-// wordmark going Home; today's classes with the next one marked and the
-// walk between buildings; the term you register for with its problems;
-// setup callouts, closed and staying closed; and signed in, this week's
-// deadlines by class, checked off with Undo.
+// Home (docs/PRODUCT-MODEL.md §3, "/home") on `pnpm dev:mock`: the date as
+// its title; Now in the wide column and Next and beyond in the narrow one
+// on a desktop, one column in that order on a phone; the bar's wordmark
+// going Home; today's classes with the next one marked and the walk
+// between buildings; the term you register for with its problems; one
+// callout at most, decided before the page paints (signing in, signed
+// out; a setup callout chosen on one visit and shown on the next), closed
+// and staying closed; an empty device's one way in; and signed in, this
+// week's deadlines by class, checked off with Undo.
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -44,7 +47,22 @@ async function withDemoPlans(page: Page) {
   await page.waitForTimeout(1000);
 }
 
-test("signed out in the fall: Spring 2027's plan and problems, and a sign-in callout", async ({
+/** A fresh test-mode person, signed in on this device. */
+async function signIn(page: Page) {
+  await page.goto("/privacy");
+  const userId = `e2e${Math.random().toString(36).slice(2, 12)}`;
+  const next = await page.evaluate(async (id) => {
+    const response = await fetch("/api/auth/test-sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: id, return: "/privacy" }),
+    });
+    return ((await response.json()) as { return?: string }).return ?? "";
+  }, userId);
+  await page.goto(next);
+}
+
+test("signed out in the fall: the date, Spring 2027's plan and problems, and one sign-in callout", async ({
   page,
   isMobile,
 }) => {
@@ -58,9 +76,11 @@ test("signed out in the fall: Spring 2027's plan and problems, and a sign-in cal
     "content",
     "noindex",
   );
+  // The date is the title; no greeting.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Good morning" }),
+    page.getByRole("heading", { level: 1, name: "Monday, September 28" }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(section(page, "Today")).toContainText(
     "No schedule for Fall 2026 on this device.",
   );
@@ -68,13 +88,27 @@ test("signed out in the fall: Spring 2027's plan and problems, and a sign-in cal
   await expect(next).toContainText("Plan A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
   await expect(next).toContainText(/\d+ problems?|No problems/);
-  // Todo and Chat need an account: one callout says what signing in adds.
+  // Todo and Chat need an account: one callout says what signing in adds,
+  // in their place, and it's the only one.
   await expect(callout(page, "sign-in")).toContainText("Sign in for more");
   await expect(
     callout(page, "sign-in").getByRole("link", { name: /^Sign in/ }),
   ).toBeVisible();
+  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
+  await expect(column(page, "now").locator("[data-home-callout]")).toHaveCount(
+    1,
+  );
   // Nothing of the account's shows signed out.
   await expect(section(page, /^This week/)).toHaveCount(0);
+  await expect(section(page, /^Unread chat/)).toHaveCount(0);
+  // Near to far: the next term, then the four-year plan, then reviews.
+  const tops = await Promise.all(
+    [next, section(page, "Four-year plan"), section(page, "To review")].map(
+      async (part) => (await part.boundingBox())?.y ?? Number.NaN,
+    ),
+  );
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  expect(new Set(tops).size).toBe(3);
 
   // No product is current on Home: Home is (the desktop sidebar's).
   await expect(
@@ -109,14 +143,17 @@ test("in the term: today's classes, the next one marked, with the walk between b
   await expect(classes.locator('[data-class-status="next"]')).toContainText(
     /Next/,
   );
-  // The status line says which week of the term it is, when it's known.
+  // The date is the title, and the status line says which week of the
+  // term it is.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Monday, February 1" }),
+  ).toBeVisible();
   await expect(page.locator("[data-slot=page-header]")).toContainText(
-    "Monday, Feb 1",
+    /Week \d+ of Spring 2027|Spring 2027/,
   );
-  // Next is Fall 2027, which the demo has no plan for: a callout, not a section.
-  await expect(section(page, "Fall 2027 Next")).toHaveCount(0);
-  await expect(callout(page, "next-term")).toContainText(
-    "Build your Fall 2027 schedule",
+  // Next is Fall 2027, which the demo has no plan for: its section says so.
+  await expect(section(page, "Fall 2027 Next")).toContainText(
+    "No plan for Fall 2027 yet.",
   );
 });
 
@@ -153,13 +190,15 @@ test("phone: one column, Now first, then Next", async ({ page, isMobile }) => {
   expect(Math.round(next.x)).toBe(Math.round(now.x));
   expect(Math.round(next.width)).toBe(Math.round(now.width));
   expect(next.y).toBeGreaterThanOrEqual(now.y + now.height);
-  // What you've set up comes first: the sign-in callout waits at the end,
-  // after Spring 2027's plan.
+  // Near to far: today, then signing in where the account's parts would
+  // be, then Spring 2027's plan.
   await expect(callout(page, "sign-in")).toBeVisible();
+  const today = await section(page, "Today").boundingBox();
   const suggestion = await callout(page, "sign-in").boundingBox();
   const spring = await section(page, "Spring 2027 Next").boundingBox();
-  if (!suggestion || !spring) throw new Error("expected both");
-  expect(suggestion.y).toBeGreaterThan(spring.y + spring.height);
+  if (!today || !suggestion || !spring) throw new Error("expected all three");
+  expect(suggestion.y).toBeGreaterThan(today.y + today.height);
+  expect(spring.y).toBeGreaterThan(suggestion.y + suggestion.height);
   // No sideways scroll.
   expect(
     await page.evaluate(
@@ -187,64 +226,89 @@ test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
     await home.click();
     await expect(page).toHaveURL(/\/home$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Good / }),
+      page.getByRole("heading", { level: 1, name: /^\w+day, \w+ \d+$/ }),
     ).toBeVisible();
   }
 });
 
-test("an empty device: callouts to set things up, closed and staying closed", async ({
+test("an empty device: one way in, and signing in's callout, closed and staying closed", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
   await page.goto("/home");
 
-  // Two at most, the most useful first.
-  await expect(callout(page, "sign-in")).toBeVisible();
-  const plan = callout(page, "next-term");
-  await expect(plan).toContainText("Build your Spring 2027 schedule");
-  await expect(page.locator("[data-home-callout]")).toHaveCount(2);
+  // No plan anywhere: the kit's empty state stands where Today would be,
+  // its button the page's one filled button.
+  const empty = column(page, "now").locator('[data-slot="empty-state"]');
+  await expect(empty).toContainText("Build your Spring 2027 schedule");
+  await expect(section(page, "Today")).toHaveCount(0);
   await expect(
-    plan.getByRole("link", { name: "Start a plan" }),
+    empty.getByRole("link", { name: "View schedule" }),
   ).toHaveAttribute("href", /\/schedule\?term=202701/);
+  // One callout: signing in. No setup callout beside the empty state.
+  await expect(callout(page, "sign-in")).toBeVisible();
+  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
 
-  await plan.getByRole("button", { name: /^Close/ }).click();
-  await expect(plan).toHaveCount(0);
+  await callout(page, "sign-in")
+    .getByRole("button", { name: /^Close/ })
+    .click();
+  await expect(callout(page, "sign-in")).toHaveCount(0);
   await expect(liveToasts(page)).toContainText(
     "You won't see that on Home again",
   );
-  // The next most useful one takes its place.
-  await expect(callout(page, "plan")).toBeVisible();
+  // Nothing takes its place.
+  await expect(page.locator("[data-home-callout]")).toHaveCount(0);
 
   await page.reload();
-  await expect(callout(page, "sign-in")).toBeVisible();
-  await expect(callout(page, "plan")).toBeVisible();
-  await expect(callout(page, "next-term")).toHaveCount(0);
+  await expect(empty).toBeVisible();
+  await expect(page.locator("[data-home-callout]")).toHaveCount(0);
+});
+
+test("signed in: a setup callout is chosen on one visit and shown on the next", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  await signIn(page);
+
+  // The first visit decides, and shows nothing new after it paints.
+  await page.goto("/home");
+  const chosen = column(page, "next");
+  await expect(chosen).not.toHaveAttribute("data-home-callout-next", "", {
+    timeout: 10_000,
+  });
+  const id = await chosen.getAttribute("data-home-callout-next");
+  expect(id).toBeTruthy();
+  expect(id).not.toBe("none");
+  await expect(page.locator("[data-home-callout]")).toHaveCount(0);
+
+  // The next one shows it, at the end of Next and beyond, and only it.
+  await page.goto("/home");
+  const shown = callout(page, id ?? "");
+  await expect(shown).toBeVisible();
+  await expect(page.locator("[data-home-callout]")).toHaveCount(1);
+  await expect(column(page, "next").locator("> *").last()).toHaveAttribute(
+    "data-home-callout",
+    id ?? "",
+  );
+
+  // Closed, it stays closed, and another waits for the visit after.
+  await shown.getByRole("button", { name: /^Close/ }).click();
+  await expect(shown).toHaveCount(0);
+  await page.goto("/home");
+  await expect(callout(page, id ?? "")).toHaveCount(0);
 });
 
 test("signed in: this week by class, checked off with Undo", async ({
   page,
 }) => {
+  await signIn(page);
   await page.goto("/home");
-  const userId = `e2e${Math.random().toString(36).slice(2, 12)}`;
-  const next = await page.evaluate(async (id) => {
-    const response = await fetch("/api/auth/test-sign-in", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: id, return: "/home" }),
-    });
-    return ((await response.json()) as { return?: string }).return ?? "";
-  }, userId);
-  await page.goto(next);
 
-  // Before ELMS: a callout where the week would be, once the account's
-  // prefs say it wasn't closed on another device (ACCOUNT_PREFS_WAIT_MS at most).
-  await expect(callout(page, "todo")).toContainText(
-    "See this week's assignments here",
-    { timeout: 10_000 },
+  // Before ELMS: the week says how to see it here.
+  await expect(section(page, /^This week/)).toContainText(
+    "Connect your ELMS calendar in Todo",
   );
-  await expect(
-    callout(page, "todo").getByRole("link", { name: "Connect ELMS" }),
-  ).toHaveAttribute("href", "/todo/connect");
 
   const connected = await page.evaluate(async (url) => {
     const response = await fetch("/api/todo/connect", {
@@ -258,7 +322,6 @@ test("signed in: this week by class, checked off with Undo", async ({
   await page.goto("/home");
 
   const week = section(page, /^This week/);
-  await expect(callout(page, "todo")).toHaveCount(0);
   const first = week.locator("li[data-home-class]").first();
   await expect(first).toBeVisible();
   const key = await first.getAttribute("data-home-class");
@@ -276,9 +339,10 @@ test("signed in: this week by class, checked off with Undo", async ({
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(meter).toHaveText(before);
 
-  // Signed in, plans sync: no "on this device" (the date is today's here).
-  await expect(section(page, "Today")).toContainText(
-    /No schedule for \w+ \d{4} yet\.|between semesters/,
-  );
+  // No plan anywhere: the empty state where Today would be, and no
+  // sign-in callout.
+  await expect(
+    column(page, "now").locator('[data-slot="empty-state"]'),
+  ).toBeVisible();
   await expect(callout(page, "sign-in")).toHaveCount(0);
 });

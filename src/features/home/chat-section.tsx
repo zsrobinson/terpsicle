@@ -11,24 +11,29 @@ import type {
   CourseColor,
   TermId,
 } from "~/core/schema";
-import { CourseTag } from "~/features/todo/todo-item";
-import { InlineError } from "~/ui/inline-error";
+import type { HomeSnapshot } from "~/core/schema/home-snapshot";
+import { campusTimeWords } from "~/core/words/relative";
+import { useOnline } from "~/hooks/use-online";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import {
+  CourseDot,
+  HOME_ROW,
+  HomeError,
   HomeNote,
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
   ROW_LINK,
 } from "./section";
+import { reservedRows, useRememberRows } from "./snapshot";
 
-// "Chat" (docs/V3.md §1.5): your rooms with unread messages, a course at a
-// time, from `chat/unread` (one D1 query that wakes no room). Muted rooms
-// don't count. Each row opens the course's room with the newest message.
-// The page asks (`chatUnreadQuery`, the same copy Chat's list reads and
-// its sockets keep current), since whether any room has a message also
-// decides Chat's callout.
+// "Unread chat" (docs/PRODUCT-MODEL.md §3, "/home"): your rooms with unread
+// messages, a course to a row, from `chat/unread` (one D1 query that wakes
+// no room). Muted rooms don't count. Each row opens the course's room with
+// the newest message. The page asks (`chatUnreadQuery`, the same copy
+// Chat's list reads and its sockets keep current). Offline, the counts are
+// the last ones fetched, and the header says when that was.
 
 /** At most this many courses. */
 const SHOWN = 4;
@@ -37,43 +42,58 @@ export function ChatSection({
   termId,
   rooms,
   colors,
+  now,
+  snapshot,
 }: {
   termId: TermId;
   rooms: UseQueryResult<ChatUnreadRoom[]>;
   colors: Readonly<Record<CourseCode, CourseColor>>;
+  now: number;
+  snapshot: HomeSnapshot;
 }) {
+  const online = useOnline();
   const courses = useMemo(
-    () => (rooms.data ? unreadByCourse(rooms.data) : []),
+    () => (rooms.data ? unreadByCourse(rooms.data).slice(0, SHOWN) : []),
     [rooms.data],
   );
-  const total = courses.reduce((n, c) => n + c.unread, 0);
+  const ready = rooms.isSuccess;
+  useRememberRows("chat", ready ? Math.max(1, courses.length) : null);
+  const asOf =
+    !online && rooms.dataUpdatedAt > 0
+      ? `as of ${campusTimeWords(rooms.dataUpdatedAt, now)}`
+      : undefined;
+
   return (
     <HomeSection
       product="chat"
-      title="Chat"
-      meta={total > 0 ? unreadWords(total) : undefined}
+      title="Unread chat"
+      meta={asOf}
       to="/chat"
       search={{ term: termId }}
       tooltip={`Your rooms for ${termLabel(termId)}`}
     >
-      {rooms.isPending ? (
-        <HomeSkeleton rows={1} label="Loading your rooms" />
-      ) : rooms.isError ? (
-        <InlineError
+      {rooms.isError && !rooms.data ? (
+        <HomeError
+          rows={reservedRows(snapshot, "chat")}
           message="Couldn't check your rooms."
           onRetry={() => void rooms.refetch()}
+        />
+      ) : !rooms.data ? (
+        <HomeSkeleton
+          rows={reservedRows(snapshot, "chat")}
+          label="Loading your rooms"
         />
       ) : courses.length === 0 ? (
         <HomeNote>You're all caught up.</HomeNote>
       ) : (
-        <ul aria-label="Unread messages">
-          {courses.slice(0, SHOWN).map((c) => (
+        <ul aria-label="Unread chat">
+          {courses.map((c) => (
             <ListRow
               key={c.courseCode}
               as="li"
-              className="relative mx-0 px-0 hover:bg-hover"
+              className={`${HOME_ROW} relative hover:bg-hover`}
               trail={
-                <span className="font-medium text-fg">
+                <span className="tnum font-medium text-fg">
                   {unreadWords(c.unread)}
                 </span>
               }
@@ -83,13 +103,12 @@ export function ChatSection({
                   to="/chat/$course/$room"
                   params={{ course: c.courseCode, room: roomSlug(c.room) }}
                   onClick={() => homeLinkClicked("chat")}
-                  className={ROW_LINK}
+                  className={`${ROW_LINK} flex items-center gap-2`}
                 >
-                  <CourseTag
-                    code={c.courseCode}
-                    label={null}
-                    color={colors[c.courseCode] ?? null}
-                  />
+                  <CourseDot color={colors[c.courseCode] ?? null} />
+                  <span className="ident font-semibold text-fg">
+                    {c.courseCode}
+                  </span>
                 </Link>
               </WithTooltip>
             </ListRow>

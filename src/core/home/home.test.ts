@@ -21,7 +21,6 @@ import { campusMap, EMPTY_CAMPUS } from "../travel/campus";
 import { decodeRoutes, encodeRoutes } from "../travel/routes-binary";
 import {
   fourYearDepts,
-  greeting,
   openWatches,
   planDepts,
   planLine,
@@ -237,13 +236,6 @@ describe("words", () => {
     expect(walkWords(walk({ verdict: "no-route" }))).toBe(
       "No route on UMD's map from IRB",
     );
-  });
-
-  it("greets by the time of day", () => {
-    expect(greeting(0)).toBe("Good morning");
-    expect(greeting(11 * 60 + 59)).toBe("Good morning");
-    expect(greeting(12 * 60)).toBe("Good afternoon");
-    expect(greeting(17 * 60)).toBe("Good evening");
   });
 
   it("says what a plan holds", () => {

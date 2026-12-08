@@ -11,6 +11,7 @@ import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
 import { runningEngine, type SyncHost, setRunning } from "./running";
 import type { SyncStatus } from "./status";
+import { SYNC_CHANGED_EVENT } from "./status";
 import { dexieSyncStorage, type SyncStorage } from "./storage";
 
 // Plan sync on a page: the lazy chunk the scheduler (and Plan, for its
@@ -128,11 +129,13 @@ export function startSync(host: SyncHost, userId: string): void {
       void storage.clearSync().catch(console.error);
       host.reloadAccount();
     },
-    changed: (keys) =>
+    changed: (keys) => {
       channel?.postMessage({
         type: "changed",
         keys: [...keys],
-      } satisfies SyncMessage),
+      } satisfies SyncMessage);
+      window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
+    },
     isVisible: () => document.visibilityState === "visible",
   });
 

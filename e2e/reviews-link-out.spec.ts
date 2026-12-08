@@ -8,7 +8,7 @@ import { liveToasts } from "./toasts";
 // the five and opens PlanetTerp in a new tab, with an arrow and a tooltip
 // saying so; the phone's tab bar, the product menu and the marketing page
 // do the same. Schedule's reviews preview is PlanetTerp's, credited, with
-// its ways out; Plan's course menu and Home's "Review your instructors"
+// its ways out; Plan's course menu and Home's "To review"
 // rows open PlanetTerp, and a row has its own Dismiss. Mock mode keeps our
 // pages on so their code keeps running, so this spec answers /api/me with
 // them off.
@@ -203,7 +203,7 @@ test("Home's instructors to review open PlanetTerp, and each can be dismissed", 
   await page.waitForTimeout(1000);
   await page.goto("/home");
   const section = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Review your instructors" }),
+    has: page.getByRole("heading", { name: "To review" }),
   });
   await expect(section).toBeVisible();
   await expect(

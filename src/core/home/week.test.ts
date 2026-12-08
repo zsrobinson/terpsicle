@@ -13,14 +13,11 @@ import { DEFAULT_TRAVEL_SETTINGS, type TodoItem } from "../schema";
 import { EMPTY_CAMPUS } from "../travel/campus";
 import { nextClassDay } from "./today";
 import {
-  COMING_UP_DAYS,
-  comingUp,
   laterDayWords,
   startsInWords,
   termWeek,
   weekByClass,
   weekOf,
-  weekTotals,
 } from "./week";
 
 // Home's week (docs/V3.md §1.5): Todo's items a class at a time, what's
@@ -105,39 +102,6 @@ describe("weekByClass", () => {
     );
     expect(rows).toMatchObject([
       { key: "Robotics Club", code: null, label: "Robotics Club", total: 1 },
-    ]);
-  });
-
-  it("counts the week across classes", () => {
-    const rows = weekByClass(items, new Set(["hw3", "essay"]), WEEK, byCode);
-    expect(weekTotals(rows)).toEqual({ done: 2, total: 5 });
-    expect(weekTotals([])).toEqual({ done: 0, total: 0 });
-  });
-});
-
-describe("comingUp", () => {
-  const items = [
-    due("this-week", "CMSC216", "2026-10-04"),
-    due("midterm", "CMSC216", "2026-10-08"),
-    due("hw5", "MATH240", "2026-10-06"),
-    due("done", "MATH240", "2026-10-07"),
-    due("far", "ENGL101", "2026-10-30"),
-  ];
-
-  it("lists open items after the week, within three weeks, soonest first", () => {
-    expect(
-      comingUp(items, new Set(["done"]), WEEK.to).map((i) => i.uid),
-    ).toEqual(["hw5", "midterm"]);
-  });
-
-  it("stops at the edge of the window, and at the most it shows", () => {
-    const edge = due("edge", "ENGL101", "2026-10-25");
-    expect(COMING_UP_DAYS).toBe(21);
-    expect(comingUp([edge], new Set(), WEEK.to).map((i) => i.uid)).toEqual([
-      "edge",
-    ]);
-    expect(comingUp(items, new Set(), WEEK.to, 1).map((i) => i.uid)).toEqual([
-      "hw5",
     ]);
   });
 });

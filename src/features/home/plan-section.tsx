@@ -21,14 +21,46 @@ import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { HomeMeter } from "./meter";
 import { fourYearCoursesQuery } from "./queries";
-import { HomeSection, homeLinkClicked, ROW_LINK } from "./section";
+import {
+  HOME_ROW,
+  HomeNote,
+  HomeSection,
+  homeLinkClicked,
+  ROW_LINK,
+} from "./section";
 
-// "Plan" (docs/V3.md §1.5): the four-year plan's credits and GenEds in one
-// line, counted as Plan counts them, the credits with a bar toward 120.
-// Only when there's a four-year plan on this device; without one, Plan's
-// callout may stand in its place (./callouts).
+// "Four-year plan" (docs/PRODUCT-MODEL.md §3, "/home"): the four-year
+// plan's credits and GenEds in one row, counted as Plan counts them and in
+// Plan's own words (`genEdTallyLine`), the credits with a bar toward 120.
+// Without one on this device, a note says so; Plan's setup callout may ask
+// for one at the end of the page (./callouts).
 
 export function PlanSection({
+  doc,
+  today,
+  calendars,
+}: {
+  doc: FourYearDoc | null;
+  today: IsoDate;
+  calendars: readonly AcademicCalendar[];
+}) {
+  return (
+    <HomeSection
+      product="plan"
+      title="Four-year plan"
+      to="/plan"
+      tooltip={doc ? `Open ${doc.name} in Plan` : "Map out your four years"}
+    >
+      {doc ? (
+        <FourYearRow doc={doc} today={today} calendars={calendars} />
+      ) : (
+        <HomeNote>No four-year plan yet.</HomeNote>
+      )}
+    </HomeSection>
+  );
+}
+
+function FourYearRow({
   doc,
   today,
   calendars,
@@ -52,51 +84,44 @@ export function PlanSection({
   }, [doc, lookup, today, calendars]);
 
   return (
-    <HomeSection
-      product="plan"
-      title="Four-year plan"
-      to="/plan"
-      tooltip={`Open ${doc.name} in Plan`}
-    >
-      <ul aria-label={doc.name}>
-        <ListRow
-          as="li"
-          className="relative mx-0 px-0 hover:bg-hover"
-          secondary={
-            line ? (
-              <span className="tnum" data-figure="GenEds">
-                {line.genEds}
-              </span>
-            ) : (
-              <Skeleton className="mt-1 h-3 w-40" />
-            )
-          }
-          trail={
-            line ? (
-              <HomeMeter
-                value={line.total}
-                max={CREDITS_GOAL}
-                words={line.credits}
-                figure="Credits"
-                className="text-fg"
-              />
-            ) : (
-              <Skeleton className="h-3 w-24" />
-            )
-          }
-        >
-          <WithTooltip label={`Open ${doc.name} in Plan`}>
-            <Link
-              to="/plan"
-              onClick={() => homeLinkClicked("plan")}
-              className={ROW_LINK}
-            >
-              <span className="font-medium">{doc.name}</span>
-            </Link>
-          </WithTooltip>
-        </ListRow>
-      </ul>
-    </HomeSection>
+    <ul aria-label={doc.name}>
+      <ListRow
+        as="li"
+        className={`${HOME_ROW} relative hover:bg-hover`}
+        secondary={
+          line ? (
+            <span className="tnum" data-figure="GenEds">
+              {line.genEds}
+            </span>
+          ) : (
+            <Skeleton className="mt-1 h-3 w-40" />
+          )
+        }
+        trail={
+          line ? (
+            <HomeMeter
+              value={line.total}
+              max={CREDITS_GOAL}
+              words={line.credits}
+              figure="Credits"
+              className="text-fg"
+            />
+          ) : (
+            <Skeleton className="h-3 w-24" />
+          )
+        }
+      >
+        <WithTooltip label={`Open ${doc.name} in Plan`}>
+          <Link
+            to="/plan"
+            onClick={() => homeLinkClicked("plan")}
+            className={ROW_LINK}
+          >
+            <span className="font-medium">{doc.name}</span>
+          </Link>
+        </WithTooltip>
+      </ListRow>
+    </ul>
   );
 }
 

@@ -1,34 +1,52 @@
+import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useMemo } from "react";
-import { type ClassWeek, weekByClass, weekOf, weekTotals } from "~/core/home";
-import type { CourseCode, CourseColor, TodoItem } from "~/core/schema";
+import { type ClassWeek, weekByClass, weekOf } from "~/core/home";
+import type { CourseCode, CourseColor, TermId, TodoItem } from "~/core/schema";
+import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { dueTimeLabel, dueWords, relativeDue } from "~/core/todo/list";
 import type { WeekStart } from "~/core/todo/weeks";
-import { CourseTag, TodoCheckbox } from "~/features/todo/todo-item";
+import { TodoCheckbox } from "~/features/todo/todo-item";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
-import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { useCheckOff } from "./check-off";
 import { HomeMeter } from "./meter";
-import { HomeNote, HomeSection, HomeSkeleton } from "./section";
+import {
+  CourseDot,
+  HOME_ROW,
+  HomeCourseLink,
+  HomeError,
+  HomeNote,
+  HomeSection,
+  HomeSkeleton,
+  homeLinkClicked,
+} from "./section";
+import { reservedRows, useRememberRows } from "./snapshot";
 import type { HomeClock, HomeTodo } from "./use-home";
 
-// "This week" (docs/V3.md §1.5; the owner: "todo status across classes for
-// the week"): Todo's week, a class to a row. Each row has the class's next
-// open item, checked off right here with Undo, and how much of its week is
-// done. Titles and course names come from ELMS: plain text, `data-private`.
+// "This week" (docs/PRODUCT-MODEL.md §3, "/home"; the owner: "todo status
+// across classes for the week"): Todo's week, a class to a row, one row per
+// class however much it has. Each row has the class's next open item,
+// checked off right here with Undo, and how much of its week is done
+// ("3 of 5 done"). While the week loads it holds the last visit's number of
+// rows. Titles and course names come from ELMS: plain text, `data-private`.
 
 export function WeekSection({
   clock,
   todo,
   weekStart,
   colors,
+  termId,
+  snapshot,
 }: {
   clock: HomeClock;
   todo: HomeTodo;
   weekStart: WeekStart;
   colors: Readonly<Record<CourseCode, CourseColor>>;
+  /** The term in session, where a class's code opens it in Schedule. */
+  termId: TermId | null;
+  snapshot: HomeSnapshot;
 }) {
   const rows = useMemo(
     () =>
@@ -40,28 +58,33 @@ export function WeekSection({
       ),
     [todo, clock.today, weekStart],
   );
-  const totals = weekTotals(rows);
   const check = useCheckOff(todo.done);
+  const ready = todo.phase === "ready";
+  // A note stands in a row's place: one row's height.
+  useRememberRows("week", ready ? Math.max(1, rows.length) : null);
 
   return (
     <HomeSection
       product="todo"
       title="This week"
-      meta={
-        todo.phase === "ready" && totals.total > 0
-          ? `${totals.done} of ${totals.total} done`
-          : undefined
-      }
       to="/todo"
       tooltip="Your deadlines, by week"
     >
       {todo.phase === "failed" ? (
-        <InlineError
+        <HomeError
+          rows={reservedRows(snapshot, "week")}
           message="Couldn't load your deadlines."
           onRetry={todo.retry}
         />
-      ) : todo.phase !== "ready" ? (
-        <HomeSkeleton rows={3} label="Loading your deadlines" />
+      ) : !ready ? (
+        <HomeSkeleton
+          rows={reservedRows(snapshot, "week")}
+          label="Loading your deadlines"
+        />
+      ) : !todo.connected ? (
+        <HomeNote>
+          Connect your ELMS calendar in Todo to see what's due in each class.
+        </HomeNote>
       ) : rows.length === 0 ? (
         <HomeNote>Nothing's due this week.</HomeNote>
       ) : (
@@ -71,6 +94,7 @@ export function WeekSection({
               key={row.key}
               row={row}
               clock={clock}
+              termId={termId}
               color={row.code ? (colors[row.code] ?? null) : null}
               onCheck={check}
             />
@@ -84,11 +108,13 @@ export function WeekSection({
 function ClassWeekRow({
   row,
   clock,
+  termId,
   color,
   onCheck,
 }: {
   row: ClassWeek;
   clock: HomeClock;
+  termId: TermId | null;
   color: CourseColor | null;
   onCheck: (item: TodoItem) => void;
 }) {
@@ -99,7 +125,7 @@ function ClassWeekRow({
     <ListRow
       as="li"
       align="start"
-      className="mx-0 px-0"
+      className={HOME_ROW}
       data-home-class={row.key}
       lead={
         next ? (
@@ -129,15 +155,37 @@ function ClassWeekRow({
       }
     >
       <p className="flex min-w-0 items-center gap-2">
-        <CourseTag
-          code={row.code}
-          label={row.code ? null : name}
-          color={color}
-        />
-        {next ? (
-          <span data-private="" className="truncate font-medium text-fg">
-            {next.title}
+        {row.code ? (
+          <span className="flex shrink-0">
+            <HomeCourseLink
+              code={row.code}
+              termId={termId}
+              color={color}
+              stretch={false}
+            />
           </span>
+        ) : (
+          <span className="flex min-w-0 max-w-[40%] items-center gap-2">
+            <CourseDot color={null} />
+            <span data-private="" className="truncate font-semibold text-fg">
+              {name}
+            </span>
+          </span>
+        )}
+        {next ? (
+          // Cut short to the row, the whole of it in the tooltip; it opens
+          // the item's week in Todo.
+          <WithTooltip label={`${next.title}. View it in Todo`}>
+            <Link
+              to="/todo"
+              search={next.dueDate ? { date: next.dueDate } : {}}
+              onClick={() => homeLinkClicked("todo")}
+              data-private=""
+              className="min-w-0 truncate text-fg hover:underline"
+            >
+              {next.title}
+            </Link>
+          </WithTooltip>
         ) : (
           <span className="text-muted">All done this week</span>
         )}
