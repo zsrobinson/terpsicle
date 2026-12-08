@@ -219,59 +219,6 @@ for (const screen of SCREENS)
       const picture = path.join(OUT, viewport, `${slug}.png`);
       mkdirSync(path.dirname(picture), { recursive: true });
       await page.screenshot({ path: picture }).catch(() => {});
-      // DEBUG (temporary): where the checklist's codes sit on a phone.
-      if (viewport === "phone" && /register|export/.test(screen.route))
-        console.log(
-          "DEBUG-GEOM",
-          name,
-          JSON.stringify(
-            await page.evaluate(() => {
-              const r = (el: Element | null) => {
-                if (!el) return null;
-                const b = el.getBoundingClientRect();
-                return [Math.round(b.top), Math.round(b.bottom)];
-              };
-              const codes = [
-                ...document.querySelectorAll('button[aria-label^="Copy "]'),
-              ].map((el) => {
-                const chain: string[] = [];
-                for (
-                  let a = el.parentElement;
-                  a && a !== document.body;
-                  a = a.parentElement
-                ) {
-                  const cs = getComputedStyle(a);
-                  if (
-                    cs.overflowY !== "visible" ||
-                    cs.position === "fixed" ||
-                    cs.position === "sticky" ||
-                    cs.transform !== "none"
-                  )
-                    chain.push(
-                      `${a.tagName}.${String(a.className).slice(0, 40)}|${cs.overflowY}|${cs.position}|${r(a)}|ch${a.clientHeight}|st${a.scrollTop}`,
-                    );
-                }
-                return {
-                  label: el.getAttribute("aria-label"),
-                  at: r(el),
-                  vis: getComputedStyle(el).visibility,
-                  chain,
-                };
-              });
-              return {
-                vh: innerHeight,
-                snap: document
-                  .querySelector("[data-workbench-drawer]")
-                  ?.getAttribute("data-snap"),
-                panels: [
-                  ...document.querySelectorAll("[data-drawer-panel]"),
-                ].map(r),
-                bar: r(document.querySelector('nav[aria-label="Tab bar"]')),
-                codes,
-              };
-            }),
-          ),
-        );
 
       for (const [what, check] of [
         ["page", () => page.evaluate(inspectPage)],

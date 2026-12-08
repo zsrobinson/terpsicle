@@ -155,7 +155,7 @@ async function raiseDrawer(page: Page, viewport: Viewport) {
           if (!panel || !bar) return false;
           return (
             panel.getBoundingClientRect().bottom <=
-            bar.getBoundingClientRect().top + 1
+            bar.getBoundingClientRect().top + 0.5
           );
         }),
       LOAD,

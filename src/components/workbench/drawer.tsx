@@ -413,7 +413,10 @@ export function WorkbenchDrawer({
                   // on the page.
                   data-workbench-drawer=""
                   className={cn(
-                    "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col rounded-t-3xl border-keyline border-t bg-raised shadow-drawer outline-none",
+                    // Its edge is a ring, as a sheet's is, not a border: a
+                    // border's pixel took room inside, so the panel, sized
+                    // to end on the tab bar, ran 1px under it.
+                    "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col rounded-t-3xl bg-raised shadow-drawer outline-none ring-1 ring-keyline",
                     // Where it rests, plus the finger's drag.
                     "[transform:translateY(calc(var(--workbench-offset)+var(--drawer-swipe-movement-y,0px)))]",
                     painted &&

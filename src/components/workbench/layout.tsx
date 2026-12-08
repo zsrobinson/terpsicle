@@ -145,7 +145,7 @@ function DrawerPlaceholder() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-keyline border-t bg-raised shadow-drawer"
+      className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-raised shadow-drawer ring-1 ring-keyline"
       style={{ height: PEEK_CSS }}
     />
   );
