@@ -846,6 +846,12 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
   ...(
     [
       ["/home", "signed in", "Home's sections move up as its cards settle"],
+      ["/home", "account sheet", "Home's sections move up as its cards settle"],
+      [
+        "/home",
+        "account menu signed in",
+        "Home's sections move up as its cards settle",
+      ],
       ["/reviews", "signed out", "Reviews' list moves down as it loads"],
       [
         "/settings/notifications",

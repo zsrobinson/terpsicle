@@ -7,7 +7,7 @@ import { Skeleton } from "~/ui/skeleton";
 // route-states) draws the same slot without the scheduler's stores.
 
 /**
- * The term switcher's place: a fixed width from the first paint (its
+ * The term switcher's place: a fixed size from the first paint (its
  * skeleton, or the frame snapshot's term, sits inside it), so the plans
  * beside it never move as the terms arrive, whatever the term's name
  * (docs/PRODUCT-MODEL.md §2.2). A term's name is "Spring ’27" until
@@ -24,7 +24,7 @@ export function TermSlot({
     <div
       data-term-slot=""
       className={cn(
-        "flex w-32 min-w-0 shrink-0 items-center 2xl:w-44",
+        "flex h-7 w-32 min-w-0 shrink-0 items-center 2xl:w-44",
         className,
       )}
     >

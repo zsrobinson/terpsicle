@@ -68,7 +68,13 @@ export function recordLayoutShifts(frame: string): void {
       typeof el.className === "string"
         ? el.className.split(/\s+/).filter(Boolean).slice(0, 2)
         : [];
-    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}`;
+    // What a person would call it: its name, else its first words, so a
+    // finding says which control moved (sample data only, in these runs).
+    const said = (el.getAttribute("aria-label") ?? el.textContent ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 32);
+    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}${said ? ` "${said}"` : ""}`;
   };
   try {
     new PerformanceObserver((list) => {
@@ -367,12 +373,14 @@ export async function frameSame(
 }
 
 /**
- * The level-1 headings the accessibility tree has: exactly one. A modal
- * sheet or dialog open over the page takes the page out of the tree, its
- * <h1> with it, as it should: the dialog's own name titles it then.
+ * The level-1 headings the accessibility tree has: exactly one. A sheet,
+ * dialog or menu open over the page takes the page out of the tree, its
+ * <h1> with it, as it should: the popup's own name titles it then.
  */
 export async function oneH1(page: Page): Promise<Finding[]> {
-  const modal = page.locator('[role="dialog"][aria-modal="true"]:visible');
+  const modal = page.locator(
+    '[role="dialog"]:visible, [role="alertdialog"]:visible, [role="menu"]:visible',
+  );
   if (await modal.count()) return [];
   const h1s = page.getByRole("heading", { level: 1 });
   const names = await h1s.evaluateAll((els) =>

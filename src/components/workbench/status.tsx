@@ -46,7 +46,8 @@ export function SyncSlotFace({
  * count turns out to be (docs/PRODUCT-MODEL.md §2.2). Room for "2 problems
  * · 1 note" where the count has words, a longer count truncating with its
  * whole words in its name; its glyph and a number where it doesn't
- * (`compact`). Its count sits at its end, beside Share. `wordsFrom` is the
+ * (`compact`). Its count starts at the slot's start, so a count that grows
+ * or shrinks moves nothing, itself included. `wordsFrom` is the
  * width where the words start (the scheduler's bar folds them to the glyph
  * below 1024px).
  */
@@ -63,7 +64,7 @@ export function ProblemsSlot({
     <div
       data-problems-slot=""
       className={cn(
-        "flex min-w-0 shrink-0 justify-end",
+        "flex min-w-0 shrink-0 justify-start",
         compact ? "w-14" : wordsFrom ? "w-14 lg:w-40" : "w-40",
       )}
     >
@@ -75,7 +76,8 @@ export function ProblemsSlot({
 /**
  * The credits' place in the bar, from the first paint: a fixed width (the
  * caller's) that "104 of 120 credits" fits, so the save dot beside it never
- * moves as the plan loads.
+ * moves as the plan loads. The count starts at the slot's start, so its own
+ * words hold still as the number grows.
  */
 export function CreditsSlot({
   className,
@@ -87,7 +89,7 @@ export function CreditsSlot({
   return (
     <div
       data-credits-slot=""
-      className={cn("flex min-w-0 shrink-0 justify-end", className)}
+      className={cn("flex min-w-0 shrink-0 justify-start", className)}
     >
       {children}
     </div>
@@ -95,38 +97,12 @@ export function CreditsSlot({
 }
 
 /** "16 credits", "62 of 120 credits": the number in ink, the rest muted. */
-export function CreditsStatus({
-  label,
-  widest,
-}: {
-  label: string | null;
-  /** The longest this label gets: its width is kept from the first paint,
-   * so the bar doesn't shift as the count grows ("8 of 120" → "112 of 120"). */
-  widest?: string;
-}) {
+export function CreditsStatus({ label }: { label: string | null }) {
   if (!label) return null;
   const [number, ...rest] = label.split(" ");
-  const shown = (
-    <span
-      className={cn(
-        "tnum col-start-1 row-start-1 truncate text-sm text-muted",
-        // Filling the room the widest takes, so its box holds still too.
-        widest && "text-right",
-      )}
-    >
-      <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
-    </span>
-  );
-  if (!widest) return shown;
   return (
-    <span className="grid min-w-0">
-      <span
-        aria-hidden="true"
-        className="tnum invisible col-start-1 row-start-1 truncate font-medium text-sm"
-      >
-        {widest}
-      </span>
-      {shown}
+    <span className="tnum truncate text-sm text-muted">
+      <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
     </span>
   );
 }

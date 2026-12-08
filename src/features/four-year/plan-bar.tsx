@@ -435,10 +435,7 @@ export function PlanBar({
             // sidebar says them. Its place is "62 of 120 credits", in
             // tabular figures, until they move to the canvas (§2.2).
             <CreditsSlot className="w-36 max-lg:hidden">
-              <CreditsStatus
-                label={creditsHeadline(totals)}
-                widest={creditsHeadline({ total: CREDITS_GOAL })}
-              />
+              <CreditsStatus label={creditsHeadline(totals)} />
             </CreditsSlot>
           )}
           <ProblemsSlot compact={compact}>
