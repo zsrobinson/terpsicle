@@ -6,6 +6,7 @@ import {
 } from "~/core/sync";
 import type { WorkspaceState } from "~/state/workspace-store";
 import { SyncEngine, type SyncNotice } from "./engine";
+import { SYNC_CHANGED_EVENT } from "./events";
 import { syncToast } from "./messages";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
@@ -128,11 +129,13 @@ export function startSync(host: SyncHost, userId: string): void {
       void storage.clearSync().catch(console.error);
       host.reloadAccount();
     },
-    changed: (keys) =>
+    changed: (keys) => {
       channel?.postMessage({
         type: "changed",
         keys: [...keys],
-      } satisfies SyncMessage),
+      } satisfies SyncMessage);
+      window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
+    },
     isVisible: () => document.visibilityState === "visible",
   });
 

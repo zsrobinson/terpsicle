@@ -24,6 +24,7 @@ import {
 } from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
+import { SYNC_CHANGED_EVENT } from "~/features/sync/events";
 import {
   type SchedulerCourses,
   todoCourseColors,
@@ -91,9 +92,13 @@ export function useHomeLocal(): HomeLocal | null {
       if (document.visibilityState === "visible") read();
     };
     document.addEventListener("visibilitychange", onShow);
+    // The account's plans landing here, as on the first sign-in: read again,
+    // so Home never says there's nothing while they're on this device.
+    window.addEventListener(SYNC_CHANGED_EVENT, read);
     return () => {
       live = false;
       document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener(SYNC_CHANGED_EVENT, read);
     };
   }, []);
   return local;
