@@ -98,11 +98,22 @@ export function recordLayoutShifts(frame: string): void {
   const pastEdge = () =>
     [...document.body.querySelectorAll("*")].filter((el) => {
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.right <= screenWidth + 0.5) return false;
+      if (r.width === 0 || r.right <= screenWidth + 0.01) return false;
       const parent = el.parentElement?.getBoundingClientRect();
-      if (parent && parent.right > screenWidth + 0.5) return false;
-      for (let at: Element | null = el; at; at = at.parentElement)
-        if (getComputedStyle(at).position === "fixed") return false;
+      if (parent && parent.right > screenWidth + 0.01) return false;
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        const style = getComputedStyle(at);
+        if (style.position === "fixed") return false;
+        // Inside something that scrolls or clips it sideways: the page
+        // isn't any wider for it.
+        if (
+          at !== el &&
+          at !== document.body &&
+          at !== document.documentElement &&
+          style.overflowX !== "visible"
+        )
+          return false;
+      }
       return true;
     });
   const record = (width: number) =>
@@ -129,14 +140,14 @@ export function recordLayoutShifts(frame: string): void {
           const r = el.getBoundingClientRect();
           return (
             r.width > 0 &&
-            r.right > screenWidth + 0.5 &&
+            r.right > screenWidth + 0.01 &&
             Math.round(r.width) !== innerWidth
           );
         })
         .slice(0, 4)
         .map((el) => {
           const r = el.getBoundingClientRect();
-          return `${name(el)} [${Math.round(r.left)}–${Math.round(r.right)}, ${getComputedStyle(el).position}]`;
+          return `${name(el)} [${r.left.toFixed(2)}–${r.right.toFixed(2)}, ${getComputedStyle(el).position}]`;
         });
   });
   const watch = () => {
