@@ -70,7 +70,7 @@ import { showAdded } from "./workbench-store";
 // remove; without one, Add goes to the semester its menu names. Typing
 // CMSC4XX or "any DSHS", or one GenEd chip alone, offers a placeholder
 // first. From a placeholder's "Pick a course", results are what can replace
-// it; from Progress's "Find a course", its GenEd's chip is on.
+// it; from Progress's "Find", its GenEd's chip is on.
 
 export const SEARCH_INPUT_ID = "plan-search";
 
@@ -78,7 +78,7 @@ export const SEARCH_INPUT_ID = "plan-search";
 const PLAN_FILTERS: readonly FilterName[] = ["gen-eds", "credits", "level"];
 
 /**
- * Asks the search box for focus: "Add a course", "Find a course", "Pick a
+ * Asks the search box for focus: "Add a course", "Find", "Pick a
  * course" and `/` do, and so does opening the tab. Changing the semester
  * from the phone's strip doesn't, so the keyboard doesn't pop up for it.
  */
@@ -213,6 +213,7 @@ function RowOffering({
   const now = history.now;
   return (
     <OfferingStrip
+      quiet
       cells={offeringStrip({ offered, recorded, now })}
       label={
         offeringRecord(offeringSummary({ offered, recorded, now })) ??

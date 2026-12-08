@@ -734,7 +734,7 @@ describe("a saved plan", () => {
     expect(await screen.findByText("CMSC351")).toBeVisible();
   });
 
-  it("lists GenEd progress, and Find a course searches that GenEd", async () => {
+  it("lists GenEd progress, and Find searches that GenEd", async () => {
     await seed(PLAN);
     const user = renderPlan();
     const writing = await screen.findByRole("region", {
@@ -743,7 +743,7 @@ describe("a saved plan", () => {
     expect(within(writing).getByText("Academic Writing")).toBeVisible();
     await user.click(
       within(writing).getAllByRole("button", {
-        name: "Find a course",
+        name: /^Find an? \w+ course$/,
       })[0] as HTMLElement,
     );
     // Search opens with that GenEd's chip on, listing only what counts for it.

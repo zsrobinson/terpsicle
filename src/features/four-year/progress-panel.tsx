@@ -86,7 +86,9 @@ export function ProgressPanel() {
         <SectionHeader title="Credits" />
         <CreditRows />
       </section>
-      <section aria-label="GenEds">
+      {/* A rule between the two sections, so GenEds doesn't read as a
+          footnote under the last credit row. */}
+      <section aria-label="GenEds" className="mt-2 border-hairline border-t">
         <SectionHeader
           title="GenEds"
           count={

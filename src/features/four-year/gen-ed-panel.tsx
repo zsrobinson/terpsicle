@@ -29,7 +29,7 @@ const GROUPS = [
 function Pips({ p }: { p: GenEdProgress }) {
   const planned = p.inProgress + p.planned;
   return (
-    <span aria-hidden="true" className="flex w-[18px] gap-0.5">
+    <span aria-hidden="true" className="flex w-[18px] justify-end gap-0.5">
       {Array.from({ length: p.requirement.needed }, (_, i) => (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: pips are positional
@@ -48,39 +48,45 @@ function Pips({ p }: { p: GenEdProgress }) {
   );
 }
 
-function Row({ p }: { p: GenEdProgress }) {
+function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
   const nav = usePlanNav();
-  const readOnly = usePlanReadOnly();
   const met = p.short === 0;
   const code = p.searchCodes[0];
   return (
     <ListRow
       as="li"
-      lead={<Pips p={p} />}
       secondary={<span className="tnum">{genEdProgressLabel(p)}</span>}
-      trail={
-        !met && code && !readOnly ? (
-          <WithTooltip label={`Search for ${code} courses`}>
-            <Button
-              variant="ghost"
-              size="row"
-              onClick={() => {
-                nav.go({
-                  tab: "search",
-                  gened: code,
-                  credits: undefined,
-                  level: undefined,
-                  wildcard: undefined,
-                  semester: undefined,
-                  ...CLOSE_DRILL,
-                  q: undefined,
-                });
-                focusSearch();
-              }}
-            >
-              Find a course
-            </Button>
-          </WithTooltip>
+      // The pips sit in the right-hand column, where Credits' figures sit,
+      // so every row's name starts at the panel's gutter.
+      trail={<Pips p={p} />}
+      action={
+        findColumn ? (
+          !met && code ? (
+            <WithTooltip label={`Search for ${code} courses`}>
+              <Button
+                variant="ghost"
+                size="row"
+                aria-label={`Find ${/^[AEFHILMNORSX]/.test(code) ? "an" : "a"} ${code} course`}
+                onClick={() => {
+                  nav.go({
+                    tab: "search",
+                    gened: code,
+                    credits: undefined,
+                    level: undefined,
+                    wildcard: undefined,
+                    semester: undefined,
+                    ...CLOSE_DRILL,
+                    q: undefined,
+                  });
+                  focusSearch();
+                }}
+              >
+                Find
+              </Button>
+            </WithTooltip>
+          ) : (
+            <span />
+          )
         ) : undefined
       }
     >
@@ -115,6 +121,11 @@ export function GenEdPanel({
   nested?: boolean;
 }) {
   const { genEds } = useModel();
+  const readOnly = usePlanReadOnly();
+  // One "Find" column for the whole list once any category is short, so
+  // the pips line up on every row.
+  const findColumn =
+    !readOnly && genEds.progress.some((p) => p.short > 0 && p.searchCodes[0]);
   return (
     <div className="pb-2">
       <div className={cn(columns && "md:grid md:grid-cols-2")}>
@@ -130,12 +141,16 @@ export function GenEdPanel({
               title={group}
               headingLevel={nested ? 4 : 3}
               nested={nested}
+              // The section's own band sits right above the first group.
+              className={cn(
+                nested && (i === 0 || (columns && i === 1)) && "border-t-0",
+              )}
             />
             <ul>
               {genEds.progress
                 .filter((p) => p.requirement.group === group)
                 .map((p) => (
-                  <Row key={p.requirement.id} p={p} />
+                  <Row key={p.requirement.id} p={p} findColumn={findColumn} />
                 ))}
             </ul>
           </section>

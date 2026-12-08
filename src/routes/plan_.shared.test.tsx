@@ -122,7 +122,9 @@ describe("a shared four-year plan", () => {
     expect(screen.queryByText("A")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Add a course/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /options$/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Find a course" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^Find an? \w+ course$/ }),
+    ).toBeNull();
     expect(track).toHaveBeenCalledWith("four_year_shared_opened", {
       outcome: "ok",
     });
