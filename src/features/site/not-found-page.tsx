@@ -1,13 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import { useEffect } from "react";
-import { Mark } from "~/components/brand/mark";
+import { ProductList } from "~/components/product-list";
 import { instructorSlug } from "~/core/reviews/slugs";
 import { planetTerpUrl } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
-import { listedProducts, productLink } from "~/lib/products";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
@@ -20,9 +17,6 @@ import { SitePage } from "./site-page";
 // match comes from the splat route's loader (./missing-page-data), so it's
 // there at first paint or not at all. Drawn without `data` where no loader
 // ran (a page someone may not load, the root's fallback): the products alone.
-
-/** A row's one link, answering for the whole row (it's `relative`). */
-const ROW_LINK = "after:absolute after:inset-0";
 
 /** The loader's answer, or nothing: the root's fallback gets whatever a 404 thrown elsewhere carried. */
 function missingPageData(data: unknown): MissingPageData | null {
@@ -51,7 +45,7 @@ export function NotFoundPage({ data: given }: { data?: unknown }) {
       />
       {data?.course ? <CourseMatchRow match={data.course} /> : null}
       {data?.instructor ? <InstructorMatchRow match={data.instructor} /> : null}
-      <ProductRows />
+      <ProductList />
     </SitePage>
   );
 }
@@ -122,50 +116,5 @@ function InstructorMatchRow({
         </WithTooltip>
       )}
     </div>
-  );
-}
-
-/** Each product, with its mark and what you'd find there. */
-function ProductRows() {
-  const flags = useAccount((s) => s.flags);
-  return (
-    <nav aria-label="Where to go">
-      <ul className="-mx-4">
-        {listedProducts(flags, null).map((product) => {
-          const link = productLink(product, flags, null);
-          const words = (
-            <span className="inline-flex items-center gap-0.5">
-              {product.label}
-              {link.outside ? <OutsideArrow /> : null}
-            </span>
-          );
-          return (
-            <ListRow
-              key={product.id}
-              as="li"
-              className="relative hover:bg-hover"
-              lead={<Mark id={product.id} size={30} className="size-7.5" />}
-              secondary={link.outside ? link.hint : product.hint}
-            >
-              <WithTooltip label={link.outside ? link.tooltip : product.hint}>
-                {link.outside ? (
-                  <a
-                    href={link.href}
-                    {...OUTSIDE_TAB}
-                    className={cn(ROW_LINK, "emph-label")}
-                  >
-                    {words}
-                  </a>
-                ) : (
-                  <Link to={link.href} className={cn(ROW_LINK, "emph-label")}>
-                    {words}
-                  </Link>
-                )}
-              </WithTooltip>
-            </ListRow>
-          );
-        })}
-      </ul>
-    </nav>
   );
 }
