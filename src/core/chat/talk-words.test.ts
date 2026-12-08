@@ -133,6 +133,9 @@ describe("words", () => {
       "You're sending fast. Try again in 2 hours.",
     );
     expect(chatErrorWords("read-only")).toContain("read-only");
+    expect(chatErrorWords("full")).toBe(
+      "This message has all 12 reactions it can hold.",
+    );
   });
 
   it("says when the owner's stop ends, on campus, and nothing about why", () => {

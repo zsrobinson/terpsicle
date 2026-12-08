@@ -1,19 +1,13 @@
 import { cn } from "cn";
 import {
-  Check,
-  CircleHelp,
   Copy,
   Ellipsis,
-  Eye,
   EyeOff,
   Flag,
-  Laugh,
   Link2,
-  type LucideIcon,
   Pencil,
   Reply,
   SmilePlus,
-  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import {
@@ -36,7 +30,6 @@ import {
   heldWords,
   linkPieces,
   messageTimeWords,
-  REACTION_WORDS,
   REPLY_UNAVAILABLE_WORDS,
   replyQuoteLabel,
   roomPath,
@@ -48,11 +41,13 @@ import {
   type ChatMessageId,
   type ChatReportReason,
   ChatReportReasonSchema,
-  REACTIONS,
+  canAddReaction,
   type Reaction,
   type ReplyPreview,
 } from "~/core/schema";
 import { Avatar } from "~/features/auth/avatar";
+import { useIsMobile } from "~/hooks/use-media-query";
+import { lazyComponent } from "~/lib/lazy-component";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -65,6 +60,10 @@ import { Textarea } from "~/ui/input";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { WithTooltip } from "~/ui/tooltip";
+import {
+  noteFrequentReaction,
+  readFrequentReactions,
+} from "./frequent-reactions";
 import { showNote } from "./undo";
 
 // One message (V2.md §8.6): the author's name and initials, the text as
@@ -81,13 +80,27 @@ import { showNote } from "./undo";
 // Under your own message that touched on self-harm, the help line: one
 // quiet line saying where to get help, for you alone (the owner, 2026-12-05).
 
-export const REACTION_ICONS: Readonly<Record<Reaction, LucideIcon>> = {
-  thumbs: ThumbsUp,
-  check: Check,
-  eyes: Eye,
-  laugh: Laugh,
-  question: CircleHelp,
-};
+// The reaction picker and its emoji data load on the first React: about
+// 100 KB that Chat itself never waits for (scripts/check-bundle.ts).
+const loadPicker = () => import("./emoji-picker");
+const PickerBody = lazyComponent(
+  () => loadPicker().then((m) => m.EmojiPicker),
+  () => (
+    <p className="px-2 py-8 text-center text-muted text-sm">
+      The emoji didn't load. Check your connection and try again.
+    </p>
+  ),
+  // The picker's size while it comes, so it opens once, not twice.
+  { Loading: () => <div className="h-[23.5rem]" /> },
+);
+const PickerSheet = lazyComponent(
+  () => loadPicker().then((m) => m.EmojiPickerSheet),
+  () => null,
+  { Loading: null },
+);
+
+/** "Frequently used" in a message's right-click menu, at most. */
+const MENU_REACTIONS = 8;
 
 export interface MessageActions {
   /** Puts "Replying to" over the composer: the next send answers it. */
@@ -402,22 +415,27 @@ function MessageMenu({
           icon={<SmilePlus aria-hidden="true" />}
           className="w-[220px]"
         >
-          {REACTIONS.map((reaction) => {
-            const Icon = REACTION_ICONS[reaction];
-            const yours =
-              you !== null &&
-              (item.reactions[reaction] ?? []).includes(you.directoryId);
-            return (
-              <ActionMenuItem
-                key={reaction}
-                icon={<Icon aria-hidden="true" />}
-                hint={yours ? "Yours: choose it to take it back" : undefined}
-                onSelect={() => actions.react(item, reaction, !yours)}
-              >
-                {REACTION_WORDS[reaction]}
-              </ActionMenuItem>
-            );
-          })}
+          {readFrequentReactions()
+            .filter((emoji) => canAddReaction(item.reactions, emoji))
+            .slice(0, MENU_REACTIONS)
+            .map((emoji) => {
+              const yours =
+                you !== null &&
+                (item.reactions[emoji] ?? []).includes(you.directoryId);
+              return (
+                <ActionMenuItem
+                  key={emoji}
+                  hint={yours ? "Yours: choose it to take it back" : undefined}
+                  onSelect={() => {
+                    actions.react(item, emoji, !yours);
+                    if (!yours) noteFrequentReaction(emoji);
+                  }}
+                >
+                  {/* Screen readers say the emoji's name. */}
+                  <span className="text-lg leading-none">{emoji}</span>
+                </ActionMenuItem>
+              );
+            })}
         </ActionMenuSub>
       ) : null}
       {canReply ? (
@@ -626,8 +644,9 @@ function HelpLine() {
   );
 }
 
+/** "You and 2 others reacted with 👍", for a chip's tooltip. */
 function reactedWords(
-  reaction: Reaction,
+  emoji: string,
   who: readonly string[],
   you: ChatAuthor | null,
 ): string {
@@ -638,9 +657,25 @@ function reactedWords(
       ? "You"
       : `You and ${others} other${others === 1 ? "" : "s"}`
     : `${who.length} ${who.length === 1 ? "person" : "people"}`;
-  return `${REACTION_WORDS[reaction]}: ${people}`;
+  return `${people} reacted with ${emoji}`;
 }
 
+/**
+ * A chip's name for screen readers, which say the emoji's own name: "thumbs
+ * up, 3 reactions, you reacted".
+ */
+function chipLabel(emoji: string, count: number, yours: boolean): string {
+  return `${emoji}, ${count} reaction${count === 1 ? "" : "s"}${yours ? ", you reacted" : ""}`;
+}
+
+const CHIP =
+  "tnum flex h-6 items-center gap-1 border px-2 text-xs transition-colors max-md:h-11 max-md:px-3";
+
+/**
+ * Reactions under a message (PRODUCT-MODEL §6.2): a chip for each emoji
+ * with its count, in the order they were first used, wrapping. Yours has
+ * the ring; a click toggles yours. The last chip is "Add reaction".
+ */
 function Reactions({
   item,
   you,
@@ -652,84 +687,138 @@ function Reactions({
   canReact: boolean;
   onReact: MessageActions["react"];
 }) {
+  const [open, setOpen] = useState(false);
   return (
     <div className="mt-1 flex flex-wrap gap-1">
-      {REACTIONS.map((reaction) => {
-        const who = item.reactions[reaction];
+      {Object.entries(item.reactions).map(([emoji, who]) => {
         if (!who) return null;
-        const Icon = REACTION_ICONS[reaction];
         const yours = you !== null && who.includes(you.directoryId);
         return (
-          <WithTooltip key={reaction} label={reactedWords(reaction, who, you)}>
+          <WithTooltip key={emoji} label={reactedWords(emoji, who, you)}>
             <button
               type="button"
               aria-pressed={yours}
-              aria-label={reactedWords(reaction, who, you)}
+              aria-label={chipLabel(emoji, who.length, yours)}
               disabled={!canReact}
-              onClick={() => onReact(item, reaction, !yours)}
+              onClick={() => onReact(item, emoji, !yours)}
               className={cn(
-                "tnum flex h-6 items-center gap-1 border px-2 text-xs transition-colors max-md:h-11 max-md:px-3",
+                CHIP,
                 yours
                   ? "border-fg bg-accent-soft text-fg"
                   : "border-hairline-strong text-muted hover:bg-hover",
               )}
             >
-              <Icon size={12} aria-hidden="true" />
+              <span aria-hidden="true" className="text-sm leading-none">
+                {emoji}
+              </span>
               {who.length}
             </button>
           </WithTooltip>
         );
       })}
+      {canReact ? (
+        <ReactionPicker
+          item={item}
+          you={you}
+          onReact={onReact}
+          open={open}
+          setOpen={setOpen}
+          trigger="chip"
+        />
+      ) : null}
     </div>
   );
 }
 
+/**
+ * The React control and its picker: a popover on a desktop, a sheet on a
+ * phone. From the message's toolbar, or as the chip after its reactions.
+ * Choosing an emoji you reacted with takes yours back.
+ */
 function ReactionPicker({
   item,
   you,
   onReact,
   open,
   setOpen,
+  trigger,
 }: {
   item: ChatItem;
   you: ChatAuthor | null;
   onReact: MessageActions["react"];
   open: boolean;
   setOpen: (open: boolean) => void;
+  trigger: "toolbar" | "chip";
 }) {
+  const phone = useIsMobile();
+  // Once opened, a phone's sheet stays mounted so it can slide away.
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
+  const label = trigger === "chip" ? "Add reaction" : "React";
+  const pick = (emoji: string) => {
+    const yours =
+      you !== null && (item.reactions[emoji] ?? []).includes(you.directoryId);
+    onReact(item, emoji, !yours);
+    if (!yours) noteFrequentReaction(emoji);
+    setOpen(false);
+  };
+  const preload = () => void PickerBody.preload();
+  const button =
+    trigger === "chip" ? (
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onPointerEnter={preload}
+        onPointerDown={preload}
+        onClick={phone ? () => setOpen(!open) : undefined}
+        className={cn(
+          CHIP,
+          "border-hairline-strong text-muted hover:bg-hover hover:text-fg",
+        )}
+      >
+        <SmilePlus size={14} aria-hidden="true" />
+      </button>
+    ) : (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onPointerEnter={preload}
+        onPointerDown={preload}
+        onClick={phone ? () => setOpen(!open) : undefined}
+      >
+        <SmilePlus />
+      </Button>
+    );
+  const picker = {
+    reactions: item.reactions,
+    you: you?.directoryId ?? null,
+    onPick: pick,
+  };
+  if (phone)
+    return (
+      <>
+        <WithTooltip label={label}>{button}</WithTooltip>
+        {open || opened ? (
+          <PickerSheet open={open} onOpenChange={setOpen} {...picker} />
+        ) : null}
+      </>
+    );
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <WithTooltip label="React">
-        <PopoverTrigger
-          render={<Button variant="ghost" size="icon-sm" aria-label="React" />}
-        >
-          <SmilePlus />
-        </PopoverTrigger>
+      <WithTooltip label={label}>
+        <PopoverTrigger render={button} />
       </WithTooltip>
-      <PopoverContent align="end" className="flex w-auto gap-1 p-1">
-        {REACTIONS.map((reaction) => {
-          const Icon = REACTION_ICONS[reaction];
-          const yours =
-            you !== null &&
-            (item.reactions[reaction] ?? []).includes(you.directoryId);
-          return (
-            <WithTooltip key={reaction} label={REACTION_WORDS[reaction]}>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={REACTION_WORDS[reaction]}
-                aria-pressed={yours}
-                className="aria-pressed:bg-accent-soft"
-                onClick={() => {
-                  onReact(item, reaction, !yours);
-                  setOpen(false);
-                }}
-              >
-                <Icon />
-              </Button>
-            </WithTooltip>
-          );
-        })}
+      <PopoverContent
+        align="end"
+        aria-label="Add a reaction"
+        className="w-[19.5rem] p-2"
+      >
+        <PickerBody {...picker} />
       </PopoverContent>
     </Popover>
   );
@@ -781,6 +870,7 @@ function Toolbar({
           onReact={actions.react}
           open={pickerOpen}
           setOpen={setPickerOpen}
+          trigger="toolbar"
         />
       ) : null}
       {canReply ? (

@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatItem } from "~/core/chat";
 import {
   aChatAuthor,
@@ -64,6 +64,9 @@ function row(item: ChatItem, a = actions(), writable = true, help = false) {
   );
   return { a, user: userEvent.setup() };
 }
+
+// "Frequently used" is per device: each test starts on a fresh one.
+beforeEach(() => localStorage.clear());
 
 describe("MessageRow", () => {
   it("shows what someone wrote as plain text, never HTML", () => {
@@ -290,22 +293,26 @@ describe("MessageRow", () => {
   it("toggles your reaction, and says who reacted", async () => {
     const { a, user } = row(
       aChatMessage({
-        reactions: { thumbs: ["tstudent", "noorh"], eyes: ["noorh"] },
+        reactions: { "👍": ["tstudent", "noorh"], "👀": ["noorh"] },
       }),
     );
     const thumbs = screen.getByRole("button", {
-      name: "Thumbs up: You and 1 other",
+      name: "👍, 2 reactions, you reacted",
     });
     expect(thumbs).toHaveAttribute("aria-pressed", "true");
+    // Its tooltip says who, in words.
+    expect(thumbs).toHaveAttribute("data-tooltip");
     await user.click(thumbs);
-    expect(a.react).toHaveBeenCalledWith(expect.anything(), "thumbs", false);
-    await user.click(screen.getByRole("button", { name: "Looking: 1 person" }));
-    expect(a.react).toHaveBeenCalledWith(expect.anything(), "eyes", true);
+    expect(a.react).toHaveBeenCalledWith(expect.anything(), "👍", false);
+    await user.click(screen.getByRole("button", { name: "👀, 1 reaction" }));
+    expect(a.react).toHaveBeenCalledWith(expect.anything(), "👀", true);
+    // After the last chip, a way to add another.
+    expect(screen.getByRole("button", { name: "Add reaction" })).toBeVisible();
   });
 
-  it("reacts from its long-press menu, as from the toolbar, and takes yours back", async () => {
+  it("reacts from its long-press menu with your frequent emoji, and takes yours back", async () => {
     const { a, user } = row(
-      aChatMessage({ author: noor, reactions: { thumbs: ["tstudent"] } }),
+      aChatMessage({ author: noor, reactions: { "👍": ["tstudent"] } }),
     );
     fireEvent.contextMenu(screen.getByRole("article"));
     const react = await screen.findByRole("menuitem", { name: "React" });
@@ -314,10 +321,57 @@ describe("MessageRow", () => {
     await user.keyboard("{ArrowRight}");
     // Yours says so, and choosing it takes it back.
     expect(
-      await screen.findByRole("menuitem", { name: /^Thumbs up/ }),
+      await screen.findByRole("menuitem", { name: /^👍/ }),
     ).toHaveTextContent("Yours");
-    await user.click(screen.getByRole("menuitem", { name: /^Funny/ }));
-    expect(a.react).toHaveBeenCalledWith(expect.anything(), "laugh", true);
+    await user.click(screen.getByRole("menuitem", { name: /^😂/ }));
+    expect(a.react).toHaveBeenCalledWith(expect.anything(), "😂", true);
+  });
+
+  it("picks any emoji from the picker: search, arrows and Enter", async () => {
+    const { a, user } = row(aChatMessage({ author: noor }));
+    await user.click(screen.getByRole("button", { name: "React" }));
+    const search = await screen.findByRole("searchbox", {
+      name: "Search emoji",
+    });
+    // Frequently used comes first, starting with the five from before.
+    const frequent = screen.getByRole("group", { name: "Frequently used" });
+    expect(
+      within(frequent)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["👍", "✅", "👀", "😂", "❓"]);
+    await user.type(search, "party popper");
+    await user.keyboard("{Enter}");
+    expect(a.react).toHaveBeenCalledWith(expect.anything(), "🎉", true);
+    // It's remembered for next time, first.
+    await user.click(screen.getByRole("button", { name: "React" }));
+    const again = await screen.findByRole("group", { name: "Frequently used" });
+    expect(within(again).getAllByRole("option")[0]).toHaveTextContent("🎉");
+  });
+
+  it("says when a message has all the reactions it can hold", async () => {
+    const twelve = Object.fromEntries(
+      [
+        "😀",
+        "😃",
+        "😄",
+        "😁",
+        "😆",
+        "😅",
+        "🤣",
+        "😂",
+        "🙂",
+        "🙃",
+        "😉",
+        "👍",
+      ].map((emoji) => [emoji, ["noorh"]]),
+    );
+    const { user } = row(aChatMessage({ author: noor, reactions: twelve }));
+    await user.click(screen.getByRole("button", { name: "React" }));
+    expect(
+      await screen.findByText("This message has all 12 reactions it can hold"),
+    ).toBeVisible();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("replies from its hover action and its right-click menu", async () => {

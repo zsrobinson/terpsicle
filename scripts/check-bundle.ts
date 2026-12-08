@@ -128,6 +128,11 @@ export const NEVER_EAGER: readonly { pattern: RegExp; why: string }[] = [
     pattern: /^src\/features\/sync\/(?!status\.ts$|save-dot\.tsx$)/,
     why: "plan sync loads only once someone is signed in",
   },
+  {
+    pattern:
+      /(^|\/)emojibase-data\/|^src\/features\/chat\/(emoji-picker\.tsx|emoji-data\.ts)$/,
+    why: "Chat's reaction picker and its emoji data load on the first React",
+  },
 ];
 
 /**

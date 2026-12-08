@@ -22,6 +22,7 @@ export * from "./prefs";
 export * from "./primitives";
 export * from "./problems";
 export * from "./pwa";
+export * from "./reactions";
 export * from "./reviews";
 export * from "./reviews-data";
 export * from "./reviews-url";

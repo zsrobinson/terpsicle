@@ -118,7 +118,7 @@ describe("ChatMessageSchema", () => {
       id: "msg_fixture_02",
       replyTo: "msg_fixture_01",
       editedAt: "2026-09-25T12:05:00.000Z",
-      reactions: { thumbs: ["zsrobins", "noorh"], eyes: ["jdoe12"] },
+      reactions: { "👍": ["zsrobins", "noorh"], "🙌🏽": ["jdoe12"] },
       moderation: { state: "held", reason: "graded-work" },
     });
     expect(ChatMessageSchema.parse(reply)).toEqual(reply);
@@ -134,10 +134,19 @@ describe("ChatMessageSchema", () => {
       { ...aChatMessage(), moderation: { state: "held" } },
       { ...aChatMessage(), moderation: { state: "pending" } },
       { ...aChatMessage(), reactions: { heart: ["noorh"] } },
-      { ...aChatMessage(), reactions: { thumbs: [] } },
+      { ...aChatMessage(), reactions: { "👍": [] } },
       aChatMessage({ author: aChatAuthor({ name: " " }) }),
     ])
       expect(ChatMessageSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("reads a reaction saved as one of the five words as its emoji", () => {
+    expect(
+      ChatMessageSchema.parse({
+        ...aChatMessage(),
+        reactions: { thumbs: ["noorh"], "🎉": ["jdoe12"] },
+      }).reactions,
+    ).toEqual({ "👍": ["noorh"], "🎉": ["jdoe12"] });
   });
 
   it("carries a quote with a reply, and only with a reply", () => {
@@ -212,7 +221,7 @@ describe("the WebSocket protocol", () => {
         req: "r5",
         room,
         id: "msg_fixture_01",
-        reaction: "check",
+        reaction: "✅",
         on: true,
       },
       { type: "typing", room },
@@ -289,7 +298,7 @@ describe("the WebSocket protocol", () => {
         type: "reactions",
         room,
         id: message.id,
-        reactions: { check: ["noorh"] },
+        reactions: { "✅": ["noorh"] },
       },
       {
         type: "moderation",

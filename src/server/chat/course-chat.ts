@@ -507,13 +507,14 @@ export class CourseChat extends DurableObject<Env> {
     const row = this.#store.message(frame.id);
     if (row?.room_id !== room || row.status !== "visible" || row.deleted_at)
       return this.#error(ws, req, "not-found");
-    this.#store.setReaction(
+    const changed = this.#store.setReaction(
       row.id,
       frame.reaction,
       att.user,
       frame.on,
       new Date(now).toISOString(),
     );
+    if (!changed) return this.#error(ws, req, "full");
     await this.#ack(ws, req, row);
     const reactions = this.#store.reactionsFor([row.id]).get(row.id) ?? {};
     await this.#broadcast(

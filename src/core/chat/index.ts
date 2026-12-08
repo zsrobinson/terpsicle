@@ -1,6 +1,7 @@
 export * from "./access";
 export * from "./chat-list";
 export * from "./conversation";
+export * from "./emoji-catalog";
 export * from "./help-line";
 export * from "./joins";
 export * from "./links";

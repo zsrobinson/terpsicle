@@ -6,6 +6,7 @@ import {
   type SectionCode,
   type TermId,
 } from "./primitives";
+import { isReactionEmoji, normalizeReaction } from "./reactions";
 
 // Terpsicle Chat: room ids, messages, and the WebSocket protocol between the
 // app and a course's `CourseChat` Durable Object. Rooms themselves aren't
@@ -130,19 +131,23 @@ export const ChatAuthorSchema = z.object({
 });
 export type ChatAuthor = z.infer<typeof ChatAuthorSchema>;
 
-/** The fixed reaction set from the Chat canvas. Words are in `~/core/chat`. */
-export const REACTIONS = [
-  "thumbs",
-  "check",
-  "eyes",
-  "laugh",
-  "question",
-] as const;
-export const ReactionSchema = z.enum(REACTIONS);
+/**
+ * A reaction: any one emoji (PRODUCT-MODEL §6.2, 23C). A word from the fixed
+ * five before it (`thumbs`, …) reads as its emoji, so stored rows and an old
+ * frame still parse.
+ */
+export const ReactionSchema = z
+  .string()
+  .max(64)
+  .transform(normalizeReaction)
+  .refine(isReactionEmoji, "A reaction is one emoji");
 export type Reaction = z.infer<typeof ReactionSchema>;
 
-/** Who reacted, per reaction, in the order they did. Absent reactions have nobody. */
-export const ReactionsSchema = z.partialRecord(
+/**
+ * Who reacted, per reaction, in the order the first person did. Absent
+ * reactions have nobody. The object keeps it to `MAX_REACTIONS` by base.
+ */
+export const ReactionsSchema = z.record(
   ReactionSchema,
   z.array(DirectoryIdSchema).min(1),
 );
@@ -265,8 +270,10 @@ export type ChatMessage = z.infer<typeof ChatMessageSchema>;
  * 5: replies instead of threads (2026-12-07): `replyTo` is the message a
  *    reply answers and replies are in the room's history; messages carry
  *    `replyPreview`, not `thread`; `history` and `page` lost `thread`.
+ * 6: a reaction is any one emoji (23C), not one of five words; a message
+ *    holds at most 12, and a 13th gets `full`.
  */
-export const CHAT_PROTOCOL_VERSION = 5;
+export const CHAT_PROTOCOL_VERSION = 6;
 
 /** Frames per history page, at most. */
 export const CHAT_PAGE_MAX = 100;
@@ -368,6 +375,8 @@ export const ChatErrorCodeSchema = z.enum([
    * the owner's stop (V2 §10), which says `until` when.
    */
   "slow-down",
+  /** A reaction to a message that has all `MAX_REACTIONS` it can hold. */
+  "full",
 ]);
 export type ChatErrorCode = z.infer<typeof ChatErrorCodeSchema>;
 
