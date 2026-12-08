@@ -866,7 +866,7 @@ These aren't stored, but several workers build against them:
   - `GenerateRequest`:
     - `items`: `course {required}`, `pick {count, courses}`, each course optionally limited to some sections, or `wildcard {wildcard, required, count}` (`WildcardSchema`: `{kind: "pattern", pattern: "CMSC4XX"}` or `{kind: "gen-ed", code: "DSHS"}`; `count` different courses from its set, 1–6);
     - `mustHaves` (the UI's filters): `DEFAULT_MUST_HAVES` has travel time on and blocks respected;
-    - `rankBy` (the UI's preferences): a preset factor, or `custom` with a 0–1 weight for every `RankFactor` (one chip on is its preset; otherwise the chips write 0.5 for on and 1 for 2×; `DEFAULT_RANK_BY` is compact);
+    - `rankBy` (the UI's Prefer): a preset factor, or `custom` with a 0–1 weight for every `RankFactor` (Prefer writes only presets; a `custom` from an older draft or link ranks as its heaviest factor, `normalRankBy`; `DEFAULT_RANK_BY` is compact);
     - the term's `blocks`, `travel` and `limits` (`DEFAULT_GENERATE_LIMITS`: best 200, 500k steps).
   - `GenerateResult`:
     - `results`: each result's `sections` has one representative (the lowest-numbered) per included course, and `equivalents.byCourse` lists the time-identical alternatives (so "×3 equivalent" is `equivalents.count`);
