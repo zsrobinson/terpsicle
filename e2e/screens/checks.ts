@@ -117,65 +117,51 @@ export function recordLayoutShifts(frame: string): void {
       }
       return true;
     });
-  const record = (width: number) =>
+  // Failing that, what reaches nearest the edge, a ::before or ::after
+  // included (a 44px hit area around a smaller button): fixed or not.
+  const nearest = () =>
+    [...document.body.querySelectorAll("*")]
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        let right = r.right;
+        let what = "";
+        for (const part of ["::before", "::after"] as const) {
+          const style = getComputedStyle(el, part);
+          if (style.content === "none" || style.position !== "absolute")
+            continue;
+          const width = Number.parseFloat(style.width) || 0;
+          const reach = r.left + r.width / 2 + width / 2;
+          if (reach > right) {
+            right = reach;
+            what = ` (its ${part})`;
+          }
+        }
+        return { el, right, what };
+      })
+      .filter(
+        (x) => Math.round(x.el.getBoundingClientRect().width) !== innerWidth,
+      )
+      .sort((x, y) => y.right - x.right)
+      .slice(0, 3)
+      .map(
+        (x) =>
+          `nearest ${name(x.el)} to ${x.right.toFixed(2)}${x.what} (${getComputedStyle(x.el).position})`,
+      );
+  const record = (width: number) => {
+    const out = pastEdge()
+      .slice(0, 3)
+      .map((el) => name(el));
     sideways.push({
       at: Math.round(performance.now()),
       width,
-      nodes: pastEdge()
-        .slice(0, 3)
-        .map((el) => name(el)),
+      nodes: out.length
+        ? out
+        : [
+            ...nearest(),
+            `body ${document.body.scrollWidth}, inner ${innerWidth}`,
+          ],
     });
-  // The zoom itself: the layout viewport grows past the screen. Its resize
-  // comes in the frame that laid out what caused it.
-  addEventListener("resize", function zoomed() {
-    if (innerWidth <= screenWidth || !document.body) return;
-    removeEventListener("resize", zoomed);
-    record(innerWidth);
-    // Nothing in flow sticks out: then something fixed that doesn't span
-    // the viewport (a popup at its edge), which a phone counts too.
-    if (sideways.at(-1)?.nodes.length === 0)
-      (sideways.at(-1) as { nodes: string[] }).nodes = [
-        ...document.body.querySelectorAll("*"),
-      ]
-        .filter((el) => {
-          const r = el.getBoundingClientRect();
-          return (
-            r.width > 0 &&
-            r.right > screenWidth + 0.01 &&
-            Math.round(r.width) !== innerWidth
-          );
-        })
-        .slice(0, 4)
-        .map((el) => {
-          const r = el.getBoundingClientRect();
-          return `${name(el)} [${r.left.toFixed(2)}–${r.right.toFixed(2)}, ${getComputedStyle(el).position}]`;
-        });
-    // Still nothing: what reaches nearest the edge, its ::after included
-    // (a 44px hit area around a smaller button).
-    if (sideways.at(-1)?.nodes.length === 0) {
-      const reach = [...document.body.querySelectorAll("*")]
-        .filter((el) => getComputedStyle(el).position !== "fixed")
-        .map((el) => {
-          const r = el.getBoundingClientRect();
-          const after = getComputedStyle(el, "::after");
-          const pseudo =
-            after.content !== "none" && after.position === "absolute"
-              ? r.left + r.width / 2 + Number.parseFloat(after.width) / 2
-              : 0;
-          return {
-            el,
-            right: Math.max(r.right, pseudo),
-            pseudo: pseudo > r.right,
-          };
-        })
-        .sort((a, b) => b.right - a.right)
-        .slice(0, 3);
-      (sideways.at(-1) as { nodes: string[] }).nodes = reach.map(
-        (x) =>
-          `nearest ${name(x.el)} to ${x.right.toFixed(2)}${x.pseudo ? " (its ::after)" : ""}, body ${document.body.scrollWidth}`,
-      );
-    }
-  });
+  };
   const watch = () => {
     const root = document.documentElement;
     if (!document.body) {
