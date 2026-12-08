@@ -910,7 +910,12 @@ export function inspectPage(): {
         const rr = Math.min(box.r, vw);
         const t = Math.max(box.t, 0);
         const b = Math.min(box.b, vh);
-        if (rr - l < 4 || b - t < 2) continue;
+        // A line scrolled nearly out of its list shows a sliver at the
+        // list's edge: you scroll to read it, and a point a pixel from that
+        // edge hit-tests whatever borders it (the tab bar under a drawer).
+        // Under a third of its height showing, it's scrolled away, not
+        // covered.
+        if (rr - l < 4 || b - t < Math.max(2, (r.bottom - r.top) / 3)) continue;
         for (const fy of [0.3, 0.7])
           for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) {
             const x = l + (rr - l) * fx;

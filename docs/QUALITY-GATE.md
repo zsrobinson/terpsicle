@@ -17,7 +17,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 
 | Check | Fails when |
 | --- | --- |
-| `covered` | A visible text's box is 30% or more under another painted element. Ignored: tooltips, an open popup or dialog over the page, and the fixed frame or a sheet over content that scrolls under it. |
+| `covered` | A visible text's box is 30% or more under another painted element. Ignored: tooltips, an open popup or dialog over the page, and the fixed frame or a sheet over content that scrolls under it, and a line scrolled nearly out of its list (under a third of it showing at the edge). The finding says what of the words shows and where the cover starts. |
 | `clipped` | A text runs past an ancestor that hides overflow by more than a few pixels, without the kit's truncation (`truncate`, `line-clamp-*`). Scroll containers don't count: you can scroll to the rest. |
 | `primary` | More than one filled button (the kit's `Button` with its default look, `data-variant="default"`) in one view: the page, or one open dialog, menu or popup. |
 | `hscroll` | The page scrolls sideways once loaded, or a phone zoomed out while it loaded (fixed bars jump); the finding names what sticks out. |
