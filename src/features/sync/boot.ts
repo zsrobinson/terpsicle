@@ -12,7 +12,6 @@ import { applyRemoteChange } from "./remote-change";
 import { runningEngine, type SyncHost, setRunning } from "./running";
 import type { SyncStatus } from "./status";
 import { dexieSyncStorage, type SyncStorage } from "./storage";
-import { SYNC_STATUS_LOOK } from "./view";
 
 // Plan sync on a page: the lazy chunk the scheduler (and Plan, for its
 // four-year docs, and any other page for the synced prefs,
@@ -166,10 +165,7 @@ export function startSync(host: SyncHost, userId: string): void {
       else host.reloadAccount();
     };
 
-  host.status.setState({
-    look: SYNC_STATUS_LOOK,
-    syncNow: () => void engine.sync(),
-  });
+  host.status.setState({ syncNow: () => void engine.sync() });
   setRunning(engine, host);
   current = {
     userId,

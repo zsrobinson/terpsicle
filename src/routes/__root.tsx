@@ -67,10 +67,14 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { charSet: "utf-8" },
       // `viewport-fit=cover`: edge to edge on an iPhone, under the notch, the
       // home indicator and Safari's toolbars. The bars pad themselves by the
-      // safe areas (`--safe-*` in src/styles.css).
+      // safe areas (`--safe-*` in src/styles.css). `minimum-scale=1`: a
+      // phone never zooms out to fit something a pixel too wide for a frame
+      // while a page loads, which moved every fixed bar (the tab bar 3px,
+      // the screens gate's hscroll). Pinching in still zooms.
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, viewport-fit=cover",
+        content:
+          "width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover",
       },
       { title: "Terpsicle" },
       {

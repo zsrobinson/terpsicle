@@ -2,6 +2,7 @@
 // product's chunks share) splits its core out of `/`'s entry chunk.
 import type { QueryCacheNotifyEvent, QueryClient } from "@tanstack/react-query";
 import { create } from "zustand";
+import { initials, isInitials } from "~/core/auth/initials";
 import {
   type Flags,
   FlagsSchema,
@@ -9,7 +10,12 @@ import {
   type MeUser,
 } from "~/core/schema";
 import { SYNC_RESET_KEY } from "~/features/sync/status";
-import { FLAGS_KEY, SIGNED_IN_KEY, syncBootHints } from "~/lib/boot-hints";
+import {
+  FLAGS_KEY,
+  rememberFrame,
+  SIGNED_IN_KEY,
+  syncBootHints,
+} from "~/lib/boot-hints";
 import { clientConfig } from "~/lib/config";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
@@ -197,11 +203,19 @@ function answerState(answer: MeResult): Partial<AccountState> {
 function mirrorAnswer(answer: MeResult): void {
   rememberFlags(answer.flags);
   rememberStatus(answer.status);
+  // The frame snapshot's initials, never the name: letters and digits
+  // only, since the head script puts them in CSS (~/lib/boot-hints).
+  const mark =
+    answer.status === "signed-in" ? initials(answer.user.name) : null;
+  const kept = mark !== null && isInitials(mark) ? mark : null;
+  rememberFrame({ initials: kept ?? undefined });
   // The frame's CSS draws Plan and the account's slot from these.
   if (typeof document !== "undefined")
     syncBootHints({
       plan: answer.flags.plan,
+      signIn: answer.flags.signIn,
       signedIn: answer.status === "signed-in",
+      initials: kept,
     });
   useAccount.setState(answerState(answer));
 }

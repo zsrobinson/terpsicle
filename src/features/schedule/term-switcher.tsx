@@ -1,8 +1,10 @@
 import { ChevronDown } from "lucide-react";
+import { useEffect } from "react";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
+import { rememberFrame } from "~/lib/boot-hints";
 import { useActiveTerm, useTermTags } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
 import { useWorkspace } from "~/state/workspace-store";
@@ -12,9 +14,9 @@ import {
   ActionMenuRadioItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
-import { Skeleton } from "~/ui/skeleton";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import { switchTerm } from "./actions";
+import { TERM_TRIGGER, TermPlaceholder } from "./term-slot";
 
 /**
  * `/ Spring 2027 [Next] ▾`: every term Testudo lists, then archived ones
@@ -30,7 +32,13 @@ export function TermSwitcher() {
   const plans = useWorkspace((s) => s.plans);
   const mainPlans = useWorkspace((s) => s.mainPlans);
 
-  if (!terms || !term) return <Skeleton className="h-4 w-20" />;
+  // The frame snapshot's term for the next first paint (~/lib/boot-hints).
+  const name = term?.name;
+  useEffect(() => {
+    if (name) rememberFrame({ term: { name, short: shortTermName(name) } });
+  }, [name]);
+
+  if (!terms || !term) return <TermPlaceholder />;
   if (sharing)
     return (
       <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">
@@ -45,15 +53,16 @@ export function TermSwitcher() {
       tooltip="Switch term"
       className="min-w-[240px]"
       trigger={
-        <button
-          type="button"
-          aria-label={term.name}
-          className="flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-sm text-muted max-2xl:px-1 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
-        >
+        <button type="button" aria-label={term.name} className={TERM_TRIGGER}>
           {/* "Spring ’27" until the bar is wide (1536px, where the Early
               access chip comes back), so the tag and the plans' names fit. */}
-          <span className="hidden 2xl:inline">{term.name}</span>
-          <span aria-hidden="true" className="whitespace-nowrap 2xl:hidden">
+          <span className="hidden min-w-0 truncate 2xl:inline">
+            {term.name}
+          </span>
+          <span
+            aria-hidden="true"
+            className="min-w-0 truncate whitespace-nowrap 2xl:hidden"
+          >
             {shortTermName(term.name)}
           </span>
           <TermTag tag={termTagOf(term.id, tags)} />

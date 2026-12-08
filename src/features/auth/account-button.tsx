@@ -1,19 +1,12 @@
 import { cn } from "cn";
-import {
-  Bell,
-  LogIn,
-  LogOut,
-  Settings,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { Ellipsis, LogOut, Settings, ShieldCheck, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AboutItems } from "~/components/product-menu";
 import { ThemeMenuItems } from "~/components/theme-toggle";
-import { signInPitch, signInStartHref } from "~/core/auth";
-import { type MeUser, SIGN_IN_START_PATH } from "~/core/schema";
+import { signInPitch } from "~/core/auth";
+import type { MeUser } from "~/core/schema";
 import { InstallAppMenuItem } from "~/features/pwa/install-entry";
-import { SyncStatusLine } from "~/features/sync/status-view";
+import { SaveLine } from "~/features/sync/save-dot";
 import { track } from "~/lib/analytics";
 import {
   ActionMenu,
@@ -23,188 +16,285 @@ import {
   ActionMenuText,
   usePhoneMenus,
 } from "~/ui/action-menu";
-import { BAR_BUTTON, BAR_ICON_BUTTON } from "~/ui/button";
-import { GoogleG } from "~/ui/google-button";
+import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
+import { WithTooltip } from "~/ui/tooltip";
 import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
 import { currentPath } from "./sign-in-panel";
 
-/**
- * The account entry at the right end of every page's bar (V2.md §1.1,
- * docs/COHESION.md): the avatar when signed in, a quiet "Sign in" when
- * not, a quiet placeholder while /api/me loads (or the state this browser
- * last saw), and nothing where signing in is off. One menu
- * at every size, the kit's ActionMenu (a sheet on phones): the account (or
- * Sign in), then the theme and Install, then `items` (on phones, "Send
- * feedback"). Sign-in is invited, never required.
- * `fallback` shows while there's no menu (the theme toggle), so the theme
- * is always one click away.
- */
+// The account control (docs/PRODUCT-MODEL.md §2.5): one control, last in the
+// bar, at every size. Signed in, your initials, whose menu holds who you are,
+// where your changes are (the save dot's long form), Settings, the theme,
+// Install, on a phone Feedback, Support and Notifications, About, and Sign
+// out last. Signed out, an outline "Sign in" that goes to /signin, and ⋯
+// beside it with the same menu's rows 3 to 7. One menu at every size, the
+// kit's ActionMenu (a sheet on phones). Sign-in is invited, never required.
+//
+// While /api/me answers it draws what this browser last saw, from the frame
+// snapshot the head script read before the first paint (~/lib/boot-hints):
+// the initials in their circle, or "Sign in" and ⋯, unseen. Nothing moves
+// when the answer comes.
+
+/** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
+const SIGN_IN_CLASS = cn(
+  buttonVariants({ variant: "outline", size: "sm" }),
+  "max-md:min-h-7",
+);
+
 export function AccountButton({
-  compact = false,
-  fallback = null,
-  items = null,
+  phoneItems = null,
   note = null,
   signInPage = false,
   side = "bottom",
 }: {
-  compact?: boolean;
   /** Where its menu opens: under it, or beside it. */
   side?: "bottom" | "right";
-  fallback?: ReactNode;
   /**
-   * The page is sign-in itself: signed out, the bar's end stays empty
-   * rather than offering "Sign in" a second time.
+   * The page is sign-in itself: "Sign in" keeps its place but isn't
+   * offered a second time.
    */
   signInPage?: boolean;
-  /** More items at the end of the menu (on phones, "Send feedback"). */
-  items?: ReactNode;
+  /**
+   * Rows a phone's bar has no room for (Send feedback, Support,
+   * Notifications), between Install and About.
+   */
+  phoneItems?: ReactNode;
   /**
    * Something in the menu waiting to be seen ("3 unread notifications",
-   * when a phone's bar has no room for the bell): a dot on the avatar,
-   * and these words after its name.
+   * when a phone's bar has no room for the bell): a dot on the initials,
+   * and these words after the name.
    */
   note?: string | null;
 }) {
-  const shown = useAccountButtonShown();
   const status = useAccount((s) => s.status);
   const last = useAccount((s) => s.lastKnown);
+  const user = useAccount((s) => s.user);
   const signIn = useAccount((s) => s.flags.signIn);
-  // While /api/me answers: a quiet circle where the avatar goes when this
-  // browser was last signed in (or nobody knows yet), never "Sign in" first;
-  // the signed-out menu when it was last signed out.
-  if (signInPage && status !== "signed-in" && last !== "signed-in") return null;
-  if (status === "loading") {
-    if (last === "signed-out")
-      return signIn ? (
-        <AccountMenu compact={compact} items={items} note={null} side={side} />
-      ) : (
-        fallback
-      );
+  if (status === "loading" && last !== "signed-out")
+    return <AccountPlaceholder />;
+  if (status === "signed-in" && user)
+    return (
+      <AccountMenu
+        user={user}
+        phoneItems={phoneItems}
+        note={note}
+        side={side}
+      />
+    );
+  return (
+    <span data-account-entry="" className="flex items-center gap-1">
+      {/* While /api/me answers after a signed-out visit, the flags are
+          this browser's last: sign-in's place follows the head script's
+          mark, so nothing moves if it was turned off. */}
+      {signIn || status === "loading" ? (
+        <SignInLink
+          hidden={signInPage}
+          className={
+            status === "loading"
+              ? "[:root[data-boot-signin=off]_&]:hidden"
+              : undefined
+          }
+        />
+      ) : null}
+      <MoreMenu phoneItems={phoneItems} side={side} />
+    </span>
+  );
+}
+
+/**
+ * The control's box while /api/me answers, from the frame snapshot: the
+ * initials where this browser was last signed in, else "Sign in" and ⋯,
+ * unseen. A placeholder, so nothing in it can be pressed.
+ */
+function AccountPlaceholder() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="account-placeholder"
+      className="flex items-center"
+    >
+      <span
+        className={cn(
+          BAR_BUTTON,
+          "pointer-events-none px-1.5 [:root[data-boot-account=out]_&]:hidden",
+        )}
+      >
+        {/* The initials' circle, as Avatar draws it, with the snapshot's
+            letters (empty, never a guess, when there are none). */}
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent font-medium text-2xs text-accent-fg before:content-(--boot-initials)" />
+      </span>
+      <span className="invisible hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
+        <span
+          className={cn(
+            SIGN_IN_CLASS,
+            "[:root[data-boot-signin=off]_&]:hidden",
+          )}
+        >
+          Sign in
+        </span>
+        <span className={BAR_ICON_BUTTON}>
+          <Ellipsis size={16} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * "Sign in", to /signin and back to this page. On the sign-in page itself
+ * it keeps its place, unseen, so the bar's end is the same everywhere.
+ */
+function SignInLink({
+  hidden,
+  className,
+}: {
+  hidden: boolean;
+  className?: string;
+}) {
+  // Its place alone: nothing to press or hear.
+  if (hidden)
     return (
       <span
         aria-hidden="true"
-        data-testid="account-placeholder"
-        className="flex"
+        className={cn(SIGN_IN_CLASS, "invisible", className)}
       >
-        {/* The avatar button's box, so nothing moves when it arrives; or,
-            where this browser was last signed out (the head script's mark,
-            ~/lib/boot-hints), the "Sign in" button's, unseen. */}
-        <span className="flex h-7 items-center px-1.5 [:root[data-boot-account=out]_&]:hidden">
-          <span className="size-6 rounded-full bg-hover" />
-        </span>
-        <span
-          className={cn(
-            compact
-              ? "flex size-8 items-center justify-center max-[380px]:size-7"
-              : triggerClass,
-            "invisible hidden [:root[data-boot-account=out]_&]:flex",
-          )}
-        >
-          <LogIn size={16} />
-          {compact ? null : "Sign in"}
-        </span>
+        Sign in
       </span>
     );
-  }
-  if (!shown) return fallback;
   return (
-    <AccountMenu compact={compact} items={items} note={note} side={side} />
+    <WithTooltip label={signInPitch(pagePathname())}>
+      <a
+        href="/signin"
+        onClick={(event) => {
+          // Back to this very page, search and all, as it is when pressed.
+          event.currentTarget.href = `/signin?return=${encodeURIComponent(currentPath())}`;
+        }}
+        className={cn(SIGN_IN_CLASS, className)}
+      >
+        Sign in
+      </a>
+    </WithTooltip>
   );
 }
 
-/** Whether the account button (or, on phones, its menu) is showing. */
-export function useAccountButtonShown(): boolean {
-  const status = useAccount((s) => s.status);
-  const signIn = useAccount((s) => s.flags.signIn);
-  const user = useAccount((s) => s.user);
+/** Signed out: ⋯, the account menu's rows 3 to 7. */
+function MoreMenu({
+  phoneItems,
+  side,
+}: {
+  phoneItems: ReactNode;
+  side: "bottom" | "right";
+}) {
   return (
-    (status === "signed-in" && user !== null) ||
-    (status === "signed-out" && signIn)
+    <ActionMenu
+      title="More"
+      tooltip="Settings, theme and more"
+      align="end"
+      side={side}
+      className="w-[300px]"
+      trigger={
+        <button type="button" aria-label="More" className={BAR_ICON_BUTTON}>
+          <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      }
+    >
+      <MenuRows phoneItems={phoneItems} />
+    </ActionMenu>
   );
 }
 
-const triggerClass = BAR_BUTTON;
+/**
+ * The rows every account menu shares (§2.5's 3 to 7): Settings, the theme,
+ * Install, a phone's own rows, then About.
+ */
+function MenuRows({
+  phoneItems,
+  admin = false,
+}: {
+  phoneItems: ReactNode;
+  admin?: boolean;
+}) {
+  const phone = usePhoneMenus();
+  return (
+    <>
+      <ActionMenuLinkItem
+        href="/settings"
+        tooltip="Your account, notifications and your data"
+        icon={<Settings aria-hidden="true" className="text-muted" />}
+      >
+        Settings
+      </ActionMenuLinkItem>
+      {admin ? (
+        <ActionMenuLinkItem
+          href="/admin"
+          icon={<ShieldCheck aria-hidden="true" className="text-muted" />}
+        >
+          Admin
+        </ActionMenuLinkItem>
+      ) : null}
+      <ThemeMenuItems />
+      <InstallAppMenuItem />
+      {phoneItems ? (
+        <>
+          <ActionMenuSeparator />
+          {phoneItems}
+        </>
+      ) : null}
+      <ActionMenuSeparator />
+      {/* The early-access note is a phone's: a desktop's bar shows the chip. */}
+      <AboutItems icons earlyAccess={phone} />
+    </>
+  );
+}
 
+/** The initials, and the account's menu. */
 function AccountMenu({
-  compact,
-  items,
+  user,
+  phoneItems,
   note,
   side,
 }: {
-  compact: boolean;
-  items: ReactNode;
+  user: MeUser;
+  phoneItems: ReactNode;
   note: string | null;
   side: "bottom" | "right";
 }) {
-  const user = useAccount((s) => s.user);
-  const phone = usePhoneMenus();
   const [open, setOpen] = useState(false);
   return (
     <ActionMenu
       open={open}
       onOpenChange={setOpen}
-      title={user ? "Account" : "Sign in"}
-      tooltip={user ? "Your account and theme" : signInPitch(pagePathname())}
+      title="Account"
+      tooltip="Your account, settings and theme"
       align="end"
       side={side}
       className="w-[336px]"
       trigger={
-        user ? (
-          <button
-            type="button"
-            aria-label={
-              note ? `Account: ${user.name}, ${note}` : `Account: ${user.name}`
-            }
-            // Merged, so px-1.5 wins over the trigger's px-2: the
-            // placeholder's 36px, so nothing moves when the avatar arrives.
-            className={cn(triggerClass, "relative px-1.5")}
-          >
-            <Avatar name={user.name} />
-            {note ? (
-              <span
-                aria-hidden="true"
-                data-testid="account-note"
-                className="absolute top-0.5 right-0.5 size-2 rounded-full bg-fg ring-2 ring-bg"
-              />
-            ) : null}
-          </button>
-        ) : compact ? (
-          <button
-            type="button"
-            aria-label="Sign in"
-            className={BAR_ICON_BUTTON}
-          >
-            <LogIn size={16} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        ) : (
-          <button type="button" className={triggerClass}>
-            <LogIn size={16} aria-hidden="true" />
-            Sign in
-          </button>
-        )
+        <button
+          type="button"
+          data-account-entry=""
+          aria-label={
+            note ? `Account: ${user.name}, ${note}` : `Account: ${user.name}`
+          }
+          // px-1.5 over the bar button's px-2: the placeholder's 36px.
+          className={cn(BAR_BUTTON, "relative px-1.5")}
+        >
+          <Avatar name={user.name} />
+          {note ? (
+            <span
+              aria-hidden="true"
+              data-testid="account-note"
+              className="absolute top-0.5 right-0.5 size-2 rounded-full bg-fg ring-2 ring-bg"
+            />
+          ) : null}
+        </button>
       }
     >
-      {user ? (
-        <AccountItems user={user} onSignedOut={() => setOpen(false)} />
-      ) : (
-        <SignInItems />
-      )}
-      <ActionMenuSeparator />
-      <ThemeMenuItems />
-      <InstallAppMenuItem />
-      {items}
-      {/* About, Privacy, Terms and the early-access note: a phone's menu
-          has them in the product menu's foot (`items` on a page with the
-          tab bar), so they're never listed twice. A desktop's family bar
-          shows About in its product menu only below 1100px, so the
-          account menu holds them at every width. */}
-      {phone ? null : (
-        <>
-          <ActionMenuSeparator />
-          <AboutItems icons />
-        </>
-      )}
+      <AccountItems
+        user={user}
+        phoneItems={phoneItems}
+        onSignedOut={() => setOpen(false)}
+      />
     </ActionMenu>
   );
 }
@@ -212,65 +302,24 @@ function AccountMenu({
 /**
  * The page's pathname, for the pitch. The bar re-renders as the route
  * changes; on the server there's no page yet, and the pitch only shows once
- * the menu or its tooltip opens.
+ * its tooltip opens.
  */
 function pagePathname(): string {
   return typeof window === "undefined" ? "/" : window.location.pathname;
 }
 
-/** The menu's sign-in: this product's pitch, then the Google (or test mode) link. */
-function SignInItems() {
-  const testMode = useAccount((s) => s.flags.authTestMode);
-  const phone = usePhoneMenus();
-  return (
-    <>
-      <ActionMenuText>
-        {/* A phone's sheet is headed by the menu's title already. */}
-        {phone ? null : (
-          <span className="block pb-0.5 font-medium text-fg">Sign in</span>
-        )}
-        {signInPitch(pagePathname())}
-      </ActionMenuText>
-      <ActionMenuLinkItem
-        icon={
-          testMode ? (
-            <LogIn aria-hidden="true" className="text-muted" />
-          ) : (
-            <GoogleG />
-          )
-        }
-        render={
-          <a
-            href={signInStartHref(SIGN_IN_START_PATH, currentPath())}
-            onClick={() => track("signin_started", { from: "topbar" })}
-          />
-        }
-      >
-        {testMode ? "Sign in (test mode)" : "Sign in with Google"}
-      </ActionMenuLinkItem>
-      {/* Settings works signed out too: your data, in this browser. */}
-      <ActionMenuLinkItem
-        href="/settings"
-        tooltip="Download your data, or add a data file"
-        icon={<Settings aria-hidden="true" className="text-muted" />}
-      >
-        Settings
-      </ActionMenuLinkItem>
-    </>
-  );
-}
-
-/** Who's signed in, then Settings, Admin (admins) and the two sign-outs. */
+/** Who's signed in and where their changes are, the shared rows, then Sign out. */
 function AccountItems({
   user,
+  phoneItems,
   onSignedOut,
 }: {
   user: MeUser;
+  phoneItems: ReactNode;
   /** Closes the menu: it stays open through a sign-out to say if it failed. */
   onSignedOut: () => void;
 }) {
   const signOut = useAccount((s) => s.signOut);
-  const seatAlerts = useAccount((s) => s.flags.seatAlerts);
   const [failed, setFailed] = useState<string | null>(null);
   const run = (removeLocal: boolean) => {
     setFailed(null);
@@ -283,53 +332,21 @@ function AccountItems({
   };
   return (
     <>
-      <ActionMenuText className="flex items-center gap-2 py-2">
-        <Avatar name={user.name} />
-        <span className="min-w-0">
-          <span
-            data-private=""
-            className="block truncate font-medium text-sm text-fg"
-          >
-            {user.name}
-          </span>
-          <span data-private="" className="block truncate text-muted text-xs">
-            {user.email}
-          </span>
+      <ActionMenuText className="py-2">
+        <span
+          data-private=""
+          className="block truncate font-medium text-sm text-fg"
+        >
+          {user.name}
+        </span>
+        <span data-private="" className="block truncate text-muted text-xs">
+          {user.email}
         </span>
       </ActionMenuText>
-      <SyncStatusLine />
+      <SaveLine />
       <ActionMenuSeparator />
-      <ActionMenuLinkItem
-        href="/settings"
-        icon={<Settings aria-hidden="true" className="text-muted" />}
-      >
-        Settings
-      </ActionMenuLinkItem>
-      {seatAlerts ? (
-        <ActionMenuLinkItem
-          href="/settings/seat-alerts"
-          tooltip="See them, or stop one, in Settings"
-          // The glossary's "Watching" mark, a filled bell, as beside a
-          // watched section: Notifications above it keeps the plain bell.
-          icon={
-            <Bell
-              aria-hidden="true"
-              fill="currentColor"
-              className="text-muted"
-            />
-          }
-        >
-          Watching for a seat
-        </ActionMenuLinkItem>
-      ) : null}
-      {user.isAdmin ? (
-        <ActionMenuLinkItem
-          href="/admin"
-          icon={<ShieldCheck aria-hidden="true" className="text-muted" />}
-        >
-          Admin
-        </ActionMenuLinkItem>
-      ) : null}
+      <MenuRows phoneItems={phoneItems} admin={user.isAdmin} />
+      <ActionMenuSeparator />
       <ActionMenuItem
         keepOpen
         tooltip="Your plans stay on this device"

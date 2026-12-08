@@ -41,9 +41,14 @@ function newUser(): string {
   return `e2e${Math.random().toString(36).slice(2, 12)}`;
 }
 
-/** Plan's saved-state line: the account's status words while signed in. */
+/** Plan's save dot (~/features/sync/save-dot): sync's status on it. */
 const savedState = (page: Page) =>
   page.getByRole("banner").locator("[data-sync-status]");
+/** The save dot while signed out: saved in this browser. */
+const savedInBrowser = (page: Page) =>
+  page
+    .getByRole("banner")
+    .getByRole("button", { name: "Saved in this browser" });
 const spring = (page: Page) =>
   page.getByRole("region", { name: "Spring 2027", exact: true });
 
@@ -69,12 +74,15 @@ async function signIn(page: Page, userId: string) {
 
 async function saved(page: Page) {
   await expect(savedState(page)).toHaveAttribute("data-sync-status", "saved");
-  await expect(savedState(page)).toHaveText("Saved");
+  await expect(savedState(page)).toHaveAttribute("data-save-shape", "saved");
 }
 
-/** Pressing the saved-state line checks with the account now. */
+/**
+ * Checks with the account now: the page opening again pulls first (the
+ * save dot offers "Try again" only when a save failed).
+ */
 async function pull(page: Page) {
-  await savedState(page).click();
+  await page.reload();
   await saved(page);
 }
 
@@ -114,7 +122,7 @@ test("a four-year plan goes up at sign-in, and two devices see each other's edit
   await laptop.getByRole("option", { name: "Fall 2025" }).click();
   await laptop.getByRole("button", { name: "or add courses yourself" }).click();
   await addCourse(laptop, "CMSC351");
-  await expect(laptop.getByText("Saved in this browser")).toBeVisible();
+  await expect(savedInBrowser(laptop)).toBeVisible();
 
   // Signing in takes it to the account, and the line says so.
   await signIn(laptop, user);
@@ -122,7 +130,7 @@ test("a four-year plan goes up at sign-in, and two devices see each other's edit
     laptop.getByText("Your four-year plan is saved to your account"),
   ).toBeVisible();
   await saved(laptop);
-  await expect(laptop.getByText("Saved in this browser")).toHaveCount(0);
+  await expect(savedInBrowser(laptop)).toHaveCount(0);
 
   // A second device signs in and gets it, course and all.
   const phone = await device(browser, baseURL);
@@ -215,7 +223,7 @@ test("the same four-year plan changed on two devices, one offline, keeps both", 
   await b.context().setOffline(true);
   await addCourse(b, "MATH240");
   await expect(savedState(b)).toHaveAttribute("data-sync-status", "offline");
-  await expect(savedState(b)).toHaveText("Saves when online");
+  await expect(savedState(b)).toHaveAttribute("data-save-shape", "unsaved");
 
   await addCourse(a, "STAT400");
   await saved(a);

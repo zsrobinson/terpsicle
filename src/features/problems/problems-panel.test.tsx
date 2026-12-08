@@ -176,8 +176,12 @@ describe("Problems tab", () => {
         name: "Watch for a seat, CMSC351 0101",
       }),
     );
+    // The frame's own Sign in sits in the app bar: this one is the watch's.
+    const watch = await screen.findByRole("dialog", {
+      name: "Watch CMSC351 0101 for a seat",
+    });
     expect(
-      await screen.findByRole("link", { name: /Sign in/ }),
+      within(watch).getByRole("link", { name: /Sign in/ }),
     ).toBeInTheDocument();
   });
 

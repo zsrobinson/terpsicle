@@ -20,9 +20,10 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `covered` | A visible text's box is 30% or more under another painted element. Ignored: tooltips, an open popup or dialog over the page, and the fixed frame or a sheet over content that scrolls under it. |
 | `clipped` | A text runs past an ancestor that hides overflow by more than a few pixels, without the kit's truncation (`truncate`, `line-clamp-*`). Scroll containers don't count: you can scroll to the rest. |
 | `primary` | More than one filled button (the kit's `Button` with its default look, `data-variant="default"`) in one view: the page, or one open dialog, menu or popup. |
-| `hscroll` | The page scrolls sideways; the finding names what sticks out. |
+| `hscroll` | The page scrolls sideways once loaded, or a phone zoomed out while it loaded (fixed bars jump); the finding names what sticks out. |
 | `axe` | Any violation of `e2e/axe.ts`'s rules (WCAG 2.2 AA and best practices, color contrast included), in that theme. |
 | `frame-shift` | The top bar or the phone's tab bar moved at all after it was painted. |
+| `frame-same` | The bar, its start (the wordmark and product tabs) or its account cluster isn't where and as wide as it was at the first paint, give or take a pixel (`docs/PRODUCT-MODEL.md` §2.2). Two more runs per size hold it across the products: a page of each product, Home and Settings, signed out and signed in, where only the start's width (the current product's pill) may differ. |
 | `cls` | Layout shift without recent input, from navigation to settled, totals over 0.02. |
 | `h1` | The page doesn't have exactly one level-1 heading. |
 | `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
@@ -70,7 +71,9 @@ first-visit shifts, the second `<h1>`, a course page's heading order and the
 example card's covered label were fixed when it started. A course page's
 shift went with the page (2026-12-07, product model PR 3): `/courses/$code`
 only redirects now, and a course opens in Schedule's or Plan's drill-in,
-whose captures share their workbench's known shifts.
+whose captures share their workbench's known shifts. The frame painting
+once (product model PR 4: the frame snapshot, fixed status and context
+slots, the save dot) took the scheduler's and Plan's bars off the list.
 
 ## Read a run
 

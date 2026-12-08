@@ -131,7 +131,14 @@ export function ProductMenu({
  * product menu's foot, and the account menu's on a phone, where the tab bar
  * has taken the product menu's place.
  */
-export function AboutItems({ icons = false }: { icons?: boolean }) {
+export function AboutItems({
+  icons = false,
+  earlyAccess = true,
+}: {
+  icons?: boolean;
+  /** The early-access note; a desktop's account menu leaves it out (§2.5). */
+  earlyAccess?: boolean;
+}) {
   return (
     <>
       <ActionMenuLinkItem
@@ -153,10 +160,12 @@ export function AboutItems({ icons = false }: { icons?: boolean }) {
         Use with AI agents
       </ActionMenuLinkItem>
       <LegalMenuItems icons={icons} />
-      <ActionMenuText className="pt-1 text-xs">
-        <span className="font-medium text-fg">{EARLY_ACCESS}:</span>{" "}
-        {EARLY_ACCESS_NOTE}
-      </ActionMenuText>
+      {earlyAccess ? (
+        <ActionMenuText className="pt-1 text-xs">
+          <span className="font-medium text-fg">{EARLY_ACCESS}:</span>{" "}
+          {EARLY_ACCESS_NOTE}
+        </ActionMenuText>
+      ) : null}
     </>
   );
 }

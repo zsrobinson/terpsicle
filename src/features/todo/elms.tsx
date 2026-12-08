@@ -67,14 +67,17 @@ interface SyncWords {
 function useSyncState(now: number, ready: boolean): SyncWords {
   const online = useOnline();
   const words = syncState(now, ready, useElmsSync());
-  // Offline is said first, quietly, as Schedule's bar says it: what's on
-  // screen is what was read last, and nothing new comes until it's back.
+  // Offline, the save dot says so (docs/PRODUCT-MODEL.md §6.1): ELMS's line
+  // keeps the time it last read, a stale fact's time, and its glyph says
+  // it's stale. With nothing read yet, the deadlines need a connection.
   if (online) return words;
-  return {
-    state: words.state === "loading" ? "loading" : "stale",
-    line: ready ? `Offline · ${words.line}` : "Offline",
-    short: "Offline",
-  };
+  if (!ready)
+    return {
+      state: "loading",
+      line: "Your deadlines need a connection",
+      short: "Needs a connection",
+    };
+  return { ...words, state: "stale" };
 }
 
 function syncState(

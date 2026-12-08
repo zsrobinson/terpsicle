@@ -23,7 +23,7 @@ const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
 async function hydrated(page: Page) {
   await pageHydrated(page);
   await expect(
-    accountArea(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("link", { name: "Sign in" }),
   ).toBeVisible();
 }
 
@@ -41,7 +41,7 @@ function themeColor(page: Page) {
 }
 
 async function pickTheme(page: Page, theme: "System" | "Light" | "Dark") {
-  await accountArea(page).getByRole("button", { name: "Sign in" }).click();
+  await accountArea(page).getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitemradio", { name: theme }).click();
   await page.keyboard.press("Escape");
 }
@@ -52,7 +52,7 @@ test("the head runs the app edge to edge, in the app's colors", async ({
   await page.goto("/reviews");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     "content",
-    "width=device-width, initial-scale=1, viewport-fit=cover",
+    "width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover",
   );
   // "default": black-translucent's words are always white, and would vanish
   // on light paper.

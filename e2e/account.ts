@@ -28,29 +28,30 @@ export async function frameHydrated(page: Page): Promise<void> {
 }
 
 /**
- * The page's own code is running: its bar's account has answered, and the
- * frame around it is live too.
+ * The page's own code is running: its bar's account control is React's
+ * (the server's HTML has only its placeholder), and the frame around it is
+ * live too.
  */
 export async function pageHydrated(page: Page): Promise<void> {
   await expect(
-    page
-      .locator('[data-slot="app-bar"]')
-      .getByRole("button", {
-        name: /^(Sign in|Account: )/,
-        includeHidden: true,
-      })
-      .first(),
+    page.locator('[data-slot="app-bar"] [data-account-entry]').first(),
   ).toBeAttached({ timeout: 20_000 });
   await frameHydrated(page);
 }
 
 /**
- * "Send feedback", from the account menu at the end of the bar (or, where
- * signing in is off, the More menu that stands in for it): the bar keeps
- * only the bell and the account (docs/decisions.md, "One top bar on every
- * page").
+ * "Send feedback": the bar's own button from md (docs/PRODUCT-MODEL.md
+ * §2.2's cluster), a row of the account menu on a phone (or of ⋯ where
+ * you're signed out), whose bar has no room for it.
  */
 export async function openFeedback(page: Page): Promise<void> {
+  const button = page.locator(
+    '[data-slot="app-bar"] [data-testid="feedback-button"]:visible',
+  );
+  if ((await button.count()) > 0) {
+    await button.first().click();
+    return;
+  }
   await accountArea(page).getByRole("button").last().click();
   await page.getByRole("menuitem", { name: "Send feedback" }).click();
 }

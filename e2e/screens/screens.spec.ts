@@ -5,13 +5,21 @@ import { frameHydrated } from "../account";
 import { axeViolations } from "../axe";
 import { newTestUserId } from "../test-user";
 import {
+  ACROSS_PRODUCTS_PROPS,
   type CaptureRecord,
   type Finding,
   FRAME,
+  FRAME_REGIONS,
+  frameBoxes,
+  frameChanges,
+  frameSame,
   inspectPage,
   layoutShifts,
+  measureFrame,
   oneH1,
+  recordFirstFrame,
   recordLayoutShifts,
+  settledFrame,
 } from "./checks";
 import {
   captureName,
@@ -27,9 +35,11 @@ import {
 // ./registry.ts, at the project's size (playwright.screens.config.ts), in
 // light and dark. Each capture is saved under test-results/screens/ and
 // checked for covered or clipped text, more than one filled button per
-// view, sideways scroll, axe, layout shift in the frame or over 0.02, and
-// one <h1>. A finding fails the capture unless the registry lists it as a
-// known failure with its reason.
+// view, sideways scroll, axe, layout shift in the frame or over 0.02, the
+// frame the same at first paint and settled, and one <h1>. Then the frame
+// across the products, signed out and in (`frame-same`). A finding fails
+// the capture unless the registry lists it as a known failure with its
+// reason.
 
 /** Where captures and their findings go (never committed). */
 const OUT = path.resolve("test-results/screens");
@@ -176,9 +186,12 @@ for (const screen of SCREENS)
         } catch {}
       }, theme);
       await page.addInitScript(recordLayoutShifts, FRAME);
+      await page.addInitScript(recordFirstFrame, FRAME_REGIONS);
       if (screen.clock) await page.clock.setFixedTime(new Date(screen.clock));
 
       const findings: Finding[] = [];
+      // The frame once the page has loaded, before the state's own steps.
+      let loaded: Awaited<ReturnType<typeof settledFrame>> | undefined;
       try {
         if (screen.signedIn) await signIn(page);
         if (screen.setup) await screen.setup(page);
@@ -186,6 +199,7 @@ for (const screen of SCREENS)
           await page.route(screen.fail, (route) => route.abort("failed"));
         await page.goto(screen.path);
         findings.push(...(await settle(page)));
+        loaded = await settledFrame(page).catch(() => undefined);
         if (screen.ready) {
           await screen.ready(page, viewport);
           // What the state's own content brought in.
@@ -208,6 +222,7 @@ for (const screen of SCREENS)
         ["page", () => page.evaluate(inspectPage)],
         ["headings", () => oneH1(page)],
         ["layout shifts", () => layoutShifts(page)],
+        ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],
       ] as const)
         try {
@@ -255,3 +270,102 @@ for (const screen of SCREENS)
         `${name}: ${fresh.length} finding(s). Fix them, or list one in KNOWN_FAILURES (e2e/screens/registry.ts) with the reason it waits.`,
       ).toEqual([]);
     });
+
+/**
+ * One page of each product, and Home and Settings off them: the frame is
+ * the same on each (docs/PRODUCT-MODEL.md §2.2), so moving between
+ * products never moves the bar, its start or its account cluster.
+ */
+const ACROSS_PRODUCTS = [
+  "/schedule/courses?demo=1",
+  "/reviews",
+  "/chat",
+  "/plan",
+  "/todo",
+  "/home",
+  "/settings",
+] as const;
+
+for (const signedIn of [false, true])
+  test(`frame-same · across products · ${signedIn ? "signed in" : "signed out"}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(180_000);
+    const viewport: Viewport = isMobile ? "phone" : "desktop";
+    const theme: Theme = "light";
+    const screen = {
+      route: "frame-same",
+      state: `across products, ${signedIn ? "signed in" : "signed out"}`,
+    };
+    const name = captureName(screen, viewport, theme);
+    const slug = captureSlug(screen, viewport, theme);
+    await page.emulateMedia({ colorScheme: theme });
+
+    const findings: Finding[] = [];
+    let first: { path: string; boxes: ReturnType<typeof frameBoxes> } | null =
+      null;
+    try {
+      if (signedIn) await signIn(page);
+      for (const where of ACROSS_PRODUCTS) {
+        await page.goto(where);
+        findings.push(...(await settle(page)));
+        const { boxes } = await page.evaluate(measureFrame, FRAME_REGIONS);
+        const here = frameBoxes(boxes);
+        if (first === null) first = { path: where, boxes: here };
+        else
+          findings.push(
+            ...frameChanges(
+              first.boxes,
+              here,
+              `${first.path} → ${where}`,
+              ACROSS_PRODUCTS_PROPS,
+            ),
+          );
+      }
+    } catch (error) {
+      findings.push({
+        check: "load",
+        element: screen.route,
+        detail: `the products didn't come up: ${firstLine(error)}`,
+      });
+    }
+
+    const picture = path.join(OUT, viewport, `${slug}.png`);
+    mkdirSync(path.dirname(picture), { recursive: true });
+    await page.screenshot({ path: picture }).catch(() => {});
+
+    const recorded: CaptureRecord["findings"] = findings.map((f) => {
+      const known = knownFailure(screen, viewport, theme, f);
+      return known ? { ...f, known: known.reason } : f;
+    });
+    const record: CaptureRecord = {
+      name,
+      route: screen.route,
+      state: screen.state,
+      kind: signedIn ? "signed in" : "signed out",
+      viewport,
+      theme,
+      path: ACROSS_PRODUCTS.join(" "),
+      picture: path.relative(OUT, picture),
+      findings: recorded,
+      knownSeen: findings
+        .map((f) => knownFailure(screen, viewport, theme, f))
+        .filter((k): k is KnownFailure => k !== undefined)
+        .map(({ route, state, check, match }) => ({
+          route,
+          state,
+          check,
+          match,
+        })),
+    };
+    const file = path.join(OUT, "findings", `${slug}.json`);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(record, null, 2));
+
+    const fresh = recorded.filter((f) => f.known === undefined);
+    expect(
+      fresh.map((f) => `[${f.check}] ${f.element}: ${f.detail}`),
+      `${name}: ${fresh.length} finding(s). Fix them, or list one in KNOWN_FAILURES (e2e/screens/registry.ts) with the reason it waits.`,
+    ).toEqual([]);
+  });

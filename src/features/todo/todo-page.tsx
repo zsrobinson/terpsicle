@@ -54,6 +54,7 @@ import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
 import { showUndoInRow } from "./just-checked";
 import { PhoneWeek } from "./phone-week";
 import { SamplePreview } from "./sample";
+import { TodoSaveDot } from "./save-dot";
 import {
   type CourseRow,
   type SidebarSchedule,
@@ -740,6 +741,11 @@ function TodoWorkbench({
                 }
               />
             ) : undefined
+          }
+          save={
+            signedIn
+              ? (phone: boolean) => <TodoSaveDot phone={phone} />
+              : undefined
           }
           status={
             signedIn ? (

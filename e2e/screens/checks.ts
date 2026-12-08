@@ -53,7 +53,13 @@ export function recordLayoutShifts(frame: string): void {
     value: number;
     hadRecentInput: boolean;
     startTime: number;
-    sources: { node: string; frame: boolean; from: string; to: string }[];
+    sources: {
+      node: string;
+      frame: boolean;
+      tabBar: boolean;
+      from: string;
+      to: string;
+    }[];
   };
   const store: Shift[] = [];
   (window as unknown as { __screensShifts: Shift[] }).__screensShifts = store;
@@ -68,8 +74,122 @@ export function recordLayoutShifts(frame: string): void {
       typeof el.className === "string"
         ? el.className.split(/\s+/).filter(Boolean).slice(0, 2)
         : [];
-    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}`;
+    // What a person would call it: its name, else its first words, so a
+    // finding says which control moved (sample data only, in these runs).
+    const said = (el.getAttribute("aria-label") ?? el.textContent ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 32);
+    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${slot ? `[data-slot=${slot}]` : ""}${classes.map((c) => `.${c}`).join("")}${said ? ` "${said}"` : ""}`;
   };
+  // A phone zooming out while the page loads, if only for a frame: its
+  // browser fits a page wider than the screen, and everything fixed, the
+  // tab bar first, jumps. The viewport tag's minimum-scale=1 rules it out
+  // (src/routes/__root.tsx); this says if anything brings it back. The
+  // first time, with what sticks out (the outermost of each). A page left
+  // wider than the screen once loaded is the `hscroll` check's.
+  const sideways: { at: number; width: number; nodes: string[] }[] = [];
+  (
+    window as unknown as { __screensSideways: typeof sideways }
+  ).__screensSideways = sideways;
+  // The screen's own width, the layout viewport's once the head (and its
+  // viewport tag) is read and before anything can zoom it out: after that
+  // the root is as wide as the page. (`screen.width` is the host's.)
+  let screenWidth = Number.POSITIVE_INFINITY;
+  // What sticks out past the screen's edge, the outermost of each. Not
+  // what's fixed, or inside it: that follows the viewport, so once a phone
+  // has zoomed out it's as wide as the zoom, never the reason for it.
+  const pastEdge = () =>
+    [...document.body.querySelectorAll("*")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.right <= screenWidth + 0.01) return false;
+      const parent = el.parentElement?.getBoundingClientRect();
+      if (parent && parent.right > screenWidth + 0.01) return false;
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        const style = getComputedStyle(at);
+        if (style.position === "fixed") return false;
+        // Inside something that scrolls or clips it sideways: the page
+        // isn't any wider for it.
+        if (
+          at !== el &&
+          at !== document.body &&
+          at !== document.documentElement &&
+          style.overflowX !== "visible"
+        )
+          return false;
+      }
+      return true;
+    });
+  // Failing that, what reaches nearest the edge, a ::before or ::after
+  // included (a 44px hit area around a smaller button): fixed or not.
+  const nearest = () =>
+    [...document.body.querySelectorAll("*")]
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        let right = r.right;
+        let what = "";
+        for (const part of ["::before", "::after"] as const) {
+          const style = getComputedStyle(el, part);
+          if (style.content === "none" || style.position !== "absolute")
+            continue;
+          const width = Number.parseFloat(style.width) || 0;
+          const reach = r.left + r.width / 2 + width / 2;
+          if (reach > right) {
+            right = reach;
+            what = ` (its ${part})`;
+          }
+        }
+        return { el, right, what };
+      })
+      .sort((x, y) => y.right - x.right)
+      .slice(0, 3)
+      .map(
+        (x) =>
+          `nearest ${name(x.el)} to ${x.right.toFixed(3)}${x.what} (${getComputedStyle(x.el).position})`,
+      );
+  const record = (width: number) => {
+    const out = pastEdge()
+      .slice(0, 3)
+      .map((el) => name(el));
+    sideways.push({
+      at: Math.round(performance.now()),
+      width,
+      nodes: out.length
+        ? out
+        : [
+            ...nearest(),
+            `body ${document.body.scrollWidth}, inner ${innerWidth}`,
+          ],
+    });
+  };
+  const watch = () => {
+    if (!document.body) {
+      requestAnimationFrame(watch);
+      return;
+    }
+    if (screenWidth === Number.POSITIVE_INFINITY) screenWidth = innerWidth;
+    // The layout viewport grew past the screen: the page zoomed out.
+    if (innerWidth > screenWidth) {
+      if (!sideways.length) record(innerWidth);
+      return;
+    }
+    if (performance.now() < 8_000) requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+  // The viewport as it changes while loading: a frame that jumps with no
+  // shift inside the page moved with the viewport (its height, its zoom).
+  const views: { at: number; view: string }[] = [];
+  (window as unknown as { __screensViews: typeof views }).__screensViews =
+    views;
+  const look = () => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const view = `inner ${window.innerWidth}×${window.innerHeight}, root ${root.clientWidth}×${root.clientHeight} (scroll ${root.scrollWidth}×${root.scrollHeight}), visual ${Math.round(vv?.width ?? 0)}×${Math.round(vv?.height ?? 0)} at ${vv?.scale ?? 1}, scrollY ${Math.round(window.scrollY)}`;
+    if (views.at(-1)?.view !== view)
+      views.push({ at: Math.round(performance.now()), view });
+    if (performance.now() < 8_000) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -92,6 +212,7 @@ export function recordLayoutShifts(frame: string): void {
             return {
               node: name(s.node),
               frame: Boolean(el?.closest(frame)),
+              tabBar: Boolean(el?.closest("[data-tab-bar]")),
               from: box(s.previousRect),
               to: box(s.currentRect),
             };
@@ -117,6 +238,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
             sources: {
               node: string;
               frame: boolean;
+              tabBar: boolean;
               from: string;
               to: string;
             }[];
@@ -125,13 +247,45 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
       ).__screensShifts ?? [],
   );
   const findings: Finding[] = [];
+  const sideways = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensSideways?: { at: number; width: number; nodes: string[] }[];
+        }
+      ).__screensSideways ?? [],
+  );
+  for (const wide of sideways)
+    findings.push({
+      check: "hscroll",
+      element: wide.nodes.join(", ") || "(unknown)",
+      detail: `zoomed out to ${wide.width}px while loading, at ${wide.at} ms: everything fixed jumps`,
+    });
+  const views = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensViews?: { at: number; view: string }[];
+        }
+      ).__screensViews ?? [],
+  );
+  // The viewport just before and after a shift, to say what moved the frame.
+  const viewAround = (at: number) => {
+    const before = views.filter((v) => v.at <= at).at(-1);
+    const after = views.find((v) => v.at > at && v.at <= at + 200);
+    return after && before
+      ? `; viewport ${before.view} → ${after.view} at ${after.at} ms`
+      : before
+        ? `; viewport ${before.view}`
+        : "";
+  };
   for (const shift of shifts)
     for (const source of shift.sources)
       if (source.frame)
         findings.push({
           check: "frame-shift",
           element: source.node,
-          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms`,
+          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}`,
         });
   const counted = shifts.filter((s) => !s.hadRecentInput);
   const total = counted.reduce((sum, s) => sum + s.value, 0);
@@ -156,8 +310,226 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
   return findings;
 }
 
-/** The level-1 headings the accessibility tree has: exactly one. */
+/**
+ * The frame's parts that `frame-same` holds still: the bar, its start (the
+ * wordmark and product tabs, from 1100px) and the account cluster at its
+ * end (docs/PRODUCT-MODEL.md §2.2).
+ */
+export const FRAME_REGIONS = {
+  bar: '[data-slot="app-bar"]',
+  start: '[data-frame-region="start"]',
+  account: '[data-slot="account-cluster"]',
+} as const;
+export type FrameRegion = keyof typeof FRAME_REGIONS;
+
+/** A region's box in CSS pixels, whole; null where it isn't drawn. */
+export type RegionBox = { x: number; y: number; w: number; h: number };
+export type FrameBoxes = Record<FrameRegion, RegionBox | null>;
+
+/** Which of a box's numbers to compare, per region. */
+export type FrameProps = Record<FrameRegion, readonly (keyof RegionBox)[]>;
+
+/** Every number of every region: first paint against settled. */
+export const ALL_FRAME_PROPS: FrameProps = {
+  bar: ["x", "y", "w", "h"],
+  start: ["x", "y", "w", "h"],
+  account: ["x", "y", "w", "h"],
+};
+
+/**
+ * Between products, the start's width is the one thing that may change:
+ * the current product's tab is a pill, and each name is its own width.
+ */
+export const ACROSS_PRODUCTS_PROPS: FrameProps = {
+  ...ALL_FRAME_PROPS,
+  start: ["x", "y", "h"],
+};
+
+/** How far a box may differ, in CSS pixels: rounding, not movement. */
+export const FRAME_TOLERANCE = 1;
+
+/**
+ * Each frame region's box now, in the page: serialized whole, so it uses
+ * nothing from outside itself.
+ */
+export function measureFrame(regions: Record<string, string>): {
+  boxes: Record<string, { x: number; y: number; w: number; h: number } | null>;
+  scrollY: number;
+} {
+  const boxes: Record<
+    string,
+    { x: number; y: number; w: number; h: number } | null
+  > = {};
+  for (const [region, selector] of Object.entries(regions)) {
+    const el = document.querySelector(selector);
+    const r = el?.getBoundingClientRect();
+    boxes[region] =
+      r && r.width > 0 && r.height > 0
+        ? {
+            x: Math.round(r.x),
+            y: Math.round(r.y),
+            w: Math.round(r.width),
+            h: Math.round(r.height),
+          }
+        : null;
+  }
+  return { boxes, scrollY: Math.round(window.scrollY) };
+}
+
+/**
+ * Records the frame's boxes at its first paint: an init script, so it's in
+ * place before the page's own code. Each animation frame runs before that
+ * frame's paint, so the first one that finds the bar drawn has what the
+ * first paint shows. Read with `frameSame`.
+ */
+export function recordFirstFrame(regions: Record<string, string>): void {
+  type Boxes = Record<
+    string,
+    { x: number; y: number; w: number; h: number } | null
+  >;
+  const store = window as unknown as {
+    __screensFirstFrame?: { boxes: Boxes; scrollY: number; at: number };
+  };
+  const measure = (): Boxes => {
+    const boxes: Boxes = {};
+    for (const [region, selector] of Object.entries(regions)) {
+      const r = document.querySelector(selector)?.getBoundingClientRect();
+      boxes[region] =
+        r && r.width > 0 && r.height > 0
+          ? {
+              x: Math.round(r.x),
+              y: Math.round(r.y),
+              w: Math.round(r.width),
+              h: Math.round(r.height),
+            }
+          : null;
+    }
+    return boxes;
+  };
+  const bar = Object.values(regions)[0] ?? "";
+  const tick = () => {
+    const drawn = document.querySelector(bar)?.getBoundingClientRect();
+    if (drawn && drawn.height > 0) {
+      store.__screensFirstFrame = {
+        boxes: measure(),
+        scrollY: Math.round(window.scrollY),
+        at: Math.round(performance.now()),
+      };
+      return;
+    }
+    // A page without the frame (the sign-in page's own) stops looking.
+    if (performance.now() < 30_000) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/**
+ * How the frame differs between two measures, as findings: a region that
+ * appeared or went away, or moved or changed size by more than
+ * FRAME_TOLERANCE in one of the numbers `props` compares. `when` names the
+ * two measures ("first paint → settled").
+ */
+export function frameChanges(
+  before: FrameBoxes,
+  after: FrameBoxes,
+  when: string,
+  props: FrameProps = ALL_FRAME_PROPS,
+): Finding[] {
+  const findings: Finding[] = [];
+  const box = (b: RegionBox) => `${b.x},${b.y} ${b.w}×${b.h}`;
+  for (const region of Object.keys(FRAME_REGIONS) as FrameRegion[]) {
+    const a = before[region];
+    const b = after[region];
+    if (a === null && b === null) continue;
+    if (a === null || b === null) {
+      findings.push({
+        check: "frame-same",
+        element: FRAME_REGIONS[region],
+        detail: `${region} ${a === null ? "appeared" : "went away"} (${when}: ${a ? box(a) : "none"} → ${b ? box(b) : "none"})`,
+      });
+      continue;
+    }
+    const moved = props[region].filter(
+      (p) => Math.abs(a[p] - b[p]) > FRAME_TOLERANCE,
+    );
+    if (moved.length > 0)
+      findings.push({
+        check: "frame-same",
+        element: FRAME_REGIONS[region],
+        detail: `${region} changed ${moved.join(", ")} (${when}: ${box(a)} → ${box(b)})`,
+      });
+  }
+  return findings;
+}
+
+/** Boxes as measured in the page, with every region present (null if not). */
+export function frameBoxes(
+  measured: Record<string, RegionBox | null>,
+): FrameBoxes {
+  return {
+    bar: measured.bar ?? null,
+    start: measured.start ?? null,
+    account: measured.account ?? null,
+  };
+}
+
+/** The frame as it stands now, to hand `frameSame` as the settled frame. */
+export function settledFrame(page: Page): Promise<SettledFrame> {
+  return page.evaluate(measureFrame, FRAME_REGIONS);
+}
+
+type SettledFrame = Awaited<ReturnType<typeof measureFrame>>;
+
+/**
+ * The frame at its first paint against the frame settled, as findings.
+ * Settled is the page loaded, before the state's own steps: a sheet or
+ * menu the state opens scales the page behind it on purpose, which isn't
+ * the frame moving. Scrolled since, its top isn't compared: a bar that
+ * scrolls with the page has moved with it, not under it.
+ */
+export async function frameSame(
+  page: Page,
+  settled?: SettledFrame,
+): Promise<Finding[]> {
+  const first = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensFirstFrame?: {
+            boxes: Record<string, RegionBox | null>;
+            scrollY: number;
+          };
+        }
+      ).__screensFirstFrame ?? null,
+  );
+  if (first === null) return [];
+  const now = settled ?? (await settledFrame(page));
+  const props: FrameProps =
+    now.scrollY === first.scrollY
+      ? ALL_FRAME_PROPS
+      : {
+          bar: ["x", "w", "h"],
+          start: ["x", "w", "h"],
+          account: ["x", "w", "h"],
+        };
+  return frameChanges(
+    frameBoxes(first.boxes),
+    frameBoxes(now.boxes),
+    "first paint → settled",
+    props,
+  );
+}
+
+/**
+ * The level-1 headings the accessibility tree has: exactly one. A sheet,
+ * dialog or menu open over the page takes the page out of the tree, its
+ * <h1> with it, as it should: the popup's own name titles it then.
+ */
 export async function oneH1(page: Page): Promise<Finding[]> {
+  const modal = page.locator(
+    '[role="dialog"]:visible, [role="alertdialog"]:visible, [role="menu"]:visible',
+  );
+  if (await modal.count()) return [];
   const h1s = page.getByRole("heading", { level: 1 });
   const names = await h1s.evaluateAll((els) =>
     els.map(

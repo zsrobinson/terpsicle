@@ -712,7 +712,10 @@ describe("Course details", () => {
           exact: false,
         }),
       ).toBeVisible();
-      const signIn = screen.getByRole("link", { name: /Sign in/ });
+      // The frame's own Sign in sits in the app bar: this one is the watch's.
+      const signIn = within(
+        screen.getByRole("dialog", { name: "Watch CMSC351 0101 for a seat" }),
+      ).getByRole("link", { name: /Sign in/ });
       expect(signIn.getAttribute("href")).toMatch(
         /^\/api\/auth\/google\?return=/,
       );

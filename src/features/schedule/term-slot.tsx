@@ -1,0 +1,61 @@
+import { cn } from "cn";
+import type { ReactNode } from "react";
+import { Skeleton } from "~/ui/skeleton";
+
+// The scheduler's term in its bar before and after the terms arrive, in a
+// module of its own so the router's loading bar (~/features/site/
+// route-states) draws the same slot without the scheduler's stores.
+
+/**
+ * The term switcher's place: a fixed size from the first paint (its
+ * skeleton, or the frame snapshot's term, sits inside it), so the plans
+ * beside it never move as the terms arrive, whatever the term's name
+ * (docs/PRODUCT-MODEL.md §2.2). A term's name is "Spring ’27" until
+ * 1536px, "Spring 2027" from there, with its tag; a longer one truncates.
+ */
+export function TermSlot({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-term-slot=""
+      className={cn(
+        "flex h-7 w-32 min-w-0 shrink-0 items-center 2xl:w-44",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The switcher's look (./term-switcher): at most its slot's width. */
+export const TERM_TRIGGER =
+  "flex h-7 min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 text-sm text-muted max-2xl:px-1 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg";
+
+/**
+ * The term before the terms arrive: the frame snapshot's, drawn by CSS from
+ * what the head script read before the first paint (~/lib/boot-hints), in
+ * the switcher's own type, or a skeleton on a first visit. Nothing to
+ * press yet, so not a button.
+ */
+export function TermPlaceholder() {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-testid="term-placeholder"
+        className={cn(
+          TERM_TRIGGER,
+          "pointer-events-none hidden [:root[data-boot-term]_&]:flex",
+          "before:truncate before:content-(--boot-term-short) 2xl:before:content-(--boot-term)",
+        )}
+      />
+      <Skeleton className="h-4 w-20 [:root[data-boot-term]_&]:hidden" />
+    </>
+  );
+}

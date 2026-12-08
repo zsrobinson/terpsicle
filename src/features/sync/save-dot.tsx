@@ -1,0 +1,219 @@
+import { cn } from "cn";
+import { useEffect, useRef, useState } from "react";
+import {
+  type SaveShape,
+  type SaveState,
+  type SyncStatusWord,
+  saveAnnouncement,
+  saveState,
+} from "~/core/sync/save-state";
+import { useAccount } from "~/features/auth/account-store";
+import { currentPath, GoogleSignIn } from "~/features/auth/sign-in-panel";
+import { useOnline } from "~/hooks/use-online";
+import { ActionMenuText } from "~/ui/action-menu";
+import { Button } from "~/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { WithTooltip } from "~/ui/tooltip";
+import { useSyncStatus } from "./status";
+
+// The save dot (docs/PRODUCT-MODEL.md §6.1; CONTEXT.md): where a workbench's
+// changes are, in one 8px dot in a fixed 24px slot of the bar, the same in
+// Schedule, Four-year and Todo. Its three shapes and their sentences come
+// from ~/core/sync/save-state. Hover or focus says the sentence; a click
+// opens it with what to do; a polite live region says the changes that
+// matter. Nothing else in the frame announces offline.
+
+/** A minute's tick, so "Saved to your account · 2 minutes ago" stays true. */
+function useMinute(on: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [on]);
+  return now;
+}
+
+/**
+ * Where the account stands for the dot: unknown while /api/me answers,
+ * unless this browser was last signed in, when it's checking with the
+ * account (the dot pulses rather than claiming "Saved in this browser").
+ */
+function useAccountForSave(): "signed-in" | "signed-out" | "unknown" {
+  return useAccount((s) =>
+    s.status === "loading"
+      ? s.lastKnown === "signed-in"
+        ? "signed-in"
+        : "unknown"
+      : s.status === "signed-in"
+        ? "signed-in"
+        : "signed-out",
+  );
+}
+
+/**
+ * Plan sync's dot, for Schedule and Four-year: the engine's status, the
+ * browser's network, and, for Four-year, a browser that won't store it.
+ * `reachable` false is a page cut off from Terpsicle though the browser
+ * says it's online (the scheduler's catalog).
+ */
+export function usePlanSaveState(
+  storageFailed = false,
+  reachable = true,
+): {
+  state: SaveState;
+  sync: SyncStatusWord;
+  retry: (() => void) | null;
+} {
+  const account = useAccountForSave();
+  const sync = useSyncStatus((s) => s.status);
+  const savedAt = useSyncStatus((s) => s.savedAt);
+  const retry = useSyncStatus((s) => s.syncNow);
+  const online = useOnline() && reachable;
+  const now = useMinute(savedAt !== null);
+  return {
+    state: saveState({ account, sync, online, storageFailed, savedAt, now }),
+    sync,
+    retry,
+  };
+}
+
+/** The dot itself: a shape as well as a color (§6.1). */
+function Dot({ shape }: { shape: SaveShape }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex size-2 items-center justify-center"
+    >
+      {shape === "saving" ? (
+        // The ring pulses (opacity only); Reduce Motion stops every
+        // animation (styles.css), so there it holds still.
+        <span className="absolute -inset-1 animate-pulse rounded-full ring-2 ring-ok" />
+      ) : null}
+      <span
+        className={cn(
+          "size-2 rounded-full",
+          shape === "unsaved" ? "border-2 border-warn" : "bg-ok",
+        )}
+      />
+    </span>
+  );
+}
+
+/**
+ * The bar's save dot. `quietWhenSaved` is a phone's: there the dot sits
+ * beside the account and shows only when something isn't saved, its slot
+ * kept either way so nothing moves when it appears.
+ */
+export function SaveDot({
+  state,
+  sync,
+  onRetry,
+  quietWhenSaved = false,
+}: {
+  state: SaveState;
+  /** The engine's own status, for tests and the gate (`data-sync-status`). */
+  sync?: SyncStatusWord;
+  onRetry?: (() => void) | null;
+  quietWhenSaved?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const spoken = useAnnouncement(state);
+  const hidden = quietWhenSaved && state.shape === "saved";
+  return (
+    <span
+      data-save-dot=""
+      // Reserved from the first paint: 24px, whatever it shows.
+      className="flex size-6 shrink-0 items-center justify-center"
+    >
+      <span role="status" className="sr-only">
+        {spoken}
+      </span>
+      <Popover open={open && !hidden} onOpenChange={setOpen}>
+        <WithTooltip label={state.line} side="bottom">
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                aria-label={state.line}
+                // A phone's saved dot keeps its place, unseen and out of
+                // the way of the keyboard and screen readers.
+                aria-hidden={hidden || undefined}
+                tabIndex={hidden ? -1 : undefined}
+                data-save-shape={state.shape}
+                data-sync-status={sync}
+                className={cn(
+                  "flex size-6 items-center justify-center rounded-full outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
+                  hidden && "invisible",
+                )}
+              />
+            }
+          >
+            <Dot shape={state.shape} />
+          </PopoverTrigger>
+        </WithTooltip>
+        <PopoverContent
+          side="bottom"
+          align="end"
+          aria-label="Where your changes are"
+          className="w-72"
+        >
+          <p className="text-sm">{state.detail}</p>
+          {state.action === "sign-in" ? (
+            <div className="mt-3">
+              <GoogleSignIn
+                returnTo={currentPath()}
+                from="topbar"
+                onStart={() => setOpen(false)}
+              />
+            </div>
+          ) : state.action === "retry" && onRetry ? (
+            <WithTooltip label="Save to your account now">
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => onRetry()}
+              >
+                Try again
+              </Button>
+            </WithTooltip>
+          ) : null}
+        </PopoverContent>
+      </Popover>
+    </span>
+  );
+}
+
+/** The live region's words: only what changed and matters (§6.1). */
+function useAnnouncement(state: SaveState): string {
+  const settled = useRef<SaveState | null>(null);
+  const [spoken, setSpoken] = useState("");
+  useEffect(() => {
+    const words = saveAnnouncement(settled.current, state);
+    if (words) setSpoken(words);
+    if (state.reason !== "saving") settled.current = state;
+  }, [state]);
+  return spoken;
+}
+
+/**
+ * The account menu's status line, the dot's long form (§2.5): where a phone
+ * reads where its changes are, at every moment.
+ */
+export function SaveLine() {
+  const { state, sync } = usePlanSaveState();
+  return (
+    <ActionMenuText className="flex items-center gap-2 text-sm">
+      <span
+        data-save-shape={state.shape}
+        data-sync-status={sync}
+        className="flex size-4 shrink-0 items-center justify-center"
+      >
+        <Dot shape={state.shape} />
+      </span>
+      <span>{state.line}</span>
+    </ActionMenuText>
+  );
+}

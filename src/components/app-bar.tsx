@@ -25,9 +25,10 @@ import { ProductTabs } from "./product-tabs";
 // is"). Then, after a divider, the product's context (the term and plan, a
 // course, the room), the same way on every page; off the products, Home or
 // Settings › Seat alerts.
-// Then the page's own controls in one order (its status, its tools, then
-// Share), and at the end the bell and the account (./account-cluster),
-// whose menu holds Feedback, Support, the theme, Settings and About. Below
+// Then the page's own controls in one order (a workbench's save dot, its
+// status, its tools, then Share), and at the end the account cluster
+// (./account-cluster): Feedback, the bell, Support and the account, whose
+// menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5). Below
 // 1100px the marks fold into the product menu, whose trigger names the
 // product you're in, so the crumb starts at the context there. The chip
 // shows from 1536px, on every bar alike, so the marks never move between
@@ -39,9 +40,14 @@ import { ProductTabs } from "./product-tabs";
 // plan, the room, "Settings"; on Home the wordmark; a Reviews course's code;
 // elsewhere the product's name. The left side is never empty, at rest or
 // scrolled (`PhoneTitle`). The account menu takes the product menu's About
-// Terpsicle and Early access note, and the bell, so every phone bar is its
-// title, its status and Share, and the avatar (docs/decisions.md, "Crowded
-// bars give their context the room"). The same bar, everywhere.
+// Terpsicle and Early access note, Feedback, Support and the bell, so every
+// phone bar is its title, its status and Share, the save dot's slot (shown
+// only when something isn't saved) and the account (docs/decisions.md,
+// "Crowded bars give their context the room"). The same bar, everywhere.
+//
+// Nothing in it moves from the first paint on (§2.2, "No shift, by
+// construction"): every slot that fills in later has its final size from
+// the start, and the account control paints from the frame snapshot.
 
 /** Where the tabs fit beside the scheduler's term and plans. */
 const WIDE = "min-[1100px]:flex";
@@ -50,6 +56,7 @@ const NARROW = "min-[1100px]:hidden";
 export function AppBar({
   current,
   context,
+  save,
   status,
   share,
   feedback,
@@ -64,8 +71,13 @@ export function AppBar({
   /** After the divider: the term and plan, the course, the room. */
   context?: ReactNode;
   /**
-   * Before Share: the page's status (saved or syncing, then counts: credits,
-   * problems, "Offline"; Todo's sync), then its tools (Reviews' search).
+   * A workbench's save dot (~/features/sync/save-dot), given where it sits:
+   * first in the status from `md`; on a phone (`phone`), beside the account.
+   */
+  save?: (phone: boolean) => ReactNode;
+  /**
+   * Before Share: the page's status (credits, problems; Todo's ELMS sync),
+   * then its tools (Reviews' search). Each in a slot of its final size.
    */
   status?: ReactNode;
   /** A workbench's Share, an icon before the account cluster (`ShareButton`). */
@@ -92,6 +104,7 @@ export function AppBar({
   const titled = tabbed && !context;
   const scrolled = useScrolled(borderOnScroll || titled);
   const mobile = useIsMobile();
+  const crowded = compact || mobile;
 
   const product = PRODUCTS.find((p) => p.id === current) ?? null;
   // Off the products, where you are comes from the address: Home, Settings
@@ -117,11 +130,18 @@ export function AppBar({
         borderOnScroll && !scrolled && "border-b-transparent",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",
-        compact ? "gap-1 px-2" : "gap-2 px-3",
+        // The same right edge as every other bar, so the account cluster
+        // sits where it does everywhere (the gate's `frame-same`).
+        compact ? "gap-1 pr-3 pl-2" : "gap-2 px-3",
       )}
     >
       {compact ? null : (
-        <div className={cn("hidden items-center gap-1", WIDE)}>
+        <div
+          // The wordmark and product tabs, which the gate's `frame-same`
+          // holds still from first paint and across products.
+          data-frame-region="start"
+          className={cn("hidden items-center gap-1", WIDE)}
+        >
           <div className="flex">
             {/* The wordmark goes Home (docs/decisions.md, "Home is the first
               tab on phones and the wordmark on desktop"). */}
@@ -209,13 +229,15 @@ export function AppBar({
           compact ? "gap-1" : "gap-3",
         )}
       >
+        {save && !crowded ? save(false) : null}
         {status}
         {share}
+        {save && crowded ? save(true) : null}
         <AccountCluster
           feedback={feedback}
           pathname={pathname}
           compact={compact}
-          crowded={compact || mobile}
+          crowded={crowded}
           tabbed={tabbed}
         />
       </div>

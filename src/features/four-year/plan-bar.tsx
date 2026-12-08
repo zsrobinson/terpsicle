@@ -4,8 +4,6 @@ import {
   ChevronDown,
   Copy,
   Eraser,
-  MonitorCheck,
-  MonitorX,
   Pencil,
   Plus,
   Redo2,
@@ -16,20 +14,16 @@ import {
 import { useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
 import {
+  CreditsSlot,
   CreditsStatus,
+  ProblemsSlot,
   ProblemsStatus,
-  SyncSlot,
 } from "~/components/workbench/status";
-import { creditsHeadline } from "~/core/four-year/credits";
+import { CREDITS_GOAL, creditsHeadline } from "~/core/four-year/credits";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
-import { useSyncStatus } from "~/features/sync/status";
-import {
-  SyncStatusLine,
-  SyncStatusSlot,
-  useSyncSlotShown,
-} from "~/features/sync/status-view";
+import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { modKey } from "~/lib/shortcuts";
 import {
   ActionMenu,
@@ -62,9 +56,10 @@ import { planView } from "./views";
 // Duplicate, New, the first semester, Delete with Undo), then undo and redo
 // (V3 §2.3); on a phone the menu is a sheet (the kit's ActionMenu), since
 // its submenu of first semesters has no room there. Its status is where the
-// plan is saved (this browser, or the account while signed in: the sync
-// slot, as in Schedule's and Todo's bars), the credits, and the problems,
-// which open the Problems view; then Share.
+// plan is saved (the save dot, as in Schedule's and Todo's bars: this
+// browser, or the account while signed in), the credits, and the problems,
+// which open the Problems view; then Share. Each slot holds its place from
+// the first paint (docs/PRODUCT-MODEL.md §2.2).
 
 function RenameField({
   doc,
@@ -211,78 +206,40 @@ function UndoRedo({ className }: { className?: string }) {
   );
 }
 
-/**
- * Where the plan is saved, in the bar's sync slot (~/components/workbench/
- * status, as Schedule's and Todo's): while sync runs, plan sync's cloud and
- * word, which check with the account when pressed (V3 §2.4); else a monitor
- * and "Saved in this browser". A phone's bar has no room, so there the
- * words are for screen readers.
- */
-function SavedState({ compact }: { compact: boolean }) {
+/** Where the plan is saved: the save dot (§6.1). */
+function PlanSaveDot({ phone }: { phone: boolean }) {
   const storageFailed = useFourYear((s) => s.storageFailed);
-  const syncing = useSyncSlotShown();
-  if (syncing && !storageFailed) return <SyncStatusSlot compact={compact} />;
-  const word = storageFailed ? "Not saved" : "Saved in this browser";
-  if (compact)
-    return (
-      <span role="status" className="sr-only">
-        {word}
-      </span>
-    );
-  const Icon = storageFailed ? MonitorX : MonitorCheck;
+  const { state, sync, retry } = usePlanSaveState(storageFailed);
   return (
-    <SyncSlot
-      icon={<Icon size={15} strokeWidth={1.75} aria-hidden="true" />}
-      word={word}
-      tooltip={
-        storageFailed
-          ? "This browser won't let Terpsicle store it, so changes last until you close the tab."
-          : "Your four-year plan is saved in this browser."
-      }
-    />
+    <SaveDot state={state} sync={sync} onRetry={retry} quietWhenSaved={phone} />
   );
 }
 
 /**
- * A phone's word on where the plan is saved, which its bar only says to a
- * screen reader (docs/design/phone-parity.md, "Undo, saving and sync"): at
- * the top of the plan sheet, with Sync now while signed in.
+ * A phone's long form of the dot at the top of the plan sheet (docs/design/
+ * phone-parity.md, "Undo, saving and sync"): its sentence, with Sync now
+ * while signed in.
  */
 function SheetSavedState() {
   const storageFailed = useFourYear((s) => s.storageFailed);
-  const syncing = useSyncSlotShown();
-  const syncNow = useSyncStatus((s) => s.syncNow);
-  if (syncing && !storageFailed)
-    return (
-      <>
-        <SyncStatusLine />
-        {syncNow ? (
-          <ActionMenuItem
-            keepOpen
-            icon={<RefreshCw aria-hidden="true" />}
-            tooltip="Check with your account now"
-            onSelect={() => syncNow()}
-          >
-            Sync now
-          </ActionMenuItem>
-        ) : null}
-        <ActionMenuSeparator />
-      </>
-    );
+  const { state, retry } = usePlanSaveState(storageFailed);
   return (
     <>
       <ActionMenuText>
-        <p className="flex items-center gap-2">
-          {storageFailed ? (
-            <MonitorX size={14} aria-hidden="true" />
-          ) : (
-            <MonitorCheck size={14} aria-hidden="true" />
-          )}
-          {storageFailed
-            ? "Not saved: this browser won't store it, so changes last until you close the tab."
-            : "Saved in this browser."}
+        <p data-save-shape={state.shape} className="text-sm">
+          {state.detail}
         </p>
       </ActionMenuText>
+      {retry && state.reason !== "storage" ? (
+        <ActionMenuItem
+          keepOpen
+          icon={<RefreshCw aria-hidden="true" />}
+          tooltip="Check with your account now"
+          onSelect={() => retry()}
+        >
+          Sync now
+        </ActionMenuItem>
+      ) : null}
       <ActionMenuSeparator />
     </>
   );
@@ -307,7 +264,7 @@ function PlanName() {
  * with the first semester as a list of its own at the end.
  */
 function DocSheet({ onRename }: { onRename: () => void }) {
-  const { doc, today, totals } = useModel();
+  const { doc, today, totals, deptsLoading } = useModel();
   const docs = useFourYear((s) => s.history.present.docs);
   const setActive = useFourYear((s) => s.setActive);
   const history = useFourYear((s) => s.history);
@@ -336,8 +293,21 @@ function DocSheet({ onRename }: { onRename: () => void }) {
             <span className="block truncate font-medium text-sm leading-tight">
               {doc.name}
             </span>
-            <span className="tnum block truncate text-muted text-xs leading-tight">
-              {creditsHeadline(totals)}
+            {/* As wide as it gets from the first paint, so the ▾ after it
+                doesn't move, and the count only once the courses' credits
+                are in, so its words don't move as it grows. */}
+            <span className="grid">
+              <span
+                aria-hidden="true"
+                className="tnum invisible col-start-1 row-start-1 truncate text-xs leading-tight"
+              >
+                {creditsHeadline({ total: CREDITS_GOAL })}
+              </span>
+              {deptsLoading ? null : (
+                <span className="tnum col-start-1 row-start-1 truncate text-muted text-xs leading-tight">
+                  {creditsHeadline(totals)}
+                </span>
+              )}
             </span>
           </span>
           <ChevronDown
@@ -460,23 +430,30 @@ export function PlanBar({
         </div>
       }
       share={<PlanShare />}
+      save={(phone) => <PlanSaveDot phone={phone} />}
       status={
         <>
-          <SavedState compact={compact} />
           {compact ? null : (
             // From 1024px. A tablet's bar has no room, so there the
-            // sidebar says them.
-            <span className="max-lg:hidden">
-              <CreditsStatus label={creditsHeadline(totals)} />
-            </span>
+            // sidebar says them. Its place is "62 of 120 credits", in
+            // tabular figures, until they move to the canvas (§2.2).
+            <CreditsSlot className="w-36 max-lg:hidden">
+              {/* Its count only once the courses' credits are in: a count
+                  that grows as they arrive moves its own words. */}
+              <CreditsStatus
+                label={checking ? null : creditsHeadline(totals)}
+              />
+            </CreditsSlot>
           )}
-          <ProblemsStatus
-            counts={counts}
-            checking={checking}
-            compact={compact}
-            shortcut={planView("problems").shortcut}
-            onOpen={onOpenProblems}
-          />
+          <ProblemsSlot compact={compact}>
+            <ProblemsStatus
+              counts={counts}
+              checking={checking}
+              compact={compact}
+              shortcut={planView("problems").shortcut}
+              onOpen={onOpenProblems}
+            />
+          </ProblemsSlot>
         </>
       }
     />

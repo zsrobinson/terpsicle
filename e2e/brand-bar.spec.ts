@@ -25,7 +25,7 @@ const NOTE = "Terpsicle's still in active development, so things may change.";
 async function hydrated(page: Page) {
   await pageHydrated(page);
   await expect(
-    accountArea(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("link", { name: "Sign in" }),
   ).toBeVisible();
 }
 
@@ -50,28 +50,32 @@ test("the bar says Early access, and the account menu says why", async ({
     await chip.hover();
     await expect(page.getByRole("tooltip")).toContainText(NOTE);
   } else await expect(chip).toHaveCount(0);
-  // And in the account menu, at every width.
-  await accountArea(page).getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
+  // A phone's bar has no room for the chip: its menu says it (§2.5).
+  await accountArea(page).getByRole("button", { name: "More" }).click();
+  if (isMobile)
+    await expect(page.getByRole("menu").getByText(NOTE)).toBeVisible();
+  else await expect(page.getByRole("menu").getByText(NOTE)).toHaveCount(0);
 });
 
-test("Support and Feedback are the account menu's, at every width", async ({
+test("Feedback and Support are the bar's from md, the account menu's on a phone", async ({
   page,
   isMobile,
 }) => {
   await page.goto("/schedule?demo=1");
   await hydrated(page);
+  // The cluster (docs/PRODUCT-MODEL.md §2.2): Feedback, the bell (signed
+  // in), Support, then the account, at every desktop width.
   for (const width of isMobile ? [390] : [900, 1280, 1600]) {
     if (!isMobile) await page.setViewportSize({ width, height: 900 });
-    // The bar's end is the bell (signed in) and the account, nothing else.
     await expect(
       page.getByTestId("coffee-button").filter({ visible: true }),
-    ).toHaveCount(0);
+    ).toHaveCount(isMobile ? 0 : 1);
     await expect(
       page.getByTestId("feedback-button").filter({ visible: true }),
-    ).toHaveCount(0);
+    ).toHaveCount(isMobile ? 0 : 1);
   }
-  await accountArea(page).getByRole("button", { name: "Sign in" }).click();
+  if (!isMobile) return;
+  await accountArea(page).getByRole("button", { name: "More" }).click();
   await expect(
     page.getByRole("menuitem", { name: "Send feedback" }),
   ).toBeVisible();

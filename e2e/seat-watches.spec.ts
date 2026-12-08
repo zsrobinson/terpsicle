@@ -185,12 +185,13 @@ test("watch a full section: sign in, watching everywhere, the email, stop and un
     "List-Unsubscribe=One-Click",
   );
 
-  // The account menu's Watching list, Settings › Seat alerts: Stop is
-  // immediate, with Undo.
+  // The Watching list, Settings › Seat alerts (the account menu's Settings,
+  // docs/PRODUCT-MODEL.md §2.5): Stop is immediate, with Undo.
   await accountArea(page)
     .getByRole("button", { name: "Account: Test Student" })
     .click();
-  await page.getByRole("menuitem", { name: "Watching for a seat" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("link", { name: /^Seat alerts/ }).click();
   await expect(page).toHaveURL(/\/settings\/seat-alerts$/);
   const listed = page.getByTestId("seat-watch-CMSC351-0101");
   await expect(listed).toContainText("Last notified");

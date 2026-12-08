@@ -226,8 +226,11 @@ _Avoid_: permission prompt, opt-in, enable push (in UI)
 A browser with notifications on, listed in Settings by what it is ("iPhone · Safari") and when it was added. "Turn on notifications on this device", "Turn off here", "Remove".
 
 **Sync**:
-Keeping a signed-in person's plans and four-year plans the same on every device. On a conflict, nothing merges: the server's copy stays and the local one is kept as "<name> (copy)". Settings follow the account too, each product's (the **room rules** you've closed, Home's closed callouts) beside Schedule's. Every workbench bar shows it in the same place, the **sync slot**: a cloud for your plans with your account ("Saved"), a monitor for Plan's four-year plan in this browser ("Saved in this browser"), and in Todo a calendar with "Sync", which means Todo's sync: with ELMS, and with our own server for your tasks and checks. Code says `SyncSlot`.
-_Avoid_: the cloud (for Todo's sync)
+Keeping a signed-in person's plans and four-year plans the same on every device. On a conflict, nothing merges: the server's copy stays and the local one is kept as "<name> (copy)". Settings follow the account too, each product's (the **room rules** you've closed, Home's closed callouts) beside Schedule's. Every workbench bar shows where your changes are in the same place, the **save dot**: saved (a filled dot), saving (a pulsing ring) or not saved to your account yet (a hollow ring), with its sentence ("Saved to your account", "Saved in this browser", "Offline. Changes stay on this device and save when you're back.") in its tooltip and the account menu. Todo's calendar with "Sync" beside it is Todo's sync with ELMS. Code says `SaveDot` (`src/features/sync/save-dot.tsx`).
+_Avoid_: sync slot, sync status (for the dot); the cloud (for Todo's sync)
+
+**Frame snapshot**:
+What this browser last drew in the frame (your initials, the scheduler's term, whether its sidebar was closed), kept in localStorage so the head script draws the bar at its final widths before the page's code runs. Code says `rememberFrame` (`src/lib/boot-hints.ts`).
 
 **Data file**:
 The JSON file Settings' "Your data" downloads: your plans, four-year plans with grades, settings and, signed in, what only your account holds (Todo tasks, seat watches, notification settings, class chats and your messages, reviews). "Add a data file" brings one back without replacing anything. In copy: "Download your data", "Add a data file".

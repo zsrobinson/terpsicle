@@ -357,17 +357,20 @@ test.describe("install prompt", () => {
     await expect(page.locator('[data-slot="app-bar"]')).toBeVisible();
     // Phones: the drawer is a lazy chunk. Opened before it mounts, a menu
     // sits under the drawer's layer, which takes Esc, so the menu stays open
-    // and the second press of "Sign in" below closes it instead.
+    // and the second press of ⋯ below closes it instead.
     if (isMobile)
       await expect(page.locator("[data-workbench-drawer]")).toBeVisible();
     const entry = isMobile
       ? page.getByRole("menuitem", { name: "Install app" })
       : page.getByRole("button", { name: "Install app" });
-    // Phones have one menu for the account and the theme: signed out (with
-    // sign-in on, as in mock mode) its button is "Sign in". Desktop has the
-    // icon at the foot of the rail.
+    // Phones have one menu for the account and the theme: signed out, it's
+    // ⋯ beside "Sign in". Desktop has the icon at the foot of the rail.
     const openMenu = async () => {
-      if (isMobile) await page.getByRole("button", { name: "Sign in" }).click();
+      if (isMobile)
+        await page
+          .locator('[data-slot="app-bar"]')
+          .getByRole("button", { name: "More" })
+          .click();
     };
 
     // Chrome hasn't offered to install: nothing to show.

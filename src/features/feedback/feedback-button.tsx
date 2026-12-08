@@ -56,8 +56,11 @@ export function FeedbackButton({
   compact = false,
   showButton = true,
   side = "bottom",
+  className,
 }: {
   product: FeedbackProduct;
+  /** The button's own (the account cluster hides it on phones by CSS). */
+  className?: string;
   /** Where its tooltip opens: under it, or beside it (the sidebar's foot). */
   side?: "bottom" | "right";
   /** Where the admin's pins are looked up. */
@@ -107,6 +110,7 @@ export function FeedbackButton({
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
               // A tablet's bar gives its context the room.
               !iconOnly && "max-[1100px]:size-8 max-[1100px]:px-0",
+              className,
             )}
           >
             <MessageSquareText size={16} aria-hidden="true" />

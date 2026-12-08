@@ -57,7 +57,7 @@ async function noTransition(page: Page, before: number) {
 async function hydrated(page: Page) {
   await pageHydrated(page);
   await expect(
-    accountArea(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("link", { name: "Sign in" }),
   ).toBeVisible();
 }
 

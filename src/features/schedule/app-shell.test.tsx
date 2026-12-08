@@ -242,29 +242,21 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
   });
 
-  it("below 1024px the problem count is its glyph, so the plans keep the room", async () => {
-    // A tablet: narrower than 1024px, wider than a phone.
-    const media = vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === "(max-width: 1023.98px)",
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+  it("below 1536px the problem count is its glyph and number, so the plans keep the room", async () => {
     await renderShell();
     await act(async () => {
       await switchSection("CMSC131", "0101", "list");
     });
     const count = await screen.findByRole("button", { name: /problems?$/ });
-    // A number at most: its words are its name, and in its tooltip.
-    const shown = Array.from(count.querySelectorAll("span"))
-      .filter((span) => !span.classList.contains("sr-only"))
-      .map((span) => span.textContent)
-      .join("");
-    expect(shown).not.toMatch(/problem/);
-    media.mockRestore();
+    // By CSS, so the first paint has it: the words only from 2xl, and the
+    // number (when there's one) only below it. The words are its name.
+    const words = Array.from(count.querySelectorAll("span")).find((span) =>
+      /problem/.test(span.textContent ?? ""),
+    );
+    expect(words?.className).toContain("max-2xl:hidden");
+    for (const span of count.querySelectorAll("span"))
+      if (/^\d+$/.test(span.textContent ?? ""))
+        expect(span.className.split(" ")).toContain("2xl:hidden");
   });
 });
 

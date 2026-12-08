@@ -107,7 +107,7 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
       renamed: 0,
       copies: 0,
     });
-    expect(useSyncStatus.getState().look?.saved.label).toBe("Saved");
+    expect(useSyncStatus.getState().syncNow).toBeTypeOf("function");
     expect(await db.settings.get("sync")).toMatchObject({
       value: { userId: "tstudent" },
     });

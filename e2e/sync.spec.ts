@@ -83,9 +83,15 @@ async function saved(page: Page) {
   await expect(syncStatus(page)).toHaveAttribute("data-sync-status", "saved");
 }
 
-/** Pressing the status icon checks with the account now. */
+/**
+ * Checks with the account now: the page opening again pulls first (the
+ * save dot offers "Try again" only when a save failed).
+ */
 async function pull(page: Page) {
-  await syncStatus(page).click();
+  // Without ?demo, which would load the demo over what's saved.
+  const here = new URL(page.url());
+  here.searchParams.delete("demo");
+  await page.goto(here.toString());
   await saved(page);
 }
 
@@ -153,8 +159,11 @@ test("the same plan changed on two devices, one offline, keeps both", {
   await b.context().setOffline(true);
   await removeCourse(b, "CMSC351");
   await expect(syncStatus(b)).toHaveAttribute("data-sync-status", "offline");
-  // The bar says it in a word; its tooltip and the account menu, in full.
-  await expect(syncStatus(b)).toHaveAccessibleName("Saves when online");
+  // The dot's hollow ring; its tooltip and the account menu say it in full.
+  await expect(syncStatus(b)).toHaveAttribute("data-save-shape", "unsaved");
+  await expect(syncStatus(b)).toHaveAccessibleName(
+    "Offline. Changes stay on this device and save when you're back.",
+  );
 
   await removeCourse(a, "ENGL393");
   await saved(a);
@@ -185,9 +194,10 @@ test("signing out keeps this device's plans", async ({ browser, baseURL }) => {
   await accountButton(page).click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(
-    accountArea(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("link", { name: "Sign in" }),
   ).toBeVisible();
-  await expect(syncStatus(page)).toHaveCount(0);
+  // Signed out, the dot says where the plans are now.
+  await expect(syncStatus(page)).toHaveAccessibleName("Saved in this browser");
   await expect(page.getByTestId("course-row-ENGL393")).toBeVisible();
 
   await openScheduler(page);

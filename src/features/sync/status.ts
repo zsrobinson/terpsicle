@@ -1,52 +1,33 @@
 import { create } from "zustand";
+import type { SyncStatusWord } from "~/core/sync/save-state";
 
-// Plan sync's state for the top bar and the account menu. Tiny on purpose:
-// it's in the scheduler's eager bundle. The engine that sets it, and the
-// icons and words that show it (view.ts), load only once someone is signed in
-// (scripts/check-bundle.ts).
+// Plan sync's state for the save dot and the account menu. Tiny on purpose:
+// it's in the scheduler's eager bundle. The engine that sets it loads only
+// once someone is signed in (scripts/check-bundle.ts); the dot's words are
+// ~/core/sync/save-state's.
 
-export type SyncStatus =
-  /** Signed out, or the engine hasn't started. Nothing is shown. */
-  | "off"
-  | "saving"
-  | "saved"
-  /** No network: changes wait on this device. */
-  | "offline"
-  /** The server answered with an error; the engine keeps retrying. */
-  | "error"
-  /** The account holds SYNC_MAX_PLANS plans; new ones can't be saved. */
-  | "full"
-  /** The account holds SYNC_MAX_FOUR_YEAR_DOCS four-year plans; the same. */
-  | "full-four-year";
-
-export type ShownSyncStatus = Exclude<SyncStatus, "off">;
-
-/**
- * How each status looks: its icon (a 24×24 stroke icon's paths), the bar's
- * word, the account menu's words and the tooltip.
- */
-export type SyncStatusLook = Record<
-  ShownSyncStatus,
-  { icon: readonly string[]; word: string; label: string; tooltip: string }
->;
+/** Plan sync's status: the save dot's words for it (~/core/sync/save-state). */
+export type SyncStatus = SyncStatusWord;
 
 export interface SyncStatusState {
   status: SyncStatus;
-  /** Set by the engine's chunk when it loads. */
-  look: SyncStatusLook | null;
+  /** When the account last took a save on this page (the save dot's "2 minutes ago"). */
+  savedAt: number | null;
   /** Checks with the account now; set while the engine runs. */
   syncNow: (() => void) | null;
 }
 
 export const useSyncStatus = create<SyncStatusState>()(() => ({
   status: "off",
-  look: null,
+  savedAt: null,
   syncNow: null,
 }));
 
 export function setSyncStatus(status: SyncStatus): void {
-  if (useSyncStatus.getState().status !== status)
-    useSyncStatus.setState({ status });
+  if (useSyncStatus.getState().status === status) return;
+  useSyncStatus.setState(
+    status === "saved" ? { status, savedAt: Date.now() } : { status },
+  );
 }
 
 /**

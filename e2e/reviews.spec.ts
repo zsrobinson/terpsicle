@@ -34,7 +34,7 @@ test.afterEach(() => {
 /** The page's code is running: "Sign in" appears once /api/me answers. */
 async function hydrated(page: Page) {
   await expect(
-    accountArea(page).getByRole("button", { name: "Sign in" }),
+    accountArea(page).getByRole("link", { name: "Sign in" }),
   ).toBeVisible();
 }
 
