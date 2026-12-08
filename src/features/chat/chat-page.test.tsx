@@ -472,7 +472,8 @@ describe("ChatPage", () => {
     });
   });
 
-  it("names the page once, puts the term in the bar, and offers the room with the most unread", async () => {
+  it("names the page once, puts the term in the bar, and opens the newest room on a desktop", async () => {
+    localStorage.removeItem("terpsicle:chat-last-room");
     signedIn();
     fakeClient([
       {
@@ -484,19 +485,28 @@ describe("ChatPage", () => {
         muted: false,
       },
     ]);
-    const { go, user } = await page();
-    // It says why this room: what you haven't read there.
-    const open = await screen.findByRole("button", {
-      name: "Open CMSC351 · Section 0101 · 3 new",
-    });
+    const { go } = await page();
+    // No blank pane: in place of the list's own path, so Back skips it.
+    await waitFor(() =>
+      expect(go).toHaveBeenCalledWith({ room: section0101 }, { replace: true }),
+    );
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByRole("heading", { level: 1, name: "Chat" }),
     ).toBeInTheDocument();
     // The family bar, the page's first header.
     expect(screen.getAllByRole("banner")[0]).toHaveTextContent(aTerm().name);
-    await user.click(open);
-    expect(go).toHaveBeenCalledWith({ room: section0101 });
+  });
+
+  it("opens the room you were last in on this device", async () => {
+    localStorage.setItem("terpsicle:chat-last-room", section0101);
+    signedIn();
+    fakeClient();
+    const { go } = await page();
+    await waitFor(() =>
+      expect(go).toHaveBeenCalledWith({ room: section0101 }, { replace: true }),
+    );
+    localStorage.removeItem("terpsicle:chat-last-room");
   });
 
   it("on a phone, says what Chat is first, and Find a course brings the finder", async () => {

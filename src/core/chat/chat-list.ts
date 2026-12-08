@@ -137,3 +137,28 @@ export function chatList(input: ChatListInput): ChatListCourse[] {
 export function chatListUnread(list: readonly ChatListCourse[]): number {
   return list.reduce((n, c) => n + c.unread, 0);
 }
+
+/**
+ * The room `/chat` opens on a desktop, so its pane is never blank
+ * (docs/PRODUCT-MODEL.md §3): the one you were last in if it's still yours,
+ * else the one with the newest message you haven't muted, else your first.
+ * Null with no rooms at all.
+ */
+export function latestRoom(
+  list: readonly ChatListCourse[],
+  lastOpened: RoomId | null,
+): RoomId | null {
+  const rooms = list.flatMap((c) => c.rooms);
+  if (lastOpened && rooms.some((r) => r.room.id === lastOpened))
+    return lastOpened;
+  let newest: ChatListRoom | null = null;
+  for (const r of rooms) {
+    if (r.muted || r.lastMessageAt === null) continue;
+    if (
+      !newest?.lastMessageAt ||
+      Date.parse(r.lastMessageAt) > Date.parse(newest.lastMessageAt)
+    )
+      newest = r;
+  }
+  return (newest ?? rooms[0])?.room.id ?? null;
+}

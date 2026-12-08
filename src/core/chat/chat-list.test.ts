@@ -15,7 +15,12 @@ import {
   professorRoomId,
   sectionRoomId,
 } from "../schema";
-import { chatList, chatListCourseCodes, chatListUnread } from "./chat-list";
+import {
+  chatList,
+  chatListCourseCodes,
+  chatListUnread,
+  latestRoom,
+} from "./chat-list";
 
 const cmsc351 = aCourse({
   code: "CMSC351",
@@ -198,5 +203,44 @@ describe("chatList", () => {
         unread: [unreadRow(courseRoomId(fixtureTermId, "HIST200"), 1)],
       }),
     ).toEqual(["CMSC351", "MUSC130", "ENGL101", "HIST200"]);
+  });
+});
+
+describe("latestRoom", () => {
+  const at = (room: string, lastMessageAt: string, muted = false) => ({
+    ...unreadRow(room, 0, muted),
+    lastMessageAt,
+  });
+  const cmscCourse = courseRoomId(fixtureTermId, "CMSC351");
+  const cmscSection = sectionRoomId(fixtureTermId, "CMSC351", "0101");
+  const musc = courseRoomId(fixtureTermId, "MUSC130");
+  const list = (unread: ChatUnreadRoom[]) =>
+    chatList({
+      termId: fixtureTermId,
+      mainPlan: plan,
+      follows: [],
+      unread,
+      courses,
+    });
+
+  it("opens the room you were last in while it's still yours", () => {
+    const rooms = list([at(musc, "2026-09-02T12:00:00.000Z")]);
+    expect(latestRoom(rooms, cmscSection)).toBe(cmscSection);
+  });
+
+  it("otherwise opens the room with the newest message you haven't muted", () => {
+    const rooms = list([
+      at(cmscCourse, "2026-09-01T12:00:00.000Z"),
+      at(cmscSection, "2026-09-03T12:00:00.000Z", true),
+      at(musc, "2026-09-02T12:00:00.000Z"),
+    ]);
+    expect(latestRoom(rooms, courseRoomId(fixtureTermId, "HIST200"))).toBe(
+      musc,
+    );
+  });
+
+  it("otherwise opens your first room, and nothing with no rooms", () => {
+    expect(latestRoom(list([]), null)).toBe(cmscCourse);
+    expect(latestRoom([], null)).toBeNull();
   });
 });

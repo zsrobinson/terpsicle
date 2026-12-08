@@ -9,18 +9,22 @@ import { Mark } from "~/components/brand/mark";
 import { PanelNote } from "~/components/panel";
 import { SidebarResizeHandle } from "~/components/workbench/sidebar-resize";
 import {
-  type ChatListCourse,
   canReadRoom,
   chatListUnread,
   chatPath,
+  latestRoom,
   roomIdFromSlug,
   roomsForCourse,
   sectionsInPlans,
-  unreadWords,
 } from "~/core/chat";
 import { feedbackProduct } from "~/core/feedback/path";
 import { SCHEDULE_PATH } from "~/core/routing";
-import { type CourseCode, parseRoomId, type RoomId } from "~/core/schema";
+import {
+  type CourseCode,
+  parseRoomId,
+  type RoomId,
+  RoomIdSchema,
+} from "~/core/schema";
 import { chatTabTitle } from "~/core/seo/chat-title";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
@@ -64,6 +68,26 @@ import { ChatTermLabel } from "./term-label";
 
 /** The list's id: the resize handle controls it. */
 const CHAT_LIST_ID = "chat-list";
+
+/** The room you were last in on this device, which `/chat` opens again. */
+const LAST_ROOM_KEY = "terpsicle:chat-last-room";
+
+function readLastRoom(): RoomId | null {
+  try {
+    const parsed = RoomIdSchema.safeParse(localStorage.getItem(LAST_ROOM_KEY));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastRoom(room: RoomId): void {
+  try {
+    localStorage.setItem(LAST_ROOM_KEY, room);
+  } catch {
+    // Storage full or blocked: `/chat` opens the newest room instead.
+  }
+}
 
 export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const status = useAccount((s) => s.status);
@@ -183,18 +207,30 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
     ? (parseRoomId(room)?.courseCode ?? null)
     : null;
 
-  // Esc walks back out: room, list.
+  // Esc walks back out of a room. On a phone that's to the list; on a
+  // desktop the list is beside it and a room is always open, so it's to the
+  // room's row there.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea, [role=menu], [role=dialog]"))
         return;
-      if (room) go({});
+      if (!room) return;
+      if (mobile) go({});
+      else
+        document
+          .querySelector<HTMLElement>(`#${CHAT_LIST_ID} [aria-current="page"]`)
+          ?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [room, go]);
+  }, [room, go, mobile]);
+
+  // The room you're in is the one `/chat` opens next time.
+  useEffect(() => {
+    if (room) writeLastRoom(room);
+  }, [room]);
 
   const list = useChatList();
   // The tab's title names the open room's course and counts unread messages.
@@ -204,6 +240,17 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   }, [course, unread]);
 
   const noClasses = homeStatus === "ready" && list.length === 0;
+
+  // On a desktop the room's pane is never blank (docs/PRODUCT-MODEL.md §3):
+  // `/chat` opens the room you were last in, or the newest, in place of the
+  // list's own path, so Back skips it.
+  const toOpen =
+    !mobile && !view.course && !view.join && homeStatus === "ready"
+      ? latestRoom(list, readLastRoom())
+      : null;
+  useEffect(() => {
+    if (toOpen) go({ room: toOpen }, { replace: true });
+  }, [toOpen, go]);
   // Every other course's rows update live too; the open one's socket is the room's.
   useLiveList(termId, list, course);
   // A message in the room on screen is read as it lands.
@@ -296,11 +343,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
         // pane is there from the start, so nothing beside the list moves.
         <div className="flex min-w-0 flex-1 flex-col">
           <div className={cn("mx-auto w-full px-4 pt-4", PAGE_WIDTH.note)}>
-            {homeStatus !== "ready" ? null : noClasses ? (
-              <NoClasses onFind={findCourse} />
-            ) : (
-              <PickARoom list={list} go={go} />
-            )}
+            {noClasses ? <NoClasses onFind={findCourse} /> : null}
           </div>
         </div>
       )}
@@ -337,48 +380,6 @@ function NoClasses({
         icon: <Search aria-hidden="true" />,
         hint: "Search every course this term",
         onClick: onFind,
-      }}
-    />
-  );
-}
-
-/**
- * The room's pane before you've picked one: what the rooms are, and one way
- * in. That's the room with the most unread, or else the first course's.
- */
-function PickARoom({
-  list,
-  go,
-}: {
-  list: readonly ChatListCourse[];
-  go: ChatGo;
-}) {
-  const termId = useChatHome((s) => s.termId);
-  if (!termId) return null;
-  const rooms = list.flatMap((c) =>
-    c.rooms.map((r) => ({ ...r, courseCode: c.courseCode })),
-  );
-  const target =
-    [...rooms]
-      .filter((r) => !r.muted && r.unread > 0)
-      .sort((a, b) => b.unread - a.unread)[0] ?? rooms[0];
-  if (!target) return null;
-  return (
-    <EmptyState
-      mark={<Mark id="chat" size={40} />}
-      title="Pick a room"
-      line="Each of your classes has a room for the course, one for your professor's sections and one for your section."
-      primary={{
-        // Why this one: it has the most you haven't read.
-        label:
-          target.unread > 0 && !target.muted
-            ? `Open ${target.room.label} · ${target.unread} new`
-            : `Open ${target.room.label}`,
-        hint:
-          target.unread > 0 && !target.muted
-            ? unreadWords(target.unread)
-            : target.room.description,
-        onClick: () => go({ room: target.room.id }),
       }}
     />
   );
