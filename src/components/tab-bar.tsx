@@ -34,7 +34,11 @@ export function TabBar() {
     <nav
       aria-label="Tab bar"
       data-tab-bar=""
-      className="fixed inset-x-0 bottom-0 z-40 border-hairline border-t bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) md:hidden"
+      // Its hairline is drawn over the bar's top, not as a border on it:
+      // a border made the bar 1px taller than `--tab-bar-height`, which
+      // everything resting on it (the drawer's panel, pages) ends above, so
+      // the last line of a drawer's panel showed through it.
+      className="fixed inset-x-0 bottom-0 z-40 bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-hairline md:hidden"
     >
       <ul className="flex h-12.5 items-center justify-around px-1">
         <li className="flex">
