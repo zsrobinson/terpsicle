@@ -857,10 +857,13 @@ function Toolbar({
   return (
     <div
       className={cn(
-        "absolute -top-3 right-4 z-10 items-center rounded-xl border border-keyline bg-raised shadow-offset",
+        // Floats over the message's corner on a desktop. A phone's tap opens
+        // it under the message instead, where it covers nothing (the name
+        // and time would sit under it on a narrow screen).
+        "z-10 w-fit items-center rounded-xl border border-keyline bg-raised shadow-offset max-md:mt-1 max-md:ml-auto md:absolute md:-top-3 md:right-4",
         shown || menuOpen || pickerOpen
           ? "flex"
-          : "hidden group-focus-within:flex group-hover:flex",
+          : "hidden group-focus-within:flex md:group-hover:flex",
       )}
     >
       {writable && visible ? (

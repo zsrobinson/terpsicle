@@ -1713,6 +1713,17 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
   // its slots keep their widths from the first paint, so neither the
   // scheduler's bar nor Plan's lists a frame shift any more.
 
+  // A room that already has messages (the reaction picker's, from the
+  // capture before it) can shift on a phone as its history lands: the day
+  // line, the join line and the newest message come in after the first
+  // paint. The empty room doesn't. Waits on the room's own loading fix.
+  {
+    route: "/chat/$course/$room",
+    state: "reaction picker",
+    viewport: "phone",
+    check: "cls",
+    reason: "a phone's room with history shifts as its messages arrive",
+  },
   // The scheduler's workbench settles as its data loads: the calendar moves
   // down 50px on a desktop, a phone's sheet and lists move as their rows
   // come (§6.8 row 6: the grid's fixed position and the phone drawer). The

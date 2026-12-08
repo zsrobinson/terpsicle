@@ -252,12 +252,15 @@ const EmojiSection = memo(function EmojiSection({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of options in a listbox; a fieldset is for form fields.
     <div role="group" aria-labelledby={labelId}>
-      <h3
+      {/* A listbox holds only groups and options, so the group's name is a
+          plain line that names it (aria-labelledby), not a heading. */}
+      <div
         id={labelId}
+        aria-hidden="true"
         className="sticky top-0 z-[1] bg-raised emph-label px-1 pt-2 pb-1 text-xs"
       >
         {section.label}
-      </h3>
+      </div>
       <div className="grid grid-cols-8 max-md:grid-cols-7">
         {section.emoji.map((entry, index) => {
           const mine =
