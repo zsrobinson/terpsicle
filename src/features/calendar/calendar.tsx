@@ -184,8 +184,10 @@ export function Calendar() {
   // courses), until something's searched, previewed or added. A shared
   // plan can't be added to, so it gets none. Generate's own form is that
   // way in, so with it open the week stays clear for what it previews
-  // (one "Generate plans" on the screen, not two).
-  const onGenerate = sidebarOpen && !place.drill && place.tab === "generate";
+  // (one "Generate plans" on the screen, not two). A phone's drawer rests at
+  // peek with the form out of sight, so there the week keeps its way in.
+  const onGenerate =
+    !mobile && sidebarOpen && !place.drill && place.tab === "generate";
   const firstVisit =
     empty &&
     current.plan.courses.length === 0 &&
