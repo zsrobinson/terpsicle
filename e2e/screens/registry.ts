@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test";
+import { QUERY_CACHE_DB_NAME } from "../../src/core/schema/query-cache";
+import { encodeShare } from "../../src/core/share/share";
 import { newYorkClock } from "../../src/core/todo/list";
 import { TEST_FEED_TOKENS, testFeedLink } from "../../src/core/todo/test-feed";
 import { demoPlanOnScreen } from "../schedule-calendar";
@@ -39,6 +41,12 @@ export type CheckId =
   /** Not exactly one level-1 heading. */
   | "h1"
   /**
+   * Something painted behind Google's mark: the button's fill isn't
+   * Google's, or an element inside it has a fill or shadow of its own
+   * (docs/PRODUCT-MODEL.md §4.4 rule 12).
+   */
+  | "brand-fill"
+  /**
    * A phone's workbench panel isn't one 48px header row over one scroll
    * area (docs/PRODUCT-MODEL.md §4 rule 17).
    */
@@ -49,15 +57,18 @@ export type CheckId =
 export type StateKind =
   | "filled"
   | "empty"
+  | "loading"
   | "signed out"
   | "signed in"
   | "error"
+  | "offline"
   | "long names";
 
 /**
- * The six states every route should declare (docs/PRODUCT-MODEL.md §4.4,
- * rule 10). The run's summary lists the ones a route doesn't; it reports
- * and never fails, until the model's PR 6 makes the rule hard.
+ * The six states every route declares (docs/PRODUCT-MODEL.md §4.4, rule
+ * 10), or says why one can't occur (`STATE_WAIVERS`). Hard for the routes
+ * in `SIX_STATES_REQUIRED` (scripts/screens-states.test.ts); the run's
+ * summary lists what every other route still lacks.
  */
 export const MODEL_STATES = [
   "empty",
@@ -72,15 +83,59 @@ export type ModelState = (typeof MODEL_STATES)[number];
 /** The model state each kind declares ("long names" is the full state). */
 const MODEL_STATE_OF: Partial<Record<StateKind, ModelState>> = {
   empty: "empty",
+  loading: "loading",
   error: "error",
   "signed out": "signed out",
+  offline: "offline",
   "long names": "full",
 };
 
-/** Each of `routes`' model states that none of its registry states declares. */
+/** Why a route has no capture of a model state: it can't occur there. */
+export type StateWaivers = Readonly<
+  Record<string, Partial<Record<ModelState, string>>>
+>;
+
+/** Schedule and Plan work fully signed out (rule 29): every state is. */
+const NO_ACCOUNT = "works fully signed out: every other state here is";
+
+/**
+ * The model states a route can't be in, each with why. Only what can't
+ * occur: a state that can but isn't captured yet is missing, not waived.
+ */
+export const STATE_WAIVERS: StateWaivers = {
+  "/": {
+    empty: "the front page has nothing of yours to be empty",
+    loading: "it loads no data: everything on it comes with the page",
+    error: "it loads no data, so nothing on it can fail to load",
+    full: "the front page shows nothing of yours to run long",
+  },
+  "/signin": {
+    empty: "a sign-in page has nothing of yours to be empty",
+    loading: "nothing to load: its one button starts sign-in",
+    full: "shows nothing of yours to run long",
+  },
+  "/schedule": { "signed out": NO_ACCOUNT },
+  "/plan": { "signed out": NO_ACCOUNT },
+};
+
+/** The routes the six-state rule holds for: every product's front door. */
+export const SIX_STATES_REQUIRED = [
+  "/",
+  "/signin",
+  "/schedule",
+  "/plan",
+  "/todo",
+  "/chat",
+] as const;
+
+/**
+ * Each of `routes`' model states that none of its registry states
+ * declares and no waiver explains.
+ */
 export function undeclaredStates(
   routes: Iterable<string>,
   screens: readonly ScreenState[] = SCREENS,
+  waivers: StateWaivers = STATE_WAIVERS,
 ): { route: string; missing: ModelState[] }[] {
   return [...new Set(routes)].sort().flatMap((route) => {
     const declared = new Set(
@@ -88,7 +143,10 @@ export function undeclaredStates(
         .filter((s) => s.route === route)
         .map((s) => MODEL_STATE_OF[s.kind]),
     );
-    const missing = MODEL_STATES.filter((m) => !declared.has(m));
+    const waived = waivers[route] ?? {};
+    const missing = MODEL_STATES.filter(
+      (m) => !declared.has(m) && waived[m] === undefined,
+    );
     return missing.length > 0 ? [{ route, missing }] : [];
   });
 }
@@ -118,6 +176,12 @@ export type ScreenState = {
    * the page's own error handling is what's captured.
    */
   fail?: string;
+  /**
+   * Requests that never answer, for a loading state (a glob): the page's
+   * own loading look is what's captured, so its skeletons aren't waited
+   * out.
+   */
+  hold?: string;
   /** Waits for the state's own content, after the page settles. */
   ready?: (page: Page, viewport: Viewport) => Promise<void>;
 };
@@ -198,7 +262,9 @@ const PLAN_CLOCK = "2026-09-26T16:00:00Z";
 /** The Computer Science sample plan, added from the first visit. */
 async function samplePlan(page: Page) {
   await page.goto("/plan");
-  await page.getByRole("button", { name: "Start from a sample plan" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
   const card = page.getByRole("region", { name: "Computer Science" });
   await card.getByRole("button", { name: "Add to My plan" }).click();
   await expect(page.getByText("104 of 120 credits").first()).toBeVisible(LOAD);
@@ -235,8 +301,11 @@ function tomorrow(): string {
   return next.toISOString().slice(0, 10);
 }
 
-/** A synced plan in Spring 2027 with CMSC351 and CMSC330, for Chat's rooms. */
-async function syncedPlan(page: Page) {
+/** A synced plan in Spring 2027 (CMSC351 and CMSC330), for Chat's rooms. */
+async function syncedPlan(
+  page: Page,
+  codes: readonly string[] = ["CMSC351", "CMSC330"],
+) {
   await page.goto("/privacy");
   const now = new Date().toISOString();
   const snapshot = { instructors: [], delivery: "f2f", meetings: [] };
@@ -254,7 +323,7 @@ async function syncedPlan(page: Page) {
           order: -Date.now(),
           createdAt: now,
           updatedAt: now,
-          courses: ["CMSC351", "CMSC330"].map((courseCode) => ({
+          courses: codes.map((courseCode) => ({
             courseCode,
             sectionCode: "0101",
             snapshot,
@@ -271,6 +340,100 @@ async function roomRead(page: Page) {
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible(LOAD);
   const gotIt = page.getByRole("button", { name: "Got it" });
   if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
+}
+
+/**
+ * Mock mode's data over HTTP (`MOCK_DATA_OVER_HTTP_KEY`,
+ * src/state/data-source.ts), so a state's `hold` or `fail` reaches it.
+ */
+async function dataOverHttp(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+}
+
+/**
+ * Forgets the published files this browser saved (the query cache,
+ * docs/DATA.md §5.5), so the capture's page fetches them again.
+ */
+async function forgetSavedData(page: Page) {
+  await page.goto("/privacy");
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = () => resolve();
+        request.onerror = () => resolve();
+        // Done once the page that had it open is gone: the next one.
+        request.onblocked = () => resolve();
+      }),
+    QUERY_CACHE_DB_NAME,
+  );
+}
+
+/** A loading look on screen: a skeleton of any shape. */
+async function loadingShown(page: Page) {
+  await expect(
+    page
+      .locator(
+        '[data-slot="skeleton"], [data-slot="row-skeleton"], [data-slot="page-skeleton"]',
+      )
+      .first(),
+  ).toBeAttached(LOAD);
+}
+
+/**
+ * The state's page, loaded, then the connection gone: what the page says
+ * offline, and what it keeps showing.
+ */
+const offline =
+  (ready?: ScreenState["ready"]): NonNullable<ScreenState["ready"]> =>
+  async (page, viewport) => {
+    await ready?.(page, viewport);
+    await page.context().setOffline(true);
+    await expect
+      .poll(() => page.evaluate(() => navigator.onLine), LOAD)
+      .toBe(false);
+  };
+
+/** Google's button (src/components/ui/google-button.tsx), on screen. */
+async function googleButton(page: Page) {
+  const button = page.locator('[data-slot="google-button"]').first();
+  await expect(button).toBeVisible(LOAD);
+  return button;
+}
+
+/** Plan's sample plan, with a course whose title runs long (GEOL204). */
+async function longTitlePlan(page: Page) {
+  await page.goto("/plan");
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
+  const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
+  await fall.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await fall.getByRole("button", { name: "Add a course to Fall 2026" }).click();
+  await page.getByRole("searchbox", { name: "Search courses" }).fill("geol204");
+  await page
+    .getByRole("button", { name: "Add GEOL204 to Fall 2026", exact: true })
+    .click();
+  await expect(fall.getByText("GEOL204")).toBeVisible(LOAD);
+}
+
+/** The mock catalog's longest course title (111 characters). */
+const LONG_TITLE = /^Dinosaurs, Early Humans, Ancestors/;
+
+/** An own task with a long title, due tomorrow, beside ELMS's. */
+async function longTask(page: Page) {
+  await connectElms(page);
+  await post(page, "todo/save-task", {
+    uid: "own-screens-long-title",
+    title:
+      "Read chapters four through nine of the course reader, then write a two-page response comparing how each author treats the evidence, and bring two printed copies to discussion section",
+    courseCode: null,
+    dueDate: tomorrow(),
+    dueTime: null,
+  });
 }
 
 const SCHEDULE_TABS = [
@@ -302,6 +465,15 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page) => {
       await expect(page.locator('[data-marketing="ready"]')).toBeAttached(LOAD);
     },
+  },
+  {
+    route: "/",
+    state: "offline",
+    kind: "offline",
+    path: "/",
+    ready: offline(async (page) => {
+      await expect(page.locator('[data-marketing="ready"]')).toBeAttached(LOAD);
+    }),
   },
   {
     route: "/home",
@@ -364,6 +536,60 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "signed out",
     path: "/signin",
   },
+  // Google's button in each state it's drawn in: its fill is Google's in
+  // all of them, with nothing behind the G (`brand-fill`). A phone has no
+  // hover, and no keyboard to focus it with.
+  {
+    route: "/signin",
+    state: "Google's button, hovered",
+    kind: "signed out",
+    path: "/signin",
+    only: "desktop",
+    ready: async (page) => {
+      await (await googleButton(page)).hover();
+    },
+  },
+  {
+    route: "/signin",
+    state: "Google's button, focused",
+    kind: "signed out",
+    path: "/signin",
+    only: "desktop",
+    ready: async (page) => {
+      await (await googleButton(page)).focus();
+    },
+  },
+  {
+    route: "/signin",
+    state: "Google's button, pressed",
+    kind: "signed out",
+    path: "/signin",
+    ready: async (page) => {
+      const box = await (await googleButton(page)).boundingBox();
+      if (!box) throw new Error("Google's button isn't on screen");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // Held down, not let go: letting go would start sign-in.
+      await page.mouse.down();
+    },
+  },
+  {
+    route: "/signin",
+    state: "sign-in failed",
+    kind: "error",
+    path: "/signin?error=personal-account",
+    ready: async (page) => {
+      await googleButton(page);
+    },
+  },
+  {
+    route: "/signin",
+    state: "offline",
+    kind: "offline",
+    path: "/signin",
+    ready: offline(async (page) => {
+      await googleButton(page);
+    }),
+  },
   { route: "/privacy", state: "filled", kind: "filled", path: "/privacy" },
   { route: "/terms", state: "filled", kind: "filled", path: "/terms" },
   { route: "/agents", state: "filled", kind: "filled", path: "/agents" },
@@ -376,6 +602,51 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/schedule",
     ready: async (page) => {
       await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
+    },
+  },
+  // The catalog's terms file held back, then failing (nothing saved to
+  // fall back on): the canvas waits, then says so in place.
+  {
+    route: "/schedule",
+    state: "catalog loading",
+    kind: "loading",
+    path: "/schedule",
+    setup: dataOverHttp,
+    hold: "**/data/catalog/terms.json*",
+    ready: loadingShown,
+  },
+  {
+    route: "/schedule",
+    state: "catalog fails",
+    kind: "error",
+    path: "/schedule",
+    setup: dataOverHttp,
+    fail: "**/data/catalog/terms.json*",
+    ready: text(/^Couldn't reach terpsicle\.com to load the course catalog/),
+  },
+  {
+    route: "/schedule",
+    state: "offline",
+    kind: "offline",
+    path: "/schedule",
+    ready: offline(async (page) => {
+      await expect(page.getByTestId("first-visit")).toBeVisible(LOAD);
+    }),
+  },
+  // A shared plan with the mock catalog's longest title, in the panel's row
+  // and on the week.
+  {
+    route: "/schedule",
+    state: "long title",
+    kind: "long names",
+    path: `/schedule?plan=${encodeShare({
+      v: 1,
+      termId: "202701",
+      sections: ["GEOL204-0101", "CMSC351-0101"],
+    })}`,
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await expect(page.getByTestId("course-row-GEOL204")).toBeVisible(LOAD);
     },
   },
   {
@@ -546,7 +817,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "empty",
     path: "/plan",
     clock: PLAN_CLOCK,
-    ready: heading("Plan your four years"),
+    ready: heading("Start your four-year plan"),
   },
   {
     route: "/plan",
@@ -556,6 +827,54 @@ export const SCREENS: readonly ScreenState[] = [
     clock: PLAN_CLOCK,
     setup: samplePlan,
     ready: text("104 of 120 credits"),
+  },
+  // The course list's departments held back, then failing, with nothing
+  // saved to fall back on: the semesters' titles wait, then say so.
+  {
+    route: "/plan",
+    state: "titles loading",
+    kind: "loading",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: async (page) => {
+      await samplePlan(page);
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    hold: "**/data/courses/dept/**",
+    ready: loadingShown,
+  },
+  {
+    route: "/plan",
+    state: "titles fail",
+    kind: "error",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: async (page) => {
+      await samplePlan(page);
+      await forgetSavedData(page);
+      await dataOverHttp(page);
+    },
+    fail: "**/data/courses/dept/**",
+    ready: text("Couldn't load its title"),
+  },
+  {
+    route: "/plan",
+    state: "offline",
+    kind: "offline",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: samplePlan,
+    ready: offline(text("104 of 120 credits")),
+  },
+  {
+    route: "/plan",
+    state: "long title",
+    kind: "long names",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: longTitlePlan,
+    ready: text(LONG_TITLE),
   },
   ...(["search", "problems", "samples", "import"] as const).map(
     (tab): ScreenState => ({
@@ -662,6 +981,37 @@ export const SCREENS: readonly ScreenState[] = [
     fail: "**/api/todo/list*",
   },
   {
+    route: "/todo",
+    state: "list loading",
+    kind: "loading",
+    path: "/todo",
+    signedIn: true,
+    hold: "**/api/todo/list*",
+    ready: loadingShown,
+  },
+  {
+    route: "/todo",
+    state: "offline",
+    kind: "offline",
+    path: `/todo?date=${tomorrow()}`,
+    signedIn: true,
+    setup: connectElms,
+    ready: offline(async (page) => {
+      await expect(
+        page.getByRole("checkbox", { name: "Done: Project 2" }),
+      ).toBeVisible(LOAD);
+    }),
+  },
+  {
+    route: "/todo",
+    state: "long task title",
+    kind: "long names",
+    path: `/todo?date=${tomorrow()}`,
+    signedIn: true,
+    setup: longTask,
+    ready: text(/^Read chapters four through nine/),
+  },
+  {
     route: "/todo/connect",
     state: "signed out",
     kind: "signed out",
@@ -689,7 +1039,7 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "empty",
     path: "/chat",
     signedIn: true,
-    ready: heading("No classes here yet"),
+    ready: heading("Your rooms come from your schedule"),
   },
   {
     route: "/chat",
@@ -706,6 +1056,49 @@ export const SCREENS: readonly ScreenState[] = [
           .first(),
       ).toBeVisible(LOAD);
     },
+  },
+  {
+    route: "/chat",
+    state: "classes loading",
+    kind: "loading",
+    path: "/chat",
+    signedIn: true,
+    hold: "**/api/chat/unread*",
+    ready: loadingShown,
+  },
+  {
+    route: "/chat",
+    state: "classes fail",
+    kind: "error",
+    path: "/chat",
+    signedIn: true,
+    fail: "**/api/chat/unread*",
+    ready: text(/^We couldn't load your classes/),
+  },
+  {
+    route: "/chat",
+    state: "offline",
+    kind: "offline",
+    path: "/chat",
+    signedIn: true,
+    setup: syncedPlan,
+    ready: offline(async (page) => {
+      await expect(
+        page
+          .getByRole("navigation", { name: "Rooms" })
+          .getByRole("listitem")
+          .first(),
+      ).toBeVisible(LOAD);
+    }),
+  },
+  {
+    route: "/chat",
+    state: "long course title",
+    kind: "long names",
+    path: "/chat",
+    signedIn: true,
+    setup: (page) => syncedPlan(page, ["GEOL204", "CMSC351"]),
+    ready: text(LONG_TITLE),
   },
   {
     route: "/chat/$course/$room",
@@ -813,39 +1206,7 @@ const PLAN = [
   ...new Set(SCREENS.map((s) => s.route).filter((r) => r.startsWith("/plan"))),
 ];
 
-/** The empty Schedule's redesign waits on the owner (product model Q4). */
-const EMPTY_SCHEDULE = "redesign pending owner's answer (product model Q4)";
-
 export const KNOWN_FAILURES: readonly KnownFailure[] = [
-  // The start card over the dashed example week, with two filled buttons
-  // ("two equal ways to start"). (Its card half covered the "Example" label
-  // too, until the kit kept the card clear of it.)
-  {
-    route: "/schedule",
-    state: "first visit",
-    check: "primary",
-    reason: EMPTY_SCHEDULE,
-  },
-  // Plan's first visit: "Import your transcript" and "Start from a sample
-  // plan", the kit's two equal paths (EmptyState's `equal`), both filled on
-  // purpose. The kit and this check disagree; the owner picks which gives.
-  {
-    route: "/plan",
-    state: "first visit",
-    check: "primary",
-    reason:
-      "EmptyState's two equal paths are filled by design; kit or rule, the owner's call",
-  },
-  // The landing page's "View schedule" at the top and again at the end: one
-  // action twice, a screen apart, not two competing ones.
-  {
-    route: "/",
-    state: "first visit",
-    check: "primary",
-    match: "View schedule",
-    reason:
-      "the landing page repeats its one call to action at the end; the owner's layout",
-  },
   // A sample's semesters your plan already fills are faded to 60%, which
   // takes their words under 4.5:1. Saying "stays as is" another way is a
   // design change, not a fix.
