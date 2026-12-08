@@ -463,6 +463,7 @@ function useTodoWeek(
       onHide,
       courses: taskCourses,
       colors,
+      ready: phase === "ready",
     },
     hasFileItems: items.some((i) => i.source === "file"),
   };
@@ -608,7 +609,8 @@ function TodoCanvas({
         />
       </div>
     );
-  // While it loads, the week's days are already there, empty.
+  // While it loads, the week's days are already there, empty: on a desktop
+  // as their headings; as a list, once the week has come.
   const toSync = week.firstVisit || (online && feed?.status === "broken");
   const hint = week.firstVisit ? (
     <FirstVisitHint stacked={agenda} />
@@ -630,13 +632,17 @@ function TodoCanvas({
         sidebar={week.sidebar}
         hint={hint ? <div className={aside}>{hint}</div> : null}
         elms={feed !== null && feed.status !== "broken"}
+        ready={week.phase === "ready"}
       />
     );
   if (agenda)
     return (
       <>
         {hint ? <div className={cn("p-3", aside)}>{hint}</div> : null}
-        <WeekAgenda anchor={anchor} props={week.props} />
+        {/* Its days appear with the week, not one by one pushed down. */}
+        {week.phase === "ready" ? (
+          <WeekAgenda anchor={anchor} props={week.props} />
+        ) : null}
       </>
     );
   const floats = hint && !week.firstVisit;
@@ -650,7 +656,11 @@ function TodoCanvas({
         floats ? ({ "--todo-hint-room": "6rem" } as CSSProperties) : undefined
       }
     >
-      <WeekGrid anchor={anchor} props={week.props} />
+      <WeekGrid
+        anchor={anchor}
+        props={week.props}
+        ready={week.phase === "ready"}
+      />
       {hint && week.firstVisit ? (
         // Floats under the day names, as Schedule's hints do: the week is
         // empty, so it covers nothing.

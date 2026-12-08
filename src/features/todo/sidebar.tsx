@@ -579,6 +579,7 @@ export function TodoSidebar({
   onHide,
   courses,
   colors,
+  ready,
 }: {
   /** The items and what's done with them, as the week has them. */
   props: ViewProps;
@@ -590,6 +591,8 @@ export function TodoSidebar({
   onHide: (row: CourseRow, hide: boolean) => void;
   courses: readonly CourseCode[];
   colors: Readonly<Record<CourseCode, CourseColor>>;
+  /** The week has come: what sits under its courses shows only then. */
+  ready: boolean;
 }) {
   return (
     <div
@@ -619,9 +622,13 @@ export function TodoSidebar({
           schedule={schedule}
           onHide={onHide}
         />
-        <Suspense fallback={null}>
-          <ReminderSection />
-        </Suspense>
+        {/* Under the week's courses, so it appears with them rather than
+            moving down as they arrive. */}
+        {ready ? (
+          <Suspense fallback={null}>
+            <ReminderSection />
+          </Suspense>
+        ) : null}
       </PanelBody>
     </div>
   );

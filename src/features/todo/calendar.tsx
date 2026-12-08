@@ -453,9 +453,16 @@ function DayHead({
 export function WeekGrid({
   anchor,
   props,
+  ready,
 }: {
   anchor: IsoDate;
   props: ViewProps;
+  /**
+   * The week has come. Until then each day is its heading alone: the + that
+   * fills the rest arrives under the day's cards, not above them, to be
+   * pushed down as they come.
+   */
+  ready: boolean;
 }) {
   const dates = weekDates(weekStartOf(anchor));
   const due = byDate(props.items);
@@ -488,12 +495,14 @@ export function WeekGrid({
                 ))}
               </ul>
             ) : null}
-            <AddOnDay
-              date={date}
-              hover={shade.hover.className}
-              // Taller when a hint floats at the week's bottom (./todo-page).
-              className="min-h-[max(--spacing(10),var(--todo-hint-room,0px))] flex-1"
-            />
+            {ready ? (
+              <AddOnDay
+                date={date}
+                hover={shade.hover.className}
+                // Taller when a hint floats at the week's bottom (./todo-page).
+                className="min-h-[max(--spacing(10),var(--todo-hint-room,0px))] flex-1"
+              />
+            ) : null}
           </div>
         );
       })}

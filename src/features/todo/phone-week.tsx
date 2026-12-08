@@ -3,6 +3,7 @@ import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
 import { weekStartOf } from "~/core/todo";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
+import { RowSkeleton } from "~/ui/skeleton";
 import { WeekAgenda } from "./calendar";
 import { Composer } from "./composer";
 import { ItemSheet } from "./item-sheet";
@@ -118,6 +119,7 @@ export function PhoneWeek({
   sidebar,
   hint,
   elms,
+  ready,
 }: {
   anchor: IsoDate;
   canvasId: string;
@@ -135,6 +137,11 @@ export function PhoneWeek({
   hint: ReactNode;
   /** ELMS is connected: the foot says the deadlines are its. */
   elms: boolean;
+  /**
+   * The week has come. Until then a placeholder stands where it goes and
+   * nothing under it, so the days appear rather than move as they fill.
+   */
+  ready: boolean;
 }) {
   const rows: ViewProps = {
     ...props,
@@ -159,26 +166,34 @@ export function PhoneWeek({
       {/* Connecting ELMS asks for reminders (V2 §6.7), over the week. */}
       <PushAskCard moment="todo-connected" className="mx-3 mt-3" />
       {hint ? <div className="px-3 pt-3">{hint}</div> : null}
-      <div className="flex flex-col gap-4 px-3 pt-3 pb-4">
-        <Undated props={rows} card />
-        <WeekSummary
-          rows={sidebar.rows}
-          weekFirst={sidebar.weekFirst}
-          thisWeek={sidebar.thisWeek}
-          schedule={sidebar.schedule}
-          onHide={sidebar.onHide}
-          knowsDue={props.knowsDue}
-        />
-      </div>
-      <WeekAgenda anchor={anchor} props={rows} />
-      <footer className="flex flex-col gap-2 pb-6">
-        {elms ? <Source /> : null}
-        <Suspense fallback={null}>
-          <div className="mx-3 overflow-hidden rounded-2xl bg-panel ring-1 ring-hairline">
-            <ReminderSection />
+      {ready ? (
+        <>
+          <div className="flex flex-col gap-4 px-3 pt-3 pb-4">
+            <Undated props={rows} card />
+            <WeekSummary
+              rows={sidebar.rows}
+              weekFirst={sidebar.weekFirst}
+              thisWeek={sidebar.thisWeek}
+              schedule={sidebar.schedule}
+              onHide={sidebar.onHide}
+              knowsDue={props.knowsDue}
+            />
           </div>
-        </Suspense>
-      </footer>
+          <WeekAgenda anchor={anchor} props={rows} />
+          <footer className="flex flex-col gap-2 pb-6">
+            {elms ? <Source /> : null}
+            <Suspense fallback={null}>
+              <div className="mx-3 overflow-hidden rounded-2xl bg-panel ring-1 ring-hairline">
+                <ReminderSection />
+              </div>
+            </Suspense>
+          </footer>
+        </>
+      ) : hint ? null : (
+        <div className="px-3 pt-3">
+          <RowSkeleton rows={3} inset={false} label="Loading your week" />
+        </div>
+      )}
       <ItemSheet props={rows} />
     </>
   );
