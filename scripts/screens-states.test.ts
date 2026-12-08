@@ -3,6 +3,7 @@ import {
   ACROSS_PRODUCTS_PROPS,
   FRAME_REGIONS,
   frameChanges,
+  repeatedFigures,
 } from "../e2e/screens/checks";
 import {
   SCREENS,
@@ -133,5 +134,35 @@ describe("frameChanges", () => {
         ACROSS_PRODUCTS_PROPS,
       ).map((f) => f.element),
     ).toEqual([FRAME_REGIONS.start]);
+  });
+});
+
+describe("repeatedFigures", () => {
+  const shown = (label: string, text: string) => ({
+    label,
+    text,
+    element: `dd[data-figure="${label}"]`,
+  });
+
+  it("finds nothing when each figure has one home", () => {
+    expect(
+      repeatedFigures([
+        shown("Credits", "104 of 120"),
+        shown("GPA", "3.42"),
+        shown("Credits by kind", "98 earned · 6 in progress"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("names a figure shown twice, agreeing or not", () => {
+    const found = repeatedFigures([
+      shown("Credits", "104 of 120"),
+      shown("GPA", "3.42"),
+      shown("Credits", "104 of 120 credits"),
+    ]);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ check: "repeat" });
+    expect(found[0]?.detail).toContain("Credits shows 2 times");
+    expect(found[0]?.element).toContain('"104 of 120 credits"');
   });
 });

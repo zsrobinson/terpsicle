@@ -9,8 +9,8 @@ import type {
 
 // The gate's checks that read the page itself (docs/QUALITY-GATE.md): text
 // covered or clipped, filled buttons per view, sideways scroll, the
-// level-1 headings, a phone panel's anatomy, and the layout shifts since
-// the page started loading.
+// level-1 headings, a phone panel's anatomy, a figure shown twice, and the
+// layout shifts since the page started loading.
 // Axe runs beside them (../axe.ts). Each returns findings rather than
 // asserting, so one capture lists everything wrong with it.
 
@@ -605,6 +605,69 @@ export function inspectBrandFill(): {
     }
   }
   return out;
+}
+
+/** A labeled figure on the page: its `data-figure` label and what it reads. */
+export type ShownFigure = { label: string; text: string; element: string };
+
+/**
+ * The figures shown more than once (docs/PRODUCT-MODEL.md §4.2 rule 5): a
+ * figure of the student's (credits, GPA, GenEds) has one home on a screen.
+ * Two places with the same label are a repeat whether or not they agree,
+ * and two that disagree are worse. Pure, so it's tested on its own
+ * (scripts/screens-states.test.ts); `inspectFigures` reads the page.
+ */
+export function repeatedFigures(
+  figures: readonly ShownFigure[],
+): { check: "repeat"; element: string; detail: string }[] {
+  const byLabel = new Map<string, ShownFigure[]>();
+  for (const f of figures)
+    byLabel.set(f.label, [...(byLabel.get(f.label) ?? []), f]);
+  return [...byLabel]
+    .filter(([, shown]) => shown.length > 1)
+    .map(([label, shown]) => ({
+      check: "repeat" as const,
+      element: shown.map((f) => `${f.element} "${f.text}"`).join(" + "),
+      detail: `${label} shows ${shown.length} times: a figure has one home on a screen`,
+    }));
+}
+
+/**
+ * The page's labeled figures (`data-figure`) a person can see: not in an
+ * open popup, a menu or a sheet (each is its own view, over the page), not
+ * hidden or visually hidden. Serialized into the page whole, so it uses
+ * nothing from outside itself.
+ */
+export function inspectFigures(): ShownFigure[] {
+  const LAYER =
+    "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=tooltip], [data-floating], [data-base-ui-portal], [data-sonner-toaster]";
+  const out: ShownFigure[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>("[data-figure]")) {
+    if (el.closest(LAYER)) continue;
+    if (
+      !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+      continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) continue;
+    const cs = getComputedStyle(el);
+    if (
+      /inset\(50%\)/.test(cs.clipPath) ||
+      (cs.clip !== "auto" && cs.clip !== "")
+    )
+      continue;
+    out.push({
+      label: el.getAttribute("data-figure") ?? "",
+      text: (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40),
+      element: `${el.tagName.toLowerCase()}[data-figure="${el.getAttribute("data-figure")}"]`,
+    });
+  }
+  return out;
+}
+
+/** A figure shown twice in one capture (rule 5). */
+export async function figureRepeats(page: Page): Promise<Finding[]> {
+  return repeatedFigures(await page.evaluate(inspectFigures));
 }
 
 /** A panel header's height (docs/PRODUCT-MODEL.md §4 rule 17). */
