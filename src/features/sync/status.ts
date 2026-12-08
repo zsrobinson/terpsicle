@@ -36,3 +36,10 @@ export function setSyncStatus(status: SyncStatus): void {
  * account like a first sign-in (V2 §4.7) instead of being taken for saved.
  */
 export const SYNC_RESET_KEY = "terpsicle:sync-reset";
+
+/**
+ * A window event: the account's changes have landed in this browser's
+ * IndexedDB. For a page that reads IndexedDB itself rather than through a
+ * store sync applies to (Home); here, so listening doesn't load the engine.
+ */
+export const SYNC_CHANGED_EVENT = "terpsicle:sync-changed";

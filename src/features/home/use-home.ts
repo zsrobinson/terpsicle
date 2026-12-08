@@ -24,7 +24,7 @@ import {
 } from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
-import { SYNC_CHANGED_EVENT } from "~/features/sync/events";
+import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
 import {
   type SchedulerCourses,
   todoCourseColors,

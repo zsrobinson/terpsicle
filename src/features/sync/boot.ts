@@ -6,12 +6,12 @@ import {
 } from "~/core/sync";
 import type { WorkspaceState } from "~/state/workspace-store";
 import { SyncEngine, type SyncNotice } from "./engine";
-import { SYNC_CHANGED_EVENT } from "./events";
 import { syncToast } from "./messages";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
 import { runningEngine, type SyncHost, setRunning } from "./running";
 import type { SyncStatus } from "./status";
+import { SYNC_CHANGED_EVENT } from "./status";
 import { dexieSyncStorage, type SyncStorage } from "./storage";
 
 // Plan sync on a page: the lazy chunk the scheduler (and Plan, for its
