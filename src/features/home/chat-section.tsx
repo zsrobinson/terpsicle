@@ -14,12 +14,12 @@ import type {
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { campusTimeWords } from "~/core/words/relative";
 import { useOnline } from "~/hooks/use-online";
-import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   CourseDot,
   HOME_ROW,
+  HomeError,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -73,7 +73,8 @@ export function ChatSection({
       tooltip={`Your rooms for ${termLabel(termId)}`}
     >
       {rooms.isError && !rooms.data ? (
-        <InlineError
+        <HomeError
+          rows={reservedRows(snapshot, "chat")}
           message="Couldn't check your rooms."
           onRetry={() => void rooms.refetch()}
         />

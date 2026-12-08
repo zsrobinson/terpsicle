@@ -27,7 +27,6 @@ import {
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
 import { Button } from "~/ui/button";
-import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { undoToast } from "~/ui/toast";
@@ -36,6 +35,7 @@ import type { HomeLocal } from "./local";
 import { planetTerpSlugsQuery, reviewedKeysQuery } from "./queries";
 import {
   HOME_ROW,
+  HomeError,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -149,7 +149,8 @@ export function ReviewsSection({
           </ul>
         )
       ) : !outside && reviewed.isError ? (
-        <InlineError
+        <HomeError
+          rows={reservedRows(snapshot, "review")}
           message="Couldn't check which instructors you've reviewed."
           onRetry={() => void reviewed.refetch()}
         />

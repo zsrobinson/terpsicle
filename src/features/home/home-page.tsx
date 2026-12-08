@@ -27,7 +27,7 @@ import { ChatSection } from "./chat-section";
 import { PlanSection } from "./plan-section";
 import { ReviewsSection } from "./reviews-section";
 import { NextPlanSection } from "./schedule-section";
-import { rememberHome, useHomeSnapshot } from "./snapshot";
+import { rememberHome, useHoldBelow, useHomeSnapshot } from "./snapshot";
 import { TodaySection } from "./today-section";
 import {
   useHomeAccount,
@@ -191,6 +191,21 @@ export function HomePage() {
 
   const registering = registeringTerm(tags);
 
+  // A first visit on this device knows no row count for the week or chat,
+  // so until the one still loading settles, what's under it waits.
+  const weekUnknown =
+    todoShown &&
+    snapshot.rows?.week === undefined &&
+    todo.phase !== "ready" &&
+    todo.phase !== "failed";
+  const chatUnknown =
+    chatShown &&
+    snapshot.rows?.chat === undefined &&
+    rooms.data === undefined &&
+    !rooms.isError;
+  const holdChat = useHoldBelow(weekUnknown);
+  const holdBelowNow = useHoldBelow(weekUnknown || chatUnknown);
+
   return (
     <SitePage layout="app">
       <PageHeader
@@ -247,7 +262,7 @@ export function HomePage() {
                   snapshot={snapshot}
                 />
               ) : null}
-              {chatShown && chatTerm ? (
+              {chatShown && chatTerm && !holdChat ? (
                 <ChatSection
                   termId={chatTerm}
                   rooms={rooms}
@@ -256,7 +271,7 @@ export function HomePage() {
                   snapshot={snapshot}
                 />
               ) : null}
-              {signIn ? (
+              {signIn && !holdBelowNow ? (
                 <HomeCallout
                   id="sign-in"
                   today={clock.today}
@@ -267,41 +282,44 @@ export function HomePage() {
             </>
           }
           side={
-            <>
-              {empty ? null : (
-                <NextPlanSection
+            // On a phone Next and beyond is under Now, so it waits with it.
+            holdBelowNow ? null : (
+              <>
+                {empty ? null : (
+                  <NextPlanSection
+                    local={local}
+                    next={tags.next}
+                    campus={campus}
+                    now={clock.now}
+                    snapshot={snapshot}
+                  />
+                )}
+                {flags.plan ? (
+                  <PlanSection
+                    doc={local.fourYear}
+                    today={clock.today}
+                    calendars={calendars}
+                  />
+                ) : null}
+                {/* Always there: a phone's tab bar has no Reviews tab, so
+                  this is its way in. */}
+                <ReviewsSection
                   local={local}
-                  next={tags.next}
-                  campus={campus}
-                  now={clock.now}
+                  today={clock.today}
+                  outside={!flags.reviewsPages}
+                  signedIn={live}
                   snapshot={snapshot}
                 />
-              )}
-              {flags.plan ? (
-                <PlanSection
-                  doc={local.fourYear}
-                  today={clock.today}
-                  calendars={calendars}
-                />
-              ) : null}
-              {/* Always there: a phone's tab bar has no Reviews tab, so
-                  this is its way in. */}
-              <ReviewsSection
-                local={local}
-                today={clock.today}
-                outside={!flags.reviewsPages}
-                signedIn={live}
-                snapshot={snapshot}
-              />
-              {setup ? (
-                <HomeCallout
-                  id={setup}
-                  today={clock.today}
-                  next={tags.next}
-                  now={tags.now}
-                />
-              ) : null}
-            </>
+                {setup ? (
+                  <HomeCallout
+                    id={setup}
+                    today={clock.today}
+                    next={tags.next}
+                    now={tags.now}
+                  />
+                ) : null}
+              </>
+            )
           }
         />
       )}

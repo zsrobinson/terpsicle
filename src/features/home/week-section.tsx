@@ -8,7 +8,6 @@ import { dueTimeLabel, dueWords, relativeDue } from "~/core/todo/list";
 import type { WeekStart } from "~/core/todo/weeks";
 import { TodoCheckbox } from "~/features/todo/todo-item";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
-import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { useCheckOff } from "./check-off";
@@ -17,6 +16,7 @@ import {
   CourseDot,
   HOME_ROW,
   HomeCourseLink,
+  HomeError,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -71,7 +71,8 @@ export function WeekSection({
       tooltip="Your deadlines, by week"
     >
       {todo.phase === "failed" ? (
-        <InlineError
+        <HomeError
+          rows={reservedRows(snapshot, "week")}
           message="Couldn't load your deadlines."
           onRetry={todo.retry}
         />

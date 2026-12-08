@@ -9,6 +9,7 @@ import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
 import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
+import { InlineError } from "~/ui/inline-error";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageSection } from "~/ui/page-section";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -119,6 +120,30 @@ export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {
   return (
     <div style={{ minHeight: `${rows * ROW_REM}rem` }}>
       <RowSkeleton rows={rows} inset={false} label={label} />
+    </div>
+  );
+}
+
+/**
+ * A part that didn't load: its sentence and Try again on one row, in the
+ * rows held for it, so the failure moves nothing under it either.
+ */
+export function HomeError({
+  rows,
+  message,
+  onRetry,
+}: {
+  rows: number;
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div style={{ minHeight: `${Math.max(1, rows) * ROW_REM}rem` }}>
+      <InlineError
+        message={message}
+        onRetry={onRetry}
+        className="min-h-14 flex-row items-center justify-between gap-3 py-2 [&>p]:min-w-0 [&>p]:text-pretty"
+      />
     </div>
   );
 }

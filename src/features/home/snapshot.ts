@@ -60,3 +60,23 @@ export function useRememberRows(part: HomeRowsPart, count: number | null) {
     rememberHome((s) => ({ ...s, rows: { ...s.rows, [part]: count } }));
   }, [part, count]);
 }
+
+/** How long a first visit holds back what's under a part of unknown height. */
+export const FIRST_VISIT_HOLD_MS = 3000;
+
+/**
+ * Whether to hold back what's under a part still loading whose height no
+ * visit has remembered yet (a first visit on this device): what comes in
+ * late appears, and appearing moves nothing, where growing would push
+ * everything under it. Never longer than `FIRST_VISIT_HOLD_MS`, so a part
+ * that never answers can't keep the rest of Home away.
+ */
+export function useHoldBelow(unsettled: boolean): boolean {
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!unsettled || waited) return;
+    const timer = setTimeout(() => setWaited(true), FIRST_VISIT_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [unsettled, waited]);
+  return unsettled && !waited;
+}

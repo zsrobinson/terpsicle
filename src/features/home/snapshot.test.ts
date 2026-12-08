@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  FIRST_VISIT_HOLD_MS,
   HOME_SNAPSHOT_KEY,
   readHomeSnapshot,
   rememberHome,
   reservedRows,
+  useHoldBelow,
 } from "./snapshot";
 
 // Home's snapshot: what the last visit settled on, kept on this device and
@@ -33,5 +36,27 @@ describe("Home's snapshot", () => {
       JSON.stringify({ rows: { week: -1 } }),
     );
     expect(readHomeSnapshot()).toEqual({});
+  });
+});
+
+describe("holding back what's under a part of unknown height", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("holds while the part loads, and lets go once it settles", () => {
+    const { result, rerender } = renderHook(
+      ({ unsettled }) => useHoldBelow(unsettled),
+      { initialProps: { unsettled: true } },
+    );
+    expect(result.current).toBe(true);
+    rerender({ unsettled: false });
+    expect(result.current).toBe(false);
+  });
+
+  it("never holds longer than the limit", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useHoldBelow(true));
+    expect(result.current).toBe(true);
+    act(() => vi.advanceTimersByTime(FIRST_VISIT_HOLD_MS));
+    expect(result.current).toBe(false);
   });
 });
