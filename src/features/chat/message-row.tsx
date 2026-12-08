@@ -170,7 +170,7 @@ export const MessageRow = memo(function MessageRow({
       tabIndex={-1}
       // A jump's highlight fades only where motion is welcome.
       className={cn(
-        "group relative px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-safe:transition-colors motion-safe:duration-700",
+        "group relative px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-safe:transition-colors motion-safe:duration-(--dur-slow)",
         showHeader ? "pt-2 pb-1" : "py-0.5",
         held !== null
           ? // Only you see it: tinted, with a warn edge, in both themes.

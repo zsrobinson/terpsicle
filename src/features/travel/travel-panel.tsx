@@ -96,7 +96,7 @@ function Settings({
               size={13}
               aria-hidden="true"
               className={cn(
-                "text-muted transition-transform duration-150",
+                "text-muted transition-transform duration-(--dur-slow) ease-out",
                 open && "rotate-180",
               )}
             />

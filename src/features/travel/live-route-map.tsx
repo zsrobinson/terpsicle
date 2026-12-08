@@ -160,7 +160,7 @@ export function LiveRouteMap({
       <div
         ref={container}
         className={cn(
-          "absolute inset-0 transition-opacity duration-200",
+          "absolute inset-0 transition-opacity duration-(--dur-base)",
           loaded ? "opacity-100" : "opacity-0",
         )}
         role="img"

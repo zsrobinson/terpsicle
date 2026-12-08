@@ -110,7 +110,7 @@ What `?` opens: every shortcut in Terpsicle, grouped by where it works, everywhe
 _Avoid_: cheat sheet, help, hotkeys
 
 **Push, pop and tab**:
-How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) cross-fades with the bars still. Under Reduce Motion every one is **none**: a short fade, nothing moves. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
+How a navigation moves (a view transition). A **push** goes deeper (a list row to its details, a room from Chat's list): on a phone the new page slides in from the right over the old one, which shifts left and dims; a **pop** comes back out (Back, or a link up a level), the reverse. A **tab** switch (another product or another rail tab) is instant: the new page is simply there. Under Reduce Motion a push and a pop are **none** too: nothing moves. Search params that stay on one screen (typing a search) don't move at all, and neither does a sheet or the drawer, which keep their own motion. Code says `ViewTransitionType`.
 _Avoid_: animation (for these), slide-over
 
 **Page kind**:

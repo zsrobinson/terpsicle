@@ -92,7 +92,7 @@ export function KeyBadges() {
           className={
             // Raised over whatever is under it, in both themes, and popping
             // in with the popups' motion (Reduce Motion: there at once).
-            "-translate-x-1/2 -translate-y-1/2 absolute border-keyline bg-raised text-fg shadow-pop transition-[opacity,scale] duration-(--dur-pop) ease-pop starting:scale-90 starting:opacity-0 motion-reduce:transition-none"
+            "-translate-x-1/2 -translate-y-1/2 absolute border-keyline bg-raised text-fg shadow-pop transition-[opacity,scale] duration-(--dur-quick) ease-out starting:scale-90 starting:opacity-0 motion-reduce:transition-none"
           }
         >
           {badge.keys}

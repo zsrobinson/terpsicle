@@ -243,7 +243,7 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border py-1 text-left transition-colors duration-150",
+          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border py-1 text-left transition-colors duration-(--dur-quick)",
           tight ? "px-0.5" : "px-1.5",
           (selected || changed) && "ring-2 ring-fg/70",
         )}
@@ -329,7 +329,7 @@ export function BusyBlock({
         data-private=""
         {...nav}
         className={cn(
-          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border bg-panel px-1.5 py-1 text-left transition-colors duration-150",
+          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border bg-panel px-1.5 py-1 text-left transition-colors duration-(--dur-quick)",
           // Dimmed with color, not opacity, so its words stay readable.
           dimmed
             ? "border-hairline/60 text-faint"
@@ -416,7 +416,7 @@ export function Ghost({
   const className = cn(
     "absolute z-10 flex flex-col justify-start overflow-hidden rounded-md border-[1.5px] py-1 text-left",
     narrow ? "px-0.5" : "px-1.5",
-    "fade-in-0 animate-in duration-150",
+    "fade-in-0 animate-in duration-(--dur-base) ease-out",
     entry.previewed ? "z-20 border-solid shadow-md" : "border-dashed",
   );
   const boxStyle = {

@@ -155,7 +155,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       data-shown="false"
       className={cn(
         "-z-10 pointer-events-none absolute top-0 left-0 bg-hover",
-        "transition-[transform,width,height,opacity] duration-(--dur-control) ease-(--ease-sheet)",
+        "transition-[transform,width,height,opacity] duration-(--dur-base) ease-in-out",
         "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
       )}
     />

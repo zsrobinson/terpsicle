@@ -62,9 +62,9 @@ function TooltipContent({
                   // popups use, with their keyline and shadow.
                   "dark:bg-raised dark:text-fg dark:shadow-pop dark:ring-1 dark:ring-keyline",
                 ),
-            // A fade in only (the `--dur-pop` motion token). No exit: a
+            // A fade in only (`--dur-quick`). No exit: a
             // closing tooltip would stay on screen over what comes next.
-            "transition-opacity duration-(--dur-pop) ease-pop data-starting-style:opacity-0 data-instant:transition-none",
+            "transition-opacity duration-(--dur-quick) ease-out data-starting-style:opacity-0 data-instant:transition-none",
             className,
           )}
           {...props}

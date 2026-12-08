@@ -145,7 +145,7 @@ export function SidebarResizeHandle({
         <span
           aria-hidden="true"
           className={cn(
-            "-translate-x-1/2 pointer-events-none absolute inset-y-0 left-1/2 w-0.5 transition-colors duration-150",
+            "-translate-x-1/2 pointer-events-none absolute inset-y-0 left-1/2 w-0.5 transition-colors duration-(--dur-quick)",
             dragging
               ? "bg-fg/40"
               : "bg-transparent group-hover:bg-hairline-strong group-focus-visible:bg-fg/40",

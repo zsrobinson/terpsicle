@@ -173,7 +173,7 @@ html:active-view-transition-type(pop) {
 /* A header that wasn't ready to be captured: the row leaves with its page. */
 ::view-transition-old(.course):only-child {
   animation-name: vt-fade-out;
-  animation-duration: var(--dur-tab);
+  animation-duration: var(--dur-quick);
 }
 ::view-transition-new(.course):only-child {
   animation-name: vt-fade-in;

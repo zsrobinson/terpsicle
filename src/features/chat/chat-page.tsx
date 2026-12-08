@@ -312,7 +312,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
           // min-w-0: a long newest message truncates, never widens the list.
           "flex min-h-0 min-w-0 flex-col",
           mobile
-            ? "flex-1 animate-in fade-in-0 duration-150 motion-reduce:animate-none"
+            ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
             : "relative w-sidebar shrink-0 border-hairline border-r",
         )}
       >
@@ -460,7 +460,7 @@ function CourseRoom({
   const pane = cn(
     "flex min-w-0 flex-1 flex-col",
     mobile &&
-      "animate-in slide-in-from-right-8 fade-in-0 duration-200 motion-reduce:animate-none",
+      "animate-in slide-in-from-right-8 fade-in-0 duration-(--dur-base) ease-out motion-reduce:animate-none",
   );
   const fallback = mobile ? "" : undefined;
   const backToList: BackTo = { label: "Your classes", to: "/chat" };
