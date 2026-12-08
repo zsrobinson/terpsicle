@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { PlanStats, RankBy, ScoreBreakdown } from "../schema";
 import {
-  activePreferences,
-  NO_PREFERENCES,
-  nextLevel,
-  preferenceLevels,
+  DEFAULT_RANK_BY,
+  type PlanStats,
+  type RankBy,
+  type ScoreBreakdown,
+} from "../schema";
+import {
+  normalRankBy,
   preferenceMark,
-  rankByFromLevels,
+  preferenceOf,
+  rankByFor,
 } from "./preferences";
-import { rankWeights } from "./score";
 
 const breakdown = (over: Partial<ScoreBreakdown> = {}): ScoreBreakdown => ({
   compact: 0.5,
@@ -31,82 +33,48 @@ const stats = (over: Partial<PlanStats> = {}): PlanStats => ({
   ...over,
 });
 
-describe("preference levels", () => {
-  it("cycles off, on, double, off", () => {
-    expect([0, 1, 2].map((l) => nextLevel(l as 0 | 1 | 2))).toEqual([1, 2, 0]);
+describe("the one preference", () => {
+  const weights = (over: Partial<Record<string, number>>): RankBy => ({
+    preset: "custom",
+    weights: {
+      compact: 0,
+      "fewer-days": 0,
+      "later-starts": 0,
+      "best-rated": 0,
+      "higher-gpa": 0,
+      "safest-seats": 0,
+      ...over,
+    },
   });
 
-  it("reads a preset as that one factor on", () => {
-    expect(preferenceLevels({ preset: "later-starts" })).toEqual({
-      ...NO_PREFERENCES,
-      "later-starts": 1,
-    });
+  it("reads a preset as its factor, and writes a factor as its preset", () => {
+    expect(preferenceOf({ preset: "later-starts" })).toBe("later-starts");
+    expect(rankByFor("best-rated")).toEqual({ preset: "best-rated" });
+    expect(preferenceOf(rankByFor("safest-seats"))).toBe("safest-seats");
   });
 
-  it("reads custom weights as off, on or double", () => {
-    const rankBy: RankBy = {
-      preset: "custom",
-      weights: {
-        compact: 0,
-        "fewer-days": 0.2,
-        "later-starts": 0.5,
-        "best-rated": 0.8,
-        "higher-gpa": 1,
-        "safest-seats": 0,
-      },
-    };
-    expect(preferenceLevels(rankBy)).toEqual({
-      ...NO_PREFERENCES,
-      "fewer-days": 1,
-      "later-starts": 1,
-      "best-rated": 2,
-      "higher-gpa": 2,
-    });
-  });
-
-  it("writes one factor on as its preset, and anything else as weights", () => {
-    expect(rankByFromLevels({ ...NO_PREFERENCES, compact: 1 })).toEqual({
-      preset: "compact",
-    });
-    const mixed = rankByFromLevels({
-      ...NO_PREFERENCES,
-      compact: 1,
-      "best-rated": 2,
-    });
-    expect(mixed).toEqual({
-      preset: "custom",
-      weights: { ...NO_PREFERENCES, compact: 0.5, "best-rated": 1 },
-    });
-    // Double counts twice as much as on.
-    const w = rankWeights(mixed);
-    expect(w[3]).toBeCloseTo(2 * (w[0] ?? 0));
-  });
-
-  it("round-trips every combination", () => {
-    const levels = [0, 1, 2] as const;
-    for (const a of levels)
-      for (const b of levels)
-        for (const c of levels) {
-          const chosen = {
-            ...NO_PREFERENCES,
-            compact: a,
-            "later-starts": b,
-            "safest-seats": c,
-          };
-          expect(preferenceLevels(rankByFromLevels(chosen))).toEqual(chosen);
-        }
-  });
-
-  it("lists the ones that are on, double first, then in chip order", () => {
+  it("reads old weights as the heaviest factor, ties to the earlier one", () => {
+    // A form saved when a chip could count double.
+    expect(preferenceOf(weights({ compact: 0.5, "best-rated": 1 }))).toBe(
+      "best-rated",
+    );
     expect(
-      activePreferences({
-        ...NO_PREFERENCES,
-        compact: 1,
-        "best-rated": 2,
-        "later-starts": 1,
-      }),
-    ).toEqual(["best-rated", "compact", "later-starts"]);
-    expect(activePreferences(NO_PREFERENCES)).toEqual([]);
+      preferenceOf(weights({ "later-starts": 0.5, "higher-gpa": 0.5 })),
+    ).toBe("later-starts");
+  });
+
+  it("reads no weights at all as the default, compact days", () => {
+    expect(preferenceOf(weights({}))).toBe("compact");
+    expect(preferenceOf(DEFAULT_RANK_BY)).toBe("compact");
+  });
+
+  it("asks the generator for one factor, never weights", () => {
+    expect(normalRankBy(weights({ "fewer-days": 1, compact: 0.5 }))).toEqual({
+      preset: "fewer-days",
+    });
+    expect(normalRankBy({ preset: "higher-gpa" })).toEqual({
+      preset: "higher-gpa",
+    });
   });
 });
 

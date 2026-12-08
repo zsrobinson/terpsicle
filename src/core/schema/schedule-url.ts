@@ -103,7 +103,11 @@ export const SearchTabSearchSchema = z.object({
 });
 export type SearchTabSearch = z.infer<typeof SearchTabSearchSchema>;
 
-/** A preference chip in the URL: `later-starts`, or `best-rated*2` for double. */
+/**
+ * The preference in the URL: `later-starts`. Links from before the Select
+ * listed several, `best-rated*2` for one counted double, and `none`; they
+ * still read (~/core/generate/url).
+ */
 const PreferParamSchema = z
   .string()
   .regex(/^[a-z-]+(\*2)?$/)
@@ -139,7 +143,7 @@ const Off = z
  */
 export const GenerateTabSearchSchema = z.object({
   view: param(z.literal("results")),
-  /** Preferences on (`compact,best-rated*2`); `none` when every one is off. */
+  /** The preference (`later-starts`); old links list several, or `none`. */
   prefer: list(z.union([z.literal("none"), PreferParamSchema])),
   /** Filters: no classes before or after these times. */
   start: MinutesParam,

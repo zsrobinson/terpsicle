@@ -1,11 +1,11 @@
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useId, useMemo } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
+import { moreFiltersChanged } from "~/core/generate/draft";
 import {
-  nextLevel,
-  preferenceLevels,
   preferenceMark,
-  rankByFromLevels,
+  preferenceOf,
+  rankByFor,
 } from "~/core/generate/preferences";
 import { RANK_FACTORS } from "~/core/generate/score";
 import {
@@ -23,7 +23,6 @@ import type {
   Relaxable,
 } from "~/core/schema";
 import { DAY_LONG_NAMES, formatTime, sortDays } from "~/core/time";
-import { track } from "~/lib/analytics";
 import {
   ActionMenu,
   ActionMenuCheckboxItem,
@@ -40,21 +39,22 @@ import {
   creditValue,
   daysOffLabel,
   END_OPTIONS,
-  LEVEL_TIPS,
-  LEVEL_WORDS,
   PREFERENCE_AXES,
   PREFERENCE_LABELS,
   PREFERENCE_TIPS,
   PREFERENCE_UNKNOWN,
   START_OPTIONS,
   WEEKDAYS,
-} from "./chips";
+} from "./filter-words";
 
-// Generate's form, below the courses (SPEC §3.9): Filters as a list of
-// settings, a label at the left and its control at the right, the way a
-// settings page reads; then Rank by as a grid of toggles. Over the results
-// the same choices are compact chips (./chips), where they re-rank in place.
-// Two shapes for two jobs, each one style throughout.
+// Generate's form, below the courses (SPEC §3.9; PRODUCT-MODEL
+// /schedule/generate): Filters as a list of settings, a label at the left
+// and its control at the right, the way a settings page reads. The three
+// most used show; More filters opens the rest on a click. Then Prefer: one
+// select for what puts the plans in order, which the results keep above
+// their list so changing it re-ranks them in place. Hovering or focusing a
+// control (or holding it, on a phone) opens a card with how the plans on
+// screen spread out on what it looks at (./chip-card).
 
 type Counts = ReadonlyMap<Relaxable, FilterCount> | null;
 
@@ -320,7 +320,7 @@ function SwitchSetting({
   );
 }
 
-/** What takes plans out, as settings: one row each. */
+/** What takes plans out, as settings: one row each, the rarer ones folded. */
 export function FilterFields({
   mustHaves,
   onChange,
@@ -338,6 +338,8 @@ export function FilterFields({
   found?: number | null;
   plans?: readonly GeneratedPlan[] | null;
 }) {
+  const [more, setMore] = useState(false);
+  const moreId = useId();
   const set = (patch: Partial<MustHaves>, filter: Relaxable, on: boolean) =>
     onChange({ ...mustHaves, ...patch }, filter, on);
   const count = (c: Relaxable) => counts?.get(c);
@@ -358,6 +360,7 @@ export function FilterFields({
     ) : undefined;
   };
   const blocks = blockCount > 0;
+  const changed = moreFiltersChanged(mustHaves, blocks).length;
   return (
     <fieldset
       aria-label="Filters"
@@ -384,26 +387,6 @@ export function FilterFields({
           set({ earliestStart }, "earliest-start", earliestStart !== null)
         }
       />
-      <TimeSetting
-        label="No classes after"
-        word="after"
-        value={mustHaves.latestEnd}
-        options={END_OPTIONS}
-        tip={
-          mustHaves.latestEnd === null
-            ? "Only plans with no class after a time you pick"
-            : `Only plans with no class after ${formatTime(mustHaves.latestEnd)}`
-        }
-        count={count("latest-end")}
-        card={cardFor("latest-end", mustHaves.latestEnd !== null, {
-          measure: "last-class",
-          axis: "Last class of the week ends",
-          unknown: "with nothing at a set time",
-        })}
-        onChange={(latestEnd) =>
-          set({ latestEnd }, "latest-end", latestEnd !== null)
-        }
-      />
       <DaysOffSetting
         days={mustHaves.daysOff}
         count={count("days-off")}
@@ -412,17 +395,6 @@ export function FilterFields({
           axis: "Days on campus",
         })}
         onChange={(daysOff) => set({ daysOff }, "days-off", daysOff.length > 0)}
-      />
-      <CreditsSetting
-        credits={mustHaves.credits}
-        count={count("credits")}
-        onChange={(credits) =>
-          set(
-            { credits },
-            "credits",
-            credits.min !== null || credits.max !== null,
-          )
-        }
       />
       <SwitchSetting
         label="Only open seats"
@@ -436,117 +408,162 @@ export function FilterFields({
         })}
         onChange={(on) => set({ openSeatsOnly: on }, "open-seats-only", on)}
       />
-      <SwitchSetting
-        label="Time to walk between classes"
-        checked={mustHaves.enoughTravelTime}
-        tip="Only plans with time to get between classes, at your pace in Travel"
-        count={count("enough-travel-time")}
-        card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
-        onChange={(on) =>
-          set({ enoughTravelTime: on }, "enough-travel-time", on)
-        }
-      />
-      <SwitchSetting
-        label={
-          blocks ? `Keep my ${blockCount} blocks free` : "Keep my blocks free"
-        }
-        checked={mustHaves.respectBlocks && blocks}
-        disabled={!blocks}
-        note={blocks ? undefined : "Add a block in Blocks first"}
-        tip={
-          blocks
-            ? "Only plans that keep classes out of the time you blocked off"
-            : "You have no blocks this term. Add them in Blocks."
-        }
-        count={count("respect-blocks")}
-        card={cardFor("respect-blocks", mustHaves.respectBlocks && blocks)}
-        onChange={(on) => set({ respectBlocks: on }, "respect-blocks", on)}
-      />
+      <WithTooltip
+        label={more ? "Hide the other filters" : "Show the other filters"}
+      >
+        <button
+          type="button"
+          aria-expanded={more}
+          aria-controls={moreId}
+          onClick={() => setMore((open) => !open)}
+          className="-mx-2 flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11"
+        >
+          <span>More filters</span>
+          {changed > 0 ? (
+            <span className="tnum text-xs">· {changed} changed</span>
+          ) : null}
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "ml-auto size-4 shrink-0 transition-transform",
+              more && "rotate-180",
+            )}
+          />
+        </button>
+      </WithTooltip>
+      <div id={moreId} hidden={!more} className="flex flex-col">
+        {more ? (
+          <>
+            <TimeSetting
+              label="No classes after"
+              word="after"
+              value={mustHaves.latestEnd}
+              options={END_OPTIONS}
+              tip={
+                mustHaves.latestEnd === null
+                  ? "Only plans with no class after a time you pick"
+                  : `Only plans with no class after ${formatTime(mustHaves.latestEnd)}`
+              }
+              count={count("latest-end")}
+              card={cardFor("latest-end", mustHaves.latestEnd !== null, {
+                measure: "last-class",
+                axis: "Last class of the week ends",
+                unknown: "with nothing at a set time",
+              })}
+              onChange={(latestEnd) =>
+                set({ latestEnd }, "latest-end", latestEnd !== null)
+              }
+            />
+            <CreditsSetting
+              credits={mustHaves.credits}
+              count={count("credits")}
+              onChange={(credits) =>
+                set(
+                  { credits },
+                  "credits",
+                  credits.min !== null || credits.max !== null,
+                )
+              }
+            />
+            <SwitchSetting
+              label="Time to walk between classes"
+              checked={mustHaves.enoughTravelTime}
+              tip="Only plans with time to get between classes, at your pace in Travel"
+              count={count("enough-travel-time")}
+              card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
+              onChange={(on) =>
+                set({ enoughTravelTime: on }, "enough-travel-time", on)
+              }
+            />
+            <SwitchSetting
+              label={
+                blocks
+                  ? `Keep my ${blockCount} blocks free`
+                  : "Keep my blocks free"
+              }
+              checked={mustHaves.respectBlocks && blocks}
+              disabled={!blocks}
+              note={blocks ? undefined : "Add a block in Blocks first"}
+              tip={
+                blocks
+                  ? "Only plans that keep classes out of the time you blocked off"
+                  : "You have no blocks this term. Add them in Blocks."
+              }
+              count={count("respect-blocks")}
+              card={cardFor(
+                "respect-blocks",
+                mustHaves.respectBlocks && blocks,
+              )}
+              onChange={(on) =>
+                set({ respectBlocks: on }, "respect-blocks", on)
+              }
+            />
+          </>
+        ) : null}
+      </div>
     </fieldset>
   );
 }
 
 /**
- * What puts plans in order: a toggle per factor in an even grid, off, on, or
- * counted double (a "2×" on it). Selected is the kit's soft gray, never the
- * inverted fill (docs/decisions.md, "Base UI for every primitive").
+ * What puts plans in order: one choice of six (PRODUCT-MODEL
+ * /schedule/generate). It replaced six chips that cycled off, on and
+ * "counts double" (docs/decisions.md, "Generate ranks by one preference").
+ * Its card charts how the plans on screen spread out on it.
  */
-export function PreferenceToggles({
+export function PreferSetting({
   rankBy,
   onChange,
   plans = null,
 }: {
   rankBy: RankBy;
-  onChange: (next: RankBy) => void;
+  onChange: (next: RankBy, factor: RankFactor) => void;
   plans?: readonly GeneratedPlan[] | null;
 }) {
-  const levels = preferenceLevels(rankBy);
-  const spreads = useMemo(
-    () => new Map(RANK_FACTORS.map((f) => [f, plans && planSpread(f, plans)])),
-    [plans],
+  const factor = preferenceOf(rankBy);
+  const spread = useMemo(
+    () => (plans ? planSpread(factor, plans) : null),
+    [factor, plans],
   );
   const best = plans?.[0];
-  const cardFor = (f: RankFactor) => {
-    const spread = spreads.get(f);
-    return spread ? (
-      <SpreadChart
-        spread={spread}
-        axis={PREFERENCE_AXES[f]}
-        topWords={
-          best ? preferenceMark(f, best.breakdown, best.stats).words : null
-        }
-        unknownWords={PREFERENCE_UNKNOWN[f]}
-        ranks
-      />
-    ) : undefined;
-  };
+  const card = spread ? (
+    <SpreadChart
+      spread={spread}
+      axis={PREFERENCE_AXES[factor]}
+      topWords={
+        best ? preferenceMark(factor, best.breakdown, best.stats).words : null
+      }
+      unknownWords={PREFERENCE_UNKNOWN[factor]}
+      ranks
+    />
+  ) : undefined;
   return (
-    <fieldset
-      aria-label="Preferences"
-      data-testid="gen-preferences"
-      className="m-0 grid min-w-0 grid-cols-2 gap-1.5 border-0 p-0"
-    >
-      {RANK_FACTORS.map((f) => {
-        const level = levels[f];
-        return (
-          <WithTooltip
-            key={f}
-            label={`${PREFERENCE_TIPS[f]}. ${LEVEL_TIPS[level]}`}
-            card={cardFor(f)}
+    <SettingRow label="Prefer">
+      <Select
+        value={factor}
+        onValueChange={(v) => {
+          const next = RANK_FACTORS.find((f) => f === v);
+          if (next && next !== factor) onChange(rankByFor(next), next);
+        }}
+      >
+        <WithTooltip label={`${PREFERENCE_TIPS[factor]} first`} card={card}>
+          <SelectTrigger
+            size="sm"
+            aria-label={`Prefer: ${PREFERENCE_LABELS[factor]}`}
+            data-testid="gen-prefer"
+            className="w-40"
           >
-            <button
-              type="button"
-              aria-pressed={level > 0}
-              aria-label={`${PREFERENCE_LABELS[f]}: ${LEVEL_WORDS[level]}`}
-              data-level={level}
-              onClick={() => {
-                const next = nextLevel(level);
-                onChange(rankByFromLevels({ ...levels, [f]: next }));
-                track("generate_preference_changed", {
-                  factor: f,
-                  level: next,
-                });
-              }}
-              className={cn(
-                "flex h-8 min-w-0 items-center justify-between gap-1 rounded-2xl border px-3 text-left text-sm outline-hidden transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 max-md:h-11",
-                level > 0
-                  ? "border-transparent bg-accent-soft font-medium text-fg hover:bg-hover"
-                  : "border-hairline text-muted hover:bg-hover hover:text-fg",
-              )}
-            >
-              <span className="truncate">{PREFERENCE_LABELS[f]}</span>
-              {level === 2 ? (
-                <span
-                  aria-hidden="true"
-                  className="tnum rounded-full bg-bg px-1.5 font-medium text-xs"
-                >
-                  2×
-                </span>
-              ) : null}
-            </button>
-          </WithTooltip>
-        );
-      })}
-    </fieldset>
+            <span>{PREFERENCE_LABELS[factor]}</span>
+          </SelectTrigger>
+        </WithTooltip>
+        <SelectContent align="end">
+          {RANK_FACTORS.map((f) => (
+            <SelectItem key={f} value={f}>
+              {PREFERENCE_LABELS[f]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </SettingRow>
   );
 }

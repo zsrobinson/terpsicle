@@ -7,7 +7,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { type ReactNode, type Ref, useMemo } from "react";
+import { type ReactNode, type Ref, useEffect, useMemo } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import {
   type CatalogIndex,
@@ -35,14 +35,18 @@ import type {
 } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { newLocalId } from "~/state/ids";
+import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
 import type { DraftUpdate } from "./use-draft";
 
-// The courses to generate from (SPEC §3.9): a list of rows, each Required
-// or Optional, plus "pick N of these" groups. A row says its state in words
+// Courses to fit (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a list of
+// rows, each Required or Optional, plus "pick N of these" groups. Pointing
+// at a course's row, or tabbing to it, draws its sections on the calendar
+// as ghosts, as Search does, so the canvas answers while the form is filled
+// in (the rail test). A row says its state in words
 // on its own button ("Required" / "Optional") rather than in a solid or
 // dashed outline: the state is the thing a person changes here, so it reads
 // without a legend (the owner, 2026-12-07: "everything ... should be
@@ -63,6 +67,7 @@ export function CourseList({
   plan,
   prefilledFrom,
   fourYear,
+  needsCourse = false,
   inputRef,
 }: {
   items: readonly GenerateDraftItem[];
@@ -74,7 +79,10 @@ export function CourseList({
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   /** The open plan, for "Add Plan A's courses". */
   plan: Plan | null;
-  /** The plan the list came from, while it's still that plan's courses. */
+  /**
+   * Where the list came from, while it's still those courses untouched:
+   * "Plan A", "your four-year plan", "Plan A and your four-year plan".
+   */
   prefilledFrom?: string | null;
   /**
    * The four-year plan's semester for this term, when it has anything:
@@ -85,9 +93,13 @@ export function CourseList({
     readonly placeholders: readonly Wildcard[];
     readonly onGenerate: () => void;
   } | null;
+  /** Generate plans was pressed with nothing to fit: say what's missing. */
+  needsCourse?: boolean;
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const listed = useMemo(() => new Set(draftCourseCodes(items)), [items]);
+  // The ghosts go with the form (to the results, another tab).
+  useEffect(() => () => useUi.getState().setHoverCourse(null), []);
   const setItems = (
     change: (items: GenerateDraftItem[]) => GenerateDraftItem[],
   ) => update((d) => ({ ...d, items: change([...d.items]) }));
@@ -128,6 +140,10 @@ export function CourseList({
           termName,
         }}
       />
+      {/* Always in the page, so a screen reader hears the words arrive. */}
+      <p role="status" className="text-fg text-xs empty:hidden">
+        {needsCourse && items.length === 0 ? "Add a course first" : ""}
+      </p>
       {items.length === 0 ? (
         <p className="text-muted text-xs">
           A code like CMSC351, a level like CMSC4XX, a gen-ed like DSHS, or
@@ -384,6 +400,7 @@ function Row({
   detail,
   struck = false,
   testId,
+  ghost,
   children,
 }: {
   mark: ReactNode;
@@ -391,12 +408,24 @@ function Row({
   detail: ReactNode;
   struck?: boolean;
   testId: string;
+  /** The course whose sections the calendar draws while this row is pointed at or focused. */
+  ghost?: CourseCode;
   children: ReactNode;
 }) {
+  const show = (code: CourseCode | null) => {
+    if (ghost !== undefined) useUi.getState().setHoverCourse(code);
+  };
   return (
     <li
       className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-hover"
       data-testid={testId}
+      // A finger's tap is for the row's buttons; only a mouse previews.
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") show(ghost ?? null);
+      }}
+      onPointerLeave={() => show(null)}
+      onFocus={() => show(ghost ?? null)}
+      onBlur={() => show(null)}
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
@@ -443,6 +472,7 @@ function CourseRow({
   return (
     <Row
       testId={`gen-course-${courseCode}`}
+      ghost={missing ? undefined : courseCode}
       mark={<span className="size-2 rounded-full" style={dotStyle(color)} />}
       name={courseCode}
       detail={missing ? `Not offered in ${termName}` : title}

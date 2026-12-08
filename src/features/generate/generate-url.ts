@@ -13,23 +13,29 @@ import {
 } from "~/core/schema/schedule-url";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import { routeAt } from "~/features/schedule/schedule-view";
-import { draftFor, useGenerateDrafts } from "~/state/generate-drafts";
+import {
+  draftFor,
+  type FourYearSemester,
+  useGenerateDrafts,
+} from "~/state/generate-drafts";
 import { readActiveTermId } from "~/state/hooks";
 
-// Generate's chips in its URL (`/schedule/generate?prefer=later-starts&off=F`),
+// Generate's filters and preference in its URL
+// (`/schedule/generate?prefer=later-starts&off=F`),
 // as Search keeps its chips in its own: a chip pushes an entry, so Back
 // undoes it, and a reload or a copied link keeps them (src/features/schedule/README.md,
 // "URL state"). The draft store is where they live; the URL mirrors it
 // while Generate is on screen.
 
-/** A filter or preference chip changed: a place Back returns from. */
+/** A filter or the preference changed: a place Back returns from. */
 export function pickChips(
   termId: TermId,
   plan: Plan | null,
   chips: GenerateChips,
+  semester: FourYearSemester | null = null,
 ): void {
   const { drafts, setDraft } = useGenerateDrafts.getState();
-  const draft = draftFor(drafts, termId, plan);
+  const draft = draftFor(drafts, termId, plan, semester);
   if (sameChips(draft, chips)) return;
   setDraft(termId, { ...draft, ...chips });
   const here = currentView();
@@ -48,7 +54,11 @@ const CHIP_KEYS = Object.keys(GenerateTabSearchSchema.shape).filter(
  * none on arrival (an old bookmark) leaves the form's own; the app's own
  * moves already say the same thing as the store.
  */
-export function useGenerateFromUrl(termId: TermId | null, plan: Plan | null) {
+export function useGenerateFromUrl(
+  termId: TermId | null,
+  plan: Plan | null,
+  semester: FourYearSemester | null = null,
+) {
   const router = useRouter();
   useEffect(() => {
     const adopt = (arriving: boolean) => {
@@ -60,7 +70,7 @@ export function useGenerateFromUrl(termId: TermId | null, plan: Plan | null) {
       if (arriving && !CHIP_KEYS.some((k) => raw[k] !== undefined)) return;
       const chips = chipsFromParams(GenerateTabSearchSchema.parse(raw));
       const { drafts, setDraft } = useGenerateDrafts.getState();
-      const draft = draftFor(drafts, term, plan);
+      const draft = draftFor(drafts, term, plan, semester);
       if (!sameChips(draft, chips)) setDraft(term, { ...draft, ...chips });
     };
     adopt(true);
@@ -69,5 +79,5 @@ export function useGenerateFromUrl(termId: TermId | null, plan: Plan | null) {
         if (action.type !== "PUSH" && action.type !== "REPLACE") adopt(false);
       },
     );
-  }, [router, termId, plan]);
+  }, [router, termId, plan, semester]);
 }

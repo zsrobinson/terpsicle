@@ -120,8 +120,8 @@ function searchParams(termId: string | null) {
 }
 
 /**
- * Generate's filter and preference chips as last left in a term, and its
- * results when they're this term's and last shown.
+ * Generate's filters and preference as last left in a term, and its
+ * results when they're this term's and last shown (or on their way).
  */
 function generateParams(termId: string | null) {
   const run = useGenerateRun.getState();
@@ -130,7 +130,9 @@ function generateParams(termId: string | null) {
     ...(draft ? chipParams(draft) : {}),
     ...(run.view === "results" &&
     run.termId === termId &&
-    run.status.kind === "done"
+    (run.status.kind === "done" ||
+      run.status.kind === "loading" ||
+      run.status.kind === "running")
       ? { view: "results" as const }
       : {}),
   };

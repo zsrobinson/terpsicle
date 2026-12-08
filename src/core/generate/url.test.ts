@@ -33,20 +33,10 @@ describe("Generate's chips in its URL", () => {
         respectBlocks: false,
         credits: { min: 12, max: 16.5 },
       },
-      {
-        preset: "custom",
-        weights: {
-          compact: 0,
-          "fewer-days": 0,
-          "later-starts": 0.5,
-          "best-rated": 1,
-          "higher-gpa": 0,
-          "safest-seats": 0,
-        },
-      },
+      { preset: "best-rated" },
     );
     expect(chipParams(c)).toEqual({
-      prefer: "later-starts,best-rated*2",
+      prefer: "best-rated",
       start: 600,
       end: 1020,
       off: "M,F",
@@ -59,10 +49,35 @@ describe("Generate's chips in its URL", () => {
     expect(roundTrip(c)).toEqual(c);
   });
 
-  it("says none when every preference is off", () => {
-    const none = chipsFromParams({ prefer: "none" });
-    expect(chipParams(none).prefer).toBe("none");
-    expect(roundTrip(none)).toEqual(none);
+  it("reads a link from before the Select as its one preference", () => {
+    // The one counted double wins, then the first listed.
+    const parse = (prefer: string) =>
+      chipsFromParams(GenerateTabSearchSchema.parse({ prefer })).rankBy;
+    expect(parse("compact,best-rated*2")).toEqual({ preset: "best-rated" });
+    expect(parse("later-starts,safest-seats")).toEqual({
+      preset: "later-starts",
+    });
+    // Every one off was an even mix: the default now.
+    expect(parse("none")).toEqual(DEFAULT_RANK_BY);
+    expect(chipParams(chips()).prefer).toBeUndefined();
+  });
+
+  it("writes old weights as their heaviest factor", () => {
+    const old = chips(
+      {},
+      {
+        preset: "custom",
+        weights: {
+          compact: 0.5,
+          "fewer-days": 0,
+          "later-starts": 0,
+          "best-rated": 0,
+          "higher-gpa": 1,
+          "safest-seats": 0,
+        },
+      },
+    );
+    expect(chipParams(old).prefer).toBe("higher-gpa");
   });
 
   it("drops a bad param and keeps the rest", () => {
