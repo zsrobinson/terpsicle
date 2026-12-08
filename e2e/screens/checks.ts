@@ -119,6 +119,25 @@ export function recordLayoutShifts(frame: string): void {
     if (innerWidth <= screenWidth || !document.body) return;
     removeEventListener("resize", zoomed);
     record(innerWidth);
+    // Nothing in flow sticks out: then something fixed that doesn't span
+    // the viewport (a popup at its edge), which a phone counts too.
+    if (sideways.at(-1)?.nodes.length === 0)
+      (sideways.at(-1) as { nodes: string[] }).nodes = [
+        ...document.body.querySelectorAll("*"),
+      ]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.right > screenWidth + 0.5 &&
+            Math.round(r.width) !== innerWidth
+          );
+        })
+        .slice(0, 4)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return `${name(el)} [${Math.round(r.left)}–${Math.round(r.right)}, ${getComputedStyle(el).position}]`;
+        });
   });
   const watch = () => {
     const root = document.documentElement;
