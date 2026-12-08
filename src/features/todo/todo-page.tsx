@@ -47,11 +47,16 @@ import { WithTooltip } from "~/ui/tooltip";
 import { WeekAgenda, WeekGrid } from "./calendar";
 import { startTask } from "./composer";
 import { todoCourseColors, useSchedulerCourses } from "./course-colors";
-import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
+import {
+  SyncLine,
+  SyncSheet,
+  TodoSyncButton,
+  TodoSyncPlaceholder,
+} from "./elms";
 import { showUndoInRow } from "./just-checked";
 import { PhoneWeek } from "./phone-week";
 import { SampleWeek } from "./sample";
-import { TodoSaveDot } from "./save-dot";
+import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
   type CourseRow,
   type SidebarSchedule,
@@ -747,10 +752,16 @@ function TodoWorkbench({
               />
             ) : undefined
           }
+          // While the account answers, the save dot's and the sync slot's
+          // places are held where this browser was last signed in, so the
+          // bar's end doesn't jump left when they arrive (the gate's
+          // frame-shift).
           save={
             signedIn
               ? (phone: boolean) => <TodoSaveDot phone={phone} />
-              : undefined
+              : status === "loading"
+                ? () => <TodoSaveDotPlaceholder />
+                : undefined
           }
           status={
             signedIn ? (
@@ -759,6 +770,8 @@ function TodoWorkbench({
                 now={week.props.now}
                 ready={week.phase === "ready"}
               />
+            ) : status === "loading" ? (
+              <TodoSyncPlaceholder />
             ) : undefined
           }
         />
