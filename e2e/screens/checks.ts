@@ -89,19 +89,23 @@ export function recordLayoutShifts(frame: string): void {
   (
     window as unknown as { __screensSideways: typeof sideways }
   ).__screensSideways = sideways;
+  // The screen's own width: once a phone has zoomed out, the root is as
+  // wide as the page, and a page before its viewport tag is 980px wide.
+  const screenWidth = screen.width;
   const watch = () => {
     const root = document.documentElement;
     if (!document.body) {
       requestAnimationFrame(watch);
       return;
     }
-    const view = root.clientWidth;
-    if (root.scrollWidth > view + 1) {
+    const view = Math.min(root.clientWidth, screenWidth);
+    // Even 1px: that's enough for a phone to zoom out.
+    if (root.scrollWidth > view) {
       const out = [...document.body.querySelectorAll("*")].filter((el) => {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.right <= view + 1) return false;
+        if (r.width === 0 || r.right <= view + 0.5) return false;
         const parent = el.parentElement?.getBoundingClientRect();
-        return !parent || parent.right <= view + 1;
+        return !parent || parent.right <= view + 0.5;
       });
       sideways.push({
         at: Math.round(performance.now()),

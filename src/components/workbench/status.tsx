@@ -49,7 +49,7 @@ export function SyncSlotFace({
  * (`compact`). Its count starts at the slot's start, so a count that grows
  * or shrinks moves nothing, itself included. `wordsFrom` is the
  * width where the words start (the scheduler's bar folds them to the glyph
- * below 1024px).
+ * and number below 1536px, as it hides its credits there).
  */
 export function ProblemsSlot({
   compact,
@@ -57,7 +57,7 @@ export function ProblemsSlot({
   children,
 }: {
   compact: boolean;
-  wordsFrom?: "lg";
+  wordsFrom?: "2xl";
   children?: ReactNode;
 }) {
   return (
@@ -65,7 +65,7 @@ export function ProblemsSlot({
       data-problems-slot=""
       className={cn(
         "flex min-w-0 shrink-0 justify-start",
-        compact ? "w-14" : wordsFrom ? "w-14 lg:w-40" : "w-40",
+        compact ? "w-14" : wordsFrom ? "w-14 2xl:w-40" : "w-40",
       )}
     >
       {children}
@@ -117,12 +117,18 @@ export function ProblemsStatus({
   counts,
   checking = false,
   compact,
+  wordsFrom,
   shortcut,
   onOpen,
 }: {
   counts: Record<Severity, number>;
   checking?: boolean;
   compact: boolean;
+  /**
+   * Its words only from this width, its glyph and number below it: by CSS,
+   * so the first paint already has the count it keeps (ProblemsSlot).
+   */
+  wordsFrom?: "2xl";
   /** The Problems view's shortcut, for the tooltip. */
   shortcut?: string;
   onOpen: () => void;
@@ -142,7 +148,11 @@ export function ProblemsStatus({
             data-testid="problems-checking"
             className="size-3.5 shrink-0 rounded-full"
           />
-          {compact ? null : <Skeleton className="h-3 w-19" />}
+          {compact ? null : (
+            <Skeleton
+              className={cn("h-3 w-19", wordsFrom && "max-2xl:hidden")}
+            />
+          )}
         </button>
       </WithTooltip>
     );
@@ -167,14 +177,25 @@ export function ProblemsStatus({
         )}
       >
         <Icon size={14} aria-hidden="true" className="shrink-0" />
-        <span
-          className={cn(
-            "tnum min-w-0 truncate",
-            compact && n === 0 && "sr-only",
-          )}
-        >
-          {compact && n > 0 ? n : words}
-        </span>
+        {compact ? (
+          <span className={cn("tnum", n === 0 && "sr-only")}>
+            {n > 0 ? n : words}
+          </span>
+        ) : (
+          <>
+            {wordsFrom && n > 0 ? (
+              <span className="tnum 2xl:hidden">{n}</span>
+            ) : null}
+            <span
+              className={cn(
+                "tnum min-w-0 truncate",
+                wordsFrom && "max-2xl:hidden",
+              )}
+            >
+              {words}
+            </span>
+          </>
+        )}
       </button>
     </WithTooltip>
   );

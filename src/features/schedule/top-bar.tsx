@@ -10,7 +10,6 @@ import {
 import { SCHEDULE_PATH } from "~/core/routing";
 import { ScheduleShare } from "~/features/share/schedule-share";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
-import { useMediaQuery } from "~/hooks/use-media-query";
 import { useCatalog } from "~/state/catalog-store";
 import {
   useCreditsLabel,
@@ -103,31 +102,25 @@ function Credits() {
   );
 }
 
-/**
- * Below 1024px the bar's context needs the room "No problems" takes: the
- * count is its glyph and number there, and its words are in the tooltip.
- * Asked as "narrow", so a server render (no window) draws the words.
- */
-const NARROW_BAR = "(max-width: 1023.98px)";
-
 /** The problem count, which opens the Problems tab (~/components/workbench/status). */
 function ProblemsButton({ compact }: { compact: boolean }) {
   const { checking } = usePlanProblemsState();
   const counts = useProblemCounts();
-  const narrow = useMediaQuery(NARROW_BAR);
   // An empty plan has nothing to check: "No problems" on a first visit is
   // noise beside the two ways to start. The rail's Problems tab stays.
   const empty = useCurrentPlan()?.plan.courses.length === 0;
   return (
     // Its place is kept on an empty plan too, so nothing moves when the
     // first course comes: "No problems" at its widest, the glyph's below
-    // 1024px (ProblemsSlot).
-    <ProblemsSlot compact={compact} wordsFrom="lg">
+    // 1536px, where the term's plans need the room (as for the credits),
+    // and its words are its name and in its tooltip (ProblemsSlot).
+    <ProblemsSlot compact={compact} wordsFrom="2xl">
       {empty ? null : (
         <ProblemsStatus
           counts={counts}
           checking={checking}
-          compact={compact || narrow}
+          compact={compact}
+          wordsFrom="2xl"
           shortcut={tabById("problems").shortcut}
           onOpen={() => openTab("problems", "click")}
         />
