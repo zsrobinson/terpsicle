@@ -18,6 +18,7 @@ import { problemWords } from "~/features/courses/problem-words";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { instructorsLabel } from "~/features/courses/section-words";
 import { usePlanProblems } from "~/state/hooks";
+import { Checkbox } from "~/ui/checkbox";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyCode, setRegistered } from "./actions";
@@ -119,19 +120,14 @@ function Row({
         // Fixed width, so codes line up with or without the checkbox.
         <span className="flex w-9 items-center gap-2 pt-1">
           {readOnly ? null : (
-            <WithTooltip
-              label={done ? "Mark as not registered" : "Mark as registered"}
-            >
-              <input
-                type="checkbox"
-                aria-label={`Registered for ${name}`}
-                checked={done}
-                onChange={(e) =>
-                  setRegistered(planId, ref.key, e.target.checked)
-                }
-                className="size-3.5 shrink-0 accent-accent"
-              />
-            </WithTooltip>
+            // The kit's check, so it draws itself like Todo's (§5, row 4).
+            <Checkbox
+              tooltip={done ? "Mark as not registered" : "Mark as registered"}
+              aria-label={`Registered for ${name}`}
+              checked={done}
+              onChange={(e) => setRegistered(planId, ref.key, e.target.checked)}
+              haptic
+            />
           )}
           <span className="tnum ml-auto text-faint text-xs">{index + 1}</span>
         </span>

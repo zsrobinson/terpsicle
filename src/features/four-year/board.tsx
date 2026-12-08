@@ -40,6 +40,7 @@ import {
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { CARD_SURFACE } from "~/ui/card";
+import { Digits } from "~/ui/digits";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { moveEntry, removeGrades } from "./actions";
@@ -328,9 +329,10 @@ function TermCredits({ term }: { term: FourYearTerm }) {
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
   return (
-    <span className="tnum shrink-0 text-muted text-xs">
-      {columnCredits(summary)}
-    </span>
+    <Digits
+      text={columnCredits(summary)}
+      className="shrink-0 text-muted text-xs"
+    />
   );
 }
 

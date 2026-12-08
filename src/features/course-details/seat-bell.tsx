@@ -13,6 +13,7 @@ import { currentPath, GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { SwapIcon, SwapText } from "~/ui/swap";
 import { WithTooltip } from "~/ui/tooltip";
 
 // Seat watch (SPEC §3.12, V2.md §6.5): "Watch for a seat" (a bell) on a low
@@ -88,8 +89,10 @@ export function SeatBell({
         disabled={busy}
         onClick={onClick}
       >
-        <BellIcon filled={watching} />
-        {words}
+        <SwapIcon state={watching ? "on" : "off"}>
+          <BellIcon filled={watching} />
+        </SwapIcon>
+        <SwapText>{words}</SwapText>
       </Button>
     ) : (
       <button
@@ -109,7 +112,9 @@ export function SeatBell({
             : cn("text-muted hover:text-fg", compact ? "w-6" : "w-7"),
         )}
       >
-        <BellIcon filled={watching} />
+        <SwapIcon state={watching ? "on" : "off"}>
+          <BellIcon filled={watching} />
+        </SwapIcon>
         {watching ? "Watching" : null}
       </button>
     );

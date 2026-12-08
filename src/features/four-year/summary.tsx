@@ -7,6 +7,7 @@ import { formatPlanGpa } from "~/core/four-year/gpa";
 import type { CourseColor, DeptCode } from "~/core/schema";
 import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { Digits } from "~/ui/digits";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   DepartmentColorItems,
@@ -77,7 +78,8 @@ function FigureNumber({
       className="flex items-baseline gap-1"
     >
       <span className={cn("font-semibold text-xl leading-none", width)}>
-        {n}
+        {/* A recomputed figure rolls its changed digits (§5, row 3). */}
+        <Digits text={n} />
       </span>
       {unit ? <span className="text-muted text-xs"> {unit}</span> : null}
     </span>

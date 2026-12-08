@@ -62,7 +62,13 @@ describe("Share, over the calendar", () => {
       within(popover).getByRole("button", { name: "Copy link" }),
     );
     expect(writeText).toHaveBeenCalledWith(url.toString());
-    expect(await screen.findByText("Copied link")).toBeVisible();
+    // Said in place, and to a screen reader, not in a toast.
+    expect(
+      await within(popover).findByRole("button", { name: "Copied" }),
+    ).toBeVisible();
+    expect(within(popover).getByRole("status")).toHaveTextContent(
+      "Copied link",
+    );
     expect(track).toHaveBeenCalledWith("share_link_copied", {
       product: "schedule",
     });

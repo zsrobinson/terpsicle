@@ -181,8 +181,7 @@
  *
  *   --ease-out      entrances and swaps
  *   --ease-in-out   things that move while staying on screen
- *   --ease-spring   a spring with about 4% overshoot: a switch's thumb, a
- *                   drawn check
+ *   --ease-spring   a spring with about 4% overshoot: a switch's thumb
  *   --ease-sheet    sheets, the drawer, the sidebar panel
  *
  * The names before §5 (--dur-pop, --dur-control, --dur-reveal, --dur-tab,
@@ -870,10 +869,13 @@
     mask:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
       center / contain no-repeat;
-    transform: scale(0);
+    /* Drawn left to right as it's checked (docs/PRODUCT-MODEL.md §5,
+       row 4), and gone at once when it's cleared. */
+    clip-path: inset(0 100% 0 0);
   }
   &:checked::before {
-    transform: scale(1);
+    clip-path: inset(0);
+    transition: clip-path var(--dur-base) var(--ease-out);
   }
   @media (forced-colors: active) {
     border-color: CanvasText;

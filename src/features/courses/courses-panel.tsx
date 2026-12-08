@@ -56,6 +56,8 @@ import {
   ActionMenuSeparator,
   ActionMenuSub,
 } from "~/ui/action-menu";
+import { useSettled } from "~/ui/collapse";
+import { Digits } from "~/ui/digits";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -80,6 +82,8 @@ export function CoursesPanel() {
   const problems = usePlanProblems();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
   const catalogFailed = useCatalog((s) => s.termsState === "error");
+  // A course added after the plan has loaded settles in (§5, row 2).
+  const arrive = useSettled(current !== null);
 
   if (!current && catalogFailed) {
     // The canvas says what failed, with Try again; the panel doesn't
@@ -114,17 +118,22 @@ export function CoursesPanel() {
         title={<PlanHeading current={current} />}
         // A phone's bar has room for a shared plan's pill alone, so the
         // term it's for is said here (the bar says it on a computer).
-        sub={[
-          current.source === "shared" && phone ? term?.name : null,
-          // Home's words for an empty plan, and all the panel says: its
-          // ways in are on the canvas. "0 courses · 0 credits" reads as a
-          // score.
-          ...(plan.courses.length === 0
-            ? ["No courses yet"]
-            : [count, credits]),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        // The counts roll as courses come and go (§5, row 3).
+        sub={
+          <Digits
+            text={[
+              current.source === "shared" && phone ? term?.name : null,
+              // Home's words for an empty plan, and all the panel says: its
+              // ways in are on the canvas. "0 courses · 0 credits" reads as a
+              // score.
+              ...(plan.courses.length === 0
+                ? ["No courses yet"]
+                : [count, credits]),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+        }
       />
       <PanelBody>
         <DraftLine current={current} />
@@ -141,6 +150,7 @@ export function CoursesPanel() {
                 color={colors[entry.courseCode] ?? "blue"}
                 problems={flagged.get(entry.courseCode)}
                 readOnly={readOnly}
+                arrive={arrive}
               />
             ))}
           </ul>
@@ -160,6 +170,7 @@ export function CoursesPanel() {
                     courseCode={entry.courseCode}
                     title={index?.courses.get(entry.courseCode)?.title}
                     readOnly={readOnly}
+                    arrive={arrive}
                   />
                 ))}
               </ul>
@@ -209,6 +220,7 @@ function PlacedRow({
   color,
   problems,
   readOnly,
+  arrive,
 }: {
   entry: PlanCourse;
   termId: TermId;
@@ -217,6 +229,7 @@ function PlacedRow({
   color: CourseColor;
   problems: readonly Problem[] | undefined;
   readOnly: boolean;
+  arrive: boolean;
 }) {
   const { courseCode, sectionCode } = entry;
   // Placed rows always have both; the filter above guarantees it.
@@ -239,6 +252,7 @@ function PlacedRow({
 
   const row = (
     <ListRow
+      arrive={arrive}
       // Lit while its ⋯ menu, right-click menu or color dot is open.
       className="group items-start hover:bg-hover menu-open:bg-hover"
       lead={
@@ -360,13 +374,16 @@ function BookmarkRow({
   courseCode,
   title,
   readOnly,
+  arrive,
 }: {
   courseCode: CourseCode;
   title: string | undefined;
   readOnly: boolean;
+  arrive: boolean;
 }) {
   const row = (
     <ListRow
+      arrive={arrive}
       density="compact"
       className="group hover:bg-hover menu-open:bg-hover"
       lead={

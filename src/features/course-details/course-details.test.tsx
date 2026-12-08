@@ -306,7 +306,10 @@ describe("Course details", () => {
       const header = screen.getByRole("button", { name: /^Jada Abernathy/ });
       await user.click(header);
       expect(header).toHaveAttribute("aria-expanded", "false");
-      expect(document.querySelector('[data-section="0101"]')).toBeNull();
+      // The rows fold away, then go (ui/collapse.tsx).
+      await waitFor(() =>
+        expect(document.querySelector('[data-section="0101"]')).toBeNull(),
+      );
       expect(row("0301")).toBeInTheDocument();
       expect(useUi.getState().collapsedGroups).toHaveLength(1);
 

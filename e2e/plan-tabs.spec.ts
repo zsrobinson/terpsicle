@@ -236,7 +236,7 @@ test.describe("register", () => {
     const popover = page.getByRole("dialog", { name: "Share Plan A" });
     await expect(popover).toContainText("in the URL itself");
     await popover.getByRole("button", { name: "Copy link" }).click();
-    await expect(page.getByText("Copied link")).toBeVisible();
+    await expect(popover.getByRole("button", { name: "Copied" })).toBeVisible();
     const link = await page.evaluate(() => navigator.clipboard.readText());
     await expect(
       popover.getByRole("textbox", { name: "Share link" }),

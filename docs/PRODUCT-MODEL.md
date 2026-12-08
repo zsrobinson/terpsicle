@@ -389,7 +389,7 @@ Motion shows a relationship from the model, or it isn't there. Navigation betwee
 | `--dur-sheet` | 450ms | sheets and drawer detents (unchanged) |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | entrances, swaps |
 | `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | things that move while staying on screen |
-| `--ease-spring` | a `linear()` spring, about 4% overshoot | switch thumb, drawn check |
+| `--ease-spring` | a `linear()` spring, about 4% overshoot | switch thumb |
 | `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | sheets, drawer, panel (unchanged) |
 
 Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights open with `grid-template-rows: 0fr → 1fr`; never `transition: all`; exits are faster than entrances; every value is a token (*tokens test: a raw duration or bezier fails*).
@@ -401,7 +401,7 @@ Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights o
 | 1 | A section enters or leaves the week; a course enters or leaves a semester | Something of yours changed | Settles from 98% scale with a fade, `--dur-base`, `--ease-out`. A ghost fades in, never pops. Undo plays it back. |
 | 2 | Rows make room | Same | `Collapse` (grid rows) with a fade, `--dur-base`; neighbors glide. Courses, Todo, seat watches, chat messages, reactions. |
 | 3 | A number recomputed | The canvas answered | `Digits`: only changed digits roll, tabular figures, `--dur-quick`. Credits, seats, GPA, counts. |
-| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. `DrawnCheck` on `--ease-spring`: Registered, a done task. |
+| 4 | A state you set | Confirmation in place | `SwapText` (soft blur cross-fade): Watch to Watching, Copy link to Copied, press-twice labels. The kit `Checkbox` draws its check left to right (`rhea-check`, `--dur-base` on `--ease-out`): Registered, a done task. |
 | 5 | Which one of several | Position in the frame | One `SlidingPill`, `--dur-base`, `--ease-in-out`: the phone tab bar (17B, as is), the drawer's tool strip, the rail's current tool, segmented controls. |
 | 6 | Where a floating thing came from | Anchoring | Popups grow from their trigger (Base UI's `--transform-origin`), 96% and fade in on `--dur-base`, out on `--dur-quick`. Tooltips arrive late, travel between neighbors without re-fading, leave at once. Dialogs from 97%, no backdrop. Toasts rise with a fade, three deep. |
 | 7 | Depth on a phone | Going in and coming back | Push and pop slide; the drawer snaps between detents on `--dur-sheet`. |
@@ -514,7 +514,7 @@ One task per PR, in order. One heavy build at a time (marked H); small ones (S) 
 | 11 | **Todo and Chat on the shared panel; any emoji** (H; may split in two). Panel anatomy; fixed week grid; `/chat` opens the latest room; the 23C picker and schema. | `features/todo`, `features/chat`, `core/schema/chat.ts`, `server/chat`, `ui/popover` | `/todo`, `/todo/connect`, `/chat/*`. Known failure 14 removed. New: picker open, search, cap reached; a message with wrapped reactions. |
 | 12 | **The missing page; Settings' loading** (S). 25C per §3; static rows in notifications. | `features/site/route-states.tsx`, `core/search`, `features/settings` | New `not found` states (course match, instructor match, no match, offline). Known failure 13 removed. |
 | 13 | **Reviews in the frame** (S to H; after question 2). The thin page, or just fixed rows if the tab stays a way out; the review composer page tidied to §3 behind the flag. | `features/reviews`, `routes/reviews.*` | `/reviews` all states; composer states in mock mode. Known failure 11 removed; `KNOWN_FAILURES` empty. |
-| 14 | **Motion kit** (H). Tokens and aliases; `SwapText`, `SwapIcon`, `Digits`, `Collapse`, `DrawnCheck`, `SlidingPill`; applied per §5's table; raw-duration lint; glossary fix. | `styles.css`, `ui/*` (new pieces), `core` helpers, callers | Still captures unchanged (the gate settles after animations). Recorded clips in the PR's report. |
+| 14 | **Motion kit** (H). Tokens and aliases; `SwapText`, `SwapIcon`, `Digits`, `Collapse`, the drawn check, `SlidingPill`; applied per §5's table; raw-duration lint; glossary fix. | `styles.css`, `ui/*` (new pieces), `core` helpers, callers | Still captures unchanged (the gate settles after animations). Recorded clips in the PR's report. |
 | 15 | **Names and order** (S; after questions 1 and 3; can land any time after PR 4). "Four-year" label, tab order, `CONTEXT.md` and copy sweep. | `product-tabs.tsx`, `tab-bar.tsx`, `brand`, copy | Every capture's bar and tab bar; Home's section title. |
 
 Report shape after each heavy PR: the changed states' captures (phone and desktop, light and dark) from the preview branch, the critic's verdict, and three lists: shipped, in review, left.
