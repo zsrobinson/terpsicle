@@ -1,5 +1,6 @@
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Day } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell } from "~/features/schedule/test-utils";
 import {
@@ -25,7 +26,7 @@ vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 let media: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   localStorage.clear();
-  useUi.setState({ calendarView: "day", agendaDay: "M" });
+  useUi.setState({ calendarView: "day" });
   media = vi.spyOn(window, "matchMedia").mockImplementation(
     (query) =>
       ({
@@ -38,7 +39,8 @@ beforeEach(() => {
 });
 afterEach(() => media.mockRestore());
 
-async function renderDemoPhone() {
+/** `day`: the day the agenda shows, or null for where it opens on its own. */
+async function renderDemoPhone(day: Day | null = "M") {
   const view = await renderShell();
   await act(async () => {
     useWorkspace.setState({
@@ -51,6 +53,9 @@ async function renderDemoPhone() {
     });
     await useCatalog.getState().ensureTerm(fixtureTermId);
     await loadCampus(view.queryClient);
+    // After the render, which resets the stores: the tests read Monday,
+    // whatever day they run on.
+    useUi.setState({ agendaDay: day });
   });
   return view;
 }
@@ -122,8 +127,7 @@ describe("a phone's day on a weekend", () => {
     // Sunday, December 6, 2026: only the clock is fixed.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 6, 12));
-    useUi.setState({ agendaDay: null });
-    await renderDemoPhone();
+    await renderDemoPhone(null);
     expect(
       await screen.findByRole("region", { name: "Monday's classes" }),
     ).toBeVisible();
@@ -140,8 +144,7 @@ describe("a phone's day on a weekend", () => {
     // Wednesday, December 9, 2026.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 9, 12));
-    useUi.setState({ agendaDay: null });
-    await renderDemoPhone();
+    await renderDemoPhone(null);
     const wednesday = await screen.findByRole("radio", {
       name: /^Wednesday, today,/,
     });

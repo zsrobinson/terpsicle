@@ -18,12 +18,24 @@ export async function demoPlanOnScreen(
 ): Promise<void> {
   await scheduleCalendar(page).waitFor({ timeout });
   const monday = page.getByRole("radio", { name: /^Monday/ });
-  if (await monday.count()) await monday.click();
-  await expect(
-    scheduleCalendar(page)
-      .getByRole("button", { name: /^CMSC351 0301/ })
-      .first(),
-  ).toBeVisible({ timeout });
+  const block = scheduleCalendar(page)
+    .getByRole("button", { name: /^CMSC351 0301/ })
+    .first();
+  // Until the plan loads the calendar is an empty week, even on a phone,
+  // so wait for what only a loaded plan shows: the phone's day picker, or
+  // the class on the week's grid.
+  await expect(monday.or(block).first()).toBeVisible({ timeout });
+  if (!(await monday.count())) {
+    await expect(block).toBeVisible({ timeout });
+    return;
+  }
+  // The day opens on today. Monday is picked until the demo plan's classes
+  // are on it: a tap while the plan was still loading didn't hold, and on
+  // any day but Monday or a weekend the agenda stayed on today's classes.
+  await expect(async () => {
+    await monday.click({ timeout: 2_000 });
+    await expect(block).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout });
 }
 
 /**
