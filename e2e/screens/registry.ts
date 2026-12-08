@@ -29,6 +29,11 @@ export type CheckId =
   | "axe"
   /** The frame (top bar, tab bar) moved after it was painted. */
   | "frame-shift"
+  /**
+   * The bar, its start or its account cluster differs between first paint
+   * and settled, or between products (docs/PRODUCT-MODEL.md §2.2).
+   */
+  | "frame-same"
   /** Cumulative layout shift over 0.02 from navigation to settled. */
   | "cls"
   /** Not exactly one level-1 heading. */
@@ -130,6 +135,21 @@ async function scheduleView(page: Page) {
     0,
     LOAD,
   );
+}
+
+/** The bar's save dot in one of its shapes (~/features/sync/save-dot). */
+const saveDot = (page: Page, shape: "saved" | "saving" | "unsaved") =>
+  page.locator(`[data-slot="app-bar"] [data-save-shape="${shape}"]`);
+
+/** The signed-in account control's menu, open (a sheet on a phone). */
+async function openAccountMenu(page: Page) {
+  await page
+    .locator('[data-slot="app-bar"]')
+    .getByRole("button", { name: /^Account: / })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: /Sign out/ }).first(),
+  ).toBeVisible(LOAD);
 }
 
 /** Plan's fixed day (as its specs use): Fall 2026, eight semesters ahead. */
@@ -258,6 +278,46 @@ export const SCREENS: readonly ScreenState[] = [
     signedIn: true,
     ready: heading(/^Good /, 1),
   },
+  // The account control (docs/PRODUCT-MODEL.md §2.5): signed in, its menu;
+  // signed out, Sign in and ⋯'s menu. A phone's is a sheet.
+  {
+    route: "/home",
+    state: "account menu signed in",
+    kind: "signed in",
+    path: "/home",
+    signedIn: true,
+    only: "desktop",
+    ready: async (page) => {
+      await heading(/^Good /, 1)(page);
+      await openAccountMenu(page);
+    },
+  },
+  {
+    route: "/home",
+    state: "account menu signed out",
+    kind: "signed out",
+    path: "/home",
+    ready: async (page) => {
+      await heading(/^Good /, 1)(page);
+      await page
+        .locator('[data-slot="app-bar"]')
+        .getByRole("button", { name: "More" })
+        .click();
+      await expect(page.getByRole("menu").first()).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/home",
+    state: "account sheet",
+    kind: "signed in",
+    path: "/home",
+    signedIn: true,
+    only: "phone",
+    ready: async (page) => {
+      await heading(/^Good /, 1)(page);
+      await openAccountMenu(page);
+    },
+  },
   {
     route: "/signin",
     state: "signed out",
@@ -292,6 +352,89 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/schedule/courses?demo=1",
     signedIn: true,
     ready: (page) => demoPlanOnScreen(page, LOAD.timeout),
+  },
+  // The save dot (docs/PRODUCT-MODEL.md §6.1): saved, saving and not saved
+  // to your account yet, and its popover. A phone's saved dot keeps its
+  // place unseen.
+  {
+    route: "/schedule/courses",
+    state: "save dot saved",
+    kind: "signed in",
+    path: "/schedule/courses?demo=1",
+    signedIn: true,
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await expect(saveDot(page, "saved")).toBeAttached(LOAD);
+    },
+  },
+  {
+    route: "/schedule/courses",
+    state: "save dot saving",
+    kind: "signed in",
+    path: "/schedule/courses?demo=1",
+    signedIn: true,
+    // The account never answers, so the save stays under way.
+    setup: async (page) => {
+      await page.route("**/api/sync/**", () => new Promise(() => {}));
+    },
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await expect(saveDot(page, "saving")).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/courses",
+    state: "save dot offline",
+    kind: "signed in",
+    path: "/schedule/courses?demo=1",
+    signedIn: true,
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await page.context().setOffline(true);
+      await expect(saveDot(page, "unsaved")).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/courses",
+    state: "save dot popover, couldn't save",
+    kind: "error",
+    path: "/schedule/courses?demo=1",
+    signedIn: true,
+    // The account answers every save with an error.
+    setup: async (page) => {
+      await page.route("**/api/sync/**", (route) =>
+        route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: "{}",
+        }),
+      );
+    },
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      const dot = saveDot(page, "unsaved");
+      await expect(dot).toBeVisible(LOAD);
+      await dot.click();
+      await expect(
+        page.getByRole("dialog", { name: "Where your changes are" }),
+      ).toBeVisible(LOAD);
+    },
+  },
+  // Signed out, the popover offers Google's button. A phone shows no saved
+  // dot to press: its account menu's line says it.
+  {
+    route: "/schedule/courses",
+    state: "save dot popover, signed out",
+    kind: "signed out",
+    path: "/schedule/courses?demo=1",
+    only: "desktop",
+    ready: async (page) => {
+      await demoPlanOnScreen(page, LOAD.timeout);
+      await saveDot(page, "saved").click();
+      await expect(
+        page.getByRole("dialog", { name: "Where your changes are" }),
+      ).toBeVisible(LOAD);
+    },
   },
   ...SCHEDULE_TABS.map(
     ([tab]): ScreenState => ({
@@ -656,21 +799,14 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
 
   // What's left of layout shift after the first run's fixes: content that
   // arrives after the first paint and moves what's drawn. Each waits on its
-  // own change; none is the frame's hints, which this PR fixed.
+  // own change. The frame itself paints once (docs/PRODUCT-MODEL.md §2.2):
+  // its slots keep their widths from the first paint, so neither the
+  // scheduler's bar nor Plan's lists a frame shift any more.
 
-  // The scheduler's bar fills in as the term's data loads: the term
-  // switcher's skeleton is narrower than the term, the plans' row grows
-  // from 16 to 32px, and sync and the problem count arrive (on a phone, in
-  // its measured compact bar). Reserving each one's place is its own PR.
-  ...SCHEDULER.map(
-    (route): KnownFailure => ({
-      route,
-      check: "frame-shift",
-      reason: "the scheduler's bar fills in as its data loads; its own PR",
-    }),
-  ),
-  // The workbench settles with it: the calendar moves down 50px on a
-  // desktop, a phone's sheet and lists move as their rows come.
+  // The scheduler's workbench settles as its data loads: the calendar moves
+  // down 50px on a desktop, a phone's sheet and lists move as their rows
+  // come (§6.8 row 6: the grid's fixed position and the phone drawer, the
+  // phone workbench's PR).
   ...SCHEDULER.map(
     (route): KnownFailure => ({
       route,
@@ -688,20 +824,12 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     reason: "a phone's week blocks are narrower than a course code",
   },
   // Plan: the sidebar opens after the page hydrates, pushing the board
-  // 359px right on a desktop (Import's check step draws no board to push);
-  // the bar's credits change width as the plan loads.
+  // 359px right on a desktop (Import's check step draws no board to push).
   ...PLAN.filter((route) => route !== "/plan/import").map(
     (route): KnownFailure => ({
       route,
       check: "cls",
       reason: "Plan's sidebar opens after hydrating and pushes the board",
-    }),
-  ),
-  ...PLAN.map(
-    (route): KnownFailure => ({
-      route,
-      check: "frame-shift",
-      reason: "Plan's bar status changes width as the plan loads",
     }),
   ),
   // Pages whose content arrives late and pushes what's below it.

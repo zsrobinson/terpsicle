@@ -110,7 +110,10 @@ export function summary(all: CaptureRecord[]): string {
     lines.push("");
   }
   // Reported, never failed, until the product model's PR 6.
-  const undeclared = undeclaredStates(all.map((r) => r.route));
+  // Routes only: the gate's own runs across them (`frame-same`) aren't one.
+  const undeclared = undeclaredStates(
+    all.map((r) => r.route).filter((route) => route.startsWith("/")),
+  );
   if (undeclared.length > 0) {
     lines.push(
       "### States not declared",

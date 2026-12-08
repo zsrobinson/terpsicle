@@ -156,6 +156,204 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
   return findings;
 }
 
+/**
+ * The frame's parts that `frame-same` holds still: the bar, its start (the
+ * wordmark and product tabs, from 1100px) and the account cluster at its
+ * end (docs/PRODUCT-MODEL.md §2.2).
+ */
+export const FRAME_REGIONS = {
+  bar: '[data-slot="app-bar"]',
+  start: '[data-frame-region="start"]',
+  account: '[data-slot="account-cluster"]',
+} as const;
+export type FrameRegion = keyof typeof FRAME_REGIONS;
+
+/** A region's box in CSS pixels, whole; null where it isn't drawn. */
+export type RegionBox = { x: number; y: number; w: number; h: number };
+export type FrameBoxes = Record<FrameRegion, RegionBox | null>;
+
+/** Which of a box's numbers to compare, per region. */
+export type FrameProps = Record<FrameRegion, readonly (keyof RegionBox)[]>;
+
+/** Every number of every region: first paint against settled. */
+export const ALL_FRAME_PROPS: FrameProps = {
+  bar: ["x", "y", "w", "h"],
+  start: ["x", "y", "w", "h"],
+  account: ["x", "y", "w", "h"],
+};
+
+/**
+ * Between products, the start's width is the one thing that may change:
+ * the current product's tab is a pill, and each name is its own width.
+ */
+export const ACROSS_PRODUCTS_PROPS: FrameProps = {
+  ...ALL_FRAME_PROPS,
+  start: ["x", "y", "h"],
+};
+
+/** How far a box may differ, in CSS pixels: rounding, not movement. */
+export const FRAME_TOLERANCE = 1;
+
+/**
+ * Each frame region's box now, in the page: serialized whole, so it uses
+ * nothing from outside itself.
+ */
+export function measureFrame(regions: Record<string, string>): {
+  boxes: Record<string, { x: number; y: number; w: number; h: number } | null>;
+  scrollY: number;
+} {
+  const boxes: Record<
+    string,
+    { x: number; y: number; w: number; h: number } | null
+  > = {};
+  for (const [region, selector] of Object.entries(regions)) {
+    const el = document.querySelector(selector);
+    const r = el?.getBoundingClientRect();
+    boxes[region] =
+      r && r.width > 0 && r.height > 0
+        ? {
+            x: Math.round(r.x),
+            y: Math.round(r.y),
+            w: Math.round(r.width),
+            h: Math.round(r.height),
+          }
+        : null;
+  }
+  return { boxes, scrollY: Math.round(window.scrollY) };
+}
+
+/**
+ * Records the frame's boxes at its first paint: an init script, so it's in
+ * place before the page's own code. Each animation frame runs before that
+ * frame's paint, so the first one that finds the bar drawn has what the
+ * first paint shows. Read with `frameSame`.
+ */
+export function recordFirstFrame(regions: Record<string, string>): void {
+  type Boxes = Record<
+    string,
+    { x: number; y: number; w: number; h: number } | null
+  >;
+  const store = window as unknown as {
+    __screensFirstFrame?: { boxes: Boxes; scrollY: number; at: number };
+  };
+  const measure = (): Boxes => {
+    const boxes: Boxes = {};
+    for (const [region, selector] of Object.entries(regions)) {
+      const r = document.querySelector(selector)?.getBoundingClientRect();
+      boxes[region] =
+        r && r.width > 0 && r.height > 0
+          ? {
+              x: Math.round(r.x),
+              y: Math.round(r.y),
+              w: Math.round(r.width),
+              h: Math.round(r.height),
+            }
+          : null;
+    }
+    return boxes;
+  };
+  const bar = Object.values(regions)[0] ?? "";
+  const tick = () => {
+    const drawn = document.querySelector(bar)?.getBoundingClientRect();
+    if (drawn && drawn.height > 0) {
+      store.__screensFirstFrame = {
+        boxes: measure(),
+        scrollY: Math.round(window.scrollY),
+        at: Math.round(performance.now()),
+      };
+      return;
+    }
+    // A page without the frame (the sign-in page's own) stops looking.
+    if (performance.now() < 30_000) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/**
+ * How the frame differs between two measures, as findings: a region that
+ * appeared or went away, or moved or changed size by more than
+ * FRAME_TOLERANCE in one of the numbers `props` compares. `when` names the
+ * two measures ("first paint → settled").
+ */
+export function frameChanges(
+  before: FrameBoxes,
+  after: FrameBoxes,
+  when: string,
+  props: FrameProps = ALL_FRAME_PROPS,
+): Finding[] {
+  const findings: Finding[] = [];
+  const box = (b: RegionBox) => `${b.x},${b.y} ${b.w}×${b.h}`;
+  for (const region of Object.keys(FRAME_REGIONS) as FrameRegion[]) {
+    const a = before[region];
+    const b = after[region];
+    if (a === null && b === null) continue;
+    if (a === null || b === null) {
+      findings.push({
+        check: "frame-same",
+        element: FRAME_REGIONS[region],
+        detail: `${region} ${a === null ? "appeared" : "went away"} (${when}: ${a ? box(a) : "none"} → ${b ? box(b) : "none"})`,
+      });
+      continue;
+    }
+    const moved = props[region].filter(
+      (p) => Math.abs(a[p] - b[p]) > FRAME_TOLERANCE,
+    );
+    if (moved.length > 0)
+      findings.push({
+        check: "frame-same",
+        element: FRAME_REGIONS[region],
+        detail: `${region} changed ${moved.join(", ")} (${when}: ${box(a)} → ${box(b)})`,
+      });
+  }
+  return findings;
+}
+
+/** Boxes as measured in the page, with every region present (null if not). */
+export function frameBoxes(
+  measured: Record<string, RegionBox | null>,
+): FrameBoxes {
+  return {
+    bar: measured.bar ?? null,
+    start: measured.start ?? null,
+    account: measured.account ?? null,
+  };
+}
+
+/**
+ * The frame at its first paint against the frame settled, as findings.
+ * Scrolled since, its top isn't compared: a bar that scrolls with the page
+ * has moved with it, not under it.
+ */
+export async function frameSame(page: Page): Promise<Finding[]> {
+  const first = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensFirstFrame?: {
+            boxes: Record<string, RegionBox | null>;
+            scrollY: number;
+          };
+        }
+      ).__screensFirstFrame ?? null,
+  );
+  if (first === null) return [];
+  const now = await page.evaluate(measureFrame, FRAME_REGIONS);
+  const props: FrameProps =
+    now.scrollY === first.scrollY
+      ? ALL_FRAME_PROPS
+      : {
+          bar: ["x", "w", "h"],
+          start: ["x", "w", "h"],
+          account: ["x", "w", "h"],
+        };
+  return frameChanges(
+    frameBoxes(first.boxes),
+    frameBoxes(now.boxes),
+    "first paint → settled",
+    props,
+  );
+}
+
 /** The level-1 headings the accessibility tree has: exactly one. */
 export async function oneH1(page: Page): Promise<Finding[]> {
   const h1s = page.getByRole("heading", { level: 1 });

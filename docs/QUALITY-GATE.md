@@ -23,6 +23,7 @@ loaded, hydrated, skeletons gone, fonts in, entry animations finished):
 | `hscroll` | The page scrolls sideways; the finding names what sticks out. |
 | `axe` | Any violation of `e2e/axe.ts`'s rules (WCAG 2.2 AA and best practices, color contrast included), in that theme. |
 | `frame-shift` | The top bar or the phone's tab bar moved at all after it was painted. |
+| `frame-same` | The bar, its start (the wordmark and product tabs) or its account cluster isn't where and as wide as it was at the first paint, give or take a pixel (`docs/PRODUCT-MODEL.md` §2.2). Two more runs per size hold it across the products: a page of each product, Home and Settings, signed out and signed in, where only the start's width (the current product's pill) may differ. |
 | `cls` | Layout shift without recent input, from navigation to settled, totals over 0.02. |
 | `h1` | The page doesn't have exactly one level-1 heading. |
 | `load` | The state didn't come up: its content, hydration or data. The other checks still run. |
@@ -67,7 +68,9 @@ code; and layout shift from content that arrives after the first paint, in
 the scheduler's bar and workbench, Plan's sidebar and bar, and a few pages
 (Home, Reviews, a course, Settings › Notifications, Todo). The frame's own
 first-visit shifts, the second `<h1>`, a course page's heading order and the
-example card's covered label were fixed when it started.
+example card's covered label were fixed when it started. The frame painting
+once (product model PR 4: the frame snapshot, fixed status and context
+slots, the save dot) took the scheduler's and Plan's bars off the list.
 
 ## Read a run
 
