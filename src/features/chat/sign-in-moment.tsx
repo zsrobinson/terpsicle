@@ -2,14 +2,13 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { SCHEDULE_PATH } from "~/core/routing";
 import type { CourseCode } from "~/core/schema";
-import { useSignInAction } from "~/features/auth/sign-in-panel";
+import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { EmptyState } from "~/ui/empty-state";
-import { PageSection } from "~/ui/page-section";
 import { ProductPage } from "~/ui/product-page";
 
-// Chat's front door while you're signed out (V2.md §4.1, §8.6): the kit's
-// first visit, then what we keep and what classmates see, before you sign
-// in. Sign-in comes back to the same room.
+// Chat while you're signed out (V2.md §4.1, §8.6): the shared signed-out
+// template, with what we keep and what classmates see as its "Before you
+// sign in" list. Sign-in comes back to the same room.
 
 export const CHAT_SIGN_IN_POINTS = [
   "Your rooms come from the classes you add in Schedule: a room for each course, your professor's sections and your section.",
@@ -26,29 +25,20 @@ export function SignInMoment({
   /** The course you came to join ("Join CMSC351 chat"), if any. */
   course?: CourseCode;
 }) {
-  const signIn = useSignInAction(returnTo, "chat");
   return (
-    <ProductPage width="note">
-      <EmptyState
-        headingLevel={1}
-        mark={<Mark id="chat" size={40} />}
-        title={course ? `${course} chat` : "Chat rooms for your classes"}
-        line={
-          course
-            ? `Talk with the people in ${course} and your other classes. Sign in to join its room.`
-            : "Talk with the people in your classes. Sign in to see your rooms."
-        }
-        primary={signIn}
-      />
-      <PageSection title="Before you sign in" className="mt-4">
-        <ul className="flex list-disc flex-col gap-2 pl-4 text-muted">
-          {CHAT_SIGN_IN_POINTS.map((point) => (
-            <li key={point}>{point}</li>
-          ))}
-        </ul>
-        <p className="text-muted text-xs">Schedule works without an account.</p>
-      </PageSection>
-    </ProductPage>
+    <SignedOutPage
+      product="chat"
+      title={course ? `${course} chat` : "Chat rooms for your classes"}
+      line={
+        course
+          ? `Sign in to join ${course}'s room and talk with the people in your classes.`
+          : "Sign in to talk with the people in your classes, in a room for each one."
+      }
+      returnTo={returnTo}
+      from="chat"
+      before={CHAT_SIGN_IN_POINTS}
+      footnote="Schedule works without an account."
+    />
   );
 }
 

@@ -56,7 +56,7 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
 }) => {
   await page.goto("/plan");
   await expect(
-    page.getByRole("heading", { name: "Plan your four years" }),
+    page.getByRole("heading", { name: "Start your four-year plan" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Import your transcript" }),
@@ -65,7 +65,10 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
 
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
 
   // A course, from the semester's own "Add a course".

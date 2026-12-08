@@ -53,6 +53,12 @@ export interface WeekFrameProps {
    * moves the grid or changes the hours' height.
    */
   holdOverlayRoom?: boolean;
+  /**
+   * Centered over the hour grid's visible part, right of the gutter, and
+   * scrolled with nothing: an empty plan's first visit (`FirstVisit`). Only
+   * its own content takes the pointer; the grid around it still does.
+   */
+  center?: ReactNode;
   /** Positioned over the hour grid, right of the gutter. */
   children?: (layout: CalendarLayout) => ReactNode;
   /**
@@ -124,6 +130,7 @@ export function WeekFrame({
   top,
   overlay,
   holdOverlayRoom = false,
+  center,
   children,
   bottomInset = 0,
   emptyLabel,
@@ -270,6 +277,18 @@ export function WeekFrame({
             <div aria-hidden="true" style={{ height: bottomInset }} />
           ) : null}
         </div>
+        {center ? (
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center p-4"
+            style={{
+              top: DAY_HEADER_HEIGHT,
+              paddingLeft: GUTTER_WIDTH,
+              paddingBottom: bottomInset,
+            }}
+          >
+            {center}
+          </div>
+        ) : null}
         {/* After the grid in the page's order, though it floats over its
             top: the calendar's first Tab stop stays the week's first class,
             and a hint's button comes after it. */}

@@ -622,6 +622,9 @@ Pasting Testudo's unofficial transcript into Plan: Paste, Check, Import. The pas
 
 **Template**:
 A hand-made starting four-year plan for a major, credited to its source. Copy calls it a **sample plan**, in Plan's Samples view, and adding one fills only empty semesters.
+
+**Empty semesters**:
+The first choice in Plan's Samples view while your plan has nothing in it: start with every semester blank and add courses yourself. Code says `chooseEmptySemesters`.
 _Avoid_: roadmap, preset
 
 **GPA**:
@@ -719,18 +722,26 @@ _Avoid_: section bar, header strip
 How wide a page's column is, picked by how it's read: **note** (560), **reading** (720), **app** (1120) or **full** (edge to edge). A page picks one and never invents its own.
 
 **First visit**:
-What a product shows before there's anything of yours in it: its mark, a headline, one sentence and its actions, the same template in all five.
+What a product shows before there's anything of yours in it: its mark, a headline, one sentence and its actions, the same template in all five. Two paths are one filled button and one outlined, never two of a weight. Schedule's sits on the canvas of an empty plan ("Plan A is empty"); Plan's is "Start your four-year plan". Code says `EmptyState`.
 _Avoid_: onboarding, welcome screen
+
+**Example**:
+A sample of what a product makes, drawn under its first visit with the label "Example" so it's never taken for yours: Plan's sample semesters, Todo's sample week. Nothing in it can be pressed. Code says `EmptyExample`.
+_Avoid_: preview, demo
+
+**Signed-out page**:
+What a product that needs an account (Chat, Todo) shows signed out: a page title naming what you get, one sentence, Google's button and, where there is one, an **example**. The one place Google's button appears outside `/signin`'s own page. Code says `SignedOutPage`.
+_Avoid_: sign-in wall, gate, paywall
 
 **Load rule**:
 How much an agent may run locally: `tsc` once, biome on changed files, the relevant tests with one worker. CI is the verdict.
 
 **Quality gate**:
-The CI job ("Screens") that captures every state of every screen at a phone's and a desktop's size, light and dark, and fails a PR on a mechanical UI slip: covered or clipped text, a second filled button, sideways scroll, axe, layout shift, a missing or extra `<h1>`.
+The CI job ("Screens") that captures every state of every screen at a phone's and a desktop's size, light and dark, and fails a PR on a mechanical UI slip: covered or clipped text, a second filled button, sideways scroll, axe, layout shift, a missing or extra `<h1>`, something painted behind Google's G.
 _Avoid_: visual regression (nothing is compared to a saved picture)
 
 **Screen state**:
-One way a person can meet a screen (filled, empty, signed out, signed in, error, long names), listed in the gate's registry (`e2e/screens/registry.ts`). A **capture** is one state at one size in one theme.
+One way a person can meet a screen (filled, empty, loading, signed out, signed in, error, offline, long names), listed in the gate's registry (`e2e/screens/registry.ts`). Every route declares six: empty, loading, error, signed out, offline and full, or says in a **waiver** why one can't occur there. A **capture** is one state at one size in one theme.
 
 **Known failure**:
 A gate finding listed in the registry with the reason it waits, so CI can pass while it's tracked. It's deleted once fixed, never added to quiet a check.

@@ -189,11 +189,18 @@ test("View schedule goes to the scheduler; sign-in is a plain link", async ({
   await expect(
     page.getByRole("main").getByRole("link", { name: "Sign in with UMD" }),
   ).toHaveAttribute("href", "/signin");
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "View schedule" })
-    .first()
-    .click();
+  // One filled action, the hero's; the closing one says it again in outline.
+  const views = page.getByRole("main").getByRole("link", {
+    name: "View schedule",
+  });
+  await expect(views.first()).toHaveAttribute("data-variant", "default");
+  await expect(views.last()).toHaveAttribute("data-variant", "outline");
+  await expect(
+    page
+      .getByRole("main")
+      .locator('[data-slot="button"][data-variant="default"]'),
+  ).toHaveCount(1);
+  await views.first().click();
   await expect(page).toHaveURL(/\/schedule$/);
   await expect(
     page.getByRole("region", { name: "Week calendar" }),

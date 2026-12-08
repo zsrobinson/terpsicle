@@ -29,7 +29,10 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   // A phone stacks every semester on the page: its card, scrolled to the
   // top of the board, as a person would to use it.
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });

@@ -270,3 +270,48 @@ describe("the Courses tab's four-year line", () => {
     );
   });
 });
+
+describe("an empty plan's first visit", () => {
+  it("offers the four-year plan's courses first, and Search beside them", async () => {
+    await saveFourYear(COLUMN);
+    const { user, sidebar } = await renderPlanTab([panels], "courses", {
+      demo: false,
+    });
+    const guide = await screen.findByTestId("first-visit");
+    const add = await within(guide).findByRole("button", {
+      name: "Add CMSC351, MATH141 and CMSC216",
+    });
+    expect(guide).toHaveTextContent("From your four-year plan");
+    expect(add).toHaveAttribute("data-variant", "default");
+    expect(
+      within(guide).getByRole("button", { name: "Search for a course" }),
+    ).toHaveAttribute("data-variant", "outline");
+    expect(
+      within(guide).queryByRole("button", { name: "Generate plans" }),
+    ).toBeNull();
+    // The panel's line would say it twice.
+    expect(within(sidebar).queryByTestId("four-year-line")).toBeNull();
+    await user.click(add);
+    expect(openPlanNow()?.courses).toEqual([
+      aSavedCourse("CMSC351"),
+      aSavedCourse("MATH141"),
+      aSavedCourse("CMSC216"),
+    ]);
+    // Bookmarked, so the plan isn't empty: the line takes over.
+    await waitFor(() => expect(screen.queryByTestId("first-visit")).toBeNull());
+    expect(
+      await within(sidebar).findByTestId("four-year-line"),
+    ).toBeInTheDocument();
+  });
+
+  it("without a four-year plan, offers Search and Generate", async () => {
+    await renderPlanTab([panels], "courses", { demo: false });
+    const guide = await screen.findByTestId("first-visit");
+    expect(
+      within(guide).getByRole("button", { name: "Search for a course" }),
+    ).toHaveAttribute("data-variant", "default");
+    expect(
+      within(guide).getByRole("button", { name: "Generate plans" }),
+    ).toHaveAttribute("data-variant", "outline");
+  });
+});

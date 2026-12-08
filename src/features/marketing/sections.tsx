@@ -47,8 +47,14 @@ export function FactsSection() {
           ))}
         </dl>
         <div>
+          {/* The hero's button is the page's one filled action (rule 7):
+              this one says the same, in outline. */}
           <LazyTooltip label="No account needed">
-            <Button className="mk-cta" render={<a href={SCHEDULE_PATH} />}>
+            <Button
+              variant="outline"
+              className="mk-cta"
+              render={<a href={SCHEDULE_PATH} />}
+            >
               View schedule
             </Button>
           </LazyTooltip>

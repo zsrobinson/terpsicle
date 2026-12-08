@@ -551,6 +551,62 @@ export async function oneH1(page: Page): Promise<Finding[]> {
   ];
 }
 
+/**
+ * Google's button (docs/PRODUCT-MODEL.md §4.4 rule 12; Google's branding
+ * guidelines): its fill is Google's (`--google-fill`) in whatever state the
+ * capture caught it in, hovered, focused or pressed, and nothing inside it
+ * paints a fill, a picture or a shadow behind the G. The G's own paths are
+ * its four colors, so they aren't looked at. Serialized into the page
+ * whole, so it uses nothing from outside itself.
+ */
+export function inspectBrandFill(): {
+  check: "brand-fill";
+  element: string;
+  detail: string;
+}[] {
+  const out: { check: "brand-fill"; element: string; detail: string }[] = [];
+  const buttons = [
+    ...document.querySelectorAll<HTMLElement>('[data-slot="google-button"]'),
+  ];
+  if (buttons.length === 0) return out;
+  // The token as this theme resolves it, read off an element that has it.
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:absolute;visibility:hidden;background-color:var(--google-fill)";
+  document.body.append(probe);
+  const fill = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const clear = (color: string) =>
+    color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
+  for (const button of buttons) {
+    const element = `a[data-slot=google-button] "${(button.textContent ?? "").trim()}"`;
+    const own = getComputedStyle(button).backgroundColor;
+    if (own !== fill)
+      out.push({
+        check: "brand-fill",
+        element,
+        detail: `its fill is ${own}, not Google's ${fill}`,
+      });
+    for (const inner of button.querySelectorAll("*")) {
+      // Inside the G: its colored paths, which are the mark itself.
+      if (inner.parentElement?.closest("svg")) continue;
+      const style = getComputedStyle(inner);
+      const paints = [
+        clear(style.backgroundColor) ? null : `a ${style.backgroundColor} fill`,
+        style.backgroundImage === "none" ? null : "a background picture",
+        style.boxShadow === "none" ? null : "a shadow",
+      ].filter((p): p is string => p !== null);
+      if (paints.length > 0)
+        out.push({
+          check: "brand-fill",
+          element: `${element} > ${inner.tagName.toLowerCase()}`,
+          detail: `${paints.join(" and ")} inside the button, behind the G`,
+        });
+    }
+  }
+  return out;
+}
+
 /** A panel header's height (docs/PRODUCT-MODEL.md §4 rule 17). */
 export const PANEL_HEADER_HEIGHT = 48;
 

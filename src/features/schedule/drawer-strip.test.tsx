@@ -36,9 +36,15 @@ const tools = () => screen.findByRole("navigation", { name: "Tools" });
 const snap = () => useUi.getState().drawerSnap;
 
 describe("a phone's schedule strip", () => {
+  it("rests at peek on a first visit, its way in on the canvas", async () => {
+    await renderShell({ path: "/schedule" });
+    expect(await screen.findByTestId("first-visit")).toBeInTheDocument();
+    await settle();
+    expect(snap()).toBe("peek");
+  });
+
   it("arrives at peek, wherever the drawer was", async () => {
     act(() => useUi.getState().setDrawerSnap("full"));
-    // Not Courses, so no first-visit guide to rise for.
     await renderShell({ path: "/schedule/search" });
     await settle();
     expect(snap()).toBe("peek");
@@ -50,6 +56,8 @@ describe("a phone's schedule strip", () => {
 
   it("shows the tools, the one you're on pressed", async () => {
     await renderShell();
+    // The first visit rests at peek: raise it to see the strip.
+    act(() => useUi.getState().setDrawerSnap("half"));
     const strip = await tools();
     const buttons = within(strip).getAllByRole("button");
     expect(
@@ -95,6 +103,8 @@ describe("a phone's schedule strip", () => {
 
   it("keeps Travel and Blocks in its More menu", async () => {
     const { user } = await renderShell();
+    // The first visit rests at peek: raise it to see the strip.
+    act(() => useUi.getState().setDrawerSnap("half"));
     await user.click(
       within(await tools()).getByRole("button", { name: "More tools" }),
     );
@@ -133,6 +143,8 @@ describe("a phone's schedule strip", () => {
 
   it("keeps Undo and Redo in the More menu, naming the change", async () => {
     const { user } = await renderShell();
+    // The first visit rests at peek: raise it to see the strip.
+    act(() => useUi.getState().setDrawerSnap("half"));
     const menu = async () => {
       await user.click(
         within(await tools()).getByRole("button", { name: /More tools$/ }),

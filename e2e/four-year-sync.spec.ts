@@ -93,7 +93,10 @@ async function signedInWithPlan(page: Page, user: string) {
   await openPlan(page);
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   await addCourse(page, "CMSC351");
   await signIn(page, user);
   await saved(page);
@@ -122,7 +125,10 @@ test("a four-year plan goes up at sign-in, and two devices see each other's edit
   await openPlan(laptop);
   await laptop.getByLabel("I started at UMD in").click();
   await laptop.getByRole("option", { name: "Fall 2025" }).click();
-  await laptop.getByRole("button", { name: "or add courses yourself" }).click();
+  await laptop
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await laptop.getByRole("button", { name: "Use empty semesters" }).click();
   await addCourse(laptop, "CMSC351");
   await expect(savedInBrowser(laptop)).toBeVisible();
 
@@ -178,7 +184,10 @@ test("a second device opens the account's four-year plan, and keeps its own as a
   await openPlan(phone);
   await phone.getByLabel("I started at UMD in").click();
   await phone.getByRole("option", { name: "Fall 2025" }).click();
-  await phone.getByRole("button", { name: "or add courses yourself" }).click();
+  await phone
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await phone.getByRole("button", { name: "Use empty semesters" }).click();
   await addCourse(phone, "MATH240");
   await signIn(phone, user);
 
@@ -270,7 +279,7 @@ test("signing out and removing plans clears four-year plans too, and the account
   await expect(page).toHaveURL(/\/$/);
   await openPlan(page);
   await expect(
-    page.getByRole("heading", { name: "Plan your four years" }),
+    page.getByRole("heading", { name: "Start your four-year plan" }),
   ).toBeVisible();
 
   const other = await device(browser, baseURL);

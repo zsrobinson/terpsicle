@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { feedWords } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
-import { GoogleSignIn } from "~/features/auth/sign-in-panel";
+import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { usePushAskCard } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
+import { SiteHeader } from "~/features/site/site-page";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
@@ -202,29 +203,31 @@ export function ConnectPage() {
           ? "ELMS link"
           : "Connect ELMS";
   if (status !== "loading" && !on) return <TodoOff />;
+  // Signed out, it's the shared signed-out page (docs/PRODUCT-MODEL.md §4.4
+  // rule 12), and sign-in comes back here.
+  if (status === "signed-out")
+    return (
+      <div className="flex min-h-dvh flex-col bg-bg text-fg">
+        <SiteHeader />
+        <SignedOutPage
+          product="todo"
+          title="Connect ELMS"
+          line="Sign in, then copy your ELMS calendar's link and paste it here, and your deadlines stay with your account."
+          returnTo={TODO_CONNECT_PATH}
+          from="todo"
+          before={[WHAT_COMES_THROUGH]}
+        />
+      </div>
+    );
   return (
     <TodoFrame>
       <PageHeader
-        title={
-          status === "signed-out"
-            ? "Connect ELMS"
-            : (title ?? <Skeleton className="h-6 w-40" />)
-        }
+        title={title ?? <Skeleton className="h-6 w-40" />}
         back={{ label: "Todo", to: TODO_PATH }}
       />
       <div className="flex flex-col gap-6">
         {status === "loading" ? (
           <RowSkeleton rows={3} inset={false} label="Loading" />
-        ) : status === "signed-out" ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-fg">
-              Sign in to connect ELMS. It takes a minute: you copy your
-              calendar's link from ELMS and paste it here, and your deadlines
-              stay with your account.
-            </p>
-            <p className="text-muted">{WHAT_COMES_THROUGH}</p>
-            <GoogleSignIn returnTo={TODO_CONNECT_PATH} from="todo" />
-          </div>
         ) : (
           <SignedIn phase={phase} retry={retry} />
         )}

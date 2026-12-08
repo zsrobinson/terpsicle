@@ -5,7 +5,7 @@ import { EmptyState } from "./empty-state";
 import { renderInRouter } from "./test-utils";
 
 describe("EmptyState", () => {
-  it("has a mark, a headline, one sentence, one filled action and a quiet link", async () => {
+  it("has a mark, a headline, one sentence, one filled action and one outline beside it", async () => {
     renderInRouter(
       <EmptyState
         mark={<svg data-testid="mark" />}
@@ -27,20 +27,26 @@ describe("EmptyState", () => {
     const primary = screen.getByRole("link", { name: "Find a course" });
     expect(primary).toHaveAttribute("href", "/chat");
     expect(primary).toHaveAttribute("data-slot", "button");
-    const quiet = screen.getByRole("link", { name: "View schedule" });
-    expect(quiet).toHaveAttribute("href", "/schedule");
-    expect(quiet).not.toHaveAttribute("data-slot");
-    expect(quiet).toHaveClass("underline");
+    expect(primary).toHaveAttribute("data-variant", "default");
+    const other = screen.getByRole("link", { name: "View schedule" });
+    expect(other).toHaveAttribute("href", "/schedule");
+    expect(other).toHaveAttribute("data-slot", "button");
+    expect(other).toHaveAttribute("data-variant", "outline");
+    // Side by side, one size, wrapping when the space is narrow.
+    expect(primary.className.match(/\bmin-h-\S+/g)).toEqual(
+      other.className.match(/\bmin-h-\S+/g),
+    );
+    expect(primary.parentElement).toBe(other.parentElement);
+    expect(primary.parentElement).toHaveClass("flex-wrap");
   });
 
   it("puts a question the paths share between the sentence and the actions", async () => {
     renderInRouter(
       <EmptyState
-        equal
-        title="Plan your four years"
+        title="Start your four-year plan"
         line="Lay out every semester."
         primary={{ label: "Import your transcript", to: "/plan" }}
-        secondary={{ label: "Start from a sample plan", to: "/plan" }}
+        secondary={{ label: "Start from a sample", to: "/plan" }}
       >
         <label>
           I started at UMD in <input />
@@ -59,36 +65,23 @@ describe("EmptyState", () => {
     ).toBeTruthy();
   });
 
-  it("gives equal paths two filled buttons of one size, and a third way as the quiet link", async () => {
+  it("runs an action that does something here, and has no third way", async () => {
     const onImport = vi.fn();
     renderInRouter(
       <EmptyState
-        equal
         headingLevel={1}
-        title="Plan your four years"
+        title="Start your four-year plan"
         line="Lay out every semester."
-        primary={{ label: "Import your transcript", onClick: onImport }}
-        secondary={{ label: "Start from a sample plan", to: "/plan" }}
-        quiet={{ label: "or add courses yourself", to: "/plan" }}
+        primary={{ label: "Start from a sample", to: "/plan" }}
+        secondary={{ label: "Import your transcript", onClick: onImport }}
       />,
     );
     await screen.findByRole("heading", { level: 1 });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     const importButton = screen.getByRole("button", {
       name: "Import your transcript",
     });
-    const sample = screen.getByRole("link", {
-      name: "Start from a sample plan",
-    });
-    for (const action of [importButton, sample]) {
-      expect(action).toHaveAttribute("data-slot", "button");
-      expect(action).toHaveClass("bg-primary", "min-h-9");
-    }
-    // Side by side, wrapping when the space is narrow.
-    expect(importButton.parentElement).toBe(sample.parentElement);
-    expect(importButton.parentElement).toHaveClass("flex-wrap");
-    expect(
-      screen.getByRole("link", { name: "or add courses yourself" }),
-    ).not.toHaveAttribute("data-slot");
+    expect(importButton).toHaveAttribute("data-variant", "outline");
     await userEvent.setup().click(importButton);
     expect(onImport).toHaveBeenCalledOnce();
   });
@@ -118,32 +111,50 @@ describe("EmptyState", () => {
     expect(start).not.toHaveClass("text-center");
   });
 
-  it("links outside the router with a plain link, as a filled button or the quiet link", async () => {
+  it("links outside the router with a plain link, filled or outline", async () => {
     const onStart = vi.fn();
     renderInRouter(
       <EmptyState
-        title="Your deadlines and exams, in one list"
-        line="Sign in to see your ELMS deadlines here."
+        title="Connect ELMS"
+        line="Copy the link from ELMS and paste it here."
         primary={{
-          label: "Sign in with Google",
-          href: "/api/auth/google?return=%2Ftodo",
+          label: "Start",
+          href: "/api/start",
           onClick: onStart,
         }}
         secondary={{ label: "Privacy", href: "/privacy" }}
       />,
     );
-    const signIn = await screen.findByRole("link", {
-      name: "Sign in with Google",
-    });
-    expect(signIn).toHaveAttribute("href", "/api/auth/google?return=%2Ftodo");
-    expect(signIn).toHaveAttribute("data-slot", "button");
-    const quiet = screen.getByRole("link", { name: "Privacy" });
-    expect(quiet).toHaveAttribute("href", "/privacy");
-    expect(quiet).not.toHaveAttribute("data-slot");
+    const start = await screen.findByRole("link", { name: "Start" });
+    expect(start).toHaveAttribute("href", "/api/start");
+    expect(start).toHaveAttribute("data-variant", "default");
+    const other = screen.getByRole("link", { name: "Privacy" });
+    expect(other).toHaveAttribute("href", "/privacy");
+    expect(other).toHaveAttribute("data-variant", "outline");
     // Kept on this page, so the click is all that's tested.
-    signIn.addEventListener("click", (e) => e.preventDefault());
-    await userEvent.setup().click(signIn);
+    start.addEventListener("click", (e) => e.preventDefault());
+    await userEvent.setup().click(start);
     expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  it("gives sign-in as Google's own button, never a filled one", async () => {
+    renderInRouter(
+      <EmptyState
+        title="Your ELMS deadlines"
+        line="Sign in to see them here."
+        primary={{
+          google: {
+            href: "/api/auth/google?return=%2Ftodo",
+            tooltip: "Use your UMD account",
+          },
+        }}
+      />,
+    );
+    const button = await screen.findByRole("link", {
+      name: /Sign in with Google/,
+    });
+    expect(button).toHaveAttribute("data-slot", "google-button");
+    expect(button).not.toHaveAttribute("data-variant");
   });
 
   it("opens a step done elsewhere in a new tab, with no handle back", async () => {

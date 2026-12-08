@@ -233,30 +233,33 @@ describe("Courses tab", () => {
   });
 
   describe("first visit", () => {
-    it("shows two equal paths, and each opens its tab", async () => {
-      const { user } = await renderPlanTab([panels], "courses", {
+    it("puts the empty plan's two ways in on the canvas, and each opens its tab", async () => {
+      const { user, sidebar } = await renderPlanTab([panels], "courses", {
         demo: false,
       });
-      const guide = await screen.findByTestId("first-visit");
+      const calendar = screen.getByRole("region", { name: "Week calendar" });
+      const guide = await within(calendar).findByTestId("first-visit");
       expect(
-        within(guide).getByRole("heading", {
-          name: "Build your Spring 2027 schedule",
-        }),
+        within(guide).getByRole("heading", { name: "Plan A is empty" }),
       ).toBeInTheDocument();
-      // The panel's header says so in words, not "0 courses · 0 credits".
-      expect(screen.getByText("No courses yet")).toBeInTheDocument();
-      // Equally weighted: two filled buttons of one size, neither the
-      // default, under one line that names both.
       expect(
-        within(guide).getByText(/^Two ways to start: pick sections yourself/),
+        within(guide).getByText(
+          "Search for a course, or tell Generate what you need.",
+        ),
       ).toBeInTheDocument();
+      // The panel says only that, in words, not "0 courses · 0 credits".
+      expect(within(sidebar).getByText("No courses yet")).toBeInTheDocument();
+      expect(within(sidebar).queryByTestId("first-visit")).toBeNull();
+      expect(within(sidebar).queryByRole("button")).toBeNull();
+      // One filled, one outline: equally reachable, not equally loud.
       const searchButton = within(guide).getByRole("button", {
         name: "Search for a course",
       });
       const generateButton = within(guide).getByRole("button", {
         name: "Generate plans",
       });
-      expect(searchButton.className).toBe(generateButton.className);
+      expect(searchButton).toHaveAttribute("data-variant", "default");
+      expect(generateButton).toHaveAttribute("data-variant", "outline");
 
       await user.click(searchButton);
       expect(currentView().tab).toBe("search");
@@ -266,14 +269,18 @@ describe("Courses tab", () => {
       });
 
       act(() => goTo({ tab: "courses", drill: null }));
-      await user.click(generateButton);
+      await user.click(
+        within(await screen.findByTestId("first-visit")).getByRole("button", {
+          name: "Generate plans",
+        }),
+      );
       expect(currentView().tab).toBe("generate");
       expect(track).toHaveBeenCalledWith("first_visit_path_chosen", {
         path: "generate",
       });
     });
 
-    it("comes back whenever the plan has nothing placed", async () => {
+    it("comes back whenever the plan is empty", async () => {
       await renderPlanTab([panels], "courses");
       await screen.findByTestId("course-row-CMSC351");
       expect(screen.queryByTestId("first-visit")).toBeNull();
@@ -281,20 +288,13 @@ describe("Courses tab", () => {
         const plan = openPlanNow();
         if (!plan) throw new Error("no plan");
         useWorkspace.setState({
+          blocks: [],
           plans: useWorkspace
             .getState()
-            .plans.map((p) =>
-              p.id === plan.id
-                ? { ...p, courses: p.courses.filter((c) => !c.sectionCode) }
-                : p,
-            ),
+            .plans.map((p) => (p.id === plan.id ? { ...p, courses: [] } : p)),
         });
       });
       expect(await screen.findByTestId("first-visit")).toBeInTheDocument();
-      // Bookmarked courses stay listed under the guide.
-      expect(
-        screen.getByRole("list", { name: "Bookmarked" }),
-      ).toBeInTheDocument();
     });
   });
 });

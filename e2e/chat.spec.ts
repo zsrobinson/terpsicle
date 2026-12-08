@@ -181,7 +181,7 @@ test("with no classes yet, find any course and open its room", async ({
   await page.goto(next);
 
   await expect(
-    page.getByRole("heading", { name: "No classes here yet" }),
+    page.getByRole("heading", { name: "Your rooms come from your schedule" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "View schedule" })).toBeVisible();
   // The finder: already in the list on a desktop, and brought in on a phone.

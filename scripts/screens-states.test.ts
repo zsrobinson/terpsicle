@@ -4,7 +4,13 @@ import {
   FRAME_REGIONS,
   frameChanges,
 } from "../e2e/screens/checks";
-import { type ScreenState, undeclaredStates } from "../e2e/screens/registry";
+import {
+  SCREENS,
+  type ScreenState,
+  SIX_STATES_REQUIRED,
+  STATE_WAIVERS,
+  undeclaredStates,
+} from "../e2e/screens/registry";
 
 const state = (route: string, kind: ScreenState["kind"]): ScreenState => ({
   route,
@@ -25,6 +31,15 @@ describe("undeclaredStates", () => {
     ]);
   });
 
+  it("leaves out a state a waiver says can't occur there", () => {
+    const screens = [state("/c", "empty"), state("/c", "signed out")];
+    expect(
+      undeclaredStates(["/c"], screens, {
+        "/c": { loading: "nothing to load", offline: "no network" },
+      }),
+    ).toEqual([{ route: "/c", missing: ["error", "full"] }]);
+  });
+
   it("lists a route once, however often it ran", () => {
     const screens = (
       ["empty", "error", "signed out", "long names"] as const
@@ -32,6 +47,29 @@ describe("undeclaredStates", () => {
     expect(undeclaredStates(["/b", "/b"], screens)).toEqual([
       { route: "/b", missing: ["loading", "offline"] },
     ]);
+  });
+});
+
+// docs/PRODUCT-MODEL.md §4.4 rule 10, hard: every product's front door
+// declares all six states, or says why one can't occur there.
+describe("the six states", () => {
+  it("are declared for every product's front door", () => {
+    expect(undeclaredStates(SIX_STATES_REQUIRED)).toEqual([]);
+  });
+
+  it("are waived only for routes the registry has, and never all of them", () => {
+    const routes = new Set(SCREENS.map((s) => s.route));
+    for (const [route, waived] of Object.entries(STATE_WAIVERS)) {
+      expect(routes, `${route} is waived but never captured`).toContain(route);
+      expect(Object.keys(waived).length).toBeLessThan(6);
+      for (const reason of Object.values(waived))
+        expect(reason?.trim(), `${route}: a waiver says why`).toBeTruthy();
+    }
+  });
+
+  it("names each state once within its route", () => {
+    const names = SCREENS.map((s) => `${s.route} · ${s.state}`);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
 });
 

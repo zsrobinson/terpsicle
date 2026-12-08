@@ -55,10 +55,15 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(watchHistory);
   await page.goto("/schedule");
   await expect(page.locator('[data-slot="app-bar"]')).toBeVisible();
-  // A first visit opens the drawer to half, on the first-visit guide. The
-  // guide comes with Plan A, which waits for the term list: on a cold page
-  // that can take most of 5 s, so it's waited for as an action would.
+  // A first visit rests at peek, its way in on the canvas. That comes with
+  // Plan A, which waits for the term list: on a cold page that can take
+  // most of 5 s, so it's waited for as an action would. The gestures start
+  // from half, where the peek's own tap raises it.
   await page.getByTestId("first-visit").waitFor();
+  await expect(drawer(page)).toHaveAttribute("data-snap", "peek");
+  await drawer(page)
+    .getByRole("button", { name: /Raise the panel$/ })
+    .tap();
   await expect(drawer(page)).toHaveAttribute("data-snap", "half");
   await page.evaluate(() => {
     (window as unknown as HistoryWatch).__sameDocument = true;
@@ -162,13 +167,15 @@ async function searchResults(page: Page) {
   return results;
 }
 
-/** The week's grid, which a phone's calendar shows after Day | Week. */
+/**
+ * The week's grid: an empty plan's phone calendar is the week, with its
+ * first visit over it, and no Day | Week until there's a class.
+ */
 async function showWeek(page: Page) {
-  await page
-    .getByRole("radiogroup", { name: "Calendar view" })
-    .getByRole("radio", { name: "Week" })
-    .tap();
   await page.locator("[data-calendar-scroll]").waitFor();
+  await expect(
+    page.getByRole("radiogroup", { name: "Calendar view" }),
+  ).toHaveCount(0);
 }
 
 /** A snap slides for `--dur-sheet` (450ms): let it land before the next drag. */
@@ -199,12 +206,19 @@ test("the page can't scroll, rubber-band or pull to refresh", async ({
   expect(
     (await style("[data-workbench-drawer] [data-panel-body]")).overscroll,
   ).toBe("contain");
-  // The day's agenda, a phone's calendar at first, and the week's grid.
-  expect((await style("[data-agenda-scroll]")).overscroll).toBe("contain");
+  // The week's grid, an empty plan's phone calendar.
   await showWeek(page);
   expect((await style("[data-calendar-scroll]")).overscroll).toBe("contain");
   await searchResults(page);
   expect((await style("#search-results")).overscroll).toBe("contain");
+  // The day's agenda, a phone's calendar once there are classes: the demo
+  // plan's, in a page of its own, marked as this one was.
+  await page.goto("/schedule?demo=1");
+  expect((await style("[data-agenda-scroll]")).overscroll).toBe("contain");
+  await page.evaluate(() => {
+    (window as unknown as HistoryWatch).__sameDocument = true;
+  });
+  navigations = [];
 
   // A finger's drag on the drawer moves it, not the page; a pinch still
   // zooms the page there, and so does the viewport.

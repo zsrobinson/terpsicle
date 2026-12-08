@@ -39,6 +39,7 @@ import { setCourseColor } from "~/features/schedule/actions";
 import { copyText } from "~/features/share/clipboard";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { TONE_TEXT } from "~/lib/emphasis";
+import { useCatalog } from "~/state/catalog-store";
 import {
   useActiveTerm,
   useCreditsLabel,
@@ -61,7 +62,6 @@ import { WithTooltip } from "~/ui/tooltip";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
-import { FirstVisit } from "./first-visit";
 import { DraftLine, PlanHeading } from "./main-plan-line";
 import { mostSevere, problemWords, severityTone } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
@@ -79,6 +79,18 @@ export function CoursesPanel() {
   const phone = useIsMobile();
   const problems = usePlanProblems();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
+  const catalogFailed = useCatalog((s) => s.termsState === "error");
+
+  if (!current && catalogFailed) {
+    // The canvas says what failed, with Try again; the panel doesn't
+    // shimmer as if its courses were coming.
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PanelHeader title="Courses" />
+        <PanelNote>Your courses show here once the catalog loads.</PanelNote>
+      </div>
+    );
+  }
 
   if (!current) {
     return (
@@ -104,8 +116,9 @@ export function CoursesPanel() {
         // term it's for is said here (the bar says it on a computer).
         sub={[
           current.source === "shared" && phone ? term?.name : null,
-          // Home's words for an empty plan: "0 courses · 0 credits" over
-          // the first visit's two ways to start read as a score.
+          // Home's words for an empty plan, and all the panel says: its
+          // ways in are on the canvas. "0 courses · 0 credits" reads as a
+          // score.
           ...(plan.courses.length === 0
             ? ["No courses yet"]
             : [count, credits]),
@@ -115,9 +128,6 @@ export function CoursesPanel() {
       />
       <PanelBody>
         <DraftLine current={current} />
-        {placed.length === 0 && !readOnly ? (
-          <FirstVisit termName={term?.name} />
-        ) : null}
         {placed.length > 0 ? <SeatsFreshnessRow termId={plan.termId} /> : null}
         {placed.length > 0 ? (
           <ul aria-label={`Courses in ${plan.name}`}>
@@ -161,7 +171,11 @@ export function CoursesPanel() {
             )}
           </>
         ) : null}
-        {readOnly ? null : <FourYearLine plan={plan} />}
+        {/* An empty plan's four-year courses are its first visit's
+            button, on the canvas. */}
+        {readOnly || plan.courses.length === 0 ? null : (
+          <FourYearLine plan={plan} />
+        )}
       </PanelBody>
     </div>
   );

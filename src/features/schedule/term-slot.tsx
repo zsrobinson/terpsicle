@@ -43,7 +43,10 @@ export const TERM_TRIGGER =
  * the switcher's own type, or a skeleton on a first visit. Nothing to
  * press yet, so not a button.
  */
-export function TermPlaceholder() {
+export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
+  // The catalog didn't load (the canvas says so, with Try again): the slot
+  // keeps its place, empty, rather than shimmer as if it were coming.
+  if (failed) return null;
   return (
     <>
       <span

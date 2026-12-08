@@ -13,6 +13,7 @@ import {
   frameBoxes,
   frameChanges,
   frameSame,
+  inspectBrandFill,
   inspectPage,
   layoutShifts,
   measureFrame,
@@ -37,8 +38,10 @@ import {
 // light and dark. Each capture is saved under test-results/screens/ and
 // checked for covered or clipped text, more than one filled button per
 // view, sideways scroll, axe, layout shift in the frame or over 0.02, the
-// frame the same at first paint and settled, one <h1>, and a phone panel's
-// anatomy (one 48px header row, one scroll area). Then the frame
+// frame the same at first paint and settled, one <h1>, a phone panel's
+// anatomy (one 48px header row, one scroll area), and Google's button on
+// its own fill (`brand-fill`). A loading state holds its requests and is
+// captured with its skeletons. Then the frame
 // across the products, signed out and in (`frame-same`). A finding fails
 // the capture unless the registry lists it as a known failure with its
 // reason.
@@ -103,7 +106,10 @@ async function barHydrated(page: Page): Promise<void> {
   });
 }
 
-async function settle(page: Page): Promise<Finding[]> {
+async function settle(
+  page: Page,
+  { loading = false }: { loading?: boolean } = {},
+): Promise<Finding[]> {
   const findings: Finding[] = [];
   await page.waitForLoadState("load");
   // Seat polling and Chat's socket keep a page busy forever; a short wait
@@ -119,18 +125,39 @@ async function settle(page: Page): Promise<Finding[]> {
         detail: `the page never hydrated: ${firstLine(error)}`,
       }),
     );
-  const loading = page.locator(
-    '[data-testid="panel-skeleton"]:visible, [data-slot="skeleton"]:visible',
-  );
-  await expect(loading)
-    .toHaveCount(0, { timeout: 20_000 })
-    .catch(() =>
-      findings.push({
-        check: "load",
-        element: "skeletons",
-        detail: "still loading after 20 s",
-      }),
+  // A loading state's skeletons are what it's captured for.
+  if (!loading) {
+    const shimmer = page.locator(
+      '[data-testid="panel-skeleton"]:visible, [data-slot="skeleton"]:visible',
     );
+    await expect(shimmer)
+      .toHaveCount(0, { timeout: 20_000 })
+      .catch(async () =>
+        findings.push({
+          check: "load",
+          element: "skeletons",
+          detail: `still loading after 20 s: ${await shimmer
+            .evaluateAll((els) =>
+              // Each by where it sits: its nearest named or marked ancestor.
+              els.slice(0, 3).map((el) => {
+                const name = (a: Element | null | undefined) => {
+                  if (!a) return "?";
+                  const slot = a.getAttribute("data-slot");
+                  const id = a.getAttribute("data-testid");
+                  const label = a.getAttribute("aria-label");
+                  return `${a.tagName.toLowerCase()}${slot ? `[data-slot=${slot}]` : ""}${id ? `[data-testid=${id}]` : ""}${label ? ` "${label}"` : ""}`;
+                };
+                const near = el.parentElement?.closest(
+                  "[aria-label], [data-slot], [data-testid], header, nav, main, aside, section",
+                );
+                return `${name(el)} in ${name(near)}`;
+              }),
+            )
+            .then((where) => where.join("; "))
+            .catch(() => "?")}`,
+        }),
+      );
+  }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   // Entry animations (drill-ins, popups, toasts): a moment for ones about
   // to start, then every one that ends (a spinner's never does).
@@ -199,13 +226,17 @@ for (const screen of SCREENS)
         if (screen.setup) await screen.setup(page);
         if (screen.fail)
           await page.route(screen.fail, (route) => route.abort("failed"));
+        // Never answered: the request stays under way for the capture.
+        if (screen.hold)
+          await page.route(screen.hold, () => new Promise(() => {}));
+        const loading = screen.kind === "loading";
         await page.goto(screen.path);
-        findings.push(...(await settle(page)));
+        findings.push(...(await settle(page, { loading })));
         loaded = await settledFrame(page).catch(() => undefined);
         if (screen.ready) {
           await screen.ready(page, viewport);
           // What the state's own content brought in.
-          findings.push(...(await settle(page)));
+          findings.push(...(await settle(page, { loading })));
         }
       } catch (error) {
         findings.push({
@@ -222,6 +253,7 @@ for (const screen of SCREENS)
 
       for (const [what, check] of [
         ["page", () => page.evaluate(inspectPage)],
+        ["Google's button", () => page.evaluate(inspectBrandFill)],
         ["headings", () => oneH1(page)],
         ["panel", () => panelAnatomy(page, viewport)],
         ["layout shifts", () => layoutShifts(page)],

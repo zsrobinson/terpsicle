@@ -78,7 +78,10 @@ test("Generate from four-year plan fills the list from the semester and generate
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.getByRole("button", { name: "or add courses yourself" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use empty semesters" }).click();
   const spring = page.getByRole("region", { name: "Spring 2027", exact: true });
   // Plan tags its semesters the same way.
   await expect(spring.getByText("Next", { exact: true })).toBeVisible();

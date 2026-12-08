@@ -3,9 +3,10 @@ import { WithTooltip } from "./tooltip";
 // "Sign in with Google", drawn the one way Google's branding guidelines
 // allow (developers.google.com/identity/branding-guidelines): Google's own
 // fill, stroke and words in each theme (the `--google-*` tokens in
-// styles.css), the standard four-color "G" on that fill and never on one of
-// our hues, and Google's padding (12px, the G, 10px, the words, 12px). Rhea's
-// pill is one of the two shapes Google allows.
+// styles.css), the standard four-color "G" straight on that fill, with
+// nothing behind it, and never on one of our hues, and Google's padding
+// (12px, the G, 10px, the words, 12px). Rhea's pill is one of the two shapes
+// Google allows.
 //
 // It's the only place the "G" is drawn (`GoogleG`): a third party's mark goes
 // through its component, never a copy (src/components/design-tokens.test.ts).
@@ -18,7 +19,9 @@ export function GoogleG() {
       viewBox="0 0 48 48"
       aria-hidden="true"
       focusable="false"
-      className="size-4 shrink-0"
+      data-google-g=""
+      // 8px gap plus 2px: Google's 10px between the G and the words.
+      className="mr-0.5 size-4 shrink-0"
     >
       <path
         fill="var(--google-g-red)"
@@ -55,9 +58,13 @@ export type GoogleButtonProps = {
 };
 
 const CLASSES =
-  // Google's 40px button (44px where a finger presses it), its padding, and
-  // its fill, 1px stroke and words; a tenth toward the words on hover.
-  "inline-flex min-h-10 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-full border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[background-color,box-shadow,translate] select-none hover:bg-[color-mix(in_oklab,var(--google-fill),var(--google-text)_8%)] focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px max-md:min-h-11";
+  // Google's 40px button (44px where a finger presses it), its padding (12px,
+  // the G, 10px, the words, 12px), and its fill, 1px stroke and words. The
+  // fill is Google's in every state: hover lifts the button with a soft
+  // shadow, focus draws the ring outside it and a press moves it down a
+  // pixel, so nothing ever tints the fill around the G
+  // (docs/PRODUCT-MODEL.md §6.4; the gate's `brand-fill` check).
+  "inline-flex min-h-10 w-fit max-w-full shrink-0 items-center justify-center gap-2 rounded-full border border-google-stroke bg-google-fill px-3 font-medium text-google-text text-sm outline-hidden transition-[box-shadow,translate] select-none hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px max-md:min-h-11";
 
 /** "Sign in with Google": a link, since starting sign-in leaves the page. */
 export function GoogleButton({
@@ -74,12 +81,8 @@ export function GoogleButton({
         data-slot="google-button"
         className={CLASSES}
       >
-        {/* 8px gap plus 2px: Google's 10px between the G and the words. */}
-        {testMode ? null : (
-          <span className="mr-0.5 flex">
-            <GoogleG />
-          </span>
-        )}
+        {/* Straight on the button's fill: no chip, circle or tint behind it. */}
+        {testMode ? null : <GoogleG />}
         {testMode ? "Sign in (test mode)" : "Sign in with Google"}
       </a>
     </WithTooltip>

@@ -260,7 +260,7 @@ describe("ChatPage", () => {
     await page({ term: "202701", course: "CMSC351", join: 1 });
     expect(
       screen.getByText(
-        "Talk with the people in CMSC351 and your other classes. Sign in to join its room.",
+        "Sign in to join CMSC351's room and talk with the people in your classes.",
       ),
     ).toBeInTheDocument();
   });
@@ -519,9 +519,11 @@ describe("ChatPage", () => {
     });
     const { user } = await page();
     expect(
-      await screen.findByRole("heading", { name: "No classes here yet" }),
+      await screen.findByRole("heading", {
+        name: "Your rooms come from your schedule",
+      }),
     ).toBeInTheDocument();
-    // The first-visit template's two equal paths, as in Schedule and Plan.
+    // The first-visit template: View schedule filled, Find a course beside it.
     expect(
       screen.getByRole("link", { name: "View schedule" }),
     ).toBeInTheDocument();
@@ -619,7 +621,9 @@ describe("ChatPage", () => {
     });
     const { go, user } = await page();
     expect(
-      await screen.findByRole("heading", { name: "No classes here yet" }),
+      await screen.findByRole("heading", {
+        name: "Your rooms come from your schedule",
+      }),
     ).toBeInTheDocument();
     // The scheduler stays, second.
     expect(screen.getByRole("link", { name: "View schedule" })).toHaveAttribute(

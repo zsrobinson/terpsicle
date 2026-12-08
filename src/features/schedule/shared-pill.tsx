@@ -34,7 +34,10 @@ export function SharedPill({
           disabled={saving}
           className="shrink-0"
         >
-          Save a copy
+          {/* "Save" on a phone, where the bar's problem count and Share sit
+              beside it and the full words pushed the ✕ under them. Its name
+              stays "Save a copy". */}
+          Save<span className="max-md:sr-only"> a copy</span>
         </Button>
       </WithTooltip>
       <WithTooltip label="Back to your plans">
@@ -43,6 +46,7 @@ export function SharedPill({
           variant="ghost"
           aria-label="Close shared plan"
           onClick={onClose}
+          className="shrink-0"
         >
           <X aria-hidden="true" />
         </Button>

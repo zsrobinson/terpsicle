@@ -210,33 +210,36 @@ afterEach(() => {
 });
 
 describe("the first visit", () => {
-  it("offers two equal ways in and a quiet third, from the semester you pick", async () => {
+  it("offers a sample and the transcript, from the semester you pick, and Empty semesters is the first sample", async () => {
     const user = renderPlan();
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Plan your four years",
+        name: "Start your four-year plan",
       }),
     ).toBeVisible();
-    for (const name of ["Import your transcript", "Start from a sample plan"])
+    for (const name of ["Start from a sample", "Import your transcript"])
       expect(screen.getByRole("button", { name })).toBeVisible();
     expect(screen.queryByText("Coming next")).toBeNull();
     const started = screen.getByLabelText("I started at UMD in");
     expect(started).toHaveTextContent("Fall 2026");
 
-    // An example under the ways in, named from the semester you pick.
-    const example = screen.getByText("An example plan").closest("figure");
-    expect(example).toHaveTextContent(/^An example planFall 2026/);
+    // An example below the ways in, named from the semester you pick.
+    const example = screen.getByText("Example").closest("figure");
+    expect(example).toHaveTextContent(/^ExampleFall 2026/);
 
     await user.click(started);
     await user.click(await screen.findByRole("option", { name: "Fall 2025" }));
-    expect(example).toHaveTextContent(/^An example planFall 2025/);
+    expect(example).toHaveTextContent(/^ExampleFall 2025/);
     await user.click(
-      screen.getByRole("button", { name: "or add courses yourself" }),
+      screen.getByRole("button", { name: "Start from a sample" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Use empty semesters" }),
     );
 
     expect(await screen.findByText("My plan")).toBeVisible();
-    // The button went away with the first visit: focus lands on the semesters.
+    // The button went away with the Samples view: focus lands on the semesters.
     await waitFor(() =>
       expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
     );
@@ -260,7 +263,7 @@ describe("the first visit's ways in", () => {
   it("lands focus on the view they open, and Add to My plan on the semesters", async () => {
     const user = renderPlan();
     await user.click(
-      await screen.findByRole("button", { name: "Start from a sample plan" }),
+      await screen.findByRole("button", { name: "Start from a sample" }),
     );
     await waitFor(() =>
       expect(document.getElementById(PLAN_SIDEBAR_ID)).toHaveFocus(),
@@ -295,7 +298,10 @@ describe("a link straight to a view, with no plan yet", () => {
       await screen.findByText("Paste your unofficial transcript"),
     ).toBeVisible();
     expect(
-      screen.queryByRole("heading", { level: 1, name: "Plan your four years" }),
+      screen.queryByRole("heading", {
+        level: 1,
+        name: "Start your four-year plan",
+      }),
     ).toBeNull();
     expect(router.state.location.pathname).toBe("/plan/import");
   });
@@ -682,7 +688,7 @@ describe("a saved plan", () => {
     await user.click(
       await screen.findByRole("menuitem", { name: "Delete My plan?" }),
     );
-    expect(await screen.findByText("Plan your four years")).toBeVisible();
+    expect(await screen.findByText("Start your four-year plan")).toBeVisible();
     await user.click(toastButton("Deleted My plan", "Undo"));
     expect(await screen.findByText("CMSC351")).toBeVisible();
   });

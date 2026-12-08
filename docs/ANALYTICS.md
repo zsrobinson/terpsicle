@@ -25,7 +25,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `section_switched` | `via`: `ghost` · `list` · `keyboard` | Whether people pick sections on the calendar (ghosts), in course details, or with ↑/↓/↵: the case for "see every option". |
   | `block_created` | `via`: `drag` · `form` | Whether drag-to-block is discovered, or blocks only come from the Blocks tab. |
   | `course_color_changed` | | Whether anyone recolors courses (a "just for fun" feature worth keeping only if used). |
-  | `first_visit_path_chosen` | `path`: `build` · `generate` | Which of the two equal first-visit paths people take (SPEC §3.2; DESIGN §4b calls them "equally valid"). |
+  | `first_visit_path_chosen` | `path`: `build` · `generate` | Which of the two first-visit paths people take (SPEC §3.2; DESIGN §4b calls them "equally valid"): Search, filled, or Generate, outlined beside it. With courses from the four-year plan to add, Search is the outline and adding them isn't counted here. |
   | `course_removed` | `via`: `menu` · `details` | How much people prune, and whether the Courses row menu is found. |
   | `course_saved_for_later` | `via`: `menu` · `details` | Whether bookmarking a course ("Bookmark", "Bookmark instead"; "Saved for later" until 2026-09-26, same event) earns its place. |
   | `problem_opened` | `kind` | Which problems people look into. |
@@ -94,7 +94,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
 
   Todo's events never carry an item's or a task's title, course, date or link, nor anything from the feed. `/todo` is on the no-autocapture list, and titles and course names are `data-private`.
 
-  | `four_year_created` | `source`: `empty` · `copy` · `import` · `template` | Which way into Plan people take. `import` counts the first visit's "Paste your transcript", whether or not anything is imported; `transcript_imported` counts imports. `template` counts the first visit's "Pick a sample plan" and the Samples tab's "Start a new plan from it"; `template_applied` counts sample plans added. |
+  | `four_year_created` | `source`: `empty` · `copy` · `import` · `template` | Which way into Plan people take. `import` counts the first visit's "Import your transcript", whether or not anything is imported; `transcript_imported` counts imports. `template` counts the first visit's "Start from a sample" and the Samples tab's "Start a new plan from it"; `template_applied` counts sample plans added. `empty` counts a new plan started from the plan menu. |
   | `four_year_course_added` | `via`: `search` · `column` · `wildcard-resolve` | Whether search or a semester's "+ Add a course" is found, and how often placeholders become courses. |
   | `four_year_course_moved` | `via`: `drag` · `menu` | Whether drag is discovered, or people use "Move to…". |
   | `four_year_wildcard_added` / `four_year_wildcard_resolved` | `kind`: `pattern` · `gen-ed` | Whether placeholders earn their place. |
@@ -106,7 +106,7 @@ Terpsicle uses [PostHog](https://posthog.com) to learn which parts of the app pe
   | `cross_link_clicked` | `from`, `to` (product ids: `schedule`, `reviews`, `chat`, `plan`, `todo`) | Which "View …" links between products get followed (V3 §1.2): Plan → Schedule, Todo and Reviews; Schedule → Plan; Todo → Chat and Schedule; Reviews → Schedule. Never the course, term or item behind the link. |
   | `transcript_parsed` | `recognized`, and counts: `lines` read, `choices` waiting on an "or", `skipped` lines | How often pastes read, and how much fixing they need. Sent once a paste settles, never with its text. |
   | `transcript_imported` | `lines` (entries imported) | How many pastes become plans. |
-  | `template_applied` | `template` (the sample plan's id, like `cmsc-2026`) | Which sample plans are worth curating next. Never what's in the plan. |
+  | `template_applied` | `template` (the sample plan's id, like `cmsc-2026`, or `empty` for Empty semesters) | Which sample plans are worth curating next. Never what's in the plan. |
 
   Plan's events never carry a course code, grade, GPA or a course's credits, nor anything from a pasted transcript beyond the counts above. `/plan` is on the no-autocapture list, and grades are `data-private`.
 

@@ -109,7 +109,8 @@ export function summary(all: CaptureRecord[]): string {
       );
     lines.push("");
   }
-  // Reported, never failed, until the product model's PR 6.
+  // Hard for every product's front door (`SIX_STATES_REQUIRED`, failed by
+  // scripts/screens-states.test.ts); reported here for every other route.
   // Routes only: the gate's own runs across them (`frame-same`) aren't one.
   const undeclared = undeclaredStates(
     all.map((r) => r.route).filter((route) => route.startsWith("/")),
@@ -118,7 +119,7 @@ export function summary(all: CaptureRecord[]): string {
     lines.push(
       "### States not declared",
       "",
-      "Every route declares empty, loading, error, signed out, offline and full, or says why one can't occur (docs/PRODUCT-MODEL.md §4.4). Not yet a failure.",
+      "Every route declares empty, loading, error, signed out, offline and full, or says why one can't occur (`STATE_WAIVERS`, docs/PRODUCT-MODEL.md §4.4). A failure for the products' front doors; listed here for the rest.",
       "",
     );
     for (const { route, missing } of undeclared)

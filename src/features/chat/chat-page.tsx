@@ -26,7 +26,6 @@ import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { useSearchKey } from "~/lib/shortcuts";
-import { ExampleRoom } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
 import { PAGE_WIDTH, ProductPage } from "~/ui/product-page";
@@ -310,8 +309,10 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
 }
 
 /**
- * Chat's first visit, with no classes in a synced plan yet: two equal ways
- * in, like Schedule's and Plan's (docs/COHESION.md §1.6).
+ * Chat's first visit, with no classes in a main plan this term yet
+ * (docs/PRODUCT-MODEL.md §3, `/chat`): your rooms come from your schedule,
+ * so that's the filled way in, and finding any course's room is the outline
+ * one beside it.
  */
 function NoClasses({
   onFind,
@@ -323,20 +324,19 @@ function NoClasses({
   return (
     <EmptyState
       className={className}
-      example={<ExampleRoom />}
       mark={<Mark id="chat" size={40} />}
-      title="No classes here yet"
-      line="Find any course to open its chat, or add classes to a plan in Schedule and their rooms show up here."
+      title="Your rooms come from your schedule"
+      line="Add classes to a plan in Schedule, or find any course to open its room."
       primary={{
+        label: <IntegrationLabel product="schedule" />,
+        hint: "Add classes to a plan",
+        to: SCHEDULE_PATH,
+      }}
+      secondary={{
         label: "Find a course",
         icon: <Search aria-hidden="true" />,
         hint: "Search every course this term",
         onClick: onFind,
-      }}
-      secondary={{
-        label: <IntegrationLabel product="schedule" />,
-        hint: "Add classes to a plan",
-        to: SCHEDULE_PATH,
       }}
     />
   );

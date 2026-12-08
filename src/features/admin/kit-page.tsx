@@ -47,6 +47,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "~/ui/dialog";
+import { EmptyExample } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { FilterChips } from "~/ui/filter-chips";
 import { InlineError } from "~/ui/inline-error";
@@ -418,67 +419,51 @@ function PageParts() {
         <div className="grid gap-4 lg:grid-cols-3">
           <Demo
             className="flex min-h-72 p-4"
-            caption="In a pane it centers: one filled action and a quiet link."
+            caption="On a canvas or in a pane it centers. Two paths are one filled button and one outline beside it."
           >
             <EmptyState
               align="center"
-              mark={<Mark id="chat" size={40} />}
-              title="No classes here yet"
-              line="Find any course to open its chat, or add classes to a plan and their rooms show up here."
+              mark={<Mark id="schedule" size={40} />}
+              title="Plan A is empty"
+              line="Search for a course, or tell Generate what you need."
               primary={{
-                label: "Find a course",
+                label: "Search for a course",
                 icon: <Search aria-hidden="true" />,
-                to: "/chat",
+                to: "/schedule/search",
               }}
               secondary={{
-                label: <IntegrationLabel product="schedule" />,
-                to: "/schedule",
+                label: "Generate plans",
+                icon: <Layers aria-hidden="true" />,
+                to: "/schedule/generate",
               }}
             />
           </Demo>
           <Demo
-            className="min-h-72 p-4"
-            caption="Equal paths: two filled buttons of one size, and a third way as the quiet link. A question every path needs goes between the sentence and the actions."
+            className="min-h-72 p-4 lg:col-span-2"
+            caption="On a page it starts at the top. A question every path needs goes between the sentence and the actions; an example goes below, in flow, under its label."
           >
-            <EmptyState
-              equal
-              mark={<Mark id="plan" size={40} />}
-              title="Plan your four years"
-              line="Lay out every semester, see your credits add up to 120 and keep track of your GenEds. It's all in this browser, with nothing to sign up for, and a transcript you import never leaves it."
-              primary={{ label: "Import your transcript", to: "/plan" }}
-              secondary={{ label: "Start from a sample plan", to: "/plan" }}
-              quiet={{ label: "or add courses yourself", to: "/plan" }}
-            >
-              <StartedIn />
-            </EmptyState>
-          </Demo>
-          <Demo
-            className="min-h-72"
-            caption="In the sidebar it's the panel's body."
-          >
-            <PageHeader
-              size="panel"
-              title="Plan A"
-              status="0 courses · 0 credits"
-            />
-            <div className="p-4">
+            <div className="flex flex-col gap-8">
               <EmptyState
-                equal
-                headingLevel={3}
-                mark={<Mark id="schedule" size={40} />}
-                title="Build your Spring 2027 schedule"
-                line="Two ways to start. You can switch anytime."
-                primary={{
-                  label: "Search for a course",
-                  icon: <Search aria-hidden="true" />,
-                  to: "/schedule/search",
-                }}
-                secondary={{
-                  label: "Generate plans",
-                  icon: <Layers aria-hidden="true" />,
-                  to: "/schedule/generate",
-                }}
-              />
+                mark={<Mark id="plan" size={40} />}
+                title="Start your four-year plan"
+                line="Lay out every semester and watch your credits add up to 120, saved in this browser with nothing to sign up for."
+                primary={{ label: "Start from a sample", to: "/plan" }}
+                secondary={{ label: "Import your transcript", to: "/plan" }}
+              >
+                <StartedIn />
+              </EmptyState>
+              <EmptyExample>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {["Fall 2026", "Spring 2027"].map((term) => (
+                    <div
+                      key={term}
+                      className="emph-heading rounded-xl border border-hairline bg-panel p-2"
+                    >
+                      {term}
+                    </div>
+                  ))}
+                </div>
+              </EmptyExample>
             </div>
           </Demo>
         </div>
