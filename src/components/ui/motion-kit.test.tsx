@@ -1,8 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Collapse } from "./collapse";
 import { Digits } from "./digits";
-import { DrawnCheck } from "./drawn-check";
 import { SwapIcon, SwapText } from "./swap";
 
 describe("Collapse", () => {
@@ -23,6 +22,30 @@ describe("Collapse", () => {
     expect(outer).toHaveClass("grid-rows-[1fr]", "duration-(--dur-slow)");
     expect(outer).not.toHaveAttribute("inert");
     expect(screen.getByRole("button", { name: "Inside" })).toBeVisible();
+  });
+
+  it("keeps its content while it shuts, then lets it go", async () => {
+    const { rerender } = render(
+      <Collapse open>
+        <p>Body</p>
+      </Collapse>,
+    );
+    rerender(
+      <Collapse open={false}>
+        <p>Body</p>
+      </Collapse>,
+    );
+    expect(screen.getByText("Body")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Body")).toBeNull());
+  });
+
+  it("holds nothing while it starts shut", () => {
+    render(
+      <Collapse open={false}>
+        <p>Body</p>
+      </Collapse>,
+    );
+    expect(screen.queryByText("Body")).toBeNull();
   });
 
   it("opens from shut on arrival only when asked", () => {
@@ -67,11 +90,9 @@ describe("SwapText and SwapIcon", () => {
 });
 
 describe("Digits", () => {
-  it("reads as the whole number and rolls only the digits that changed", () => {
+  it("is plain text, and rolls only the digits that changed", () => {
     const { rerender, container } = render(<Digits value={12} />);
-    expect(
-      screen.getByText("12", { selector: ".sr-only" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-rolled]")).toHaveLength(0);
     rerender(<Digits value={15} />);
     const rolled = container.querySelectorAll("[data-rolled]");
@@ -87,21 +108,28 @@ describe("Digits", () => {
     ).toEqual([["9", "down"]]);
   });
 
+  it("is plain text again once the roll is over", async () => {
+    const { rerender, container } = render(<Digits value={3} />);
+    rerender(<Digits value={4} />);
+    expect(container.querySelectorAll("[data-rolled]")).toHaveLength(1);
+    await waitFor(() =>
+      expect(container.querySelectorAll("[data-rolled]")).toHaveLength(0),
+    );
+    expect(screen.getByText("4")).toBeInTheDocument();
+  });
+
+  it("rolls the digits inside words, by the way the last number went", () => {
+    const { rerender, container } = render(<Digits text="13 credits" />);
+    rerender(<Digits text="13–16 credits" />);
+    const rolled = [...container.querySelectorAll("[data-rolled]")];
+    expect(rolled.length).toBeGreaterThan(0);
+    expect(rolled.every((d) => /\d/.test(d.textContent ?? ""))).toBe(true);
+    expect(rolled[0]).toHaveAttribute("data-rolled", "up");
+    expect(container).toHaveTextContent("13–16 credits");
+  });
+
   it("formats with the caller's format", () => {
     render(<Digits value={3.5} format={(n) => n.toFixed(2)} />);
-    expect(
-      screen.getByText("3.50", { selector: ".sr-only" }),
-    ).toBeInTheDocument();
-  });
-});
-
-describe("DrawnCheck", () => {
-  it("draws on the spring when on and is gone at once when off", () => {
-    const { rerender, container } = render(<DrawnCheck checked={false} />);
-    const path = () => container.querySelector("path") as SVGPathElement;
-    expect(path()).toHaveClass("[stroke-dashoffset:1]");
-    expect(path().getAttribute("class")).not.toContain("transition");
-    rerender(<DrawnCheck checked />);
-    expect(path()).toHaveClass("ease-spring", "[stroke-dashoffset:0]");
+    expect(screen.getByText("3.50")).toBeInTheDocument();
   });
 });

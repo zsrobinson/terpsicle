@@ -119,6 +119,7 @@ export function TodoItemRow({
   preview = false,
   showCourse = true,
   haptic = false,
+  arrive = false,
   ...row
 }: Omit<ComponentProps<"li">, "children" | "color"> & {
   item: TodoItem;
@@ -147,6 +148,8 @@ export function TodoItemRow({
   showCourse?: boolean;
   /** Its check ticks on iPhone: it finishes its course's week. */
   haptic?: boolean;
+  /** Settles in as it arrives (`ListRow`'s `arrive`). */
+  arrive?: boolean;
 }) {
   const link = item.link !== null && isElmsUrl(item.link) ? item.link : null;
   const eastern = useEasternLabel();
@@ -169,6 +172,7 @@ export function TodoItemRow({
       // A context menu's trigger props and ref (./task-menu).
       {...(row as ComponentProps<"div">)}
       as="li"
+      arrive={arrive}
       align="start"
       data-testid="todo-item"
       className={cn("mx-0 px-0", onOpen && "relative")}

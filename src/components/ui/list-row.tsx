@@ -42,6 +42,7 @@ export function ListRow({
   align = "center",
   state,
   as: Row = "div",
+  arrive = false,
   className,
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
@@ -65,6 +66,12 @@ export function ListRow({
   state?: "current" | "previewed";
   /** `li` inside a `ul`. */
   as?: "div" | "li";
+  /**
+   * Settles in from 98% as it arrives (docs/PRODUCT-MODEL.md §5): pass the
+   * list's `useSettled()`, so the rows already there when the list first
+   * draws stay still and only a row added after that plays.
+   */
+  arrive?: boolean;
 }) {
   return (
     <Row
@@ -74,7 +81,10 @@ export function ListRow({
         // Rhea's item: no rules between rows. A row is inset 8px with 8px
         // of its own padding, so its words line up with the panel's 16px
         // gutter, and its hover and selected fills are rounded inside it.
-        "mx-2 flex gap-3 rounded-xl px-2 transition-colors",
+        "mx-2 flex gap-3 rounded-xl px-2",
+        arrive
+          ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
+          : "transition-colors",
         align === "start" ? "items-start" : "items-center",
         density === "compact" ? "min-h-7 py-1" : "py-2",
         state === "previewed"

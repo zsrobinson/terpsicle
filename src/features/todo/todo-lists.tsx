@@ -4,6 +4,7 @@ import type { CourseCode, CourseColor, IsoDate, TodoItem } from "~/core/schema";
 import { relativeDue, taskFieldsOf } from "~/core/todo";
 import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { useSettled } from "~/ui/collapse";
 import { ListRow } from "~/ui/list-row";
 import { TaskEditor } from "./task-form";
 import { TaskContextMenu, TaskMenuItems } from "./task-menu";
@@ -113,10 +114,12 @@ function OwnTaskRow({
   item,
   done,
   props,
+  arrive,
 }: {
   item: TodoItem;
   done: boolean;
   props: ViewProps;
+  arrive: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   if (editing)
@@ -141,6 +144,7 @@ function OwnTaskRow({
       <TodoItemRow
         item={item}
         done={done}
+        arrive={arrive}
         {...props.look(item)}
         relative={relativeDue(item, props.now, props.today)}
         onToggle={() => props.onToggle(item, "list")}
@@ -169,9 +173,17 @@ export function Rows({
   done: boolean;
   props: ViewProps;
 }) {
+  // A task added, or moved here by its check, settles in (§5, row 2).
+  const arrive = useSettled();
   return items.map((item) =>
     item.source === "own" ? (
-      <OwnTaskRow key={item.uid} item={item} done={done} props={props} />
+      <OwnTaskRow
+        key={item.uid}
+        item={item}
+        done={done}
+        props={props}
+        arrive={arrive}
+      />
     ) : (
       <TaskContextMenu
         key={item.uid}
@@ -183,6 +195,7 @@ export function Rows({
         <TodoItemRow
           item={item}
           done={done}
+          arrive={arrive}
           {...props.look(item)}
           relative={relativeDue(item, props.now, props.today)}
           onToggle={() => props.onToggle(item, "list")}

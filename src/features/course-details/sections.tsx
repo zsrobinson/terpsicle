@@ -57,6 +57,7 @@ import { TEXT, TONE_TEXT } from "~/lib/emphasis";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { chipClass } from "~/ui/chip";
+import { Collapse } from "~/ui/collapse";
 import { OutsideLink } from "~/ui/outside-link";
 import { WithTooltip } from "~/ui/tooltip";
 import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
@@ -302,7 +303,9 @@ function InstructorGroupRows({
           </>
         }
       />
-      {closed ? null : rows(props, sections)}
+      <Collapse open={!closed} speed="slow">
+        {rows(props, sections)}
+      </Collapse>
     </div>
   );
 }

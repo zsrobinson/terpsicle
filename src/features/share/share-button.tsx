@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { Copy, Share2 } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { Check, Copy, Share2 } from "lucide-react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { BAR_ICON_BUTTON, Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { SwapIcon, SwapText } from "~/ui/swap";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
@@ -18,7 +19,12 @@ import { openShareSheet, prefersShareSheet } from "./native-share";
 // under it (Schedule's picture and calendar file: docs/decisions.md, "Share:
 // link, picture or calendar"). On a phone or tablet with a share sheet the
 // popover still opens, and its button says "Share link" and hands the link
-// to the sheet (./native-share).
+// to the sheet (./native-share). A copy says so in place: the button turns
+// to "Copied" for a moment (docs/PRODUCT-MODEL.md §5, row 4); only the share
+// sheet's fallback, whose button says something else, says it in a toast.
+
+/** How long the button says "Copied" before it offers to copy again. */
+const COPIED_MS = 2000;
 
 export function ShareButton({
   link,
@@ -53,9 +59,17 @@ export function ShareButton({
   const fieldId = useId();
   const noteId = useId();
 
-  const copy = async () => {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const done = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(done);
+  }, [copied]);
+
+  const copy = async ({ inPlace }: { inPlace: boolean }) => {
     if (!(await copyText(url))) return;
-    noteToast("Copied link", { id: "share" });
+    if (inPlace) setCopied(true);
+    else noteToast("Copied link", { id: "share" });
     onCopied?.();
   };
 
@@ -63,7 +77,7 @@ export function ShareButton({
     // Still inside the press, which the share sheet needs.
     void openShareSheet({ url }).then((result) => {
       if (result === "shared") onShared?.();
-      else if (result === "failed") void copy();
+      else if (result === "failed") void copy({ inPlace: false });
     });
   };
 
@@ -73,6 +87,7 @@ export function ShareButton({
       onOpenChange={(next) => {
         if (!next) {
           setOpen(false);
+          setCopied(false);
           return;
         }
         const made = link();
@@ -135,13 +150,22 @@ export function ShareButton({
             </WithTooltip>
           ) : (
             <WithTooltip label="Copy the link">
-              <Button onClick={() => void copy()}>
-                <Copy aria-hidden="true" />
-                Copy link
+              <Button onClick={() => void copy({ inPlace: true })}>
+                <SwapIcon state={copied ? "copied" : "copy"}>
+                  {copied ? (
+                    <Check aria-hidden="true" />
+                  ) : (
+                    <Copy aria-hidden="true" />
+                  )}
+                </SwapIcon>
+                <SwapText>{copied ? "Copied" : "Copy link"}</SwapText>
               </Button>
             </WithTooltip>
           )}
         </div>
+        <span role="status" className="sr-only">
+          {copied ? "Copied link" : ""}
+        </span>
         <p id={noteId} className="text-muted text-xs">
           {note}
         </p>

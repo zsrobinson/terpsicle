@@ -26,6 +26,7 @@ import {
   useTermCatalog,
   useTravel,
 } from "~/state/hooks";
+import { Collapse } from "~/ui/collapse";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
@@ -103,12 +104,12 @@ function Settings({
           </span>
         </button>
       </WithTooltip>
-      {open ? (
+      <Collapse open={open} speed="slow">
         <div id={id} className="pb-3">
           <TravelSettingsForm travel={travel} />
           <HowEstimate connections={connections} travel={travel} />
         </div>
-      ) : null}
+      </Collapse>
     </div>
   );
 }
