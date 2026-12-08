@@ -89,9 +89,10 @@ export function recordLayoutShifts(frame: string): void {
   (
     window as unknown as { __screensSideways: typeof sideways }
   ).__screensSideways = sideways;
-  // The screen's own width: once a phone has zoomed out, the root is as
-  // wide as the page, and a page before its viewport tag is 980px wide.
-  const screenWidth = screen.width;
+  // The screen's own width, the layout viewport's once the head (and its
+  // viewport tag) is read and before anything can zoom it out: after that
+  // the root is as wide as the page. (`screen.width` is the host's.)
+  let screenWidth = Number.POSITIVE_INFINITY;
   // What sticks out past the screen's edge, the outermost of each. Not
   // what's fixed, or inside it: that follows the viewport, so once a phone
   // has zoomed out it's as wide as the zoom, never the reason for it.
@@ -181,6 +182,7 @@ export function recordLayoutShifts(frame: string): void {
       requestAnimationFrame(watch);
       return;
     }
+    if (screenWidth === Number.POSITIVE_INFINITY) screenWidth = innerWidth;
     const view = Math.min(root.clientWidth, screenWidth);
     // Even 1px: that's enough for a phone to zoom out.
     if (root.scrollWidth > view) {
