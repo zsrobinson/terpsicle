@@ -1,6 +1,5 @@
 import { Drawer } from "@base-ui/react/drawer";
 import { cn } from "cn";
-import type { LucideIcon } from "lucide-react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -21,12 +20,22 @@ import {
 } from "~/lib/drawer-heights";
 import { WithTooltip } from "~/ui/tooltip";
 
-// A workbench on a phone (SPEC §2): the same sidebar, in a bottom drawer
-// that rests at peek, half or full height, with the rail as its strip of
-// tabs. No bespoke mobile screens, so a product's views only have to work
-// in the sidebar. This file loads only on phones (Base UI's Drawer comes
-// with it, in its own chunk); each product wraps it with its tabs and what
-// moves the drawer.
+// A workbench on a phone (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the same
+// sidebar, in a bottom drawer with three detents. No bespoke mobile
+// screens, so a product's views only have to work in the sidebar. This file
+// loads only on phones (Base UI's Drawer comes with it, in its own chunk);
+// each product wraps it with its header and what moves the drawer.
+//
+// - Peek: one 56px row on the tab bar, the tool's name and its one-line
+//   status ("Courses · 4 courses, 14 credits"). The row is the handle: a
+//   tap raises the drawer. Nothing of the panel shows, so the drawer never
+//   covers the canvas's empty state, its title or the tab bar.
+// - Half: the handle, the header (the tool strip, or a drill-in's own Back
+//   row in its place) and the panel, with the canvas above it.
+// - Full: the panel alone, under the family bar; the tab bar steps aside.
+//
+// It snaps between them on `--dur-sheet`, and doesn't move under Reduce
+// Motion.
 //
 // It's Base UI's Drawer, as the kit's Sheet is (~/ui/sheet), but never
 // modal and never closed: it's part of the page. So it lives in the page,
@@ -204,12 +213,21 @@ function usePainted(): boolean {
   return painted;
 }
 
+/** What the drawer says at peek: the tool's (or object's) name and its status. */
+export interface DrawerPeek {
+  /** "Courses", "CMSC351". */
+  name: string;
+  /** One line of facts: "4 courses, 14 credits". */
+  status?: string;
+}
+
 export function WorkbenchDrawer({
   snap,
   getSnap,
   onSnap: setSnap,
   title,
-  tabs,
+  peek,
+  header,
   children,
 }: {
   snap: DrawerSnap;
@@ -218,15 +236,20 @@ export function WorkbenchDrawer({
   onSnap: (snap: DrawerSnap) => void;
   /** The drawer's name for a screen reader ("Sidebar"). */
   title: string;
-  /** The rail's views, as a `DrawerTabs` strip. */
-  tabs: ReactNode;
+  /** The row it rests on. */
+  peek: DrawerPeek;
+  /**
+   * Its header at half and full: the tool strip (`ToolStrip`), or nothing
+   * in a drill-in, whose Back and name lead the panel instead (one row).
+   */
+  header: ReactNode;
   /** The sidebar's content. */
   children: ReactNode;
 }) {
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
   // At full it reaches the family bar, which large text makes taller.
-  // Its resting strip, and the bars it reaches and rests on, grow with large
+  // Its resting row, and the bars it reaches and rests on, grow with large
   // text: all three are measured at the root's size.
   const strip = peekHeight();
   const heights = snapHeights(viewport, {
@@ -258,12 +281,13 @@ export function WorkbenchDrawer({
   // Where the drawer's top rests, down from full's.
   const offset = heights.full - heights[snap];
 
-  // At peek only the panel's header shows: typing in a search box there put
-  // the results below the screen's edge. Anything focused inside raises a
-  // resting drawer. A field a finger taps goes all the way up at once, with
-  // no slide: the keyboard is coming, and phones pan the page to bring a
-  // field the keyboard would cover into view, measuring where it is when
-  // the keyboard opens. Mid-slide, that was still low on the screen; the
+  // At peek none of the panel shows (typing in a search box there would put
+  // the results below the screen's edge): anything focused inside, from
+  // the keyboard or a shortcut, raises a resting drawer. A field a finger
+  // taps goes all the way up at once, with no slide: the keyboard is
+  // coming, and phones pan the page to bring a field the keyboard would
+  // cover into view, measuring where it is when the keyboard opens.
+  // Mid-slide, that was still low on the screen; the
   // drawer then carried the field up and out of the panned view, so what
   // was typed couldn't be seen (docs/MOBILE-TESTING.md, keyboard-at-half).
   const raiseOnFocus = useCallback(
@@ -416,22 +440,30 @@ export function WorkbenchDrawer({
                     // inside to what's showing so its scroll area ends above
                     // the tab bar and the home indicator, or at the keyboard
                     // when it's up (the paper runs on under them). Never
-                    // less than the header.
+                    // less than the resting row: at peek, nothing more.
                     style={{
                       height: `max(calc(${heights[snap]}px - max(var(--drawer-keyboard-inset, 0px), ${cover}px)), ${Math.min(heights[snap], strip)}px)`,
                     }}
                   >
-                    <Grabber snap={snap} onSnap={setSnap} />
-                    {tabs}
+                    {snap === "peek" ? (
+                      <PeekRow peek={peek} onRaise={() => setSnap("half")} />
+                    ) : (
+                      <>
+                        <Grabber snap={snap} onSnap={setSnap} />
+                        {header}
+                      </>
+                    )}
                     {/* The panel. A finger drags the drawer from anywhere
                         (from a list, only once it's scrolled to its top); a
-                        mouse only from the strip above the panel, beside the
-                        grabber and the tabs, so a click on a row that isn't a
-                        button isn't taken for a drag, and text can be
-                        selected. */}
+                        mouse only from the header above the panel, so a click
+                        on a row that isn't a button isn't taken for a drag,
+                        and text can be selected. At peek it has no height,
+                        and what's in it stays in its box rather than spill
+                        under the tab bar. */}
                     <Drawer.Content
                       ref={raiseOnFocus}
-                      className="flex min-h-0 flex-1 flex-col"
+                      data-drawer-panel=""
+                      className="flex min-h-0 flex-1 flex-col overflow-hidden"
                     >
                       {children}
                     </Drawer.Content>
@@ -478,9 +510,9 @@ const NEXT_SNAP: Record<DrawerSnap, DrawerSnap> = {
 };
 
 /**
- * The bar at the top: drag the drawer anywhere to resize it, or tap this to
- * step peek → half → full. A real button, so a keyboard and a screen reader
- * can move the drawer too.
+ * The bar at the top at half and full: drag the drawer anywhere to resize
+ * it, or tap this to step half → full → peek. A real button, so a keyboard
+ * and a screen reader can move the drawer too.
  */
 function Grabber({
   snap,
@@ -528,80 +560,38 @@ function usePageStaysPut() {
 }
 
 /**
- * The rail, as the drawer's strip of tabs. Each tab keeps its whole name;
- * when they don't fit (large text), the strip scrolls sideways rather than
- * cutting names short. No `justify-around`: once it overflows, that would
- * push the first tab off the start, where no scroll reaches.
+ * The drawer at rest: one row on the tab bar, the tool's name and its
+ * status, under the grabber's bar. The whole row is the handle, a real
+ * button: a tap (or Enter) raises the drawer to half. Its name says both
+ * what's there and what it does.
  */
-export function DrawerTabs({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
   return (
-    <nav
-      aria-label={label}
-      className="flex shrink-0 gap-0.5 overflow-x-auto border-hairline border-b px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {children}
-    </nav>
-  );
-}
-
-export function DrawerTab({
-  icon: Icon,
-  label,
-  shortcut,
-  selected,
-  onClick,
-  onPreload,
-  badge,
-}: {
-  icon: LucideIcon;
-  label: string;
-  shortcut?: string;
-  selected: boolean;
-  onClick: () => void;
-  /** A touch fires pointerdown well before the tap's click: load the view's code then. */
-  onPreload?: () => void;
-  badge?: ReactNode;
-}) {
-  // The selected tab stays in view when the strip scrolls (large text).
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const tab = ref.current;
-    const strip = tab?.parentElement;
-    if (!selected || !tab || !strip || strip.scrollWidth <= strip.clientWidth)
-      return;
-    const start = tab.offsetLeft - strip.offsetLeft;
-    if (start < strip.scrollLeft) strip.scrollLeft = start;
-    else if (start + tab.offsetWidth > strip.scrollLeft + strip.clientWidth)
-      strip.scrollLeft = start + tab.offsetWidth - strip.clientWidth;
-  }, [selected]);
-  return (
-    <WithTooltip label={label} shortcut={shortcut} side="top">
+    <WithTooltip label="Raise the panel">
       <button
-        ref={ref}
         type="button"
-        aria-pressed={selected}
-        onClick={onClick}
-        onPointerDown={onPreload}
-        onFocus={onPreload}
-        className={cn(
-          "relative flex min-h-11 min-w-fit flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 transition-colors",
-          // The kit's one selected fill, as on the rail: no ring or shadow.
-          selected
-            ? "bg-accent-soft text-fg"
-            : "text-muted hover:bg-hover/50 hover:text-fg",
-        )}
+        data-drawer-peek=""
+        // What's there, then what a press does; it starts with the words
+        // the row shows, so voice control finds it by them.
+        aria-label={`${peek.status ? `${peek.name}, ${peek.status}` : peek.name}. Raise the panel`}
+        onClick={onRaise}
+        className="relative flex h-14 w-full shrink-0 items-center gap-1.5 px-4 pt-2 text-left text-sm outline-offset-[-2px]"
       >
-        <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
-        <span className="whitespace-nowrap font-medium text-2xs leading-none">
-          {label}
-        </span>
-        {badge}
+        <span
+          aria-hidden="true"
+          className="-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 rounded-full bg-hairline-strong"
+        />
+        <span className="emph-heading min-w-0 truncate">{peek.name}</span>
+        {peek.status ? (
+          <>
+            <span aria-hidden="true" className="text-faint">
+              ·
+            </span>
+            <span className="emph-secondary min-w-0 truncate">
+              {peek.status}
+            </span>
+          </>
+        ) : null}
       </button>
     </WithTooltip>
   );

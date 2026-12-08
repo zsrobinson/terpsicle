@@ -100,8 +100,9 @@ export const PAGE_TITLE = {
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
- * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 13/18 over a
- *   12px line, actions at the right, and a view switch under it.
+ * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 14/20 over a
+ *   12px line, actions at the right, and a view switch under it. With a
+ *   line it's 52px on desktop; the phone's tighter padding keeps it at 48.
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -162,8 +163,13 @@ export function PageHeader({
     return (
       <>
         <div
+          // The gate's panel-anatomy check finds the header by this and
+          // holds it to 48px on phones (docs/QUALITY-GATE.md).
+          data-panel-header=""
           className={cn(
-            "flex min-h-12 shrink-0 items-center gap-2 border-hairline border-b px-4 py-2",
+            // On phones the title and its line sit tighter, so a header
+            // with a status line stays 48px rather than 52px.
+            "flex min-h-12 shrink-0 items-center gap-2 border-hairline border-b px-4 py-2 max-md:py-1",
             className,
           )}
         >

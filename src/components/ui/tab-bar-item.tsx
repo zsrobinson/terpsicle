@@ -3,17 +3,17 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { HapticTap } from "./haptic";
 import { OUTSIDE_TAB, OutsideArrow } from "./outside-link";
+import { SlidingPill } from "./sliding-pill";
 import { WithTooltip } from "./tooltip";
 
 // One tab of the phone's tab bar (CONTEXT.md, "Tab bar"; the shell's
 // ~/components/tab-bar puts five in a row; docs/decisions.md, "The tab bar's
 // pill"): a real link the router preloads on intent, at least 44px square,
 // pressing to the soft gray at once and ticking on an iPhone. The tab you're
-// on is `aria-current`: a 40px pill in its product's soft tint holding its
-// mark in color and its name in semibold ink, the name opening from nothing
-// to its width (280ms, none with reduced motion). The others are their marks
-// alone, in gray at half strength; their names are still there for screen
-// readers and the tooltip. Tapping the current tab again doesn't navigate, it
+// on is `aria-current`, drawn as the kit's `SlidingPill` (~/ui/sliding-pill)
+// in its product's soft tint, its mark in color; the others are their marks
+// alone, in gray at half strength. The workbench drawer's tool strip draws
+// the same pill. Tapping the current tab again doesn't navigate, it
 // calls `onReselect` (back to the top, as iOS does). A tab that leaves
 // Terpsicle (`outside`) opens its site in a new tab, with the arrow after its
 // label.
@@ -49,40 +49,20 @@ export function TabBarItem({
   );
   const body = (
     <>
-      <span
-        data-tab-pill=""
-        className={cn(
-          "flex h-10 items-center rounded-full px-3",
-          // A finger's press shows at once; lifting it eases back.
-          "transition-colors duration-(--dur-control) group-active:bg-hover group-active:duration-0",
-          current && tint,
-        )}
-      >
-        <span
-          className={cn(
-            "flex shrink-0 transition-[filter,opacity] duration-(--dur-control)",
-            !current && "opacity-50 grayscale",
-          )}
-        >
-          {icon}
-        </span>
-        <span
-          data-tab-label=""
-          className={cn(
-            "overflow-hidden whitespace-nowrap font-semibold text-sm leading-none",
-            "transition-[max-width,margin,opacity] duration-280 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
-            current ? "ml-1.5 max-w-24 opacity-100" : "ml-0 max-w-0 opacity-0",
-          )}
-        >
-          {label}
-          {outside ? (
+      <SlidingPill
+        current={current}
+        tint={tint}
+        icon={icon}
+        label={label}
+        after={
+          outside ? (
             <>
               <span className="sr-only"> on {outside}</span>
               <OutsideArrow className="-mt-0.5 inline size-2.5 align-top" />
             </>
-          ) : null}
-        </span>
-      </span>
+          ) : null
+        }
+      />
       <HapticTap />
     </>
   );

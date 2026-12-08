@@ -31,6 +31,19 @@ export const TABS: readonly Tab[] = [
   { id: "register", label: "Register", icon: ClipboardCheck, shortcut: "7" },
 ];
 
+/**
+ * A phone's tool strip (~/components/workbench/tool-strip): five tools fit
+ * 390px. Travel and Blocks wait in its More menu until they move into
+ * Problems and Courses (docs/PRODUCT-MODEL.md §2.1, its PR 7), so the strip
+ * keeps one row of whole names rather than scroll on every phone.
+ */
+export const STRIP_TABS: readonly Tab[] = TABS.filter(
+  (t) => t.id !== "travel" && t.id !== "blocks",
+);
+export const MORE_TABS: readonly Tab[] = TABS.filter(
+  (t) => !STRIP_TABS.includes(t),
+);
+
 export function tabById(id: RailTab): Tab {
   const tab = TABS.find((t) => t.id === id);
   if (!tab) throw new Error(`Unknown tab ${id}`);

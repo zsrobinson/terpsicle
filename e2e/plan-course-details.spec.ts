@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
+import { raiseDrawer } from "./sidebar";
 import { liveToasts } from "./toasts";
 
 // Courses Testudo doesn't list anymore (docs/V3.md §2.2), on `pnpm dev:mock`:
@@ -56,6 +57,16 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   ).toBeVisible();
 
   await page.goto("/plan/problems");
+  if (isMobile) {
+    // A link rests a phone's drawer at peek: raised all the way, Problems
+    // takes the screen.
+    await raiseDrawer(page);
+    await page.getByRole("button", { name: "Raise the panel" }).click();
+    await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
+      "data-snap",
+      "full",
+    );
+  }
   const problems = page.getByRole("group", { name: "Problems", exact: true });
   await expect(problems.getByText("MATH141H isn't in Testudo")).toBeVisible();
   await expect(problems.getByText("CMSC298X isn't in Testudo")).toBeVisible();
@@ -68,9 +79,8 @@ test("a course Testudo dropped gets its course info, from its base course or by 
   await page.keyboard.press("ControlOrMeta+z");
   await expect(problems.getByText("MATH141H isn't in Testudo")).toBeVisible();
   await problems.getByRole("button", { name: "Count it as MATH141" }).click();
-  // On a phone Problems is a pushed page (the drawer at full), and its
-  // Undo toast, resting near the bottom, stays clear of every problem's
-  // button.
+  // On a phone, with Problems all the way up, its Undo toast, resting near
+  // the bottom, stays clear of every problem's button.
   if (isMobile) {
     await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
       "data-snap",

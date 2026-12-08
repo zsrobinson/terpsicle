@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
-import { OPEN_VIEW, scheduleTools } from "./sidebar";
+import { OPEN_VIEW, raiseDrawer, scheduleTools } from "./sidebar";
 
 // Only a phone's push (going deeper) and pop (coming back) animate, through
 // the router's view transitions (docs/decisions.md, "Navigation is instant;
@@ -68,6 +68,8 @@ const searchBox = (page: Page) =>
 
 async function openSearch(page: Page) {
   await page.goto("/schedule/search?demo=1&q=cmsc13");
+  // A phone's drawer rests at peek on arrival: raised, the results show.
+  if ((page.viewportSize()?.width ?? 0) < 768) await raiseDrawer(page);
   // Results wait for the term's whole catalog, after a cold page's modules:
   // waited for as the click on one will.
   await result(page, "CMSC131").waitFor();
@@ -104,9 +106,9 @@ test("another rail tab switches instantly", async ({ page, isMobile }) => {
   test.skip(!isMobile, PHONE_ONLY);
   await openSearch(page);
   const start = (await types(page)).length;
-  // A phone's strip: Back from Search's page to Courses.
+  // A phone's strip: from Search to Courses.
   await scheduleTools(page)
-    .getByRole("button", { name: "Back to Courses" })
+    .getByRole("button", { name: "Courses", exact: true })
     .click();
   await expect(page).toHaveURL(/\/schedule\/courses/);
   await noTransition(page, start);
@@ -267,7 +269,7 @@ test.describe("under Reduce Motion", () => {
     await openSearch(page);
     const start = (await types(page)).length;
     await scheduleTools(page)
-      .getByRole("button", { name: "Back to Courses" })
+      .getByRole("button", { name: "Courses", exact: true })
       .click();
     await expect(page).toHaveURL(/\/schedule\/courses/);
     await noTransition(page, start);

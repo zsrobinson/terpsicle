@@ -38,6 +38,11 @@ export type CheckId =
   | "cls"
   /** Not exactly one level-1 heading. */
   | "h1"
+  /**
+   * A phone's workbench panel isn't one 48px header row over one scroll
+   * area (docs/PRODUCT-MODEL.md §4 rule 17).
+   */
+  | "panel-anatomy"
   /** The state didn't come up (its content, hydration or data). */
   | "load";
 
@@ -127,8 +132,25 @@ const heading = (name: string | RegExp, level?: number) => (page: Page) =>
 const text = (words: string | RegExp) => (page: Page) =>
   expect(page.getByText(words).first()).toBeVisible(LOAD);
 
-/** A scheduler tab or drill-in: its layer is the active one, loaded. */
-async function scheduleView(page: Page) {
+/**
+ * A phone's workbench drawer raised from peek to half, where every arrival
+ * rests it: the panel is what the capture is about.
+ */
+async function raiseDrawer(page: Page, viewport: Viewport) {
+  if (viewport !== "phone") return;
+  const drawer = page.locator("[data-workbench-drawer]");
+  await expect(drawer).toBeVisible(LOAD);
+  if ((await drawer.getAttribute("data-snap")) !== "peek") return;
+  await page.locator("[data-drawer-peek]").click();
+  await expect(drawer).toHaveAttribute("data-snap", "half", LOAD);
+}
+
+/**
+ * A scheduler tab or drill-in: its layer is the active one, loaded, the
+ * phone's drawer raised to show it.
+ */
+async function scheduleView(page: Page, viewport: Viewport) {
+  await raiseDrawer(page, viewport);
   const layer = page.locator("[data-layer][data-active]").first();
   await expect(layer).toBeVisible(LOAD);
   await expect(layer.locator("[data-testid=panel-skeleton]")).toHaveCount(
@@ -450,8 +472,8 @@ export const SCREENS: readonly ScreenState[] = [
     state: "results",
     kind: "filled",
     path: "/schedule/search?demo=1&q=cmsc",
-    ready: async (page) => {
-      await scheduleView(page);
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
       await expect(page.locator("[data-course-result]").first()).toBeVisible(
         LOAD,
       );
@@ -464,11 +486,11 @@ export const SCREENS: readonly ScreenState[] = [
     state: "search focused by ⌘K",
     kind: "filled",
     path: "/schedule/courses?demo=1",
-    ready: async (page) => {
-      await scheduleView(page);
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
       await page.keyboard.press("ControlOrMeta+k");
       await expect(page.getByLabel("Search courses")).toBeFocused(LOAD);
-      await scheduleView(page);
+      await scheduleView(page, viewport);
     },
   },
   {
@@ -476,8 +498,8 @@ export const SCREENS: readonly ScreenState[] = [
     state: "CMSC351",
     kind: "filled",
     path: "/schedule/course/CMSC351?demo=1",
-    ready: async (page) => {
-      await scheduleView(page);
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
     },
   },
@@ -487,8 +509,8 @@ export const SCREENS: readonly ScreenState[] = [
     kind: "long names",
     // The mock catalog's longest title (111 characters).
     path: "/schedule/course/GEOL204?demo=1",
-    ready: async (page) => {
-      await scheduleView(page);
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
     },
   },
@@ -525,7 +547,10 @@ export const SCREENS: readonly ScreenState[] = [
       path: `/plan/${tab}`,
       clock: PLAN_CLOCK,
       setup: samplePlan,
-      ready: text("104 of 120 credits"),
+      ready: async (page, viewport) => {
+        await text("104 of 120 credits")(page);
+        await raiseDrawer(page, viewport);
+      },
     }),
   ),
   // A course in Plan: course details in the sidebar, over Search.
@@ -536,7 +561,8 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/plan/course/CMSC351?tab=search",
     clock: PLAN_CLOCK,
     setup: samplePlan,
-    ready: async (page) => {
+    ready: async (page, viewport) => {
+      await raiseDrawer(page, viewport);
       await heading(/Algorithms/, 2)(page);
       await expect(page.getByTestId("who-taught-it")).toBeVisible(LOAD);
     },
@@ -549,7 +575,10 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/plan/course/GEOL204?tab=search",
     clock: PLAN_CLOCK,
     setup: samplePlan,
-    ready: heading(/Dinosaurs/, 2),
+    ready: async (page, viewport) => {
+      await raiseDrawer(page, viewport);
+      await heading(/Dinosaurs/, 2)(page);
+    },
   },
   {
     route: "/plan/course/$code",
@@ -558,7 +587,10 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/plan/course/ZZZZ999?tab=search",
     clock: PLAN_CLOCK,
     setup: samplePlan,
-    ready: text("ZZZZ999 isn't in Testudo's course list."),
+    ready: async (page, viewport) => {
+      await raiseDrawer(page, viewport);
+      await text("ZZZZ999 isn't in Testudo's course list.")(page);
+    },
   },
   {
     route: "/plan/search",
@@ -815,8 +847,10 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
 
   // The scheduler's workbench settles as its data loads: the calendar moves
   // down 50px on a desktop, a phone's sheet and lists move as their rows
-  // come (§6.8 row 6: the grid's fixed position and the phone drawer, the
-  // phone workbench's PR).
+  // come (§6.8 row 6: the grid's fixed position and the phone drawer). The
+  // phone workbench's PR rests the drawer at peek on arrival rather than
+  // raising it as the page loads, which should clear the phone's half; it
+  // stays listed until a run shows that (the summary lists it unseen).
   ...SCHEDULER.map(
     (route): KnownFailure => ({
       route,

@@ -136,7 +136,7 @@ test("every control in the scheduler has a tooltip, on every tab", async ({
   await page.goto("/schedule?demo=1");
   await settle(page);
   for (const tab of TABS) {
-    // The rail's tab on desktop, the strip's Tools menu on phones.
+    // The rail's tab on desktop, the tool strip (or its More) on phones.
     await openScheduleTool(page, isMobile, tab);
     await settle(page);
     for (const control of await untipped(page))

@@ -23,10 +23,9 @@ export async function lowerPlanDrawer(page: Page): Promise<void> {
 }
 
 /**
- * The semesters, whatever the drawer is doing: a view the URL keeps (Search,
- * after a reload or Back) opens as a pushed page over them, and an add
- * leaves Search at half, its toast over the middle of the page. Lowered as a
- * person would, unless it's down already.
+ * The semesters, whatever the drawer is doing: an add leaves Search at
+ * half, its toast over the middle of the page. Lowered as a person would,
+ * unless it's down already (as an arrival rests it).
  */
 export async function showPlanBoard(page: Page): Promise<void> {
   const snap = await page

@@ -6,13 +6,14 @@ import type { DrawerSnap } from "~/core/schema";
 // screen. Where it rests is on `<html data-drawer-snap>` while it's up.
 
 /**
- * Handle + strip + the panel's header line, at the default text size. They
- * are sized in rem, so it's `PEEK_REM`rem in CSS and grows with the
- * person's text size (`peekHeight()` measures it). At peek the drawer is
- * this much plus the tab bar and the home indicator's inset under it, which
- * it rests on: `calc(7.75rem + var(--tab-bar-height) + var(--safe-bottom))`.
+ * The resting row (the tool's name and its status, under the grabber's
+ * bar: docs/PRODUCT-MODEL.md §2.3), 56px at the default text size. It's
+ * sized in rem, so it's `PEEK_REM`rem in CSS and grows with the person's
+ * text size (`peekHeight()` measures it). At peek the drawer is this much
+ * plus the tab bar and the home indicator's inset under it, which it rests
+ * on: `calc(3.5rem + var(--tab-bar-height) + var(--safe-bottom))`.
  */
-export const PEEK_REM = 7.75;
+export const PEEK_REM = 3.5;
 export const PEEK_HEIGHT = PEEK_REM * 16;
 /**
  * The family bar, under the status bar's inset (`--safe-top`), at the
@@ -30,7 +31,7 @@ export const TAB_BAR_HEIGHT = 50;
 
 /**
  * Under this height (a laptop at 400% zoom is 256px), half the screen can't
- * show a panel under the drawer's tabs, so "half" opens it all the way.
+ * show a panel under the drawer's header, so "half" opens it all the way.
  */
 const SHORT_VIEWPORT = 480;
 
@@ -45,14 +46,14 @@ export interface SafeInsets {
   tabBar: number;
   /** The family bar's height, when measured (large text makes it taller). */
   topBar?: number;
-  /** The resting strip's height, when measured (`peekHeight()`). */
+  /** The resting row's height, when measured (`peekHeight()`). */
   peek?: number;
 }
 
 /**
  * How tall the drawer is at each snap, for a layout viewport `viewport` px
  * tall: full reaches the family bar, under the status bar's inset (the tab
- * bar steps aside for it); peek keeps its strip above the tab bar and the
+ * bar steps aside for it); peek keeps its row above the tab bar and the
  * home indicator's inset.
  */
 export function snapHeights(
@@ -83,7 +84,7 @@ export function topBarHeight(): number {
   return (TOP_BAR_HEIGHT / 16) * remPx();
 }
 
-/** The resting strip's height at the root's text size: `PEEK_REM`rem. */
+/** The resting row's height at the root's text size: `PEEK_REM`rem. */
 export function peekHeight(): number {
   return PEEK_REM * remPx();
 }

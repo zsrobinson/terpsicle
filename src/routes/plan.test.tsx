@@ -1351,12 +1351,11 @@ describe("on a phone", () => {
     })) as unknown as typeof window.matchMedia;
   });
 
-  const drawer = async () => {
-    const tabs = await screen.findByRole("navigation", { name: "Plan views" });
-    const content = tabs.closest("[data-snap]");
-    if (!(content instanceof HTMLElement)) throw new Error("No drawer");
-    return { tabs, content };
-  };
+  const drawer = async () => ({
+    content: await screen.findByRole("dialog", { name: "Sidebar" }),
+  });
+  /** The drawer's tool strip, there once it's raised. */
+  const strip = () => screen.findByRole("navigation", { name: "Plan views" });
 
   it("says where the plan is saved in the plan sheet, which the bar can't fit", async () => {
     await seed(PLAN);
@@ -1409,32 +1408,50 @@ describe("on a phone", () => {
     }
   });
 
-  it("rests the drawer at GenEd; a view from the Views menu is a pushed page, and Back returns to GenEd at half", async () => {
+  it("rests the drawer at peek, naming the view; the strip moves between views where the drawer is", async () => {
     await seed(PLAN);
     const user = renderPlan();
-    const { tabs, content } = await drawer();
+    const { content } = await drawer();
     expect(content).toHaveAttribute("data-snap", "peek");
+    expect(screen.queryByRole("navigation", { name: "Plan views" })).toBeNull();
     await user.click(
-      within(tabs).getByRole("button", { name: /^GenEd.*Choose a view$/ }),
+      screen.getByRole("button", { name: "GenEd. Raise the panel" }),
     );
-    const menu = await screen.findByRole("menu");
+    expect(content).toHaveAttribute("data-snap", "half");
+    const tools = await strip();
     expect(
-      within(menu)
-        .getAllByRole("menuitemradio")
-        .map((i) => i.textContent?.replace(/\d+ to look at$/, "")),
+      within(tools)
+        .getAllByRole("button")
+        .map((b) => b.textContent?.replace(/\d+ to look at$/, "")),
     ).toEqual(["GenEd", "Problems", "Search", "Samples", "Import"]);
-    await user.click(
-      within(menu).getByRole("menuitemradio", { name: /^Problems/ }),
-    );
+    expect(
+      within(tools).getByRole("button", { name: "GenEd" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(tools).getByRole("button", { name: /^Problems/ }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/plan/problems"),
     );
-    expect(content).toHaveAttribute("data-snap", "full");
-    await user.click(
-      within(tabs).getByRole("button", { name: "Back to GenEd" }),
-    );
-    await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
+    // A view is a tab, not a pushed page: the drawer stays where it is.
     expect(content).toHaveAttribute("data-snap", "half");
+    expect(
+      within(await strip()).getByRole("button", { name: /^Problems/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("gives a course over a view one header row: Back and its code", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/course/CMSC351?tab=search");
+    const { content } = await drawer();
+    expect(content).toHaveAttribute("data-snap", "peek");
+    await user.click(
+      screen.getByRole("button", { name: "CMSC351. Raise the panel" }),
+    );
+    expect(content).toHaveAttribute("data-snap", "half");
+    expect(
+      screen.getByRole("button", { name: "Back to Search" }),
+    ).toBeVisible();
+    // In place of the strip, not under it.
+    expect(screen.queryByRole("navigation", { name: "Plan views" })).toBeNull();
   });
 
   it("shows every semester at once on a phone, each with its own Add", async () => {
@@ -1457,11 +1474,14 @@ describe("on a phone", () => {
     expect(screen.queryByRole("navigation", { name: "Semesters" })).toBeNull();
   });
 
-  it("opens a link to a view with the drawer raised, and Samples all the way", async () => {
+  it("arrives at peek on a link to a view, so the semesters show", async () => {
     await seed(PLAN);
     renderPlan("/plan/samples");
     const { content } = await drawer();
-    expect(content).toHaveAttribute("data-snap", "full");
+    expect(content).toHaveAttribute("data-snap", "peek");
+    expect(
+      screen.getByRole("button", { name: "Samples. Raise the panel" }),
+    ).toBeVisible();
   });
 
   it("lowers the drawer onto the semesters once a sample plan is added", async () => {

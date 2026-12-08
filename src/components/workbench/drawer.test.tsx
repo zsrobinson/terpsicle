@@ -1,13 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Search } from "lucide-react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { DrawerSnap } from "~/core/schema";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { SheetIndent } from "~/ui/sheet-indent";
 import { TooltipProvider } from "~/ui/tooltip";
-import { DrawerTab, DrawerTabs, WorkbenchDrawer } from "./drawer";
+import { WorkbenchDrawer } from "./drawer";
 
 function Harness({
   start = "half",
@@ -33,15 +32,11 @@ function Harness({
             getSnap={() => snap}
             onSnap={setSnap}
             title="Sidebar"
-            tabs={
-              <DrawerTabs label="Tabs">
-                <DrawerTab
-                  icon={Search}
-                  label="Search"
-                  selected
-                  onClick={() => undefined}
-                />
-              </DrawerTabs>
+            peek={{ name: "Courses", status: "4 courses, 14 credits" }}
+            header={
+              <nav aria-label="Tools">
+                <button type="button">Search</button>
+              </nav>
             }
           >
             <label>
@@ -59,6 +54,8 @@ function Harness({
 }
 
 const drawer = () => screen.findByRole("dialog", { name: "Sidebar" });
+/** The peek row: its name says the tool, then what a press does. */
+const PEEK = /Raise the panel$/;
 const indent = () => document.querySelector("[data-sheet-indent]");
 
 describe("WorkbenchDrawer", () => {
@@ -131,7 +128,7 @@ describe("WorkbenchDrawer", () => {
       "data-drawer-snap",
       "peek",
     );
-    await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    await user.click(screen.getByRole("button", { name: PEEK }));
     expect(document.documentElement).toHaveAttribute(
       "data-drawer-snap",
       "half",
@@ -140,11 +137,32 @@ describe("WorkbenchDrawer", () => {
     expect(document.documentElement).not.toHaveAttribute("data-drawer-snap");
   });
 
+  it("rests as one row that says the tool and its status", async () => {
+    render(<Harness start="peek" />);
+    await drawer();
+    const row = screen.getByRole("button", { name: PEEK });
+    expect(row).toHaveAccessibleName(
+      "Courses, 4 courses, 14 credits. Raise the panel",
+    );
+    expect(row).toHaveAttribute("data-drawer-peek");
+    // The header (the tool strip) waits for the drawer to rise.
+    expect(screen.queryByRole("navigation", { name: "Tools" })).toBeNull();
+  });
+
+  it("shows its header under the grabber once raised", async () => {
+    render(<Harness />);
+    await drawer();
+    expect(screen.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Raise the panel" }),
+    ).not.toHaveAttribute("data-drawer-peek");
+  });
+
   it("steps peek → half → full → peek with the grabber", async () => {
     const user = userEvent.setup();
     render(<Harness start="peek" />);
     const el = await drawer();
-    await user.click(screen.getByRole("button", { name: "Raise the panel" }));
+    await user.click(screen.getByRole("button", { name: PEEK }));
     expect(el).toHaveAttribute("data-snap", "half");
     await user.click(screen.getByRole("button", { name: "Raise the panel" }));
     expect(el).toHaveAttribute("data-snap", "full");

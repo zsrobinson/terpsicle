@@ -8,7 +8,7 @@ import {
 } from "./drawer-heights";
 
 describe("snapHeights", () => {
-  it("rests at the strip, half the screen, or all of it under the top bar", () => {
+  it("rests at its row, half the screen, or all of it under the top bar", () => {
     expect(snapHeights(844)).toEqual({
       peek: PEEK_HEIGHT,
       half: 422,
@@ -16,10 +16,12 @@ describe("snapHeights", () => {
     });
   });
 
-  it("rests on a taller strip and tab bar when the text is large", () => {
-    // At 200% text the strip's 7.75rem is 248px and the bar's 3.125rem 100px.
-    expect(snapHeights(844, { peek: 248, tabBar: 100 }).peek).toBe(348);
+  it("rests on a taller row and tab bar when the text is large", () => {
+    // At 200% text the row's 3.5rem is 112px and the bar's 3.125rem 100px.
+    expect(snapHeights(844, { peek: 112, tabBar: 100 }).peek).toBe(212);
     expect(PEEK_REM * 16).toBe(PEEK_HEIGHT);
+    // One 56px row (docs/PRODUCT-MODEL.md §2.3).
+    expect(PEEK_HEIGHT).toBe(56);
   });
 
   it("reaches a taller family bar at full when the text is large", () => {

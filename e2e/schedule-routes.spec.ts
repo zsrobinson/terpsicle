@@ -271,14 +271,16 @@ test.describe("phone", () => {
   }) => {
     await arrive(page, "/schedule?demo=1");
     const drawer = page.locator("[data-snap]");
-    const tool = scheduleTools(page).getByRole("button", {
-      name: /Choose a tool$/,
+    const more = scheduleTools(page).getByRole("button", {
+      name: /More tools$/,
     });
     await openScheduleTool(page, true, "Travel");
     await expect(page).toHaveURL(/\/schedule\/travel\?/);
-    // A tool is a pushed page: the drawer at full.
-    await expect(drawer).toHaveAttribute("data-snap", "full");
+    // A tool is a tab, not a pushed page: the drawer stays at half.
+    await expect(drawer).toHaveAttribute("data-snap", "half");
     // Lowered, the calendar shows: a course read over Travel.
+    await drawer.getByRole("button", { name: "Raise the panel" }).click();
+    await expect(drawer).toHaveAttribute("data-snap", "full");
     await drawer.getByRole("button", { name: "Lower the panel" }).click();
     await expect(drawer).toHaveAttribute("data-snap", "peek");
     await onMonday(page);
@@ -287,11 +289,13 @@ test.describe("phone", () => {
     await expect(
       drawer.getByRole("button", { name: "Back to Travel" }),
     ).toBeVisible();
+    // Back and the course's name are the one header row.
+    await expect(scheduleTools(page)).toHaveCount(0);
 
     // The phone's back gesture is the browser's Back.
     await page.goBack();
     await expect(openView(page)).toHaveCount(0);
-    await expect(tool).toHaveAttribute("aria-label", /^Travel[.,]/);
+    await expect(more).toHaveAttribute("aria-label", "Travel. More tools");
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC351");
     await drawer.getByRole("button", { name: "Back to Travel" }).click();
@@ -301,35 +305,38 @@ test.describe("phone", () => {
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
   });
 
-  test("a link straight to a tool opens it as a pushed page; Courses keeps the calendar", async ({
+  test("a link straight to a tool rests the drawer at peek, naming the tool", async ({
     page,
   }) => {
     await arrive(page, "/schedule/search?demo=1&q=CMSC330", { spring: false });
     const drawer = page.locator("[data-snap]");
-    await expect(drawer).toHaveAttribute("data-snap", "full");
+    await expect(drawer).toHaveAttribute("data-snap", "peek");
+    await page.getByRole("button", { name: "Search. Raise the panel" }).tap();
+    await expect(drawer).toHaveAttribute("data-snap", "half");
     await expect(
       page.getByRole("option", { name: /^CMSC330/ }).first(),
     ).toBeInViewport();
 
     await arrive(page, "/schedule/problems?demo=1", { spring: false });
-    await expect(drawer).toHaveAttribute("data-snap", "full");
+    await expect(drawer).toHaveAttribute("data-snap", "peek");
 
     // A plan with classes on Courses: the calendar is what you came for.
     await arrive(page, "/schedule/courses?demo=1");
     await expect(drawer).toHaveAttribute("data-snap", "peek");
   });
 
-  test("a link straight to a course raises the drawer to show it", async ({
+  test("a link straight to a course rests at peek with its name", async ({
     page,
   }) => {
     await arrive(page, "/schedule?demo=1&course=CMSC330");
     await expect(openView(page)).toHaveText("CMSC330");
-    await expect(page.locator("[data-snap]")).toHaveAttribute(
-      "data-snap",
-      "half",
-    );
+    const drawer = page.locator("[data-snap]");
+    await expect(drawer).toHaveAttribute("data-snap", "peek");
+    await page.getByRole("button", { name: "CMSC330. Raise the panel" }).tap();
+    await expect(drawer).toHaveAttribute("data-snap", "half");
     await expect(
       page.getByRole("button", { name: "Back to Courses" }),
     ).toBeInViewport();
+    await expect(scheduleTools(page)).toHaveCount(0);
   });
 });

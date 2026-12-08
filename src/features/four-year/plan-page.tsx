@@ -23,12 +23,7 @@ import {
 import { SkipLinks } from "~/components/workbench/skip-links";
 import { defaultFirstTerm } from "~/core/four-year/terms";
 import { PLAN_VIEW_PATHS } from "~/core/routing/plan-location";
-import {
-  type DrawerSnap,
-  type IsoDate,
-  type PlanTab,
-  SIDEBAR_WIDTH,
-} from "~/core/schema";
+import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
 import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
@@ -188,15 +183,12 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
 }
 
 /**
- * A place the URL names is one you can see, as in the scheduler: a view or
- * a course a link opens starts in view, and moving to another opens a
- * collapsed sidebar and raises a resting drawer. On a phone every view but
- * GenEd is a pushed page (docs/design/hybrid.md §2): it takes the screen,
- * and back on GenEd a full drawer comes down to half.
+ * A place the URL names is one you can see, as in the scheduler: moving to
+ * another view or a course opens a collapsed sidebar and raises a resting
+ * drawer to half. Arriving isn't a move: on a phone the drawer rests at
+ * peek, whatever the address, so the semesters are what you see and nothing
+ * moves as the page loads (docs/PRODUCT-MODEL.md §2.3).
  */
-/** Lowest to highest: a move only ever raises the drawer. */
-const SNAP_ORDER: readonly DrawerSnap[] = ["peek", "half", "full"];
-
 function useWorkbenchFollowsUrl(nav: PlanNav) {
   const { tab, course, credit } = nav.search;
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
@@ -205,16 +197,17 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     const first = last.current === null;
     const moved = last.current !== place;
     last.current = place;
-    const drilled = Boolean(course || credit);
-    const raised = tab !== "gened" && !drilled ? "full" : "half";
     if (first) {
-      // Each visit starts with the sidebar open.
+      // Each visit starts with the sidebar open, and the drawer at peek
+      // unless the first visit's way in asked for its view
+      // (`arriveWithDrawerUp`).
+      const { keepDrawer } = usePlanWorkbench.getState();
       usePlanWorkbench.setState({
         sidebarOpen: true,
-        drawerSnap:
-          tab === "gened" && !course && !credit
-            ? INITIAL_PLAN_WORKBENCH.drawerSnap
-            : raised,
+        keepDrawer: false,
+        ...(keepDrawer
+          ? {}
+          : { drawerSnap: INITIAL_PLAN_WORKBENCH.drawerSnap }),
       });
       return;
     }
@@ -222,11 +215,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
     const ui = usePlanWorkbench.getState();
     if (!ui.sidebarOpen) ui.setSidebarOpen(true);
     if (ui.keepDrawer) usePlanWorkbench.setState({ keepDrawer: false });
-    else if (tab === "gened" && !drilled && ui.drawerSnap === "full")
-      ui.setDrawerSnap("half");
-    else if (SNAP_ORDER.indexOf(ui.drawerSnap) < SNAP_ORDER.indexOf(raised))
-      ui.setDrawerSnap(raised);
-  }, [place, tab, course, credit]);
+    else if (ui.drawerSnap === "peek") ui.setDrawerSnap("half");
+  }, [place]);
 }
 
 function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {

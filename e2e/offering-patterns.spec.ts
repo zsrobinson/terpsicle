@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { showPlanBoard } from "./plan-drawer";
+import { raiseDrawer } from "./sidebar";
 
 // Offering patterns (docs/decisions.md, "Offering patterns from the
 // history") on `pnpm dev:mock`, whose history has real records for a few
@@ -73,10 +74,12 @@ test("course details always say when a course is usually offered", async ({
 test("searching a fall-only course while building a spring finds it, greyed, with when it runs", {
   // The owner asked for this flow by name: it's in the merge gate.
   tag: ["@critical", "@phone"],
-}, async ({ page }) => {
+}, async ({ page, isMobile }) => {
   // The owner's flow (2026-10-05): CMSC473 runs only in falls; the
   // scheduler is on Spring 2027.
   await page.goto("/schedule/search");
+  // A phone's drawer rests at peek on arrival: raised, Search shows.
+  if (isMobile) await raiseDrawer(page);
   await page.getByRole("combobox", { name: "Search courses" }).fill("CMSC473");
   const row = page.getByRole("option", { name: /^CMSC473/ });
   await expect(row).toBeVisible();

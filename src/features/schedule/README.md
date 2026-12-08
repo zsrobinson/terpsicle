@@ -11,12 +11,13 @@ Features (`src/features/<feature>/`) plug into the shell through routes: each ta
 The frame the scheduler is laid out in, shared with Plan (`CONTEXT.md`, "Workbench"; `docs/COHESION.md` §4). It knows nothing about either product: each passes its own bar, views and canvas.
 - `layout.tsx`: `Workbench` (bar; rail, sidebar and canvas on desktop; canvas and drawer on phones), `WorkbenchSidebar` (the aside and its resize handle) and `lazyDrawer` (a product's phone drawer, in its own chunk).
 - `rail.tsx`: `WorkbenchRail`, `RailButton` (with `railHint` for its tooltip) and `CountBadge`.
-- `drawer.tsx`: `WorkbenchDrawer` (Base UI's Drawer, never modal or closed: its peek, half and full snaps, the keyboard, raising at once for a tapped field, and `<html data-drawer-snap>` for the shell) and its strip, `DrawerTabs` and `DrawerTab`. Phones only.
+- `drawer.tsx`: `WorkbenchDrawer` (Base UI's Drawer, never modal or closed: its peek, half and full snaps, the keyboard, raising at once for a tapped field, and `<html data-drawer-snap>` for the shell) and its peek row; the header is the product's. Phones only.
+- `tool-strip.tsx`: `ToolStrip`, `ToolStripItem` and `ToolStripMore`, the drawer's header: the rail turned sideways, on the tab bar's `SlidingPill` (`src/components/ui/sliding-pill.tsx`). Phones only.
 - `back-bar.tsx`: `DrillBackBar`, a drill-in's one Back.
 - `status.tsx`: the bar's `CreditsStatus` and `ProblemsStatus`.
 - `sidebar-resize.tsx`: the handle below.
 
-The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's strip is `drawer-strip.tsx`, not `DrawerTabs`: it names the tool you're in and opens the Tools menu, with Search beside it. A tool is a pushed page (the drawer at full, the tab bar stepped aside, Back to Courses); Courses rests at half; a course's details and a generated plan come down to half, over the calendar (docs/design/hybrid.md §2). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
+The scheduler's own pieces (`rail.tsx`, `mobile-drawer.tsx`, `sidebar.tsx`, `top-bar.tsx`) wire its stores to these. On a phone the drawer's header is the tool strip, `drawer-strip.tsx` on the shared `ToolStrip` (`src/components/workbench/tool-strip.tsx`): every tool, the one you're on a named pill, with Travel, Blocks, Undo and Redo in its More menu. The drawer arrives at peek, one row naming the tool and its status, whatever the address; a tool is a tab, so choosing one raises peek to half and otherwise leaves the drawer where it is; a drill-in's Back row replaces the strip; a course's details and a generated plan come down from full to half, over the calendar (docs/PRODUCT-MODEL.md §2.3). Plan's are in `src/features/four-year` (`plan-page.tsx`, `plan-drawer.tsx`), and its views are routes too (`src/routes/plan.*.tsx`), shown through an `<Outlet />` in its sidebar: they don't need to stay mounted.
 
 ## Add a tab panel or a drill-in view
 

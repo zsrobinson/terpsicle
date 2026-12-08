@@ -15,6 +15,7 @@ import { ExamplePlan } from "./example-plan";
 import { FirstTermSelect } from "./first-term-select";
 import type { PlanNav } from "./model";
 import {
+  arriveWithDrawerUp,
   focusOnceShown,
   PLAN_BOARD_ID,
   PLAN_SIDEBAR_ID,
@@ -57,6 +58,7 @@ export function PlanFirstVisit({
           onClick: () => {
             // Import puts focus in its paste box itself.
             createDocForImport(first);
+            arriveWithDrawerUp();
             nav.go({ tab: "import" });
           },
         }}
@@ -66,6 +68,7 @@ export function PlanFirstVisit({
           hint: "See a major's courses by semester, then add them",
           onClick: () => {
             createDocForTemplates(first);
+            arriveWithDrawerUp();
             nav.go({ tab: "templates" });
             focusOnceShown(PLAN_SIDEBAR_ID);
           },
