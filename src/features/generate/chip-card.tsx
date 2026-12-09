@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { FilterRemoval, Spread } from "~/core/generate/spread";
+import { RADIUS } from "~/ui/radius";
 
 // What a Generate chip's card shows under its words (SPEC §3.9): a small
 // histogram of the plans on screen, or what a filter took out. Drawn as the
@@ -78,7 +79,8 @@ export function SpreadChart({
               <div
                 className={cn(
                   // 4px rounded data end, square at the baseline.
-                  "forced-fill w-full max-w-6 rounded-t-sm",
+                  "forced-fill w-full max-w-6",
+                  RADIUS.markTop,
                   isTop ? "bg-fg/80" : "bg-fg/25 group-hover/bar:bg-fg/40",
                 )}
                 style={{
@@ -125,7 +127,10 @@ export function SpreadChart({
             <p className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="forced-fill size-2.5 shrink-0 rounded-[2px] bg-fg/80"
+                className={cn(
+                  "forced-fill size-2.5 shrink-0 bg-fg/80",
+                  RADIUS.mark,
+                )}
               />
               <span className="text-muted">Your top plan:</span>
               <span className="tnum">{topWords}</span>
@@ -160,13 +165,16 @@ export function RemovalBar({ removal }: { removal: FilterRemoval }) {
       >
         {kept > 0 ? (
           <div
-            className="forced-fill h-full rounded-l-sm bg-fg/55"
+            className={cn("forced-fill h-full bg-fg/55", RADIUS.markLeft)}
             style={{ width: `${keptShare * 100}%` }}
           />
         ) : null}
         {removed > 0 ? (
           <div
-            className="forced-fill h-full flex-1 rounded-r-sm bg-fg/15"
+            className={cn(
+              "forced-fill h-full flex-1 bg-fg/15",
+              RADIUS.markRight,
+            )}
             data-testid="chip-removed"
           />
         ) : null}

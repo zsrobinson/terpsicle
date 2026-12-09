@@ -5,6 +5,7 @@ import {
   genEdProgressLabel,
 } from "~/core/four-year/gen-ed";
 import { Button } from "~/ui/button";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { GroupHeader, ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
@@ -146,13 +147,17 @@ export function GenEdPanel({
                 nested && (i === 0 || (columns && i === 1)) && "border-t-0",
               )}
             />
-            <ul>
-              {genEds.progress
-                .filter((p) => p.requirement.group === group)
-                .map((p) => (
-                  <Row key={p.requirement.id} p={p} findColumn={findColumn} />
-                ))}
-            </ul>
+            <div className={GLIDE_GROUP}>
+              {/* Hover glides from row to row (~/ui/glide). */}
+              <GlideFill />
+              <ul>
+                {genEds.progress
+                  .filter((p) => p.requirement.group === group)
+                  .map((p) => (
+                    <Row key={p.requirement.id} p={p} findColumn={findColumn} />
+                  ))}
+              </ul>
+            </div>
           </section>
         ))}
       </div>

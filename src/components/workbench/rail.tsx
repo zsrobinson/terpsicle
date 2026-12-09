@@ -94,11 +94,11 @@ export function RailButton({
         onFocus={onPreload}
         className={cn(
           "relative flex w-[54px] flex-col items-center gap-1 rounded-lg py-2 transition-colors",
-          // Selected: the kit's one selected fill (accent-soft, as a selected
-          // row or segment), and a 2px bar at the rail's edge, so a hovered
-          // tab never reads as selected. Hover is the rail's gliding fill.
+          // Selected: the hover's surface, medium weight, and a 2px bar at
+          // the rail's edge, the indicator that a hovered tab never has
+          // (docs/RULES.md, C3). Hover is the rail's gliding fill.
           selected
-            ? "bg-accent-soft text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-full before:bg-fg"
+            ? "bg-hover text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-sm before:bg-fg"
             : "text-muted hover:text-fg",
           current && !open && "text-fg",
         )}
@@ -129,7 +129,7 @@ export function CountBadge({
     <span
       aria-hidden="true"
       className={cn(
-        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-full px-1 text-center font-mono text-2xs text-bg leading-[15px]",
+        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-2xl px-1 text-center font-mono text-2xs text-bg leading-[15px]",
         tone === "error" ? "bg-error" : "bg-warn",
         className,
       )}

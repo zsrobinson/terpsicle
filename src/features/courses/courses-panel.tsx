@@ -58,6 +58,8 @@ import {
 } from "~/ui/action-menu";
 import { useSettled } from "~/ui/collapse";
 import { Digits } from "~/ui/digits";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -139,21 +141,25 @@ export function CoursesPanel() {
         <DraftLine current={current} />
         {placed.length > 0 ? <SeatsFreshnessRow termId={plan.termId} /> : null}
         {placed.length > 0 ? (
-          <ul aria-label={`Courses in ${plan.name}`}>
-            {placed.map((entry) => (
-              <PlacedRow
-                key={entry.courseCode}
-                entry={entry}
-                termId={plan.termId}
-                index={index}
-                seats={seats}
-                color={colors[entry.courseCode] ?? "blue"}
-                problems={flagged.get(entry.courseCode)}
-                readOnly={readOnly}
-                arrive={arrive}
-              />
-            ))}
-          </ul>
+          // Hover glides from row to row (~/ui/glide).
+          <div className={GLIDE_GROUP}>
+            <GlideFill />
+            <ul aria-label={`Courses in ${plan.name}`}>
+              {placed.map((entry) => (
+                <PlacedRow
+                  key={entry.courseCode}
+                  entry={entry}
+                  termId={plan.termId}
+                  index={index}
+                  seats={seats}
+                  color={colors[entry.courseCode] ?? "blue"}
+                  problems={flagged.get(entry.courseCode)}
+                  readOnly={readOnly}
+                  arrive={arrive}
+                />
+              ))}
+            </ul>
+          </div>
         ) : null}
         {/* A shared plan can't bookmark anything, so it gets no "bookmark one" hint. */}
         {bookmarked.length > 0 || (placed.length > 0 && !readOnly) ? (
@@ -163,17 +169,20 @@ export function CoursesPanel() {
               count={bookmarked.length > 0 ? bookmarked.length : undefined}
             />
             {bookmarked.length > 0 ? (
-              <ul aria-label="Bookmarked" className="pb-3">
-                {bookmarked.map((entry) => (
-                  <BookmarkRow
-                    key={entry.courseCode}
-                    courseCode={entry.courseCode}
-                    title={index?.courses.get(entry.courseCode)?.title}
-                    readOnly={readOnly}
-                    arrive={arrive}
-                  />
-                ))}
-              </ul>
+              <div className={GLIDE_GROUP}>
+                <GlideFill />
+                <ul aria-label="Bookmarked" className="pb-3">
+                  {bookmarked.map((entry) => (
+                    <BookmarkRow
+                      key={entry.courseCode}
+                      courseCode={entry.courseCode}
+                      title={index?.courses.get(entry.courseCode)?.title}
+                      readOnly={readOnly}
+                      arrive={arrive}
+                    />
+                  ))}
+                </ul>
+              </div>
             ) : (
               <PanelNote className="pt-0 text-faint">
                 Courses you're considering but haven't placed show up here.
@@ -457,7 +466,8 @@ function RowMenu({
           type="button"
           aria-label={`Actions for ${courseCode}`}
           className={cn(
-            "flex size-6 items-center justify-center rounded-md text-muted opacity-0 transition-opacity hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-popup-open:bg-raised data-popup-open:opacity-100",
+            "flex size-6 items-center justify-center text-muted opacity-0 transition-opacity hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-popup-open:bg-raised data-popup-open:opacity-100",
+            RADIUS.control,
             className,
           )}
         >
@@ -561,7 +571,7 @@ function MenuItems({
                   icon={
                     <span
                       aria-hidden
-                      className="size-2.5 rounded-full"
+                      className={cn("size-2.5", RADIUS.dot)}
                       style={dotStyle(c)}
                     />
                   }

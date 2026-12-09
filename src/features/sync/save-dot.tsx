@@ -13,6 +13,7 @@ import { useOnline } from "~/hooks/use-online";
 import { ActionMenuText } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { useSyncStatus } from "./status";
 
@@ -89,11 +90,17 @@ function Dot({ shape }: { shape: SaveShape }) {
       {shape === "saving" ? (
         // The ring pulses (opacity only); Reduce Motion stops every
         // animation (styles.css), so there it holds still.
-        <span className="absolute -inset-1 animate-pulse rounded-full ring-2 ring-ok" />
+        <span
+          className={cn(
+            "absolute -inset-1 animate-pulse ring-2 ring-ok",
+            RADIUS.dot,
+          )}
+        />
       ) : null}
       <span
         className={cn(
-          "size-2 rounded-full",
+          "size-2",
+          RADIUS.dot,
           shape === "unsaved" ? "border-2 border-warn" : "bg-ok",
         )}
       />
@@ -144,7 +151,8 @@ export function SaveDot({
                 data-save-shape={state.shape}
                 data-sync-status={sync}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
+                  "flex size-6 items-center justify-center outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
+                  RADIUS.control,
                   hidden && "invisible",
                 )}
               />

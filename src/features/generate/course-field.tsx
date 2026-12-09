@@ -23,6 +23,7 @@ import {
 } from "~/core/search";
 import { CourseResultRow, CourseSearchField } from "~/ui/course-search";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 
 // Type a code or title words, pick from the suggestions: the kit's course
 // search box and rows (~/ui/course-search), with the engine every course
@@ -205,7 +206,10 @@ export function CourseField({
           id={listId}
           role="listbox"
           aria-label="Suggested courses"
-          className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-keyline bg-raised py-1 shadow-pop"
+          className={cn(
+            "absolute inset-x-0 top-full z-20 mt-1 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
+            RADIUS.denseContainer,
+          )}
         >
           {suggestions.map((s, i) => {
             const shared = {
@@ -219,7 +223,7 @@ export function CourseField({
               onClick: () => add(s),
               onKeyDown: () => {},
               state: i === active ? ("previewed" as const) : undefined,
-              className: "cursor-default border-b-0",
+              className: "border-b-0",
             };
             return s.kind === "course" ? (
               <CourseResultRow
@@ -259,7 +263,10 @@ export function CourseField({
         <p
           id={`${listId}-hint`}
           role="status"
-          className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-hairline bg-raised px-2 py-1.5 text-muted text-xs shadow-pop"
+          className={cn(
+            "absolute inset-x-0 top-full z-20 mt-1 border border-hairline bg-raised px-2 py-1.5 text-muted text-xs shadow-pop",
+            RADIUS.denseContainer,
+          )}
         >
           {hint}
         </p>

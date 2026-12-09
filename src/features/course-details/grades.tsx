@@ -20,6 +20,7 @@ import {
   ActionMenuRadioItem,
 } from "~/ui/action-menu";
 import { InlineError } from "~/ui/inline-error";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { courseInstructors, instructorFor } from "./planetterp";
@@ -199,7 +200,8 @@ function WhoMenu({
         <button
           type="button"
           className={cn(
-            "flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs transition-colors",
+            "flex h-7 shrink-0 items-center gap-1 px-2.5 text-xs transition-colors",
+            RADIUS.control,
             chosen
               ? "bg-hover font-medium"
               : "text-muted hover:text-fg data-popup-open:text-fg",
@@ -242,7 +244,8 @@ function WhoChip({
         aria-checked={on}
         onClick={onPick}
         className={cn(
-          "h-7 shrink-0 rounded-md px-2.5 text-xs transition-colors",
+          "h-7 shrink-0 px-2.5 text-xs transition-colors",
+          RADIUS.control,
           on ? "bg-hover font-medium" : "text-muted hover:text-fg",
         )}
       >
@@ -271,7 +274,10 @@ export function Bars({ bars }: { bars: readonly GradeBar[] }) {
           <div key={bar.letter} className="flex flex-col items-center gap-1">
             <span className="tnum text-xs text-muted">{pct(bar.share)}</span>
             <div
-              className="flex w-full flex-col justify-end overflow-hidden rounded-sm bg-hover"
+              className={cn(
+                "flex w-full flex-col justify-end overflow-hidden bg-hover",
+                RADIUS.mark,
+              )}
               style={{ height: BAR_HEIGHT }}
             >
               {bar.segments.map((segment) =>

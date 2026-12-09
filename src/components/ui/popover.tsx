@@ -120,7 +120,13 @@ function PopoverContent({
           // opening on that focus would sit on top and take the first Esc.
           initialFocus={focusQuietly(initialFocus)}
           finalFocus={focusBackQuietly(finalFocus, popup)}
-          className={cn(POPUP_CARD, POPUP_MOTION, "rounded-3xl p-4", className)}
+          // Rhea's popover: 22px corners, 16px of padding and between parts.
+          className={cn(
+            POPUP_CARD,
+            POPUP_MOTION,
+            "flex w-72 flex-col gap-4 rounded-3xl p-4 text-sm",
+            className,
+          )}
           {...props}
         />
       </PopoverPrimitive.Positioner>

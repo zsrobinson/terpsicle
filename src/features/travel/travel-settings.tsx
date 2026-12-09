@@ -8,6 +8,7 @@ import {
   type Pace,
   type TravelSettings,
 } from "~/core/schema";
+import { RADIUS } from "~/ui/radius";
 import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
 import { setAccessible, setExtraMinutes, setPace } from "./actions";
@@ -51,7 +52,10 @@ export function TravelSettingsForm({
       <Field label="Your pace" labelId={`${id}-pace`}>
         <fieldset
           aria-labelledby={`${id}-pace`}
-          className="grid grid-cols-3 gap-0.5 rounded-lg border border-hairline bg-panel p-0.5"
+          className={cn(
+            "grid grid-cols-3 gap-0.5 border border-hairline bg-panel p-0.5",
+            RADIUS.control,
+          )}
         >
           {PACES.map(({ pace, label }) => {
             const mph = PACE_MPH[pace];
@@ -67,7 +71,8 @@ export function TravelSettingsForm({
                   aria-label={`${label}, ${mph.toFixed(1)} mph`}
                   onClick={() => setPace(pace)}
                   className={cn(
-                    "flex flex-col items-center rounded-md py-1 transition-colors",
+                    "flex flex-col items-center py-1 transition-colors",
+                    RADIUS.control,
                     on
                       ? "bg-raised text-fg shadow-xs ring-1 ring-hairline"
                       : "text-muted hover:text-fg",
@@ -94,7 +99,10 @@ export function TravelSettingsForm({
         <Switch
           checked={travel.accessible}
           onCheckedChange={setAccessible}
-          className="-mx-2 items-start gap-3 rounded-md px-2 py-1 hover:bg-hover"
+          className={cn(
+            "-mx-2 items-start gap-3 px-2 py-1 hover:bg-hover",
+            RADIUS.rowMulti,
+          )}
         >
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 font-medium text-sm">
@@ -111,7 +119,10 @@ export function TravelSettingsForm({
       <Field label="Extra time per trip" labelId={`${id}-extra`}>
         <fieldset
           aria-labelledby={`${id}-extra`}
-          className="grid grid-cols-3 gap-0.5 rounded-lg border border-hairline bg-panel p-0.5"
+          className={cn(
+            "grid grid-cols-3 gap-0.5 border border-hairline bg-panel p-0.5",
+            RADIUS.control,
+          )}
         >
           {EXTRAS.map(({ minutes, label, tip }) => {
             const on = travel.extraMinutes === minutes;
@@ -123,7 +134,8 @@ export function TravelSettingsForm({
                   aria-label={minutes === 0 ? "No extra time" : label}
                   onClick={() => setExtraMinutes(minutes)}
                   className={cn(
-                    "tnum h-7 rounded-md text-xs transition-colors",
+                    "tnum h-7 text-xs transition-colors",
+                    RADIUS.control,
                     on
                       ? "bg-raised text-fg shadow-xs ring-1 ring-hairline"
                       : "text-muted hover:text-fg",

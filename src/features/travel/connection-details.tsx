@@ -24,6 +24,7 @@ import {
   useTermCatalog,
   useTravel,
 } from "~/state/hooks";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { FixList } from "./fix-list";
@@ -101,11 +102,14 @@ function Details({
         </h2>
 
         {routesLoading ? (
-          <Skeleton className="mt-3 h-14 rounded-lg" />
+          <Skeleton className={cn("mt-3 h-14", RADIUS.denseContainer)} />
         ) : (
           // A card: the verdict is one standalone thing (docs/UX-REVIEW.md §2.6).
           <div
-            className="mt-3 rounded-lg border border-hairline bg-panel px-3 py-2"
+            className={cn(
+              "mt-3 border border-hairline bg-panel px-3 py-2",
+              RADIUS.denseContainer,
+            )}
             data-testid="verdict"
             data-verdict={c.verdict}
           >
@@ -284,8 +288,8 @@ function DetailsSkeleton() {
     >
       <Skeleton className="h-3 w-24" />
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="mt-2 h-[58px] rounded-lg" />
-      <Skeleton className="aspect-[8/5] w-full rounded-lg" />
+      <Skeleton className={cn("mt-2 h-[58px]", RADIUS.denseContainer)} />
+      <Skeleton className={cn("aspect-[8/5] w-full", RADIUS.inset)} />
     </div>
   );
 }

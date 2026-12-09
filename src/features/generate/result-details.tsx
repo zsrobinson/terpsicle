@@ -27,7 +27,6 @@ import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { closeDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
-
 import {
   useCurrentPlan,
   usePlanProblems,
@@ -36,6 +35,7 @@ import {
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
 import { optionLabel, statsLine } from "./labels";
@@ -345,7 +345,12 @@ export function ResultDetails() {
                 <div className="tnum text-muted text-xs">
                   <span className="ident text-fg">{section.code}</span>
                   {change ? (
-                    <span className="ml-1.5 rounded-sm bg-accent-soft px-1 text-muted text-xs">
+                    <span
+                      className={cn(
+                        "ml-1.5 bg-accent-soft px-1 text-muted text-xs",
+                        RADIUS.control,
+                      )}
+                    >
                       {change}
                     </span>
                   ) : null}

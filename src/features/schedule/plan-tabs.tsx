@@ -15,7 +15,10 @@ import {
   ActionMenuItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
+import { buttonVariants } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { FIELD_CLASS } from "~/ui/input";
+import { RADIUS } from "~/ui/radius";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -200,10 +203,12 @@ function PlanTab({
     <li
       data-glide-item=""
       className={cn(
-        "flex h-8 shrink items-center rounded-md transition-colors",
-        // The kit's one selected fill (accent-soft), over the plans'
-        // gliding hover fill.
-        active && "bg-accent-soft",
+        // Rhea's toggle: a 32px pill (docs/RULES.md, R1).
+        "flex h-8 shrink items-center transition-colors",
+        RADIUS.control,
+        // The open plan: the hover's surface and medium weight, over the
+        // plans' gliding fill, never a darker one (C3).
+        active && "bg-hover",
       )}
     >
       <WithTooltip
@@ -226,7 +231,8 @@ function PlanTab({
             // Never narrower than a thumb, however long the other tabs are.
             // The name truncates, not the button, whose touch area (styles.css)
             // reaches past its edges.
-            "flex h-8 min-w-11 max-w-[160px] items-center gap-1 rounded-md text-sm outline-offset-[-2px]",
+            "flex h-8 min-w-11 max-w-[160px] items-center gap-1 text-sm outline-offset-[-2px]",
+            RADIUS.control,
             // The mark starts the main plan's tab, so it takes a little less room before it.
             main ? "pl-2" : "pl-2.5 max-sm:pl-2",
             active
@@ -255,7 +261,12 @@ function PlanTab({
             <button
               type="button"
               aria-label={`${plan.name} options`}
-              className="mr-1 flex size-6 shrink-0 max-sm:mr-0.5 items-center justify-center rounded text-muted transition-colors hover:bg-raised hover:text-fg data-popup-open:bg-raised data-popup-open:text-fg"
+              // The kit's ghost icon button at Rhea's xs; on the open tab's
+              // gray it lifts to paper rather than vanish into it.
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-xs" }),
+                "mr-1 text-muted hover:bg-raised data-popup-open:bg-raised max-sm:mr-0.5",
+              )}
             >
               {/* An ellipsis, not a chevron: the term beside the tabs has
                   the bar's one chevron, which switches, and this is the
@@ -349,7 +360,8 @@ export function RenameInput({
             finish(null);
           }
         }}
-        className="h-8 w-32 rounded-md border border-hairline-strong bg-raised px-2 text-sm outline-none focus-visible:outline-none"
+        // The kit's field, at the tabs' 32px on phones too.
+        className={cn(FIELD_CLASS, "h-8 w-32 px-2.5")}
       />
     </WithTooltip>
   );
@@ -374,7 +386,10 @@ function OverflowMenu({
           type="button"
           aria-label={`${plans.length} more ${plans.length === 1 ? "plan" : "plans"}`}
           data-glide-item=""
-          className="tnum flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted transition-colors hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "sm" }),
+            "tnum h-8 text-muted max-md:min-h-8",
+          )}
         >
           {plans.length} more
           <ChevronDown size={12} aria-hidden="true" />
@@ -424,7 +439,10 @@ function NewPlanMenu({
           type="button"
           aria-label="New plan"
           data-glide-item=""
-          className="flex size-8 shrink-0 items-center max-[380px]:size-7 justify-center rounded-md text-muted transition-colors hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "text-muted max-md:size-8 max-[380px]:size-7",
+          )}
         >
           <Plus size={15} aria-hidden="true" />
         </button>

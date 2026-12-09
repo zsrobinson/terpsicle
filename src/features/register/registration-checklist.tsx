@@ -19,7 +19,9 @@ import { SeatMeter } from "~/features/courses/seat-meter";
 import { instructorsLabel } from "~/features/courses/section-words";
 import { usePlanProblems } from "~/state/hooks";
 import { Checkbox } from "~/ui/checkbox";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyCode, setRegistered } from "./actions";
 
@@ -50,21 +52,25 @@ export function RegistrationChecklist({
 }) {
   const ordered = registrationOrder(sections, seats);
   return (
-    <ol aria-label="Registration checklist">
-      {ordered.map((ref, i) => (
-        <Row
-          key={ref.key}
-          index={i}
-          section={ref}
-          planId={planId}
-          termId={termId}
-          done={registered.has(ref.key)}
-          seats={seats}
-          fit={fit}
-          readOnly={readOnly}
-        />
-      ))}
-    </ol>
+    <div className={GLIDE_GROUP}>
+      {/* Hover glides from step to step (~/ui/glide). */}
+      <GlideFill />
+      <ol aria-label="Registration checklist">
+        {ordered.map((ref, i) => (
+          <Row
+            key={ref.key}
+            index={i}
+            section={ref}
+            planId={planId}
+            termId={termId}
+            done={registered.has(ref.key)}
+            seats={seats}
+            fit={fit}
+            readOnly={readOnly}
+          />
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -227,7 +233,10 @@ function CopyCode({
         type="button"
         aria-label={`Copy ${code}`}
         onClick={() => void copyCode(code)}
-        className="ident rounded px-1 transition-colors hover:bg-hover"
+        className={cn(
+          "ident px-1 transition-colors hover:bg-hover",
+          RADIUS.mark,
+        )}
       >
         {code}
       </button>

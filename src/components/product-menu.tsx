@@ -89,8 +89,6 @@ export function ProductMenu({
       <ActionMenuLinkItem
         href={HOME_PATH}
         current={home}
-        // The tab bar's Home tab wears the selected gray: it has no color.
-        currentClassName="bg-accent-soft data-highlighted:bg-accent-soft"
         hint={HOME_HINT}
         icon={<Mark id="umbrella" size={30} className="size-7.5" />}
       >

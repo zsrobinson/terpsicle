@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
+import { RADIUS } from "~/ui/radius";
 
 // A share done, as words over a thin bar (the seat meter's look, SPEC
 // §3.4): a class's week in "This week", the four-year plan's credits. The
@@ -36,11 +37,15 @@ export function HomeMeter({
       </span>
       <span
         aria-hidden="true"
-        className="forced-track h-1.5 w-16 overflow-hidden rounded-full bg-hover"
+        className={cn(
+          "forced-track h-1.5 w-16 overflow-hidden bg-hover",
+          RADIUS.mark,
+        )}
       >
         <span
           className={cn(
-            "forced-fill block h-full rounded-full",
+            "forced-fill block h-full",
+            RADIUS.mark,
             !color && "bg-fg",
           )}
           style={{

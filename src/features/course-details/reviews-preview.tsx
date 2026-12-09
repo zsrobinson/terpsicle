@@ -20,6 +20,7 @@ import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useInstructors, usePlanetTerpStatus } from "~/state/data-hooks";
 import { InlineError } from "~/ui/inline-error";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { Stars } from "~/ui/stars";
 import { WithTooltip } from "~/ui/tooltip";
@@ -102,7 +103,8 @@ export function ReviewsPreviewButton({
       onPointerDown={phone ? () => void PreviewSheet.preload() : undefined}
       onClick={phone ? () => onOpenChange(!open) : undefined}
       className={cn(
-        "flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs transition-colors max-md:h-11",
+        "flex h-6 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 text-xs transition-colors max-md:h-11",
+        RADIUS.control,
         open ? "bg-hover text-fg" : "text-muted hover:bg-hover hover:text-fg",
       )}
     >

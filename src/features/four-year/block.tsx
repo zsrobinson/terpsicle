@@ -40,6 +40,7 @@ import {
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -620,8 +621,9 @@ export function EntryBlock({
             dragging = null;
           }}
           className={cn(
-            "group/block flex items-center rounded-lg",
-            open && "bg-accent-soft",
+            "group/block flex items-center",
+            RADIUS.block,
+            open && "bg-hover",
             "cursor-grab active:cursor-grabbing",
           )}
         >
@@ -662,7 +664,8 @@ export function EntryBlock({
               className={cn(
                 lineClass,
                 // Lit while the row's ⋯ menu is open, as under the pointer.
-                "rounded-lg hover:bg-hover group-menu-open/block:bg-hover",
+                "hover:bg-hover group-menu-open/block:bg-hover",
+                RADIUS.block,
                 done && "text-muted",
               )}
             >

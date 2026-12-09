@@ -1,8 +1,10 @@
+import { cn } from "cn";
 import { termLabel } from "~/core/catalog/terms";
 import { makeMainPlan, openPlan } from "~/features/schedule/actions";
 import { planLabel } from "~/features/schedule/plan-label";
 import { type CurrentPlan, useHasDrafts, useMainPlan } from "~/state/hooks";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -31,12 +33,22 @@ export function PlanHeading({
     <span className="flex min-w-0 items-center gap-2">
       <span className="truncate">{planLabel(current)}</span>
       {standing?.isMain ? (
-        <span className="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-md border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs">
+        <span
+          className={cn(
+            "inline-flex h-[18px] shrink-0 items-center gap-1 border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs",
+            RADIUS.control,
+          )}
+        >
           <MainPlanMark className="size-1.5" />
           Main plan
         </span>
       ) : standing ? (
-        <span className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-hairline-strong px-1.5 font-normal text-muted text-xs">
+        <span
+          className={cn(
+            "inline-flex h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs",
+            RADIUS.control,
+          )}
+        >
           Draft
         </span>
       ) : null}

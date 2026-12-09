@@ -1,5 +1,7 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 import type { Course, CourseCode } from "~/core/schema";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { AboutMore } from "./about";
 import { genEdGroupWords, permissionWords } from "./words";
@@ -112,7 +114,10 @@ export function DetailsHeader({
           {genEds.map((code) => (
             <span
               key={code}
-              className="rounded-md bg-hover px-1.5 ident text-xs text-muted"
+              className={cn(
+                "bg-hover px-1.5 ident text-xs text-muted",
+                RADIUS.control,
+              )}
             >
               {code}
             </span>

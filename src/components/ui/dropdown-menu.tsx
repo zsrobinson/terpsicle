@@ -5,6 +5,8 @@ import * as React from "react";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
+  MENU_CHECK,
+  MENU_CHECK_ROOM,
   MENU_ITEM,
   MENU_POPUP,
   MENU_SEPARATOR,
@@ -147,9 +149,9 @@ function ItemCheck({ radio }: { radio?: boolean }) {
     ? MenuPrimitive.RadioItemIndicator
     : MenuPrimitive.CheckboxItemIndicator;
   return (
-    <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
+    <span className={MENU_CHECK}>
       <Indicator>
-        <CheckIcon className="size-3.5" />
+        <CheckIcon className="size-4" />
       </Indicator>
     </span>
   );
@@ -165,7 +167,7 @@ function DropdownMenuRadioItem({
   return (
     <MenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={cn(MENU_ITEM, "pr-7", className)}
+      className={cn(MENU_ITEM, MENU_CHECK_ROOM, className)}
       closeOnClick={closeOnClick}
       {...props}
     >
@@ -185,7 +187,7 @@ function DropdownMenuCheckboxItem({
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      className={cn(MENU_ITEM, "pr-7", className)}
+      className={cn(MENU_ITEM, MENU_CHECK_ROOM, className)}
       {...props}
     >
       {children}

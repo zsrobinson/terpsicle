@@ -12,6 +12,7 @@ import type { ProductId } from "~/lib/products";
 import { InlineError } from "~/ui/inline-error";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageSection } from "~/ui/page-section";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -176,7 +177,7 @@ export function CourseDot({ color }: { color: CourseColor | null }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("block size-2 shrink-0 rounded-full", !color && "bg-fg")}
+      className={cn("block size-2 shrink-0", RADIUS.dot, !color && "bg-fg")}
       style={color ? dotStyle(color) : undefined}
     />
   );

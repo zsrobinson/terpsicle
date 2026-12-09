@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "~/ui/dialog";
 import { InlineError } from "~/ui/inline-error";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { editShot, paintEdits, type Shot, ShotTooBigError } from "./screenshot";
 import { TOO_BIG } from "./send";
@@ -111,7 +112,8 @@ export function RedactEditor({
                   aria-pressed={tool === id}
                   onClick={() => setTool(id)}
                   className={cn(
-                    "flex h-7 items-center gap-1.5 rounded-md border px-2 font-medium text-xs transition-colors",
+                    "flex h-7 items-center gap-1.5 border px-2 font-medium text-xs transition-colors",
+                    RADIUS.control,
                     tool === id
                       ? "border-fg bg-hover text-fg"
                       : "border-hairline text-muted hover:bg-hover hover:text-fg",
@@ -154,7 +156,10 @@ export function RedactEditor({
           }}
           onPointerUp={finish}
           onPointerCancel={() => setDrag(null)}
-          className="mx-auto block max-h-[60vh] w-auto max-w-full cursor-crosshair touch-none rounded-md border border-hairline"
+          className={cn(
+            "mx-auto block max-h-[60vh] w-auto max-w-full cursor-crosshair touch-none border border-hairline",
+            RADIUS.inset,
+          )}
         />
         {error ? <InlineError className="pb-0" message={error} /> : null}
         <div className="mt-3 flex justify-end gap-2">

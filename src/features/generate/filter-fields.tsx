@@ -29,6 +29,7 @@ import {
   ActionMenuGroup,
 } from "~/ui/action-menu";
 import { Input } from "~/ui/input";
+import { RADIUS } from "~/ui/radius";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
@@ -156,8 +157,10 @@ function TimeSetting({
 }
 
 /** The select's look on a menu's trigger, for a choice of several. */
-const SELECT_LOOK =
-  "flex h-7 w-28 items-center justify-between gap-1.5 whitespace-nowrap rounded-2xl bg-input/50 px-2.5 text-sm outline-hidden transition-colors hover:bg-input/80 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 max-md:hit max-md:h-9";
+const SELECT_LOOK = cn(
+  "flex h-7 w-28 items-center justify-between gap-1.5 whitespace-nowrap bg-input/50 px-2.5 text-sm outline-hidden transition-colors hover:bg-input/80 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 max-md:hit max-md:h-9",
+  RADIUS.control,
+);
 
 function DaysOffSetting({
   days,
@@ -416,7 +419,10 @@ export function FilterFields({
           aria-expanded={more}
           aria-controls={moreId}
           onClick={() => setMore((open) => !open)}
-          className="-mx-2 flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11"
+          className={cn(
+            "-mx-2 flex min-h-10 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
+            RADIUS.row,
+          )}
         >
           <span>More filters</span>
           {changed > 0 ? (

@@ -86,9 +86,13 @@ export function TabBar() {
   );
 }
 
-/** Each tab's pill while current: its product's soft tint; Home is ink's. */
+/**
+ * Each tab's pill while current: its product's soft tint, the product's
+ * color rather than a selected look; Home, which has no color, the hover
+ * surface (docs/RULES.md, C3: never a darker gray).
+ */
 const TINT: Record<"home" | (typeof PRODUCTS)[number]["id"], string> = {
-  home: "bg-accent-soft",
+  home: "bg-hover",
   schedule: "bg-product-schedule-soft",
   reviews: "bg-product-reviews-soft",
   chat: "bg-product-chat-soft",

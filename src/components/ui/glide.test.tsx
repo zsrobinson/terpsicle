@@ -89,4 +89,81 @@ describe("GlideFill", () => {
       expect(fill(container)?.style.width).toBe("96px");
     });
   });
+
+  it("gives the gap between two items to the nearer one, and hides over a label", () => {
+    const { container } = render(
+      <nav aria-label="Rows" className={GLIDE_GROUP}>
+        <GlideFill />
+        <button type="button">One</button>
+        <button type="button">Two</button>
+        <div data-glide-skip="">Later</div>
+        <button type="button">Three</button>
+      </nav>,
+    );
+    const box = (top: number, height = 28) =>
+      ({
+        left: 0,
+        right: 200,
+        top,
+        bottom: top + height,
+        width: 200,
+        height,
+      }) as DOMRect;
+    // One 0–28, Two 32–60, the label 68–88, Three 96–124.
+    screen.getByRole("button", { name: "One" }).getBoundingClientRect = () =>
+      box(0);
+    screen.getByRole("button", { name: "Two" }).getBoundingClientRect = () =>
+      box(32);
+    screen.getByText("Later").getBoundingClientRect = () => box(68, 20);
+    screen.getByRole("button", { name: "Three" }).getBoundingClientRect = () =>
+      box(96);
+    const list = screen.getByRole("navigation");
+    const move = (target: Element, clientY: number) =>
+      fireEvent.pointerMove(target, {
+        pointerType: "mouse",
+        clientX: 100,
+        clientY,
+      });
+
+    // In the gap, nearer One: the fill stays on One.
+    move(list, 29);
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    expect(fill(container)?.style.transform).toBe("translate(0px, 0px)");
+    // Past the gap's middle: Two.
+    move(list, 31);
+    expect(fill(container)?.style.transform).toBe("translate(0px, 32px)");
+    // Over the label, and in the gap beside it: nobody's.
+    move(screen.getByText("Later"), 75);
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+    move(list, 92);
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+    // Past the last item: nobody's.
+    move(list, 130);
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+  });
+
+  it("goes to the row, not the button inside it", () => {
+    const { container } = render(
+      <div className={GLIDE_GROUP}>
+        <GlideFill />
+        <div data-glide-item="" data-testid="row">
+          <button type="button">Open</button>
+        </div>
+      </div>,
+    );
+    const row = screen.getByTestId("row");
+    row.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 4,
+        right: 200,
+        bottom: 40,
+        width: 200,
+        height: 36,
+      }) as DOMRect;
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Open" }), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)?.style.height).toBe("36px");
+  });
 });

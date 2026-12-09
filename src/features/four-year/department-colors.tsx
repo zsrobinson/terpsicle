@@ -22,6 +22,7 @@ import {
   ActionMenuRadioItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
+import { RADIUS } from "~/ui/radius";
 import { useModel } from "./model";
 
 /**
@@ -105,7 +106,8 @@ export function DepartmentDot({
       aria-hidden="true"
       data-dept-color={color}
       className={cn(
-        "block size-2 shrink-0 rounded-full",
+        "block size-2 shrink-0",
+        RADIUS.dot,
         hollow && color && "border-[1.5px]",
         className,
       )}
@@ -125,7 +127,7 @@ export function ColorDot({ color }: { color: CourseColor }) {
   return (
     <span
       aria-hidden="true"
-      className="block size-3 shrink-0 rounded-full"
+      className={cn("block size-3 shrink-0", RADIUS.dot)}
       style={dotStyle(color)}
     />
   );

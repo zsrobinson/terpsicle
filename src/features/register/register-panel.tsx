@@ -185,7 +185,7 @@ function ActionRow({
         // aria-disabled, not disabled: the tooltip and hint still explain why.
         className={cn(
           "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
-          disabled ? "cursor-default" : "hover:bg-hover",
+          !disabled && "hover:bg-hover",
         )}
       >
         <span className={cn("text-muted", disabled && "opacity-50")}>

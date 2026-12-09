@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import {
@@ -11,7 +12,8 @@ import type { Block, LocalId } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTimeRange, sortDays } from "~/core/time";
 import { addBlock } from "~/features/schedule/actions";
 import { useCurrentPlan } from "~/state/hooks";
-import { Button } from "~/ui/button";
+import { Button, buttonVariants } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { removeBlock, updateBlock } from "./actions";
 import { BlockForm } from "./block-form";
@@ -153,7 +155,10 @@ function BlockRow({
       lead={
         <span
           aria-hidden="true"
-          className="stripes block size-4 rounded-sm border border-hairline-strong bg-panel"
+          className={cn(
+            "stripes block size-4 border border-hairline-strong bg-panel",
+            RADIUS.mark,
+          )}
         />
       }
       action={
@@ -167,7 +172,11 @@ function BlockRow({
               data-private=""
               onClick={() => removeBlock(block.id)}
               // Above the row's edit button, which covers the whole row.
-              className="relative z-10 flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg"
+              // The row's ⋯: the kit's ghost icon button at Rhea's xs.
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-xs" }),
+                "relative z-10 text-muted",
+              )}
             >
               <X size={14} aria-hidden />
             </button>

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useId, useMemo, useState } from "react";
 import {
   searchFourYearCourses,
@@ -9,6 +10,7 @@ import { NO_FILTERS } from "~/core/search/filters";
 import { useSearchEngine } from "~/state/search-engine";
 import { Button } from "~/ui/button";
 import { CourseResultRow, CourseSearchField } from "~/ui/course-search";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useCourseSearch } from "./data";
@@ -79,7 +81,12 @@ export function CountsAsField({
     return (
       <div className="space-y-1">
         <p className="font-medium text-xs">Counts as</p>
-        <div className="flex items-center gap-2 rounded-lg border border-hairline bg-raised px-2.5 py-1.5">
+        <div
+          className={cn(
+            "flex items-center gap-2 border border-hairline bg-raised px-2.5 py-1.5",
+            RADIUS.rowMulti,
+          )}
+        >
           <div className="min-w-0 flex-1">
             <span className="ident font-semibold">{value}</span>
             {row ? (
@@ -136,7 +143,10 @@ export function CountsAsField({
           id={listId}
           role="listbox"
           aria-label="Courses it could count as"
-          className="overflow-hidden rounded-lg border border-hairline bg-raised"
+          className={cn(
+            "overflow-hidden border border-hairline bg-raised",
+            RADIUS.inset,
+          )}
         >
           {results.map((row, i) => (
             <CourseResultRow

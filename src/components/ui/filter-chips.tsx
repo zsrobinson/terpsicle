@@ -13,7 +13,7 @@ import {
   ActionMenuCheckboxItem,
   ActionMenuGroup,
 } from "./action-menu";
-import { CHIP_ROWS, chipClass } from "./chip";
+import { CHIP_ROWS, Chip } from "./chip";
 import { WithTooltip } from "./tooltip";
 
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
@@ -181,15 +181,14 @@ function ToggleChip({
 }) {
   return (
     <WithTooltip label={tooltip}>
-      <button
-        type="button"
+      <Chip
+        on={on}
         aria-pressed={on}
         aria-label={shown === label ? undefined : label}
         onClick={onToggle}
-        className={cn(chipClass(on), "px-1.5")}
       >
         {shown}
-      </button>
+      </Chip>
     </WithTooltip>
   );
 }
@@ -222,19 +221,16 @@ function MultiChip<T extends string | number>({
       tooltip={tooltip}
       className="max-h-80 min-w-[200px]"
       trigger={
-        <button
-          type="button"
+        <Chip
+          on={active}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
-          // The chevron's own space is the pill's end, and every chip here
-          // is 2px tighter than the kit's, so the five fit one line in the
-          // 360px sidebar (DESIGN §4): about 320px of its 328px.
-          className={cn(chipClass(active), "pr-0.5 pl-1.5")}
         >
           <span className={cn(active && label === "Gen-eds" && "ident")}>
             {summary(label, ordered)}
           </span>
-          <ChevronDown size={10} aria-hidden="true" />
-        </button>
+          {/* Rhea's inline-end icon: the chip's end tightens around it. */}
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
+        </Chip>
       }
     >
       <ActionMenuGroup label={heading}>

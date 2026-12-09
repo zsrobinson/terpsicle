@@ -6,6 +6,7 @@ import {
   seatCounts,
   seatStatus,
 } from "~/core/seats";
+import { RADIUS } from "~/ui/radius";
 
 // Seats as a meter plus Testudo's own words (SPEC §3.4): "Seats 36 · Open 12 ·
 // Waitlist 0", "Seats 36 · Open 0 · Waitlist 9". Color only says how close to full it is; the words
@@ -54,11 +55,15 @@ export function SeatMeter({
       {meter && status.filled !== null ? (
         <span
           aria-hidden="true"
-          className="forced-track h-1.5 w-12 overflow-hidden rounded-full bg-hover"
+          className={cn(
+            "forced-track h-1.5 w-12 overflow-hidden bg-hover",
+            RADIUS.mark,
+          )}
         >
           <span
             className={cn(
-              "forced-fill block h-full rounded-full",
+              "forced-fill block h-full",
+              RADIUS.mark,
               BAR[status.level],
             )}
             style={{ width: `${Math.round(status.filled * 100)}%` }}

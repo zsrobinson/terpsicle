@@ -49,6 +49,7 @@ import {
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { Kbd } from "~/ui/kbd";
+import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
 import { CalendarViewSwitch, DayAgenda } from "./agenda";
 import { BlockTools } from "./block-tools";
@@ -1003,7 +1004,10 @@ function Grid({
       {hint ? (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-40 flex items-center gap-1.5 rounded-md border border-transparent bg-fg px-2 py-1 text-bg text-xs"
+          className={cn(
+            "pointer-events-none absolute z-40 flex items-center gap-1.5 border border-transparent bg-fg px-2 py-1 text-bg text-xs",
+            RADIUS.row,
+          )}
           style={{ left: hint.x + 12, top: hint.y + 14 }}
         >
           {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). */}

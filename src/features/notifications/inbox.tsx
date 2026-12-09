@@ -39,6 +39,7 @@ import {
   PopoverContent,
   pressedOn,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
@@ -194,7 +195,7 @@ function InboxRow({
         unread ? (
           <span
             aria-hidden="true"
-            className="mt-1.5 block size-2 rounded-full bg-fg"
+            className={cn("mt-1.5 block size-2 bg-fg", RADIUS.dot)}
           />
         ) : undefined
       }

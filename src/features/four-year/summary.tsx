@@ -8,6 +8,7 @@ import type { CourseColor, DeptCode } from "~/core/schema";
 import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { Digits } from "~/ui/digits";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   DepartmentColorItems,
@@ -104,7 +105,10 @@ function Meter({
   return (
     <span
       aria-hidden="true"
-      className="forced-track flex h-1 w-full max-w-24 gap-px overflow-hidden rounded-full bg-hover"
+      className={cn(
+        "forced-track flex h-1 w-full max-w-24 gap-px overflow-hidden bg-hover",
+        RADIUS.mark,
+      )}
     >
       {done > 0 ? (
         <span
@@ -135,7 +139,7 @@ function Explained({
       <span
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
         tabIndex={0}
-        className="rounded-sm"
+        className={RADIUS.mark}
       >
         {children}
       </span>
@@ -149,7 +153,7 @@ function LegendItem({ dept, color }: { dept: DeptCode; color: CourseColor }) {
     <span
       aria-hidden="true"
       data-dept-color={color}
-      className="block size-2 shrink-0 rounded-full"
+      className={cn("block size-2 shrink-0", RADIUS.dot)}
       style={dotStyle(color)}
     />
   );

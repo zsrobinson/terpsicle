@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Fragment } from "react";
 import { messageToText } from "~/components/message-text";
 import type { Message, MessagePart } from "~/core/schema";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { openSubject } from "./actions";
 
@@ -83,7 +84,8 @@ function PartLink({
         type="button"
         onClick={onClick}
         className={cn(
-          "relative z-10 rounded-sm underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg",
+          "relative z-10 underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg",
+          RADIUS.mark,
           mono && "ident",
         )}
       >

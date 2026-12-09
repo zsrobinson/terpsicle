@@ -33,6 +33,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
 import { dayKind, dayShade } from "./day-shade";
@@ -330,7 +331,8 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
         data-testid="todo-chip"
         style={!done && color ? tintStyle(color) : undefined}
         className={cn(
-          "flex items-start rounded-lg border text-xs",
+          "flex items-start border text-xs",
+          RADIUS.block,
           (done || !color) && "border-hairline-strong bg-panel",
           done && "text-muted",
         )}
@@ -578,7 +580,8 @@ export function WeekAgenda({
             {items.length === 0 ? null : (
               <ul
                 className={cn(
-                  "rounded-2xl bg-panel px-4 ring-1 ring-hairline",
+                  "bg-panel px-4 ring-1 ring-hairline",
+                  RADIUS.denseContainer,
                   isToday && "ring-2 ring-primary",
                 )}
               >

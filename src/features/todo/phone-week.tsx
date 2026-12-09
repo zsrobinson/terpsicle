@@ -1,8 +1,10 @@
+import { cn } from "cn";
 import { type ReactNode, Suspense, useLayoutEffect, useRef } from "react";
 import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
 import { weekStartOf } from "~/core/todo";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WeekAgenda } from "./calendar";
 import { Composer } from "./composer";
@@ -183,7 +185,12 @@ export function PhoneWeek({
           <footer className="flex flex-col gap-2 pb-6">
             {elms ? <Source /> : null}
             <Suspense fallback={null}>
-              <div className="mx-3 overflow-hidden rounded-2xl bg-panel ring-1 ring-hairline">
+              <div
+                className={cn(
+                  "mx-3 overflow-hidden bg-panel ring-1 ring-hairline",
+                  RADIUS.denseContainer,
+                )}
+              >
                 <ReminderSection />
               </div>
             </Suspense>

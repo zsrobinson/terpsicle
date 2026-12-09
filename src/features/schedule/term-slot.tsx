@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 
 // The scheduler's term in its bar before and after the terms arrive, in a
@@ -33,9 +34,15 @@ export function TermSlot({
   );
 }
 
-/** The switcher's look (./term-switcher): at most its slot's width. */
-export const TERM_TRIGGER =
-  "flex h-7 min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 text-sm text-muted max-2xl:px-1 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg";
+/**
+ * The switcher's look (./term-switcher): Rhea's toggle at `sm` (a 28px
+ * pill, `px-2.5`, `pr-1.5` beside its chevron; docs/RULES.md, R1), at most
+ * its slot's width.
+ */
+export const TERM_TRIGGER = cn(
+  "flex h-7 min-w-0 max-w-full items-center gap-1 px-2.5 has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
+  RADIUS.control,
+);
 
 /**
  * The term before the terms arrive: the frame snapshot's, drawn by CSS from

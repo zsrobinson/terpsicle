@@ -25,6 +25,8 @@ import { createPortal } from "react-dom";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
+  MENU_CHECK,
+  MENU_CHECK_ROOM,
   MENU_ITEM,
   MENU_POPUP,
   MENU_SEPARATOR,
@@ -562,7 +564,7 @@ function SheetTrigger({
 const menuItemClass = MENU_ITEM;
 
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
-// one in accent-soft with its check (the mockups' plans sheet).
+// one marked by its check alone, never a darker fill (docs/RULES.md, C1).
 const sheetItemClass =
   "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
@@ -611,8 +613,9 @@ function Shortcut({ keys }: { keys?: string }) {
   );
 }
 
+/** Rhea's check: lucide's, at 16px. */
 function Check({ className }: { className?: string }) {
-  return <CheckIcon aria-hidden="true" className={cn("size-3.5", className)} />;
+  return <CheckIcon aria-hidden="true" className={cn("size-4", className)} />;
 }
 
 type ItemProps = {
@@ -775,7 +778,7 @@ function ActionMenuLinkItem({
   href?: string;
   render?: ReactElement;
   current?: boolean;
-  /** The current page's fill in place of the kit's accent-soft (a product's soft color). */
+  /** The current page's look beside its check: `font-medium` unless given. */
   currentClassName?: string;
 }) {
   const shape = useContext(ShapeContext);
@@ -786,9 +789,7 @@ function ActionMenuLinkItem({
     <>
       {icon}
       <ItemText label={children} hint={hint} note={note ?? undefined} />
-      {current ? (
-        <Check className={cn(shape.kind === "sheet" && "size-4")} />
-      ) : null}
+      {current ? <Check /> : null}
       {shape.kind === "menu" && !current ? <Shortcut keys={shortcut} /> : null}
       <HapticTap />
     </>
@@ -802,7 +803,10 @@ function ActionMenuLinkItem({
           // As the sheet does: following a link (a new tab, say) is a pick.
           closeOnClick
           aria-current={current ? "page" : undefined}
-          className={cn(menuItemClass, current && currentClassName)}
+          className={cn(
+            menuItemClass,
+            current && (currentClassName ?? "font-medium"),
+          )}
         >
           {content}
         </Menu.LinkItem>
@@ -826,7 +830,7 @@ function SheetLink({
   href,
   render,
   current,
-  currentClassName = "bg-accent-soft",
+  currentClassName = "font-medium",
   describedBy,
   onPick,
   children,
@@ -907,11 +911,11 @@ function ActionMenuRadioItem({
         value={value}
         disabled={disabled}
         closeOnClick
-        className={cn(menuItemClass, "pr-7")}
+        className={cn(menuItemClass, MENU_CHECK_ROOM)}
       >
         {icon}
         <ItemText label={children} hint={hint} />
-        <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
+        <span className={MENU_CHECK}>
           <Menu.RadioItemIndicator>
             <Check />
           </Menu.RadioItemIndicator>
@@ -931,11 +935,11 @@ function ActionMenuRadioItem({
         radio?.onValueChange(value);
         shape.close();
       }}
-      className={cn(sheetItemClass, checked && "bg-accent-soft")}
+      className={sheetItemClass}
     >
       {icon}
       <ItemText label={children} hint={hint} />
-      {checked ? <Check className="size-4" /> : null}
+      {checked ? <Check /> : null}
       <HapticTap />
     </button>
   );
@@ -993,7 +997,7 @@ function ActionMenuSegments<T extends string>({
             // The menu's highlight is focus here: the field's ring.
             className={cn(
               SEGMENT,
-              "px-2.5 data-highlighted:border-ring data-highlighted:text-fg",
+              "data-highlighted:border-ring data-highlighted:text-fg",
             )}
           >
             {option.label}
@@ -1012,7 +1016,7 @@ function ActionMenuSegments<T extends string>({
           role="menuitemradio"
           aria-checked={option.value === value}
           onClick={() => pick(option.value)}
-          className={cn(SEGMENT, "px-2.5")}
+          className={SEGMENT}
         >
           {option.label}
           {option.value === value ? null : <HapticTap />}
@@ -1042,12 +1046,12 @@ function ActionMenuCheckboxItem({
         checked={checked}
         onCheckedChange={(next: boolean) => onCheckedChange(next)}
         disabled={disabled}
-        className={cn(menuItemClass, "pr-7")}
+        className={cn(menuItemClass, MENU_CHECK_ROOM)}
       >
         {icon}
         <ItemText label={children} hint={hint} />
         <Shortcut keys={shortcut} />
-        <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
+        <span className={MENU_CHECK}>
           <Menu.CheckboxItemIndicator>
             <Check />
           </Menu.CheckboxItemIndicator>
@@ -1068,7 +1072,7 @@ function ActionMenuCheckboxItem({
     >
       {icon}
       <ItemText label={children} hint={hint} />
-      {checked ? <Check className="size-4" /> : null}
+      {checked ? <Check /> : null}
       <HapticTap />
     </button>
   );

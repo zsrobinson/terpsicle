@@ -56,9 +56,10 @@ import { track } from "~/lib/analytics";
 import { TEXT, TONE_TEXT } from "~/lib/emphasis";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
-import { chipClass } from "~/ui/chip";
+import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
@@ -124,7 +125,10 @@ function GradesJump({ onJump }: { onJump: () => void }) {
         type="button"
         onClick={onJump}
         // A 24px target (WCAG 2.5.8) in the bar's line height.
-        className="-my-1 ml-auto flex h-6 items-center rounded-md px-1 text-muted text-xs hover:text-fg max-md:my-0 max-md:h-11"
+        className={cn(
+          "-my-1 ml-auto flex h-6 items-center px-1 text-muted text-xs hover:text-fg max-md:my-0 max-md:h-11",
+          RADIUS.control,
+        )}
       >
         Grades ↓
       </button>
@@ -180,14 +184,13 @@ function SectionList(props: SectionsProps) {
                     : "Hide sections that don't fit your plan"
                 }
               >
-                <button
-                  type="button"
+                <Chip
+                  on={onlyFits}
                   aria-pressed={onlyFits}
                   onClick={() => setOnlyFits(!onlyFits)}
-                  className={cn(chipClass(onlyFits), "px-2")}
                 >
                   Only fits
-                </button>
+                </Chip>
               </WithTooltip>
             ) : null}
             <GradesJump onJump={props.onJumpToGrades} />

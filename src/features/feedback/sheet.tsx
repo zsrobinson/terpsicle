@@ -22,6 +22,7 @@ import {
   PopoverContent,
   pressedOn,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
@@ -168,7 +169,8 @@ function KindPicker({ admin }: { admin: boolean }) {
               onClick={() => set({ mode: m.id })}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
-                "flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 font-medium text-xs transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                "flex min-h-9 items-center justify-center gap-1.5 border px-2 font-medium text-xs transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                RADIUS.control,
                 m.id === "pin" && "col-span-2",
                 checked
                   ? "border-fg bg-hover text-fg"
@@ -185,8 +187,10 @@ function KindPicker({ admin }: { admin: boolean }) {
   );
 }
 
-const FIELD =
-  "w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40";
+const FIELD = cn(
+  "w-full resize-y border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40",
+  RADIUS.control,
+);
 
 function TextField({
   label,
@@ -357,7 +361,10 @@ function ScreenshotPreview() {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="block w-full overflow-hidden rounded-md border border-hairline bg-panel"
+          className={cn(
+            "block w-full overflow-hidden border border-hairline bg-panel",
+            RADIUS.inset,
+          )}
         >
           <img
             src={shot.shot.url}

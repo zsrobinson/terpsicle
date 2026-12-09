@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
 import { SIGN_IN_PITCH } from "~/core/auth";
@@ -7,6 +8,7 @@ import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
 import { ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   SETTINGS_SECTIONS,
@@ -86,10 +88,13 @@ function SectionRow({ section }: { section: SettingsSection }) {
         // Rhea's item: inset so the words line up with the column, a
         // rounded fill on hover and the soft gray where it's the page
         // you're on, never inverted, and no rules between rows.
-        className="-mx-2 block rounded-lg text-fg transition-colors hover:bg-hover data-[status=active]:bg-accent-soft"
+        className={cn(
+          "-mx-2 block text-fg transition-colors hover:bg-hover data-[status=active]:bg-hover",
+          RADIUS.rowMulti,
+        )}
       >
         <ListRow
-          className="mx-0 rounded-lg px-2"
+          className={cn("mx-0 px-2", RADIUS.rowMulti)}
           lead={
             <Icon
               size={16}

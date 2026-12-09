@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import {
   Bug,
   ClipboardCopy,
@@ -39,6 +40,7 @@ import { InlineError } from "~/ui/inline-error";
 import { Textarea } from "~/ui/input";
 import { GroupHeader, ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast, undoToast } from "~/ui/toast";
@@ -664,7 +666,10 @@ function Shot({ src, label }: { src: string; label: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="overflow-hidden rounded-xl border border-hairline bg-panel"
+          className={cn(
+            "overflow-hidden border border-hairline bg-panel",
+            RADIUS.inset,
+          )}
         >
           <img
             src={src}

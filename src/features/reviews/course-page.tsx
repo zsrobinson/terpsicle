@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
@@ -38,6 +39,7 @@ import {
 } from "~/ui/dropdown-menu";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { RADIUS } from "~/ui/radius";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
 import { Composer, type ComposerTarget } from "./composer";
@@ -422,7 +424,10 @@ function TeachingNow({
         {rows.map((row) => (
           <li
             key={row.id ?? row.name}
-            className="flex items-center gap-2 rounded-xl border border-hairline-strong px-3 py-2"
+            className={cn(
+              "flex items-center gap-2 border border-hairline-strong px-3 py-2",
+              RADIUS.row,
+            )}
           >
             <WithTooltip
               label={

@@ -7,6 +7,7 @@ import { LazyTooltip } from "~/components/lazy-tooltip";
 import { TABS } from "~/features/schedule/tabs";
 import { TONE_FILL } from "~/lib/emphasis";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { SCREEN_CAPTION } from "../copy";
 import { NAME, PRODUCT_ORDER } from "../products";
 import { CREDITS, type DemoState, problemsOf, problemWords } from "./plan-a";
@@ -170,14 +171,19 @@ function Rail({
             className={cn(
               "relative flex w-full flex-col items-center gap-1 py-2 transition-colors",
               selected
-                ? "bg-accent-soft text-fg before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:bg-fg"
+                ? "bg-hover text-fg before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:bg-fg"
                 : "text-muted",
             )}
           >
             <Icon size={16} strokeWidth={1.75} />
             <span className="font-medium text-2xs">{tab.label}</span>
             {tab.id === "problems" && problems > 0 ? (
-              <span className="tnum absolute top-1 right-2 min-w-4 rounded-full bg-warn px-1 text-center font-mono text-2xs text-bg leading-4">
+              <span
+                className={cn(
+                  "tnum absolute top-1 right-2 min-w-4 bg-warn px-1 text-center font-mono text-2xs text-bg leading-4",
+                  RADIUS.control,
+                )}
+              >
                 {problems}
               </span>
             ) : null}

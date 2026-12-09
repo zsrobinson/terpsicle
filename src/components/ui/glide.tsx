@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { type RefCallback, useCallback, useRef } from "react";
+import { type Box, glideIndex } from "~/core/glide";
 
 // The gliding hover highlight (4B, the owner: "everywhere… anywhere we have
 // hover… (reasonably, like not for class lists)"). One fill per group that
@@ -12,18 +13,35 @@ import { type RefCallback, useCallback, useRef } from "react";
 // The group is its parent element, which takes `GLIDE_GROUP` (`relative
 // isolate`); the fill sits under its items (z -1), so a selected item's own
 // fill and every label paint above it. Items inside a group have no hover
-// fill of their own.
+// fill of their own (styles.css turns a glide item's `hover:bg-hover` off).
+//
+// Which item it sits under is geometry, not the element under the pointer
+// (~/core/glide): the gap between two rows belongs to the nearer
+// one, so the fill never blinks out between them. It hides only where the
+// pointer leaves the group, or over what isn't an item: a group's label, a
+// separator, the padding before the first item or after the last.
 
 /** The group's own classes, beside its layout. */
 export const GLIDE_GROUP = "relative isolate";
 
+/**
+ * What the fill goes to by default: the group's buttons, links, menu and
+ * select items, and anything marked `data-glide-item` (a `ListRow`).
+ */
 const ITEMS =
-  "button:not(:disabled), a[href], [role^='menuitem']:not([data-disabled])";
+  "button:not(:disabled), a[href], [role^='menuitem']:not([data-disabled]), [role='option']:not([data-disabled]), [data-glide-item]";
+
+/**
+ * What isn't an item and takes the gap it sits in: a separator, a group's
+ * label (`data-glide-skip`: the kit's menu labels and group headers), a
+ * heading.
+ */
+const BLOCKERS =
+  "[role='separator'], [data-glide-skip], h2, h3, h4, h5, h6, [role='heading']";
 
 /**
  * The fill: render it as the group's first child, with `GLIDE_GROUP` on the
- * group. `items` picks what it goes to: by default the group's buttons,
- * links and menu items.
+ * group. `items` picks what it goes to.
  */
 export function GlideFill({ items = ITEMS }: { items?: string }) {
   const fillRef = useRef<HTMLSpanElement | null>(null);
@@ -93,16 +111,49 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         follow?.observe(item);
         shown = item;
       };
-      const itemAt = (target: EventTarget | null): Element | null => {
-        if (!(target instanceof Element)) return null;
-        const item = target.closest(items);
+
+      /** The group's own items: an item inside another (a row's button) isn't one. */
+      const groupItems = () =>
+        [...group.querySelectorAll(items)].filter((item) => {
+          const outer = item.parentElement?.closest(items);
+          return !(outer && group.contains(outer));
+        });
+      /** The item `node` is in, if it's in one of the group's own. */
+      const itemOf = (node: Element): Element | null => {
+        let item = node.closest(items);
+        // Climb to the outermost item inside the group (a row, not its button).
+        while (item) {
+          const outer = item.parentElement?.closest(items);
+          if (!outer || !group.contains(outer)) break;
+          item = outer;
+        }
         return item && group.contains(item) ? item : null;
+      };
+      const boxOf = (el: Element): Box => el.getBoundingClientRect();
+
+      /** The item for a pointer at (x, y) over `target`, or null. */
+      const itemAt = (target: Element, x: number, y: number) => {
+        const direct = itemOf(target);
+        if (direct) return direct;
+        // Over a label, a separator or a heading: nobody's.
+        const blocker = target.closest(BLOCKERS);
+        if (blocker && group.contains(blocker)) return null;
+        // Over words that aren't in an item, nor around any (a hint line).
+        if (target !== group && !target.querySelector(items)) return null;
+        // In a gap, or the group's padding: the geometry decides.
+        const all = groupItems();
+        const blockers = [...group.querySelectorAll(BLOCKERS)].map(boxOf);
+        const index = glideIndex({ x, y }, all.map(boxOf), blockers);
+        return all[index] ?? null;
       };
 
       const onMove = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
         pointerIn = true;
-        const item = itemAt(e.target);
+        const item =
+          e.target instanceof Element
+            ? itemAt(e.target, e.clientX, e.clientY)
+            : null;
         if (item) show(item);
         else hide();
       };
@@ -112,16 +163,18 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         // The keyboard's place, if it's in the group, keeps the fill.
         const focused = document.activeElement;
         const item = focused?.matches(":focus-visible")
-          ? itemAt(focused)
+          ? itemOf(focused)
           : null;
         if (item) show(item);
         else hide();
       };
+      // The keyboard moves the fill wherever the pointer rests: an arrow
+      // key's focus is where the person is looking now.
       const onFocusIn = (e: FocusEvent) => {
-        if (pointerIn) return;
-        const target = e.target as Element;
-        if (!target.matches(":focus-visible")) return;
-        const item = itemAt(target);
+        const target = e.target;
+        if (!(target instanceof Element) || !target.matches(":focus-visible"))
+          return;
+        const item = itemOf(target);
         if (item) show(item);
       };
       const onFocusOut = (e: FocusEvent) => {
@@ -155,7 +208,9 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       data-shown="false"
       className={cn(
         "-z-10 pointer-events-none absolute top-0 left-0 bg-hover",
-        "transition-[transform,width,height,opacity] duration-(--dur-base) ease-in-out",
+        // Quick and decelerating: the fill reaches the row the pointer is
+        // already on, rather than easing in behind it.
+        "transition-[transform,width,height,opacity] duration-(--dur-quick) ease-out",
         "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
       )}
     />

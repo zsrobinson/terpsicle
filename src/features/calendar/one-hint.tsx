@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useEffect, useId, useState } from "react";
 import {
   chooseHint,
@@ -17,6 +18,7 @@ import { useScheduleView } from "~/features/schedule/schedule-view";
 import { useIsMobile, usePressWord } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
 import { Kbd } from "~/ui/kbd";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // One hint at a time (21B, the owner's pick, 2026-12-07; docs/decisions.md,
@@ -100,7 +102,10 @@ export function OneHint({ id }: { id: HintId }) {
     >
       <span
         aria-hidden="true"
-        className="size-2 shrink-0 rounded-full border border-hairline-strong"
+        className={cn(
+          "size-2 shrink-0 border border-hairline-strong",
+          RADIUS.dot,
+        )}
       />
       <span
         id={wordsId}

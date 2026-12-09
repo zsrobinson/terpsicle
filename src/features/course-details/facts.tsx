@@ -6,7 +6,7 @@ import { formatGpa, gradeSummary } from "~/core/grades";
 import type { PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
-import { CARD_SURFACE } from "~/ui/card";
+import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import type { DetailsCourse } from "./header";
@@ -64,7 +64,7 @@ export function CourseFacts({
 
   return (
     <div
-      className={cn(CARD_SURFACE, "mt-3 overflow-hidden")}
+      className={cn(DENSE_CARD_SURFACE, "mt-3 overflow-hidden")}
       data-testid="course-facts"
     >
       <dl className="grid grid-cols-3 divide-x divide-fg/5 dark:divide-fg/10">

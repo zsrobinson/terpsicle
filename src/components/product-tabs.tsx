@@ -220,7 +220,8 @@ export function ProductTabs({
           onBlur: () => setFocused((f) => (f === p.id ? null : f)),
           className: cn(
             listed.has(p.id) ? "flex" : "hidden [:root[data-boot-plan]_&]:flex",
-            "h-8 items-center rounded-md px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+            // Rhea's tabs trigger: a 32px pill, `px-1.5` (docs/RULES.md, R1).
+            "h-8 items-center rounded-2xl px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
             CURRENT[p.id],
           ),
         };

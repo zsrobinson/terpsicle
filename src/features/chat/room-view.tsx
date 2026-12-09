@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { ArrowDown, UserPlus, WifiOff } from "lucide-react";
 import {
   Fragment,
@@ -51,6 +52,7 @@ import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { type BackTo, PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -479,7 +481,10 @@ function PostingHere({ onClose }: { onClose: () => void }) {
   return (
     <section
       aria-label="Posting here"
-      className="mx-4 mb-2 flex items-start gap-3 rounded-xl border border-hairline bg-panel px-3 py-2 text-xs"
+      className={cn(
+        "mx-4 mb-2 flex items-start gap-3 border border-hairline bg-panel px-3 py-2 text-xs",
+        RADIUS.denseContainer,
+      )}
     >
       <div className="min-w-0 flex-1">
         <h3 className="emph-heading">Posting here</h3>
@@ -523,7 +528,7 @@ function MessagesSkeleton() {
           aria-hidden="true"
           className="flex gap-3 px-4 pt-2 pb-1"
         >
-          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <Skeleton className={cn("size-8 shrink-0", RADIUS.dot)} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
             <Skeleton className="h-3 w-28" />
             <Skeleton className="h-3" style={{ width: `${width * 100}%` }} />

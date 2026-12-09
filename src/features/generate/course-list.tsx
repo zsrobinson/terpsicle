@@ -38,6 +38,7 @@ import { newLocalId } from "~/state/ids";
 import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
 import type { DraftUpdate } from "./use-draft";
@@ -417,7 +418,10 @@ function Row({
   };
   return (
     <li
-      className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-hover"
+      className={cn(
+        "flex items-center gap-2 px-2 py-1.5 hover:bg-hover",
+        RADIUS.rowMulti,
+      )}
       data-testid={testId}
       // A finger's tap is for the row's buttons; only a mouse previews.
       onPointerEnter={(e) => {
@@ -473,7 +477,9 @@ function CourseRow({
     <Row
       testId={`gen-course-${courseCode}`}
       ghost={missing ? undefined : courseCode}
-      mark={<span className="size-2 rounded-full" style={dotStyle(color)} />}
+      mark={
+        <span className={cn("size-2", RADIUS.dot)} style={dotStyle(color)} />
+      }
       name={courseCode}
       detail={missing ? `Not offered in ${termName}` : title}
       struck={missing}
@@ -601,7 +607,10 @@ function PickGroup({
   return (
     <fieldset
       aria-label={`Pick ${count} of these`}
-      className="flex flex-col gap-1 rounded-2xl p-2 ring-1 ring-hairline"
+      className={cn(
+        "flex flex-col gap-1 p-2 ring-1 ring-hairline",
+        RADIUS.denseContainer,
+      )}
     >
       <div className="flex items-center gap-1 pl-1 text-sm">
         <span>Pick</span>

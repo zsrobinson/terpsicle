@@ -9,6 +9,7 @@ import {
 } from "~/core/chat";
 import type { ChatLatestMessage } from "~/core/schema";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -28,7 +29,7 @@ export function UnreadMark({ count }: { count: number }) {
     return (
       <span
         data-unread-mark="dot"
-        className="block size-2.5 rounded-full bg-product-chat"
+        className={cn("block size-2.5 bg-product-chat", RADIUS.dot)}
       >
         <span className="sr-only">{unreadWords(count)}</span>
       </span>
@@ -38,7 +39,10 @@ export function UnreadMark({ count }: { count: number }) {
       data-unread-mark="count"
       // No taller than the line beside it, so a row keeps its height read or
       // unread and the list never jumps.
-      className="tnum block min-w-4 rounded-full bg-product-chat px-1 text-center font-semibold text-2xs text-product-chat-fg leading-4"
+      className={cn(
+        "tnum block min-w-4 bg-product-chat px-1 text-center font-semibold text-2xs text-product-chat-fg leading-4",
+        RADIUS.control,
+      )}
     >
       <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
       <span className="sr-only">{unreadWords(count)}</span>

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ChevronDown, Copy, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
@@ -21,6 +22,7 @@ import {
   ActionMenuRadioItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import {
@@ -100,7 +102,10 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           aria-label={`${term.name}, ${active?.name ?? "no plan yet"}`}
           // Large text wraps the plan's name under the term, inside the
           // bar's 3rem, rather than cutting it to nothing.
-          className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl px-1.5 text-left text-sm transition-colors hover:bg-hover data-popup-open:bg-hover"
+          className={cn(
+            "flex min-h-9 min-w-0 flex-wrap items-center gap-x-1.5 px-2.5 text-left text-sm transition-colors hover:bg-hover data-popup-open:bg-hover",
+            RADIUS.control,
+          )}
         >
           {/* The term is the plan's parent: Secondary, as on a desktop's
               bar; the plan you're in is the Label (docs/DESIGN.md §7.8). */}

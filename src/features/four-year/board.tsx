@@ -39,8 +39,9 @@ import {
   ActionMenuText,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { CARD_SURFACE } from "~/ui/card";
+import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Digits } from "~/ui/digits";
+import { RADIUS } from "~/ui/radius";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { moveEntry, removeGrades } from "./actions";
@@ -176,7 +177,7 @@ function DropLine() {
     <li
       aria-hidden="true"
       data-testid="drop-line"
-      className="pointer-events-none mx-2 h-0.5 rounded-full bg-fg"
+      className={cn("pointer-events-none mx-2 h-0.5 bg-fg", RADIUS.mark)}
     />
   );
 }
@@ -298,7 +299,10 @@ function GhostRow({
   return (
     <li
       data-ghost=""
-      className="flex min-w-0 items-baseline gap-2 rounded-lg border border-hairline-strong border-dashed px-2 py-1 text-xs max-md:min-h-11 max-md:items-center"
+      className={cn(
+        "flex min-w-0 items-baseline gap-2 border border-hairline-strong border-dashed px-2 py-1 text-xs max-md:min-h-11 max-md:items-center",
+        RADIUS.block,
+      )}
     >
       {entry.kind === "course" ? (
         <>
@@ -407,7 +411,10 @@ export function TermColumn({
         // The previewed sample leaves it alone: said, not shown by fading.
         <span
           data-sample-keeps=""
-          className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-hairline-strong px-1.5 text-muted text-xs leading-none"
+          className={cn(
+            "inline-flex h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 text-muted text-xs leading-none",
+            RADIUS.control,
+          )}
         >
           Stays as is
         </span>
@@ -433,7 +440,7 @@ export function TermColumn({
         // Rhea's card holding a list. No colored edge: the Now term wears
         // Four-year's hue as a 2px ring, the one Search adds to an ink one.
         "flex min-w-0 flex-col",
-        CARD_SURFACE,
+        DENSE_CARD_SURFACE,
         now && "ring-2 ring-primary dark:ring-primary",
         picked && "ring-2 ring-fg dark:ring-fg",
         className,
@@ -511,7 +518,7 @@ function BeforeRow() {
       {...handlers}
       className={cn(
         "p-1",
-        CARD_SURFACE,
+        DENSE_CARD_SURFACE,
         picked && "ring-2 ring-fg dark:ring-fg",
         over && "outline-2 outline-fg outline-dashed -outline-offset-2",
       )}

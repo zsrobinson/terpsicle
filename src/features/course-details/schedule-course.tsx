@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Bookmark, BookmarkCheck, Trash2 } from "lucide-react";
 import {
   lazy,
@@ -42,6 +43,7 @@ import {
   useTermCatalog,
 } from "~/state/hooks";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { bookmarkCourse } from "./actions";
@@ -242,7 +244,7 @@ function ColorMark({
   ) : (
     <span
       aria-hidden="true"
-      className="size-2 shrink-0 rounded-full"
+      className={cn("size-2 shrink-0", RADIUS.dot)}
       style={dotStyle(color)}
     />
   );

@@ -10,6 +10,7 @@ import {
 import { dotStyle } from "~/features/calendar/tint";
 import { setCourseColor } from "~/features/schedule/actions";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 /**
@@ -32,7 +33,7 @@ export function CourseColorPicker({
   const dot = (
     <span
       aria-hidden="true"
-      className="block size-2 rounded-full"
+      className={cn("block size-2", RADIUS.dot)}
       style={dotStyle(color)}
     />
   );
@@ -46,7 +47,8 @@ export function CourseColorPicker({
               type="button"
               aria-label={`${courseCode} color: ${COURSE_COLOR_LABELS[color]}`}
               className={cn(
-                "-m-1.5 flex size-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-hover aria-expanded:bg-hover",
+                "-m-1.5 flex size-6 shrink-0 items-center justify-center transition-colors hover:bg-hover aria-expanded:bg-hover",
+                RADIUS.control,
                 className,
               )}
             />
@@ -91,7 +93,8 @@ export function Swatch({
         aria-label={COURSE_COLOR_LABELS[color]}
         onClick={onPick}
         className={cn(
-          "flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 hover:ring-hairline-strong",
+          "flex size-6 items-center justify-center ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 hover:ring-hairline-strong",
+          RADIUS.control,
           selected && "ring-2 ring-fg/70 hover:ring-fg/70",
         )}
         style={dotStyle(color)}

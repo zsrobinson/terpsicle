@@ -43,7 +43,7 @@ export function TabBarItem({
   outside?: string;
 }) {
   const className = cn(
-    "group relative flex min-h-11 min-w-11 select-none items-center justify-center rounded-full text-muted outline-offset-[-2px]",
+    "group relative flex min-h-11 min-w-11 select-none items-center justify-center rounded-2xl text-muted outline-offset-[-2px]",
     "[-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]",
     current && "text-fg",
   );

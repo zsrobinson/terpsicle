@@ -40,7 +40,7 @@ export function SlidingPill({
     <span
       data-tab-pill=""
       className={cn(
-        "flex h-10 items-center rounded-full px-3",
+        "flex h-10 items-center rounded-2xl px-3",
         // A finger's press shows at once; lifting it eases back.
         "transition-colors duration-(--dur-base) group-active:bg-hover group-active:duration-0",
         current && tint,

@@ -1,9 +1,11 @@
+import { cn } from "cn";
 import { Download, FileUp } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import type { DataWho, PreparedImport } from "./actions";
@@ -278,7 +280,10 @@ function ImportPreview({
     <div
       data-private=""
       aria-live="polite"
-      className="mt-3 flex flex-col gap-2 rounded-lg border border-hairline px-3 py-2"
+      className={cn(
+        "mt-3 flex flex-col gap-2 border border-hairline px-3 py-2",
+        RADIUS.denseContainer,
+      )}
     >
       <p className="font-medium text-fg">{summary}</p>
       {names.length > 0 ? (

@@ -25,15 +25,24 @@ export const POPUP_MOTION = `origin-(--transform-origin) data-starting-style:sca
 /** A dialog's: from 97%, from its own middle; it has no trigger to grow from. */
 export const DIALOG_MOTION = `data-starting-style:scale-97 data-ending-style:scale-97 ${LAYER_MOTION}`;
 
-/** A menu's card: at least 180px wide, scrolling past the screen's edge. */
-export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;
+/** A menu's card: Rhea's `min-w-32`, scrolling past the screen's edge. */
+export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;
 
 /**
  * One row of a menu (Rhea's 28px, 44px on phones). Its highlight is the menu's
  * gliding fill (`GlideFill`); a finger, which the fill skips, gets its own.
  */
 export const MENU_ITEM =
-  "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+
+/**
+ * A checkable item's room for its check (Rhea's `pr-8`), and the check
+ * itself: lucide's Check at 16px, 8px from the right edge. Every checkbox
+ * item, radio item and select item draws exactly this (docs/RULES.md, C2).
+ */
+export const MENU_CHECK_ROOM = "pr-8";
+export const MENU_CHECK =
+  "pointer-events-none absolute right-2 flex size-4 items-center justify-center";
 
 /** A hairline between groups of items, edge to edge. */
 export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline/50";

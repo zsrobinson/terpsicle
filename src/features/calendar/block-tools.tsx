@@ -24,6 +24,7 @@ import {
   PopoverContent,
   pressedOn,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 
 // A class block's tool strip (8B, the owner's pick, 2026-12-07): a click on
@@ -150,7 +151,10 @@ export function BlockTools({
                 type="button"
                 aria-label="Back to the tools"
                 onClick={() => setPalette(false)}
-                className="flex size-7 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+                className={cn(
+                  "flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-fg",
+                  RADIUS.control,
+                )}
               >
                 <ChevronLeft size={14} aria-hidden />
               </button>
@@ -245,7 +249,8 @@ function Strip({
                 if (e.currentTarget.matches(":focus-visible")) point(index);
               }}
               className={cn(
-                "flex h-7 items-center rounded-md px-1.5 font-medium text-xs transition-colors",
+                "flex h-7 items-center px-1.5 font-medium text-xs transition-colors",
+                RADIUS.control,
                 tool.danger
                   ? "text-muted hover:text-error"
                   : "text-muted hover:text-fg",

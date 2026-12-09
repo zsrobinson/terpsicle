@@ -17,6 +17,7 @@ import {
   usePhoneMenus,
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
@@ -121,7 +122,12 @@ function AccountPlaceholder() {
       >
         {/* The initials' circle, as Avatar draws it, with the snapshot's
             letters (empty, never a guess, when there are none). */}
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent font-medium text-2xs text-accent-fg before:content-(--boot-initials)" />
+        <span
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center bg-accent font-medium text-2xs text-accent-fg before:content-(--boot-initials)",
+            RADIUS.dot,
+          )}
+        />
       </span>
       <span className="invisible hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
         <span
@@ -284,7 +290,10 @@ function AccountMenu({
             <span
               aria-hidden="true"
               data-testid="account-note"
-              className="absolute top-0.5 right-0.5 size-2 rounded-full bg-fg ring-2 ring-bg"
+              className={cn(
+                "absolute top-0.5 right-0.5 size-2 bg-fg ring-2 ring-bg",
+                RADIUS.dot,
+              )}
             />
           ) : null}
         </button>

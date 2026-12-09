@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Bookmark, ChevronDown, X } from "lucide-react";
 import {
   type ReactNode,
@@ -36,7 +37,6 @@ import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
-
 import {
   useActiveTerm,
   useCurrentPlan,
@@ -56,6 +56,8 @@ import {
   CourseSearchField,
 } from "~/ui/course-search";
 import { FilterChips, type FilterName, TOKEN_CHIP } from "~/ui/filter-chips";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useTermSearch } from "./search-store";
@@ -222,7 +224,10 @@ export function SearchPanel() {
                 <button
                   type="button"
                   onClick={() => setFilters(termId, NO_FILTERS)}
-                  className="flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg"
+                  className={cn(
+                    "flex h-6 items-center gap-1 px-1.5 transition-colors hover:bg-hover hover:text-fg",
+                    RADIUS.control,
+                  )}
                 >
                   <X size={11} aria-hidden="true" />
                   Clear filters
@@ -310,7 +315,10 @@ function SortMenu({
         <button
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
-          className="-mr-1.5 flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className={cn(
+            "-mr-1.5 flex h-6 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg",
+            RADIUS.control,
+          )}
         >
           Sort: {SORT_NAMES[sort]}
           <ChevronDown size={10} aria-hidden="true" />
@@ -478,7 +486,9 @@ function ResultList({
       }
       onPointerLeave={() => setHoverCourse(null)}
     >
-      <div style={{ height: total * ROW_HEIGHT }} className="relative">
+      <div style={{ height: total * ROW_HEIGHT }} className={GLIDE_GROUP}>
+        {/* Hover glides from result to result (~/ui/glide). */}
+        <GlideFill />
         {courses.slice(first, last).map((course, i) => {
           const index = first + i;
           return (
@@ -704,7 +714,10 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(q)}
-                className="flex h-6 items-center rounded-full bg-hover px-2.5 text-fg text-xs transition-colors hover:bg-accent-soft max-md:h-8"
+                className={cn(
+                  "flex h-6 items-center bg-hover px-2.5 text-fg text-xs transition-colors hover:bg-accent-soft max-md:h-8",
+                  RADIUS.control,
+                )}
               >
                 {q}
               </button>

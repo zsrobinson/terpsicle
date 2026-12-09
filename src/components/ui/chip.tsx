@@ -1,15 +1,21 @@
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "cn";
+import { Check } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { WithTooltip } from "./tooltip";
 
-// The one chip (docs/COHESION.md §6, "Selected states"): a small, pill-shaped
-// toggle for a filter, a preference or a preset. Selected is
-// the kit's soft gray, as the selected row is, never the inverted fill (docs/decisions.md, "Base UI for
-// every primitive, styled in Ink": "i do prefer our soft gray instead of
-// the inverted color"). What a chip does is in its words and marks (a
-// filter's funnel, a preference's "2×"), not in a second selected look.
+// The one chip (docs/RULES.md, C1): Rhea's toggle at its `sm` size, the
+// outline variant (reference/shadcn-rhea, toggle): 28px, a pill at that
+// height, `text-sm font-medium`. It toggles a filter, a preference, a
+// preset or a day. On, a check opens at its start and the chip takes the
+// hover surface with the text color; off, it has a hairline and muted words.
+// The check is what says "on", never a darker fill (docs/decisions.md,
+// "Base UI for every primitive, styled in Ink": "i do prefer our soft gray
+// instead of the inverted color").
 
-/** A selected chip, or any toggle drawn as one (a block's days). */
-export const CHIP_SELECTED =
-  "border-transparent bg-accent-soft text-fg hover:bg-hover";
+/** A selected chip: the hover surface, the text color, room for the check. */
+export const CHIP_SELECTED = "border-transparent bg-hover text-fg pl-1.5";
 
 /**
  * A chip that isn't. An open menu's or popover's trigger says
@@ -22,10 +28,10 @@ export const CHIP_UNSELECTED =
  * A chip under a finger (a coarse pointer): 32px to see, 44px to hit, the
  * size Apple and WCAG 2.5.5 ask for. The rest is an invisible margin above
  * and below, so a row of chips stays compact; rows of them leave room for
- * it (`CHIP_ROWS`). A mouse keeps the 24px chip.
+ * it (`CHIP_ROWS`). A mouse keeps Rhea's 28px.
  */
 export const CHIP_TOUCH =
-  "relative pointer-coarse:h-8 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:text-xs pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
+  "relative pointer-coarse:h-8 pointer-coarse:min-w-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
 
 /**
  * The space between the lines of a wrapping row of chips: 4px, and 12px
@@ -34,10 +40,121 @@ export const CHIP_TOUCH =
  */
 export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 
-/** A chip's look: 24px (32px under a finger), a pill, selected or not. */
+/**
+ * A chip's look: Rhea's toggle `sm` (`h-7 min-w-7 px-2.5 rounded-2xl`,
+ * `pl-1.5` beside its check), selected or not. The padding and colors move
+ * on the quick token as the check opens; Reduce Motion stops them.
+ */
 export const chipClass = (selected: boolean) =>
   cn(
-    "flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 font-medium text-xs transition-colors",
+    "inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border px-2.5 font-medium text-sm outline-hidden has-data-[icon=inline-end]:pr-1.5",
+    "transition-[padding,color,background-color,border-color] duration-(--dur-quick) ease-out motion-reduce:transition-none",
+    "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     CHIP_TOUCH,
     selected ? CHIP_SELECTED : CHIP_UNSELECTED,
   );
+
+/**
+ * The check at a chip's start: lucide's Check at 12px, opening from no
+ * width as the chip turns on and closing as it turns off. Decorative: the
+ * chip's `aria-pressed` or `aria-checked` says it.
+ */
+export function ChipCheck({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-chip-check={on ? "on" : "off"}
+      className={cn(
+        // The column's width goes from nothing to the check's: a grid
+        // track animates where `width: auto` can't.
+        "-mr-1 grid transition-[grid-template-columns,opacity,margin] duration-(--dur-quick) ease-out motion-reduce:transition-none",
+        on ? "mr-0 grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0",
+      )}
+    >
+      <span className="flex min-w-0 overflow-hidden">
+        <Check className="size-3 shrink-0" strokeWidth={2.5} />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A chip: a button with `chipClass`, its check first. Say what it is with
+ * ARIA: `aria-pressed` for a toggle, `role="radio"` and `aria-checked` in a
+ * pick-one group (a block's preset), `aria-expanded` for a menu's trigger.
+ */
+export function Chip({
+  on,
+  className,
+  children,
+  type = "button",
+  ...props
+}: ComponentProps<"button"> & { on: boolean }) {
+  return (
+    <button
+      type={type}
+      data-slot="chip"
+      className={cn(chipClass(on), className)}
+      {...props}
+    >
+      <ChipCheck on={on} />
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Chips of which one is picked (a block's preset): a radio group (Base UI's,
+ * with arrow keys between them), each chip `role="radio"` and
+ * `aria-checked`, drawn as `Chip`s. `value` that matches no option (a label
+ * you typed) leaves every chip off.
+ */
+export function ChipRadioGroup<T extends string>({
+  label,
+  options,
+  value,
+  onValueChange,
+  className,
+}: {
+  /** The group's accessible name ("Presets"). */
+  label: string;
+  options: readonly { value: T; label: ReactNode; hint?: string }[];
+  value: string | null;
+  onValueChange: (value: T) => void;
+  className?: string;
+}) {
+  const picked = options.some((o) => o.value === value) ? value : null;
+  return (
+    <RadioGroup
+      aria-label={label}
+      value={picked}
+      onValueChange={(next) => {
+        const option = options.find((o) => o.value === next);
+        if (option) onValueChange(option.value);
+      }}
+      className={cn("flex flex-wrap gap-x-1", CHIP_ROWS, className)}
+    >
+      {options.map((option) => {
+        const chip = (
+          <Radio.Root
+            key={option.value}
+            value={option.value}
+            nativeButton
+            render={<Chip on={option.value === picked} />}
+          >
+            {option.label}
+          </Radio.Root>
+        );
+        return option.hint ? (
+          <WithTooltip key={option.value} label={option.hint}>
+            {chip}
+          </WithTooltip>
+        ) : (
+          <span key={option.value} className="contents">
+            {chip}
+          </span>
+        );
+      })}
+    </RadioGroup>
+  );
+}

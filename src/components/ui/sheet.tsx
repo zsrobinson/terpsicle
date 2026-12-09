@@ -162,7 +162,7 @@ function Sheet({
                   setSnap(SNAP.large);
               }}
               className={cn(
-                "relative flex w-full flex-col rounded-t-3xl bg-raised text-fg shadow-drawer outline-none ring-1 ring-keyline",
+                "relative flex w-full flex-col rounded-t-[min(var(--radius-4xl),24px)] bg-raised text-fg shadow-drawer outline-none ring-1 ring-keyline",
                 "[--sheet-gap:calc(max(var(--safe-top),1.25rem)+0.5rem)]",
                 steps
                   ? "h-[calc(100dvh-var(--sheet-gap))]"
@@ -219,7 +219,8 @@ function Grabber({
   onStep: () => void;
 }) {
   const bar = (
-    <span className="h-1 w-9 shrink-0 rounded-full bg-hairline-strong" />
+    // Rhea's drawer handle: 100 by 6px, round, on the muted surface.
+    <span className="h-1.5 w-[100px] shrink-0 rounded-full bg-hairline-strong" />
   );
   if (!steps)
     return (
@@ -238,7 +239,7 @@ function Grabber({
         aria-label={label}
         data-slot="sheet-grabber"
         onClick={onStep}
-        className="relative mx-auto flex h-6 w-16 shrink-0 items-center justify-center rounded-full"
+        className="relative mx-auto flex h-6 w-28 shrink-0 items-center justify-center rounded-2xl"
       >
         {bar}
         {/* A tap that steps a detent ticks; the drag that ends on one can't. */}

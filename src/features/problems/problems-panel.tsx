@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelHeader, PanelNote } from "~/components/panel";
 import {
@@ -25,6 +26,7 @@ import {
   usePlanProblemsState,
   useTermCatalog,
 } from "~/state/hooks";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { applyFix, openProblem } from "./actions";
 import { LinkedMessage } from "./linked-message";
@@ -191,7 +193,7 @@ function Checking() {
     >
       {[0.7, 0.55].map((w) => (
         <div key={w} className="flex gap-3 border-hairline border-b px-4 py-3">
-          <Skeleton className="size-4 rounded-full" />
+          <Skeleton className={cn("size-4", RADIUS.dot)} />
           <div className="flex flex-1 flex-col gap-1.5">
             <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
             <Skeleton className="h-2.5 w-1/2" />

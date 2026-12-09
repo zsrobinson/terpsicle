@@ -138,7 +138,7 @@ test("add a block from the Blocks form", async ({ page }) => {
   // The demo has a block, so the form waits behind "Add a block".
   await page.getByRole("button", { name: "Add a block" }).click();
   const form = page.getByRole("form", { name: "Add block" });
-  await form.getByRole("button", { name: "Lunch" }).click();
+  await form.getByRole("radio", { name: "Lunch" }).click();
   await form.getByRole("combobox", { name: "Starts" }).click();
   await page.getByRole("option", { name: "12pm" }).click();
   await form.getByRole("combobox", { name: "Ends" }).click();

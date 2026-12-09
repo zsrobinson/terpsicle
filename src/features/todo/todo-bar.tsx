@@ -89,7 +89,7 @@ export function WeekNav({
             role="link"
             aria-disabled="true"
             aria-current="page"
-            className={cn(SEGMENT, "cursor-default hover:bg-accent-soft")}
+            className={SEGMENT}
           >
             Today
           </a>

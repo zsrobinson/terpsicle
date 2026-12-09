@@ -14,6 +14,7 @@ import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 import { classLabel } from "./labels";
@@ -230,7 +231,10 @@ function ClassCard({
           }
           aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
           data-course={entry.courseCode}
-          className="flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl border px-3 py-2 text-left"
+          className={cn(
+            "flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 border px-3 py-2 text-left",
+            RADIUS.rowMulti,
+          )}
           style={tintStyle(entry.color)}
         >
           <span className="flex items-baseline gap-2">
@@ -271,7 +275,10 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
       <TimeColumn start={entry.start} />
       <div
         data-removed={entry.courseCode}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed px-3 py-2"
+        className={cn(
+          "flex min-h-14 min-w-0 flex-1 items-center gap-3 border border-dashed px-3 py-2",
+          RADIUS.rowMulti,
+        )}
         style={removedStyle(entry.color)}
       >
         <span className="min-w-0 flex-1 text-muted text-xs">
@@ -288,7 +295,10 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
             type="button"
             onClick={() => undo("place")}
             aria-label={`Undo removing ${entry.courseCode}`}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover"
+            className={cn(
+              "flex h-11 shrink-0 items-center gap-1.5 border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover",
+              RADIUS.control,
+            )}
           >
             <Undo2 size={13} aria-hidden="true" />
             Undo
@@ -308,7 +318,10 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
           type="button"
           onClick={() => chooseTool("blocks")}
           aria-label={`${entry.label}, ${spokenTimeRange(entry.start, entry.end)}, a block`}
-          className="stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-xl border border-hairline-strong px-3 py-2 text-left"
+          className={cn(
+            "stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center border border-hairline-strong px-3 py-2 text-left",
+            RADIUS.rowMulti,
+          )}
         >
           <span className="font-medium text-sm">{entry.label}</span>
           <span className="tnum text-muted text-xs">
@@ -338,7 +351,8 @@ function WalkLine({ connection: c }: { connection: Connection }) {
           type="button"
           onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
           className={cn(
-            "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-xs",
+            "hit my-1 flex min-h-8 items-center gap-1.5 self-start px-1.5 text-left text-xs",
+            RADIUS.control,
             worry ? "font-medium text-warn" : "text-muted",
           )}
         >

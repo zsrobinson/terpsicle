@@ -22,6 +22,7 @@ import { openTab, switchSection } from "~/features/schedule/actions";
 import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { blockLabel, classLabel, ghostName, pillLabel } from "./labels";
 import {
@@ -108,7 +109,10 @@ export function RemovedSlot({
   return (
     <div
       data-removed={entry.courseCode}
-      className="absolute z-[1] flex flex-col items-start gap-1 overflow-hidden rounded-md border border-dashed px-1.5 py-1"
+      className={cn(
+        "absolute z-[1] flex flex-col items-start gap-1 overflow-hidden border border-dashed px-1.5 py-1",
+        RADIUS.block,
+      )}
       style={{ ...style, ...removedStyle(entry.color) }}
     >
       {roomy ? (
@@ -125,7 +129,10 @@ export function RemovedSlot({
           onClick={onUndo}
           aria-label={`Undo removing ${entry.courseCode}`}
           {...nav}
-          className="flex h-6 items-center gap-1 rounded-md border border-hairline-strong bg-raised px-1.5 font-medium text-2xs text-fg transition-colors hover:bg-hover"
+          className={cn(
+            "flex h-6 items-center gap-1 border border-hairline-strong bg-raised px-1.5 font-medium text-2xs text-fg transition-colors hover:bg-hover",
+            RADIUS.control,
+          )}
         >
           <Undo2 size={11} aria-hidden="true" />
           Undo
@@ -243,7 +250,8 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border py-1 text-left transition-colors duration-(--dur-quick)",
+          "absolute z-[1] flex flex-col justify-start overflow-hidden border py-1 text-left transition-colors duration-(--dur-quick)",
+          RADIUS.block,
           tight ? "px-0.5" : "px-1.5",
           (selected || changed) && "ring-2 ring-fg/70",
         )}
@@ -329,7 +337,8 @@ export function BusyBlock({
         data-private=""
         {...nav}
         className={cn(
-          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden rounded-md border bg-panel px-1.5 py-1 text-left transition-colors duration-(--dur-quick)",
+          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden border bg-panel px-1.5 py-1 text-left transition-colors duration-(--dur-quick)",
+          RADIUS.block,
           // Dimmed with color, not opacity, so its words stay readable.
           dimmed
             ? "border-hairline/60 text-faint"
@@ -414,7 +423,8 @@ export function Ghost({
     </>
   );
   const className = cn(
-    "absolute z-10 flex flex-col justify-start overflow-hidden rounded-md border-[1.5px] py-1 text-left",
+    "absolute z-10 flex flex-col justify-start overflow-hidden border-[1.5px] py-1 text-left",
+    RADIUS.block,
     narrow ? "px-0.5" : "px-1.5",
     "fade-in-0 animate-in duration-(--dur-base) ease-out",
     entry.previewed ? "z-20 border-solid shadow-md" : "border-dashed",
@@ -469,7 +479,7 @@ export function Ghost({
           type="button"
           aria-disabled="true"
           aria-label={ghostName(entry, parsed.courseCode, { readOnly: true })}
-          className={cn(className, "cursor-default")}
+          className={className}
           style={boxStyle}
           data-ghost={shown}
           {...hover}
@@ -553,7 +563,10 @@ export function Ghost({
                 onPointerLeave={() => {
                   if (useUi.getState().previewSection === key) setPreview(null);
                 }}
-                className="flex min-h-8 w-full flex-col justify-center rounded-md px-2 py-1 text-left hover:bg-hover"
+                className={cn(
+                  "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
+                  RADIUS.rowMulti,
+                )}
               >
                 <span className="flex w-full items-baseline gap-2">
                   <span className="ident font-medium text-sm">
@@ -657,12 +670,16 @@ export function TravelPill({
         {...nav}
         // The button is a 24px-tall target (WCAG 2.5.8); the pill drawn
         // inside it stays 20px so it doesn't crowd the classes around it.
-        className="-translate-x-1/2 -translate-y-1/2 absolute z-20 flex h-6 items-center rounded-full"
+        className={cn(
+          "-translate-x-1/2 -translate-y-1/2 absolute z-20 flex h-6 items-center",
+          RADIUS.control,
+        )}
         style={{ top, left: `${x * 100}%` }}
       >
         <span
           className={cn(
-            "tnum flex h-5 items-center gap-1 whitespace-nowrap rounded-full border bg-raised px-1.5 text-2xs shadow-xs",
+            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised px-1.5 text-2xs shadow-xs",
+            RADIUS.control,
             PILL_TONE[c.verdict],
             selected && "ring-2 ring-fg/70",
           )}

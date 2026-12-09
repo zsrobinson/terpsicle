@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -11,6 +12,7 @@ import type { FourYearTerm } from "~/core/schema/four-year";
 import { useAccount } from "~/features/auth/account-store";
 import { crossLinkClicked } from "~/lib/cross-link";
 import { readMainPlan, useLiveQuery } from "~/state/four-year-link";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { fourYearDb, useFourYearFacts } from "./data";
 import { useModel } from "./model";
@@ -25,8 +27,10 @@ import { useModel } from "./model";
 // (Todo reads ELMS, not Testudo). Schedule's
 // term menu ends with "View four-year plan", the way back.
 
-const LINK =
-  "inline-flex h-7 shrink-0 items-center rounded-md font-medium text-fg underline-offset-2 hover:underline max-md:h-11";
+const LINK = cn(
+  "inline-flex h-7 shrink-0 items-center font-medium text-fg underline-offset-2 hover:underline max-md:h-11",
+  RADIUS.control,
+);
 
 /**
  * What a semester's foot holds: View schedule for a term Testudo lists, and

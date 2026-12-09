@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
@@ -18,9 +19,11 @@ import {
   ActionMenuSeparator,
   ActionMenuText,
 } from "~/ui/action-menu";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { GroupHeader } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import {
   chatListOf,
@@ -156,9 +159,17 @@ function CourseGroup({
   // sidebar's bands; a phone's page is a card per course (the hybrid's
   // shapes), its band the card's head.
   return (
-    <li className="border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:rounded-2xl max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3">
+    <li
+      className={cn(
+        "border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3",
+        RADIUS.denseContainerPhone,
+      )}
+    >
       <GroupHeader
-        className="max-md:mt-0 max-md:rounded-t-2xl max-md:border-t-0"
+        className={cn(
+          "max-md:mt-0 max-md:border-t-0",
+          RADIUS.denseContainerTopPhone,
+        )}
         headingLevel={3}
         title={
           <span className="block max-w-full truncate">
@@ -174,7 +185,9 @@ function CourseGroup({
       {course === null ? (
         <PanelNote>{courseCode} isn't in this term's catalog.</PanelNote>
       ) : (
-        <div>
+        // Hover glides from room to room (~/ui/glide).
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
           {rooms.map((r) => (
             <RoomContextMenu
               key={r.room.id}

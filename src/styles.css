@@ -6,6 +6,10 @@
    transitions"). */
 @import "./styles/transitions.css";
 
+/* reference/ is read-only material (shadcn's Rhea source, the prototype):
+   its class strings mustn't reach the app's CSS. */
+@source not "../reference";
+
 /*
  * Design tokens: the hybrid (docs/DESIGN.md §7, docs/design/hybrid.md):
  * Rhea's shape (radius, soft shadows, rings) in Flexoki's color, with a hue
@@ -779,6 +783,61 @@
     touch-action: manipulation;
   }
   /*
+   * The pointer cursor on everything you can press (docs/RULES.md, P1):
+   * shadcn create's `pointer` option, widened to every interactive role.
+   * Zero specificity, so a control's own cursor (a grab handle, a resize
+   * edge) wins. Text fields keep the text cursor.
+   */
+  :where(
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    a[href],
+    select,
+    summary,
+    label[for],
+    label:has(input[type="checkbox"], input[type="radio"]),
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    input[type="file"],
+    input[type="color"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="link"],
+    [data-slot$="trigger"]
+  ) {
+    cursor: pointer;
+  }
+  /* A field you type in keeps the text cursor, even as a tooltip's trigger. */
+  :where(
+    input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"]
+      ),
+    textarea,
+    [contenteditable="true"]
+  ) {
+    cursor: text;
+  }
+  /* What can't be pressed right now says so. */
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+  /*
    * Each is its own stacking context, so it paints in the positioned layer
    * in DOM order: the page's wrapper (`data-sheet-indent`, ui/sheet-indent)
    * covers the fixed ink layer behind it that shows when a sheet scales the
@@ -849,6 +908,29 @@
   }
   .hover\:underline:active {
     text-decoration-line: underline;
+  }
+}
+
+/*
+ * Inside a gliding group (~/ui/glide), the group's one fill is the hover:
+ * an item's own `hover:bg-hover` would paint a second one, a beat ahead of
+ * the slide. A current or selected item keeps its fill, above the glide's.
+ */
+@layer utilities {
+  [data-glide]
+    [data-glide-item]:not(
+      [data-state="current"],
+      [aria-current],
+      [aria-selected="true"]
+    ):hover,
+  [data-glide]
+    > :is(button, a[href]):not(
+      [data-state="current"],
+      [aria-current],
+      [aria-selected="true"],
+      [aria-pressed="true"]
+    ):hover {
+    background-color: transparent;
   }
 }
 

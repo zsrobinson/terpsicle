@@ -57,6 +57,7 @@ import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { PAGE_WIDTH, PageFooter, type PageWidth } from "~/ui/product-page";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import {
   Select,
@@ -396,7 +397,10 @@ function PageParts() {
           ).map(([width, px, who]) => (
             <div key={width} className="flex flex-col gap-1">
               <div
-                className="flex h-7 items-center gap-2 rounded-md border border-hairline-strong bg-panel px-2 text-xs"
+                className={cn(
+                  "flex h-7 items-center gap-2 border border-hairline-strong bg-panel px-2 text-xs",
+                  RADIUS.row,
+                )}
                 style={{ width: `${(px / 1440) * 100}%` }}
               >
                 <span className="font-semibold">{width}</span>
@@ -457,7 +461,10 @@ function PageParts() {
                   {["Fall 2026", "Spring 2027"].map((term) => (
                     <div
                       key={term}
-                      className="emph-heading rounded-xl border border-hairline bg-panel p-2"
+                      className={cn(
+                        "emph-heading border border-hairline bg-panel p-2",
+                        RADIUS.block,
+                      )}
                     >
                       {term}
                     </div>
@@ -502,7 +509,10 @@ function PageParts() {
           <WithTooltip label="A quiet control that opens a piece of another product">
             <button
               type="button"
-              className="flex h-6 items-center rounded-md px-1.5 text-muted text-xs hover:bg-hover hover:text-fg"
+              className={cn(
+                "flex h-6 items-center px-1.5 text-muted text-xs hover:bg-hover hover:text-fg",
+                RADIUS.control,
+              )}
             >
               <IntegrationLabel product="reviews">Reviews</IntegrationLabel>
             </button>
@@ -575,7 +585,7 @@ function Dot() {
   return (
     <span
       aria-hidden="true"
-      className="mt-1.5 block size-2 rounded-full"
+      className={cn("mt-1.5 block size-2", RADIUS.dot)}
       style={{ backgroundColor: "var(--course-blue-dot)" }}
     />
   );
@@ -587,7 +597,7 @@ function ListParts() {
   return (
     <>
       <PageSection title="List row" aside="ListRow · GroupHeader">
-        <Demo caption="lead · primary and secondary · trail · action. Hover is bg-hover; the selected row is bg-accent-soft; previewed is bg-hover.">
+        <Demo caption="lead · primary and secondary · trail · action. Hover is bg-hover; the selected row is bg-hover with a medium-weight primary; previewed is bg-hover.">
           <ul>
             <ListRow
               as="li"
@@ -1049,7 +1059,8 @@ function ControlParts() {
                   aria-label={`Seat openings: ${words}`}
                   onCheckedChange={set}
                   className={cn(
-                    "h-8 rounded-md border border-hairline bg-panel px-2 text-fg text-xs",
+                    "h-8 border border-hairline bg-panel px-2 text-fg text-xs",
+                    RADIUS.control,
                     available ? "hover:bg-hover" : "text-muted",
                   )}
                 >

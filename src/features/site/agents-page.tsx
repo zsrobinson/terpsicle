@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { copyText } from "~/features/share/clipboard";
 import { Button } from "~/ui/button";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
 import { SitePage } from "./site-page";
@@ -301,7 +302,12 @@ function AppSteps({ app }: { app: AgentApp }) {
   return (
     <details name="agent-app" className="group">
       <WithTooltip label={`How to connect ${app.name}`}>
-        <summary className="-mx-2 flex cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-hover [&::-webkit-details-marker]:hidden">
+        <summary
+          className={cn(
+            "-mx-2 flex cursor-pointer list-none items-center gap-3 px-2 py-3 transition-colors hover:bg-hover [&::-webkit-details-marker]:hidden",
+            RADIUS.row,
+          )}
+        >
           <span className="font-medium text-fg">{app.name}</span>
           <span className="emph-secondary min-w-0 flex-1 truncate text-xs">
             {app.how}
@@ -334,7 +340,8 @@ function CopyLine({ text, what }: { text: string; what: string }) {
   return (
     <span
       className={cn(
-        "flex gap-2 rounded-lg border border-hairline bg-panel py-1 pr-1 pl-3",
+        "flex gap-2 border border-hairline bg-panel py-1 pr-1 pl-3",
+        RADIUS.denseContainer,
         block ? "items-start" : "items-center",
       )}
     >

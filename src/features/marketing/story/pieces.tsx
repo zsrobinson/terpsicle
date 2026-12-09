@@ -13,6 +13,7 @@ import { tintStyle } from "~/features/calendar/tint";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { StarMark } from "~/ui/stars";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
@@ -480,7 +481,8 @@ function ChatPiece() {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full font-semibold text-2xs",
+                  "flex size-7 shrink-0 items-center justify-center font-semibold text-2xs",
+                  RADIUS.dot,
                   m.mine ? "bg-fg text-bg" : "bg-hover text-muted",
                 )}
               >

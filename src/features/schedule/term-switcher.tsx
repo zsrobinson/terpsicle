@@ -80,7 +80,7 @@ export function TermSwitcher() {
           <TermTag tag={termTagOf(term.id, tags)} />
           {/* Until 1536px a tagged term ends at its tag: the plan tabs need the room. */}
           <ChevronDown
-            size={12}
+            data-icon="inline-end"
             aria-hidden="true"
             className={termTagOf(term.id, tags) ? "max-2xl:hidden" : undefined}
           />

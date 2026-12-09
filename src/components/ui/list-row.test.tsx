@@ -23,9 +23,10 @@ describe("ListRow", () => {
     expect(secondary).toHaveClass("emph-secondary", "text-xs");
     expect(secondary.previousSibling).toHaveTextContent("0201");
     const row = secondary.parentElement?.parentElement;
+    // Two lines: Rhea's 10px, never a pill behind them (docs/RULES.md, R2).
     expect(row).toHaveClass(
       "items-start",
-      "rounded-xl",
+      "rounded-lg",
       "mx-2",
       "px-2",
       "py-2",
@@ -36,11 +37,28 @@ describe("ListRow", () => {
     );
   });
 
-  it("centers one-line rows, and the selected one is accent-soft", () => {
+  it("centers one-line rows; the current one is the hover surface and medium weight", () => {
     render(<ListRow state="current">Section 0103</ListRow>);
-    const row = screen.getByText("Section 0103").parentElement;
-    expect(row).toHaveClass("items-center", "bg-accent-soft");
+    const primary = screen.getByText("Section 0103");
+    const row = primary.parentElement;
+    expect(row).toHaveClass("items-center", "bg-hover", "rounded-xl");
+    expect(row).not.toHaveClass("bg-accent-soft");
+    expect(primary).toHaveClass("font-medium");
     expect(row).toHaveAttribute("data-state", "current");
+    // A place you go: no check.
+    expect(row?.querySelector("svg")).toBeNull();
+  });
+
+  it("checks a picked choice at its end", () => {
+    const { rerender } = render(
+      <ListRow choice state="current">
+        0101
+      </ListRow>,
+    );
+    const row = () => screen.getByText("0101").parentElement;
+    expect(row()?.lastElementChild?.tagName.toLowerCase()).toBe("svg");
+    rerender(<ListRow choice>0101</ListRow>);
+    expect(row()?.querySelector("svg")).toBeNull();
   });
 });
 

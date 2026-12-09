@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { RADIUS } from "./radius";
 import { WithTooltip } from "./tooltip";
 
 // One list row for every product (docs/COHESION.md §3, Phase 2; UX-REVIEW
@@ -13,8 +14,11 @@ import { WithTooltip } from "./tooltip";
 // muted at 12px under it; `trail` is right-aligned tabular facts; `action` is
 // one small button. Hover is `bg-hover` (the caller's, when the row does
 // something), and it stays while the row's own menu or popover is open:
-// `hover:bg-hover menu-open:bg-hover` (the variant is in styles.css). The
-// selected row is `bg-accent-soft`, never a product tint.
+// `hover:bg-hover menu-open:bg-hover` (the variant is in styles.css). In a
+// list with a `GlideFill`, the list's one gliding fill is the hover instead.
+// The current row has the hover's own surface and a medium-weight primary
+// line, never a darker fill or a product tint (docs/RULES.md, C3); a picked
+// choice adds a check at its end.
 // Groups get a `GroupHeader` band, never a card.
 
 /**
@@ -41,6 +45,7 @@ export function ListRow({
   density = "regular",
   align = "center",
   state,
+  choice = false,
   as: Row = "div",
   arrive = false,
   className,
@@ -64,6 +69,11 @@ export function ListRow({
    * `previewed` is what the calendar shows while you look.
    */
   state?: "current" | "previewed";
+  /**
+   * A choice you make (a section you placed), not a place you go (a room):
+   * the current one gets a check at its end as well as its fill.
+   */
+  choice?: boolean;
   /** `li` inside a `ul`. */
   as?: "div" | "li";
   /**
@@ -77,26 +87,31 @@ export function ListRow({
     <Row
       {...(rest as ComponentProps<"div"> & ComponentProps<"li">)}
       data-state={state}
+      // A gliding list's item (~/ui/glide): the fill goes to the row, not
+      // to a button inside it.
+      data-glide-item=""
       className={cn(
         // Rhea's item: no rules between rows. A row is inset 8px with 8px
         // of its own padding, so its words line up with the panel's 16px
-        // gutter, and its hover and selected fills are rounded inside it.
-        "mx-2 flex gap-3 rounded-xl px-2",
+        // gutter, and its hover and selected fills are rounded inside it:
+        // 14px for one line, 10px for two or more (docs/RULES.md, R2).
+        "mx-2 flex gap-3 px-2",
+        secondary !== undefined || align === "start"
+          ? RADIUS.rowMulti
+          : RADIUS.row,
         arrive
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
           : "transition-colors",
         align === "start" ? "items-start" : "items-center",
         density === "compact" ? "min-h-7 py-1" : "py-2",
-        state === "previewed"
-          ? "bg-hover"
-          : state === "current"
-            ? "bg-accent-soft"
-            : undefined,
+        state === "previewed" || state === "current" ? "bg-hover" : undefined,
         className,
       )}
     >
       {lead !== undefined ? <div className="shrink-0">{lead}</div> : null}
-      <div className="min-w-0 flex-1">
+      <div
+        className={cn("min-w-0 flex-1", state === "current" && "font-medium")}
+      >
         {children}
         {secondary !== undefined ? (
           <div className="emph-secondary mt-0.5 text-xs">{secondary}</div>
@@ -107,6 +122,9 @@ export function ListRow({
       ) : null}
       {action !== undefined ? (
         <div className="flex w-14 shrink-0 justify-center">{action}</div>
+      ) : null}
+      {choice && state === "current" ? (
+        <Check aria-hidden="true" className="size-4 shrink-0 self-center" />
       ) : null}
     </Row>
   );
@@ -169,6 +187,8 @@ export function GroupHeader({
   const Heading = headingLevel ? (`h${headingLevel}` as const) : "div";
   return (
     <div
+      // A label, not an item: a gliding fill never stops on it.
+      data-glide-skip=""
       className={cn(
         SECTION_BAND,
         "text-muted",

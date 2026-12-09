@@ -16,6 +16,7 @@ Before you write infrastructure (routing, URL or state sync, lazy loading, cachi
 **The scheduler's routes:** each rail tab and drill-in is a route under `/schedule` (`src/routes/schedule.*.tsx`) that the router splits and preloads; the sidebar keeps their components mounted, and `src/features/schedule/schedule-nav.ts` moves between them (`src/features/schedule/README.md`, "URL state").
 
 ## Docs
+- docs/RULES.md is the design law; it wins over every other doc.
 - `docs/SPEC.md` (what), `docs/DESIGN.md` (why, and the owner's taste), `docs/BUILD.md` (how), `docs/DATA.md` (R2 layout, schemas, local storage). `docs/V2.md` (accounts, sync, PWA, notifications, Reviews, Chat, moderation, admin) and `docs/V3.md` (Plan, Todo) win where they differ from the older docs.
 - Per area: `docs/AUTH.md`, `docs/MODERATION.md`, `docs/ANALYTICS.md`, `docs/ACCESSIBILITY.md`, `docs/MOBILE-TESTING.md`, `docs/UX-PRINCIPLES.md`, `docs/MCP.md` (the public MCP server at `/mcp`), `docs/ACCURACY.md` (where the data comes from, how far behind Testudo it can be, and the drift check), `docs/QUALITY-GATE.md` (every screen in every state, checked on every PR: how to add a state and read a run), `src/features/schedule/README.md` (the scheduler shell), `src/core/README.md` (core modules).
 - The product model: `docs/PRODUCT-MODEL.md` (the theory, the frame, every page by route, the design rules, motion and the redesign's build plan). The `design-critic` agent (`.claude/agents/design-critic.md`) reviews a UI PR's captures against its §4 and §9.

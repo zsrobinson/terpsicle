@@ -30,6 +30,8 @@ interface Rule {
   /** Class names and colors live in components; .ts files hold logic. */
   tsxOnly?: boolean;
   allow?: (match: string) => boolean;
+  /** `false`: skip comment lines, where a rule's words are prose. */
+  comments?: boolean;
 }
 
 const SPACING_SCALE = new Set([
@@ -164,7 +166,52 @@ const RULES = {
         /\btext-(?:muted|faint)\b/.test(m)
       ) || /\b(?:hover|aria-\S+|data-\S+|group-\S+):|\btransition/.test(m),
   },
+  /**
+   * rounded-md, max-md:rounded-2xl: a corner written by hand. Features and
+   * routes take theirs by role from the kit, `RADIUS.row` and the rest
+   * (~/ui/radius), or from a kit component (docs/RULES.md, R1–R3).
+   */
+  radiusByHand: {
+    pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded(?:-[^\s"'`]*)?(?=$|[\s"'`])/g,
+    tsxOnly: true,
+    comments: false,
+  },
+  /**
+   * rounded-full: round is for an avatar, a status dot, the switch, a
+   * scroll thumb, a drawer's handle (R4). Outside the kit files that draw
+   * those, it's `RADIUS.dot`, which says which of them it is.
+   */
+  roundFull: {
+    pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded-full(?=$|[\s"'`])/g,
+    comments: false,
+  },
+  /** rounded-[7px]: an arbitrary corner is off the scale (R5). */
+  radiusArbitrary: {
+    pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded(?:-[a-z]+)?-\[[^\]]*\]/g,
+    comments: false,
+  },
 } satisfies Record<string, Rule>;
+
+/**
+ * The kit files that may write `rounded-full` (R4): the corners by role,
+ * the switch's track and thumb, the sheet's handle, a dot's skeleton, and
+ * Google's button, which Google's own guidelines draw as a pill.
+ */
+const ROUND_FULL_FILES = new Set([
+  "/src/components/ui/radius.ts",
+  "/src/components/ui/switch.tsx",
+  "/src/components/ui/sheet.tsx",
+  "/src/components/ui/skeleton.tsx",
+  "/src/components/ui/google-button.tsx",
+]);
+
+/** Features and routes: where corners come only from the kit. */
+const PAGES_AND_FEATURES = (sources: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(sources).filter(([file]) =>
+      /^\/src\/(features|routes)\//.test(file),
+    ),
+  );
 
 /**
  * A hand-written heading (`<h2>`…`<h6>`, `<legend>`) takes its ink from the
@@ -340,6 +387,8 @@ function scan(sources: Record<string, string>, rule: Rule): string[] {
   for (const [file, source] of Object.entries(sources)) {
     if (rule.tsxOnly && !file.endsWith(".tsx")) continue;
     source.split("\n").forEach((line, i) => {
+      if (rule.comments === false && /^\s*(?:\/\/|\/\*|\*|\{\/\*)/.test(line))
+        return;
       for (const m of line.matchAll(rule.pattern)) {
         const match = m[0].trim();
         if (!rule.allow?.(match)) found.push(`${file}:${i + 1}: ${match}`);
@@ -434,6 +483,29 @@ describe("the rules", () => {
         RULES.arbitraryColor,
       ),
     ).toBe(0);
+  });
+
+  it("catch corners written by hand, round ones and arbitrary ones", () => {
+    expect(
+      bad(
+        `className="rounded-md max-md:rounded-2xl rounded before:rounded-t-sm"`,
+        RULES.radiusByHand,
+      ),
+    ).toBe(4);
+    expect(
+      bad(
+        `className={cn("px-2", RADIUS.row)} roundedCorners={2}`,
+        RULES.radiusByHand,
+      ),
+    ).toBe(0);
+    expect(bad(`  // its corners are rounded-xl`, RULES.radiusByHand)).toBe(0);
+    expect(
+      bad(`"size-2 rounded-full" "after:rounded-full"`, RULES.roundFull),
+    ).toBe(2);
+    expect(bad(`"rounded-2xl" RADIUS.dot`, RULES.roundFull)).toBe(0);
+    expect(
+      bad(`"rounded-[7px] rounded-t-[3px] rounded-2xl"`, RULES.radiusArbitrary),
+    ).toBe(2);
   });
 
   it("catch raw motion values and leave the tokens alone", () => {
@@ -548,6 +620,31 @@ describe("the UI", () => {
   // is never lighter than what it heads, in every product.
   it("puts every heading on the emphasis ladder", () => {
     expect(headingsOffTheLadder(SOURCES)).toEqual([]);
+  });
+
+  // docs/RULES.md, R1–R3: corners by role, from the kit.
+  it("takes every corner in features and routes from the kit (RADIUS)", () => {
+    expect(scan(PAGES_AND_FEATURES(SOURCES), RULES.radiusByHand)).toEqual([]);
+  });
+
+  // R4: round is for a few things, each named.
+  it("writes rounded-full only in the kit files that draw round things", () => {
+    const elsewhere = Object.fromEntries(
+      Object.entries(SOURCES).filter(([file]) => !ROUND_FULL_FILES.has(file)),
+    );
+    expect(scan(elsewhere, RULES.roundFull)).toEqual([]);
+    for (const file of ROUND_FULL_FILES)
+      expect(SOURCES[file], `${file} is gone: delete it`).toBeDefined();
+  });
+
+  // R5: the scale, not a corner of its own.
+  it("writes no arbitrary corner outside the kit", () => {
+    const outside = Object.fromEntries(
+      Object.entries(SOURCES).filter(
+        ([file]) => !file.startsWith("/src/components/ui/"),
+      ),
+    );
+    expect(scan(outside, RULES.radiusArbitrary)).toEqual([]);
   });
 
   it("spaces with tokens only, never a length of its own in brackets", () => {

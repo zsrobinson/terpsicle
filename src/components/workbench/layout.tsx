@@ -10,6 +10,7 @@ import {
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { PEEK_REM } from "~/lib/drawer-heights";
+import { RADIUS } from "~/ui/radius";
 import { ChunkLoadError, PanelLoadBoundary } from "../panel-load-boundary";
 import { SidebarResizeHandle } from "./sidebar-resize";
 
@@ -145,7 +146,10 @@ function DrawerPlaceholder() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-raised shadow-drawer ring-1 ring-keyline"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 bg-raised shadow-drawer ring-1 ring-keyline",
+        RADIUS.sheetTop,
+      )}
       style={{ height: PEEK_CSS }}
     />
   );

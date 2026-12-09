@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
 import { TONE_FILL } from "~/lib/emphasis";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -19,7 +20,7 @@ import { WithTooltip } from "~/ui/tooltip";
  * (that's the save dot), so it keeps its glyph and word.
  */
 export const SYNC_SLOT_CLASS =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-2xl px-2.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
 
 /**
  * What the slot shows: a 15px glyph, then its word from 1280px. Narrower,
@@ -142,11 +143,11 @@ export function ProblemsStatus({
           aria-label="Checking for problems"
           // The count's own box: its glyph's place, then (with words) the
           // place of "No problems", so the answer lands where this was.
-          className="flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-hover"
+          className="flex h-7 items-center gap-1.5 rounded-2xl px-2.5 hover:bg-hover"
         >
           <Skeleton
             data-testid="problems-checking"
-            className="size-3.5 shrink-0 rounded-full"
+            className={cn("size-3.5 shrink-0", RADIUS.dot)}
           />
           {compact ? null : (
             <Skeleton
@@ -171,7 +172,7 @@ export function ProblemsStatus({
         aria-label={words}
         className={cn(
           // Within its slot's fixed width: a long count truncates.
-          "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm transition-colors",
           TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}

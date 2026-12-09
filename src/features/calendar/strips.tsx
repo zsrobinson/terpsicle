@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { CourseCode, CourseColor } from "~/core/schema";
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import {
@@ -6,6 +7,7 @@ import {
   usePressWord,
 } from "~/hooks/use-media-query";
 import { Kbd } from "~/ui/kbd";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import type { GhostSummary, UntimedSection } from "./layout";
 
@@ -34,7 +36,10 @@ export function SearchHint() {
     <div className={HINT_CLASS}>
       <span
         aria-hidden="true"
-        className="size-2 shrink-0 rounded-full border border-hairline-strong"
+        className={cn(
+          "size-2 shrink-0 border border-hairline-strong",
+          RADIUS.dot,
+        )}
       />
       <span className="truncate text-muted">
         {touch
@@ -52,7 +57,10 @@ export function GenerateHint() {
     <div className={HINT_CLASS}>
       <span
         aria-hidden="true"
-        className="size-2 shrink-0 rounded-full border border-hairline-strong"
+        className={cn(
+          "size-2 shrink-0 border border-hairline-strong",
+          RADIUS.dot,
+        )}
       />
       <span className="truncate text-muted">
         {touch ? "Tap a plan to see it here." : "Hover a plan to see it here."}
@@ -92,7 +100,7 @@ export function GhostHint({
       ) : (
         <span
           aria-hidden="true"
-          className="size-2 shrink-0 rounded-full"
+          className={cn("size-2 shrink-0", RADIUS.dot)}
           style={dotStyle(color)}
         />
       )}
@@ -201,7 +209,10 @@ export function UntimedStrip({
           <button
             type="button"
             onClick={() => onOpen(s.courseCode)}
-            className="rounded border px-1.5 py-0.5 ident font-medium"
+            className={cn(
+              "border px-1.5 py-0.5 ident font-medium",
+              RADIUS.control,
+            )}
             style={tintStyle(s.color)}
           >
             {s.courseCode} {s.sectionCode} ·{" "}

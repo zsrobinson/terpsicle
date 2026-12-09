@@ -62,7 +62,7 @@ describe("Blocks tab", () => {
       "aria-pressed",
       "true",
     );
-    await user.click(within(form).getByRole("button", { name: "Gym" }));
+    await user.click(within(form).getByRole("radio", { name: "Gym" }));
     await user.click(within(form).getByRole("button", { name: "Fri" }));
     await pickTime(user, form, "Starts", "5pm");
     await pickTime(user, form, "Ends", "6:30pm");

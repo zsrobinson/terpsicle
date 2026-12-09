@@ -2,8 +2,11 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import * as React from "react";
+import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
+  MENU_CHECK,
+  MENU_CHECK_ROOM,
   MENU_SEPARATOR,
   POPUP_CARD,
   POPUP_LAYER,
@@ -12,8 +15,9 @@ import {
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
 
-// The kit's select, on Base UI, in Ink: a 28px trigger with a hairline, and
+// The kit's select, on Base UI, in Ink: a 32px filled trigger (28px small), and
 // the same raised card as our dropdown menus for the list, under the trigger.
+// Rhea's classes for every slot (reference/shadcn-rhea, select).
 
 type ChangeDetails = SelectPrimitive.Root.ChangeEventDetails;
 
@@ -106,7 +110,7 @@ function SelectTrigger({
         "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-2xl border border-transparent bg-input/50 text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
         "hover:bg-input/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
-        "data-[size=default]:h-8 data-[size=default]:px-3 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm",
+        "data-[size=default]:h-8 data-[size=default]:px-3 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:text-sm",
         // On phones, 44px, and small is 36px with a 44px hit area, like the
         // Button sizes beside it. Scoped by size like the heights above, so
         // it outranks them.
@@ -158,11 +162,12 @@ function SelectContent({
           className={cn(
             POPUP_CARD,
             POPUP_MOTION,
-            "min-w-(--anchor-width) max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1",
+            "relative isolate min-w-[max(--spacing(36),var(--anchor-width))] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1",
             className,
           )}
           {...props}
         >
+          <GlideFill />
           <SelectPrimitive.List>{children}</SelectPrimitive.List>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
@@ -179,16 +184,19 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl py-1.5 pr-8 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
-        "data-disabled:pointer-events-none data-highlighted:bg-hover data-disabled:opacity-50",
+        // Rhea's select item. Its highlight is the list's gliding fill
+        // (`GlideFill`); a finger, which the fill skips, gets its own.
+        "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-xl py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
+        MENU_CHECK_ROOM,
+        "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-50",
         className,
       )}
       {...props}
     >
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-      <span className="absolute right-2 flex size-3.5 items-center justify-center">
+      <span className={MENU_CHECK}>
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-3.5" />
+          <CheckIcon className="size-4" />
         </SelectPrimitive.ItemIndicator>
       </span>
       {/* A tick on an iPhone's tap (./haptic). */}
@@ -204,7 +212,8 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn(MENU_SEPARATOR, className)}
+      // Rhea's select draws its line at full strength; menus at half.
+      className={cn(MENU_SEPARATOR, "bg-hairline", className)}
       {...props}
     />
   );

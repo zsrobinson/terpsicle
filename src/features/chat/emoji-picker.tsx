@@ -21,6 +21,7 @@ import {
   reactionCount,
 } from "~/core/schema";
 import { SearchField } from "~/ui/input";
+import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { EMOJI_GROUPS } from "./emoji-data";
 import { readFrequentReactions } from "./frequent-reactions";
@@ -282,9 +283,10 @@ const EmojiSection = memo(function EmojiSection({
               }}
               onPointerEnter={() => onHover(entry)}
               className={cn(
-                "flex size-9 items-center justify-center rounded-md text-2xl leading-none outline-none max-md:size-11",
+                "flex size-9 items-center justify-center text-2xl leading-none outline-none max-md:size-11",
+                RADIUS.row,
                 "hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring",
-                mine && "bg-accent-soft",
+                mine && "bg-hover",
                 !allowed && "opacity-40",
               )}
             >

@@ -19,7 +19,7 @@ export function TermTag({
     <span
       data-term-tag={tag}
       className={cn(
-        "inline-flex h-[18px] shrink-0 items-center rounded-full border px-1.5 font-normal text-xs leading-none",
+        "inline-flex h-[18px] shrink-0 items-center rounded-2xl border px-1.5 font-normal text-xs leading-none",
         tag === "now"
           ? "border-fg text-fg"
           : "border-hairline-strong text-muted",

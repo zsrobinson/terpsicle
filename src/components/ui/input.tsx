@@ -112,4 +112,11 @@ function SearchField({
   );
 }
 
-export { Input, SearchField, Textarea };
+/**
+ * The field's classes alone, for an input the kit's `Input` can't be (an
+ * inline rename that takes `autoFocus` and its own key handling still can;
+ * this is for one that must stay a bare element).
+ */
+const FIELD_CLASS = FIELD;
+
+export { FIELD_CLASS, Input, SearchField, Textarea };

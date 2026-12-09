@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 import type { CourseCode, TodoItem } from "~/core/schema";
 import { tintStyle } from "~/features/calendar/tint";
+import { RADIUS } from "~/ui/radius";
 import { todoCourseColors } from "./course-colors";
 import { DAY_SHADES } from "./day-shade";
 import { TodoItemRow } from "./todo-item";
@@ -72,14 +73,16 @@ function Card({ item }: { item: SampleItem }) {
     <li
       style={color && !item.done ? tintStyle(color) : undefined}
       className={cn(
-        "flex items-start gap-1.5 rounded-lg border px-1.5 py-1.5 text-xs",
+        "flex items-start gap-1.5 border px-1.5 py-1.5 text-xs",
+        RADIUS.block,
         (item.done || !color) && "border-hairline-strong bg-panel",
         item.done && "text-muted",
       )}
     >
       <span
         className={cn(
-          "mt-px flex size-3.5 shrink-0 items-center justify-center rounded-sm border",
+          "mt-px flex size-3.5 shrink-0 items-center justify-center border",
+          RADIUS.mark,
           item.done
             ? "border-muted bg-muted text-bg"
             : "border-fg/60 bg-raised",
@@ -133,7 +136,12 @@ function sampleItem(item: SampleItem, uid: string): TodoItem {
 export function SampleWeek() {
   return (
     <>
-      <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-hairline max-lg:hidden">
+      <div
+        className={cn(
+          "grid grid-cols-7 overflow-hidden border border-hairline max-lg:hidden",
+          RADIUS.inset,
+        )}
+      >
         {DAYS.map((day) => (
           <div
             key={day.name}
@@ -173,7 +181,12 @@ export function SampleWeek() {
               ) : null}
             </div>
             {day.items.length > 0 ? (
-              <ul className="rounded-2xl bg-panel px-4 ring-1 ring-hairline">
+              <ul
+                className={cn(
+                  "bg-panel px-4 ring-1 ring-hairline",
+                  RADIUS.denseContainer,
+                )}
+              >
                 {day.items.map((item, i) => (
                   <TodoItemRow
                     key={item.title}
