@@ -817,15 +817,15 @@
   /* A field you type in keeps the text cursor, even as a tooltip's trigger. */
   :where(
     input:not(
-        [type="checkbox"],
-        [type="radio"],
-        [type="range"],
-        [type="file"],
-        [type="color"],
-        [type="button"],
-        [type="submit"],
-        [type="reset"]
-      ),
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="color"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    ),
     textarea,
     [contenteditable="true"]
   ) {
