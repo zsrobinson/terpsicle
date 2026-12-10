@@ -91,7 +91,8 @@ test("the scheduler's panels draw one rule between sections and none inside one"
   }
 
   await page.goto("/schedule/course/CMSC330?demo=1");
-  await expect(page.getByTestId("sections")).toBeVisible();
+  // A cold page in CI takes longer than the default 5s to load its data.
+  await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
   // A course's details: Sections, then Grades under its rule.
   await expect(
     page.getByRole("heading", { name: "Grades", exact: true }),

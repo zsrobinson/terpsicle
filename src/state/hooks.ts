@@ -390,6 +390,9 @@ export function placedDeptsLoaded(
   const listed = new Set(catalog.manifest.departments.map((d) => d.code));
   return plan.courses.every((c) => {
     if (c.sectionCode === null) return true;
+    // Its course is in the index: known, even while a poll refetches its
+    // department (its state says "loading" again, its data is still here).
+    if (catalog.index.courses.has(c.courseCode)) return true;
     const dept = courseDept(c.courseCode);
     const state = catalog.depts[dept];
     return !listed.has(dept) || state === "ready" || state === "error";

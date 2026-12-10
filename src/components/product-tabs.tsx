@@ -30,11 +30,12 @@ import { Mark } from "./brand/mark";
  * From here every tab's name fits beside the rest of the scheduler's bar, the
  * most crowded one: measured with "Copy of Plan A" open beside Plan A and
  * Plan B, the open plan's tab, its ⋯ and + stop running under the problem
- * count at 1300px (the term alone fits from 1132px). The chip and the
+ * count at 1300px (the term alone fits from 1132px); 1360px leaves 60px for
+ * text that sets a little wider elsewhere (CI's ran 7px over at 1300). The chip and the
  * credits wait for 1680px so that holds above it (./app-bar). The class
  * names below spell it out, since Tailwind reads them whole.
  */
-const TAB_NAMES_FROM_PX = 1300;
+const TAB_NAMES_FROM_PX = 1360;
 const NAMED_QUERY = `(min-width: ${TAB_NAMES_FROM_PX}px)`;
 
 /** The product you're on wears its soft color, as in the product menu. */
@@ -84,7 +85,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
             <Mark id={p.id} size={20} />
             {/* Unseen below the breakpoint, never gone: it's the link's
                 name to a screen reader at every width. */}
-            <span data-tab-name="" className="sr-only min-[1300px]:not-sr-only">
+            <span data-tab-name="" className="sr-only min-[1360px]:not-sr-only">
               <span className="block whitespace-nowrap pr-0.5 pl-1.5">
                 {p.label}
                 {link.outside ? (

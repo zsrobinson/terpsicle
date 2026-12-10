@@ -31,7 +31,7 @@ const productTabs = (page: Page) =>
   bar(page).getByRole("navigation", { name: "Products" });
 
 /** Where every tab shows its name (~/components/product-tabs). */
-const NAMED_FROM = 1300;
+const NAMED_FROM = 1360;
 const PRODUCT_IDS = ["schedule", "reviews", "chat", "plan", "todo"] as const;
 
 /** The scheduler's demo bar, loaded, with the pointer off it. */
@@ -324,7 +324,9 @@ test("with every tab named, a long plan's tabs never run under the status", {
   await page.mouse.move(700, 600);
   // Each side of where the names show, and of where the chip and the
   // credits and the problem count's words come in.
-  for (const width of [1100, 1290, 1300, 1440, 1536, 1600, 1679, 1680, 1920]) {
+  for (const width of [
+    1100, 1290, 1300, 1350, 1360, 1440, 1536, 1600, 1679, 1680, 1920,
+  ]) {
     await page.setViewportSize({ width, height: 900 });
     await expect
       .poll(() => barFaults(page), { message: `${width}px` })
@@ -338,7 +340,7 @@ test("the sidebar's resize handle sits on its line, all handle, over the calenda
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/schedule?demo=1");
   const handle = page.getByRole("separator", { name: "Sidebar width" });
-  await expect(handle).toBeVisible();
+  await expect(handle).toBeVisible({ timeout: LOAD });
   const { misses, line } = await handle.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const aside = el.closest("aside")?.getBoundingClientRect();
