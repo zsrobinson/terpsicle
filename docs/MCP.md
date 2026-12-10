@@ -1,12 +1,16 @@
 # The MCP server
 
-`https://terpsicle.com/mcp` is Terpsicle's [Model Context Protocol](https://modelcontextprotocol.io) server, and its only address. It lets AI agents (Claude, ChatGPT, Codex, Copilot, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes: those `umd_` tools need no sign-in and touch no one's data, since every answer comes from the files under `/data` (`docs/DATA.md` §2). The same server's account tools act on someone's own plans, Todo and seat watches, for an app they signed in and allowed ("Signing in", below).
+`https://terpsicle.com/mcp` is Terpsicle's [Model Context Protocol](https://modelcontextprotocol.io) server, and its only address. It lets AI apps (Claude, ChatGPT, Gemini, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes: those `umd_` tools need no sign-in and touch no one's data, since every answer comes from the files under `/data` (`docs/DATA.md` §2). The same server's account tools act on someone's own plans, Todo and seat watches, for an app they signed in and allowed ("Signing in", below).
 
 ## Connecting
 
-- **Claude Code:** `claude mcp add --transport http terpsicle https://terpsicle.com/mcp`
-- **Claude (web, desktop):** Settings → Connectors → Add custom connector, URL `https://terpsicle.com/mcp`.
-- **Anything else:** a Streamable HTTP server at `https://terpsicle.com/mcp`. No auth for course data; OAuth when an account tool is called ("Signing in").
+`/agents` covers the three personal AI apps the owner supports, Claude, ChatGPT and Gemini: the address with Copy, and a link to each app's own help page on adding a custom connector, never steps of ours, since those apps change their menus often (docs/decisions.md, "Three apps on /agents, their own help pages"). The links were checked 2026-12-10:
+
+- **Claude:** [Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). Free plans get one custom connector.
+- **ChatGPT:** [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461) (Plugins, then Add custom MCP server; web only).
+- **Gemini:** [Connect & manage custom apps for Gemini Apps](https://support.google.com/gemini/answer/17209137). It needs the US, 18 or older and a personal Google account: work and school accounts, Terpmail included, can't add one. Terpsicle's own sign-in is still the person's UMD account.
+
+For developers and CLIs (not on `/agents`): any MCP client can add a Streamable HTTP server at `https://terpsicle.com/mcp`, such as `claude mcp add --transport http terpsicle https://terpsicle.com/mcp`. There's no auth for course data, and OAuth when an account tool is called ("Signing in"). Codex and Grok Build sign in up front, from their own login commands.
 
 `GET /mcp` in a browser explains this in plain text (with a `405`, as the protocol asks). `GET /mcp/server-card` is the server card (SEP-2127) for registries and clients.
 
@@ -95,6 +99,7 @@ The same `/mcp` acts for one person, for an app they allowed: their own plans, f
 | Claude Code | Public tools work | The `401` tells the model to ask the person to run `/mcp`, and they sign in there |
 | ChatGPT (developer mode, apps) | Public tools work | From the tool's error answer (above). Its mixed mode was still reported flaky in November 2026 |
 | VS Code (Copilot) | Public tools work | On any `401` or `403`, it signs in and retries |
+| Gemini (custom apps) | Signs in when the app is added, not on a `401`, by Google's docs: all or nothing for a server like ours | Discovers `/.well-known/oauth-authorization-server`, registers by DCR (its redirects are on `oauth-redirect*.googleusercontent.com`), and asks for its own default scopes, not the challenge's. The consent page offers every scope whatever was asked, so the person allows writes there; there's no step-up mid-chat. It sends no `resource`, and the library's tokens are then for `/mcp`, its only resource (tested). It reuses one refresh token, which the library allows: the token presented stays valid as the previous one |
 | Codex | Likely treats the server as needing sign-in once it finds the metadata | `codex mcp login terpsicle` |
 | Grok Build | Its docs say OAuth servers need sign-in first | Its MCP menu |
 

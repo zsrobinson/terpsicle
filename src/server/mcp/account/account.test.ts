@@ -102,16 +102,17 @@ function authorizeUrl(
   {
     scope = "read",
     redirect = REDIRECT,
-  }: { scope?: string; redirect?: string } = {},
+    resource = true,
+  }: { scope?: string | null; redirect?: string; resource?: boolean } = {},
 ): string {
   const q = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
     redirect_uri: redirect,
-    scope,
     state: "state-1",
-    resource: `${ORIGIN}/mcp`,
   });
+  if (scope !== null) q.set("scope", scope);
+  if (resource) q.set("resource", `${ORIGIN}/mcp`);
   if (challenge) {
     q.set("code_challenge", challenge);
     q.set("code_challenge_method", "S256");
@@ -124,11 +125,13 @@ async function connect(
   person: Person,
   scopes: string[] = ["read"],
   existingClient?: string,
+  /** What the app asks for, when it isn't what the person allows (Gemini asks for nothing). */
+  asks: { scope?: string | null; resource?: boolean } = {},
 ): Promise<{ access: string; refresh: string; clientId: string }> {
   const clientId = existingClient ?? (await register());
   const { verifier, challenge } = await pkce();
   const start = await send(
-    authorizeUrl(clientId, challenge, { scope: scopes.join(" ") }),
+    authorizeUrl(clientId, challenge, { scope: scopes.join(" "), ...asks }),
     { headers: { Cookie: person.cookie } },
   );
   expect(start.status).toBe(302);
@@ -193,7 +196,7 @@ async function connect(
       redirect_uri: REDIRECT,
       client_id: clientId,
       code_verifier: verifier,
-      resource: `${ORIGIN}/mcp`,
+      ...(asks.resource === false ? {} : { resource: `${ORIGIN}/mcp` }),
     }),
   });
   expect(tokens.status).toBe(200);
@@ -692,6 +695,28 @@ describe("what a connected app can reach", () => {
     expect((await call(access, "terpsicle_list_todo")).text).not.toContain(
       "Nope",
     );
+  });
+
+  it("works for an app that names no resource or scope, as Gemini's custom apps do", async () => {
+    const person = await signIn("geminilike");
+    await seedDocs(person, "geminilike");
+    // The person allows more than the app asked for, on the consent page.
+    const { access } = await connect(
+      person,
+      ["read", "todo:write"],
+      undefined,
+      {
+        scope: null,
+        resource: false,
+      },
+    );
+    expect((await call(access, "terpsicle_list_plans")).text).toContain(
+      "geminilike plan",
+    );
+    const created = await call(access, "terpsicle_save_task", {
+      title: "From Gemini",
+    });
+    expect(created.isError).toBe(false);
   });
 
   it("still answers the public tools with a token", async () => {

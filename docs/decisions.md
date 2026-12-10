@@ -57,7 +57,13 @@ Revisit if: an app needs Chat or notification settings, people want a grace peri
 ### One MCP address, sign in when needed
 2026-12-09 · owner (one address), agent (how sign-in is asked for) · app-wide
 "all the account stuff should just be under the regular /mcp url, we don't need something separate like terpsicle.com/mcp/account. it's okay to break the old stuff, nobody actually uses this besides me." `/mcp` is the only address and its resource; `/mcp/account` answers 410 and its grants were deleted. Auth is optional: with no token the public tools answer as before; an account tool with no token gets `401` with a challenge naming `/.well-known/oauth-protected-resource/mcp` and the scopes it needs (Claude's documented "lazy authentication"); ChatGPT, which opens sign-in only from a tool's error answer, gets that instead, with `_meta["mcp/www_authenticate"]` (recognised by its `openai-mcp` client name, unconfirmed live). `tools/list` shows the account tools to everyone, each saying it needs sign-in and carrying ChatGPT's `securitySchemes`, because a client offers sign-in only when the model calls one, and none is known to list again after signing in. A bad or ended token is a `401` even for a public tool. Limits: per address without a token, per app with one.
-Revisit if: a client lists tools again after sign-in and anonymous lists confuse people, ChatGPT's client name changes or its mixed mode starts working from a plain 401, or Codex and Grok Build (which sign in up front, from their own commands) start forcing sign-in on keyless use.
+Codex and Grok Build look like they need sign-in up front once they find the metadata; that's accepted, since the owner targets personal AI apps, not CLIs (next entry).
+Revisit if: a client lists tools again after sign-in and anonymous lists confuse people, or ChatGPT's client name changes or its mixed mode starts working from a plain 401.
+
+### Three apps on /agents, their own help pages
+2026-12-10 · owner · one feature (/agents)
+"in terms of instructions, this will really just be used in personal ai things not cli's. so like claude, chatgpt and gemini basically, just those 3. and then just linking out to the support pages that all of them have for adding it so that we don't need to update with them (since they likely update a lot)". `/agents` lists Claude, ChatGPT and Gemini only, each with the address and one link to its own help page, and at most one line of ours. CLIs and IDEs keep a short generic note in docs/MCP.md.
+Revisit if: people ask for another app, or one of the three drops custom connectors.
 
 ### Five products in color order
 2026-09-26 · owner · app-wide

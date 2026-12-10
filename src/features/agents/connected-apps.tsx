@@ -78,7 +78,7 @@ export function ConnectedAppsSection() {
 /** Each app's steps, on /agents. */
 function AgentsLink() {
   return (
-    <WithTooltip label="Steps for Claude, ChatGPT, Codex and more">
+    <WithTooltip label="How to add Terpsicle to Claude, ChatGPT or Gemini">
       <Link
         to="/agents"
         className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
