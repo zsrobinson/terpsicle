@@ -579,10 +579,15 @@ describe("a saved plan", () => {
   it("types a grade from a course's panel, and Undo takes it back", async () => {
     await seed(PLAN);
     const user = renderPlan("/plan/course/CMSC351?semester=202701");
+    // The grade's control comes with the course's details, once its
+    // department's data is in: about 0.4s after the panel's header here,
+    // past the default 1s on a busy CI runner (main's runs took up to 1.1s).
     await user.click(
-      await screen.findByRole("button", {
-        name: "CMSC351's grade in Spring 2027",
-      }),
+      await screen.findByRole(
+        "button",
+        { name: "CMSC351's grade in Spring 2027" },
+        { timeout: 3000 },
+      ),
     );
     await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
