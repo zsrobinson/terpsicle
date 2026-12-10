@@ -13,7 +13,7 @@ describe("wrapsTogether", () => {
 
   it("keeps every line whole when they all fit", () => {
     expect(wrapsTogether([lec, dis], 200)).toBe(false);
-    expect(wrapsTogether([lec, dis], 184)).toBe(false);
+    expect(wrapsTogether([lec, dis], 185)).toBe(false);
   });
 
   it("wraps every line when only the longest wouldn't fit", () => {
@@ -22,9 +22,12 @@ describe("wrapsTogether", () => {
     expect(wrapsTogether([dis, lec], 170)).toBe(true);
   });
 
-  it("allows half a pixel for sub-pixel text", () => {
-    expect(wrapsTogether([lec], 183.6)).toBe(false);
-    expect(wrapsTogether([lec], 183)).toBe(true);
+  it("counts a line within a pixel of the edge as not fitting", () => {
+    // Sub-pixel text could wrap it alone beside whole neighbours: the
+    // narrow layout, which never wraps further, takes the tie.
+    expect(wrapsTogether([lec], 185)).toBe(false);
+    expect(wrapsTogether([lec], 184.5)).toBe(true);
+    expect(wrapsTogether([lec], 184)).toBe(true);
   });
 
   it("has nothing to wrap with no lines", () => {

@@ -410,19 +410,37 @@ function useMeetingsLayout(): RefCallback<HTMLElement> {
   const [box, setBox] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!box) return;
-    const measure = () =>
+    const watched = new Set<Element>();
+    let watch: ResizeObserver | null = null;
+    const measure = () => {
       box.setAttribute(
         "data-meetings",
         meetingsWrap(box.querySelectorAll<HTMLElement>("[data-meeting-lines]"))
           ? "stacked"
           : "inline",
       );
+      // Every part's own width too: the words widen when the web font
+      // arrives without the list changing size, which left one row
+      // wrapping on its own beside whole ones (CI, review round 7).
+      for (const part of box.querySelectorAll("[data-part]"))
+        if (!watched.has(part)) {
+          watched.add(part);
+          watch?.observe(part);
+        }
+    };
+    if (typeof ResizeObserver !== "undefined") {
+      // Its width follows the sidebar's; its height, rows coming and going.
+      watch = new ResizeObserver(measure);
+      watch.observe(box);
+    }
     measure();
-    if (typeof ResizeObserver === "undefined") return;
-    // Its width follows the sidebar's; its height, rows coming and going.
-    const watch = new ResizeObserver(measure);
-    watch.observe(box);
-    return () => watch.disconnect();
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    fonts?.addEventListener("loadingdone", measure);
+    void fonts?.ready.then(measure);
+    return () => {
+      watch?.disconnect();
+      fonts?.removeEventListener("loadingdone", measure);
+    };
   }, [box]);
   return setBox;
 }
