@@ -337,10 +337,12 @@ function GhostRow({
  * while a course in it waits on its department, which would count 0.
  */
 function TermCredits({ term }: { term: FourYearTerm }) {
-  const { doc, lookup, summaries } = useModel();
+  const { doc, lookup, summaries, deptsFailed } = useModel();
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
-  if (!creditsKnown(entriesInTerm(doc, term), lookup))
+  // A department that failed to load ends the wait: its courses count what
+  // they can, as everywhere else on the page says they couldn't load.
+  if (!creditsKnown(entriesInTerm(doc, term), lookup, deptsFailed))
     return (
       <Skeleton
         data-term-credits-skeleton=""

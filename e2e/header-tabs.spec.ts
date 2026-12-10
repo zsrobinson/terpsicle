@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+/** A page's first load: a cold dev server in CI is slower than 5s. */
+const LOAD = 20_000;
+
 // The family bar's tabs make room for the name you open, and never move a
 // tab out from under the pointer (review rounds 3 and 4): a name opens to
 // the right and the tabs after it slide out of its way, so nothing overlaps,
@@ -218,13 +221,14 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme });
       await page.goto("/schedule?demo=1");
-      // The plan is in: the phone's menu or the tab names it.
+      // The plan is in: the phone's menu or the tab names it. A cold page
+      // in CI takes longer than the default 5s to load its modules.
       await expect(
         bar(page)
           .getByRole("button", { name: /Plan A/ })
           .filter({ visible: true })
           .first(),
-      ).toBeVisible();
+      ).toBeVisible({ timeout: LOAD });
       await page.evaluate(() => document.fonts.ready);
       await page.mouse.move(width / 2, 600);
       expect(await barFaults(page), `${width}px, ${colorScheme}`).toEqual([]);
@@ -311,7 +315,9 @@ test("the sidebar's header rule lines up with the calendar's, tab and detail", {
     const { sidebar: a, calendar: b } = await rules();
     return Math.abs(a - b) <= 1 ? "lined up" : `sidebar ${a}, calendar ${b}`;
   };
-  await expect(sidebar.getByRole("heading", { name: /^Plan A/ })).toBeVisible();
+  await expect(sidebar.getByRole("heading", { name: /^Plan A/ })).toBeVisible({
+    timeout: LOAD,
+  });
   await expect.poll(lined, { message: "on the Courses tab" }).toBe("lined up");
   const tab = await rules();
 

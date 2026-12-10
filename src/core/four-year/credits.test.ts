@@ -71,6 +71,14 @@ describe("entryCredits", () => {
   });
 });
 
+describe("creditsKnown, with a department that failed", () => {
+  it("stops waiting on it: no answer is coming", () => {
+    const entries = [aFourYearEntry({ code: "MATH140", credits: null })];
+    expect(creditsKnown(entries, lookup)).toBe(false);
+    expect(creditsKnown(entries, lookup, new Set(["MATH"]))).toBe(true);
+  });
+});
+
 describe("creditsKnown", () => {
   it("waits on a course whose department hasn't loaded, and nothing else", () => {
     expect(
