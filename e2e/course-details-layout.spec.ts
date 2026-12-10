@@ -35,7 +35,7 @@ async function openAt(page: Page, path: string, width: number) {
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + width - 360, y, { steps: 6 });
+  await page.mouse.move(x + width - 360, y, { steps: 2 });
   await page.mouse.up();
   await expect.poll(() => widthOf(page)).toBe(width);
   // Off the handle, so nothing over the sidebar is hovered.
@@ -191,7 +191,10 @@ async function dragTo(page: Page, width: number) {
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + width - (await widthOf(page)), y, { steps: 6 });
+  // Two steps: each lays the page out again (~20ms of React on a dev
+  // server, far more on a loaded CI runner), and what's checked is where
+  // the drag lands, not the way there.
+  await page.mouse.move(x + width - (await widthOf(page)), y, { steps: 2 });
   await page.mouse.up();
   await expect.poll(() => widthOf(page)).toBe(width);
   await page.mouse.move(1200, 880);
@@ -205,6 +208,10 @@ for (const code of ["MATH240", "CMSC131"]) {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar's widths");
+    // Three fresh loads and six drags: ~17s on a quiet machine (the same
+    // on round 7's code), past the default 30s on CI's busier runner. No
+    // loop: each drag step is one re-render of the page and its calendar.
+    test.setTimeout(90_000);
     const path = `/schedule/course/${code}?demo=1`;
     const fresh = new Map<number, Awaited<ReturnType<typeof sectionLayout>>>();
     for (const width of [320, 480, 360]) {
