@@ -61,6 +61,7 @@ const NARROW = "min-[1100px]:[:root:not([data-bar-crowd='3'])_&]:hidden";
 export function AppBar({
   current,
   context,
+  wideContext,
   save,
   status,
   share,
@@ -75,6 +76,13 @@ export function AppBar({
   current: ProductId | null;
   /** After the divider: the term and plan, the course, the room. */
   context?: ReactNode;
+  /**
+   * Context from `md` only (Reviews' search box): drawn at every width and
+   * hidden below `md` by CSS, with the phone's title in its place, so the
+   * bar is one shape from the first frame. Deciding it in script (a media
+   * query) drew the wide shape first, then changed it (review round 7).
+   */
+  wideContext?: ReactNode;
   /**
    * A workbench's save dot (~/features/sync/save-dot), given where it sits:
    * first in the status from `md`; on a phone (`phone`), beside the account.
@@ -239,12 +247,19 @@ export function AppBar({
             {context}
           </div>
         ) : null}
+        {wideContext ? (
+          <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 md:flex">
+            {wideContext}
+          </div>
+        ) : null}
         {context && !trail ? null : (
           <div
             className={cn(
               "flex min-w-0 flex-1 items-center",
               // Beside a phone's context, the trail's room from md only.
               context && "max-md:hidden",
+              // The phone's title, where a wide context stands from md.
+              wideContext && "md:hidden",
             )}
           >
             {titled ? (

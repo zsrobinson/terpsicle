@@ -46,6 +46,7 @@ export function SiteHeader({
   notFound = false,
   borderOnScroll = false,
   context,
+  wideContext,
   save,
   status,
 }: {
@@ -54,6 +55,8 @@ export function SiteHeader({
   borderOnScroll?: boolean;
   /** A product's own context in the bar (Todo's views and week), for the path's. */
   context?: ReactNode;
+  /** Context from `md` only, hidden below by CSS (AppBar's `wideContext`). */
+  wideContext?: ReactNode;
   /** A workbench's save dot (Todo's), given where it sits (AppBar). */
   save?: (phone: boolean) => ReactNode;
   /** Its controls at the bar's end, before the account cluster. */
@@ -74,6 +77,7 @@ export function SiteHeader({
       feedback={notFound ? "site" : feedbackProduct(path)}
       pathname={path}
       context={notFound ? null : (context ?? pageContext(path))}
+      wideContext={notFound ? undefined : wideContext}
       save={save}
       status={status}
       borderOnScroll={borderOnScroll}

@@ -54,7 +54,8 @@ jobs:
     name: Typecheck, lint, build
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -118,7 +119,8 @@ jobs:
     name: Critical browser journeys
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
+    runs-on: ubuntu-24.04
     # The journeys take about 7 minutes; WebKit's system packages take apt 1
     # to 7 more, so 12 cut runs off mid-test on a slow mirror.
     timeout-minutes: 20
@@ -149,7 +151,8 @@ jobs:
     name: Screens (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
+    runs-on: ubuntu-24.04
     # The tests take about 4 minutes a shard; the rest is the browser's
     # system packages, which apt sometimes takes 7 minutes to install.
     timeout-minutes: 20
@@ -243,7 +246,8 @@ jobs:
     needs: [changes, static, unit]
     # Secrets aren't available to forks.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
