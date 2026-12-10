@@ -596,6 +596,9 @@ export function inspectBrandFill(): {
   const clear = (color: string) =>
     color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
   for (const button of buttons) {
+    // Test mode's stand-in has no G and leads to no Google: it's the kit's
+    // own button (src/components/ui/google-button.tsx), not Google's.
+    if (!button.querySelector("svg")) continue;
     const element = `a[data-slot=google-button] "${(button.textContent ?? "").trim()}"`;
     const own = getComputedStyle(button).backgroundColor;
     if (own !== fill)

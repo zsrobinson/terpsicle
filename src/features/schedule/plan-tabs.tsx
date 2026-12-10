@@ -1,5 +1,13 @@
 import { cn } from "cn";
-import { ChevronDown, Ellipsis, Plus } from "lucide-react";
+import {
+  ChevronDown,
+  Copy,
+  Ellipsis,
+  Layers,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
@@ -286,7 +294,13 @@ function PlanTab({
               {others.map((p) => (
                 <ActionMenuItem
                   key={p.id}
-                  icon={p.id === mainId ? <MainPlanMark /> : undefined}
+                  // The phone's plans menu's column: the main plan's mark,
+                  // or the same room empty (docs/RULES.md, K5).
+                  icon={
+                    <span className="flex size-4 items-center justify-center">
+                      {p.id === mainId ? <MainPlanMark /> : null}
+                    </span>
+                  }
                   onSelect={() => onOpenOther(p.id)}
                 >
                   Open {p.name}
@@ -298,7 +312,10 @@ function PlanTab({
               <ActionMenuSeparator />
             </>
           ) : null}
+          {/* The same action has the same icon in every menu: these are
+              Plan's and the phone's (docs/RULES.md, K6). */}
           <ActionMenuItem
+            icon={<Pencil aria-hidden="true" />}
             onSelect={() => {
               renaming.current = true;
               onRename("menu");
@@ -306,12 +323,19 @@ function PlanTab({
           >
             Rename
           </ActionMenuItem>
-          <ActionMenuItem onSelect={() => copyPlan(plan.id)}>
+          <ActionMenuItem
+            icon={<Copy aria-hidden="true" />}
+            onSelect={() => copyPlan(plan.id)}
+          >
             Duplicate
           </ActionMenuItem>
           {drafts && !main ? (
             <ActionMenuItem
-              icon={<MainPlanMark />}
+              icon={
+                <span className="flex size-4 items-center justify-center">
+                  <MainPlanMark />
+                </span>
+              }
               hint={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}.`}
               onSelect={() => makeMainPlan(plan.id, "menu")}
             >
@@ -319,6 +343,7 @@ function PlanTab({
             </ActionMenuItem>
           ) : null}
           <ActionMenuItem
+            icon={<Trash2 aria-hidden="true" />}
             variant="destructive"
             confirm={`Delete ${plan.name}?`}
             onSelect={() => deletePlan(plan.id)}
@@ -454,6 +479,7 @@ function NewPlanMenu({
       }
     >
       <ActionMenuItem
+        icon={<Plus aria-hidden="true" />}
         hint="No courses yet"
         onSelect={() => createEmptyPlan(termId)}
       >
@@ -461,6 +487,7 @@ function NewPlanMenu({
       </ActionMenuItem>
       {current ? (
         <ActionMenuItem
+          icon={<Copy aria-hidden="true" />}
           hint="Try changes without losing this one"
           onSelect={() => copyPlan(current.id)}
         >
@@ -468,6 +495,7 @@ function NewPlanMenu({
         </ActionMenuItem>
       ) : null}
       <ActionMenuItem
+        icon={<Layers aria-hidden="true" />}
         hint="From a list of courses"
         onSelect={() => {
           generating.current = true;

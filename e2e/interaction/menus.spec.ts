@@ -1,13 +1,25 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Within one menu, every item has an icon or none does (docs/RULES.md, K5):
-// each item's words start at the same x, so a menu reads as one column. This
-// opens the app's menus and lists any whose labels start at two places.
+// Within one menu, every item has an icon or none does, and every row is
+// one height (docs/RULES.md, K5); the same action has the same icon in every
+// menu (K6); and no menu scrolls sideways. This opens the app's menus and
+// lists any that break one.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-/** In the open menu, the x where each item's words start, by item. */
-function labelStarts(page: Page) {
+/**
+ * The same action wears the same icon in every menu (docs/RULES.md, K6):
+ * lucide's class for it, by the words its item starts with.
+ */
+const ACTION_ICONS: Record<string, string> = {
+  Rename: "lucide-pencil",
+  Duplicate: "lucide-copy",
+  "Copy of": "lucide-copy",
+  Delete: "lucide-trash-2",
+};
+
+/** In the open menu: each item's words' x, height, icon; and its scroll. */
+function measure(page: Page) {
   return page.evaluate(() => {
     const menu = [...document.querySelectorAll<HTMLElement>("[role=menu]")].at(
       -1,
@@ -32,28 +44,67 @@ function labelStarts(page: Page) {
       }
       return null;
     };
-    const out = items
+    const rows = items
       .map((el) => ({
         name: (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 30),
         x: firstWords(el),
+        // Untransformed: the menu scales in as it opens.
+        height: el.offsetHeight,
+        // An item with a hint under its words is two lines by design.
+        lines: el.querySelectorAll("[data-item-hint]").length > 0 ? 2 : 1,
+        // Lucide's classes for it ("lucide-trash-2 lucide-trash"…).
+        icon: [...(el.querySelector("svg")?.classList ?? [])]
+          .filter((c) => c.startsWith("lucide-"))
+          .join(" "),
       }))
       .filter((i) => i.x !== null);
-    // The menu's labels for the Theme row and group labels aren't items.
-    const theme = menu.querySelector<HTMLElement>("[data-menu-segments] span");
-    if (theme) out.push({ name: "Theme row", x: firstWords(theme) });
-    return out;
+    // The Theme row's label lines up too, and it's an item's height.
+    const theme = menu.querySelector<HTMLElement>("[data-menu-segments]");
+    if (theme)
+      rows.push({
+        name: "Theme row",
+        x: firstWords(theme.querySelector("span") as HTMLElement),
+        height: theme.offsetHeight,
+        lines: 1,
+        icon: "",
+      });
+    // Anything in it wider than it scrolls it sideways.
+    const sideways = [menu, ...menu.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .filter((el) => getComputedStyle(el).overflowX !== "visible")
+      .map((el) => `${el.tagName} ${el.scrollWidth}>${el.clientWidth}`);
+    return { rows, sideways };
   });
 }
 
 async function expectOneColumn(page: Page, menu: string) {
   await expect(page.getByRole("menu").last()).toBeVisible();
-  const starts = await labelStarts(page);
-  expect(starts, menu).not.toBeNull();
-  const xs = new Set(starts?.map((s) => s.x));
+  const found = await measure(page);
+  expect(found, menu).not.toBeNull();
+  const rows = found?.rows ?? [];
+  const xs = new Set(rows.map((s) => s.x));
+  // One icon column (K5): every label starts at one x.
   expect(
     xs.size,
-    `${menu}: labels start at ${[...xs].join(", ")}: ${JSON.stringify(starts)}`,
+    `${menu}: labels start at ${[...xs].join(", ")}: ${JSON.stringify(rows)}`,
   ).toBe(1);
+  // One row height (K5): every one-line item, the Theme row included.
+  const heights = new Set(
+    rows.filter((r) => r.lines === 1).map((r) => r.height),
+  );
+  expect(
+    heights.size,
+    `${menu}: one-line rows of ${[...heights].join(", ")}px: ${JSON.stringify(rows)}`,
+  ).toBeLessThanOrEqual(1);
+  // Never a sideways scroll in a menu.
+  expect(found?.sideways, `${menu} scrolls sideways`).toEqual([]);
+  // The same action has the same icon everywhere (K6).
+  for (const row of rows)
+    for (const [words, icon] of Object.entries(ACTION_ICONS))
+      if (row.name.startsWith(words))
+        expect(row.icon.split(" "), `${menu}: "${row.name}"'s icon`).toContain(
+          icon,
+        );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
 }

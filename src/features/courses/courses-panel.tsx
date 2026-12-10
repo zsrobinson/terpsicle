@@ -9,16 +9,8 @@ import {
   PanelRightOpen,
   Trash2,
 } from "lucide-react";
-import {
-  Fragment,
-  type ReactElement,
-  type ReactNode,
-  type RefCallback,
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
-import { MessageText, messageToText } from "~/components/message-text";
+import { Fragment, type ReactElement, type ReactNode, useMemo } from "react";
+import { MessageText } from "~/components/message-text";
 import {
   ListRow,
   PanelBody,
@@ -70,7 +62,6 @@ import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
-import { WithTooltip } from "~/ui/tooltip";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
@@ -257,9 +248,6 @@ function PlacedRow({
   arrive: boolean;
 }) {
   const { courseCode, sectionCode } = entry;
-  const [saidLine, cutShort, sidebar] = useCutShort(
-    problems?.map((p) => messageToText(p.title)).join() ?? "",
-  );
   // Placed rows always have both; the filter above guarantees it.
   if (sectionCode === null || entry.snapshot === null) return null;
   const key = sectionKey(courseCode, sectionCode);
@@ -267,7 +255,6 @@ function PlacedRow({
   // The live section when the catalog has it; the plan's snapshot otherwise
   // (still loading, or cancelled: Problems says which).
   const section = index?.sections.get(key)?.section ?? entry.snapshot;
-  const problemText = problems?.map((p) => messageToText(p.title)).join(" · ");
   // What's wrong, in a few words on the row itself (UX-REVIEW §4.4). Seat
   // problems are the seat words' job, so a flagged row can have no words.
   const said = (problems ?? []).flatMap((p) => {
@@ -310,60 +297,57 @@ function PlacedRow({
         </span>
       }
     >
-      {/* The problems in full, only where the row's line cuts them short;
-          no tooltip otherwise, since the row's words say what it is (RULES
-          K3). Under the row, never over it, the one above or the calendar. */}
-      <MaybeTooltip
-        label={cutShort && said.length > 0 ? problemText : undefined}
-        within={sidebar}
+      {/* No tooltip: the row's words say what it is (RULES K3), its
+          problems whole on the row. One under it covered the next row. */}
+      <button
+        type="button"
+        onClick={() => openCourse(courseCode)}
+        className={cn("block w-full text-left", ROW_COVER)}
+        data-testid={`course-row-${courseCode}`}
+        // Grows into course details' header (~/lib/view-transition).
+        data-vt-course={courseCode}
       >
-        <button
-          type="button"
-          onClick={() => openCourse(courseCode)}
-          className={cn("block w-full text-left", ROW_COVER)}
-          data-testid={`course-row-${courseCode}`}
-          // Grows into course details' header (~/lib/view-transition).
-          data-vt-course={courseCode}
-        >
-          <span className="flex items-baseline gap-2">
-            <span className="ident font-semibold text-sm">{courseCode}</span>
-            <span className="ident text-muted text-xs">{sectionCode}</span>
-            <WatchingMark termId={termId} sectionKey={key} />
-            {problems ? (
-              <span className="sr-only">
-                {`${problems.length} ${problems.length === 1 ? "problem" : "problems"}`}
-              </span>
-            ) : null}
-          </span>
-          {/* Two lines before it gives way: the seats' column beside it
-              cut "Organization of Programming Languages" short. */}
-          <span className="line-clamp-2 block text-xs">
-            {course?.title ?? "\u00a0"}
-          </span>
-          <span className="block truncate text-muted text-xs">
-            {sectionLine(section)}
-          </span>
-          {said.length > 0 ? (
-            <span
-              ref={saidLine}
-              className={cn(
-                "block truncate text-xs",
-                worst && TONE_TEXT[severityTone(worst)],
-              )}
-            >
-              {said.map(({ words, severity }, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: problems keep their order
-                <Fragment key={i}>
-                  {i > 0 ? " · " : null}
-                  <span className={TONE_TEXT[severityTone(severity)]}>
-                    <MessageText message={words} />
-                  </span>
-                </Fragment>
-              ))}
+        <span className="flex items-baseline gap-2">
+          <span className="ident font-semibold text-sm">{courseCode}</span>
+          <span className="ident text-muted text-xs">{sectionCode}</span>
+          <WatchingMark termId={termId} sectionKey={key} />
+          {problems ? (
+            <span className="sr-only">
+              {`${problems.length} ${problems.length === 1 ? "problem" : "problems"}`}
             </span>
           ) : null}
-        </button>
-      </MaybeTooltip>
+        </span>
+        {/* Two lines before it gives way: the seats' column beside it
+              cut "Organization of Programming Languages" short. */}
+        <span className="line-clamp-2 block text-xs">
+          {course?.title ?? "\u00a0"}
+        </span>
+        <span className="block truncate text-muted text-xs">
+          {sectionLine(section)}
+        </span>
+        {/* Whole, wrapping as it needs: never cut short, so nothing
+              (no tooltip over the next row) has to say the rest. */}
+        {said.length > 0 ? (
+          <span
+            className={cn(
+              "block text-pretty text-xs",
+              worst && TONE_TEXT[severityTone(worst)],
+            )}
+          >
+            {said.map(({ words, severity }, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: problems keep their order
+              <Fragment key={i}>
+                {/* Held to the phrase before it, so a wrapped line
+                      never starts with one. */}
+                {i > 0 ? "\u00a0· " : null}
+                <span className={TONE_TEXT[severityTone(severity)]}>
+                  <MessageText message={words} />
+                </span>
+              </Fragment>
+            ))}
+          </span>
+        ) : null}
+      </button>
     </ListRow>
   );
 
@@ -380,75 +364,6 @@ function PlacedRow({
         </WithContextMenu>
       )}
     </li>
-  );
-}
-
-/**
- * Whether a one-line `truncate` element is cut short now: it is when its
- * words are wider than its box. Measured as it mounts and as it resizes;
- * a ref callback, so the element that replaces it (the row's button
- * remounts as its tooltip comes and goes) is the one measured.
- */
-function useCutShort(
-  /** Its words: new ones measure it again. */
-  words: string,
-): [RefCallback<HTMLElement>, boolean, Element | null] {
-  const [cut, setCut] = useState(false);
-  // The sidebar it's in, which its tooltip stays inside.
-  const [region, setRegion] = useState<Element | null>(null);
-  const ref = useCallback<RefCallback<HTMLElement>>(
-    (el) => {
-      if (!el) return;
-      setRegion(el.closest("aside, [data-panel-body]"));
-      // Nothing to cut short.
-      if (!words) return setCut(false);
-      const measure = () => {
-        // Detached (its row remounting): the next one will say.
-        if (el.isConnected) setCut(el.scrollWidth > el.clientWidth + 1);
-      };
-      measure();
-      if (typeof ResizeObserver === "undefined") return;
-      const watch = new ResizeObserver(measure);
-      watch.observe(el);
-      return () => watch.disconnect();
-    },
-    [words],
-  );
-  return [ref, cut, region];
-}
-
-/**
- * A tooltip when there's something to say, else the control alone. Under
- * the row, starting where its words do, wrapping inside the sidebar:
- * beside it, it covered the row's seats and spilled onto the calendar
- * (review round 5).
- */
-function MaybeTooltip({
-  label,
-  within,
-  children,
-}: {
-  label: string | undefined;
-  /** The region it never leaves: the sidebar. */
-  within: Element | null;
-  children: ReactElement;
-}) {
-  return label ? (
-    <WithTooltip
-      label={label}
-      side="bottom"
-      placement={{
-        align: "start",
-        // Past the row's own bottom padding, so it covers none of the row.
-        sideOffset: 10,
-        collisionBoundary: within ?? undefined,
-        collisionPadding: 8,
-      }}
-    >
-      {children}
-    </WithTooltip>
-  ) : (
-    children
   );
 }
 

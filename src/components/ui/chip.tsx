@@ -42,38 +42,28 @@ export const CHIP_TOUCH =
 export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 
 /**
- * A chip's sizes. `sm`, Rhea's toggle `sm` (`h-7 min-w-7 px-2.5`, `pl-1.5`
- * beside its check, `pr-1.5` beside an end icon); `xs`, Rhea's `xs` height
- * and type (`h-6 text-xs`) with 6px sides and 10px icons, so Search's five
- * filters fit one line in the 360px sidebar (Rhea's own xs sides, 10px,
- * left them 48px over; docs/RULES.md lists the deviation).
+ * A chip in a row of equal columns (a block's days and presets): it fills
+ * its column, so every chip in the row is as wide as every other and a
+ * toggle can't move one. Its sides shrink to 2px, which only sets how
+ * narrow the column may get before the "on" face no longer fits: five days
+ * share one line from the 320px sidebar up (docs/RULES.md, C1). The words
+ * still sit centered, well clear of the edges.
  */
-const CHIP_SIZE = {
-  sm: "h-7 min-w-7 px-2.5 text-sm has-data-[icon=inline-end]:pr-1.5 [&_svg:not([class*='size-'])]:size-4",
-  xs: "h-6 min-w-6 gap-0.5 px-1.5 text-xs has-data-[icon=inline-end]:pr-1 [&_svg:not([class*='size-'])]:size-2.5",
-} as const;
-const CHIP_ON_PAD = { sm: "pl-1.5", xs: "pl-1" } as const;
-
-export type ChipSize = keyof typeof CHIP_SIZE;
+export const CHIP_COLUMN = "w-full min-w-0 px-0.5";
 
 /**
- * A chip's look, selected or not, at a size. The padding and colors move on
+ * A chip's look, selected or not: Rhea's toggle `sm` (`h-7 min-w-7 px-2.5
+ * text-sm`, `pl-1.5` beside its check, `pr-1.5` beside an end icon), the one
+ * size every chip has (docs/RULES.md, C1). The padding and colors move on
  * the quick token as the check opens; Reduce Motion stops them.
  */
-export const chipClass = (
-  selected: boolean,
-  size: ChipSize = "sm",
-  reserve = false,
-) =>
+export const chipClass = (selected: boolean, reserve = false) =>
   cn(
-    "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border outline-hidden",
-    CHIP_SIZE[size],
+    "inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border px-2.5 text-sm outline-hidden has-data-[icon=inline-end]:pr-1.5 [&_svg:not([class*='size-'])]:size-4",
     "transition-[padding,color,background-color,border-color] duration-(--dur-quick) ease-out motion-reduce:transition-none",
     "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     CHIP_TOUCH,
-    selected
-      ? cn(CHIP_SELECTED, !reserve && CHIP_ON_PAD[size])
-      : CHIP_UNSELECTED,
+    selected ? cn(CHIP_SELECTED, !reserve && "pl-1.5") : CHIP_UNSELECTED,
   );
 
 /**
@@ -81,13 +71,7 @@ export const chipClass = (
  * width as the chip turns on and closing as it turns off. Decorative: the
  * chip's `aria-pressed` or `aria-checked` says it.
  */
-export function ChipCheck({
-  on,
-  size = "sm",
-}: {
-  on: boolean;
-  size?: ChipSize;
-}) {
+export function ChipCheck({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden="true"
@@ -97,8 +81,7 @@ export function ChipCheck({
         // track animates where `width: auto` can't.
         // Off, it takes back the chip's gap after it, so the words sit
         // where they would with no check at all.
-        size === "xs" ? "-mr-0.5" : "-mr-1",
-        "grid transition-[grid-template-columns,opacity,margin] duration-(--dur-quick) ease-out motion-reduce:transition-none",
+        "-mr-1 grid transition-[grid-template-columns,opacity,margin] duration-(--dur-quick) ease-out motion-reduce:transition-none",
         on ? "mr-0 grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0",
       )}
     >
@@ -119,15 +102,13 @@ export function Chip({
   className,
   children,
   type = "button",
-  size = "sm",
   faces = [],
   ...props
 }: ComponentProps<"button"> & {
   on: boolean;
-  size?: ChipSize;
   /**
    * The other words this chip can come to show (a filter's pick, "Level
-   * 400"): each is laid out unseen too, so it keeps the widest of them.
+   * 400s"): each is laid out unseen too, so it keeps the widest of them.
    */
   faces?: readonly ReactNode[];
 }) {
@@ -135,22 +116,18 @@ export function Chip({
   // never changes its size or moves the chips after it (docs/RULES.md,
   // R-C): an unseen copy of its "on" face (check and medium words) sets
   // the width, and the face you see sits over it.
-  const gap = size === "xs" ? "gap-0.5" : "gap-1";
   return (
     <button
       type={type}
       data-slot="chip"
-      className={cn(chipClass(on, size, true), "grid", className)}
+      className={cn(chipClass(on, true), "grid", className)}
       {...props}
     >
       <span
         aria-hidden="true"
-        className={cn(
-          "invisible col-start-1 row-start-1 inline-flex items-center font-medium",
-          gap,
-        )}
+        className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
       >
-        <ChipCheck on size={size} />
+        <ChipCheck on />
         {children}
       </span>
       {faces.map((face, i) => (
@@ -159,22 +136,14 @@ export function Chip({
           // biome-ignore lint/suspicious/noArrayIndexKey: see above
           key={i}
           aria-hidden="true"
-          className={cn(
-            "invisible col-start-1 row-start-1 inline-flex items-center font-medium",
-            gap,
-          )}
+          className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
         >
-          <ChipCheck on size={size} />
+          <ChipCheck on />
           {face}
         </span>
       ))}
-      <span
-        className={cn(
-          "col-start-1 row-start-1 inline-flex items-center justify-center",
-          gap,
-        )}
-      >
-        <ChipCheck on={on} size={size} />
+      <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
+        <ChipCheck on={on} />
         {children}
       </span>
     </button>
@@ -185,13 +154,16 @@ export function Chip({
  * Chips of which one is picked (a block's preset): a radio group (Base UI's,
  * with arrow keys between them), each chip `role="radio"` and
  * `aria-checked`, drawn as `Chip`s. `value` that matches no option (a label
- * you typed) leaves every chip off.
+ * you typed) leaves every chip off. `columns` lays them out as equal
+ * columns on one line, each chip filling its own (`CHIP_COLUMN`), so none is
+ * left alone on a line of its own in a narrow sidebar.
  */
 export function ChipRadioGroup<T extends string>({
   label,
   options,
   value,
   onValueChange,
+  columns = false,
   className,
 }: {
   /** The group's accessible name ("Presets"). */
@@ -199,6 +171,7 @@ export function ChipRadioGroup<T extends string>({
   options: readonly { value: T; label: ReactNode; hint?: string }[];
   value: string | null;
   onValueChange: (value: T) => void;
+  columns?: boolean;
   className?: string;
 }) {
   const picked = options.some((o) => o.value === value) ? value : null;
@@ -210,7 +183,18 @@ export function ChipRadioGroup<T extends string>({
         const option = options.find((o) => o.value === next);
         if (option) onValueChange(option.value);
       }}
-      className={cn("flex flex-wrap gap-x-1", CHIP_ROWS, className)}
+      className={cn(
+        columns ? "grid gap-x-1" : "flex flex-wrap gap-x-1",
+        CHIP_ROWS,
+        className,
+      )}
+      style={
+        columns
+          ? {
+              gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+            }
+          : undefined
+      }
     >
       {options.map((option) => {
         const chip = (
@@ -218,7 +202,12 @@ export function ChipRadioGroup<T extends string>({
             key={option.value}
             value={option.value}
             nativeButton
-            render={<Chip on={option.value === picked} />}
+            render={
+              <Chip
+                on={option.value === picked}
+                className={columns ? CHIP_COLUMN : undefined}
+              />
+            }
           >
             {option.label}
           </Radio.Root>

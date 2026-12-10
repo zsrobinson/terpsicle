@@ -29,13 +29,15 @@ export function PlanHeading({
   current: Pick<CurrentPlan, "source" | "plan">;
 }) {
   const standing = useStanding(current);
+  // Its badges are the status line's own 16px, so a panel header with one
+  // sets its title where every other panel's sits (review round 6: 1px).
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="truncate">{planLabel(current)}</span>
       {standing?.isMain ? (
         <span
           className={cn(
-            "inline-flex h-[18px] shrink-0 items-center gap-1 border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs",
+            "inline-flex h-4 shrink-0 items-center gap-1 border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs leading-none",
             RADIUS.control,
           )}
         >
@@ -45,7 +47,7 @@ export function PlanHeading({
       ) : standing ? (
         <span
           className={cn(
-            "inline-flex h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs",
+            "inline-flex h-4 shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs leading-none",
             RADIUS.control,
           )}
         >

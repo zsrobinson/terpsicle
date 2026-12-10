@@ -1,6 +1,13 @@
 import { cn } from "cn";
 import { type RefCallback, useCallback, useRef } from "react";
-import { type Box, GLIDE_STAY, glideAxis, glideIndex } from "~/core/glide";
+import {
+  type Box,
+  GLIDE_STAY,
+  glideAxis,
+  glideIndex,
+  glideMove,
+  glideStep,
+} from "~/core/glide";
 
 // The gliding hover highlight (4B, the owner: "everywhere… anywhere we have
 // hover… (reasonably, like not for class lists)"). One fill per group that
@@ -27,6 +34,13 @@ import { type Box, GLIDE_STAY, glideAxis, glideIndex } from "~/core/glide";
 // highlighted without focus (a menu's or a listbox's active option), take
 // the fill wherever the pointer rests. That item draws no fill of its own
 // inside a group, so there's only ever one layer (styles.css).
+//
+// And the arrow keys move focus: every group is a roving list (~/core/glide
+// keys), item to item, Home and End to its ends, skipping what's disabled
+// or unseen, without scrolling the page. An item that isn't focusable
+// itself (a course's row) is reached at its main control, never the small
+// ones beside it (a color dot, a ⋯). Lists that move by arrow keys already
+// (a menu, a listbox, a radio group, a field) keep their own.
 
 /** The group's own classes, beside its layout. */
 export const GLIDE_GROUP = "relative isolate";
@@ -56,13 +70,67 @@ const CONTROLS =
  * selected row changes nothing.
  */
 const SELECTED =
-  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='radio'][aria-checked='true'], [aria-haspopup='menu'][data-popup-open]";
+  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='radio'][aria-checked='true'], [aria-haspopup][data-popup-open], [aria-haspopup][aria-expanded='true']";
+
+/** What focus can land on. */
+const FOCUSABLE =
+  "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
+
+/** An item the arrow keys pass over. */
+const INERT =
+  "[aria-disabled='true'], [data-disabled]:not([data-disabled='false']), [inert]";
+
+/**
+ * Where the arrow keys are someone else's: a field's caret, and the widgets
+ * that rove by them already (Base UI's menus, listboxes, radio groups,
+ * tabs, sliders).
+ */
+const OWN_ARROWS =
+  "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='menu'], [role='menubar'], [role='listbox'], [role='radiogroup'], [role='tablist'], [role='grid'], [role='tree'], [role='treegrid'], [role='toolbar'], [role='combobox'], [role='slider'], [role='spinbutton']";
+
+/** Whether `el` is drawn: not `display: none`, nor `visibility: hidden`. */
+const seen = (el: Element) =>
+  typeof el.checkVisibility === "function"
+    ? el.checkVisibility({ visibilityProperty: true })
+    : true;
+
+/**
+ * Where focus lands on `item`: the item, when it takes focus; else its
+ * main control, marked `data-glide-focus` or the largest (a row's button
+ * that covers it, not the color dot or the ⋯ beside it).
+ */
+function focusTarget(item: Element): HTMLElement | null {
+  if (item.matches(FOCUSABLE)) return item instanceof HTMLElement ? item : null;
+  const marked = item.querySelector<HTMLElement>("[data-glide-focus]");
+  if (marked && seen(marked)) return marked;
+  let best: HTMLElement | null = null;
+  let most = -1;
+  for (const el of item.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (!seen(el) || el.closest(INERT)) continue;
+    const box = el.getBoundingClientRect();
+    const area = box.width * box.height;
+    if (area > most) {
+      best = el;
+      most = area;
+    }
+  }
+  return best;
+}
 
 /**
  * The fill: render it as the group's first child, with `GLIDE_GROUP` on the
- * group. `items` picks what it goes to.
+ * group. `items` picks what it goes to. `deep`: the group's buttons sit
+ * inside wrappers of their own (a bar's status and account cluster), not
+ * directly in the group, and step aside from their own hover all the same
+ * (`data-glide-deep`, styles.css).
  */
-export function GlideFill({ items = ITEMS }: { items?: string }) {
+export function GlideFill({
+  items = ITEMS,
+  deep = false,
+}: {
+  items?: string;
+  deep?: boolean;
+}) {
   const fillRef = useRef<HTMLSpanElement | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
 
@@ -74,6 +142,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       const group = fill?.parentElement;
       if (!group) return;
       group.dataset.glide = "";
+      if (deep) group.dataset.glideDeep = "";
       let pointerIn = false;
       let shown: Element | null = null;
 
@@ -240,6 +309,41 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         // fill doesn't stay behind on the item it left.
         else if (group.contains(target)) hide();
       };
+      // On the window, after the page's own handlers (React's, at the
+      // root), so a key one of them took (`preventDefault`: a field's
+      // Enter, a menu trigger's arrow) is theirs.
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.shiftKey) return;
+        const move = glideMove(e.key);
+        const target = e.target;
+        if (!move || !(target instanceof Element)) return;
+        // A list inside this one (a menu's submenu) moves itself.
+        if (target.closest("[data-glide]") !== group) return;
+        if (target.closest(OWN_ARROWS)) return;
+        const current = itemOf(target);
+        if (!current) return;
+        const stops = groupItems().filter(
+          (item) =>
+            itemOf(item) === item &&
+            (item === current ||
+              (seen(item) &&
+                !item.matches(INERT) &&
+                focusTarget(item) !== null)),
+        );
+        const from = stops.indexOf(current);
+        if (from < 0) return;
+        // Not the page's scroll, even at an end.
+        e.preventDefault();
+        const next = stops[glideStep(from, stops.length, move)];
+        if (!next || next === current) return;
+        // Focused from a key, so it's `:focus-visible`, and the fill
+        // follows it (`onFocusIn`).
+        const options: FocusOptions & { focusVisible?: boolean } = {
+          focusVisible: true,
+        };
+        focusTarget(next)?.focus(options);
+      };
       const onFocusOut = (e: FocusEvent) => {
         if (pointerIn) return;
         if (e.relatedTarget instanceof Node && group.contains(e.relatedTarget))
@@ -300,10 +404,13 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       group.addEventListener("pointerleave", onLeave);
       group.addEventListener("focusin", onFocusIn);
       group.addEventListener("focusout", onFocusOut);
+      window.addEventListener("keydown", onKeyDown);
       cleanup.current = () => {
+        window.removeEventListener("keydown", onKeyDown);
         follow?.disconnect();
         highlights?.disconnect();
         delete group.dataset.glide;
+        delete group.dataset.glideDeep;
         group.removeEventListener("pointermove", onMove);
         group.removeEventListener("pointerover", onMove);
         group.removeEventListener("pointerleave", onLeave);
@@ -311,7 +418,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         group.removeEventListener("focusout", onFocusOut);
       };
     },
-    [items],
+    [items, deep],
   );
 
   return (

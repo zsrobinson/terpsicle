@@ -3,7 +3,7 @@ import { type FormEvent, useId, useState } from "react";
 import { BlockLabelSchema, type Day } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime, sortDays } from "~/core/time";
 import { Button } from "~/ui/button";
-import { CHIP_ROWS, Chip, ChipRadioGroup } from "~/ui/chip";
+import { CHIP_COLUMN, CHIP_ROWS, Chip, ChipRadioGroup } from "~/ui/chip";
 import { Input } from "~/ui/input";
 import {
   Select,
@@ -94,6 +94,7 @@ export function BlockForm({
         }))}
         value={label}
         onValueChange={setLabel}
+        columns
       />
       <WithTooltip label="What this time is for">
         <Input
@@ -107,8 +108,10 @@ export function BlockForm({
           data-private
         />
       </WithTooltip>
+      {/* Five equal columns, one line from the 320px sidebar up: each day
+          fills its own, so a toggle moves nothing (docs/RULES.md, C1). */}
       <fieldset
-        className={cn("flex flex-wrap gap-x-1", CHIP_ROWS)}
+        className={cn("grid grid-cols-5 gap-x-1", CHIP_ROWS)}
         aria-label="Days"
       >
         {FORM_DAYS.map((day) => {
@@ -124,6 +127,7 @@ export function BlockForm({
             >
               <Chip
                 on={on}
+                className={CHIP_COLUMN}
                 aria-pressed={on}
                 onClick={() =>
                   setDays(on ? days.filter((d) => d !== day) : [...days, day])

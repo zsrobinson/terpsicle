@@ -52,6 +52,7 @@ import {
   ActionMenuSub,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { ROW_GAP } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -647,7 +648,10 @@ export function EntryBlock({
 
   if (readOnly)
     return (
-      <li data-entry-id={entry.id} className={cn("flex", done && "text-muted")}>
+      <li
+        data-entry-id={entry.id}
+        className={cn("flex", ROW_GAP, done && "text-muted")}
+      >
         <span className={lineClass}>{line}</span>
       </li>
     );
@@ -677,6 +681,8 @@ export function EntryBlock({
           className={cn(
             "group/block flex items-center",
             RADIUS.row,
+            // The kit's 4px between rows, as in every list (RULES R2).
+            ROW_GAP,
             // The open course and a row whose ⋯ menu is open: the hover's
             // own fill, as under the pointer (RULES C3); the open course's
             // title is medium.

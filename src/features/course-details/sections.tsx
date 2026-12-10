@@ -4,6 +4,7 @@ import {
   memo,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -76,6 +77,7 @@ import {
   saysMeetingKinds,
   sectionNoteParts,
 } from "./words";
+import { measureLines, wrapsTogether } from "./wrap-together";
 
 // Sections (SPEC §3.4): one list for every course, whether it has one
 // section or ninety. One level of grouping, by professor, and only when
@@ -193,9 +195,8 @@ function SectionList(props: SectionsProps) {
                     : "Hide sections that don't fit your plan"
                 }
               >
-                {/* The bar's one control height: 24px, as "Grades ↓". */}
+                {/* The one chip size, as every chip (docs/RULES.md, C1). */}
                 <Chip
-                  size="xs"
                   on={onlyFits}
                   aria-pressed={onlyFits}
                   onClick={() => setOnlyFits(!onlyFits)}
@@ -396,14 +397,55 @@ function useWatchable(
   return { bell: !readOnly && (canWatchSeats(counts) || watching), watching };
 }
 
-/** One meeting on its own line: "Lec  MWF 10–10:50am  IRB 0324". */
+/**
+ * A section's meetings, one to a line: "Lec  MWF 10–10:50am  IRB 0324".
+ * Every line lays out the same way (docs/RULES.md, R-E): when one line's
+ * room wouldn't fit beside its time, every line's room goes under its
+ * time, never "IRB 0324" wrapped under the Lec line beside a whole Dis one.
+ */
+function MeetingLines({
+  meetings,
+  kind,
+}: {
+  meetings: readonly Meeting[];
+  /** Say "Lec", "Dis", "Lab" before the time (see `saysMeetingKinds`). */
+  kind: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(false);
+  // Measured from the parts' own widths, which stacking doesn't change, so
+  // stacking never undoes itself; again whenever the row's width changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new meetings are new widths to measure
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const measure = () =>
+      setStacked(wrapsTogether(measureLines(box), box.clientWidth));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [meetings, kind]);
+  return (
+    <div ref={ref} data-meetings={stacked ? "stacked" : "inline"}>
+      {meetings.map((m, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
+        <MeetingLine key={i} meeting={m} kind={kind} stacked={stacked} />
+      ))}
+    </div>
+  );
+}
+
+/** One meeting: its kind, its time, then its room (under the time when stacked). */
 function MeetingLine({
   meeting,
   kind,
+  stacked,
 }: {
   meeting: Meeting;
-  /** Say "Lec", "Dis", "Lab" before the time (see `saysMeetingKinds`). */
   kind: boolean;
+  stacked: boolean;
 }) {
   const when = meetingWords(meeting, { kind: false, place: false });
   const place = meeting.online
@@ -412,14 +454,36 @@ function MeetingLine({
       : ""
     : [meeting.building, meeting.room].filter(Boolean).join(" ");
   return (
-    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+    <span
+      className={cn(
+        "min-w-0 items-baseline gap-x-1.5",
+        // Stacked under a kind: two columns, the room on the next line in
+        // the time's column, so it starts under the time, not the kind.
+        stacked && kind
+          ? "grid grid-cols-[auto_minmax(0,1fr)]"
+          : "flex flex-wrap",
+      )}
+      data-line=""
+    >
       {kind ? (
-        <span className="w-7 shrink-0 text-muted text-xs">
+        <span className="w-7 shrink-0 text-muted text-xs" data-part="">
           {meetingKindWords(meeting.kind).short}
         </span>
       ) : null}
-      <span className="tnum shrink-0">{when}</span>
-      {place ? <span className="min-w-0 text-muted">{place}</span> : null}
+      <span className="tnum shrink-0" data-part="">
+        {when}
+      </span>
+      {place ? (
+        <span
+          className={cn(
+            "min-w-0 text-muted",
+            // Under the time (stacked), not the kind.
+            stacked && (kind ? "col-start-2" : "basis-full"),
+          )}
+        >
+          <span data-part="">{place}</span>
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -545,10 +609,7 @@ const SectionRow = memo(function SectionRow({
         {section.meetings.length === 0 ? (
           <span className="text-muted">Contact the department for times</span>
         ) : (
-          section.meetings.map((m, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
-            <MeetingLine key={i} meeting={m} kind={kinds} />
-          ))
+          <MeetingLines meetings={section.meetings} kind={kinds} />
         )}
         <SectionMeta
           course={course}
@@ -601,11 +662,11 @@ const SectionRow = memo(function SectionRow({
 export const SECTION_META = "text-pretty font-normal text-xs leading-4";
 
 /**
- * Under a section's meetings: its seats, delivery and dates, then its fit.
- * Wraps when the row is narrow, never cuts the seats short (docs/RULES.md,
- * L4). Placing the section turns its fit ("Fits", "Overlaps CMSC330") into
- * "In Plan A"; the fit sits last, in a slot as wide as the widest of the
- * two, so the change never rewraps the line or resizes the row (R-C).
+ * Under a section's meetings: its seats, delivery and dates, then its fit
+ * on a line of its own. Wraps when the row is narrow, never cuts the seats
+ * short (docs/RULES.md, L4). Placing the section turns its fit ("Fits",
+ * "Overlaps CMSC330") into "In Plan A", in a slot as wide as the widest of
+ * the two, so the change never rewraps the line or resizes the row (R-C).
  */
 export function SectionMeta({
   course,
@@ -647,21 +708,24 @@ export function SectionMeta({
       <span>In {planName}</span>
     ) : null;
   return (
-    <div className={SECTION_META} data-section-meta="">
-      <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
-        <span className={SEAT_TONE[status.level]}>{status.words}</span>
-      </WithTooltip>
-      {extras.filter(Boolean).map((w) => (
-        <span key={w} className="text-muted">
-          {" · "}
-          {w}
-        </span>
-      ))}
+    <>
+      <div className={SECTION_META} data-section-meta="">
+        <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
+          <span className={SEAT_TONE[status.level]}>{status.words}</span>
+        </WithTooltip>
+        {extras.filter(Boolean).map((w) => (
+          <span key={w} className="text-muted">
+            {" · "}
+            {w}
+          </span>
+        ))}
+      </div>
       {faces.length > 0 ? (
-        <>
-          {/* Last, so the room it holds is after everything else: never a
-              gap inside the line, and the seats before it never move. Its
-              separator goes with it, so a line never ends on one. */}{" "}
+        // Its own line, after the seats: the fit is never a line's tail
+        // that wraps to start the next one with a "· " (review round 6).
+        // A slot as wide as its widest face, so placing the section never
+        // rewraps it or resizes the row (R-C).
+        <div className={SECTION_META} data-section-status="">
           <span className="inline-grid align-top" data-status-slot="">
             {faces.map((w) => (
               <span
@@ -669,17 +733,14 @@ export function SectionMeta({
                 aria-hidden="true"
                 className="invisible col-start-1 row-start-1"
               >
-                · {w}
+                {w}
               </span>
             ))}
-            <span className="col-start-1 row-start-1">
-              <span className="text-muted">· </span>
-              {shown}
-            </span>
+            <span className="col-start-1 row-start-1">{shown}</span>
           </span>
-        </>
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }
 

@@ -425,13 +425,21 @@ const CHECKING: PlanProblemsState = { problems: NO_PROBLEMS, checking: true };
  */
 export function usePlanProblemsState(): PlanProblemsState {
   const current = useCurrentPlan();
+  // Before the plans (this browser's) or the terms have loaded, there's no
+  // plan yet to check: checking, never "no problems" (review round 6, a
+  // slow phone showed the no-problems check for 2.6s, then 13).
+  const plansLoaded = useWorkspace((s) => s.hydrated);
+  const termsLoaded = useCatalog(
+    (s) => s.terms !== null || s.termsState === "error",
+  );
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();
   // A watched full section is a note, not a problem (withWatches).
   const watched = useWatchedSections(current?.termId ?? null);
   // Memoized on the result's inputs, so consumers get a stable object.
   const inputs = (() => {
-    if (!current) return null;
+    if (!current)
+      return plansLoaded && termsLoaded ? null : ("checking" as const);
     if (current.plan.courses.length === 0) return deptSet("");
     if (!catalog?.manifest) return "checking" as const;
     const depts = catalog.depts;

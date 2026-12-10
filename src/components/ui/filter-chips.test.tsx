@@ -19,14 +19,18 @@ function chip(name: string, filters: Partial<SearchFilters>) {
 }
 
 describe("FilterChips' pick-many chips", () => {
-  it("say the pick when there's one, and how many when there are more", () => {
+  it("name the pick only when every pick is short, and count otherwise", () => {
     for (const [name, filters, words] of [
       ["Level", {}, "Level"],
-      ["Level: 400", { levels: [400] }, "Level 400"],
-      ["Level: 300, 400", { levels: [400, 300] }, "Level · 2"],
-      ["Gen-eds: DSHU", { genEds: ["DSHU"] }, "Gen-eds DSHU"],
+      ["Level: 400s", { levels: [400] }, "Level 400s"],
+      ["Level: 300s, 400s", { levels: [400, 300] }, "Level 2"],
+      ["Credits: 3", { credits: [3] }, "Credits 3"],
       ["Credits: 5+", { credits: [5] }, "Credits 5+"],
-      ["Credits: 1, 3", { credits: [1, 3] }, "Credits · 2"],
+      ["Credits: 1, 3", { credits: [1, 3] }, "Credits 2"],
+      // A gen-ed's code is no plain word, so its chip counts even one.
+      ["Gen-eds", {}, "Gen-eds"],
+      ["Gen-eds: DSHU", { genEds: ["DSHU"] }, "Gen-eds 1"],
+      ["Gen-eds: DSNS, DSHU", { genEds: ["DSHU", "DSNS"] }, "Gen-eds 2"],
     ] as const) {
       const { seen, unmount } = chip(name, filters);
       expect(seen, name).toBe(words);
@@ -34,9 +38,28 @@ describe("FilterChips' pick-many chips", () => {
     }
   });
 
-  it("lay out every face they can show, so a pick never resizes them", () => {
-    const { unseen } = chip("Level", {});
-    for (const n of [100, 400, 800]) expect(unseen).toContain(`Level ${n}`);
-    expect(unseen).toContain("Level · 8");
+  it("reserve only the faces they can show, so a pick never resizes them", () => {
+    const level = chip("Level", {});
+    expect(level.unseen).toEqual([
+      "Level",
+      ...[100, 200, 300, 400, 500, 600, 700, 800].map((n) => `Level ${n}s`),
+      "Level 8",
+    ]);
+    level.unmount();
+    const credits = chip("Credits", {});
+    expect(credits.unseen).toEqual([
+      "Credits",
+      "Credits 1",
+      "Credits 2",
+      "Credits 3",
+      "Credits 4",
+      "Credits 5+",
+      "Credits 5",
+    ]);
+    credits.unmount();
+    // No gen-ed's code, only the largest count: two digits, as wide as one.
+    const genEds = chip("Gen-eds", {});
+    expect(genEds.unseen).toEqual(["Gen-eds", "Gen-eds 13"]);
+    genEds.unmount();
   });
 });

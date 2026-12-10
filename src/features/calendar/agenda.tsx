@@ -1,5 +1,13 @@
 import { cn } from "cn";
-import { Footprints, MapPin, TriangleAlert, Undo2 } from "lucide-react";
+import {
+  CalendarDays,
+  Footprints,
+  List,
+  MapPin,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
+import type { ReactNode } from "react";
 import type { Connection, CourseCode, Day } from "~/core/schema";
 import {
   DAY_LONG_NAMES,
@@ -16,8 +24,10 @@ import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
-import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+
+export { DayAgendaSkeleton } from "./agenda-skeleton";
+
 import { classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
 import { removedStyle, tintStyle } from "./tint";
@@ -38,12 +48,37 @@ export function CalendarViewSwitch({ className }: { className?: string }) {
       label="Calendar view"
       value={view}
       onValueChange={setView}
+      // On a small phone, icons: the five days need the room beside them
+      // (review round 6: the days scrolled sideways at 375 and 390).
       options={[
-        { value: "day", label: "Day", hint: "One day's classes, in order" },
-        { value: "week", label: "Week", hint: "The whole week on a grid" },
+        {
+          value: "day",
+          label: <Narrow words="Day" icon={<List aria-hidden="true" />} />,
+          ariaLabel: "Day",
+          hint: "One day's classes, in order",
+        },
+        {
+          value: "week",
+          label: (
+            <Narrow words="Week" icon={<CalendarDays aria-hidden="true" />} />
+          ),
+          ariaLabel: "Week",
+          hint: "The whole week on a grid",
+        },
       ]}
-      className={className}
+      // Its icons need no more than Rhea's own tab padding.
+      className={cn("max-[419.98px]:[&_button]:px-2", className)}
     />
+  );
+}
+
+/** Words, or an icon in their place below 420px. */
+function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
+  return (
+    <>
+      <span className="max-[419.98px]:hidden">{words}</span>
+      <span className="flex min-[420px]:hidden">{icon}</span>
+    </>
   );
 }
 
@@ -109,18 +144,38 @@ export function DayAgenda({
           value={day}
           onValueChange={setDay}
           className={cn(
-            "min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]",
+            // Never a sideways scroll: on a small phone the days fit, with
+            // room to spare, down to 320 (e2e/phone-day.spec.ts).
+            "min-w-0 flex-1",
             // Five equal columns as wide as "Today" don't fit beside Day and
             // Week on a small phone: there, each day is as wide as its word
-            // and the room left is shared out, so no word runs into the
-            // next or under Today's pill (review round 4, at 375px).
-            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:px-1",
+            // and the room left is shared out (review round 4, at 375px).
+            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:min-w-fit max-[419.98px]:[&_button]:px-1",
           )}
           options={model.days.map((d) => {
             const n = count(d);
             return {
               value: d,
-              label: d === today ? "Today" : DAY_SHORT_NAMES[d],
+              // Today by its word where there's room; on a small phone its
+              // short name with a dot, as wide as the other days.
+              label:
+                d === today ? (
+                  <>
+                    <span className="max-[419.98px]:hidden">Today</span>
+                    <span className="relative min-[420px]:hidden">
+                      {DAY_SHORT_NAMES[d]}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "-bottom-1 -translate-x-1/2 absolute left-1/2 size-1 bg-current",
+                          RADIUS.dot,
+                        )}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  DAY_SHORT_NAMES[d]
+                ),
               ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${n} ${n === 1 ? "class" : "classes"}`,
               hint: `${DAY_LONG_NAMES[d]}'s classes`,
             };
@@ -176,40 +231,6 @@ export function DayAgenda({
         {bottomInset > 0 ? (
           <div aria-hidden="true" style={{ height: bottomInset }} />
         ) : null}
-      </div>
-    </section>
-  );
-}
-
-/**
- * The day while the plan loads, in the day's own shape: its day picker and
- * view switch, then classes' cards. A phone's first paint is the layout it
- * keeps, so the week's grid never draws first and gives way to this.
- */
-export function DayAgendaSkeleton({ weekFits }: { weekFits: boolean }) {
-  return (
-    <section
-      role="status"
-      aria-label="Loading your classes"
-      data-agenda-skeleton=""
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-2">
-        <Skeleton className={cn("h-10 min-w-0 flex-1", RADIUS.control)} />
-        {weekFits ? (
-          <Skeleton className={cn("h-10 w-28 shrink-0", RADIUS.control)} />
-        ) : null}
-      </div>
-      <div aria-hidden="true" className="flex flex-col gap-2 px-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex gap-2">
-            <span className="flex w-12 shrink-0 flex-col items-end gap-1 pt-2">
-              <Skeleton className="h-3.5 w-9" />
-              <Skeleton className="h-2.5 w-5" />
-            </span>
-            <Skeleton className={cn("h-16 min-w-0 flex-1", RADIUS.rowMulti)} />
-          </div>
-        ))}
       </div>
     </section>
   );

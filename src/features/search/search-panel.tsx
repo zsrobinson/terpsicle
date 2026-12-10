@@ -57,6 +57,7 @@ import {
 } from "~/ui/course-search";
 import { FilterChips, type FilterName, TOKEN_CHIP } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ROW_GAP_PX } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -77,6 +78,8 @@ import { useNotOffered } from "./use-not-offered";
 
 /** Every result row has the same height, so the list can be windowed. */
 export const ROW_HEIGHT = 72;
+/** A row and the kit's gap under it (docs/RULES.md, R2): where the next starts. */
+const ROW_PITCH = ROW_HEIGHT + ROW_GAP_PX;
 const OVERSCAN = 6;
 
 export function SearchPanel() {
@@ -471,17 +474,17 @@ function ResultList({
       return;
     }
     if (!el || active < 0) return;
-    const top = active * ROW_HEIGHT;
+    const top = active * ROW_PITCH;
     if (top < el.scrollTop) el.scrollTop = top;
     else if (top + ROW_HEIGHT > el.scrollTop + el.clientHeight)
       el.scrollTop = top + ROW_HEIGHT - el.clientHeight;
   }, [active]);
 
   const total = courses.length + notOffered.length;
-  const first = Math.max(0, Math.floor(view.top / ROW_HEIGHT) - OVERSCAN);
+  const first = Math.max(0, Math.floor(view.top / ROW_PITCH) - OVERSCAN);
   const last = Math.min(
     total,
-    Math.ceil((view.top + view.height) / ROW_HEIGHT) + OVERSCAN,
+    Math.ceil((view.top + view.height) / ROW_PITCH) + OVERSCAN,
   );
 
   return (
@@ -499,7 +502,7 @@ function ResultList({
       }
       onPointerLeave={() => setHoverCourse(null)}
     >
-      <div style={{ height: total * ROW_HEIGHT }} className={GLIDE_GROUP}>
+      <div style={{ height: total * ROW_PITCH }} className={GLIDE_GROUP}>
         {/* Hover glides from result to result (~/ui/glide). */}
         <GlideFill />
         {courses.slice(first, last).map((course, i) => {
@@ -604,7 +607,7 @@ function ResultRow({
       }}
       state={active ? "previewed" : undefined}
       className="absolute inset-x-0 cursor-pointer hover:bg-hover"
-      style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
+      style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
       trail={
         inPlan === "placed" ? (
           <span className="text-muted text-xs">In plan</span>
@@ -661,7 +664,7 @@ function NotOfferedRow({
         }}
         state={active ? "previewed" : undefined}
         className="absolute inset-x-0 cursor-pointer text-muted hover:bg-hover"
-        style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
+        style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
       />
     </WithTooltip>
   );

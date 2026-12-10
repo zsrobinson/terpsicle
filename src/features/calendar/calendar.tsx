@@ -49,7 +49,6 @@ import {
 } from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
-import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
 import { CalendarViewSwitch, DayAgenda, DayAgendaSkeleton } from "./agenda";
@@ -573,6 +572,43 @@ function Grid({
   const [pending, setPending] = useState<BlockDraft | null>(null);
   const [hint, setHint] = useState<{ x: number; y: number } | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hintRef = useRef<HTMLDivElement>(null);
+  // The drag hint covers no class or block: of the four corners around the
+  // pointer, the first where it lands clear of every item on the grid, or
+  // none at all (review round 6: it sat over an event card).
+  useLayoutEffect(() => {
+    const tip = hintRef.current;
+    const grid = ref.current;
+    if (!hint || !tip || !grid) return;
+    const items = [
+      ...grid.querySelectorAll<HTMLElement>("button, [role=button]"),
+    ].map((el) => el.getBoundingClientRect());
+    const box = grid.getBoundingClientRect();
+    const { offsetWidth: w, offsetHeight: h } = tip;
+    for (const [dx, dy] of [
+      [12, 14],
+      [12, -14 - h],
+      [-12 - w, 14],
+      [-12 - w, -14 - h],
+    ] as const) {
+      const left = box.left + hint.x + dx;
+      const top = box.top + hint.y + dy;
+      const clear = items.every(
+        (r) =>
+          r.right <= left ||
+          r.left >= left + w ||
+          r.bottom <= top ||
+          r.top >= top + h,
+      );
+      if (clear) {
+        tip.style.left = `${hint.x + dx}px`;
+        tip.style.top = `${hint.y + dy}px`;
+        tip.style.visibility = "visible";
+        return;
+      }
+    }
+    tip.style.visibility = "hidden";
+  }, [hint]);
   const [remembered, setRemembered] = useState<NavItem | null>(null);
   const [learned, setLearned] = useState(false);
   /** The calendar item that has focus, while one does. */
@@ -1010,16 +1046,18 @@ function Grid({
       ) : null}
       {hint ? (
         <div
+          ref={hintRef}
           role="tooltip"
           className={cn(
             "pointer-events-none absolute z-40 flex items-center gap-1.5 border border-transparent bg-fg px-2 py-1 text-bg text-xs",
             RADIUS.row,
           )}
-          style={{ left: hint.x + 12, top: hint.y + 14 }}
+          // Placed once it's measured, clear of the grid's items (above).
+          style={{ left: hint.x + 12, top: hint.y + 14, visibility: "hidden" }}
         >
-          {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). */}
+          {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). Words
+              alone: a bare "5" said nothing of what it was. */}
           Drag to block off time, or add one in Blocks
-          <Kbd>5</Kbd>
         </div>
       ) : null}
     </div>

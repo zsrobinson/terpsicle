@@ -260,4 +260,91 @@ describe("GlideFill", () => {
     });
     expect(fill(container)).toHaveAttribute("data-shown", "false");
   });
+
+  describe("the arrow keys", () => {
+    it("move focus from item to item, to the ends with Home and End, and stop there", () => {
+      render(
+        <nav aria-label="Views" className={GLIDE_GROUP}>
+          <GlideFill />
+          <button type="button">One</button>
+          <button type="button" disabled>
+            Off
+          </button>
+          <button type="button">Two</button>
+          <button type="button">Three</button>
+        </nav>,
+      );
+      const [one, two, three] = ["One", "Two", "Three"].map((name) =>
+        screen.getByRole("button", { name }),
+      );
+      one?.focus();
+      // Past the disabled one.
+      expect(fireEvent.keyDown(one as Element, { key: "ArrowDown" })).toBe(
+        false,
+      );
+      expect(two).toHaveFocus();
+      fireEvent.keyDown(two as Element, { key: "ArrowLeft" });
+      expect(one).toHaveFocus();
+      fireEvent.keyDown(one as Element, { key: "End" });
+      expect(three).toHaveFocus();
+      // At the end it stays, and the page doesn't scroll.
+      expect(fireEvent.keyDown(three as Element, { key: "ArrowRight" })).toBe(
+        false,
+      );
+      expect(three).toHaveFocus();
+      fireEvent.keyDown(three as Element, { key: "Home" });
+      expect(one).toHaveFocus();
+    });
+
+    it("go from row to row's main control, never the small ones beside it", () => {
+      render(
+        <ul aria-label="Courses" className={GLIDE_GROUP}>
+          <GlideFill />
+          {["A", "B"].map((name) => (
+            <li key={name} data-glide-item="">
+              <button type="button">{`${name} color`}</button>
+              <button type="button" data-glide-focus="">
+                {`Open ${name}`}
+              </button>
+              <button type="button">{`Actions for ${name}`}</button>
+            </li>
+          ))}
+        </ul>,
+      );
+      const dot = screen.getByRole("button", { name: "A color" });
+      dot.focus();
+      fireEvent.keyDown(dot, { key: "ArrowDown" });
+      expect(screen.getByRole("button", { name: "Open B" })).toHaveFocus();
+    });
+
+    it("leave fields, keys with a modifier, and keys a handler took alone", () => {
+      render(
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
+          <input aria-label="Name" />
+          <button
+            type="button"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") e.preventDefault();
+            }}
+          >
+            Menu
+          </button>
+          <button type="button">Next</button>
+        </div>,
+      );
+      const field = screen.getByRole("textbox");
+      field.focus();
+      expect(fireEvent.keyDown(field, { key: "ArrowRight" })).toBe(true);
+      expect(field).toHaveFocus();
+      const menu = screen.getByRole("button", { name: "Menu" });
+      menu.focus();
+      fireEvent.keyDown(menu, { key: "ArrowDown" });
+      expect(menu).toHaveFocus();
+      fireEvent.keyDown(menu, { key: "ArrowRight", shiftKey: true });
+      expect(menu).toHaveFocus();
+      fireEvent.keyDown(menu, { key: "ArrowRight" });
+      expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+    });
+  });
 });

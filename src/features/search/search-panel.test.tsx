@@ -284,10 +284,10 @@ describe("Search tab", () => {
     await user.keyboard("{Escape}");
     // The chip says which level, and it's on; its size doesn't change
     // (RULES R-C: it was laid out at its widest pick all along).
-    const level = screen.getByRole("button", { name: "Level: 400" });
+    const level = screen.getByRole("button", { name: "Level: 400s" });
     expect(
       level.querySelector(":scope > :not([aria-hidden])"),
-    ).toHaveTextContent(/^Level 400$/);
+    ).toHaveTextContent(/^Level 400s$/);
     expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
@@ -371,7 +371,7 @@ describe("Search tab", () => {
     await user.type(box, "cmsc 400s{Enter}");
     expect(box).toHaveValue("cmsc ");
     expect(
-      screen.getByRole("button", { name: "Level: 400" }),
+      screen.getByRole("button", { name: "Level: 400s" }),
     ).toBeInTheDocument();
     expect(results().every((code) => code?.startsWith("CMSC4"))).toBe(true);
     expect(currentView().drill).toBeNull();

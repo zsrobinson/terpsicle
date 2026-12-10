@@ -41,6 +41,9 @@ export const SECTION_BAND =
  */
 export const ROW_GAP = "mb-1";
 
+/** `ROW_GAP` in pixels, for a list that places its rows itself (a windowed one). */
+export const ROW_GAP_PX = 4;
+
 /**
  * One row of any list. The rest of the props go to the row element (pointer
  * handlers, `data-*`, `aria-*`).

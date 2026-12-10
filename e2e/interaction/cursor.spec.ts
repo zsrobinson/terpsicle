@@ -63,9 +63,17 @@ function collect(page: Page) {
         return {
           what: `<${el.tagName.toLowerCase()}${role ? ` role=${role}` : ""}${slot}> "${label}"`,
           cursor: getComputedStyle(el).cursor,
-          // A tooltip's wrapper around a disabled control is disabled too.
-          disabled: el.matches(
-            ':disabled, [aria-disabled="true"], [data-disabled], [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"])',
+          // A tooltip's wrapper around a disabled control is disabled too,
+          // and so is a label whose control is (its cursor follows it).
+          disabled: [
+            el,
+            el instanceof HTMLLabelElement && el.htmlFor
+              ? document.getElementById(el.htmlFor)
+              : null,
+          ].some((it) =>
+            it?.matches(
+              ':disabled, [aria-disabled="true"], [data-disabled], [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"])',
+            ),
           ),
           textField:
             el instanceof HTMLTextAreaElement ||
@@ -231,6 +239,9 @@ test("Generate's labels and the open plan's tab show the pointer edge to edge", 
       "pointer",
     );
   }
+  // Under More filters, a label whose switch is off-limits says so too.
+  await page.getByRole("button", { name: /^More filters/ }).click();
+  expect(wrong(await collect(page))).toEqual([]);
   const prefer = page.locator("label", { hasText: /^Prefer$/ });
   expect(await prefer.evaluate((l) => getComputedStyle(l).cursor)).toBe(
     "pointer",

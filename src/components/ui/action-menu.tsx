@@ -568,7 +568,7 @@ const menuItemClass = MENU_ITEM;
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
 // one marked by its check alone, never a darker fill (docs/RULES.md, C1).
 const sheetItemClass =
-  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2";
+  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
 /** The label, with an optional muted line under it. */
 function ItemText({
@@ -987,7 +987,7 @@ function ActionMenuSegments<T extends string>({
       // own hover.
       data-glide-skip=""
       className={cn(
-        "flex items-center justify-between gap-3 text-sm",
+        "flex items-center justify-between gap-3 whitespace-nowrap text-sm",
         // An item's 32px and its padding, so "Theme" lines up with the
         // items' labels beside its icon.
         shape.kind === "menu" ? "min-h-8 py-0.5 pr-0.5 pl-2" : "px-4 py-2",
@@ -1023,6 +1023,8 @@ function ActionMenuSegments<T extends string>({
             // chosen one stays raised.
             className={cn(
               SEGMENT,
+              // Rhea's own tab padding: the three fit a menu's width.
+              "px-2",
               "data-highlighted:text-fg data-highlighted:not-aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
             )}
           >

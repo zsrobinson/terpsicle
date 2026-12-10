@@ -80,15 +80,43 @@ test("the scheduler's panels draw one rule between sections and none inside one"
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the sidebar's panels at 1440");
   const found: string[] = [];
+  const titles = new Map<string, number>();
   await page.goto("/schedule?demo=1");
+  // A second plan, so the panels' plan headings carry "Main plan": a
+  // heading with a badge sits where one without does.
+  const bar = page.locator('[data-slot="app-bar"]');
+  await bar
+    .getByRole("button", { name: "New plan" })
+    .click({ timeout: 20_000 });
+  await page.getByRole("menuitem", { name: /^Empty plan/ }).click();
+  await bar
+    .getByRole("button", { name: "Plan A", exact: true })
+    .filter({ visible: true })
+    .click();
   for (const tab of TABS) {
     await openScheduleTool(page, false, tab);
     await expect(
       page.locator("[data-slot=row-skeleton], [data-slot=page-skeleton]"),
     ).toHaveCount(0, { timeout: 20_000 });
+    // Every panel's title on one line across the tabs: one header.
+    const y = await page.evaluate(() => {
+      // The header showing at the top of the sidebar, if it has a status
+      // line under its title (one without centres its title instead).
+      const header = document
+        .elementFromPoint(250, 60)
+        ?.closest<HTMLElement>("[data-panel-header]");
+      const title = header?.querySelector("h2");
+      if (!title?.nextElementSibling) return null;
+      return Math.round(title.getBoundingClientRect().y * 2) / 2;
+    });
+    if (y !== null) titles.set(tab, y);
     for (const problem of await ruleProblems(page))
       found.push(`${tab}: ${problem}`);
   }
+  expect(
+    new Set(titles.values()).size,
+    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
+  ).toBe(1);
 
   await page.goto("/schedule/course/CMSC330?demo=1");
   // A cold page in CI takes longer than the default 5s to load its data.

@@ -657,6 +657,10 @@ _Avoid_: GPA estimate
 The GPA with what-if grades typed into planned terms counted too.
 _Avoid_: target GPA, expected GPA
 
+**Avg GPA**:
+A course's average grade across every grade PlanetTerp has for it, all instructors: the label in course details' facts card. Short, so the card's three labels share one line; not a plan's **GPA**.
+_Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
+
 **Department color**:
 The palette color a department's blocks wear in Plan ("CMSC is violet"), as a dot before each line's code, never a stripe. One you pick follows you to every four-year plan; the others are worked out from the plan. Change it from the summary line's legend or a course's "Color for CMSC".
 

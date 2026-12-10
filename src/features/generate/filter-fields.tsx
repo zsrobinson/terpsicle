@@ -87,7 +87,13 @@ function SettingRow({
       )}
     >
       <div className="min-w-0 flex-1">
-        <label htmlFor={htmlFor} className="block text-sm">
+        {/* Its cursor follows its control's: not-allowed while that's
+            disabled (styles.css, `[data-disabled]`). */}
+        <label
+          htmlFor={htmlFor}
+          data-disabled={disabled ? "" : undefined}
+          className="block text-sm"
+        >
           {label}
         </label>
         {note ? (

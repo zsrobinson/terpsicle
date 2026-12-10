@@ -102,6 +102,7 @@ export function FilterChips({
           label="Credits"
           tooltip="Only courses worth these credits. Typing 3cr picks one too"
           picked={filters.credits}
+          names
           format={(n) => (n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n))}
           options={CREDIT_OPTIONS.map((n) => ({
             value: n,
@@ -147,6 +148,8 @@ export function FilterChips({
           label="Level"
           tooltip="Only courses at these levels. Typing 400s picks one too"
           picked={filters.levels}
+          names
+          format={(n) => `${n}s`}
           options={LEVEL_OPTIONS.map((n) => ({
             value: n,
             label: `${n}-level`,
@@ -178,7 +181,6 @@ function ToggleChip({
     <WithTooltip label={tooltip}>
       <Chip
         on={on}
-        size="xs"
         aria-pressed={on}
         aria-label={shown === label ? undefined : label}
         onClick={onToggle}
@@ -196,6 +198,7 @@ function MultiChip<T extends string | number>({
   options,
   onToggle,
   format = String,
+  names = false,
   heading,
 }: {
   label: string;
@@ -204,6 +207,11 @@ function MultiChip<T extends string | number>({
   options: readonly { value: T; label: ReactNode }[];
   onToggle: (value: T) => void;
   format?: (value: T) => string;
+  /**
+   * Every pick is short ("400s", "5+"), so one pick is said on the chip
+   * ("Level 400s"). Otherwise the chip only counts them ("Gen-eds 1").
+   */
+  names?: boolean;
   heading?: string;
 }) {
   const active = picked.length > 0;
@@ -211,26 +219,29 @@ function MultiChip<T extends string | number>({
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
-  // What it filters on, said on the chip: the pick when there's one
-  // ("Level 400"), how many when there are more ("Level · 2").
+  // What it filters on, said on the chip (docs/RULES.md, R-C): the pick when
+  // there's one and every pick is short ("Level 400s"), how many otherwise
+  // ("Level 2", "Gen-eds 1").
   const words = (shown: readonly string[]) =>
     shown.length === 0
       ? label
-      : shown.length === 1
+      : names && shown.length === 1
         ? `${label} ${shown[0]}`
-        : `${label} · ${shown.length}`;
+        : `${label} ${shown.length}`;
   const face = (text: string) => (
     <>
-      <span>{text}</span>
+      <span className="tabular-nums">{text}</span>
       {/* Rhea's inline-end icon: the chip's end tightens around it. */}
       <ChevronDown data-icon="inline-end" aria-hidden="true" />
     </>
   );
-  // Every face it can show is laid out unseen too, so a pick never changes
-  // the chip's size (RULES R-C): each single pick, and the largest count.
+  // The faces it can come to show are laid out unseen too, so a pick never
+  // changes the chip's size (RULES R-C): each single pick if it names them,
+  // and the largest count, whose digits are as wide as any smaller's.
+  const all = options.map((o) => format(o.value));
   const faces = [
-    ...options.map((o) => face(words([format(o.value)]))),
-    face(words(options.map((o) => format(o.value)))),
+    ...(names ? all.map((one) => face(words([one]))) : []),
+    face(words(all)),
   ];
   return (
     <ActionMenu
@@ -240,11 +251,9 @@ function MultiChip<T extends string | number>({
       trigger={
         <Chip
           on={active}
-          size="xs"
           faces={faces}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
-          {/* Geist like every chip, tabular figures for the count. */}
           {face(words(ordered))}
         </Chip>
       }

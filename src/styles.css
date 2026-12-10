@@ -969,8 +969,22 @@
       [aria-current],
       [aria-selected="true"],
       [aria-pressed="true"],
-      [aria-checked="true"]
-    ):hover {
+      [aria-checked="true"],
+      [aria-expanded="true"],
+      [data-popup-open]
+    ):hover,
+  /* A group whose controls sit inside wrappers (the bar's right end):
+     every one of its controls, at any depth. */
+  [data-glide][data-glide-deep]
+  :is(button, a[href]):not(
+    [data-state="current"],
+    [aria-current],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [aria-expanded="true"],
+    [data-popup-open]
+  ):hover {
     background-color: transparent;
   }
 }

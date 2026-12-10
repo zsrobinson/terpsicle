@@ -67,6 +67,8 @@ export function CourseFacts({
       className={cn(DENSE_CARD_SURFACE, "mt-3 overflow-hidden")}
       data-testid="course-facts"
     >
+      {/* Labels on one shared row and values on the next (each fact a
+          subgrid), so the values keep one baseline whatever wraps. */}
       <dl className="grid grid-cols-3 divide-x divide-fg/5 dark:divide-fg/10">
         <Fact
           label="Offered"
@@ -93,10 +95,13 @@ export function CourseFacts({
           ) : null}
         </Fact>
         <Fact
-          label="Average GPA"
+          // Short enough to sit on one line beside "Offered" and "Open
+          // seats" at the narrowest sidebar: neighbours wrap together or
+          // none do (docs/RULES.md, R-E).
+          label="Avg GPA"
           tip={
             gpa !== null
-              ? `Every grade PlanetTerp has for ${course.code}, all instructors`
+              ? `The average of every grade PlanetTerp has for ${course.code}, all instructors`
               : `PlanetTerp has no grades for ${course.code} yet`
           }
           value={ptLoading ? null : gpa !== null ? formatGpa(gpa) : "None yet"}
@@ -150,11 +155,11 @@ function Fact({
       <div
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
         tabIndex={0}
-        className="min-w-0 px-3 py-3 outline-none focus-visible:bg-hover"
+        className="row-span-2 grid min-w-0 grid-rows-subgrid px-3 py-3 outline-none focus-visible:bg-hover"
         data-testid={testId}
       >
-        {/* Wraps with its value when the card is narrow, never cut short
-            ("Average G…" over a whole value; docs/RULES.md, L4). */}
+        {/* Wraps when the card is narrow, never cut short ("Average G…"
+            over a whole value; docs/RULES.md, L4). */}
         <dt className="emph-meta text-balance">{label}</dt>
         <dd className="mt-0.5">
           {value === null ? (

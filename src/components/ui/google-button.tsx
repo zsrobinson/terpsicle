@@ -1,3 +1,4 @@
+import { buttonVariants } from "./button";
 import { WithTooltip } from "./tooltip";
 
 // "Sign in with Google", drawn the one way Google's branding guidelines
@@ -79,7 +80,9 @@ export function GoogleButton({
         href={href}
         onClick={onClick}
         data-slot="google-button"
-        className={CLASSES}
+        // Test mode leads to no Google: the kit's own button, not Google's
+        // (review round 6: a 40px white pill beside the kit's buttons).
+        className={testMode ? buttonVariants({ variant: "outline" }) : CLASSES}
       >
         {/* Straight on the button's fill: no chip, circle or tint behind it. */}
         {testMode ? null : <GoogleG />}

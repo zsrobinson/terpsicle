@@ -242,11 +242,16 @@ function ColorMark({
   return editable ? (
     <CourseColorPicker courseCode={course.code} color={color} />
   ) : (
+    // The picker's room (its 24px target, -6px each side: 12px), so the
+    // code beside it never moves as the course goes in or out of the plan
+    // (docs/RULES.md, R-C).
     <span
       aria-hidden="true"
-      className={cn("size-2 shrink-0", RADIUS.dot)}
-      style={dotStyle(color)}
-    />
+      className="flex size-3 shrink-0 items-center justify-center"
+      data-color-mark=""
+    >
+      <span className={cn("size-2", RADIUS.dot)} style={dotStyle(color)} />
+    </span>
   );
 }
 

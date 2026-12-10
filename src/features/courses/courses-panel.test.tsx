@@ -112,6 +112,20 @@ describe("Courses tab", () => {
     expect(words).not.toHaveClass("text-warn");
   });
 
+  it("says a row's problems whole on the row, with no tooltip to cover the next one", async () => {
+    await renderPlanTab([panels], "courses");
+    const row = await screen.findByTestId("course-row-STAT400");
+    const words = await within(row).findByText(/^Tight connection to/);
+    // The line wraps instead of cutting them short (review round 6: a
+    // tooltip saying the rest hid the whole row under it).
+    const line = words.closest("span.block");
+    expect(line).not.toBeNull();
+    expect(line).not.toHaveClass("truncate");
+    expect(line?.className).not.toMatch(/line-clamp/);
+    expect(row.closest("[data-tooltip]")).toBeNull();
+    expect(row).not.toHaveAttribute("data-tooltip");
+  });
+
   it("lists bookmarked courses; clicking one opens its details", async () => {
     const { user } = await renderPlanTab([panels], "courses");
     const saved = await screen.findByRole("list", { name: "Bookmarked" });

@@ -11,6 +11,7 @@ import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
 import { CreditsSlot, ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
+import { DayAgendaSkeleton } from "~/features/calendar/agenda-skeleton";
 import { TermPlaceholder, TermSlot } from "~/features/schedule/term-slot";
 import { logError } from "~/lib/activity-log";
 import { BAR_ICON_BUTTON } from "~/ui/button";
@@ -178,7 +179,19 @@ export function RoutePending() {
   if (pending === "none") return null;
   if (pending === "bar") return <Frame placeholder />;
   if (pending === "schedule")
-    return <Frame placeholder bar={<ScheduleBarPlaceholder />} />;
+    return (
+      <Frame placeholder bar={<ScheduleBarPlaceholder />}>
+        {/* A phone opens on its day: the day's skeleton from the first
+            frame, where the calendar will draw it, never a blank page
+            under the bar (review round 6). */}
+        <div
+          aria-hidden="true"
+          className="flex min-h-0 flex-1 flex-col md:hidden"
+        >
+          <DayAgendaSkeleton weekFits />
+        </div>
+      </Frame>
+    );
   return (
     <Frame placeholder>
       <ProductPage width="reading">

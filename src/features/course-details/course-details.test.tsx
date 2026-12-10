@@ -483,10 +483,15 @@ describe("Course details", () => {
         const meta = row("0101").querySelector<HTMLElement>(
           "[data-section-meta]",
         );
-        const slot = meta?.querySelector<HTMLElement>("[data-status-slot]");
-        if (!meta || !slot) throw new Error("No meta line or status slot");
+        const status = row("0101").querySelector<HTMLElement>(
+          "[data-section-status]",
+        );
+        const slot = status?.querySelector<HTMLElement>("[data-status-slot]");
+        if (!meta || !status || !slot)
+          throw new Error("No meta line or status slot");
         return {
           meta: meta.className,
+          status: status.className,
           content: meta.parentElement?.className,
           slot: slot.className,
           faces: [...slot.querySelectorAll("[aria-hidden]")].map(
@@ -495,10 +500,15 @@ describe("Course details", () => {
         };
       };
       const before = shape();
+      // On a line of their own, with no separator to start it (review
+      // round 6: "· In Plan A").
       expect(before.faces.map((f) => f.split("|")[1])).toEqual([
-        "· Fits",
-        "· In Plan A",
+        "Fits",
+        "In Plan A",
       ]);
+      expect(
+        row("0101").querySelector("[data-section-status]")?.textContent,
+      ).toMatch(/^Fits/);
       expect(before.content).toContain("font-normal");
       await user.click(
         within(row("0101")).getByRole("button", { name: "Add 0101" }),
@@ -511,6 +521,9 @@ describe("Course details", () => {
         ).toBeInTheDocument(),
       );
       expect(shape()).toEqual(before);
+      expect(
+        row("0101").querySelector("[data-section-status]")?.textContent,
+      ).not.toContain("·");
     });
 
     it("adds its section from the row, and says it's in the plan", async () => {

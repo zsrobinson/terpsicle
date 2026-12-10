@@ -8,6 +8,7 @@ import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
 import { PRODUCTS, type ProductId } from "~/lib/products";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { WithTooltip } from "~/ui/tooltip";
 import { AccountCluster } from "./account-cluster";
 import { Mark } from "./brand/mark";
@@ -230,8 +231,13 @@ export function AppBar({
         className={cn(
           "flex shrink-0 items-center",
           compact ? "gap-1" : "gap-3",
+          GLIDE_GROUP,
         )}
       >
+        {/* The bar's end is one list for hover, as the product tabs are:
+            the fill glides from the status to Share to the account cluster,
+            which draw none of their own (M1). */}
+        <GlideFill deep />
         {save && !crowded ? save(false) : null}
         {status}
         {share}

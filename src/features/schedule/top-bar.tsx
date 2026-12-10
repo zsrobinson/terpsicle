@@ -19,6 +19,7 @@ import {
   useProblemCounts,
 } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { openTab } from "./actions";
 import { useCatalogFailure } from "./catalog-error";
 import { PlansMenu } from "./plans-menu";
@@ -66,7 +67,12 @@ export function TopBar({
         <>
           {term === null ? null : (
             <TermSlot className={narrow ? "max-lg:hidden" : undefined}>
-              {term}
+              {/* Its hover is the bar's gliding fill, as its neighbours'
+                  is (M1): a list of one. */}
+              <div className={cn("flex min-w-0 max-w-full", GLIDE_GROUP)}>
+                <GlideFill deep />
+                {term}
+              </div>
             </TermSlot>
           )}
           {compact || term === null ? null : (

@@ -212,7 +212,9 @@ function MoreMenu({
       tooltip="Settings, theme and more"
       align="end"
       side={side}
-      className="w-[300px]"
+      // At least 300px, and as wide as its widest row (the Theme row), so
+      // nothing in it ever runs past its edge or scrolls it sideways.
+      className="min-w-[300px]"
       trigger={
         <button type="button" aria-label="More" className={BAR_ICON_BUTTON}>
           <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />

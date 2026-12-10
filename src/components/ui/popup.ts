@@ -40,7 +40,7 @@ export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 max-h-(--avail
  * the fill skips, gets its own.
  */
 export const MENU_ITEM =
-  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-checked:font-medium aria-checked:font-medium aria-[current=page]:font-medium data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-1";
+  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-checked:font-medium aria-checked:font-medium aria-[current=page]:font-medium data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-1 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
 /**
  * A checkable item's room for its check (Rhea's `pr-8`), and the check

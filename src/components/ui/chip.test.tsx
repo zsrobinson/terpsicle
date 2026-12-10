@@ -1,9 +1,40 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CHIP_ROWS, CHIP_SELECTED, CHIP_TOUCH, Chip, chipClass } from "./chip";
+import {
+  CHIP_COLUMN,
+  CHIP_ROWS,
+  CHIP_SELECTED,
+  CHIP_TOUCH,
+  Chip,
+  chipClass,
+} from "./chip";
 
-// One chip, one selected look: Rhea's toggle (sm), the hover surface and a
-// check when on, never a darker fill (docs/RULES.md, C1).
+// One chip, one size, one selected look: Rhea's toggle (sm), the hover
+// surface and a check when on, never a darker fill (docs/RULES.md, C1).
+
+const SOURCES = import.meta.glob<string>(
+  ["/src/{features,components,routes}/**/*.tsx", "!/src/**/*.test.tsx"],
+  { query: "?raw", import: "default", eager: true },
+);
+
+/** Every `<Chip …>` opening tag in a file, its attributes as written. */
+function chipTags(source: string): string[] {
+  const tags: string[] = [];
+  for (const match of source.matchAll(/<Chip(?=[\s/>])/g)) {
+    // The tag ends at the first `>` outside braces (an arrow's `=>` is in
+    // an attribute's braces).
+    let depth = 0;
+    let end = match.index + match[0].length;
+    for (; end < source.length; end++) {
+      const c = source[end];
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    tags.push(source.slice(match.index, end + 1));
+  }
+  return tags;
+}
 
 describe("chipClass", () => {
   it("is the hover's own fill and medium when selected, never a darker fill", () => {
@@ -80,21 +111,55 @@ describe("Chip's width", () => {
     expect(copy()).not.toBeNull();
   });
 
-  it("reserves it at every size, the filter row's xs included (RULES R-C)", () => {
-    for (const size of ["sm", "xs"] as const) {
-      const { container, unmount } = render(
-        <Chip on={false} size={size}>
-          Fits my plan
-        </Chip>,
-      );
-      const copy = container.querySelector('[aria-hidden="true"].invisible');
-      expect(copy, size).not.toBeNull();
-      expect(copy?.className, size).toContain("font-medium");
-      expect(
-        copy?.querySelector("[data-chip-check='on']"),
-        size,
-      ).not.toBeNull();
+  it("reserves it in check and medium words", () => {
+    const { container } = render(<Chip on={false}>Fits my plan</Chip>);
+    const copy = container.querySelector('[aria-hidden="true"].invisible');
+    expect(copy?.className).toContain("font-medium");
+    expect(copy?.querySelector("[data-chip-check='on']")).not.toBeNull();
+  });
+});
+
+describe("Chip's one size", () => {
+  // The owner, 2026-12: Search's 24px chips with 12px words were too tiny.
+  // Every chip is Rhea's toggle sm: 28px, text-sm.
+  it("is 28px with text-sm, on or off, and takes no size", () => {
+    for (const on of [true, false]) {
+      const { getByRole, unmount } = render(<Chip on={on}>Level</Chip>);
+      const classes = getByRole("button").className.split(" ");
+      expect(classes).toContain("h-7");
+      expect(classes).toContain("text-sm");
+      expect(classes).not.toContain("h-6");
+      expect(classes).not.toContain("text-xs");
       unmount();
     }
+  });
+
+  it("is what every chip in the app is: none passes a size or its own height or type", () => {
+    const found: string[] = [];
+    let count = 0;
+    for (const [file, source] of Object.entries(SOURCES)) {
+      if (file.endsWith("/ui/chip.tsx")) continue;
+      for (const tag of chipTags(source)) {
+        count++;
+        if (/\bsize=/.test(tag)) found.push(`${file}: size on ${tag}`);
+        if (/\b(?:h|min-h|size)-\d|\btext-(?:2xs|xs|base|lg)\b/.test(tag))
+          found.push(`${file}: own height or type on ${tag}`);
+      }
+    }
+    // The scan sees the chips it guards (Search's filters, Blocks' days…).
+    expect(count).toBeGreaterThan(4);
+    expect(found).toEqual([]);
+  });
+
+  it("fills its column in a row of equal columns, keeping the one size", () => {
+    const { getByRole } = render(
+      <Chip on={false} className={CHIP_COLUMN}>
+        Wed
+      </Chip>,
+    );
+    const classes = getByRole("button").className.split(" ");
+    expect(classes).toContain("w-full");
+    expect(classes).toContain("h-7");
+    expect(classes).toContain("text-sm");
   });
 });
