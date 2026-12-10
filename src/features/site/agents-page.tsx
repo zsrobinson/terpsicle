@@ -187,7 +187,7 @@ export function AgentsPage() {
 function AppEntry({ app }: { app: AgentApp }) {
   return (
     <>
-      <h3 className="font-medium text-fg">{app.name}</h3>
+      <h3 className="emph-heading text-sm">{app.name}</h3>
       <p>{app.where}</p>
       <CopyLine text={MCP_URL} what={`the address for ${app.name}`} />
       <p className="text-xs">
