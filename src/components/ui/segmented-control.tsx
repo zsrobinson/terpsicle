@@ -27,13 +27,17 @@ export const SEGMENTS =
 export const SEGMENT = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
-  // Rhea's tabs trigger: a pill 1px short of the track, `px-1.5 py-0.5`.
-  "relative inline-flex h-[calc(100%-1px)] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-transparent px-1.5 py-0.5 font-medium text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  // Rhea's tabs trigger: a pill 1px short of the track. `px-3`, not Rhea's
+  // `px-1.5`, so the widest word ("System") still has room at its sides in
+  // columns of equal width (C4).
+  "relative inline-flex h-[calc(100%-1px)] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
-  // The current one lifts to the page's paper, with no shadow, as Rhea's
-  // active tab; in dark, a soft fill with the field's edge.
-  "aria-[current=page]:bg-raised aria-[current=page]:text-fg dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-input/30",
-  "aria-checked:bg-raised aria-checked:text-fg dark:aria-checked:border-input dark:aria-checked:bg-input/30",
+  // The current one is Rhea's active trigger, raised off the track: paper
+  // with a small shadow in light; in dark, a step lighter than the track
+  // with the field's edge. Its words go medium and ink (C3, C4). Columns
+  // are equal, so the weight never moves a neighbour.
+  "aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:shadow-sm dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_10%)]",
+  "aria-checked:bg-raised aria-checked:font-medium aria-checked:text-fg aria-checked:shadow-sm dark:aria-checked:border-input dark:aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_10%)]",
   // Neighbors paint over an outline drawn outside the box.
   "focus-visible:z-10",
 );

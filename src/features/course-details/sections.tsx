@@ -58,6 +58,7 @@ import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -109,6 +110,13 @@ export interface SectionsProps {
    */
   level?: 2 | 3;
 }
+
+/**
+ * What the list's gliding fill goes to: a row whose whole face is its add
+ * or switch button. The plan's own section (its fill is its own) and a
+ * shared plan's rows (they do nothing on a click) aren't items.
+ */
+const SECTION_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
 /** Seat words' colors: the same as the seat meter's. */
 const SEAT_TONE: Record<SeatStatus["level"], string> = {
@@ -197,34 +205,39 @@ function SectionList(props: SectionsProps) {
           </>
         }
       />
-      {many && placed ? (
-        <GroupHeader nested headingLevel={3} title="Your section" />
-      ) : null}
-      {many && placed ? (
-        <ul aria-label="Your section" data-testid="your-section">
-          <SectionRow {...props} section={placed} pinned />
-        </ul>
-      ) : null}
-      {!headed && only ? <GroupNote {...props} group={only} /> : null}
-      {headed
-        ? groups.map((g) => (
-            <InstructorGroupRows
-              key={g.name}
-              {...props}
-              group={g}
-              sections={g.sections.filter(visible)}
-              closed={collapsed.includes(collapsedGroupKey(course.code, g))}
-              onToggle={() => toggleGroup(collapsedGroupKey(course.code, g))}
-              fits={fits}
-            />
-          ))
-        : only
-          ? rows(props, only.sections.filter(visible))
-          : null}
-      {onlyFits && !course.sections.some(visible) ? (
-        <PanelNote
-          action={
-            <WithTooltip label="Show every section">
+      {/* One list for hover, every group's rows and the labels between
+          them: the fill glides from row to row (~/ui/glide). A shared
+          plan's rows do nothing on a click, so they have none, and keep
+          their own preview fill. */}
+      <div className={cn(!props.readOnly && GLIDE_GROUP)}>
+        {props.readOnly ? null : <GlideFill items={SECTION_GLIDE_ITEMS} />}
+        {many && placed ? (
+          <GroupHeader nested headingLevel={3} title="Your section" />
+        ) : null}
+        {many && placed ? (
+          <ul aria-label="Your section" data-testid="your-section">
+            <SectionRow {...props} section={placed} pinned />
+          </ul>
+        ) : null}
+        {!headed && only ? <GroupNote {...props} group={only} /> : null}
+        {headed
+          ? groups.map((g) => (
+              <InstructorGroupRows
+                key={g.name}
+                {...props}
+                group={g}
+                sections={g.sections.filter(visible)}
+                closed={collapsed.includes(collapsedGroupKey(course.code, g))}
+                onToggle={() => toggleGroup(collapsedGroupKey(course.code, g))}
+                fits={fits}
+              />
+            ))
+          : only
+            ? rows(props, only.sections.filter(visible))
+            : null}
+        {onlyFits && !course.sections.some(visible) ? (
+          <PanelNote
+            action={
               <Button
                 variant="outline"
                 size="sm"
@@ -232,12 +245,12 @@ function SectionList(props: SectionsProps) {
               >
                 Show every section
               </Button>
-            </WithTooltip>
-          }
-        >
-          No section of {course.code} fits your plan.
-        </PanelNote>
-      ) : null}
+            }
+          >
+            No section of {course.code} fits your plan.
+          </PanelNote>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -396,14 +409,14 @@ function MeetingLine({
       : ""
     : [meeting.building, meeting.room].filter(Boolean).join(" ");
   return (
-    <span className="flex min-w-0 items-baseline gap-1.5">
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
       {kind ? (
         <span className="w-7 shrink-0 text-muted text-xs">
           {meetingKindWords(meeting.kind).short}
         </span>
       ) : null}
       <span className="tnum shrink-0">{when}</span>
-      {place ? <span className="truncate text-muted">{place}</span> : null}
+      {place ? <span className="min-w-0 text-muted">{place}</span> : null}
     </span>
   );
 }
@@ -455,6 +468,10 @@ const SectionRow = memo(function SectionRow({
   // call would stop a smooth scroll that slid it under a still pointer
   // ("Grades ↓" stopped short of the grades).
   const pointerOn = useRef(false);
+  // The whole row adds or switches to it (its button covers the row), so
+  // it's the list's hover item, and the gliding fill is its hover and its
+  // preview (~/ui/glide).
+  const wholeRow = !readOnly && !current;
   useEffect(() => {
     if (previewed && !pinned && !pointerOn.current)
       ref.current?.scrollIntoView?.({ block: "nearest" });
@@ -468,9 +485,10 @@ const SectionRow = memo(function SectionRow({
         ? { "data-pinned-section": section.code }
         : { "data-section": section.code })}
       aria-current={current ? "true" : undefined}
+      data-row-target={wholeRow ? "" : undefined}
       // Two or more lines: the multi-line corner (docs/RULES.md, R2).
       align="start"
-      className="gap-2"
+      className={cn("gap-2", wholeRow && "relative")}
       state={previewed ? "previewed" : current ? "current" : undefined}
       onPointerEnter={() => {
         pointerOn.current = true;
@@ -488,12 +506,15 @@ const SectionRow = memo(function SectionRow({
       trail={
         <span className="flex items-center gap-0.5">
           {bell ? (
-            <SeatBell
-              termId={termId}
-              sectionKey={key}
-              compact
-              full={counts?.open === 0}
-            />
+            // Above the row's cover: the bell is its own button.
+            <span className="relative z-10">
+              <SeatBell
+                termId={termId}
+                sectionKey={key}
+                compact
+                full={counts?.open === 0}
+              />
+            </span>
           ) : null}
           {readOnly ? null : (
             <RowAction
@@ -503,6 +524,7 @@ const SectionRow = memo(function SectionRow({
               planName={planName}
               previewed={previewed}
               whole={full}
+              cover={wholeRow}
             />
           )}
         </span>
@@ -518,7 +540,9 @@ const SectionRow = memo(function SectionRow({
               <MeetingLine key={i} meeting={m} kind={kinds} />
             ))
           )}
-          <div className="truncate text-xs leading-4">
+          {/* Wraps when the row is narrow, never cuts the seats short
+              (docs/RULES.md, L4). */}
+          <div className="text-pretty text-xs leading-4">
             {label && label.kind !== "in-plan" ? (
               <span className={TONE_TEXT[fitTone(label)]}>
                 {fitWords(label)}
@@ -561,7 +585,8 @@ const SectionRow = memo(function SectionRow({
                   {notes.restriction || notes.other ? " " : ""}
                   <OutsideLink
                     href={testudoCourseUrl(termId, course.code)}
-                    className="text-muted underline underline-offset-2 hover:text-fg"
+                    // Above the row's cover: a link of its own.
+                    className="relative z-10 text-muted underline underline-offset-2 hover:text-fg"
                   >
                     More on Testudo
                   </OutsideLink>
@@ -588,6 +613,7 @@ function RowAction({
   planName,
   previewed,
   whole,
+  cover,
 }: {
   course: Course;
   section: Section;
@@ -596,6 +622,12 @@ function RowAction({
   previewed: boolean;
   /** The row's whole text: its truncated parts are otherwise out of a keyboard's reach. */
   whole: string;
+  /**
+   * Covers its row, so a click anywhere on the row presses it. Positioned
+   * by the row, and with no press nudge: a nudge would shrink the cover to
+   * the button mid-click and lose the click.
+   */
+  cover: boolean;
 }) {
   const code = section.code;
   const kind = code === placedCode ? "remove" : placedCode ? "switch" : "add";
@@ -629,7 +661,11 @@ function RowAction({
         size="icon-sm"
         aria-label={aria}
         data-row-action={kind}
-        className="group/action"
+        className={cn(
+          "group/action",
+          cover &&
+            "static before:absolute before:inset-0 active:not-aria-[haspopup]:translate-none",
+        )}
         onClick={() =>
           kind === "remove"
             ? removeCourse(course.code, "details")

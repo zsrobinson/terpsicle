@@ -454,9 +454,22 @@ function ResultList({
     return () => observer.disconnect();
   }, []);
 
+  // A row the pointer made active is already under it: it never scrolls
+  // (a half-shown last row slid up under the pointer). The keyboard's does.
+  const fromPointer = useRef(false);
+  const hover = (index: number) => {
+    // Only a change runs the effect that clears the flag.
+    if (index !== active) fromPointer.current = true;
+    onHover(index);
+  };
+
   // Keep the keyboard's row on screen.
   useEffect(() => {
     const el = ref.current;
+    if (fromPointer.current) {
+      fromPointer.current = false;
+      return;
+    }
     if (!el || active < 0) return;
     const top = active * ROW_HEIGHT;
     if (top < el.scrollTop) el.scrollTop = top;
@@ -502,7 +515,7 @@ function ResultList({
               active={index === active}
               onOpen={() => onOpen(index)}
               onHover={() => {
-                onHover(index);
+                hover(index);
                 setHoverCourse(course.code);
               }}
             />
@@ -523,7 +536,7 @@ function ResultList({
                 active={index === active}
                 onOpen={() => onOpen(index)}
                 onHover={() => {
-                  onHover(index);
+                  hover(index);
                   setHoverCourse(null);
                 }}
               />

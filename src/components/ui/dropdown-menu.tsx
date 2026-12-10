@@ -210,6 +210,7 @@ function DropdownMenuLabel({
   return (
     <div
       data-slot="dropdown-menu-label"
+      data-glide-skip=""
       className={cn("px-2 py-1 text-xs text-muted", className)}
       {...props}
     />

@@ -55,6 +55,7 @@
   --color-band: var(--band);
   --color-band-soft: var(--band-soft);
   --color-raised: var(--raised);
+  --color-popover: var(--popover);
   --color-hover: var(--hover);
   /*
    * Hover at 60% (docs/RULES.md, C3): what's under the pointer, and the
@@ -348,6 +349,13 @@
   --band: #f2f0e5; /* base-50 */
   --band-soft: #f8f6ea;
   --raised: #fffcf0; /* paper */
+  /*
+   * Menus, selects, popovers and dialogs: Rhea's popover surface, a step
+   * off the page so a floating layer's edge reads against it (docs/RULES.md,
+   * R3). Rhea's is white on a white page, lifted by its ring and shadow;
+   * ours is white on paper.
+   */
+  --popover: #ffffff;
   --hover: #e6e4d9; /* base-100 */
   --hairline: #dad8ce; /* base-150 */
   --hairline-strong: #b7b5ac; /* base-300 */
@@ -485,6 +493,7 @@
   --band: #232221;
   --band-soft: #1a1918;
   --raised: #1c1b1a; /* base-950 */
+  --popover: #1c1b1a; /* base-950, over the page's black */
   --hover: #282726; /* base-900 */
   --hairline: #343331; /* base-850 */
   --hairline-strong: #575653; /* base-700 */
@@ -791,6 +800,8 @@
   /*
    * The pointer cursor on everything you can press (docs/RULES.md, P1):
    * shadcn create's `pointer` option, widened to every interactive role.
+   * A tooltip alone doesn't make words pressable: a tooltip's trigger gets
+   * the pointer only when it's a control by its own tag or role.
    * Zero specificity, so a control's own cursor (a grab handle, a resize
    * edge) wins. Text fields keep the text cursor.
    */
@@ -816,7 +827,7 @@
     [role="checkbox"],
     [role="switch"],
     [role="link"],
-    [data-slot$="trigger"]
+    [data-slot$="trigger"]:not([data-slot="tooltip-trigger"])
   ) {
     cursor: pointer;
   }
@@ -949,6 +960,9 @@
       [aria-current],
       [aria-selected="true"]
     ):hover,
+  /* An item the keyboard highlights (a listbox's active option) is the
+     glide's too: one layer, never its own fill on top. */
+  [data-glide] [data-glide-item][data-state="previewed"],
   [data-glide]
     > :is(button, a[href]):not(
       [data-state="current"],

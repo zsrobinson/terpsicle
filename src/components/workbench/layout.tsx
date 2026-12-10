@@ -81,16 +81,18 @@ export function Workbench({
       {before}
       {bar}
       {mobile ? (
-        <>
+        // The canvas and the drawer paint together, once the drawer's code
+        // is in (lazyDrawer has fetched it since the product's module ran,
+        // alongside its data): a phone's first frame is its final layout,
+        // the drawer resting at peek over the canvas, never the canvas
+        // alone and then a drawer arriving over it, nor an empty panel.
+        // Until then the bar stands alone, as the route's loading state
+        // drew it. A drawer that fails to load shows its error in place,
+        // and the canvas stays.
+        <Suspense fallback={null}>
           {main}
-          <PanelLoadBoundary title="Sidebar">
-            {/* Nothing until the drawer's code arrives: it paints whole, its
-                handle and its tool's name in its first frame, never an
-                empty panel first (it's fixed over the canvas, which keeps
-                the peek row's room, so nothing moves). */}
-            <Suspense fallback={null}>{drawer}</Suspense>
-          </PanelLoadBoundary>
-        </>
+          <PanelLoadBoundary title="Sidebar">{drawer}</PanelLoadBoundary>
+        </Suspense>
       ) : (
         <div className="flex min-h-0 flex-1">
           {rail}

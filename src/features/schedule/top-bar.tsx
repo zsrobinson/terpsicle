@@ -12,13 +12,16 @@ import { ScheduleShare } from "~/features/share/schedule-share";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { useCatalog } from "~/state/catalog-store";
 import {
+  useActiveTerm,
   useCreditsLabel,
   useCurrentPlan,
   usePlanProblemsState,
   useProblemCounts,
 } from "~/state/hooks";
+import { useShare } from "~/state/share-store";
 import { openTab } from "./actions";
 import { useCatalogFailure } from "./catalog-error";
+import { PlansMenu } from "./plans-menu";
 import { tabById } from "./tabs";
 import { TermSlot } from "./term-slot";
 
@@ -28,6 +31,13 @@ import { TermSlot } from "./term-slot";
 // The middle (tabs, the phone's plans control or the shared pill) comes from
 // the shell. Each slot has its final size from the first paint, so nothing
 // in the bar moves as the term's data arrives (docs/PRODUCT-MODEL.md §2.2).
+//
+// Below `lg` a desktop's bar hasn't the room for the term switcher and even
+// one plan tab beside the product menu and the status (review round 3: at
+// 768px "Plan A" ran 19px under the problem count): it takes the phone's one
+// control for both (./plans-menu), by CSS, so the bar is the same from its
+// first paint at every width. The context is a size container, so that
+// control drops the term's tag, then the term, as its room runs out.
 
 export function TopBar({
   term,
@@ -39,6 +49,12 @@ export function TopBar({
   plans: ReactNode;
   compact?: boolean;
 }) {
+  const { termId } = useActiveTerm();
+  // Where the shell gave the plan tabs (not a phone's menu, nor a shared
+  // plan's pill), a narrow desktop has the one control instead.
+  const sharing = useShare((s) => s.shared !== null);
+  const narrow =
+    !compact && term !== null && plans !== null && !sharing && termId;
   return (
     <AppBar
       current="schedule"
@@ -48,11 +64,30 @@ export function TopBar({
       pathname={SCHEDULE_PATH}
       context={
         <>
-          {term === null ? null : <TermSlot>{term}</TermSlot>}
-          {compact || term === null ? null : <Slash />}
+          {term === null ? null : (
+            <TermSlot className={narrow ? "max-lg:hidden" : undefined}>
+              {term}
+            </TermSlot>
+          )}
+          {compact || term === null ? null : (
+            <Slash className={narrow ? "max-lg:hidden" : undefined} />
+          )}
           {/* As tall as the plan tabs from the first paint, so the row
               doesn't grow (and its tabs drop) as they arrive. */}
-          <div className="flex h-8 min-w-0 flex-1 items-center">{plans}</div>
+          <div className="@container flex h-8 min-w-0 flex-1 items-center">
+            {narrow ? (
+              <>
+                <div className="flex min-w-0 flex-1 items-center lg:hidden">
+                  <PlansMenu termId={termId} />
+                </div>
+                <div className="flex min-w-0 flex-1 items-center max-lg:hidden">
+                  {plans}
+                </div>
+              </>
+            ) : (
+              plans
+            )}
+          </div>
         </>
       }
       share={<ScheduleShare />}

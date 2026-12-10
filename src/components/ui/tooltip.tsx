@@ -204,11 +204,13 @@ function WithTooltip({
         setOpen(next);
       }}
     >
-      {/* `data-tooltip`: e2e/tooltips.spec.ts finds controls without one.
+      {/* `data-tooltip`: its words, when they're words, so
+          e2e/tooltips.spec.ts can find an icon without one and a tooltip
+          that only repeats its control's own words (docs/RULES.md, K3).
           `data-shortcut`: holding ⌘ draws it over the control
           (~/features/keys/key-badges). */}
       <TooltipTrigger
-        data-tooltip=""
+        data-tooltip={typeof label === "string" ? label : ""}
         data-shortcut={shortcut || undefined}
         // Its words describe the control while they show.
         aria-describedby={open ? id : undefined}

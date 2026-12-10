@@ -51,7 +51,7 @@ import { useUi } from "~/state/ui-store";
 import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
-import { CalendarViewSwitch, DayAgenda } from "./agenda";
+import { CalendarViewSwitch, DayAgenda, DayAgendaSkeleton } from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
@@ -169,8 +169,13 @@ export function Calendar() {
       : null,
   );
 
+  // Loading: the view the plan will show, so a phone's day never paints
+  // the week's grid first (a phone opens on Day unless Week was chosen).
+  const phoneDay = mobile && (calendarView === "day" || !weekFits);
   if (!model || !current)
-    return (
+    return phoneDay ? (
+      <DayAgendaSkeleton weekFits={weekFits} />
+    ) : (
       <WeekFrame
         days={WEEKDAYS}
         startMinute={8 * 60}
@@ -200,13 +205,7 @@ export function Calendar() {
     c.entryItems.some((e) => e.kind === "class"),
   );
 
-  if (
-    mobile &&
-    !firstVisit &&
-    !view.previewing &&
-    !model.ghost &&
-    (calendarView === "day" || !weekFits)
-  )
+  if (phoneDay && !firstVisit && !view.previewing && !model.ghost)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <UntimedStrip sections={model.untimed} onOpen={openCourse} />

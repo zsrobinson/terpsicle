@@ -978,6 +978,8 @@ function ActionMenuSegments<T extends string>({
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
+      // A row of its own: the menu's gliding fill waits over it.
+      data-glide-skip=""
       className={cn(
         "flex items-center justify-between gap-3 text-sm",
         shape.kind === "menu" ? "py-1 pr-1 pl-2" : "px-4 py-2",
@@ -1113,7 +1115,11 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
   const shape = useContext(ShapeContext);
   if (shape.kind === "menu")
     return (
-      <Menu.GroupLabel id={id} className="px-2 py-1 text-xs text-muted">
+      <Menu.GroupLabel
+        id={id}
+        data-glide-skip=""
+        className="px-2 py-1 text-xs text-muted"
+      >
         {children}
       </Menu.GroupLabel>
     );

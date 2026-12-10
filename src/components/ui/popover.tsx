@@ -120,11 +120,11 @@ function PopoverContent({
           // opening on that focus would sit on top and take the first Esc.
           initialFocus={focusQuietly(initialFocus)}
           finalFocus={focusBackQuietly(finalFocus, popup)}
-          // Rhea's popover: 22px corners, 16px of padding and between parts.
+          // Rhea's popover surface and spacing, at the app's 14px panel corner.
           className={cn(
             POPUP_CARD,
             POPUP_MOTION,
-            "flex w-72 flex-col gap-4 rounded-3xl p-4 text-sm",
+            "flex w-72 flex-col gap-4 rounded-xl p-4 text-sm",
             className,
           )}
           {...props}

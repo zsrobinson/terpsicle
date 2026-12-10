@@ -630,7 +630,7 @@ export function EntryBlock({
           data-glide-item=""
           className={cn(
             "group/block flex items-center",
-            RADIUS.block,
+            RADIUS.row,
             // The open course: the full hover surface (RULES C3); a row
             // whose ⋯ menu is open: the weak one, as under the pointer.
             open ? "bg-hover" : "menu-open:bg-hover-weak",
@@ -674,7 +674,7 @@ export function EntryBlock({
               className={cn(
                 lineClass,
 
-                RADIUS.block,
+                RADIUS.row,
                 done && "text-muted",
               )}
             >

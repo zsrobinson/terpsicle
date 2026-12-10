@@ -100,22 +100,27 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           type="button"
           // Named in full: "Spring 2027, Plan A".
           aria-label={`${term.name}, ${active?.name ?? "no plan yet"}`}
-          // Large text wraps the plan's name under the term, inside the
-          // bar's 3rem, rather than cutting it to nothing.
+          // One line, always inside the bar's 3rem (review round 3: at
+          // 320px it wrapped to three lines, 74px tall, the term cut off
+          // above the bar). With little room it sheds the term's tag, then
+          // the term (both in the sheet it opens), and the plan's name
+          // truncates last. Its container is the bar's plans slot
+          // (./top-bar).
           className={cn(
-            "flex min-h-9 min-w-0 flex-wrap items-center gap-x-1.5 px-2.5 text-left text-sm transition-colors hover:bg-hover data-popup-open:bg-hover",
+            "flex h-9 min-w-0 items-center gap-x-1.5 whitespace-nowrap px-2.5 md:h-8 text-left text-sm transition-colors hover:bg-hover data-popup-open:bg-hover max-[380px]:px-2",
             RADIUS.control,
           )}
         >
           {/* The term is the plan's parent: Secondary, as on a desktop's
               bar; the plan you're in is the Label (docs/DESIGN.md §7.8). */}
-          {/* The term and its tag stay together, so large text wraps the
-              plan under them: two lines, inside the bar. */}
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="flex shrink-0 items-center gap-1.5 @max-[12rem]:hidden">
             <span className="emph-secondary">{shortTermName(term.name)}</span>
-            <TermTag tag={termTagOf(term.id, tags)} />
+            <TermTag
+              tag={termTagOf(term.id, tags)}
+              className="@max-[15rem]:hidden"
+            />
           </span>
-          <span aria-hidden="true" className="text-faint">
+          <span aria-hidden="true" className="text-faint @max-[12rem]:hidden">
             /
           </span>
           {active && active.id === marked ? <MainPlanMark /> : null}

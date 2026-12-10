@@ -7,6 +7,7 @@ import {
   placedSections,
   type SectionRef,
 } from "~/core/catalog";
+import { courseDept } from "~/core/catalog/plan-diff";
 import {
   chatTerm,
   type TermTags,
@@ -357,18 +358,40 @@ export function usePlanConnections(): readonly Connection[] {
 }
 
 /** "16 credits" for the plan on screen, or null before it exists. */
+/**
+ * The plan's credits in words ("16 credits"), or null while they'd be wrong:
+ * no plan, or a placed course whose department hasn't loaded yet (it would
+ * count as nothing, "0 credits" then "16"). An empty plan is "0 credits".
+ * The top bar, the Courses panel and a phone's drawer all show this one.
+ */
 export function useCreditsLabel(): string | null {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(current?.termId ?? null);
-  return useMemo(
-    () =>
-      current && catalog
-        ? creditsLabel(planCredits(current.plan, catalog.index))
-        : current
-          ? creditsLabel({ min: 0, max: 0 })
-          : null,
-    [current, catalog],
-  );
+  return useMemo(() => {
+    if (!current) return null;
+    if (current.plan.courses.every((c) => c.sectionCode === null))
+      return creditsLabel({ min: 0, max: 0 });
+    if (!catalog || !creditsCounted(current.plan, catalog)) return null;
+    return creditsLabel(planCredits(current.plan, catalog.index));
+  }, [current, catalog]);
+}
+
+/**
+ * Whether every placed course's department has loaded (or failed to, or
+ * isn't listed any more), so the plan's credits are its whole count.
+ */
+export function creditsCounted(
+  plan: Pick<Plan, "courses">,
+  catalog: TermCatalog,
+): boolean {
+  if (!catalog.manifest) return false;
+  const listed = new Set(catalog.manifest.departments.map((d) => d.code));
+  return plan.courses.every((c) => {
+    if (c.sectionCode === null) return true;
+    const dept = courseDept(c.courseCode);
+    const state = catalog.depts[dept];
+    return !listed.has(dept) || state === "ready" || state === "error";
+  });
 }
 
 const NO_PROBLEMS: readonly Problem[] = [];

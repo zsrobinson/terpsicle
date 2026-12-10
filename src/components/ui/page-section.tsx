@@ -70,7 +70,9 @@ export function PageSection({
     >
       <div
         className={cn(
-          "flex items-baseline justify-between gap-3",
+          // Too narrow for both (a phone at 320), the aside goes under the
+          // title rather than squeezing it onto two lines (RULES L4).
+          "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1",
           // A phone puts the aside under the larger title, not beside it.
           size === "display" &&
             "max-sm:flex-col max-sm:items-start max-sm:gap-1",

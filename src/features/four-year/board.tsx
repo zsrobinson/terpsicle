@@ -152,23 +152,25 @@ function addCourseSearch(term: FourYearTerm) {
 function AddButton({ term }: { term: FourYearTerm }) {
   const nav = usePlanNav();
   const label = `Add a course to ${fourYearTermLabel(term)}`;
+  // A row of the list, not a pill: the rows' 10px corner and their weak
+  // hover (docs/RULES.md, R2, C3). No tooltip: it would repeat its words.
   return (
-    <WithTooltip label={label}>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={label}
-        data-add-course=""
-        onClick={() => {
-          nav.go(addCourseSearch(term));
-          focusSearch("column");
-        }}
-        className="w-full justify-start px-2 font-normal text-muted hover:text-fg"
-      >
-        <Plus aria-hidden="true" />
-        Add a course
-      </Button>
-    </WithTooltip>
+    <button
+      type="button"
+      aria-label={label}
+      data-add-course=""
+      onClick={() => {
+        nav.go(addCourseSearch(term));
+        focusSearch("column");
+      }}
+      className={cn(
+        "flex h-7 w-full items-center gap-2 px-2 text-left text-muted text-sm transition-colors hover:bg-hover-weak hover:text-fg max-md:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        RADIUS.row,
+      )}
+    >
+      <Plus aria-hidden="true" />
+      Add a course
+    </button>
   );
 }
 
@@ -302,7 +304,7 @@ function GhostRow({
       data-ghost=""
       className={cn(
         "flex min-w-0 items-baseline gap-2 border border-hairline-strong border-dashed px-2 py-1 text-xs max-md:min-h-11 max-md:items-center",
-        RADIUS.block,
+        RADIUS.row,
       )}
     >
       {entry.kind === "course" ? (
@@ -442,8 +444,6 @@ export function TermColumn({
         // Four-year's hue as a 2px ring, the one Search adds to an ink one.
         "flex min-w-0 flex-col",
         DENSE_CARD_SURFACE,
-        // 4px around 8px blocks: 12px, concentric (docs/RULES.md, R3).
-        RADIUS.aroundBlocks,
         now && "ring-2 ring-primary dark:ring-primary",
         picked && "ring-2 ring-fg dark:ring-fg",
         className,

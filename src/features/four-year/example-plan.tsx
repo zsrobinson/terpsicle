@@ -115,7 +115,7 @@ function Block({ block }: { block: ExampleBlock }) {
     <li
       className={cn(
         "space-y-0.5 border bg-raised px-2 py-1.5",
-        RADIUS.block,
+        RADIUS.row,
         block.kind === "placeholder"
           ? "border-hairline-strong border-dashed"
           : "border-hairline",

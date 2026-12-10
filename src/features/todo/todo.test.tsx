@@ -919,7 +919,7 @@ describe("the week", () => {
     const look = (el: HTMLElement) =>
       el.className
         .split(" ")
-        .filter((c) => !/^(active|w-7|px-0|px-1\.5|\[&_svg\]:size-4)$/.test(c))
+        .filter((c) => !/^(active|w-7|px-0|px-3|\[&_svg\]:size-4)$/.test(c))
         .sort();
     const ahead = within(bar).getByRole("link", { name: "Ahead a week" });
     expect(look(today)).toEqual(look(ahead));

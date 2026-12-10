@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { type RefCallback, useCallback, useRef } from "react";
-import { type Box, glideIndex } from "~/core/glide";
+import { type Box, GLIDE_STAY, glideIndex } from "~/core/glide";
 
 // The gliding hover highlight (4B, the owner: "everywhere… anywhere we have
 // hover… (reasonably, like not for class lists)"). One fill per group that
@@ -17,9 +17,16 @@ import { type Box, glideIndex } from "~/core/glide";
 //
 // Which item it sits under is geometry, not the element under the pointer
 // (~/core/glide): the gap between two rows belongs to the nearer
-// one, so the fill never blinks out between them. It hides only where the
-// pointer leaves the group, or over what isn't an item: a group's label, a
-// separator, the padding before the first item or after the last.
+// one, so the fill never blinks out between them. Over what isn't an item
+// (a group's label, a separator, a row of its own like a menu's Theme
+// switch) it waits on the last item until the pointer reaches the next. It
+// hides only where the pointer leaves the group, or in the padding before
+// the first item or after the last.
+//
+// The keyboard drives it too: focus that moves by arrow keys, and an item
+// highlighted without focus (a menu's or a listbox's active option), take
+// the fill wherever the pointer rests. That item draws no fill of its own
+// inside a group, so there's only ever one layer (styles.css).
 
 /** The group's own classes, beside its layout. */
 export const GLIDE_GROUP = "relative isolate";
@@ -33,8 +40,8 @@ const ITEMS =
 
 /**
  * What isn't an item and takes the gap it sits in: a separator, a group's
- * label (`data-glide-skip`: the kit's menu labels and group headers), a
- * heading.
+ * label (`data-glide-skip`: the kit's menu labels and group headers, a
+ * menu's Theme row), a heading. Items inside one aren't the group's.
  */
 const BLOCKERS =
   "[role='separator'], [data-glide-skip], h2, h3, h4, h5, h6, [role='heading']";
@@ -89,8 +96,18 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         const x = box.left - home.left + group.scrollLeft;
         const y = box.top - home.top + group.scrollTop;
         if (instant) fill.dataset.instant = "";
+        // Inside the group's client box: a fill wider than a scroller's
+        // content would give it a sideways scrollbar of its own.
+        const room = Math.min(
+          group.scrollWidth - x,
+          group.clientWidth + group.scrollLeft - x,
+        );
+        const width =
+          group.clientWidth > 0
+            ? Math.max(0, Math.min(box.width, room))
+            : box.width;
         fill.style.transform = `translate(${x}px, ${y}px)`;
-        fill.style.width = `${box.width}px`;
+        fill.style.width = `${width}px`;
         fill.style.height = `${box.height}px`;
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
         placed = rect(item);
@@ -127,23 +144,34 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
           if (!outer || !group.contains(outer)) break;
           item = outer;
         }
-        return item && group.contains(item) ? item : null;
+        if (!item || !group.contains(item)) return null;
+        // An item inside a skipped row (a menu's Theme switch) isn't one.
+        const skipped = item.closest(BLOCKERS);
+        return skipped && group.contains(skipped) ? null : item;
       };
       const boxOf = (el: Element): Box => el.getBoundingClientRect();
 
-      /** The item for a pointer at (x, y) over `target`, or null. */
-      const itemAt = (target: Element, x: number, y: number) => {
+      /**
+       * The item for a pointer at (x, y) over `target`; null for none (the
+       * fill hides), or "stay" (it waits on the item it's on).
+       */
+      const itemAt = (
+        target: Element,
+        x: number,
+        y: number,
+      ): Element | "stay" | null => {
         const direct = itemOf(target);
         if (direct) return direct;
-        // Over a label, a separator or a heading: nobody's.
+        // Over a label, a separator, a heading or a row of its own: wait.
         const blocker = target.closest(BLOCKERS);
-        if (blocker && group.contains(blocker)) return null;
+        if (blocker && group.contains(blocker)) return "stay";
         // Over words that aren't in an item, nor around any (a hint line).
-        if (target !== group && !target.querySelector(items)) return null;
+        if (target !== group && !target.querySelector(items)) return "stay";
         // In a gap, or the group's padding: the geometry decides.
-        const all = groupItems();
+        const all = groupItems().filter((item) => itemOf(item) === item);
         const blockers = [...group.querySelectorAll(BLOCKERS)].map(boxOf);
         const index = glideIndex({ x, y }, all.map(boxOf), blockers);
+        if (index === GLIDE_STAY) return "stay";
         return all[index] ?? null;
       };
 
@@ -154,6 +182,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
           e.target instanceof Element
             ? itemAt(e.target, e.clientX, e.clientY)
             : null;
+        if (item === "stay") return;
         if (item) show(item);
         else hide();
       };
@@ -184,12 +213,43 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         hide();
       };
 
+      // An item highlighted without focus moving (a menu's active item, a
+      // listbox's option under the arrow keys) takes the fill.
+      const HIGHLIGHT =
+        "[data-highlighted], [aria-selected='true'], [data-state='previewed']";
+      const highlights =
+        typeof MutationObserver === "undefined"
+          ? null
+          : new MutationObserver((records) => {
+              // The element that just lit, not one lit all along (a
+              // selected tab's `aria-selected`).
+              for (const record of records) {
+                const el = record.target;
+                if (!(el instanceof Element)) continue;
+                if (el.matches(HIGHLIGHT)) {
+                  const item = itemOf(el);
+                  if (item) show(item);
+                  return;
+                }
+              }
+              // The highlight went out, and no pointer or focus holds the
+              // fill: it goes too.
+              if (!pointerIn && shown && !group.querySelector(":focus-visible"))
+                hide();
+            });
+      highlights?.observe(group, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-highlighted", "aria-selected", "data-state"],
+      });
+
       group.addEventListener("pointermove", onMove);
       group.addEventListener("pointerleave", onLeave);
       group.addEventListener("focusin", onFocusIn);
       group.addEventListener("focusout", onFocusOut);
       cleanup.current = () => {
         follow?.disconnect();
+        highlights?.disconnect();
         delete group.dataset.glide;
         group.removeEventListener("pointermove", onMove);
         group.removeEventListener("pointerleave", onLeave);
@@ -209,8 +269,11 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       className={cn(
         "-z-10 pointer-events-none absolute top-0 left-0 bg-hover-weak",
         // Quick and decelerating: the fill reaches the row the pointer is
-        // already on, rather than easing in behind it.
-        "transition-[transform,width,height,opacity] duration-(--dur-quick) ease-out",
+        // already on, rather than easing in behind it. Four fifths of
+        // --dur-quick, so it lands within 1px under 120ms of the pointer's
+        // move even when the browser holds the event for a frame (measured
+        // in docs/RULES.md, M1).
+        "transition-[transform,width,height,opacity] duration-[calc(var(--dur-quick)*0.8)] ease-out",
         "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
       )}
     />

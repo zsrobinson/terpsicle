@@ -94,12 +94,10 @@ export function ListRow({
       className={cn(
         // Rhea's item: no rules between rows. A row is inset 8px with 8px
         // of its own padding, so its words line up with the panel's 16px
-        // gutter, and its hover and selected fills are rounded inside it:
-        // 14px for one line, 10px for two or more (docs/RULES.md, R2).
+        // gutter, and its hover and selected fills are rounded inside it at
+        // the one item corner, 10px (docs/RULES.md, R2).
         "mx-2 flex gap-3 px-2",
-        secondary !== undefined || align === "start"
-          ? RADIUS.rowMulti
-          : RADIUS.row,
+        RADIUS.row,
         arrive
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
           : "transition-colors",
@@ -179,7 +177,13 @@ export function GroupHeader({
 )) {
   const label = (
     <>
-      <span className="emph-heading truncate">{title}</span>
+      {/* A group inside a section is a step under the section's label
+          (RULES T3): never heavier than what it sits in. */}
+      <span
+        className={cn(nested ? "emph-secondary" : "emph-heading", "truncate")}
+      >
+        {title}
+      </span>
       {/* The title keeps its room; the meta takes what's left and gives it
           up first (QA S8: "Farid Kinc…" beside a whole rating and GPA). */}
       {meta ? (

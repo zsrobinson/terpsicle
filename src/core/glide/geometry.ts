@@ -31,15 +31,22 @@ export function glideAxis(items: readonly Box[]): Axis {
   return spanX > spanY ? "x" : "y";
 }
 
+/** `glideIndex`'s answer for "keep the fill where it is". */
+export const GLIDE_STAY = -2;
+
 /**
- * The index of the item the fill goes under for a pointer at `point`, or -1
- * for none. Along the group's axis:
+ * The index of the item the fill goes under for a pointer at `point`, -1
+ * for none (hide), or `GLIDE_STAY` (keep it on the item it's on). Along the
+ * group's axis:
  *
  * - inside an item, that item;
  * - in the gap between two items, the nearer one (the gap splits at its
- *   middle), unless something that isn't an item (a group's label, a
- *   separator: `blockers`) sits in that gap, which makes it nobody's;
- * - over a blocker, before the first item or after the last, none.
+ *   middle);
+ * - over something that isn't an item (a group's label, a separator, a row
+ *   of its own like a menu's Theme switch: `blockers`), or in a gap that
+ *   holds one, stay: the fill waits on the last item until the pointer
+ *   reaches the next, never fading out between them;
+ * - before the first item or after the last, none.
  *
  * Items are in the order they're drawn. Across the axis the pointer is
  * inside the group already (it moved over it), so that side never decides.
@@ -52,11 +59,14 @@ export function glideIndex(
 ): number {
   const p = axis === "y" ? point.y : point.x;
   const inside = (box: Box) => p >= start(box, axis) && p < end(box, axis);
-  if (blockers.some(inside)) return -1;
 
   const order = items
     .map((box, index) => ({ box, index }))
     .sort((a, b) => start(a.box, axis) - start(b.box, axis));
+  const first = order[0];
+  const last = order[order.length - 1];
+  if (!first || !last) return -1;
+  if (p < start(first.box, axis) || p >= end(last.box, axis)) return -1;
   for (let i = 0; i < order.length; i++) {
     const here = order[i];
     if (!here) continue;
@@ -69,7 +79,7 @@ export function glideIndex(
     const blocked = blockers.some(
       (b) => end(b, axis) > gapStart && start(b, axis) < gapEnd,
     );
-    if (blocked) return -1;
+    if (blocked) return GLIDE_STAY;
     return p < (gapStart + gapEnd) / 2 ? here.index : next.index;
   }
   return -1;

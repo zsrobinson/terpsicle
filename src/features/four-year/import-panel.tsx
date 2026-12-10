@@ -632,20 +632,19 @@ function ImportSteps() {
             />
           </WithTooltip>
           {text !== "" ? (
-            <WithTooltip label="Clear the paste">
-              <Button
-                variant="ghost"
-                size="row"
-                onClick={() => {
-                  setTranscriptText("");
-                  input.current?.focus();
-                }}
-                className="ml-auto flex"
-              >
-                <X aria-hidden="true" />
-                Clear the paste
-              </Button>
-            </WithTooltip>
+            // No tooltip: it would only repeat the button's words.
+            <Button
+              variant="ghost"
+              size="row"
+              onClick={() => {
+                setTranscriptText("");
+                input.current?.focus();
+              }}
+              className="ml-auto flex"
+            >
+              <X aria-hidden="true" />
+              Clear the paste
+            </Button>
           ) : null}
         </div>
         {parse && !recognized ? (

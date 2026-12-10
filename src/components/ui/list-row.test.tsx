@@ -41,7 +41,7 @@ describe("ListRow", () => {
     render(<ListRow state="current">Section 0103</ListRow>);
     const primary = screen.getByText("Section 0103");
     const row = primary.parentElement;
-    expect(row).toHaveClass("items-center", "bg-hover", "rounded-xl");
+    expect(row).toHaveClass("items-center", "bg-hover", "rounded-lg");
     expect(row).not.toHaveClass("bg-accent-soft");
     expect(primary).toHaveClass("font-medium");
     expect(row).toHaveAttribute("data-state", "current");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Box, glideAxis, glideIndex } from "./geometry";
+import { type Box, GLIDE_STAY, glideAxis, glideIndex } from "./geometry";
 
 /** A row down a list: 28px tall, the full width. */
 const row = (top: number, height = 28): Box => ({
@@ -38,23 +38,23 @@ describe("glideIndex", () => {
     expect(glideIndex(at(99), rows)).toBe(-1);
   });
 
-  it("hides over a group's label, and in a gap that holds one", () => {
+  it("stays on the last item over a group's label, and in the gap that holds one", () => {
     // Two groups: rows 4–32 and 36–64, a label 72–96, rows 100–128.
     const grouped = [row(4), row(36), row(100)];
     const label = row(72, 24);
-    expect(glideIndex(at(80), grouped, [label])).toBe(-1);
-    // The space between the row above and the label is nobody's.
-    expect(glideIndex(at(66), grouped, [label])).toBe(-1);
-    expect(glideIndex(at(98), grouped, [label])).toBe(-1);
+    expect(glideIndex(at(80), grouped, [label])).toBe(GLIDE_STAY);
+    // The space between the row above and the label, and below it.
+    expect(glideIndex(at(66), grouped, [label])).toBe(GLIDE_STAY);
+    expect(glideIndex(at(98), grouped, [label])).toBe(GLIDE_STAY);
     // A gap with nothing in it still splits.
     expect(glideIndex(at(33), grouped, [label])).toBe(0);
   });
 
-  it("hides over a separator between two rows", () => {
+  it("stays over a separator between two rows", () => {
     const items = [row(4), row(41)];
     const separator = row(36, 1);
-    expect(glideIndex(at(36.5), items, [separator])).toBe(-1);
-    expect(glideIndex(at(34), items, [separator])).toBe(-1);
+    expect(glideIndex(at(36.5), items, [separator])).toBe(GLIDE_STAY);
+    expect(glideIndex(at(34), items, [separator])).toBe(GLIDE_STAY);
   });
 
   it("runs across for a horizontal group, by x alone", () => {

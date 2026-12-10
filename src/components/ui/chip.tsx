@@ -15,7 +15,7 @@ import { WithTooltip } from "./tooltip";
 // instead of the inverted color").
 
 /** A selected chip: the hover surface, the text color, room for the check. */
-export const CHIP_SELECTED = "border-transparent bg-hover text-fg pl-1.5";
+export const CHIP_SELECTED = "border-transparent bg-hover text-fg";
 
 /**
  * A chip that isn't. An open menu's or popover's trigger says
@@ -41,17 +41,32 @@ export const CHIP_TOUCH =
 export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 
 /**
- * A chip's look: Rhea's toggle `sm` (`h-7 min-w-7 px-2.5 rounded-2xl`,
- * `pl-1.5` beside its check), selected or not. The padding and colors move
- * on the quick token as the check opens; Reduce Motion stops them.
+ * A chip's sizes. `sm`, Rhea's toggle `sm` (`h-7 min-w-7 px-2.5`, `pl-1.5`
+ * beside its check, `pr-1.5` beside an end icon); `xs`, Rhea's `xs` height
+ * and type (`h-6 text-xs`) with 6px sides and 10px icons, so Search's five
+ * filters fit one line in the 360px sidebar (Rhea's own xs sides, 10px,
+ * left them 48px over; docs/RULES.md lists the deviation).
  */
-export const chipClass = (selected: boolean) =>
+const CHIP_SIZE = {
+  sm: "h-7 min-w-7 px-2.5 text-sm has-data-[icon=inline-end]:pr-1.5 [&_svg:not([class*='size-'])]:size-4",
+  xs: "h-6 min-w-6 px-1.5 text-xs has-data-[icon=inline-end]:pr-1 [&_svg:not([class*='size-'])]:size-2.5",
+} as const;
+const CHIP_ON_PAD = { sm: "pl-1.5", xs: "pl-1" } as const;
+
+export type ChipSize = keyof typeof CHIP_SIZE;
+
+/**
+ * A chip's look, selected or not, at a size. The padding and colors move on
+ * the quick token as the check opens; Reduce Motion stops them.
+ */
+export const chipClass = (selected: boolean, size: ChipSize = "sm") =>
   cn(
-    "inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border px-2.5 font-medium text-sm outline-hidden has-data-[icon=inline-end]:pr-1.5",
+    "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border font-medium outline-hidden",
+    CHIP_SIZE[size],
     "transition-[padding,color,background-color,border-color] duration-(--dur-quick) ease-out motion-reduce:transition-none",
-    "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+    "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     CHIP_TOUCH,
-    selected ? CHIP_SELECTED : CHIP_UNSELECTED,
+    selected ? cn(CHIP_SELECTED, CHIP_ON_PAD[size]) : CHIP_UNSELECTED,
   );
 
 /**
@@ -88,13 +103,14 @@ export function Chip({
   className,
   children,
   type = "button",
+  size = "sm",
   ...props
-}: ComponentProps<"button"> & { on: boolean }) {
+}: ComponentProps<"button"> & { on: boolean; size?: ChipSize }) {
   return (
     <button
       type={type}
       data-slot="chip"
-      className={cn(chipClass(on), className)}
+      className={cn(chipClass(on, size), className)}
       {...props}
     >
       <ChipCheck on={on} />

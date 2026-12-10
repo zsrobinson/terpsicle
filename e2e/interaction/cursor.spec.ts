@@ -29,7 +29,7 @@ const INTERACTIVE = [
   '[role="checkbox"]',
   '[role="switch"]',
   '[role="link"]',
-  '[data-slot$="trigger"]',
+  '[data-slot$="trigger"]:not([data-slot="tooltip-trigger"])',
   "[onclick]",
 ].join(", ");
 
@@ -192,4 +192,22 @@ test("the Blocks form's Add block, disabled until there's a label, shows not-all
   expect(cursors.length).toBeGreaterThan(1);
   expect(new Set(cursors)).toEqual(new Set(["not-allowed"]));
   expect(wrong(await collect(page))).toEqual([]);
+});
+
+test("words with only a tooltip keep the default cursor", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await open(page, "/schedule");
+  const stray = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-slot="tooltip-trigger"]')]
+      .filter(
+        (el) =>
+          !el.matches(
+            'button, a[href], input, select, textarea, summary, label, [role], [tabindex]:not([tabindex="-1"]), [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"])',
+          ),
+      )
+      .filter((el) => getComputedStyle(el).cursor === "pointer")
+      .map((el) => el.outerHTML.slice(0, 100)),
+  );
+  expect(stray).toEqual([]);
 });

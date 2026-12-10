@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
 import { TONE_FILL } from "~/lib/emphasis";
+import { Badge } from "~/ui/badge";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -233,16 +234,11 @@ export function ProblemsCount({
   counts: Record<Severity, number>;
 }) {
   const { tone, Icon } = problemsLook(counts);
+  // The kit's badge: the pill the header's count is, never a square box.
   return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1.5 px-1.5 text-xs",
-        TONE_CLASS[tone],
-        tone === "none" && "text-muted",
-      )}
-    >
-      <Icon size={13} aria-hidden="true" />
+    <Badge className={cn(TONE_CLASS[tone], tone === "none" && "text-muted")}>
+      <Icon aria-hidden="true" />
       <span className="tnum">{problemCountWords(counts)}</span>
-    </span>
+    </Badge>
   );
 }

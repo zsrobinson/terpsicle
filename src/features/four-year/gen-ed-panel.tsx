@@ -49,13 +49,24 @@ function Pips({ p }: { p: GenEdProgress }) {
   );
 }
 
+/**
+ * What the GenEds' gliding fill goes to: only a row that does something (a
+ * short category, whose whole row is its "Find"). A met category's row does
+ * nothing, so it takes no fill (docs/RULES.md, C3).
+ */
+export const GEN_ED_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
+
 function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
   const nav = usePlanNav();
   const met = p.short === 0;
   const code = p.searchCodes[0];
+  const find = findColumn && !met && code !== undefined;
   return (
     <ListRow
       as="li"
+      // The whole row is "Find"'s target: its button covers the row.
+      data-row-target={find ? "" : undefined}
+      className={cn(find && "relative")}
       secondary={<span className="tnum">{genEdProgressLabel(p)}</span>}
       // The pips sit in the right-hand column, where Credits' figures sit,
       // so every row's name starts at the panel's gutter.
@@ -67,6 +78,11 @@ function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
               <Button
                 variant="ghost"
                 size="row"
+                // Covers the row, so a click anywhere on it finds a course
+                // (the row's pointer and fill). Positioned by the row, not
+                // the button: no press nudge, which would make the button
+                // the cover's box mid-click and lose the click.
+                className="static before:absolute before:inset-0 active:not-aria-[haspopup]:translate-none"
                 aria-label={`Find ${/^[AEFHILMNORSX]/.test(code) ? "an" : "a"} ${code} course`}
                 onClick={() => {
                   nav.go({
@@ -117,9 +133,15 @@ function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
 export function GenEdPanel({
   columns = false,
   nested = false,
+  glide = true,
 }: {
   columns?: boolean;
   nested?: boolean;
+  /**
+   * Its own gliding fill over all four groups. Off where the page around it
+   * draws one over a longer list (Progress, with its credit rows).
+   */
+  glide?: boolean;
 }) {
   const { genEds } = useModel();
   const readOnly = usePlanReadOnly();
@@ -129,7 +151,15 @@ export function GenEdPanel({
     !readOnly && genEds.progress.some((p) => p.short > 0 && p.searchCodes[0]);
   return (
     <div className="pb-2">
-      <div className={cn(columns && "md:grid md:grid-cols-2")}>
+      {/* One list, so hover glides across the groups' labels from row to
+          row (~/ui/glide). */}
+      <div
+        className={cn(
+          glide && GLIDE_GROUP,
+          columns && "md:grid md:grid-cols-2",
+        )}
+      >
+        {glide ? <GlideFill items={GEN_ED_GLIDE_ITEMS} /> : null}
         {GROUPS.map((group, i) => (
           <section
             key={group}
@@ -139,7 +169,12 @@ export function GenEdPanel({
             )}
           >
             <GroupHeader
-              title={group}
+              // Under Progress's "GenEds", a step under it: the same small
+              // size, a step lighter in weight and ink, so a group never
+              // outweighs the section that holds it (docs/RULES.md, T3).
+              title={
+                nested ? <span className="emph-secondary">{group}</span> : group
+              }
               headingLevel={nested ? 4 : 3}
               nested={nested}
               // The section's own band sits right above the first group.
@@ -147,17 +182,13 @@ export function GenEdPanel({
                 nested && (i === 0 || (columns && i === 1)) && "border-t-0",
               )}
             />
-            <div className={GLIDE_GROUP}>
-              {/* Hover glides from row to row (~/ui/glide). */}
-              <GlideFill />
-              <ul>
-                {genEds.progress
-                  .filter((p) => p.requirement.group === group)
-                  .map((p) => (
-                    <Row key={p.requirement.id} p={p} findColumn={findColumn} />
-                  ))}
-              </ul>
-            </div>
+            <ul>
+              {genEds.progress
+                .filter((p) => p.requirement.group === group)
+                .map((p) => (
+                  <Row key={p.requirement.id} p={p} findColumn={findColumn} />
+                ))}
+            </ul>
           </section>
         ))}
       </div>

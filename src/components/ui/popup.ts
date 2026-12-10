@@ -3,9 +3,13 @@
 // one card: Rhea's rounded paper card with a soft ring and shadow, and the
 // soft gray highlight (docs/DESIGN.md §7.3).
 
-/** A popup's card. */
+/**
+ * A popup's card: Rhea's popover surface (its own `popover` color, a step
+ * off the page, with Rhea's ring and large shadow), 14px: its 4px of padding
+ * around 10px items (docs/RULES.md, R3).
+ */
 export const POPUP_CARD =
-  "rounded-2xl bg-raised text-fg shadow-lg outline-none ring-1 ring-fg/5 dark:ring-fg/10";
+  "rounded-xl bg-popover text-fg shadow-lg outline-none ring-1 ring-fg/5 dark:ring-fg/10";
 
 /**
  * A floating layer's way in and out (docs/PRODUCT-MODEL.md §5, row 6): it
@@ -29,13 +33,13 @@ export const DIALOG_MOTION = `data-starting-style:scale-97 data-ending-style:sca
 export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;
 
 /**
- * One row of a menu (Rhea's 28px, 44px on phones). An item with a second
- * line (`data-item-hint`) takes the multi-line corner (docs/RULES.md, R2).
+ * One row of a menu (Rhea's 28px, 44px on phones), at the app's one item
+ * corner, 10px (docs/RULES.md, R2).
  * Its highlight is the menu's gliding fill (`GlideFill`); a finger, which
  * the fill skips, gets its own.
  */
 export const MENU_ITEM =
-  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-xl has-data-item-hint:rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /**
  * A checkable item's room for its check (Rhea's `pr-8`), and the check

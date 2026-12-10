@@ -18,51 +18,46 @@ export const RADIUS = {
    * map's label. A real button is the kit's `Button`.
    */
   control: "rounded-2xl",
-  /** R2: one line of a list or menu, Rhea's item: 14px, a pill at 28px. */
-  row: "rounded-xl",
-  /** R2: a row of two or more lines: 10px, never a pill behind a paragraph. */
+  /**
+   * R2: every row of a list and every item of a menu or select, one line or
+   * several: 10px (`rounded-lg`). One corner for all of them, so lists side
+   * by side never show two radii.
+   */
+  row: "rounded-lg",
+  /** `row`, kept as a name for call sites that say they're multi-line. */
   rowMulti: "rounded-lg",
   /**
    * `row`'s corner on a row's `after:` overlay: the press target stretched
    * over a whole row, so its focus ring has the row's shape.
    */
-  rowAfter: "after:rounded-xl",
+  rowAfter: "after:rounded-lg",
   /**
-   * R3: a card with Rhea's 20px padding: `min(radius-4xl, 24px)`. Only
-   * for that padding; a tighter container is `denseContainer`.
+   * R3: a card or panel: 14px (`rounded-xl`), app-wide, whatever its
+   * padding. A container holding rows is concentric (its padding + the
+   * rows' 10px): with 4px of padding, this same 14px.
    */
-  container: "rounded-[min(var(--radius-4xl),24px)]",
+  container: "rounded-xl",
   /** R3: a sheet rising from a phone's bottom edge: Rhea's drawer, top corners. */
   sheetTop: "rounded-t-[min(var(--radius-4xl),24px)]",
   /**
-   * R3: a container with 12px of padding or less around rows, or a menu
-   * panel: 18px at most, so its corner stays concentric with the rows'.
+   * R3: a container holding rows with 4px of padding (a menu panel, a
+   * semester's list): 4 + 10 = 14px.
    */
-  denseContainer: "rounded-2xl",
-  /**
-   * R3, worked out: a card with 4px of padding around blocks (8px): 12px.
-   * Plan's semester cards.
-   */
-  aroundBlocks: "rounded-[calc(var(--radius-md)+--spacing(1))]",
-  /**
-   * R3, worked out: a card with 12px of padding around square cells: 12px,
-   * its padding. A course's facts strip.
-   */
-  aroundCells: "rounded-[--spacing(3)]",
+  denseContainer: "rounded-xl",
   /** `denseContainer` on phones only (a list that's a card on a phone). */
-  denseContainerPhone: "max-md:rounded-2xl",
+  denseContainerPhone: "max-md:rounded-xl",
   /** `denseContainer`'s top corners alone, on phones only. */
-  denseContainerTopPhone: "max-md:rounded-t-2xl",
+  denseContainerTopPhone: "max-md:rounded-t-xl",
   /** `denseContainer` from a tablet up (a page that's a card on a desktop). */
-  denseContainerWide: "md:rounded-2xl",
+  denseContainerWide: "md:rounded-xl",
   /**
    * R3: a box with no padding inside a container (a map, a mini calendar,
-   * a table's frame): 10px, inside a container's 18px less its 8px gap.
+   * a table's frame): 10px, inside a container's 14px less its 4px gap.
    */
   inset: "rounded-lg",
   /**
-   * A block on a calendar or a board (a meeting, a planned course, a
-   * semester's cell): 8px. Blocks tile a grid; a pill would leave gaps.
+   * A block on a calendar (a meeting, a class, a draft): 8px. Blocks tile
+   * a time grid. A list's row, Plan's courses included, is `row`.
    */
   block: "rounded-md",
   /** A block's top-left corner alone (a thread's elbow in a chat reply). */

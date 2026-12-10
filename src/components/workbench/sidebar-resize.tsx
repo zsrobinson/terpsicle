@@ -139,13 +139,18 @@ export function SidebarResizeHandle({
         onLostPointerCapture={endDrag}
         onDoubleClick={() => setWidth(SIDEBAR_WIDTH.default)}
         onKeyDown={onKeyDown}
-        className="group -right-1 absolute inset-y-0 z-30 w-2 cursor-col-resize touch-none outline-none"
+        // Wholly inside the sidebar's edge, all 8px of it above what's in
+        // the panel: the sidebar clips what runs past it (styles.css,
+        // `[data-slide-panel]`, for its slide), so half a handle hung over
+        // the calendar was cut off there, and a drag from the visible
+        // border selected the calendar's text (review round 3).
+        className="group absolute inset-y-0 right-0 z-30 w-2 cursor-col-resize touch-none outline-none"
       >
-        {/* Sits on the sidebar's own hairline; shows only on hover, focus or drag. */}
+        {/* Beside the sidebar's own hairline; shows only on hover, focus or drag. */}
         <span
           aria-hidden="true"
           className={cn(
-            "-translate-x-1/2 pointer-events-none absolute inset-y-0 left-1/2 w-0.5 transition-colors duration-(--dur-quick)",
+            "pointer-events-none absolute inset-y-0 right-0 w-0.5 transition-colors duration-(--dur-quick)",
             dragging
               ? "bg-fg/40"
               : "bg-transparent group-hover:bg-hairline-strong group-focus-visible:bg-fg/40",

@@ -78,7 +78,7 @@ export function FilterChips({
     // WCAG 1.4.10).
     <div
       data-testid="search-filters"
-      className={cn("flex flex-wrap items-center gap-x-0.5", CHIP_ROWS)}
+      className={cn("flex flex-wrap items-center gap-x-px", CHIP_ROWS)}
     >
       {show.includes("gen-eds") ? (
         <MultiChip
@@ -183,6 +183,7 @@ function ToggleChip({
     <WithTooltip label={tooltip}>
       <Chip
         on={on}
+        size="xs"
         aria-pressed={on}
         aria-label={shown === label ? undefined : label}
         onClick={onToggle}
@@ -223,11 +224,11 @@ function MultiChip<T extends string | number>({
       trigger={
         <Chip
           on={active}
+          size="xs"
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
-          <span className={cn(active && label === "Gen-eds" && "ident")}>
-            {summary(label, ordered)}
-          </span>
+          {/* Geist like every chip, tabular figures for the count. */}
+          <span className="tnum">{summary(label, ordered)}</span>
           {/* Rhea's inline-end icon: the chip's end tightens around it. */}
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>

@@ -27,7 +27,9 @@ export function WorkbenchRail({
     <div className="flex w-[62px] shrink-0 flex-col items-center overflow-y-auto border-hairline border-r bg-panel py-2 [scrollbar-width:none]">
       <nav
         aria-label={label}
-        className={cn("flex flex-col items-center gap-0.5", GLIDE_GROUP)}
+        // No gaps: items touch, so the pointer never crosses dead space
+        // (cursor auto under a fill that still shows an item).
+        className={cn("flex flex-col items-center", GLIDE_GROUP)}
       >
         {/* Hover glides from view to view (4B). */}
         <GlideFill />
@@ -104,7 +106,12 @@ export function RailButton({
         )}
       >
         <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
-        <span className="font-medium text-2xs">{label}</span>
+        {/* Medium when selected, regular otherwise (RULES C3). */}
+        <span
+          className={cn("text-2xs", selected ? "font-medium" : "font-normal")}
+        >
+          {label}
+        </span>
         {badge}
       </button>
     </WithTooltip>

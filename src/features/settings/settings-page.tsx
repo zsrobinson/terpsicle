@@ -6,6 +6,7 @@ import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
@@ -54,7 +55,13 @@ export function SettingsPage() {
   return (
     <SitePage>
       <PageHeader title="Settings" />
-      <nav aria-label="Settings" aria-busy={status === "loading"}>
+      <nav
+        aria-label="Settings"
+        aria-busy={status === "loading"}
+        // Hover glides from row to row (~/ui/glide).
+        className={GLIDE_GROUP}
+      >
+        <GlideFill />
         <ul className="flex flex-col">
           {sections.map((section) => (
             <li
@@ -85,11 +92,11 @@ function SectionRow({ section }: { section: SettingsSection }) {
       <Link
         to={section.path}
         data-settings-section={section.id}
-        // Rhea's item: inset so the words line up with the column, a
-        // rounded fill on hover and the soft gray where it's the page
-        // you're on, never inverted, and no rules between rows.
+        // Rhea's item: inset so the words line up with the column, the
+        // list's gliding fill on hover and the soft gray where it's the
+        // page you're on, never inverted, and no rules between rows.
         className={cn(
-          "-mx-2 block text-fg transition-colors hover:bg-hover data-[status=active]:bg-hover",
+          "-mx-2 block text-fg transition-colors data-[status=active]:bg-hover",
           RADIUS.rowMulti,
         )}
       >

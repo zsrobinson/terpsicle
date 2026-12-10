@@ -113,7 +113,7 @@ describe("ListRow", () => {
     // Rhea's items: spacing and the hover fill separate rows, not lines.
     for (const id of ["first", "last"]) {
       expect(screen.getByTestId(id).className).not.toMatch(/border-b/);
-      expect(screen.getByTestId(id)).toHaveClass("rounded-xl", "mx-2");
+      expect(screen.getByTestId(id)).toHaveClass("rounded-lg", "mx-2");
     }
   });
 

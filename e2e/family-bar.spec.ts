@@ -143,11 +143,11 @@ test("hovering a tab opens only its name, and the tab under the pointer never ch
   expect(new Set(await tabsUnder(page, chat))).toEqual(new Set(["chat"]));
   expect(await openNames(page)).toEqual(["Chat"]);
 
-  // On to the next one: Chat stays open while the pointer's on the tabs,
-  // since closing it would slide Todo out from under the pointer.
+  // On to the next one: Chat's name, drawn over the tabs after it, closes,
+  // and nothing moves either way (review round 3).
   const todo = await center(tab(page, "Todo"));
   expect(new Set(await tabsUnder(page, todo))).toEqual(new Set(["todo"]));
-  expect(await openNames(page)).toEqual(["Chat", "Todo"]);
+  expect(await openNames(page)).toEqual(["Todo"]);
 
   // Back to the left: the tabs to its right close, and it doesn't move.
   const schedule = await center(tab(page, "Schedule"));

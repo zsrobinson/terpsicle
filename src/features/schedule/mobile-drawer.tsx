@@ -4,7 +4,7 @@ import {
   WorkbenchDrawer,
 } from "~/components/workbench/drawer";
 import type { RailTab } from "~/core/schema";
-import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
+import { useCreditsLabel, useCurrentPlan } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { ScheduleDrawerStrip } from "./drawer-strip";
 import { currentView } from "./schedule-nav";
@@ -102,22 +102,23 @@ export function MobileDrawer() {
 function useSchedulePeek(): DrawerPeek {
   const { view, stack } = useSidebarStack();
   const current = useCurrentPlan();
-  const catalog = useTermCatalog(current?.termId ?? null);
   const credits = useCreditsLabel();
   const top = stack.at(-1);
   if (top) return { name: drillName(top) };
   const name = tabById(view.tab).label;
-  if (view.tab !== "courses" || !current) return { name };
+  if (view.tab !== "courses") return { name };
+  // Until the plan and its courses' departments are in, the credits would
+  // count only what's loaded ("0 credits", then "16"): a skeleton instead.
+  if (!current) return { name, status: null };
+  if (current.plan.courses.length === 0)
+    return { name, status: "No courses yet" };
+  // Null while the credits would be wrong (~/state/hooks).
+  if (!credits) return { name, status: null };
   const placed = current.plan.courses.filter(
     (c) => c.sectionCode !== null,
   ).length;
-  if (current.plan.courses.length === 0)
-    return { name, status: "No courses yet" };
   const count = `${placed} ${placed === 1 ? "course" : "courses"}`;
-  return {
-    name,
-    status: catalog && credits ? `${count}, ${credits}` : count,
-  };
+  return { name, status: `${count}, ${credits}` };
 }
 
 /**

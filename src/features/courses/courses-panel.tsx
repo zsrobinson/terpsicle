@@ -140,10 +140,11 @@ export function CoursesPanel() {
       <PanelBody>
         <DraftLine current={current} />
         {placed.length > 0 ? <SeatsFreshnessRow termId={plan.termId} /> : null}
-        {placed.length > 0 ? (
-          // Hover glides from row to row (~/ui/glide).
-          <div className={GLIDE_GROUP}>
-            <GlideFill />
+        {/* One list for hover, placed and bookmarked: the fill glides from
+            row to row across the "Bookmarked" label (~/ui/glide). */}
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
+          {placed.length > 0 ? (
             <ul aria-label={`Courses in ${plan.name}`}>
               {placed.map((entry) => (
                 <PlacedRow
@@ -159,18 +160,15 @@ export function CoursesPanel() {
                 />
               ))}
             </ul>
-          </div>
-        ) : null}
-        {/* A shared plan can't bookmark anything, so it gets no "bookmark one" hint. */}
-        {bookmarked.length > 0 || (placed.length > 0 && !readOnly) ? (
-          <>
-            <SectionHeader
-              title="Bookmarked"
-              count={bookmarked.length > 0 ? bookmarked.length : undefined}
-            />
-            {bookmarked.length > 0 ? (
-              <div className={GLIDE_GROUP}>
-                <GlideFill />
+          ) : null}
+          {/* A shared plan can't bookmark anything, so it gets no "bookmark one" hint. */}
+          {bookmarked.length > 0 || (placed.length > 0 && !readOnly) ? (
+            <>
+              <SectionHeader
+                title="Bookmarked"
+                count={bookmarked.length > 0 ? bookmarked.length : undefined}
+              />
+              {bookmarked.length > 0 ? (
                 <ul aria-label="Bookmarked" className="pb-3">
                   {bookmarked.map((entry) => (
                     <BookmarkRow
@@ -182,15 +180,15 @@ export function CoursesPanel() {
                     />
                   ))}
                 </ul>
-              </div>
-            ) : (
-              <PanelNote className="pt-0 text-faint">
-                Courses you're considering but haven't placed show up here.
-                Bookmark one from its details.
-              </PanelNote>
-            )}
-          </>
-        ) : null}
+              ) : (
+                <PanelNote className="pt-0 text-faint">
+                  Courses you're considering but haven't placed show up here.
+                  Bookmark one from its details.
+                </PanelNote>
+              )}
+            </>
+          ) : null}
+        </div>
         {/* An empty plan's four-year courses are its first visit's
             button, on the canvas. */}
         {readOnly || plan.courses.length === 0 ? null : (
@@ -220,6 +218,16 @@ function problemsByCourse(
   }
   return out;
 }
+
+/**
+ * A row's main button covers the whole row, so the pointer and a click work
+ * anywhere the hover fill shows (docs/RULES.md, C3): the seats' column
+ * opens the course too.
+ */
+const ROW_COVER = "after:absolute after:inset-0";
+
+/** The row's other controls (the color dot, ⋯) stay above the cover. */
+const ABOVE_COVER = "relative z-10";
 
 function PlacedRow({
   entry,
@@ -264,14 +272,17 @@ function PlacedRow({
       arrive={arrive}
       // Two or more lines: the multi-line corner (docs/RULES.md, R2).
       align="start"
-      // Lit while its ⋯ menu, right-click menu or color dot is open.
-      className="group hover:bg-hover menu-open:bg-hover-weak"
+      // Lit while its ⋯ menu, right-click menu or color dot is open. The
+      // whole row opens the course: its button covers it (`ROW_COVER`).
+      className="group relative hover:bg-hover menu-open:bg-hover-weak"
       lead={
-        <CourseColorPicker
-          courseCode={courseCode}
-          color={color}
-          readOnly={readOnly}
-        />
+        <span className={ABOVE_COVER}>
+          <CourseColorPicker
+            courseCode={courseCode}
+            color={color}
+            readOnly={readOnly}
+          />
+        </span>
       }
       trail={
         // The ⋯ menu sits under the seats, in the trail column, instead of
@@ -282,7 +293,7 @@ function PlacedRow({
             <RowMenu
               courseCode={courseCode}
               placed={{ sectionCode, color }}
-              className="-mr-1"
+              className={cn("-mr-1", ABOVE_COVER)}
             />
           )}
         </span>
@@ -298,7 +309,7 @@ function PlacedRow({
         <button
           type="button"
           onClick={() => openCourse(courseCode)}
-          className="block w-full text-left"
+          className={cn("block w-full text-left", ROW_COVER)}
           data-testid={`course-row-${courseCode}`}
           // Grows into course details' header (~/lib/view-transition).
           data-vt-course={courseCode}
@@ -396,7 +407,7 @@ function BookmarkRow({
     <ListRow
       arrive={arrive}
       density="compact"
-      className="group hover:bg-hover menu-open:bg-hover-weak"
+      className="group relative hover:bg-hover menu-open:bg-hover-weak"
       lead={
         <Bookmark
           size={12}
@@ -407,7 +418,11 @@ function BookmarkRow({
       }
       trail={
         readOnly ? undefined : (
-          <RowMenu courseCode={courseCode} placed={null} className="-mr-1" />
+          <RowMenu
+            courseCode={courseCode}
+            placed={null}
+            className={cn("-mr-1", ABOVE_COVER)}
+          />
         )
       }
     >
@@ -415,7 +430,10 @@ function BookmarkRow({
         <button
           type="button"
           onClick={() => openCourse(courseCode)}
-          className="flex w-full items-baseline gap-2 text-left"
+          className={cn(
+            "flex w-full items-baseline gap-2 text-left",
+            ROW_COVER,
+          )}
           data-vt-course={courseCode}
         >
           <span className="ident font-semibold text-sm">{courseCode}</span>

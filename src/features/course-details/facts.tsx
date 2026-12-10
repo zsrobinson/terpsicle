@@ -7,7 +7,6 @@ import type { PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
 import { DENSE_CARD_SURFACE } from "~/ui/card";
-import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import type { DetailsCourse } from "./header";
@@ -65,12 +64,7 @@ export function CourseFacts({
 
   return (
     <div
-      className={cn(
-        DENSE_CARD_SURFACE,
-        // 12px cells, square inside: the card's corner is its padding (R3).
-        RADIUS.aroundCells,
-        "mt-3 overflow-hidden",
-      )}
+      className={cn(DENSE_CARD_SURFACE, "mt-3 overflow-hidden")}
       data-testid="course-facts"
     >
       <dl className="grid grid-cols-3 divide-x divide-fg/5 dark:divide-fg/10">
@@ -159,7 +153,9 @@ function Fact({
         className="min-w-0 px-3 py-3 outline-none focus-visible:bg-hover"
         data-testid={testId}
       >
-        <dt className="emph-meta truncate">{label}</dt>
+        {/* Wraps with its value when the card is narrow, never cut short
+            ("Average G…" over a whole value; docs/RULES.md, L4). */}
+        <dt className="emph-meta text-balance">{label}</dt>
         <dd className="mt-0.5">
           {value === null ? (
             <Skeleton className="my-1 h-3.5 w-12" />

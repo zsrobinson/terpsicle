@@ -19,6 +19,7 @@ import {
   topBarHeight,
 } from "~/lib/drawer-heights";
 import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A workbench on a phone (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the same
@@ -218,8 +219,11 @@ function usePainted(): boolean {
 export interface DrawerPeek {
   /** "Courses", "CMSC351". */
   name: string;
-  /** One line of facts: "4 courses, 14 credits". */
-  status?: string;
+  /**
+   * One line of facts: "4 courses, 14 credits". `null` while they're still
+   * being counted: a skeleton in their place, never a number that's wrong.
+   */
+  status?: string | null;
 }
 
 export function WorkbenchDrawer({
@@ -590,7 +594,14 @@ function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
           )}
         />
         <span className="emph-heading min-w-0 truncate">{peek.name}</span>
-        {peek.status ? (
+        {peek.status === null ? (
+          <>
+            <span aria-hidden="true" className="text-faint">
+              ·
+            </span>
+            <Skeleton className="h-3 w-32 shrink" />
+          </>
+        ) : peek.status ? (
           <>
             <span aria-hidden="true" className="text-faint">
               ·
