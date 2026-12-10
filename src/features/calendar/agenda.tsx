@@ -26,7 +26,7 @@ import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 
-export { DayAgendaSkeleton } from "./agenda-skeleton";
+export { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 
 import { classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";

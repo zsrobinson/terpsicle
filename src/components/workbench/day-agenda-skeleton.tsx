@@ -2,9 +2,9 @@ import { cn } from "cn";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 
-// Its own small module: the scheduler's loading frame draws it on a phone
-// before the calendar's code arrives (~/features/site/route-states), so it
-// brings nothing of the calendar's with it.
+// Shared, not the calendar's: the scheduler's loading frame draws it on a phone
+// before the calendar's code arrives (~/features/site/route-states), and that
+// frame loads on every route, where no scheduler module may (check-bundle).
 
 /**
  * The day while the plan loads, in the day's own shape: its day picker and
