@@ -63,8 +63,9 @@ function collect(page: Page) {
         return {
           what: `<${el.tagName.toLowerCase()}${role ? ` role=${role}` : ""}${slot}> "${label}"`,
           cursor: getComputedStyle(el).cursor,
+          // A tooltip's wrapper around a disabled control is disabled too.
           disabled: el.matches(
-            ':disabled, [aria-disabled="true"], [data-disabled]',
+            ':disabled, [aria-disabled="true"], [data-disabled], [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"])',
           ),
           textField:
             el instanceof HTMLTextAreaElement ||
@@ -137,6 +138,7 @@ test("a disabled control shows not-allowed, a field the text cursor", {
       <button type="button" id="on">On</button>
       <button type="button" id="off" disabled>Off</button>
       <div role="button" id="soft-off" aria-disabled="true">Soft off</div>
+      <span data-slot="tooltip-trigger" id="wrapper"><button type="button" disabled>Wrapped</button></span>
       <input type="text" id="field" aria-label="Field" />`;
     document.body.append(host);
     const cursor = (id: string) => {
@@ -147,6 +149,7 @@ test("a disabled control shows not-allowed, a field the text cursor", {
       on: cursor("on"),
       off: cursor("off"),
       softOff: cursor("soft-off"),
+      wrapper: cursor("wrapper"),
       field: cursor("field"),
     };
     host.remove();
@@ -156,6 +159,37 @@ test("a disabled control shows not-allowed, a field the text cursor", {
     on: "pointer",
     off: "not-allowed",
     softOff: "not-allowed",
+    wrapper: "not-allowed",
     field: expect.stringMatching(/^(?:text|auto)$/),
   });
+});
+
+test("the Blocks form's Add block, disabled until there's a label, shows not-allowed", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await page.goto("/schedule?demo=1");
+  await page
+    .getByRole("navigation", { name: "Sidebar tabs" })
+    .getByRole("button", { name: /^Blocks/ })
+    .click();
+  await page.getByRole("button", { name: "Add a block" }).click();
+  const form = page.getByRole("form", { name: "Add block" });
+  const add = form.getByRole("button", { name: "Add block" });
+  await expect(add).toBeDisabled();
+  // The button and the wrapper that carries its tooltip, and everything
+  // between them and the pointer.
+  const cursors = await add.evaluate((button) => {
+    const out: string[] = [];
+    for (
+      let el: Element | null = button;
+      el && el.tagName !== "FORM";
+      el = el.parentElement
+    )
+      if (el.matches('button, [data-slot$="trigger"]'))
+        out.push(getComputedStyle(el).cursor);
+    return out;
+  });
+  expect(cursors.length).toBeGreaterThan(1);
+  expect(new Set(cursors)).toEqual(new Set(["not-allowed"]));
+  expect(wrong(await collect(page))).toEqual([]);
 });

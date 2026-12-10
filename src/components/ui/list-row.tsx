@@ -14,7 +14,8 @@ import { WithTooltip } from "./tooltip";
 // muted at 12px under it; `trail` is right-aligned tabular facts; `action` is
 // one small button. Hover is `bg-hover` (the caller's, when the row does
 // something), and it stays while the row's own menu or popover is open:
-// `hover:bg-hover menu-open:bg-hover` (the variant is in styles.css). In a
+// `hover:bg-hover menu-open:bg-hover-weak` (the variant is in styles.css;
+// styles.css draws a row's hover at the weak strength, RULES C3). In a
 // list with a `GlideFill`, the list's one gliding fill is the hover instead.
 // The current row has the hover's own surface and a medium-weight primary
 // line, never a darker fill or a product tint (docs/RULES.md, C3); a picked
@@ -104,7 +105,11 @@ export function ListRow({
           : "transition-colors",
         align === "start" ? "items-start" : "items-center",
         density === "compact" ? "min-h-7 py-1" : "py-2",
-        state === "previewed" || state === "current" ? "bg-hover" : undefined,
+        state === "current"
+          ? "bg-hover"
+          : state === "previewed"
+            ? "bg-hover-weak"
+            : undefined,
         className,
       )}
     >

@@ -262,8 +262,10 @@ function PlacedRow({
   const row = (
     <ListRow
       arrive={arrive}
+      // Two or more lines: the multi-line corner (docs/RULES.md, R2).
+      align="start"
       // Lit while its ⋯ menu, right-click menu or color dot is open.
-      className="group items-start hover:bg-hover menu-open:bg-hover"
+      className="group hover:bg-hover menu-open:bg-hover-weak"
       lead={
         <CourseColorPicker
           courseCode={courseCode}
@@ -394,7 +396,7 @@ function BookmarkRow({
     <ListRow
       arrive={arrive}
       density="compact"
-      className="group hover:bg-hover menu-open:bg-hover"
+      className="group hover:bg-hover menu-open:bg-hover-weak"
       lead={
         <Bookmark
           size={12}

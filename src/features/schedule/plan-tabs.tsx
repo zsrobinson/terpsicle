@@ -206,9 +206,11 @@ function PlanTab({
         // Rhea's toggle: a 32px pill (docs/RULES.md, R1).
         "flex h-8 shrink items-center transition-colors",
         RADIUS.control,
-        // The open plan: the hover's surface and medium weight, over the
-        // plans' gliding fill, never a darker one (C3).
-        active && "bg-hover",
+        // The open plan: Rhea's active trigger, raised onto paper with a
+        // small shadow (in dark, the field's edge), its name medium; the
+        // others plain, with the weak gliding hover (docs/RULES.md, C4).
+        active &&
+          "bg-raised shadow-sm ring-1 ring-fg/5 dark:bg-input/30 dark:ring-input",
       )}
     >
       <WithTooltip
@@ -261,11 +263,10 @@ function PlanTab({
             <button
               type="button"
               aria-label={`${plan.name} options`}
-              // The kit's ghost icon button at Rhea's xs; on the open tab's
-              // gray it lifts to paper rather than vanish into it.
+              // The kit's ghost icon button at Rhea's xs, on the raised tab.
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-xs" }),
-                "mr-1 text-muted hover:bg-raised data-popup-open:bg-raised max-sm:mr-0.5",
+                "mr-1 text-muted max-sm:mr-0.5",
               )}
             >
               {/* An ellipsis, not a chevron: the term beside the tabs has

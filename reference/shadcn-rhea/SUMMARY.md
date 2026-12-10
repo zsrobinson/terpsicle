@@ -20,6 +20,27 @@ The CLI step (`npx shadcn view/add --dry-run`) wasn't needed; the registry serve
 
 Files: raw JSON is in `rhea/raw/base-{rhea,luma,nova}/` and GitHub files are in `rhea/raw/github/`. The component `.tsx` extracted from the JSON is in `rhea/src/`, and the per-slot class dumps are in `rhea/extracted/`.
 
+## 0. The owner's preset: `b27GcrRo`
+
+Decoded 2026-12-10 with shadcn's own codec, `decodePreset` in `packages/registry/src/preset/preset.ts` (github.com/shadcn-ui/ui, last commit to that file `05e734641b76aec67a1bed32b0ef9fee28a02047`; copied to `raw/github/preset.ts`). The leading `b` is format v2; the rest is base62 for a bit-packed integer, one field after another in `PRESET_FIELDS_V2` order. Re-encoding the decoded config with `encodePreset` gives `b27GcrRo` again.
+
+| Option | Value | Where it comes from |
+|---|---|---|
+| style | `rhea` | the preset code |
+| base | `base` (so `base-rhea`) | not in the code: `/create` reads `?base=` and defaults to `"base"` (`apps/v4/app/(app)/(create)/lib/parse-config.ts`, copied to `raw/github/create-parse-config.ts`) |
+| baseColor | `neutral` | the preset code |
+| theme | `neutral` | the preset code |
+| chartColor | `neutral` | the preset code |
+| radius | **`default`** (the theme's `--radius: 0.625rem`) | the preset code |
+| menuAccent | `subtle` | the preset code |
+| menuColor | `default` | the preset code |
+| font | `inter` | the preset code |
+| fontHeading | `inherit` | the preset code |
+| iconLibrary | `lucide` | the preset code |
+| pointer | `false` | not in the code: `/create` reads `?pointer=true`, and it's off otherwise |
+
+This is exactly shadcn/create's `base-rhea` preset (section 1). The radius is `default`, so our `--radius` stays 0.625rem. Terpsicle turns the pointer on anyway, as a deliberate choice (docs/RULES.md, P1).
+
 ## 1. Style entry and theme (cssVars)
 
 - **The `style` / `index` registry:style item has `"cssVars": {}`, so it is empty.** It only adds `@import "tw-animate-css"`, `@import "shadcn/tailwind.css"`, plus `@layer base { * { @apply border-border outline-ring/50 } body { @apply bg-background text-foreground } }`.

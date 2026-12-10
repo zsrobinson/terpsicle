@@ -10,7 +10,6 @@ import {
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { PEEK_REM } from "~/lib/drawer-heights";
-import { RADIUS } from "~/ui/radius";
 import { ChunkLoadError, PanelLoadBoundary } from "../panel-load-boundary";
 import { SidebarResizeHandle } from "./sidebar-resize";
 
@@ -85,7 +84,11 @@ export function Workbench({
         <>
           {main}
           <PanelLoadBoundary title="Sidebar">
-            <Suspense fallback={<DrawerPlaceholder />}>{drawer}</Suspense>
+            {/* Nothing until the drawer's code arrives: it paints whole, its
+                handle and its tool's name in its first frame, never an
+                empty panel first (it's fixed over the canvas, which keeps
+                the peek row's room, so nothing moves). */}
+            <Suspense fallback={null}>{drawer}</Suspense>
           </PanelLoadBoundary>
         </>
       ) : (
@@ -138,20 +141,6 @@ export function WorkbenchSidebar({
         <SidebarResizeHandle controls={id} width={width} onWidth={onWidth} />
       )}
     </aside>
-  );
-}
-
-/** The drawer's resting edge while its code arrives, so nothing jumps. */
-function DrawerPlaceholder() {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-40 bg-raised shadow-drawer ring-1 ring-keyline",
-        RADIUS.sheetTop,
-      )}
-      style={{ height: PEEK_CSS }}
-    />
   );
 }
 

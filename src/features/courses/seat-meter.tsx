@@ -56,7 +56,9 @@ export function SeatMeter({
         <span
           aria-hidden="true"
           className={cn(
-            "forced-track h-1.5 w-12 overflow-hidden bg-hover",
+            // The track is a hairline's gray, not the hover's: on a hovered
+            // or current row (bg-hover) it would vanish and the bar shrink.
+            "forced-track h-1.5 w-12 overflow-hidden bg-hairline-strong",
             RADIUS.mark,
           )}
         >

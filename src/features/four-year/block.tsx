@@ -558,7 +558,13 @@ export function EntryBlock({
           {displayTitle(entry.title)}
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-muted">
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate",
+          // The open course reads as current: its title in ink, medium.
+          open ? "font-medium text-fg" : "text-muted",
+        )}
+      >
         {entry.kind === "course" ? (
           <CourseTitle entry={entry} />
         ) : entry.kind === "wildcard" ? (
@@ -620,10 +626,14 @@ export function EntryBlock({
           onDragEnd={() => {
             dragging = null;
           }}
+          // The semester's gliding fill goes to the whole row (~/ui/glide).
+          data-glide-item=""
           className={cn(
             "group/block flex items-center",
             RADIUS.block,
-            open && "bg-hover",
+            // The open course: the full hover surface (RULES C3); a row
+            // whose ⋯ menu is open: the weak one, as under the pointer.
+            open ? "bg-hover" : "menu-open:bg-hover-weak",
             "cursor-grab active:cursor-grabbing",
           )}
         >
@@ -663,8 +673,7 @@ export function EntryBlock({
               }}
               className={cn(
                 lineClass,
-                // Lit while the row's ⋯ menu is open, as under the pointer.
-                "hover:bg-hover group-menu-open/block:bg-hover",
+
                 RADIUS.block,
                 done && "text-muted",
               )}

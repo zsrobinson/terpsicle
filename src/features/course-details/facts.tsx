@@ -7,6 +7,7 @@ import type { PlanetTerpDept } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import { courseSeatTotals, type SeatsMap } from "~/core/seats";
 import { DENSE_CARD_SURFACE } from "~/ui/card";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import type { DetailsCourse } from "./header";
@@ -64,7 +65,12 @@ export function CourseFacts({
 
   return (
     <div
-      className={cn(DENSE_CARD_SURFACE, "mt-3 overflow-hidden")}
+      className={cn(
+        DENSE_CARD_SURFACE,
+        // 12px cells, square inside: the card's corner is its padding (R3).
+        RADIUS.aroundCells,
+        "mt-3 overflow-hidden",
+      )}
       data-testid="course-facts"
     >
       <dl className="grid grid-cols-3 divide-x divide-fg/5 dark:divide-fg/10">

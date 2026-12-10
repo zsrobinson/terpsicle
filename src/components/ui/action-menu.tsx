@@ -306,7 +306,9 @@ function MenuSheet({
     openSub: setSub,
     pane,
   };
-  const listClass = "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2";
+  // The last row ends a sheet's padding (16px, its sides') above the
+  // bottom edge; the sheet itself adds the home indicator's inset.
+  const listClass = "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4";
   return (
     <Suspense fallback={null}>
       <LazySheet
@@ -587,7 +589,10 @@ function ItemText({
       <span className="block truncate">{label}</span>
       {hint ? (
         // Two lines at most, where a menu's width runs out.
-        <span className="line-clamp-2 text-pretty text-muted text-xs">
+        <span
+          data-item-hint=""
+          className="line-clamp-2 text-pretty text-muted text-xs"
+        >
           {hint}
         </span>
       ) : null}
@@ -595,6 +600,7 @@ function ItemText({
         <span
           id={note.id}
           aria-hidden="true"
+          data-item-hint=""
           className="block text-muted text-xs leading-snug"
         >
           {note.text}

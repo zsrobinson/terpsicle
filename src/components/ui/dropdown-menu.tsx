@@ -128,7 +128,9 @@ function DropdownMenuItemText({
     <span className="min-w-0 flex-1">
       <span className="block truncate">{label}</span>
       {hint ? (
-        <span className="block truncate text-xs text-muted">{hint}</span>
+        <span data-item-hint="" className="block truncate text-xs text-muted">
+          {hint}
+        </span>
       ) : null}
     </span>
   );

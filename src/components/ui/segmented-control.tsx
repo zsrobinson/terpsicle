@@ -16,7 +16,9 @@ import { WithTooltip } from "./tooltip";
  * area is 44px (`hit`).
  */
 export const SEGMENTS =
-  "inline-flex h-10 w-fit max-w-full shrink-0 items-center justify-center rounded-2xl bg-hover p-[--spacing(0.75)] text-muted md:h-8";
+  // Equal columns: every segment as wide as the widest, as Rhea's
+  // `flex-1` triggers are in a list with a width (docs/RULES.md, C4).
+  "inline-grid h-10 w-fit max-w-full shrink-0 auto-cols-fr grid-flow-col items-center rounded-2xl bg-hover p-[--spacing(0.75)] text-muted md:h-8";
 
 /**
  * One segment. The current one is `aria-current` (a view) or

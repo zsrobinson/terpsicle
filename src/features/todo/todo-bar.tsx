@@ -42,7 +42,8 @@ export function useNow(): { now: number; today: IsoDate } {
  * phone's bar too, where each control gets the bar's height to tap
  * (styles.css).
  */
-const GROUP = cn(SEGMENTS, "max-md:h-7");
+// A row, not equal columns: Back and Ahead are icons beside a word.
+const GROUP = cn(SEGMENTS, "inline-flex max-md:h-7");
 const ARROW = cn(SEGMENT, "w-7 px-0 [&_svg]:size-4");
 
 /**

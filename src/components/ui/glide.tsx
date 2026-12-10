@@ -207,7 +207,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       data-glide-fill=""
       data-shown="false"
       className={cn(
-        "-z-10 pointer-events-none absolute top-0 left-0 bg-hover",
+        "-z-10 pointer-events-none absolute top-0 left-0 bg-hover-weak",
         // Quick and decelerating: the fill reaches the row the pointer is
         // already on, rather than easing in behind it.
         "transition-[transform,width,height,opacity] duration-(--dur-quick) ease-out",

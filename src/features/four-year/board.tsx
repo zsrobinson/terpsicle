@@ -41,6 +41,7 @@ import {
 import { Button } from "~/ui/button";
 import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Digits } from "~/ui/digits";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
@@ -441,6 +442,8 @@ export function TermColumn({
         // Four-year's hue as a 2px ring, the one Search adds to an ink one.
         "flex min-w-0 flex-col",
         DENSE_CARD_SURFACE,
+        // 4px around 8px blocks: 12px, concentric (docs/RULES.md, R3).
+        RADIUS.aroundBlocks,
         now && "ring-2 ring-primary dark:ring-primary",
         picked && "ring-2 ring-fg dark:ring-fg",
         className,
@@ -453,15 +456,19 @@ export function TermColumn({
           <SemesterMenuItems term={term} />
         </ActionContextMenu>
       )}
-      <ul
-        aria-label={`${fourYearTermLabel(term)} courses`}
-        className={cn(
-          "flex flex-col px-1",
-          landing?.kind === "fills" && "gap-1",
-        )}
-      >
-        {rows}
-      </ul>
+      {/* Hover glides from course to course (~/ui/glide). */}
+      <div className={GLIDE_GROUP}>
+        <GlideFill />
+        <ul
+          aria-label={`${fourYearTermLabel(term)} courses`}
+          className={cn(
+            "flex flex-col px-1",
+            landing?.kind === "fills" && "gap-1",
+          )}
+        >
+          {rows}
+        </ul>
+      </div>
       {readOnly ? (
         entries.length === 0 ? (
           <p className="emph-secondary px-3 pb-3 text-xs">No courses yet</p>
@@ -532,18 +539,23 @@ function BeforeRow() {
               : "Show AP, exam and transfer credit"
           }
         >
-          <Button
-            variant="ghost"
-            size="sm"
+          {/* A header row, not a button's pill: no fill at rest, open or
+              shut, and the weak hover in the row's 14px corner, 4px inside
+              the card's 18px (docs/RULES.md, R2 and R3). */}
+          <button
+            type="button"
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setExpanded(!open)}
-            className="w-full min-w-0 justify-start gap-2 px-2 max-md:h-11"
+            className={cn(
+              "flex h-7 w-full min-w-0 items-center gap-2 px-2 text-left text-sm transition-colors hover:bg-hover-weak max-md:h-11",
+              RADIUS.row,
+            )}
           >
             <ChevronRight
               aria-hidden="true"
               className={cn(
-                "text-muted transition-transform duration-(--dur-slow) ease-(--ease-out)",
+                "size-4 shrink-0 text-muted transition-transform duration-(--dur-slow) ease-(--ease-out)",
                 open && "rotate-90",
               )}
             />
@@ -553,7 +565,7 @@ function BeforeRow() {
             <span className="tnum min-w-0 truncate font-normal text-muted text-xs">
               · {words}
             </span>
-          </Button>
+          </button>
         </WithTooltip>
       </h2>
       <div id={listId} hidden={!open} className="px-1 pb-1">

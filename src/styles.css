@@ -56,6 +56,12 @@
   --color-band-soft: var(--band-soft);
   --color-raised: var(--raised);
   --color-hover: var(--hover);
+  /*
+   * Hover at 60% (docs/RULES.md, C3): what's under the pointer, and the
+   * gliding fill, sit lighter than what's current, which takes the full
+   * hover surface and a medium weight. Never darker than `hover`.
+   */
+  --color-hover-weak: color-mix(in oklab, var(--hover) 60%, transparent);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
   --color-keyline: var(--keyline);
@@ -831,10 +837,15 @@
   ) {
     cursor: text;
   }
-  /* What can't be pressed right now says so. */
+  /*
+   * What can't be pressed right now says so, and so does a tooltip's
+   * wrapper around it (a disabled button can't show its own tooltip).
+   */
   :disabled,
   [aria-disabled="true"],
-  [data-disabled] {
+  [data-disabled],
+  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]),
+  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) * {
     cursor: not-allowed;
   }
   /*
@@ -908,6 +919,21 @@
   }
   .hover\:underline:active {
     text-decoration-line: underline;
+  }
+}
+
+/*
+ * A row's hover is the weak hover (C3), lighter than a current row's full
+ * one, whatever `hover:bg-hover` its caller wrote. A current or selected
+ * row keeps its own fill.
+ */
+@layer utilities {
+  [data-glide-item]:not(
+    [data-state="current"],
+    [aria-current],
+    [aria-selected="true"]
+  ):hover {
+    background-color: var(--color-hover-weak);
   }
 }
 

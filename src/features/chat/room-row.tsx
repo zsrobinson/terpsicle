@@ -174,7 +174,7 @@ export function RoomRow({
       }
       className={cn(
         "relative max-md:min-h-11",
-        !current && "hover:bg-hover menu-open:bg-hover",
+        !current && "hover:bg-hover menu-open:bg-hover-weak",
       )}
     >
       <WithTooltip label={room.description} side="right">

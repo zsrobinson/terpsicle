@@ -468,7 +468,9 @@ const SectionRow = memo(function SectionRow({
         ? { "data-pinned-section": section.code }
         : { "data-section": section.code })}
       aria-current={current ? "true" : undefined}
-      className="items-start gap-2"
+      // Two or more lines: the multi-line corner (docs/RULES.md, R2).
+      align="start"
+      className="gap-2"
       state={previewed ? "previewed" : current ? "current" : undefined}
       onPointerEnter={() => {
         pointerOn.current = true;

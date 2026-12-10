@@ -39,6 +39,16 @@ export const RADIUS = {
    * panel: 18px at most, so its corner stays concentric with the rows'.
    */
   denseContainer: "rounded-2xl",
+  /**
+   * R3, worked out: a card with 4px of padding around blocks (8px): 12px.
+   * Plan's semester cards.
+   */
+  aroundBlocks: "rounded-[calc(var(--radius-md)+--spacing(1))]",
+  /**
+   * R3, worked out: a card with 12px of padding around square cells: 12px,
+   * its padding. A course's facts strip.
+   */
+  aroundCells: "rounded-[--spacing(3)]",
   /** `denseContainer` on phones only (a list that's a card on a phone). */
   denseContainerPhone: "max-md:rounded-2xl",
   /** `denseContainer`'s top corners alone, on phones only. */
