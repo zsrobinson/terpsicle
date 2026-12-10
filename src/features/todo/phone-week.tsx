@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type ReactNode, Suspense, useLayoutEffect, useRef } from "react";
+import { type ReactNode, Suspense } from "react";
 import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
 import { weekStartOf } from "~/core/todo";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
@@ -28,52 +28,30 @@ import { openItemDetails } from "./workbench-store";
 // day cards; then where the deadlines come from and the evening reminder.
 // A row's tap opens its details in a sheet (./item-sheet).
 
-/** The composer's band, measured: what the week's days scroll in under. */
-export const STICKY_ATTR = "data-todo-sticky";
+/**
+ * The phone week's own scroll area, under the composer: the days scroll
+ * here, so nothing passes beneath the field (docs/RULES.md, L1).
+ */
+export const WEEK_SCROLL_ID = "todo-phone-week";
 
 /**
- * The composer, pinned under the bar while the week scrolls (not on a
- * short screen, a phone on its side or zoomed in, where it would leave the
- * week no room). Its height goes on the canvas as `--todo-sticky`, so a day
- * scrolled to lands under it, not behind it.
+ * The composer, above the week's scroll area rather than pinned over it:
+ * a task scrolled up goes out of view at the area's top instead of sitting
+ * half under the field, where a tap could land on the wrong one. On a
+ * short screen (a phone on its side, zoomed in), the band scrolls away
+ * with the page instead, to leave the week room.
  */
 function ComposerBand({
   courses,
   colors,
   weekFirst,
-  canvasId,
 }: {
   courses: readonly CourseCode[];
   colors: Readonly<Record<CourseCode, CourseColor>>;
   weekFirst: IsoDate;
-  canvasId: string;
 }) {
-  const band = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = band.current;
-    const canvas = document.getElementById(canvasId);
-    if (!el || !canvas) return;
-    const read = () => {
-      const sticky = getComputedStyle(el).position === "sticky";
-      canvas.style.setProperty(
-        "--todo-sticky",
-        `${sticky ? el.offsetHeight : 0}px`,
-      );
-    };
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      canvas.style.removeProperty("--todo-sticky");
-    };
-  }, [canvasId]);
   return (
-    <div
-      ref={band}
-      {...{ [STICKY_ATTR]: "" }}
-      className="sticky top-0 z-20 border-hairline border-b bg-bg px-3 py-2 [@media(max-height:35rem)]:static"
-    >
+    <div className="shrink-0 border-hairline border-b bg-bg px-3 py-2">
       <Composer
         courses={courses}
         colors={colors}
@@ -116,7 +94,6 @@ function Source() {
 
 export function PhoneWeek({
   anchor,
-  canvasId,
   props,
   sidebar,
   hint,
@@ -124,7 +101,6 @@ export function PhoneWeek({
   ready,
 }: {
   anchor: IsoDate;
-  canvasId: string;
   props: ViewProps;
   sidebar: {
     rows: readonly CourseRow[];
@@ -153,9 +129,11 @@ export function PhoneWeek({
   // and Ahead lead the page instead (./todo-bar).
   const roomy = useViewportFitsRem(WEEK_NAV_REM);
   return (
-    <>
+    // The band, then the week in its own scroll area under it. A short
+    // screen scrolls the whole canvas instead (band and week together).
+    <div className="flex min-h-0 flex-1 flex-col [@media(max-height:35rem)]:flex-none">
       {roomy ? null : (
-        <div className="flex px-3 pt-3">
+        <div className="flex shrink-0 px-3 pt-3">
           <WeekNav anchor={anchor} className="max-md:h-10" />
         </div>
       )}
@@ -163,45 +141,49 @@ export function PhoneWeek({
         courses={sidebar.courses}
         colors={sidebar.colors}
         weekFirst={sidebar.weekFirst}
-        canvasId={canvasId}
       />
-      {/* Connecting ELMS asks for reminders (V2 §6.7), over the week. */}
-      <PushAskCard moment="todo-connected" className="mx-3 mt-3" />
-      {hint ? <div className="px-3 pt-3">{hint}</div> : null}
-      {ready ? (
-        <>
-          <div className="flex flex-col gap-4 px-3 pt-3 pb-4">
-            <Undated props={rows} card />
-            <WeekSummary
-              rows={sidebar.rows}
-              weekFirst={sidebar.weekFirst}
-              thisWeek={sidebar.thisWeek}
-              schedule={sidebar.schedule}
-              onHide={sidebar.onHide}
-              knowsDue={props.knowsDue}
-            />
+      <div
+        id={WEEK_SCROLL_ID}
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain [@media(max-height:35rem)]:flex-none [@media(max-height:35rem)]:overflow-visible"
+      >
+        {/* Connecting ELMS asks for reminders (V2 §6.7), over the week. */}
+        <PushAskCard moment="todo-connected" className="mx-3 mt-3" />
+        {hint ? <div className="px-3 pt-3">{hint}</div> : null}
+        {ready ? (
+          <>
+            <div className="flex flex-col gap-4 px-3 pt-3 pb-4">
+              <Undated props={rows} card />
+              <WeekSummary
+                rows={sidebar.rows}
+                weekFirst={sidebar.weekFirst}
+                thisWeek={sidebar.thisWeek}
+                schedule={sidebar.schedule}
+                onHide={sidebar.onHide}
+                knowsDue={props.knowsDue}
+              />
+            </div>
+            <WeekAgenda anchor={anchor} props={rows} />
+            <footer className="flex flex-col gap-2 pb-6">
+              {elms ? <Source /> : null}
+              <Suspense fallback={null}>
+                <div
+                  className={cn(
+                    "mx-3 overflow-hidden bg-panel ring-1 ring-hairline",
+                    RADIUS.denseContainer,
+                  )}
+                >
+                  <ReminderSection />
+                </div>
+              </Suspense>
+            </footer>
+          </>
+        ) : hint ? null : (
+          <div className="px-3 pt-3">
+            <RowSkeleton rows={3} inset={false} label="Loading your week" />
           </div>
-          <WeekAgenda anchor={anchor} props={rows} />
-          <footer className="flex flex-col gap-2 pb-6">
-            {elms ? <Source /> : null}
-            <Suspense fallback={null}>
-              <div
-                className={cn(
-                  "mx-3 overflow-hidden bg-panel ring-1 ring-hairline",
-                  RADIUS.denseContainer,
-                )}
-              >
-                <ReminderSection />
-              </div>
-            </Suspense>
-          </footer>
-        </>
-      ) : hint ? null : (
-        <div className="px-3 pt-3">
-          <RowSkeleton rows={3} inset={false} label="Loading your week" />
-        </div>
-      )}
+        )}
+      </div>
       <ItemSheet props={rows} />
-    </>
+    </div>
   );
 }

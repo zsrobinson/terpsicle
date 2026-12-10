@@ -258,7 +258,11 @@ export function TodoItemRow({
             aria-haspopup="dialog"
             onClick={onOpen}
             className={cn(
-              "block w-full break-words text-left font-medium after:absolute after:inset-0",
+              // The whole row opens the details, except the check's own
+              // 44px target: the overlay starts where the title does (the
+              // check's 24px column and the row's 12px gap), so the two
+              // never overlap.
+              "block w-full break-words text-left font-medium after:absolute after:inset-y-0 after:right-0 after:left-9",
               done ? "text-muted line-through" : "text-fg",
             )}
           >

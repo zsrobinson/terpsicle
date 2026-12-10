@@ -541,8 +541,6 @@ export function WeekAgenda({
             id={`day-${date}`}
             data-day={dayKind(date, props.today)}
             aria-labelledby={`todo-day-${date}`}
-            // Under the sticky composer when the list scrolls to it.
-            className="scroll-mt-(--todo-sticky,0px)"
           >
             <div className="flex min-h-11 items-center gap-2 pl-1">
               <h2

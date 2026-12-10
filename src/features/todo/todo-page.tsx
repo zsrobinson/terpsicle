@@ -54,7 +54,7 @@ import {
   TodoSyncPlaceholder,
 } from "./elms";
 import { showUndoInRow } from "./just-checked";
-import { PhoneWeek } from "./phone-week";
+import { PhoneWeek, WEEK_SCROLL_ID } from "./phone-week";
 import { SampleWeek } from "./sample";
 import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
@@ -171,25 +171,28 @@ function Shortcuts({ anchor }: { anchor: IsoDate }) {
 }
 
 /**
- * Brings a day's heading to the top of the week's list, under a phone's
- * pinned composer. Where the list can't scroll that far, it stops on the
+ * Brings a day's heading to the top of the week's list (on a phone, just
+ * under the composer, which sits above the list). Where the list can't scroll that far, it stops on the
  * edge of the nearest day it can reach instead, never partway through a
  * card.
  */
 function scrollToDay(date: IsoDate): void {
-  const canvas = document.getElementById(CANVAS_ID);
+  // A phone's week scrolls in its own area under the composer; a short
+  // screen's, and a narrow window's, in the canvas.
+  const own = document.getElementById(WEEK_SCROLL_ID);
+  const canvas =
+    own && own.scrollHeight > own.clientHeight
+      ? own
+      : document.getElementById(CANVAS_ID);
   const target = document.getElementById(`day-${date}`);
   if (!canvas || !target) return;
   const max = canvas.scrollHeight - canvas.clientHeight;
   if (max <= 0) return;
-  const inset = Number.parseFloat(
-    getComputedStyle(canvas).getPropertyValue("--todo-sticky") || "0",
-  );
   const origin = canvas.getBoundingClientRect().top - canvas.scrollTop;
   const topOf = (el: Element) => el.getBoundingClientRect().top - origin;
-  const reach = Math.min(topOf(target) - inset, max);
+  const reach = Math.min(topOf(target), max);
   const edges = [...canvas.querySelectorAll('[id^="day-"]')]
-    .map((el) => topOf(el) - inset)
+    .map((el) => topOf(el))
     .filter((top) => top <= reach + 1);
   canvas.scrollTop = Math.max(0, ...edges);
 }
@@ -632,7 +635,6 @@ function TodoCanvas({
     return (
       <PhoneWeek
         anchor={anchor}
-        canvasId={CANVAS_ID}
         props={week.props}
         sidebar={week.sidebar}
         hint={hint ? <div className={aside}>{hint}</div> : null}

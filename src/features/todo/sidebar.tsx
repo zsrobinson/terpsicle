@@ -530,11 +530,7 @@ export function Undated({
   if (undated.length === 0) return null;
   if (card)
     return (
-      <section
-        id={UNDATED_ID}
-        aria-label={NO_DATE}
-        className="scroll-mt-(--todo-sticky,0px)"
-      >
+      <section id={UNDATED_ID} aria-label={NO_DATE}>
         <h2 className="emph-heading flex min-h-11 items-center gap-2 pl-1 text-sm">
           {NO_DATE}
           <span className="emph-meta tnum text-xs">{undated.length}</span>
