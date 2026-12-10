@@ -11,7 +11,7 @@ import { renderInRouter } from "~/ui/test-utils";
 import { ConnectedAppsSection } from "./connected-apps";
 import { ConsentPage, leave } from "./consent-page";
 
-// The two screens of connected apps (docs/MCP.md, "Signed-in server"): the
+// The two screens of connected apps (docs/MCP.md, "Signing in"): the
 // consent page an app sends someone to, and Settings' list with Disconnect.
 
 function withQuery(node: ReactNode) {
@@ -131,7 +131,7 @@ describe("ConnectedAppsSection", () => {
     vi.spyOn(agentsApi, "list").mockResolvedValue({ grants: [] });
     renderInRouter(withQuery(<ConnectedAppsSection />));
     expect(await screen.findByText(/No apps can act for you/)).toBeVisible();
-    expect(screen.getByText("terpsicle.com/mcp/account")).toBeVisible();
+    expect(screen.getByText("terpsicle.com/mcp")).toBeVisible();
     expect(
       screen.getByRole("link", { name: "How to connect an app" }),
     ).toHaveAttribute("href", "/agents");

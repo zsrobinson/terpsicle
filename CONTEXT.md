@@ -60,15 +60,13 @@ _Avoid_: component icon (that's the product's mark), cross-link (in copy)
 _Avoid_: landing page (in copy), the atom, the tangle or detangle (rejected designs)
 
 **MCP server**:
-`/mcp`: Terpsicle's public data for AI agents over the Model Context Protocol, read-only and with no sign-in. Its tools are named `umd_*` (`umd_search_courses`, `umd_check_offerings`, …). It's a way in for agents, not a sixth product: no page, mark or color (docs/MCP.md).
+`/mcp`, the one address: Terpsicle for AI agents over the Model Context Protocol. With no sign-in it serves the public data, read-only, with tools named `umd_*` (`umd_search_courses`, `umd_check_offerings`, …). Its **account tools** act for one person, for an app they allowed on the consent page: named `terpsicle_*` (`terpsicle_list_plans`, `terpsicle_save_task`, …), with seat watches keeping their `umd_*` names. Everyone sees them listed; calling one without a token asks the person to sign in (docs/MCP.md, "Signing in"). It's a way in for agents, not a sixth product: no page, mark or color.
 _Avoid_: API (that's `/api`, the app's own), plugin, connector (that's the client's word for it)
 
-**Signed-in MCP server**:
-`/mcp/account`: the MCP server that acts for one person, for an app they allowed on the consent page. Its own tools are named `terpsicle_*` (`terpsicle_list_plans`, `terpsicle_save_task`, …); seat watches keep their `umd_*` names (docs/MCP.md, "Signed-in server").
-_Avoid_: private API, user MCP
+_Avoid_ for the account tools: signed-in server, `/mcp/account` (both gone since 2026-12-09), private API, user MCP
 
 **Connected app**:
-An app someone allowed to use the signed-in MCP server: Claude, ChatGPT and the like. Settings lists them under "Connected apps", each with what it may do and when it was last used, and Disconnect ends one at once. In code, a grant (`agent_grants`).
+An app someone allowed to use the MCP server's account tools: Claude, ChatGPT and the like. Settings lists them under "Connected apps", each with what it may do and when it was last used, and Disconnect ends one at once. In code, a grant (`agent_grants`).
 _Avoid_: integration, authorized client (in copy)
 
 **Scope** (connected apps):

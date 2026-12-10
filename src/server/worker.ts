@@ -11,8 +11,7 @@ import { CALENDAR_FEED_PREFIX } from "./calendar/token";
 import { CHAT_SOCKET_PATH, openChatSocket } from "./chat/socket";
 import { DATA_PREFIX, serveData } from "./data";
 import { FEEDBACK_SHOT_PREFIX, serveFeedbackShot } from "./feedback/shots";
-import { handleAccountMcp, isAccountMcpPath } from "./mcp/account/handler";
-import { handleMcp, MCP_PATH } from "./mcp/handler";
+import { handleMcp, isMcpPath } from "./mcp/handler";
 import { pageContext } from "./pages/context";
 import {
   inlineScriptHashes,
@@ -215,17 +214,15 @@ export function createWorker(
     if (url.pathname.startsWith(API_PREFIX)) {
       return handleApi(request, env, ctx);
     }
-    // The signed-in MCP server and its authorization server (docs/MCP.md,
-    // "Signed-in server"), before the public /mcp/* they sit under.
+    // The authorization server for the MCP server's account tools
+    // (docs/MCP.md, "Signing in").
     if (isOAuthPath(url.pathname)) {
       return handleOAuth(request, env, ctx, new Date());
     }
-    if (isAccountMcpPath(url.pathname)) {
-      return handleAccountMcp(request, env, ctx);
-    }
-    if (url.pathname === MCP_PATH || url.pathname.startsWith(`${MCP_PATH}/`)) {
-      // The public MCP server: the published data, for agents (docs/MCP.md).
-      return handleMcp(request, env);
+    if (isMcpPath(url.pathname)) {
+      // The MCP server: the published data for anyone, and someone's own
+      // Terpsicle for an app they signed in (docs/MCP.md).
+      return handleMcp(request, env, ctx);
     }
     if (url.pathname.startsWith(CALENDAR_FEED_PREFIX)) {
       // The calendar feed: a GET with no cookie, for calendar apps.

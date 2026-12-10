@@ -8,7 +8,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
 import { SitePage } from "./site-page";
 
-// `/agents`: Terpsicle's public MCP server (docs/MCP.md), for people who
+// `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who
 // use AI agents. The owner wanted it findable in the app ("if people do
 // use agents, terpsicle will be a helpful set of tools and skills"), so
 // it's linked from every menu's About items and the page footer. Written
@@ -16,11 +16,11 @@ import { SitePage } from "./site-page";
 // docs page, linked under them, as of December 7, 2026: when an app moves
 // its menus, fetch its guide and follow it.
 
-/** The server's address. Previews have their own, but this is the one to keep. */
+/**
+ * The server's one address, for course data and, once you sign in, your
+ * own Terpsicle. Previews have their own, but this is the one to keep.
+ */
 export const MCP_URL = "https://terpsicle.com/mcp";
-
-/** The signed-in server: your own plans, Todo and seat watches (docs/MCP.md). */
-export const MCP_ACCOUNT_URL = "https://terpsicle.com/mcp/account";
 
 /** One app's way in: how to add the server there, and its own guide. */
 type AgentApp = {
@@ -184,7 +184,7 @@ export function AgentsPage() {
 
         <LegalSection title="Connect it">
           <p>
-            Pick your app. There's nothing to sign in to. Anything else that
+            Pick your app. Course data needs no sign-in. Anything else that
             speaks MCP can add a Streamable HTTP server at this address:
           </p>
           <CopyLine text={MCP_URL} what="the server's address" />
@@ -230,11 +230,10 @@ export function AgentsPage() {
 
         <LegalSection title="What it can't do">
           <p>
-            This address only reads Terpsicle's public data: it can't see or
-            change your plans, watch a section for you or register you, and it
-            knows nothing about who's asking. For your own plans, the address
-            below can, once you allow it. Seat counts are Testudo's, so check
-            Testudo before you register, as the{" "}
+            Until you sign in, it only reads Terpsicle's public data: it can't
+            see or change your plans or watch a section for you, and it knows
+            nothing about who's asking. It never registers you. Seat counts are
+            Testudo's, so check Testudo before you register, as the{" "}
             <ProseLink
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
@@ -246,15 +245,15 @@ export function AgentsPage() {
         </LegalSection>
         <LegalSection title="Connect your own Terpsicle">
           <p>
-            A second address lets your app read and change your own plans,
-            four-year plan, Todo and seat watches, after you sign in and say
-            what it may do. Add it the same way as above, with this address:
+            The same address can read and change your own plans, four-year plan,
+            Todo and seat watches, once you sign in and say what it may do.
+            There's nothing else to add: the first time your app uses your
+            plans, it opens Terpsicle's sign-in. In Codex, run{" "}
+            <code className="ident">codex mcp login terpsicle</code> first.
           </p>
-          <CopyLine text={MCP_ACCOUNT_URL} what="your account's address" />
           <p>
-            Most apps open Terpsicle's sign-in by themselves. Sign in with your
-            UMD Google account, check the app's name and what it asks for, and
-            choose Allow. You choose each of these:
+            Sign in with your UMD Google account, check the app's name and what
+            it asks for, and choose Allow. You choose each of these:
           </p>
           <NamedList
             items={[

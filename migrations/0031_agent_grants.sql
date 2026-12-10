@@ -1,5 +1,5 @@
 -- Migration: 0031_agent_grants
--- The signed-in MCP server (docs/MCP.md, "Signed-in server"): one row per
+-- The signed-in MCP server (docs/MCP.md, "Signing in"): one row per
 -- app a person let act for them at /mcp/account. The OAuth records
 -- themselves (apps, grants, tokens by hash) live in KV OAUTH_KV, kept by
 -- @cloudflare/workers-oauth-provider; this row is what Settings > Connected

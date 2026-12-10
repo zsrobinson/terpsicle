@@ -267,7 +267,7 @@ export function PrivacyPage() {
               {
                 name: "AI apps",
                 children:
-                  "can read Terpsicle's public course data at /mcp. What they ask about isn't kept or tied to anyone. An app you connect to your account at /mcp/account (you choose it on a page that says what it may do) reads and changes what you allowed, never your grades; we keep which app, what you allowed and when it was last used, with its keys stored only as hashes, until you disconnect it in Settings or delete your account. What it does with your data is up to that app.",
+                  "can read Terpsicle's public course data at /mcp. What they ask about isn't kept or tied to anyone. An app you let use your account at the same address after you sign in (you choose it on a page that says what it may do) reads and changes what you allowed, never your grades; we keep which app, what you allowed and when it was last used, with its keys stored only as hashes, until you disconnect it in Settings or delete your account. What it does with your data is up to that app.",
               },
             ]}
           />

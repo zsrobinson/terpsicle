@@ -1,4 +1,4 @@
-// The app's side of connected apps (docs/MCP.md, "Signed-in server"): the
+// The app's side of connected apps (docs/MCP.md, "Signing in"): the
 // consent page's facts, and Settings > Connected apps' list and Disconnect.
 // Registered in ./api-routes.ts with `auth: "user"`.
 import type {
@@ -37,8 +37,8 @@ export async function listAgents(
 }
 
 /**
- * Ends one connection now: its D1 row first, which /mcp/account checks on
- * every call, then its tokens in KV. No undo: the app has to ask again.
+ * Ends one connection now: its D1 row first, which /mcp checks on
+ * every call with a token, then its tokens in KV. No undo: the app has to ask again.
  */
 export async function disconnectAgent(
   env: AgentsEnv,

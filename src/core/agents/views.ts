@@ -1,5 +1,5 @@
-// What the signed-in MCP server's read tools answer (docs/MCP.md,
-// "Signed-in server"): a person's synced docs, shaped for an agent. Plain
+// What the MCP account tools' reads answer (docs/MCP.md,
+// "Signing in"): a person's synced docs, shaped for an agent. Plain
 // words where a person would read them ("Fall 2027", "MWF 10am–10:50am"),
 // ids where the agent needs one for the next call.
 //
