@@ -96,7 +96,7 @@ describe("usePlanProblemsState", () => {
 describe("placedDeptsLoaded", () => {
   const course = aCourse({ code: "CMSC351", sections: [aSection()] });
   const plan = aPlan({
-    courses: [{ courseCode: "CMSC351", sectionCode: "0101" }],
+    courses: [{ courseCode: "CMSC351", sectionCode: "0101", snapshot: null }],
   });
   const catalog = (
     depts: TermCatalog["depts"],
