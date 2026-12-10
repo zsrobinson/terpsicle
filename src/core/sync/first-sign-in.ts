@@ -32,10 +32,11 @@ import type { DocSync, PlanSyncState } from "./state";
 // The first sign-in on a device: this device's plans join the account's.
 // Drop nothing (V2 §5.4).
 
-const DEFAULT_NAME = /^Plan [A-Z]+$/;
+// "Plan A" was the default before schedules were called schedules.
+const DEFAULT_NAME = /^(?:Schedule|Plan) [A-Z]+$/;
 
 /**
- * A plan the app made on its own and nobody touched: a default name ("Plan A")
+ * A plan the app made on its own and nobody touched: a default name ("Schedule A")
  * and no courses. Such a plan isn't uploaded into a term where the account
  * already has plans, or every new device would add an empty tab.
  */

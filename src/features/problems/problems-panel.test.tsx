@@ -43,7 +43,7 @@ describe("Problems tab", () => {
     ).toBeNull();
   });
 
-  it("puts errors first (cancelled and changed sections in Plan B)", async () => {
+  it("puts errors first (cancelled and changed sections in Schedule B)", async () => {
     await renderPlanTab([panels], "problems");
     act(() =>
       useWorkspace.getState().activatePlan(fixtureTermId, demoPlanB.id),

@@ -39,7 +39,7 @@ export type PlacedSection = {
 };
 
 export type PlanAction =
-  /** A new plan at the end of the term's tabs. Name defaults to the next "Plan X". */
+  /** A new plan at the end of the term's tabs. Name defaults to the next "Schedule X". */
   | {
       type: "plan/create";
       id: LocalId;

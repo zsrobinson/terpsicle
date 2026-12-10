@@ -73,7 +73,9 @@ export function SeatMeter({
         </span>
       ) : null}
       <span className={cn("tnum text-xs", WORDS[status.level])}>
-        {status.words}
+        {/* Each " · " held to the count before it, so where the words wrap
+            (a narrow Courses row) no line starts with one. */}
+        {status.words.replaceAll(" · ", "\u00a0· ")}
       </span>
     </span>
   );

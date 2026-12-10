@@ -29,8 +29,19 @@ export const POPUP_MOTION = `origin-(--transform-origin) data-starting-style:sca
 /** A dialog's: from 97%, from its own middle; it has no trigger to grow from. */
 export const DIALOG_MOTION = `data-starting-style:scale-97 data-ending-style:scale-97 ${LAYER_MOTION}`;
 
-/** A menu's card: Rhea's `min-w-32`, scrolling past the screen's edge. */
-export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;
+/**
+ * A list popup's height and scroll, menus' and selects' alike: as tall as
+ * its rows, up to all the room there is on its side of the trigger (Base
+ * UI's `--available-height`), and past that it scrolls with a shade at the
+ * cut edge (`scroll-cue`, styles.css). The `!` keeps a caller from capping
+ * it at a fixed height that cuts rows off with room to spare (review round
+ * 7: Search's Gen-eds menu at 320px of its 448).
+ */
+export const POPUP_SCROLL =
+  "max-h-(--available-height)! overflow-y-auto overflow-x-hidden scroll-cue";
+
+/** A menu's card: Rhea's `min-w-32`. */
+export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 ${POPUP_SCROLL} p-1 relative isolate`;
 
 /**
  * One row of a menu (Rhea's 28px, 44px on phones), at the app's one item
@@ -51,8 +62,12 @@ export const MENU_CHECK_ROOM = "pr-8";
 export const MENU_CHECK =
   "pointer-events-none absolute right-2 flex size-4 items-center justify-center";
 
-/** A hairline between groups of items, edge to edge. */
-export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline/50";
+/**
+ * A hairline between groups of items, edge to edge: the one hairline token
+ * at full strength, as every other rule in the app (review round 7: at half
+ * it was 1.15:1 on a dark menu beside the rest's 1.36:1).
+ */
+export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline";
 
 /** Where a positioned layer sits, over the page and its bars. */
 export const POPUP_LAYER = "z-50 outline-none";

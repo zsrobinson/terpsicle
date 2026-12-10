@@ -287,7 +287,10 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           tooltip={`${entry.code}'s reviews and grades on PlanetTerp, in a new tab`}
           render={<a href={planetTerpCourseUrl(entry.code)} {...OUTSIDE_TAB} />}
         >
-          <span className="inline-flex items-center gap-0.5">
+          {/* A flex box, not an inline one: an inline box sits on the
+              label's line and grows the row by its strut (review round 7:
+              37px among 32px rows). */}
+          <span className="flex items-center gap-0.5">
             <IntegrationLabel product="reviews">
               Reviews on PlanetTerp
             </IntegrationLabel>

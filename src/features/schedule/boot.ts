@@ -123,7 +123,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
         console.error(error);
         hydrateEmpty();
         noteToast(
-          "This browser won't let Terpsicle store plans, so changes last only until you close the tab.",
+          "This browser won't let Terpsicle store schedules, so changes last only until you close the tab.",
           { id: "storage-open" },
         );
       }

@@ -86,8 +86,8 @@ export function NextPlanSection({
         <HomeNote>Next semester's classes aren't listed yet.</HomeNote>
       ) : plan === null ? (
         <HomeNote>
-          No plan for {termLabel(next)} yet. Start one in Schedule when you're
-          ready to register.
+          No schedule for {termLabel(next)} yet. Start one in Schedule when
+          you're ready to register.
         </HomeNote>
       ) : (
         <PlanRows

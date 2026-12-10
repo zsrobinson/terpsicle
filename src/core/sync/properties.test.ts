@@ -73,7 +73,13 @@ const SPRING = "202701";
 const FALL = "202608";
 const NOW = "2026-09-26T09:00:00.000Z";
 const COURSES = ["CMSC351", "MATH240", "ENGL101", "STAT400"];
-const NAMES = ["Plan A", "Plan B", "Fall", "Plan A (copy)", "Ideas"];
+const NAMES = [
+  "Schedule A",
+  "Schedule B",
+  "Fall",
+  "Schedule A (copy)",
+  "Ideas",
+];
 
 const course: fc.Arbitrary<PlanCourse> = fc
   .tuple(

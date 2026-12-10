@@ -106,7 +106,7 @@ describe("feedbackPlan", () => {
       ]),
     ).toEqual({
       termId: plan.termId,
-      name: "Plan A",
+      name: "Schedule A",
       sections: ["CMSC131 0101"],
       bookmarks: ["MATH140"],
       blocks: [{ label: "Work", days: "TuTh", start: "09:00", end: "10:15" }],

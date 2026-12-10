@@ -57,7 +57,10 @@ test("the hero shows the plain week, and each step puts its product on it as it 
   // Above the fold: the week, and nothing on it yet.
   const week = page.locator("[data-week]");
   await expect(week).toBeInViewport();
-  await expect(week).toHaveAttribute("aria-label", /^Plan A's week: CMSC351/);
+  await expect(week).toHaveAttribute(
+    "aria-label",
+    /^Schedule A's week: CMSC351/,
+  );
   await expect(stageOf(page)).toHaveAttribute("data-stage", "0");
   await ready(page);
 
@@ -125,13 +128,13 @@ test.describe("with reduced motion", () => {
     await expect(walk).toHaveCount(0);
     await expect(page.locator("[data-week] .mk-pill")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Plan A has 2 problems" }),
+      page.getByRole("button", { name: "Schedule A has 2 problems" }),
     ).toBeVisible();
     await expect(page.getByText("Switched STAT400 to 0201")).toBeVisible();
     // Undo puts it back.
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(
-      page.getByRole("button", { name: "Plan A has 3 problems" }),
+      page.getByRole("button", { name: "Schedule A has 3 problems" }),
     ).toBeVisible();
     await expect(page.locator("[data-week] .mk-pill")).toHaveCount(3);
 
@@ -223,7 +226,7 @@ test("what search engines and link previews read", async ({
   expect(html).toContain(
     "Build next semester's week from every section on Testudo",
   );
-  expect(html).toContain("Plan A's week: CMSC351 0301");
+  expect(html).toContain("Schedule A's week: CMSC351 0301");
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   // The contact address never appears whole.
   expect(html).not.toContain(["admin", "terpsicle.com"].join("@"));

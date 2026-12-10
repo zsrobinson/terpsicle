@@ -23,7 +23,9 @@ import {
   useTermCatalog,
 } from "~/state/hooks";
 import { useSeatWatchList } from "~/state/query/seat-watches";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copySectionCodes, downloadIcs } from "./actions";
 import { RegistrationChecklist } from "./registration-checklist";
@@ -183,8 +185,8 @@ function ActionRow({
       aria-disabled={disabled}
       // aria-disabled, not disabled: the tooltip and hint still explain why.
       className={cn(
-        "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
-        !disabled && "hover:bg-hover",
+        "flex w-full items-center gap-3 px-2 py-2 text-left",
+        RADIUS.row,
       )}
     >
       <span className={cn("text-muted", disabled && "opacity-50")}>{icon}</span>
@@ -198,11 +200,22 @@ function ActionRow({
       </span>
     </button>
   );
-  return tooltip ? (
-    <WithTooltip label={tooltip} side="right">
-      {button}
-    </WithTooltip>
-  ) : (
-    button
+  // A list row of one, as the checklist's above it (RULES R2, M1): inset
+  // 8px with the row's corner and the gliding fill, never a square band
+  // edge to edge (review round 7). A disabled one takes no fill.
+  return (
+    <div className={cn(GLIDE_GROUP, "px-2")}>
+      <GlideFill items={ACTION_ROW} />
+      {tooltip ? (
+        <WithTooltip label={tooltip} side="right">
+          {button}
+        </WithTooltip>
+      ) : (
+        button
+      )}
+    </div>
   );
 }
+
+/** What an action row's fill goes to: its button, unless it's disabled. */
+const ACTION_ROW = "button:not([aria-disabled='true'])";

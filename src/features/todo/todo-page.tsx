@@ -453,7 +453,7 @@ function useTodoWeek(
     term,
     planId: mainPlan?.id,
     label: mainPlan
-      ? `Opens ${mainPlan.name}, your main plan for ${termLabel(term)}`
+      ? `Opens ${mainPlan.name}, your main schedule for ${termLabel(term)}`
       : `Your ${termLabel(term)} classes`,
   };
 

@@ -57,7 +57,7 @@ export function ConnectionDetails() {
     return (
       <PanelBody className="px-4 py-4 text-muted text-xs">
         {catalog?.complete ? (
-          "This connection isn't in the plan anymore. It changed when the plan did."
+          "This connection isn't in the schedule anymore. It changed when the schedule did."
         ) : (
           <DetailsSkeleton />
         )}

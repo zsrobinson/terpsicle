@@ -3,6 +3,7 @@ import { ArrowRightLeft, Check, Minus, Plus } from "lucide-react";
 import {
   memo,
   type ReactNode,
+  type RefCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -63,7 +64,6 @@ import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { Kbd } from "~/ui/kbd";
 import { OutsideLink } from "~/ui/outside-link";
-import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
@@ -77,7 +77,7 @@ import {
   saysMeetingKinds,
   sectionNoteParts,
 } from "./words";
-import { measureLines, wrapsTogether } from "./wrap-together";
+import { meetingsWrap } from "./wrap-together";
 
 // Sections (SPEC §3.4): one list for every course, whether it has one
 // section or ninety. One level of grouping, by professor, and only when
@@ -132,17 +132,12 @@ const SEAT_TONE: Record<SeatStatus["level"], string> = {
 function GradesJump({ onJump }: { onJump: () => void }) {
   return (
     <WithTooltip label="Jump to this course's grades">
-      <button
-        type="button"
-        onClick={onJump}
-        // A 24px target (WCAG 2.5.8) in the bar's line height.
-        className={cn(
-          "-my-1 ml-auto flex h-6 items-center px-1 text-muted text-xs hover:text-fg max-md:my-0 max-md:h-11",
-          RADIUS.control,
-        )}
-      >
+      {/* The kit's button at the chips' 28px and 14px with their hairline,
+          beside "Only fits": one control size in the bar (docs/RULES.md,
+          C1). A jump, not a toggle, so a button rather than a chip. */}
+      <Button variant="outline" size="sm" onClick={onJump} className="ml-auto">
         Grades ↓
-      </button>
+      </Button>
     </WithTooltip>
   );
 }
@@ -175,6 +170,7 @@ function SectionList(props: SectionsProps) {
 
   const groups = groupSectionsByInstructor(course);
   const headed = hasGroupHeaders(groups);
+  const meetings = useMeetingsLayout();
   const [only] = groups;
 
   return (
@@ -192,7 +188,7 @@ function SectionList(props: SectionsProps) {
                 label={
                   onlyFits
                     ? "Show every section"
-                    : "Hide sections that don't fit your plan"
+                    : "Hide sections that don't fit your schedule"
                 }
               >
                 {/* The one chip size, as every chip (docs/RULES.md, C1). */}
@@ -213,7 +209,11 @@ function SectionList(props: SectionsProps) {
           them: the fill glides from row to row (~/ui/glide). A shared
           plan's rows do nothing on a click, so they have none, and keep
           their own preview fill. */}
-      <div className={cn(!props.readOnly && GLIDE_GROUP)}>
+      <div
+        ref={meetings}
+        // Every row's meetings laid out one way (`useMeetingsLayout`).
+        className={cn("group/meetings", !props.readOnly && GLIDE_GROUP)}
+      >
         {props.readOnly ? null : <GlideFill items={SECTION_GLIDE_ITEMS} />}
         {many && placed ? (
           <GroupHeader nested headingLevel={3} title="Your section" />
@@ -398,10 +398,38 @@ function useWatchable(
 }
 
 /**
- * A section's meetings, one to a line: "Lec  MWF 10–10:50am  IRB 0324".
- * Every line lays out the same way (docs/RULES.md, R-E): when one line's
- * room wouldn't fit beside its time, every line's room goes under its
- * time, never "IRB 0324" wrapped under the Lec line beside a whole Dis one.
+ * Every section's meetings in a list lay out one way (docs/RULES.md, R-E):
+ * when one line's room wouldn't fit beside its time, in any row, every
+ * line's room goes under its time, in every row. Decided for the whole list
+ * (`data-meetings` on it), never row by row: 0211 inline beside 0231
+ * stacked made rows of two heights at 320px (review round 7). Measured
+ * again whenever the list's size changes, either way: as the sidebar
+ * widens, rows go back inline.
+ */
+function useMeetingsLayout(): RefCallback<HTMLElement> {
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!box) return;
+    const measure = () =>
+      box.setAttribute(
+        "data-meetings",
+        meetingsWrap(box.querySelectorAll<HTMLElement>("[data-meeting-lines]"))
+          ? "stacked"
+          : "inline",
+      );
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    // Its width follows the sidebar's; its height, rows coming and going.
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [box]);
+  return setBox;
+}
+
+/**
+ * A section's meetings, one to a line: "Lec  MWF 10–10:50am  IRB 0324",
+ * with the room under the time when the list says so (`useMeetingsLayout`).
  */
 function MeetingLines({
   meetings,
@@ -411,42 +439,18 @@ function MeetingLines({
   /** Say "Lec", "Dis", "Lab" before the time (see `saysMeetingKinds`). */
   kind: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [stacked, setStacked] = useState(false);
-  // Measured from the parts' own widths, which stacking doesn't change, so
-  // stacking never undoes itself; again whenever the row's width changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: new meetings are new widths to measure
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (!box) return;
-    const measure = () =>
-      setStacked(wrapsTogether(measureLines(box), box.clientWidth));
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(box);
-    return () => watch.disconnect();
-  }, [meetings, kind]);
   return (
-    <div ref={ref} data-meetings={stacked ? "stacked" : "inline"}>
+    <div data-meeting-lines="">
       {meetings.map((m, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
-        <MeetingLine key={i} meeting={m} kind={kind} stacked={stacked} />
+        <MeetingLine key={i} meeting={m} kind={kind} />
       ))}
     </div>
   );
 }
 
 /** One meeting: its kind, its time, then its room (under the time when stacked). */
-function MeetingLine({
-  meeting,
-  kind,
-  stacked,
-}: {
-  meeting: Meeting;
-  kind: boolean;
-  stacked: boolean;
-}) {
+function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
   const when = meetingWords(meeting, { kind: false, place: false });
   const place = meeting.online
     ? meeting.timed
@@ -456,12 +460,11 @@ function MeetingLine({
   return (
     <span
       className={cn(
-        "min-w-0 items-baseline gap-x-1.5",
+        "flex min-w-0 flex-wrap items-baseline gap-x-1.5",
         // Stacked under a kind: two columns, the room on the next line in
         // the time's column, so it starts under the time, not the kind.
-        stacked && kind
-          ? "grid grid-cols-[auto_minmax(0,1fr)]"
-          : "flex flex-wrap",
+        kind &&
+          "group-data-[meetings=stacked]/meetings:grid group-data-[meetings=stacked]/meetings:grid-cols-[auto_minmax(0,1fr)]",
       )}
       data-line=""
     >
@@ -470,15 +473,20 @@ function MeetingLine({
           {meetingKindWords(meeting.kind).short}
         </span>
       ) : null}
-      <span className="tnum shrink-0" data-part="">
-        {when}
+      {/* Each part measured by its words, an inline span: a grid's cell
+          stretches to its column, and measured so, a stacked line never
+          fit again as the sidebar widened (review round 7). */}
+      <span className="tnum shrink-0">
+        <span data-part="">{when}</span>
       </span>
       {place ? (
         <span
           className={cn(
             "min-w-0 text-muted",
             // Under the time (stacked), not the kind.
-            stacked && (kind ? "col-start-2" : "basis-full"),
+            kind
+              ? "group-data-[meetings=stacked]/meetings:col-start-2"
+              : "group-data-[meetings=stacked]/meetings:basis-full",
           )}
         >
           <span data-part="">{place}</span>

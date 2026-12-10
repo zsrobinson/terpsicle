@@ -107,14 +107,16 @@ test.describe("desktop", () => {
     const tabs = page.getByRole("navigation", { name: "Sidebar tabs" });
     await tabs.getByRole("button", { name: "Travel" }).click();
     await expect(page).toHaveURL(tabUrl("travel"));
-    const plans = page.getByRole("navigation", { name: "Plans" });
-    await plans.getByRole("button", { name: "Plan B", exact: true }).click();
+    const plans = page.getByRole("navigation", { name: "Schedules" });
+    await plans
+      .getByRole("button", { name: "Schedule B", exact: true })
+      .click();
     await expect(page).toHaveURL(/planId=plan_demo_b/);
-    await expect(page).toHaveTitle(/^Plan B/);
+    await expect(page).toHaveTitle(/^Schedule B/);
 
     await page.goBack();
     await expect(page).toHaveURL(/planId=plan_demo_a/);
-    await expect(page).toHaveTitle(/^Plan A/);
+    await expect(page).toHaveTitle(/^Schedule A/);
     await page.goBack();
     await expect(page).toHaveURL(tabUrl("courses"));
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();

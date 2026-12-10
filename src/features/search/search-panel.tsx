@@ -610,7 +610,7 @@ function ResultRow({
       style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
       trail={
         inPlan === "placed" ? (
-          <span className="text-muted text-xs">In plan</span>
+          <span className="text-muted text-xs">In schedule</span>
         ) : inPlan === "bookmarked" ? (
           <span className="flex items-center gap-1 text-muted text-xs">
             <Bookmark size={11} fill="currentColor" aria-hidden />
@@ -761,7 +761,7 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
 const FILTER_WORDS: Record<FilterName, string> = {
   "gen-eds": "the Gen-eds filter",
   credits: "the Credits filter",
-  fits: "Fits my plan",
+  fits: "Fits my schedule",
   "open-seats": "Open seats",
   level: "the Level filter",
 };
@@ -791,7 +791,7 @@ function without(filters: SearchFilters, name: FilterName): SearchFilters {
   }
 }
 
-/** Says what to change: "No courses match "xyz" with Fits my plan on. Turn it off?" */
+/** Says what to change: "No courses match "xyz" with Fits my schedule on. Turn it off?" */
 function NoResults({
   query,
   filters,

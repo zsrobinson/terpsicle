@@ -22,7 +22,7 @@ function useStanding(current: Pick<CurrentPlan, "source" | "plan"> | null) {
   return { main, isMain: main.id === current.plan.id };
 }
 
-/** The panel's title: the plan's name, with "Main plan" or "Draft" beside it. */
+/** The panel's title: the plan's name, with "Main schedule" or "Draft" beside it. */
 export function PlanHeading({
   current,
 }: {
@@ -42,7 +42,7 @@ export function PlanHeading({
           )}
         >
           <MainPlanMark className="size-1.5" />
-          Main plan
+          Main schedule
         </span>
       ) : standing ? (
         <span
@@ -58,7 +58,7 @@ export function PlanHeading({
   );
 }
 
-/** On a draft: "Your main plan for Spring 2027 is Plan A", and Make Plan B main. */
+/** On a draft: "Your main schedule for Spring 2027 is Schedule A", and Make Schedule B main. */
 export function DraftLine({
   current,
 }: {
@@ -77,7 +77,7 @@ export function DraftLine({
       <p className="flex items-start gap-2">
         <MainPlanMark className="mt-1.5" />
         <span>
-          Your main plan for {term} is{" "}
+          Your main schedule for {term} is{" "}
           <WithTooltip label={`Open ${main.name}`}>
             <button
               type="button"

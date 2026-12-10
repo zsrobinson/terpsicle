@@ -86,7 +86,7 @@ test.describe("desktop, from the demo's arrival", () => {
         .getByRole("button", { name: /^CMSC351 0401/ })
         .first(),
     ).toBeVisible();
-    await expect(row).toContainText("In Plan A");
+    await expect(row).toContainText("In Schedule A");
   });
 });
 
@@ -265,9 +265,9 @@ test.describe("desktop", () => {
     await expect(only).toContainText("TuTh 12:30–1:45pm");
     await expect(only).toContainText("ESJ 1309");
     await only.getByRole("button", { name: "Add 0101" }).click();
-    await expect(only).toContainText("In Plan A");
+    await expect(only).toContainText("In Schedule A");
     await expect(
-      only.getByRole("button", { name: "Remove 0101 from Plan A" }),
+      only.getByRole("button", { name: "Remove 0101 from Schedule A" }),
     ).toBeVisible();
 
     // Many: one list (nobody's named yet), your section pinned on top.
@@ -283,7 +283,9 @@ test.describe("desktop", () => {
       .locator('[data-section="0101"]')
       .getByRole("button", { name: "Add 0101" })
       .click();
-    await expect(page.getByTestId("your-section")).toContainText("In Plan A");
+    await expect(page.getByTestId("your-section")).toContainText(
+      "In Schedule A",
+    );
     const rows = sections.locator("[data-section]");
     const before = await rows.count();
     await page.getByRole("button", { name: "Only fits" }).click();
@@ -343,7 +345,7 @@ test.describe("phone", () => {
     const drawer = page.locator("[data-workbench-drawer]");
     const row = drawer.getByTestId("sections").locator('[data-section="0102"]');
     await row.getByRole("button", { name: "Add 0102" }).tap();
-    await expect(row).toContainText("In Plan A");
+    await expect(row).toContainText("In Schedule A");
     // QA S13: its 12:30 and 1pm classes landed under the drawer.
     const top = async () => (await drawer.boundingBox())?.y ?? 0;
     await expect

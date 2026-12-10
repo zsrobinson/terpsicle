@@ -369,10 +369,10 @@ function NoClasses({
       className={className}
       mark={<Mark id="chat" size={40} />}
       title="Your rooms come from your schedule"
-      line="Add classes to a plan in Schedule, or find any course to open its room."
+      line="Add classes to a schedule in Schedule, or find any course to open its room."
       primary={{
         label: <IntegrationLabel product="schedule" />,
-        hint: "Add classes to a plan",
+        hint: "Add classes to a schedule",
         to: SCHEDULE_PATH,
       }}
       secondary={{

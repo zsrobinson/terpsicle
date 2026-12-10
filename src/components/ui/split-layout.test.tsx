@@ -10,7 +10,7 @@ describe("SplitLayout", () => {
         mainProps={{ "aria-label": "Now" }}
         sideProps={{ "aria-label": "Next" }}
         main={<PageSection title="Today">Classes</PageSection>}
-        side={<PageSection title="Spring 2027">Plan A</PageSection>}
+        side={<PageSection title="Spring 2027">Schedule A</PageSection>}
       />,
     );
     const main = screen.getByLabelText("Now");

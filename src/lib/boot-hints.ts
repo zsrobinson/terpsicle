@@ -41,7 +41,32 @@ export type FrameSnapshot = {
   term?: { name: string; short: string };
   /** The scheduler's sidebar, where it was last closed. */
   sidebar?: "closed";
+  /**
+   * The scheduler's bar, per band of window widths (`barBandOf`): the
+   * window widths from which it collapses nothing, only the chip and the
+   * credits, and those and the names (~/features/schedule/bar-room).
+   * Narrower than the last, the marks give way to the product menu too.
+   */
+  bar?: Partial<Record<BarBand, [number, number, number]>>;
 };
+
+/** The bands where the bar's growing parts differ (CSS's breakpoints). */
+export type BarBand = "m" | "n" | "w" | "x";
+
+/**
+ * Which band `width` is in: the marks from 1100px, names from 1360, the
+ * problem count's words and the long term from 1536, the chip and the
+ * credits from 1680. None below 1100, where nothing grows.
+ */
+export function barBandOf(width: number): BarBand | null {
+  if (width < 1100) return null;
+  if (width < 1360) return "m";
+  if (width < 1536) return "n";
+  return width < 1680 ? "w" : "x";
+}
+
+/** The bar's level on <html> (~/features/schedule/bar-room): 1 to 3. */
+export const BAR_CROWD_ATTR = "data-bar-crowd";
 
 /**
  * Words the head script may put in CSS's `content`: letters, digits,
@@ -62,6 +87,7 @@ export const BOOT_ATTRS = {
   termName: "--boot-term",
   termShort: "--boot-term-short",
   sidebar: "data-boot-sidebar",
+  crowd: BAR_CROWD_ATTR,
 } as const;
 
 // Stringified into the document head, so it must be self-contained.
@@ -114,6 +140,25 @@ function applyBootHints(
       root.style.setProperty(attrs.termShort, short);
     }
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
+    // The scheduler's bar, collapsed as far as it last settled at this
+    // width (barBandOf's bands, written out: this runs on its own).
+    const width = window.innerWidth;
+    const band =
+      width < 1100
+        ? null
+        : width < 1360
+          ? "m"
+          : width < 1536
+            ? "n"
+            : width < 1680
+              ? "w"
+              : "x";
+    const at = band && frame.bar ? frame.bar[band] : null;
+    if (Array.isArray(at) && at.length === 3 && width < at[0])
+      root.setAttribute(
+        attrs.crowd,
+        width >= at[1] ? "1" : width >= at[2] ? "2" : "3",
+      );
   } catch {
     // Storage blocked: the frame waits for /api/me, as it always has.
   }
@@ -169,6 +214,20 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
   if (term && text(term.name) && text(term.short))
     out.term = { name: term.name, short: term.short };
   if (record.sidebar === "closed") out.sidebar = "closed";
+  const bar = record.bar as Record<string, unknown> | undefined;
+  if (bar && typeof bar === "object") {
+    const kept: Partial<Record<BarBand, [number, number, number]>> = {};
+    for (const band of ["m", "n", "w", "x"] as const) {
+      const at = bar[band];
+      if (
+        Array.isArray(at) &&
+        at.length === 3 &&
+        at.every((n) => typeof n === "number" && Number.isFinite(n))
+      )
+        kept[band] = [at[0], at[1], at[2]];
+    }
+    if (Object.keys(kept).length > 0) out.bar = kept;
+  }
   return out;
 }
 

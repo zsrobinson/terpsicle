@@ -3,17 +3,21 @@ import { documentTitle } from "./document-title";
 
 describe("documentTitle", () => {
   it("names the plan and term on screen", () => {
-    expect(documentTitle({ plan: "Plan A", term: "Spring 2027" })).toBe(
-      "Plan A · Spring 2027 · Terpsicle",
+    expect(documentTitle({ plan: "Schedule A", term: "Spring 2027" })).toBe(
+      "Schedule A · Spring 2027 · Terpsicle",
     );
-    expect(documentTitle({ plan: "Shared plan", term: "Fall 2026" })).toBe(
-      "Shared plan · Fall 2026 · Terpsicle",
+    expect(documentTitle({ plan: "Shared schedule", term: "Fall 2026" })).toBe(
+      "Shared schedule · Fall 2026 · Terpsicle",
     );
   });
 
   it("names an open drill-in first, on its own", () => {
     expect(
-      documentTitle({ drill: "CMSC351", plan: "Plan A", term: "Spring 2027" }),
+      documentTitle({
+        drill: "CMSC351",
+        plan: "Schedule A",
+        term: "Spring 2027",
+      }),
     ).toBe("CMSC351 · Terpsicle");
   });
 

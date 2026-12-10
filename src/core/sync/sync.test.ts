@@ -54,10 +54,10 @@ const SPRING = "202701";
 const FALL = "202608";
 const LATER = "2026-09-26T09:00:00.000Z";
 
-const planA = aPlan({ id: "plan_a_0001", name: "Plan A", order: 0 });
+const planA = aPlan({ id: "plan_a_0001", name: "Schedule A", order: 0 });
 const planB = aPlan({
   id: "plan_b_0001",
-  name: "Plan B",
+  name: "Schedule B",
   order: 1,
   courses: [aPlanCourse(), aSavedCourse()],
 });
@@ -271,21 +271,24 @@ describe("mapping tables and docs", () => {
 
 describe("conflictCopyName", () => {
   it("adds (copy), then counts up", () => {
-    expect(conflictCopyName("Plan A", [])).toBe("Plan A (copy)");
-    expect(conflictCopyName("Plan A", ["Plan A (copy)"])).toBe(
-      "Plan A (copy 2)",
+    expect(conflictCopyName("Schedule A", [])).toBe("Schedule A (copy)");
+    expect(conflictCopyName("Schedule A", ["Schedule A (copy)"])).toBe(
+      "Schedule A (copy 2)",
     );
     expect(
-      conflictCopyName("Plan A", ["Plan A (copy)", "Plan A (copy 2)"]),
-    ).toBe("Plan A (copy 3)");
+      conflictCopyName("Schedule A", [
+        "Schedule A (copy)",
+        "Schedule A (copy 2)",
+      ]),
+    ).toBe("Schedule A (copy 3)");
   });
 
   it("counts on from the original name for a copy of a copy", () => {
-    expect(conflictCopyName("Plan A (copy)", ["Plan A (copy)"])).toBe(
-      "Plan A (copy 2)",
+    expect(conflictCopyName("Schedule A (copy)", ["Schedule A (copy)"])).toBe(
+      "Schedule A (copy 2)",
     );
-    expect(conflictCopyName("Plan A (copy 2)", ["Plan A (copy)"])).toBe(
-      "Plan A (copy 2)",
+    expect(conflictCopyName("Schedule A (copy 2)", ["Schedule A (copy)"])).toBe(
+      "Schedule A (copy 2)",
     );
   });
 
@@ -320,7 +323,7 @@ describe("resolvePlanConflict", () => {
 
   it("keeps both when they differ: the server's stays, this device's becomes a copy", () => {
     const local = { ...planA, courses: [aPlanCourse()] };
-    const server = { ...planA, name: "Plan A", courses: [aSavedCourse()] };
+    const server = { ...planA, name: "Schedule A", courses: [aSavedCourse()] };
     const result = resolvePlanConflict({ ...input, local, server });
     expect(result).toEqual({
       kind: "keep-both",
@@ -328,7 +331,7 @@ describe("resolvePlanConflict", () => {
       copy: {
         ...local,
         id: "plan_copy_01",
-        name: "Plan A (copy)",
+        name: "Schedule A (copy)",
         order: 2,
         createdAt: LATER,
         updatedAt: LATER,
@@ -345,15 +348,17 @@ describe("resolvePlanConflict", () => {
 
   it("names the copy against the server's names, not this device's old one", () => {
     const local = { ...planA, name: "Mine", courses: [] };
-    const server = { ...planA, name: "Plan B (copy)" };
+    const server = { ...planA, name: "Schedule B (copy)" };
     const result = resolvePlanConflict({ ...input, local, server });
     expect(result.kind === "keep-both" && result.copy.name).toBe("Mine (copy)");
     const clash = resolvePlanConflict({
       ...input,
-      local: { ...planA, name: "Plan B", courses: [] },
-      server: { ...planA, name: "Plan C" },
+      local: { ...planA, name: "Schedule B", courses: [] },
+      server: { ...planA, name: "Schedule C" },
     });
-    expect(clash.kind === "keep-both" && clash.copy.name).toBe("Plan B (copy)");
+    expect(clash.kind === "keep-both" && clash.copy.name).toBe(
+      "Schedule B (copy)",
+    );
   });
 
   it("lets an edit win over a delete, either way", () => {
@@ -506,14 +511,18 @@ describe("mergeSettings", () => {
 
 describe("isUntouchedPlan", () => {
   it("is a default name with no courses", () => {
-    expect(isUntouchedPlan(aPlan({ name: "Plan A", courses: [] }))).toBe(true);
-    expect(isUntouchedPlan(aPlan({ name: "Plan AB", courses: [] }))).toBe(true);
-    expect(isUntouchedPlan(aPlan({ name: "Plan A" }))).toBe(false);
+    expect(isUntouchedPlan(aPlan({ name: "Schedule A", courses: [] }))).toBe(
+      true,
+    );
+    expect(isUntouchedPlan(aPlan({ name: "Schedule AB", courses: [] }))).toBe(
+      true,
+    );
+    expect(isUntouchedPlan(aPlan({ name: "Schedule A" }))).toBe(false);
     expect(isUntouchedPlan(aPlan({ name: "Fall ideas", courses: [] }))).toBe(
       false,
     );
     expect(
-      isUntouchedPlan(aPlan({ name: "Plan A", courses: [aSavedCourse()] })),
+      isUntouchedPlan(aPlan({ name: "Schedule A", courses: [aSavedCourse()] })),
     ).toBe(false);
   });
 });
@@ -546,13 +555,13 @@ describe("firstSignInUnion", () => {
   it("keeps the account's plans and adds this device's after them, renaming a clash", () => {
     const mine = aPlan({
       id: "plan_mine_01",
-      name: "Plan B",
+      name: "Schedule B",
       order: 0,
       courses: [aSavedCourse("ENGL101")],
     });
     const theirs = aPlanSyncDoc({
       rev: 3,
-      body: aPlan({ id: "plan_acct_01", name: "Plan B", order: 0 }),
+      body: aPlan({ id: "plan_acct_01", name: "Schedule B", order: 0 }),
     });
     const result = firstSignInUnion({
       ...base,
@@ -562,10 +571,10 @@ describe("firstSignInUnion", () => {
     });
     expect(result.tables.plans).toEqual([
       theirs.body,
-      { ...mine, name: "Plan B (copy)", order: 1, updatedAt: LATER },
+      { ...mine, name: "Schedule B (copy)", order: 1, updatedAt: LATER },
     ]);
     expect(result.renamed).toEqual([
-      { id: mine.id, from: "Plan B", to: "Plan B (copy)" },
+      { id: mine.id, from: "Schedule B", to: "Schedule B (copy)" },
     ]);
     expect(result.sync.docs[planDocKey("plan_acct_01")]).toEqual({
       rev: 3,
@@ -576,20 +585,26 @@ describe("firstSignInUnion", () => {
   });
 
   it("never renames onto a name this device already uses", () => {
-    const a = aPlan({ id: "plan_mine_01", name: "Plan B", order: 0 });
-    const b = aPlan({ id: "plan_mine_02", name: "Plan B (copy)", order: 1 });
+    const a = aPlan({ id: "plan_mine_01", name: "Schedule B", order: 0 });
+    const b = aPlan({
+      id: "plan_mine_02",
+      name: "Schedule B (copy)",
+      order: 1,
+    });
     const result = firstSignInUnion({
       ...base,
       local: tables({ plans: [a, b] }),
       server: [
-        aPlanSyncDoc({ body: aPlan({ id: "plan_acct_01", name: "Plan B" }) }),
+        aPlanSyncDoc({
+          body: aPlan({ id: "plan_acct_01", name: "Schedule B" }),
+        }),
       ],
       newId: ids(),
     });
     expect(result.tables.plans.map((p) => p.name)).toEqual([
-      "Plan B",
-      "Plan B (copy 2)",
-      "Plan B (copy)",
+      "Schedule B",
+      "Schedule B (copy 2)",
+      "Schedule B (copy)",
     ]);
   });
 
@@ -605,7 +620,11 @@ describe("firstSignInUnion", () => {
   });
 
   it("leaves out an untouched auto-made plan only where the account has plans", () => {
-    const empty = aPlan({ id: "plan_auto_01", name: "Plan A", courses: [] });
+    const empty = aPlan({
+      id: "plan_auto_01",
+      name: "Schedule A",
+      courses: [],
+    });
     const emptyFall = { ...empty, id: "plan_auto_02", termId: FALL };
     const result = firstSignInUnion({
       ...base,
@@ -650,7 +669,7 @@ describe("firstSignInUnion", () => {
     const copy = {
       ...edited,
       id: "plan_new_0001",
-      name: "Plan A (copy)",
+      name: "Schedule A (copy)",
       order: 1,
       createdAt: LATER,
       updatedAt: LATER,

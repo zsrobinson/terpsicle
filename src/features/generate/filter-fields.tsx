@@ -105,10 +105,10 @@ function SettingRow({
   );
 }
 
-/** "Hides 38 plans" under a filter that's on, from the last run. */
+/** "Hides 38 schedules" under a filter that's on, from the last run. */
 function hiddenNote(count: FilterCount | undefined): string | null {
   const n = countText(count);
-  return n ? `${n.charAt(0).toUpperCase()}${n.slice(1)} plans` : null;
+  return n ? `${n.charAt(0).toUpperCase()}${n.slice(1)} schedules` : null;
 }
 
 function TimeSetting({
@@ -184,10 +184,10 @@ function DaysOffSetting({
   const on = days.length > 0;
   const value = on ? daysOffLabel(days).replace(/^No /, "") : "None";
   const tip = on
-    ? `Only plans with no class on ${sortDays(days)
+    ? `Only schedules with no class on ${sortDays(days)
         .map((d) => `${DAY_LONG_NAMES[d]}s`)
         .join(" or ")}`
-    : "Only plans that keep the days you pick free";
+    : "Only schedules that keep the days you pick free";
   const id = useId();
   return (
     <SettingRow
@@ -391,8 +391,8 @@ export function FilterFields({
         options={START_OPTIONS}
         tip={
           mustHaves.earliestStart === null
-            ? "Only plans with no class before a time you pick"
-            : `Only plans with no class before ${formatTime(mustHaves.earliestStart)}`
+            ? "Only schedules with no class before a time you pick"
+            : `Only schedules with no class before ${formatTime(mustHaves.earliestStart)}`
         }
         count={count("earliest-start")}
         card={cardFor("earliest-start", mustHaves.earliestStart !== null, {
@@ -416,7 +416,7 @@ export function FilterFields({
       <SwitchSetting
         label="Only open seats"
         checked={mustHaves.openSeatsOnly}
-        tip="Only plans where every section has a seat open"
+        tip="Only schedules where every section has a seat open"
         count={count("open-seats-only")}
         card={cardFor("open-seats-only", mustHaves.openSeatsOnly, {
           measure: "safest-seats",
@@ -461,8 +461,8 @@ export function FilterFields({
               options={END_OPTIONS}
               tip={
                 mustHaves.latestEnd === null
-                  ? "Only plans with no class after a time you pick"
-                  : `Only plans with no class after ${formatTime(mustHaves.latestEnd)}`
+                  ? "Only schedules with no class after a time you pick"
+                  : `Only schedules with no class after ${formatTime(mustHaves.latestEnd)}`
               }
               count={count("latest-end")}
               card={cardFor("latest-end", mustHaves.latestEnd !== null, {
@@ -488,7 +488,7 @@ export function FilterFields({
             <SwitchSetting
               label="Time to walk between classes"
               checked={mustHaves.enoughTravelTime}
-              tip="Only plans with time to get between classes, at your pace in Travel"
+              tip="Only schedules with time to get between classes, at your pace in Travel"
               count={count("enough-travel-time")}
               card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
               onChange={(on) =>
@@ -506,7 +506,7 @@ export function FilterFields({
               note={blocks ? undefined : "Add a block in Blocks first"}
               tip={
                 blocks
-                  ? "Only plans that keep classes out of the time you blocked off"
+                  ? "Only schedules that keep classes out of the time you blocked off"
                   : "You have no blocks this term. Add them in Blocks."
               }
               count={count("respect-blocks")}

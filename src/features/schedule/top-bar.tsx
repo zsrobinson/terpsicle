@@ -19,7 +19,6 @@ import {
   useProblemCounts,
 } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { openTab } from "./actions";
 import { useCatalogFailure } from "./catalog-error";
 import { PlansMenu } from "./plans-menu";
@@ -67,17 +66,11 @@ export function TopBar({
         <>
           {term === null ? null : (
             <TermSlot className={narrow ? "max-lg:hidden" : undefined}>
-              {/* Its hover is the bar's gliding fill, as its neighbours'
-                  is (M1): a list of one. The group fills the slot, so its
-                  box is the slot's from the first frame, whatever the
+              {/* Its hover is the bar's start's one gliding fill, which
+                  slides on to the product tabs and the plans (M1). The
+                  slot's box is fixed from the first frame, whatever the
                   switcher inside it is drawing (a skeleton, then the pill). */}
-              <div
-                className={cn(
-                  "flex h-full w-full min-w-0 items-center",
-                  GLIDE_GROUP,
-                )}
-              >
-                <GlideFill deep />
+              <div className="flex h-full w-full min-w-0 items-center">
                 {term}
               </div>
             </TermSlot>
@@ -87,7 +80,7 @@ export function TopBar({
           )}
           {/* As tall as the plan tabs from the first paint, so the row
               doesn't grow (and its tabs drop) as they arrive. */}
-          <div className="@container flex h-8 min-w-0 flex-1 items-center">
+          <div className="@container flex h-7 min-w-0 flex-1 items-center">
             {narrow ? (
               <>
                 <div className="flex min-w-0 flex-1 items-center lg:hidden">
@@ -146,7 +139,7 @@ function Credits() {
   // (QA2; docs/decisions.md, "Crowded bars give their context the room").
   // From there, a slot "18 credits" fits, held while the plan loads.
   return (
-    <CreditsSlot className="w-24 max-[1680px]:hidden">
+    <CreditsSlot className="w-24 max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden">
       <CreditsStatus label={useCreditsLabel()} />
     </CreditsSlot>
   );

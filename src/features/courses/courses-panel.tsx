@@ -282,19 +282,19 @@ function PlacedRow({
           />
         </span>
       }
+      // Only the ⋯ menu beside the words, the same width on every row, so
+      // every row's words get the same width and wrap alike: the seats
+      // beside them took a different share of each row ("Seats 140 · Open
+      // 76" left MATH240's title wrapping and its days cut off while its
+      // seat line had room to spare; the owner, Dec 9).
       trail={
-        // The ⋯ menu sits under the seats, in the trail column, instead of
-        // an action column that would take 68px from every title.
-        <span className="flex flex-col items-end gap-1">
-          <SeatMeter seats={seats} sectionKey={key} stacked />
-          {readOnly ? null : (
-            <RowMenu
-              courseCode={courseCode}
-              placed={{ sectionCode, color }}
-              className={cn("-mr-1", ABOVE_COVER)}
-            />
-          )}
-        </span>
+        readOnly ? undefined : (
+          <RowMenu
+            courseCode={courseCode}
+            placed={{ sectionCode, color }}
+            className={cn("-mr-1", ABOVE_COVER)}
+          />
+        )
       }
     >
       {/* No tooltip: the row's words say what it is (RULES K3), its
@@ -317,14 +317,20 @@ function PlacedRow({
             </span>
           ) : null}
         </span>
-        {/* Two lines before it gives way: the seats' column beside it
-              cut "Organization of Programming Languages" short. */}
-        <span className="line-clamp-2 block text-xs">
+        {/* Every line whole, wrapping as it needs, never cut short: no
+              instructor or days lost to an ellipsis. */}
+        <span className="block text-pretty text-xs">
           {course?.title ?? "\u00a0"}
         </span>
-        <span className="block truncate text-muted text-xs">
+        <span className="block text-pretty text-muted text-xs">
           {sectionLine(section)}
         </span>
+        {/* The seats on a line of their own, as every row has them. */}
+        <SeatMeter
+          seats={seats}
+          sectionKey={key}
+          className="mt-1 flex flex-wrap gap-y-1"
+        />
         {/* Whole, wrapping as it needs: never cut short, so nothing
               (no tooltip over the next row) has to say the rest. */}
         {said.length > 0 ? (
@@ -426,11 +432,15 @@ function BookmarkRow({
       <button
         type="button"
         onClick={() => openCourse(courseCode)}
-        className={cn("flex w-full items-baseline gap-2 text-left", ROW_COVER)}
+        className={cn(
+          "flex w-full items-baseline gap-x-2 text-left",
+          ROW_COVER,
+        )}
         data-vt-course={courseCode}
       >
         <span className="ident font-semibold text-sm">{courseCode}</span>
-        <span className="truncate text-muted text-xs">{title}</span>
+        {/* Whole, wrapping beside the code rather than cut short. */}
+        <span className="min-w-0 text-pretty text-muted text-xs">{title}</span>
       </button>
     </ListRow>
   );

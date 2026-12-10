@@ -48,6 +48,26 @@ describe("SegmentedControl", () => {
     ).not.toBeChecked();
   });
 
+  it("keeps a segment's corner concentric with the track's, in one size of words", () => {
+    render(<Pace />);
+    const group = screen.getByRole("radiogroup", { name: "Your pace" });
+    // The track's padding is one variable, and a segment's corner is the
+    // track's less it (docs/RULES.md, R3): 18 - 3 = 15px, never 18 inside 18.
+    expect(group).toHaveClass(
+      "rounded-2xl",
+      "p-(--segments-pad)",
+      "[--segments-pad:calc(var(--spacing)*0.75)]",
+    );
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveClass(
+        "rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))]",
+        "text-sm",
+      );
+      expect(radio).not.toHaveClass("rounded-2xl");
+      expect(radio.className).not.toMatch(/\btext-(xs|base|2xs)\b/);
+    }
+  });
+
   it("chooses on click, and choosing the current one again keeps it", async () => {
     const onChange = vi.fn();
     render(<Pace onChange={onChange} />);

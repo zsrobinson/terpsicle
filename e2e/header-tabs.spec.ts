@@ -112,7 +112,9 @@ async function sweep(
   }
 }
 
-for (const width of [1440, NAMED_FROM])
+// The demo's two schedules take the names' room at 1360px
+// (~/features/schedule/bar-room), so the widest and a middle width.
+for (const width of [1440, 1920])
   test(`no tab moves while the pointer sweeps the tabs, at ${width}px`, {
     tag: "@critical",
   }, async ({ page }) => {
@@ -174,7 +176,7 @@ const fillShownNextFrame = (page: Page) =>
         requestAnimationFrame(() =>
           resolve(
             document.querySelector<HTMLElement>(
-              '[data-slot="app-bar"] nav [data-glide-fill]',
+              '[data-slot="app-bar"] [data-bar-start] > [data-glide-fill]',
             )?.dataset.shown,
           ),
         ),
@@ -207,6 +209,220 @@ test("the tabs' hover fill clears within a frame of the pointer leaving", {
           `${steps} moves, at y=${Math.round(point.y)}`,
         ).toBe("false");
     });
+  }
+});
+
+/** The scheduler's bar with "Copy of Schedule A" beside Schedule A, Schedule A open. */
+async function twoPlans(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/schedule");
+  const plans = bar(page).getByRole("navigation", { name: "Schedules" });
+  await plans.getByRole("button", { name: "New schedule" }).click({
+    timeout: LOAD,
+  });
+  await page.getByRole("menuitem", { name: /^Copy of Schedule A/ }).click();
+  await expect(
+    plans.getByRole("button", { name: "Copy of Schedule A options" }),
+  ).toBeVisible();
+  await plans.getByRole("button", { name: "Schedule A", exact: true }).click();
+  await expect(
+    plans.getByRole("button", { name: "Schedule A options" }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(width / 2, 600);
+  return plans;
+}
+
+test("opening a plan's tab moves nothing, and the pointer stays on its tab", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 7: clicked near its right edge, "Copy of Schedule A" slid 23px
+  // left as Schedule A gave up its …, and grew a … under the pointer, so a
+  // second click opened the menu (docs/RULES.md, R-A).
+  const plans = await twoPlans(page, 1280);
+  const tabs = plans.locator("li");
+  const rects = () =>
+    tabs.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      }),
+    );
+  const before = await rects();
+  const copy = tabs.nth(1);
+  const box = await copy.boundingBox();
+  if (!box) throw new Error("no Copy of Schedule A tab");
+  const at = { x: box.x + box.width - 6, y: box.y + box.height / 2 };
+  await page.mouse.click(at.x, at.y);
+  await expect(
+    plans.getByRole("button", { name: "Copy of Schedule A", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  const after = await rects();
+  after.forEach((r, i) => {
+    expect(
+      Math.abs(r.left - (before[i]?.left ?? 0)),
+      `tab ${i}'s left`,
+    ).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(r.right - (before[i]?.right ?? 0)),
+      `tab ${i}'s right`,
+    ).toBeLessThanOrEqual(0.5);
+  });
+  /** The name of the button under the pointer. */
+  const under = () =>
+    page.evaluate(({ x, y }) => {
+      const button = document.elementFromPoint(x, y)?.closest("button");
+      return (
+        button?.getAttribute("aria-label") ??
+        button?.textContent?.trim() ??
+        null
+      );
+    }, at);
+  // Still the tab's own button under the pointer, not its new ….
+  expect(await under()).toBe("Copy of Schedule A");
+  // Once the pointer has been off it, the … is there to press, the strip
+  // still held while the pointer's on it.
+  await page.mouse.move(box.x + 10, at.y);
+  await page.mouse.move(at.x, at.y);
+  await expect.poll(under).toBe("Copy of Schedule A options");
+  // Off the strip, it lays out again: the open tab whole, its … beside.
+  await page.mouse.move(640, 600);
+  await expect
+    .poll(() =>
+      copy
+        .locator(".truncate")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    )
+    .toBe(true);
+});
+
+test("every plan has a tab, or a count in the overflow, at every width", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 7: at 1360 and 1680 "Copy of Schedule A" had no tab and
+  // nothing said so (it hid in Schedule A's … menu).
+  test.setTimeout(90_000);
+  const plans = await twoPlans(page, 1280);
+  const more = plans.getByRole("button", { name: /^\d+ more schedules?$/ });
+  for (const width of [1024, 1280, 1360, 1440, 1680, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(
+        // In one read, so a tab and the count are of one layout.
+        () =>
+          plans.evaluate(
+            (nav) =>
+              nav.querySelectorAll("li").length +
+              [...nav.querySelectorAll("button")]
+                .map((b) => /^(\d+) more schedules?$/.exec(b.ariaLabel ?? ""))
+                .reduce((n, m) => n + Number(m?.[1] ?? 0), 0),
+          ),
+        { message: `${width}px: tabs and the overflow's count` },
+      )
+      .toBe(2);
+    expect(await barFaults(page), `${width}px`).toEqual([]);
+  }
+  // Where there's room, both tabs, and no overflow.
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(plans.locator("li"), `${width}px`).toHaveCount(2);
+    await expect(more, `${width}px`).toHaveCount(0);
+  }
+});
+
+test("two schedules, and three, each have a tab, with no overflow", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // The owner (review round 7): two and three schedules each show as tabs
+  // at every desktop width. What grows with the window (the product names
+  // from 1360px, the chip and the credits from 1680) gives way first
+  // (~/features/schedule/bar-room), then the longest names; a wider window
+  // never shows fewer tabs.
+  test.setTimeout(90_000);
+  const plans = await twoPlans(page, 1280);
+  const more = plans.getByRole("button", { name: /^\d+ more schedules?$/ });
+  const check = async (names: string[], widths: number[]) => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(plans.locator("li"), `${width}px`).toHaveText(names);
+      await expect(more, `${width}px`).toHaveCount(0);
+      // Each shows some of its name, never only "…".
+      expect(
+        Math.min(
+          ...(await plans
+            .locator("li .truncate")
+            .evaluateAll((els) => els.map((el) => el.clientWidth))),
+        ),
+        `${width}px: the least of a name shown`,
+      ).toBeGreaterThanOrEqual(30);
+      expect(await barFaults(page), `${width}px`).toEqual([]);
+    }
+  };
+  await check(
+    ["Schedule A", "Copy of Schedule A"],
+    [1280, 1360, 1440, 1680, 1920],
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await plans.getByRole("button", { name: "New schedule" }).click();
+  await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
+  await page.mouse.move(640, 600);
+  await check(
+    ["Schedule A", "Copy of Schedule A", "Schedule B"],
+    [1280, 1360, 1440, 1680, 1920],
+  );
+
+  // Never fewer tabs as the window widens, 1024px to 1920.
+  const counts: string[] = [];
+  let most = 0;
+  for (let width = 1024; width <= 1920; width += 32) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => setTimeout(done, 50)),
+          ),
+        ),
+    );
+    const tabs = await plans.locator("li").count();
+    if (tabs < most) counts.push(`${width}px: ${tabs} after ${most}`);
+    most = Math.max(most, tabs);
+  }
+  expect(counts, "fewer tabs at a wider width").toEqual([]);
+});
+
+test("every control at the bar's start is one height, 28px", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 7: 32, 28 and 24px controls side by side (docs/RULES.md,
+  // L6). The start: the wordmark, the product tabs, the term, the plan
+  // tabs, their … and New schedule. The status and the account cluster's
+  // controls (the save dot, Share, Support, More) are drawn by the kit's
+  // bar buttons, not checked here yet.
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/schedule?demo=1");
+    await expect(
+      bar(page).getByRole("navigation", { name: "Schedules" }).locator("li"),
+    ).toHaveCount(2, { timeout: LOAD });
+    await page.evaluate(() => document.fonts.ready);
+    const off = await bar(page).evaluate((el) =>
+      [...el.querySelectorAll<HTMLElement>("a[href], button")]
+        .filter(
+          (c) =>
+            !c.closest("[data-bar-status]") &&
+            c.getBoundingClientRect().width > 0 &&
+            c.checkVisibility({ visibilityProperty: true }),
+        )
+        .map((c) => ({
+          name: (c.getAttribute("aria-label") ?? c.textContent ?? "")
+            .trim()
+            .slice(0, 24),
+          height: Math.round(c.getBoundingClientRect().height * 10) / 10,
+        }))
+        .filter((c) => c.height !== 28),
+    );
+    expect(off, `${width}px`).toEqual([]);
   }
 });
 
@@ -258,6 +474,9 @@ function barFaults(page: Page) {
         const o = rects[j];
         const other = controls[j];
         if (!o || !other) continue;
+        // The open plan's … sits over its own tab's end, by design.
+        const tab = el.closest("li");
+        if (tab && tab === other.closest("li")) continue;
         const w = Math.min(r.right, o.right) - Math.max(r.left, o.left);
         const h = Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top);
         if (w > 1 && h > 1)
@@ -283,7 +502,7 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
       // in CI takes longer than the default 5s to load its modules.
       await expect(
         bar(page)
-          .getByRole("button", { name: /Plan A/ })
+          .getByRole("button", { name: /Schedule A/ })
           .filter({ visible: true })
           .first(),
       ).toBeVisible({ timeout: LOAD });
@@ -312,14 +531,14 @@ test("with every tab named, a long plan's tabs never run under the status", {
 }, async ({ page }) => {
   test.setTimeout(90_000);
   await demoBar(page, 1440);
-  // "Copy of Plan A" open, beside Plan A and Plan B: the most crowded bar.
+  // "Copy of Schedule A" open, beside Schedule A and Schedule B: the most crowded bar.
   await bar(page)
-    .getByRole("button", { name: "Plan A options" })
+    .getByRole("button", { name: "Schedule A options" })
     .filter({ visible: true })
     .click();
   await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
   await expect(
-    bar(page).getByRole("button", { name: "Copy of Plan A options" }),
+    bar(page).getByRole("button", { name: "Copy of Schedule A options" }),
   ).toBeVisible();
   await page.mouse.move(700, 600);
   // Each side of where the names show, and of where the chip and the
@@ -400,7 +619,9 @@ test("the sidebar's header rule lines up with the calendar's, tab and detail", {
     const { sidebar: a, calendar: b } = await rules();
     return Math.abs(a - b) <= 1 ? "lined up" : `sidebar ${a}, calendar ${b}`;
   };
-  await expect(sidebar.getByRole("heading", { name: /^Plan A/ })).toBeVisible({
+  await expect(
+    sidebar.getByRole("heading", { name: /^Schedule A/ }),
+  ).toBeVisible({
     timeout: LOAD,
   });
   await expect.poll(lined, { message: "on the Courses tab" }).toBe("lined up");
@@ -455,7 +676,7 @@ test("Schedule and Plan draw the sidebar's line with one element, the handle on 
       await expect(
         page
           .getByRole("complementary", { name: "Sidebar" })
-          .getByRole("heading", { name: /^Plan A/ }),
+          .getByRole("heading", { name: /^Schedule A/ }),
       ).toBeVisible({ timeout: LOAD });
     } else {
       await page.goto("/plan");
@@ -521,16 +742,16 @@ test("a phone's bar names a long plan in full, and its days never touch", {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/schedule?demo=1");
-  // "Copy of Plan A", from the plan's menu.
+  // "Copy of Schedule A", from the plan's menu.
   await bar(page)
-    .getByRole("button", { name: /Plan A/ })
+    .getByRole("button", { name: /Schedule A/ })
     .filter({ visible: true })
     .first()
     .click({ timeout: LOAD });
   await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
   await expect(
     bar(page).locator("[data-plan-name]").filter({ visible: true }),
-  ).toHaveText("Copy of Plan A");
+  ).toHaveText("Copy of Schedule A");
   for (const width of [375, 390])
     for (const colorScheme of ["light", "dark"] as const) {
       await page.setViewportSize({ width, height: 844 });

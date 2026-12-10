@@ -19,7 +19,7 @@ export function fitWords(label: FitLabel): string {
     case "fits":
       return "Fits";
     case "in-plan":
-      return "In your plan";
+      return "In your schedule";
     case "no-set-times":
       return "No set times";
     case "overlaps":

@@ -23,7 +23,7 @@ import { useWorkspace } from "./workspace-store";
 // and never "cancelled" for a section whose department isn't.
 
 const TERM = fixtureTermId;
-// Plan B has CMSC320 0301, which the catalog no longer lists (cancelled).
+// Schedule B has CMSC320 0301, which the catalog no longer lists (cancelled).
 const CANCELLED = "CMSC320-0301";
 const planDepts = [
   ...new Set(demoPlanB.courses.map((c) => courseDept(c.courseCode))),

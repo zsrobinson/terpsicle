@@ -60,7 +60,7 @@ describe("persistence", () => {
       .getState()
       .dispatch(
         { type: "plan/create", id: "planAAAA", termId: SPRING, now: NOW },
-        "Created an empty plan",
+        "Created an empty schedule",
       );
     expect(useWorkspace.getState().notice).not.toBeNull();
     await persistence.flushed();
@@ -154,7 +154,7 @@ describe("persistence", () => {
         replacementId: "unusedID",
         now: NOW,
       },
-      "Deleted Plan B",
+      "Deleted Schedule B",
     );
     await persistence.flushed();
     expect(await db.plans.count()).toBe(1);
@@ -236,7 +236,7 @@ describe("diffById", () => {
 describe("hydrate, held", () => {
   it("loads the stores but leaves them unhydrated until the caller adds the rest", async () => {
     // The demo (`?demo=1`) replaces what's saved: nothing may take the saved
-    // state for loaded first, or a first visit's Plan A and its guide start.
+    // state for loaded first, or a first visit's Schedule A and its guide start.
     const held = new TerpsicleDb(`test-held-${++dbCount}`);
     resetStores();
     const block = aBlock({ termId: SPRING });

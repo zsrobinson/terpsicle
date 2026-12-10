@@ -240,8 +240,8 @@ export function CourseList({
           {/* Says what's on screen: a word about optional courses beside
               none sent people looking for one. */}
           {anyOptional
-            ? "Required courses are in every plan. Optional ones join when they fit."
-            : "Every plan will have all of these."}
+            ? "Required courses are in every schedule. Optional ones join when they fit."
+            : "Every schedule will have all of these."}
         </p>
       ) : null}
       <AddFrom
@@ -298,7 +298,7 @@ function AddFrom({
     <div className="flex" data-testid="add-from">
       <ActionMenu
         title="Add courses from"
-        tooltip="Add courses from a plan, or a group to pick from"
+        tooltip="Add courses from a schedule or your four-year plan, or a group to pick from"
         align="start"
         trigger={
           <Button variant="ghost" size="sm" className="-ml-2 text-muted">
@@ -324,7 +324,7 @@ function AddFrom({
               ...fourYear.courses,
               ...fourYear.placeholders.map(wildcardLabel),
             ])}
-            tooltip={`Fills the list from your four-year plan's ${termName} and generates plans`}
+            tooltip={`Fills the list from your four-year plan's ${termName} and generates schedules`}
             onSelect={fourYear.onGenerate}
           >
             Four-year plan, {termName}
@@ -493,7 +493,7 @@ function CourseRow({
           required={required}
           tip={
             required
-              ? "Every plan includes it. Click to make it optional."
+              ? "Every schedule includes it. Click to make it optional."
               : "Added when it fits. Click to make it required."
           }
           onToggle={onToggle}
@@ -527,7 +527,7 @@ function wildcardStatus(
         : `${many} of ${matches} ${noun(matches)}`;
   return {
     text: item.required
-      ? `Required: every plan includes ${which}. Click to make it optional.`
+      ? `Required: every schedule includes ${which}. Click to make it optional.`
       : `Optional: ${which}, added when it fits. Click to make it required.`,
     missing: false,
   };

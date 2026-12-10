@@ -25,8 +25,7 @@ import {
 // Which item it sits under is geometry, not the element under the pointer
 // (~/core/glide): the gap between two rows belongs to the nearer
 // one, so the fill never blinks out between them. Over what isn't an item
-// (a group's label, a separator, a row of its own like a menu's Theme
-// switch) it waits on the last item until the pointer reaches the next. It
+// (a group's label, a separator) it waits on the last item until the pointer reaches the next. It
 // hides only where the pointer leaves the group, or in the padding before
 // the first item or after the last.
 //
@@ -54,8 +53,8 @@ const ITEMS =
 
 /**
  * What isn't an item and takes the gap it sits in: a separator, a group's
- * label (`data-glide-skip`: the kit's menu labels and group headers, a
- * menu's Theme row), a heading. Items inside one aren't the group's.
+ * label (`data-glide-skip`: the kit's menu labels and group headers), a
+ * heading. Items inside one aren't the group's.
  */
 const BLOCKERS =
   "[role='separator'], [data-glide-skip], h2, h3, h4, h5, h6, [role='heading']";
@@ -215,11 +214,19 @@ export function GlideFill({
         shown = item;
       };
 
+      /**
+       * Whether `el` sits in a list of its own inside this one (a bar's
+       * search field's suggestions), rather than in this group's items.
+       */
+      const nested = (el: Element) => {
+        const inner = el.closest("[data-glide]");
+        return inner !== null && inner !== group && group.contains(inner);
+      };
       /** The group's own items: an item inside another (a row's button) isn't one. */
       const groupItems = () =>
         [...group.querySelectorAll(items)].filter((item) => {
           const outer = item.parentElement?.closest(items);
-          return !(outer && group.contains(outer));
+          return !(outer && group.contains(outer)) && !nested(item);
         });
       /** The item `node` is in, if it's in one of the group's own. */
       const itemOf = (node: Element): Element | null => {
@@ -231,7 +238,9 @@ export function GlideFill({
           item = outer;
         }
         if (!item || !group.contains(item)) return null;
-        // An item inside a skipped row (a menu's Theme switch) isn't one.
+        // An item of a list inside this one is that list's to fill.
+        if (nested(item)) return null;
+        // An item inside a skipped row (a row with controls of its own) isn't one.
         const skipped = item.closest(BLOCKERS);
         return skipped && group.contains(skipped) ? null : item;
       };
@@ -248,17 +257,23 @@ export function GlideFill({
       ): Element | "stay" | null => {
         const direct = itemOf(target);
         if (direct) return direct;
+        // Over a list inside this one, which draws its own fill: this
+        // one goes, so there's never two.
+        if (nested(target)) return null;
         // Over a label, a separator, a heading or a row of its own: wait.
         const blocker = target.closest(BLOCKERS);
         if (blocker && group.contains(blocker))
-          // A row with controls of its own (a menu's Theme switch) is
-          // somewhere else: the fill leaves the item above. Words alone (a
+          // A skipped row with controls of its own is somewhere else: the fill leaves the item above. Words alone (a
           // label, a separator) it waits over.
           return blocker.querySelector(CONTROLS) ? null : "stay";
         // Over words that aren't in an item, nor around any (a hint line).
         if (target !== group && !target.querySelector(items)) return "stay";
         // In a gap, or the group's padding: the geometry decides.
-        const all = groupItems().filter((item) => itemOf(item) === item);
+        // Only what's drawn: an item hidden at this width (a bar's phone
+        // control) has no box to be near.
+        const all = groupItems().filter(
+          (item) => itemOf(item) === item && seen(item),
+        );
         const blockers = [...group.querySelectorAll(BLOCKERS)].map(boxOf);
         const index = glideIndex({ x, y }, all.map(boxOf), blockers);
         if (index === GLIDE_STAY) return "stay";
@@ -305,7 +320,7 @@ export function GlideFill({
           return;
         const item = itemOf(target);
         if (item) show(item);
-        // Focus on a control that isn't an item (a Theme segment): the
+        // Focus on a control that isn't an item (one in a skipped row): the
         // fill doesn't stay behind on the item it left.
         else if (group.contains(target)) hide();
       };

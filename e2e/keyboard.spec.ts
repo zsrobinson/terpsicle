@@ -107,7 +107,7 @@ test("a calendar block opens its course; arrows preview, Enter switches, Esc goe
 test("the plan menu works from the keyboard and gives focus back", async ({
   page,
 }) => {
-  const options = page.getByRole("button", { name: "Plan A options" });
+  const options = page.getByRole("button", { name: "Schedule A options" });
   await options.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu")).toBeVisible();
@@ -124,8 +124,8 @@ test("the plan menu works from the keyboard and gives focus back", async ({
   await page.keyboard.press("Enter");
   await expect(
     page
-      .getByRole("navigation", { name: "Plans" })
-      .getByRole("button", { name: "Copy of Plan A", exact: true }),
+      .getByRole("navigation", { name: "Schedules" })
+      .getByRole("button", { name: "Copy of Schedule A", exact: true }),
   ).toBeVisible();
 });
 
@@ -165,11 +165,11 @@ test("every focused control shows a ring", async ({ page }) => {
     page.getByRole("navigation", { name: "Sidebar tabs" }).getByRole("button", {
       name: "Search",
     }),
-    page.getByRole("button", { name: "Plan A", exact: true }),
+    page.getByRole("button", { name: "Schedule A", exact: true }),
     calendar(page)
       .getByRole("button", { name: /^CMSC351 0301/ })
       .first(),
-    page.getByRole("button", { name: "New plan" }),
+    page.getByRole("button", { name: "New schedule" }),
   ]) {
     await target.focus();
     await page.keyboard.press("Shift+Tab");

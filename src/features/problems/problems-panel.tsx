@@ -74,7 +74,7 @@ export function ProblemsPanel() {
         ) : problems.length === 0 ? (
           <ProblemsClear>
             {hasPlaced
-              ? "Nothing to fix. This plan works."
+              ? "Nothing to fix. This schedule works."
               : "Nothing to check yet. Problems show up here as you add courses."}
           </ProblemsClear>
         ) : (
@@ -188,7 +188,7 @@ function Checking() {
   return (
     <div
       role="status"
-      aria-label="Checking your plan"
+      aria-label="Checking your schedule"
       className="flex flex-col"
     >
       {[0.7, 0.55].map((w) => (

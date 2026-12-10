@@ -112,7 +112,7 @@ describe("Chip's width", () => {
   });
 
   it("reserves it in check and medium words", () => {
-    const { container } = render(<Chip on={false}>Fits my plan</Chip>);
+    const { container } = render(<Chip on={false}>Fits my schedule</Chip>);
     const copy = container.querySelector('[aria-hidden="true"].invisible');
     expect(copy?.className).toContain("font-medium");
     expect(copy?.querySelector("[data-chip-check='on']")).not.toBeNull();
@@ -149,6 +149,13 @@ describe("Chip's one size", () => {
     // The scan sees the chips it guards (Search's filters, Blocks' days…).
     expect(count).toBeGreaterThan(4);
     expect(found).toEqual([]);
+  });
+
+  it("is marked a chip where a tooltip takes its data-slot, for the row check", () => {
+    // e2e/interaction/chip-rows.spec.ts finds every chip by `data-chip` and
+    // holds every other control in its row to the chip's size.
+    const { getByRole } = render(<Chip on={false}>Only fits</Chip>);
+    expect(getByRole("button")).toHaveAttribute("data-chip");
   });
 
   it("fills its column in a row of equal columns, keeping the one size", () => {

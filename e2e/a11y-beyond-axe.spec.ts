@@ -210,8 +210,8 @@ test.describe("desktop", () => {
       ).toContainText(code);
       await field.press("Enter");
     }
-    await page.getByRole("button", { name: "Generate plans" }).click();
-    const results = page.getByRole("list", { name: "Generated plans" });
+    await page.getByRole("button", { name: "Generate schedules" }).click();
+    const results = page.getByRole("list", { name: "Generated schedules" });
     await expect(results.getByRole("listitem").first()).toBeVisible();
     await results.getByRole("button").first().focus();
     for (let i = 0; i < 40; i++) {
@@ -226,17 +226,17 @@ test.describe("desktop", () => {
 
   test("the page title says where you are", async ({ page }) => {
     await open(page);
-    await expect(page).toHaveTitle("Plan A · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Schedule A · Spring 2027 · Terpsicle");
     await page
-      .getByRole("navigation", { name: "Plans" })
-      .getByRole("button", { name: "Plan B", exact: true })
+      .getByRole("navigation", { name: "Schedules" })
+      .getByRole("button", { name: "Schedule B", exact: true })
       .click();
-    await expect(page).toHaveTitle("Plan B · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Schedule B · Spring 2027 · Terpsicle");
     await openCourse(page, "cmsc 351", "CMSC351");
     await expect(page).toHaveTitle("CMSC351 · Terpsicle");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
-    await expect(page).toHaveTitle("Plan B · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Schedule B · Spring 2027 · Terpsicle");
   });
 
   test("an undo toast waits while its button has focus", async ({ page }) => {

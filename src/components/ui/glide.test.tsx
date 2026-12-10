@@ -347,4 +347,30 @@ describe("GlideFill", () => {
       expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
     });
   });
+
+  it("leaves a list inside its group to that list's own fill", () => {
+    const { container } = render(
+      <header className={GLIDE_GROUP}>
+        <GlideFill deep />
+        <button type="button">Outer</button>
+        <nav aria-label="Inner" className={GLIDE_GROUP}>
+          <GlideFill />
+          <button type="button">Inner</button>
+        </nav>
+      </header>,
+    );
+    const [outer, inner] = [
+      ...container.querySelectorAll<HTMLElement>("[data-glide-fill]"),
+    ];
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Outer" }), {
+      pointerType: "mouse",
+    });
+    expect(outer).toHaveAttribute("data-shown", "true");
+    // Over the inner list's item: its fill, and only its.
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Inner" }), {
+      pointerType: "mouse",
+    });
+    expect(inner).toHaveAttribute("data-shown", "true");
+    expect(outer).toHaveAttribute("data-shown", "false");
+  });
 });

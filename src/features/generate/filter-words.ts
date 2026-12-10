@@ -57,9 +57,9 @@ export function countText(count: FilterCount | undefined): string | null {
 /** The tooltip's first words for a filter that's on. */
 export function countTip(count: FilterCount | undefined): string {
   if (!count) return "";
-  if (count.removed === 0) return "Hides no plans. ";
+  if (count.removed === 0) return "Hides no schedules. ";
   const n = count.removed.toLocaleString();
-  const plans = count.removed === 1 ? "plan" : "plans";
+  const plans = count.removed === 1 ? "schedule" : "schedules";
   return count.atLeast
     ? `Hides at least ${n} more ${plans}. `
     : `Hides ${n} more ${plans}. `;

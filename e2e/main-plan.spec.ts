@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 // Main plans and term tags (docs/V2.md §5.5) on `pnpm dev:mock`: the main
 // plan's tab carries the red square, a draft's Courses panel says which plan
-// counts and makes it main with Undo, deleting the main plan passes main to
+// counts and makes it main with Undo, deleting the main schedule passes main to
 // the next tab, and Generate fills its list from the four-year plan's
 // semester. Nothing signs in.
 
@@ -19,10 +19,11 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-const tabs = (page: Page) => page.getByRole("navigation", { name: "Plans" });
+const tabs = (page: Page) =>
+  page.getByRole("navigation", { name: "Schedules" });
 const toast = (page: Page) => page.locator("[data-sonner-toast]");
 
-test("the main plan is marked, a draft says so, and Make main plan has Undo", async ({
+test("the main schedule is marked, a draft says so, and Make main schedule has Undo", async ({
   page,
 }) => {
   await page.goto("/schedule/courses?demo=1");
@@ -30,49 +31,56 @@ test("the main plan is marked, a draft says so, and Make main plan has Undo", as
   await expect(page.getByRole("button", { name: "Spring 2027" })).toContainText(
     "Next",
   );
-  const planA = tabs(page).getByRole("button", { name: "Plan A", exact: true });
-  await expect(planA).toHaveAccessibleDescription("Your main plan");
+  const planA = tabs(page).getByRole("button", {
+    name: "Schedule A",
+    exact: true,
+  });
+  await expect(planA).toHaveAccessibleDescription("Your main schedule");
   await expect(
-    page.getByRole("heading", { name: "Plan A Main plan" }),
+    page.getByRole("heading", { name: "Schedule A Main schedule" }),
   ).toBeVisible();
 
-  await tabs(page).getByRole("button", { name: "Plan B", exact: true }).click();
+  await tabs(page)
+    .getByRole("button", { name: "Schedule B", exact: true })
+    .click();
   await expect(
-    page.getByRole("heading", { name: "Plan B Draft" }),
+    page.getByRole("heading", { name: "Schedule B Draft" }),
   ).toBeVisible();
   const line = page.getByTestId("draft-line");
-  await expect(line).toContainText("Your main plan for Spring 2027 is Plan A.");
-  await line.getByRole("button", { name: "Make Plan B main" }).click();
+  await expect(line).toContainText(
+    "Your main schedule for Spring 2027 is Schedule A.",
+  );
+  await line.getByRole("button", { name: "Make Schedule B main" }).click();
   await expect(toast(page)).toContainText(
-    "Plan B is your main plan for Spring 2027",
+    "Schedule B is your main schedule for Spring 2027",
   );
   await expect(
-    page.getByRole("heading", { name: "Plan B Main plan" }),
+    page.getByRole("heading", { name: "Schedule B Main schedule" }),
   ).toBeVisible();
   await expect(
-    tabs(page).getByRole("button", { name: "Plan B", exact: true }),
-  ).toHaveAccessibleDescription("Your main plan");
+    tabs(page).getByRole("button", { name: "Schedule B", exact: true }),
+  ).toHaveAccessibleDescription("Your main schedule");
 
   await toast(page).getByRole("button", { name: "Undo" }).click();
   await expect(
-    page.getByRole("heading", { name: "Plan B Draft" }),
+    page.getByRole("heading", { name: "Schedule B Draft" }),
   ).toBeVisible();
 
-  // Deleting the main plan hands main to the next tab.
+  // Deleting the main schedule hands main to the next tab.
   await planA.click();
-  await page.getByRole("button", { name: "Plan A options" }).click();
+  await page.getByRole("button", { name: "Schedule A options" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await page.getByRole("menuitem", { name: "Delete Plan A?" }).click();
-  await expect(toast(page)).toContainText("Deleted Plan A");
+  await page.getByRole("menuitem", { name: "Delete Schedule A?" }).click();
+  await expect(toast(page)).toContainText("Deleted Schedule A");
   await expect(toast(page)).toContainText(
-    "Plan B is your main plan for Spring 2027 now.",
+    "Schedule B is your main schedule for Spring 2027 now.",
   );
   // One plan left: nothing to mark.
-  await expect(page.getByRole("heading", { name: "Plan B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Schedule B" })).toBeVisible();
   await expect(page.getByTestId("draft-line")).toHaveCount(0);
 });
 
-test("Generate from four-year plan fills the list from the semester and generates", async ({
+test("Generate starts from the four-year plan's semester and generates", async ({
   page,
 }) => {
   await page.goto("/plan");
@@ -101,10 +109,18 @@ test("Generate from four-year plan fills the list from the semester and generate
   }
 
   await page.goto("/schedule/generate?term=202701");
+  // An empty schedule's list starts as the semester's courses (#416), so
+  // "Add from…" has nothing of the four-year plan's left to offer.
+  const list = page.getByRole("list", { name: "Courses" });
+  await expect(list.getByText("CMSC351", { exact: true })).toBeVisible();
+  await expect(list.getByText("Any CMSC 400-level")).toBeVisible();
+  await expect(page.getByText("From your four-year plan.")).toBeVisible();
   await page.getByRole("button", { name: /^Add from/ }).click();
-  const from = page.getByRole("menuitem", { name: /Four-year plan/ });
-  await expect(from).toContainText("CMSC351, Any CMSC 400-level");
-  await from.click();
+  await expect(
+    page.getByRole("menuitem", { name: /Four-year plan/ }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Generate schedules" }).click();
   // What was asked for, pinned over the results.
   await expect(page.getByText("1 course + Any CMSC 400-level")).toBeVisible();
 });

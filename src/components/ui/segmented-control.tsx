@@ -13,12 +13,14 @@ import { WithTooltip } from "./tooltip";
 /**
  * The track, Rhea's tabs list (32px, `rounded-2xl`, 3px of padding, the muted
  * surface): 32px on a desktop, 40px on phones, where each segment's hit
- * area is 44px (`hit`).
+ * area is 44px (`hit`). Its padding is `--segments-pad`, so a segment's
+ * corner is the track's less it and the two stay concentric (docs/RULES.md,
+ * R3) at any height a caller gives the track.
  */
 export const SEGMENTS =
   // Equal columns: every segment as wide as the widest, as Rhea's
   // `flex-1` triggers are in a list with a width (docs/RULES.md, C4).
-  "inline-grid h-10 w-fit max-w-full shrink-0 auto-cols-fr grid-flow-col items-center rounded-2xl bg-hover p-[--spacing(0.75)] text-muted md:h-8";
+  "inline-grid h-10 w-fit max-w-full shrink-0 auto-cols-fr grid-flow-col items-center rounded-2xl bg-hover p-(--segments-pad) text-muted [--segments-pad:calc(var(--spacing)*0.75)] md:h-8";
 
 /**
  * One segment. The current one is `aria-current` (a view) or
@@ -27,10 +29,12 @@ export const SEGMENTS =
 export const SEGMENT = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
-  // Rhea's tabs trigger: a pill 1px short of the track. `px-3`, not Rhea's
-  // `px-1.5`, so the widest word ("System") still has room at its sides in
-  // columns of equal width (C4).
-  "relative inline-flex h-[calc(100%-1px)] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  // Rhea's tabs trigger: 1px short of the track, its corner the track's
+  // less the track's padding (concentric: 18 - 3 = 15px). `px-3`, not
+  // Rhea's `px-1.5`, so the widest word ("System") still has room at its
+  // sides in columns of equal width (C4). One size of words, `text-sm`, in
+  // every segmented control.
+  "relative inline-flex h-[calc(100%-1px)] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
   // The current one is Rhea's active trigger, raised off the track: paper
   // with a small shadow in light; in dark, a step lighter than the track

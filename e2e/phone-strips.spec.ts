@@ -1,0 +1,139 @@
+import { expect, type Page, test } from "@playwright/test";
+import { openScheduleTool, raiseDrawer, scheduleTools } from "./sidebar";
+
+// A phone's rows never scroll sideways, and its sheets are one surface
+// (design review r7: the tool strip scrolled 32px at 320 with More cut off,
+// Problems' count sat on its name's last letter, and in dark the drawer's
+// panes were a step darker than the drawer, its scrim a light wash).
+
+const TOOLS = [
+  "Courses",
+  "Search",
+  "Problems",
+  "Travel",
+  "Blocks",
+  "Generate",
+  "Register",
+];
+
+/**
+ * Every visible row that could scroll sideways and does: a strip, a chip
+ * row, the day picker, the tab bar, the page itself.
+ */
+function sideways(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > window.innerWidth)
+      out.push(`page ${root.scrollWidth} in ${window.innerWidth}`);
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const style = getComputedStyle(el);
+      if (style.overflowX !== "auto" && style.overflowX !== "scroll") continue;
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      if (el.closest("[inert], [aria-hidden=true]")) continue;
+      if (el.scrollWidth > el.clientWidth + 1)
+        out.push(
+          `${el.getAttribute("aria-label") ?? el.tagName.toLowerCase()}${el.hasAttribute("data-tool-strip") ? " (tool strip)" : ""} ${el.scrollWidth} in ${el.clientWidth}`,
+        );
+    }
+    return out;
+  });
+}
+
+for (const scheme of ["light", "dark"] as const)
+  for (const width of [320, 375, 390, 414])
+    test(`nothing scrolls sideways at ${width}px in ${scheme}, whatever tool is open`, {
+      tag: "@phone",
+    }, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/schedule?demo=1");
+      await expect(page.getByRole("radiogroup", { name: "Day" })).toBeVisible({
+        timeout: 20_000,
+      });
+      await raiseDrawer(page);
+      const found: string[] = [];
+      for (const tool of TOOLS) {
+        await openScheduleTool(page, true, tool);
+        // Its route settled, so the next tap isn't met by this one's render.
+        await expect(page).toHaveURL(
+          new RegExp(`/schedule/${tool.toLowerCase()}\\b`),
+        );
+        // Where the names come to rest: one opening while another closes
+        // runs past the row's width for a moment mid-glide.
+        await page.waitForFunction(() =>
+          document
+            .getAnimations()
+            .every((a) => a.playState !== "running" || a.effect === null),
+        );
+        for (const problem of await sideways(page))
+          found.push(`${tool}: ${problem}`);
+        // The current tool's count, beside its name, never on it.
+        // Travel and Blocks are More's pill, which has no count.
+        const current = scheduleTools(page).locator("[aria-pressed=true]");
+        const overlap = !(await current.count())
+          ? 0
+          : await current.evaluate((button) => {
+              const name = button.querySelector("[data-tab-label]");
+              const count = button.querySelector(".tnum");
+              if (!name || !count) return 0;
+              const a = name.getBoundingClientRect();
+              const b = count.getBoundingClientRect();
+              if (a.width === 0) return 0;
+              const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              return x > 0 && y > 0 ? x : 0;
+            });
+        if (overlap > 0)
+          found.push(`${tool}: its count covers ${overlap}px of its name`);
+        // Every tool and More inside the strip.
+        const strip = await scheduleTools(page).boundingBox();
+        const more = await scheduleTools(page)
+          .getByRole("button", { name: /More tools$/ })
+          .boundingBox();
+        if (strip && more && more.x + more.width > strip.x + strip.width + 0.5)
+          found.push(`${tool}: More ends at ${more.x + more.width}`);
+      }
+      expect(found).toEqual([]);
+    });
+
+test("a phone's drawer is one surface, and its scrim darkens", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/schedule?demo=1");
+  await raiseDrawer(page);
+  const panes = await page.evaluate(() => {
+    const drawer = document.querySelector<HTMLElement>(
+      "[data-workbench-drawer]",
+    );
+    if (!drawer) return ["no drawer"];
+    const surface = getComputedStyle(drawer).backgroundColor;
+    const out: string[] = [];
+    const box = drawer.getBoundingClientRect();
+    for (const el of drawer.querySelectorAll<HTMLElement>("*")) {
+      const r = el.getBoundingClientRect();
+      // A pane: most of the drawer's width, and on screen.
+      if (r.width < box.width * 0.6 || r.height < 8) continue;
+      if (r.bottom < 0 || r.top > window.innerHeight) continue;
+      if (el.closest("[inert], [aria-hidden=true]")) continue;
+      const fill = getComputedStyle(el).backgroundColor;
+      if (fill !== surface && fill !== "rgba(0, 0, 0, 0)")
+        out.push(`${el.tagName.toLowerCase()} ${fill} on ${surface}`);
+    }
+    return out;
+  });
+  expect(panes).toEqual([]);
+
+  // More's menu is a sheet over the page: its scrim is black, never white.
+  await scheduleTools(page)
+    .getByRole("button", { name: /More tools$/ })
+    .tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const scrim = await page
+    .locator(".bg-scrim")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(scrim).toMatch(/^rgba\(0, 0, 0, 0?\.\d+\)$/);
+});

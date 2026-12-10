@@ -32,7 +32,7 @@ function placed(key: string, termId = fixtureTermId): PlanCourse {
 export const demoPlan: Plan = {
   id: "plan_demo_a",
   termId: fixtureTermId,
-  name: "Plan A",
+  name: "Schedule A",
   order: 0,
   createdAt: "2026-09-20T15:00:00.000Z",
   updatedAt: FIXTURE_NOW,
@@ -55,7 +55,7 @@ export const demoPlan: Plan = {
 export const demoPlanB: Plan = {
   id: "plan_demo_b",
   termId: fixtureTermId,
-  name: "Plan B",
+  name: "Schedule B",
   order: 1,
   createdAt: "2026-09-21T15:00:00.000Z",
   updatedAt: FIXTURE_NOW,

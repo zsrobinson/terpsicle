@@ -33,7 +33,7 @@ const context = {
   ],
   plan: {
     termId: "202608",
-    name: "Plan A",
+    name: "Schedule A",
     sections: ["CMSC131 0101"],
     bookmarks: ["MATH140"],
     blocks: [{ label: "Work", days: "MW", start: "09:00", end: "11:00" }],

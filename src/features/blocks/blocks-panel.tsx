@@ -40,15 +40,15 @@ export function BlocksPanel() {
       <PanelBody className="pb-6">
         <p className="px-4 py-3 text-muted text-xs">
           {readOnly
-            ? "The shared plan's blocks. Yours stay as they are."
-            : "Blocks count as busy time for Fits my plan, Problems and Generate. You can also drag on an empty part of the calendar."}
+            ? "The shared schedule's blocks. Yours stay as they are."
+            : "Blocks count as busy time for Fits my schedule, Problems and Generate. You can also drag on an empty part of the calendar."}
         </p>
         {blocks.length > 0 ? (
           <section
-            aria-label={readOnly ? "Blocks in this plan" : "Your blocks"}
+            aria-label={readOnly ? "Blocks in this schedule" : "Your blocks"}
           >
             <SectionHeader
-              title={readOnly ? "Blocks in this plan" : "Your blocks"}
+              title={readOnly ? "Blocks in this schedule" : "Your blocks"}
               count={blocks.length}
             />
             <ul aria-label="Blocks">
@@ -78,7 +78,7 @@ export function BlocksPanel() {
             </ul>
           </section>
         ) : readOnly ? (
-          <PanelNote>No blocks in this plan.</PanelNote>
+          <PanelNote>No blocks in this schedule.</PanelNote>
         ) : null}
         {readOnly ? null : formOpen ? (
           <section aria-label="Add a block">

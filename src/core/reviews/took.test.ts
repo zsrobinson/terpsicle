@@ -27,7 +27,7 @@ const placed = (courseCode: string, ...instructors: string[]) =>
 const today = "2026-09-28";
 
 describe("classesTaken", () => {
-  it("reads each over term's main plan, newest first, with who taught you", () => {
+  it("reads each over term's main schedule, newest first, with who taught you", () => {
     const plans = [
       aPlan({
         id: "plan_spring",

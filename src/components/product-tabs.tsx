@@ -1,14 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { useSyncExternalStore } from "react";
 import { useAccount } from "~/features/auth/account-store";
 import { useMediaQuery } from "~/hooks/use-media-query";
+import { BAR_CROWD_ATTR } from "~/lib/boot-hints";
 import {
   listedProducts,
   PRODUCTS,
   type ProductId,
   productLink,
 } from "~/lib/products";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -57,24 +58,26 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   const listed = new Set(listedProducts(flags, current).map((p) => p.id));
   // Named, a tab's tooltip would only repeat its name: it's the keyboard's
   // alone then. Only the tooltip waits on this, never the layout.
-  const named = useMediaQuery(NAMED_QUERY);
+  const wide = useMediaQuery(NAMED_QUERY);
+  const collapsed = useNamesCollapsed();
+  const named = wide && !collapsed;
 
   return (
     <nav
       aria-label="Products"
-      className={cn("ml-1 flex items-center gap-0.5", GLIDE_GROUP)}
+      // Its hover is the bar's start's one gliding fill (./app-bar), which
+      // slides on to the term and the plans; the tabs draw none of their own.
+      className="flex items-center gap-1"
     >
-      {/* The one hover fill: it glides between the tabs, which draw none of
-          their own. */}
-      <GlideFill items="[data-product-tab]" />
       {PRODUCTS.map((p) => {
         const link = productLink(p, flags, current);
         const props = {
           "aria-current": p.id === current ? ("page" as const) : undefined,
           "data-product-tab": p.id,
           className: cn(
-            // Rhea's tabs trigger: a 32px pill, `px-1.5` (docs/RULES.md, R1).
-            "flex h-8 shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+            // Rhea's tabs trigger at the bar's one height, a 28px pill,
+            // `px-1.5` (docs/RULES.md, R1 and L6).
+            "flex h-7 shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
             RADIUS.control,
             CURRENT[p.id],
             listed.has(p.id) ? null : "hidden [:root[data-boot-plan]_&]:flex",
@@ -85,8 +88,14 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
             <Mark id={p.id} size={20} />
             {/* Unseen below the breakpoint, never gone: it's the link's
                 name to a screen reader at every width. */}
-            <span data-tab-name="" className="sr-only min-[1360px]:not-sr-only">
-              <span className="block whitespace-nowrap pr-0.5 pl-1.5">
+            <span
+              data-tab-name=""
+              // Not while the scheduler's tabs need the room
+              // (~/features/schedule/bar-room, `data-bar-crowd`).
+              className="sr-only min-[1360px]:[:root:not([data-bar-crowd='2']):not([data-bar-crowd='3'])_&]:not-sr-only"
+            >
+              {/* As wide as its words, shown or not: the bar measures it. */}
+              <span className="block w-max whitespace-nowrap pr-0.5 pl-1.5">
                 {p.label}
                 {link.outside ? (
                   <span className="sr-only"> on PlanetTerp</span>
@@ -121,5 +130,28 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
         );
       })}
     </nav>
+  );
+}
+
+/** Calls `onChange` whenever the bar's level on <html> changes. */
+function subscribeCrowd(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: [BAR_CROWD_ATTR],
+  });
+  return () => observer.disconnect();
+}
+
+/**
+ * Whether the scheduler's tabs took the names' room (`data-bar-crowd` 2 or 3,
+ * ~/features/schedule/bar-room): the tabs are marks then, with tooltips.
+ */
+function useNamesCollapsed(): boolean {
+  return useSyncExternalStore(
+    subscribeCrowd,
+    () =>
+      Number(document.documentElement.getAttribute(BAR_CROWD_ATTR) ?? 0) >= 2,
+    () => false,
   );
 }

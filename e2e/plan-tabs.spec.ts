@@ -60,7 +60,7 @@ test("first visit puts two ways in on the canvas, one filled and one outline", a
   await page.goto("/schedule");
   const guide = calendar(page).getByTestId("first-visit");
   await expect(
-    guide.getByRole("heading", { name: "Plan A is empty" }),
+    guide.getByRole("heading", { name: "Schedule A is empty" }),
   ).toBeVisible();
   await expect(
     guide.getByText("Search for a course, or tell Generate what you need."),
@@ -69,7 +69,7 @@ test("first visit puts two ways in on the canvas, one filled and one outline", a
   await expect(sidebar(page).getByText("No courses yet")).toBeVisible();
   await expect(sidebar(page).getByTestId("first-visit")).toHaveCount(0);
   const build = guide.getByRole("button", { name: "Search for a course" });
-  const generate = guide.getByRole("button", { name: "Generate plans" });
+  const generate = guide.getByRole("button", { name: "Generate schedules" });
   const [a, b] = await Promise.all([
     build.boundingBox(),
     generate.boundingBox(),
@@ -109,7 +109,7 @@ test("remove a course from the plan, then undo", { tag: "@critical" }, async ({
   await expect(
     calendar(page).getByRole("button", { name: /^ENGL393/ }),
   ).toHaveCount(0);
-  await expect(page.getByText("Removed ENGL393 from Plan A")).toBeVisible();
+  await expect(page.getByText("Removed ENGL393 from Schedule A")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row).toBeVisible();
   await expect(
@@ -233,7 +233,7 @@ test.describe("register", () => {
       .getByRole("banner")
       .getByRole("button", { name: "Share" })
       .click();
-    const popover = page.getByRole("dialog", { name: "Share Plan A" });
+    const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toContainText("in the URL itself");
     await popover.getByRole("button", { name: "Copy link" }).click();
     await expect(popover.getByRole("button", { name: "Copied" })).toBeVisible();
@@ -246,11 +246,11 @@ test.describe("register", () => {
 
     await page.goto(link);
     await expect(
-      page.getByRole("banner").getByText("Shared plan"),
+      page.getByRole("banner").getByText("Shared schedule"),
     ).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Plans" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("navigation", { name: "Schedules" }),
+    ).toHaveCount(0);
     await expect(
       calendar(page)
         .getByRole("button", { name: /^CMSC351 0301/ })

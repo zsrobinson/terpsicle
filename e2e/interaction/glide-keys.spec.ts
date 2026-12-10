@@ -96,7 +96,7 @@ test.describe("arrow keys", () => {
     await roves(page, products.nth(0), products.nth(1), "ArrowRight");
 
     const plans = page
-      .getByRole("navigation", { name: "Plans" })
+      .getByRole("navigation", { name: "Schedules" })
       .locator("li[data-glide-item]");
     await roves(
       page,
@@ -129,4 +129,69 @@ test.describe("arrow keys", () => {
       .getByRole("button");
     await roves(page, connections.nth(0), connections.nth(1), "ArrowDown");
   });
+});
+
+test("the menu's Theme row is a row to Up and Down, and a radio group to Left and Right", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 7: Left and Right did nothing, Down walked System, Light
+  // and Dark as rows, and the fill left the menu while a segment had focus.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/schedule?demo=1");
+  const trigger = page.getByRole("button", { name: "More" });
+  await expect(trigger).toBeVisible({ timeout: LOAD });
+  await trigger.click();
+  const menu = page.getByRole("menu");
+  const row = menu.locator("[data-menu-segments]");
+  const segment = (name: string) =>
+    row.getByRole("menuitemradio", { name, exact: true });
+  await expect(row).toBeVisible();
+  const items = menu.locator("[role^=menuitem]");
+  const names = await items.evaluateAll((els) =>
+    els.map((el) => ({
+      text: el.textContent?.trim() ?? "",
+      inRow: el.closest("[data-menu-segments]") !== null,
+    })),
+  );
+  const first = names.findIndex((n) => n.inRow);
+  const above = names[first - 1]?.text;
+  const below = names.find((n, i) => i > first && !n.inRow)?.text;
+  if (!above || !below) throw new Error("the Theme row has no rows around it");
+
+  /** The menu's fill: shown, and over the Theme row. */
+  const fillOnRow = () =>
+    row.evaluate((el) => {
+      const group = el.closest("[data-glide]");
+      const fill = group?.querySelector<HTMLElement>(
+        ":scope > [data-glide-fill]",
+      );
+      if (fill?.dataset.shown !== "true") return "hidden";
+      const a = fill.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      return Math.abs(a.top - b.top) <= 1 && Math.abs(a.height - b.height) <= 1
+        ? "on the row"
+        : `at ${Math.round(a.top)}, the row at ${Math.round(b.top)}`;
+    });
+
+  await menu.getByRole("menuitem", { name: above }).focus();
+  await page.keyboard.press("ArrowDown");
+  // Into the row, on the chosen segment.
+  await expect(segment("System")).toBeFocused();
+  await expect.poll(fillOnRow).toBe("on the row");
+  // Sideways picks, like a radio group, and the fill stays on the row.
+  await page.keyboard.press("ArrowRight");
+  await expect(segment("Light")).toBeFocused();
+  await expect(segment("Light")).toHaveAttribute("aria-checked", "true");
+  await expect.poll(fillOnRow).toBe("on the row");
+  await page.keyboard.press("ArrowLeft");
+  await expect(segment("System")).toBeFocused();
+  await expect(segment("System")).toHaveAttribute("aria-checked", "true");
+  // Down leaves the row for the item below, past the other segments.
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: below })).toBeFocused();
+  // And Up comes back to the chosen segment.
+  await page.keyboard.press("ArrowUp");
+  await expect(segment("System")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(menu.getByRole("menuitem", { name: above })).toBeFocused();
 });

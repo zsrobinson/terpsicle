@@ -142,16 +142,16 @@ test("the action menu: a menu from md up, a sheet on a phone", async ({
   page,
   isMobile,
 }) => {
-  const trigger = page.getByRole("button", { name: "Plan A", exact: true });
+  const trigger = page.getByRole("button", { name: "Schedule A", exact: true });
   await trigger.scrollIntoViewIfNeeded();
   if (isMobile) await trigger.tap();
   else await trigger.click();
   const surface = isMobile
-    ? page.getByRole("dialog", { name: "Plans" })
-    : page.getByRole("menu", { name: "Plans" });
+    ? page.getByRole("dialog", { name: "Schedules" })
+    : page.getByRole("menu", { name: "Schedules" });
   await expect(surface).toBeVisible();
   await expect(
-    surface.getByRole("menuitemradio", { name: /Plan A/ }),
+    surface.getByRole("menuitemradio", { name: /Schedule A/ }),
   ).toHaveAttribute("aria-checked", "true");
   await settle(page);
   for (const colorScheme of ["light", "dark"] as const) {
@@ -162,12 +162,12 @@ test("the action menu: a menu from md up, a sheet on a phone", async ({
     );
   }
   await page.emulateMedia({ colorScheme: "light" });
-  const planB = surface.getByRole("menuitemradio", { name: /Plan B/ });
+  const planB = surface.getByRole("menuitemradio", { name: /Schedule B/ });
   if (isMobile) await planB.tap();
   else await planB.click();
   await expect(surface).toBeHidden();
   await expect(
-    page.getByRole("button", { name: "Plan B", exact: true }),
+    page.getByRole("button", { name: "Schedule B", exact: true }),
   ).toBeVisible();
 });
 

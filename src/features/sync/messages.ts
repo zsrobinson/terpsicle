@@ -12,7 +12,7 @@ export interface SyncToast {
 const plans = (n: number) => (n === 1 ? "plan" : "plans");
 
 /**
- * "Your 3 plans and your four-year plan", "Your 2 four-year plans": plans
+ * "Your 3 schedules and your four-year plan", "Your 2 four-year plans": plans
  * and four-year plans counted together (V3 §2.4), and whether that's one
  * thing or more. `owner` starts the words and `again` names the owner after
  * "and"; `other` says "other" before plans, for the account's own.
@@ -24,9 +24,9 @@ function counted(
 ): { words: string; many: boolean } {
   const parts: string[] = [];
   const more = words.other ? "other " : "";
-  if (planCount === 1) parts.push(`${words.owner} ${more}plan`);
+  if (planCount === 1) parts.push(`${words.owner} ${more}schedule`);
   else if (planCount > 1)
-    parts.push(`${words.owner} ${planCount} ${more}plans`);
+    parts.push(`${words.owner} ${planCount} ${more}schedules`);
   const owner = parts.length > 0 ? words.again : words.owner;
   if (fourYearCount === 1) parts.push(`${owner} four-year plan`);
   else if (fourYearCount > 1)
@@ -136,7 +136,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           }
         : {
             title: "Your account is full",
-            description: `It holds ${SYNC_MAX_PLANS} plans. New plans stay on this device until you delete one.`,
+            description: `It holds ${SYNC_MAX_PLANS} schedules. New schedules stay on this device until you delete one.`,
           };
   }
 }

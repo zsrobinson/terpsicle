@@ -233,7 +233,7 @@ export function ResultDetails() {
   if (!found || !catalog || !current)
     return (
       <PanelBody className="px-4 py-3 text-sm text-muted">
-        This plan isn't in the latest results. Go back to see them.
+        This schedule isn't in the latest results. Go back to see them.
       </PanelBody>
     );
 
@@ -400,7 +400,7 @@ export function ResultDetails() {
             >
               {c.kind === "unplaced"
                 ? `Bookmarked, not placed (was ${c.from})`
-                : "Left out of this plan"}
+                : "Left out of this schedule"}
             </ListRow>
           ))}
         </ul>
@@ -460,7 +460,7 @@ export function ResultDetails() {
       </PanelBody>
       <PanelFooter>
         <WithTooltip
-          label={`Adds it as ${name}, a new plan tab, and opens it. You can undo.`}
+          label={`Adds it as ${name}, a new schedule tab, and opens it. You can undo.`}
         >
           <Button
             className="flex-1"

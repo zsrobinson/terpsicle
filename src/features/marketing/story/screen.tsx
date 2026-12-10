@@ -142,7 +142,7 @@ export function Screen({
                   "bg-raised shadow-sm ring-1 ring-fg/5 dark:bg-input/30 dark:ring-input",
                 )}
               >
-                Plan A
+                Schedule A
                 <span
                   className={cn(
                     "flex size-6 items-center justify-center text-muted",
@@ -159,7 +159,7 @@ export function Screen({
                   RADIUS.control,
                 )}
               >
-                Plan B
+                Schedule B
               </span>
             </span>
             <span className="ml-auto flex items-center gap-2">
@@ -172,7 +172,7 @@ export function Screen({
                   onClick={() => onGo(1)}
                   onPointerEnter={onIntent}
                   onFocus={onIntent}
-                  aria-label={`Plan A has ${problemWords(problems)}`}
+                  aria-label={`Schedule A has ${problemWords(problems)}`}
                   // The count is the kit's badge; the button around it is
                   // its target, with the control's corner for its ring.
                   className={cn(
@@ -201,7 +201,7 @@ export function Screen({
       <div className="mk-caption flex items-start gap-3 text-muted text-xs">
         <p className="flex-1">{SCREEN_CAPTION}</p>
         {changed ? (
-          <LazyTooltip label="Put Plan A back the way it started">
+          <LazyTooltip label="Put Schedule A back the way it started">
             <Button variant="ghost" size="sm" onClick={onReset}>
               <RotateCcw aria-hidden="true" />
               Start over

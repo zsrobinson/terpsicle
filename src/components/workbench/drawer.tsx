@@ -19,6 +19,7 @@ import {
   topBarHeight,
 } from "~/lib/drawer-heights";
 import { RADIUS } from "~/ui/radius";
+import { SHEET_SURFACE } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -422,6 +423,11 @@ export function WorkbenchDrawer({
                     // border's pixel took room inside, so the panel, sized
                     // to end on the tab bar, ran 1px under it.
                     "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col bg-raised shadow-drawer outline-none ring-1 ring-keyline",
+                    // One surface: the panels inside paint the page's color
+                    // (`bg-bg`, the sidebar's on a desktop), so in here the
+                    // page is the sheet. Without it, dark's panes were a
+                    // step darker than the sheet around them (review r7).
+                    SHEET_SURFACE,
                     RADIUS.sheetTop,
                     // Where it rests, plus the finger's drag.
                     "[transform:translateY(calc(var(--workbench-offset)+var(--drawer-swipe-movement-y,0px)))]",

@@ -192,7 +192,12 @@ export function PageHeader({
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
-          <div className="min-w-0 flex-1">
+          {/*
+            The title and its status line's room (20 + 16px): a header with
+            no status keeps its title on the same line as one with, so
+            switching tabs never moves it (design review r7).
+          */}
+          <div className="min-h-9 min-w-0 flex-1">
             <h2 className="emph-heading truncate text-sm">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}
           </div>

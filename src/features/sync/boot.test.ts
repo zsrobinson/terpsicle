@@ -99,7 +99,7 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
     expect(fake.plans().size).toBe(3);
     expect(host.toast).toHaveBeenCalledWith(
-      "Your 3 plans are saved to your account",
+      "Your 3 schedules are saved to your account",
       undefined,
     );
     expect(host.trackFirstSignIn).toHaveBeenCalledWith({
@@ -138,7 +138,7 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     startSync(host, "tstudent");
     await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
 
-    useWorkspace.getState().commit("Renamed Plan A", (w) => ({
+    useWorkspace.getState().commit("Renamed Schedule A", (w) => ({
       ...w,
       plans: w.plans.map((p) =>
         p.id === demoPlan.id ? { ...p, name: "Mornings" } : p,
@@ -267,7 +267,7 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     await vi.waitFor(
       () =>
         expect(host.toast).toHaveBeenCalledWith(
-          "Your plan is saved to your account",
+          "Your schedule is saved to your account",
           undefined,
         ),
       WAIT,
@@ -283,8 +283,8 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
   it("drops the empty plan the app makes while the account's plans are on their way", async () => {
     // Another device saved this term's plans to the account.
     const theirs = [
-      aPlan({ id: "plan_acct_a", name: "Plan A" }),
-      aPlan({ id: "plan_acct_b", name: "Plan B", order: 1 }),
+      aPlan({ id: "plan_acct_a", name: "Schedule A" }),
+      aPlan({ id: "plan_acct_b", name: "Schedule B", order: 1 }),
     ];
     fake.push({
       docs: theirs.map((body) => ({
@@ -295,7 +295,7 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
       })),
     });
     // A new device: the catalog's terms arrive while the first sign-in is
-    // pulling, so the app makes its own "Plan A" then, and that plan's write
+    // pulling, so the app makes its own "Schedule A" then, and that plan's write
     // lands in IndexedDB only after the union has read it (held here).
     let release = () => {};
     let made = false;
@@ -324,8 +324,14 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
 
     const names = (plans: readonly Plan[]) =>
       [...plans].sort((a, b) => a.order - b.order).map((p) => p.name);
-    expect(names(useWorkspace.getState().plans)).toEqual(["Plan A", "Plan B"]);
-    expect(names(await db.plans.toArray())).toEqual(["Plan A", "Plan B"]);
+    expect(names(useWorkspace.getState().plans)).toEqual([
+      "Schedule A",
+      "Schedule B",
+    ]);
+    expect(names(await db.plans.toArray())).toEqual([
+      "Schedule A",
+      "Schedule B",
+    ]);
     expect(fake.plans().size).toBe(2);
   });
 

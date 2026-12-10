@@ -257,10 +257,11 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
     page.getByText("Click anything to pin a note on it"),
   ).toBeVisible();
 
-  const target = page.getByRole("heading", { name: /^Plan A/, level: 2 });
+  const target = page.getByRole("heading", { name: /^Schedule A/, level: 2 });
   await target.hover();
   await expect(page.getByTestId("feedback-pick-outline")).toBeVisible();
-  await target.click();
+  // On its name, not the "Main schedule" badge beside it.
+  await target.click({ position: { x: 8, y: 8 } });
   const note = unique("Make this bolder");
   await page.getByRole("textbox", { name: "Note" }).fill(note);
   const pinned = page.waitForResponse("**/api/feedback/pin");
@@ -273,7 +274,7 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
     screenshot?: unknown;
     elementShot?: unknown;
   };
-  expect(body.element.text).toContain("Plan A");
+  expect(body.element.text).toContain("Schedule A");
   expect(body.screenshot).toBeDefined();
   expect(body.elementShot).toBeDefined();
   // The selector finds the element again.
@@ -282,7 +283,7 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
       (selector) => document.querySelector(selector)?.textContent ?? "",
       body.element.selector,
     ),
-  ).toContain("Plan A");
+  ).toContain("Schedule A");
 
   await expect(page.getByText("Pinned.")).toBeVisible();
   const dot = page.getByRole("button", { name: new RegExp(`: ${note}$`) });

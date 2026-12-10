@@ -193,13 +193,13 @@ describe("PanelNote and PanelFooter", () => {
           No blocks yet.
         </PanelNote>
         <PanelFooter>
-          <button type="button">Generate plans</button>
+          <button type="button">Generate schedules</button>
         </PanelFooter>
       </>,
     );
     expect(screen.getByText("No blocks yet.")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Generate plans" }).parentElement,
+      screen.getByRole("button", { name: "Generate schedules" }).parentElement,
     ).toHaveClass("border-t");
   });
 });

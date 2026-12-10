@@ -311,7 +311,8 @@ function ClassCard({
               <span className="ml-auto text-xs opacity-80">{kind}</span>
             ) : null}
           </span>
-          {title ? <span className="truncate text-xs">{title}</span> : null}
+          {/* The whole title, wrapping on a narrow phone, never cut. */}
+          {title ? <span className="text-pretty text-xs">{title}</span> : null}
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-80">
             <span className="tnum whitespace-nowrap">
               {formatTimeRange(entry.start, entry.end)}

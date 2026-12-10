@@ -14,7 +14,7 @@ const PLOT_HEIGHT = 56;
 const COUNT_ROOM = 14;
 
 const plansWord = (n: number) =>
-  `${n.toLocaleString()} plan${n === 1 ? "" : "s"}`;
+  `${n.toLocaleString()} schedule${n === 1 ? "" : "s"}`;
 
 /**
  * How the plans spread out on what a chip looks at, the first plan's bar
@@ -46,7 +46,7 @@ export function SpreadChart({
   const described = [
     `${axis}:`,
     bins.map((b) => `${b.label}, ${plansWord(b.count)}`).join("; "),
-    marked ? `. Your top plan: ${topWords}.` : ".",
+    marked ? `. Your top schedule: ${topWords}.` : ".",
   ].join(" ");
   return (
     <figure className="mt-3" data-testid="chip-spread">
@@ -132,7 +132,7 @@ export function SpreadChart({
                   RADIUS.mark,
                 )}
               />
-              <span className="text-muted">Your top plan:</span>
+              <span className="text-muted">Your top schedule:</span>
               <span className="tnum">{topWords}</span>
             </p>
           ) : null}

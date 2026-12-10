@@ -153,10 +153,10 @@ class Device {
   }
 }
 
-const planA = aPlan({ id: "plan_a_0001", name: "Plan A" });
+const planA = aPlan({ id: "plan_a_0001", name: "Schedule A" });
 const planB = aPlan({
   id: "plan_b_0001",
-  name: "Plan B",
+  name: "Schedule B",
   order: 1,
   courses: [aSavedCourse()],
 });
@@ -416,22 +416,22 @@ describe("conflicts", () => {
 
     b.online = true;
     await b.engine.sync();
-    const copy = b.tables.plans.find((p) => p.name === "Plan A (copy)");
+    const copy = b.tables.plans.find((p) => p.name === "Schedule A (copy)");
     expect(b.plan(planA.id)?.courses.map((c) => c.courseCode)).toEqual([
       "MATH140",
     ]);
     expect(copy?.courses.map((c) => c.courseCode)).toEqual(["ENGL101"]);
     expect(b.notices).toContainEqual({
       kind: "conflict-copy",
-      from: "Plan A",
-      to: "Plan A (copy)",
+      from: "Schedule A",
+      to: "Schedule A (copy)",
     });
     // The copy is a new plan, saved like any other.
     expect(copy && server.plans().get(copy.id)).toEqual(copy);
     expect(b.status()).toBe("saved");
 
     await a.engine.sync();
-    expect(a.names()).toEqual(["Plan A", "Plan A (copy)"]);
+    expect(a.names()).toEqual(["Schedule A", "Schedule A (copy)"]);
   });
 
   it("takes the other device's version when both hold the same work", async () => {
@@ -529,7 +529,7 @@ describe("the first sign-in on a device", () => {
 
   it("keeps both when the account has a plan by the same name, and drops nothing", async () => {
     const other = track(await syncedDevice("other", server));
-    const theirs = aPlan({ id: "plan_theirs_1", name: "Plan A" });
+    const theirs = aPlan({ id: "plan_theirs_1", name: "Schedule A" });
     other.edit((t) => ({ ...t, plans: [theirs] }));
     await other.settle();
 
@@ -542,13 +542,13 @@ describe("the first sign-in on a device", () => {
       }),
     );
     await a.engine.start();
-    expect(a.names()).toEqual(["Plan A", "Plan A (copy)"]);
+    expect(a.names()).toEqual(["Schedule A", "Schedule A (copy)"]);
     expect(server.plans().size).toBe(2);
     expect(a.notices.at(-1)).toMatchObject({
       kind: "first-sign-in",
       uploaded: 1,
       fromAccount: 1,
-      renamed: [{ from: "Plan A", to: "Plan A (copy)" }],
+      renamed: [{ from: "Schedule A", to: "Schedule A (copy)" }],
     });
   });
 
@@ -560,7 +560,7 @@ describe("the first sign-in on a device", () => {
     await b.engine.sync();
     const cursor = b.storage.snapshot.sync.cursor;
 
-    // A deletes Plan B; the tombstone is pruned before B hears of it.
+    // A deletes Schedule B; the tombstone is pruned before B hears of it.
     a.edit((t) => ({ ...t, plans: t.plans.filter((p) => p.id !== planB.id) }));
     await a.settle();
     a.editPlan(planA.id, { name: "Later" });
@@ -574,8 +574,8 @@ describe("the first sign-in on a device", () => {
       (c): c is { kind: "pull"; input: SyncPullInput } => c.kind === "pull",
     );
     expect(pulls.at(-1)?.input.since).toBe(0);
-    // Nothing is dropped: B's copy of Plan B goes up again as new.
-    expect(b.names()).toEqual(["Later", "Plan B"]);
+    // Nothing is dropped: B's copy of Schedule B goes up again as new.
+    expect(b.names()).toEqual(["Later", "Schedule B"]);
     expect(server.plans().has(planB.id)).toBe(true);
   });
 
@@ -626,7 +626,7 @@ describe("the first sign-in on a device", () => {
       .flatMap((c) => (c.kind === "pull" ? [c.input.since] : []));
     expect(pulls.filter((since) => since === 0).length).toBeGreaterThan(1);
     for (const device of [a, b]) {
-      expect(device.names()).toEqual(["Plan A", "Plan B"]);
+      expect(device.names()).toEqual(["Schedule A", "Schedule B"]);
       expect(device.tables.fourYear).toEqual([cs]);
       // Nothing was copied or renamed: a reset with no copies says nothing.
       for (const notice of device.notices)
@@ -658,7 +658,7 @@ describe("the first sign-in on a device", () => {
       colors: { CMSC351: "teal" },
     }));
     await a.settle();
-    for (const name of ["Plan B 1", "Plan B 2", "Plan B"]) {
+    for (const name of ["Schedule B 1", "Schedule B 2", "Schedule B"]) {
       a.editPlan(planB.id, { name });
       await a.settle();
     }
@@ -673,7 +673,7 @@ describe("the first sign-in on a device", () => {
     // over at 1, b's next page would skip what went up again).
     const planC = aPlan({
       id: "plan_c_0001",
-      name: "Plan C",
+      name: "Schedule C",
       order: 2,
       courses: [aSavedCourse()],
     });
@@ -681,7 +681,7 @@ describe("the first sign-in on a device", () => {
     await a.settle();
     await a.engine.sync();
     for (let n = 1; n <= 2 || server.head <= cursor + 2; n++) {
-      a.editPlan(planA.id, { name: `Plan A ${n}` });
+      a.editPlan(planA.id, { name: `Schedule A ${n}` });
       await a.settle();
     }
     await b.engine.sync();

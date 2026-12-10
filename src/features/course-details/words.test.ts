@@ -20,7 +20,7 @@ import {
 
 const LABELS: readonly [FitLabel, string, string][] = [
   [{ kind: "fits" }, "Fits", "ok"],
-  [{ kind: "in-plan" }, "In your plan", "plain"],
+  [{ kind: "in-plan" }, "In your schedule", "plain"],
   [{ kind: "no-set-times" }, "No set times", "muted"],
   [
     { kind: "overlaps", with: { kind: "course", courseCode: "ENGL393" } },

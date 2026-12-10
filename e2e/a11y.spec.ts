@@ -49,7 +49,9 @@ async function openTab(page: Page, isMobile: boolean, label: string) {
   // Every panel has a heading; Courses is headed by the plan's name.
   await expect(
     page
-      .getByRole("heading", { name: label === "Courses" ? "Plan A" : label })
+      .getByRole("heading", {
+        name: label === "Courses" ? "Schedule A" : label,
+      })
       .first(),
   ).toBeVisible();
   // On a phone, raise a resting drawer so the whole panel is on screen.
@@ -209,12 +211,16 @@ for (const scheme of ["light", "dark"] as const) {
         // A phone's term and plan are one control, opening the plans sheet.
         await page
           .getByRole("banner")
-          .getByRole("button", { name: /Plan A/ })
+          .getByRole("button", { name: /Schedule A/ })
           .click();
-        await expect(page.getByRole("dialog", { name: "Plans" })).toBeVisible();
+        await expect(
+          page.getByRole("dialog", { name: "Schedules" }),
+        ).toBeVisible();
         await scan(page, `plans sheet (${scheme})`);
         await page.keyboard.press("Escape");
-        await expect(page.getByRole("dialog", { name: "Plans" })).toBeHidden();
+        await expect(
+          page.getByRole("dialog", { name: "Schedules" }),
+        ).toBeHidden();
       } else {
         await page
           .getByRole("button", { name: /options$/ })
@@ -224,7 +230,7 @@ for (const scheme of ["light", "dark"] as const) {
         await scan(page, `plan menu (${scheme})`);
         await page.keyboard.press("Escape");
 
-        await page.getByRole("button", { name: "New plan" }).click();
+        await page.getByRole("button", { name: "New schedule" }).click();
         await expect(page.getByRole("menu")).toBeVisible();
         await scan(page, `new plan menu (${scheme})`);
         await page.keyboard.press("Escape");
@@ -291,8 +297,8 @@ for (const scheme of ["light", "dark"] as const) {
       await scan(page, `generate wildcard suggestion (${scheme})`);
       await field.press("Enter");
       await expect(page.getByTestId("gen-wildcard-CMSC4XX")).toBeVisible();
-      await page.getByRole("button", { name: "Generate plans" }).click();
-      const results = page.getByRole("list", { name: "Generated plans" });
+      await page.getByRole("button", { name: "Generate schedules" }).click();
+      const results = page.getByRole("list", { name: "Generated schedules" });
       await expect(results.getByRole("listitem").first()).toBeVisible();
       await scan(page, `generate results (${scheme})`);
       await results.getByRole("button").first().click();
@@ -311,9 +317,9 @@ test.describe("reduced motion", () => {
     if (isMobile)
       await page
         .getByRole("banner")
-        .getByRole("button", { name: /Plan A/ })
+        .getByRole("button", { name: /Schedule A/ })
         .click();
-    else await page.getByRole("button", { name: "New plan" }).click();
+    else await page.getByRole("button", { name: "New schedule" }).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     expect(

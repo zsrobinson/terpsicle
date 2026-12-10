@@ -1,9 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openScheduleTool } from "../sidebar";
 
 // Within one menu, every item has an icon or none does, and every row is
 // one height (docs/RULES.md, K5); the same action has the same icon in every
-// menu (K6); and no menu scrolls sideways. This opens the app's menus and
-// lists any that break one.
+// menu (K6); and no menu scrolls sideways. A menu is as tall as its rows
+// up to the room it has, and when it scrolls it shows a shade at the cut
+// edge. This opens the app's menus, every ActionMenu a signed-out person
+// can reach, and lists any that break one. (Chat's rooms and Todo's tasks
+// need an account; their menus are ActionMenus drawn by the same kit.)
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -131,11 +135,14 @@ test("every menu in the scheduler is one column of labels", {
       "a plan's options",
       () =>
         bar
-          .getByRole("button", { name: "Plan A options" })
+          .getByRole("button", { name: "Schedule A options" })
           .filter({ visible: true })
           .click(),
     ],
-    ["New plan", () => bar.getByRole("button", { name: "New plan" }).click()],
+    [
+      "New schedule",
+      () => bar.getByRole("button", { name: "New schedule" }).click(),
+    ],
     [
       "a course's actions",
       () => page.getByRole("button", { name: "Actions for CMSC351" }).click(),
@@ -144,6 +151,66 @@ test("every menu in the scheduler is one column of labels", {
     await open();
     await expectOneColumn(page, name);
   }
+
+  // Search's filter chips and its sort.
+  await openScheduleTool(page, false, "Search");
+  await page.getByRole("combobox", { name: "Search courses" }).fill("cmsc");
+  const filters = page.getByTestId("search-filters");
+  for (const chip of ["Gen-eds", "Credits", "Level"]) {
+    await filters.getByRole("button", { name: chip, exact: true }).click();
+    await expectOneColumn(page, chip);
+  }
+  await page.getByRole("button", { name: /^Sort: / }).click();
+  await expectOneColumn(page, "Sort by");
+
+  // Generate's.
+  await openScheduleTool(page, false, "Generate");
+  await page.getByRole("button", { name: "Add from…" }).click();
+  await expectOneColumn(page, "Add courses from");
+  await page.getByRole("button", { name: /^Days off/ }).click();
+  await expectOneColumn(page, "No classes on");
+});
+
+test("a menu uses the room it has, and shows when it scrolls", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await page.goto("/schedule/search?demo=1");
+  const genEds = page
+    .getByTestId("search-filters")
+    .getByRole("button", { name: "Gen-eds", exact: true });
+  await genEds.click({ timeout: 20_000 });
+  const menu = page.getByRole("menu").last();
+  await expect(menu).toBeVisible();
+  // With room for all thirteen, it shows all thirteen: no fixed cap.
+  const roomy = await menu.evaluate((el) => ({
+    scroll: el.scrollHeight,
+    client: el.clientHeight,
+  }));
+  expect(roomy.scroll, "Gen-eds cut short with room to spare").toBe(
+    roomy.client,
+  );
+  await page.keyboard.press("Escape");
+
+  // Short of room, it fills what there is and scrolls, with a shade at the
+  // cut edge: two covers that ride its ends and two shades that stay put.
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await genEds.click();
+  await expect(menu).toBeVisible();
+  const tight = await menu.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    return {
+      scrolls: el.scrollHeight > el.clientHeight,
+      bottom: box.bottom,
+      image: style.backgroundImage,
+      attachment: style.backgroundAttachment,
+    };
+  });
+  expect(tight.scrolls).toBe(true);
+  expect(tight.bottom).toBeLessThanOrEqual(480);
+  expect(tight.image.match(/radial-gradient/g)?.length ?? 0).toBe(2);
+  // The last layer, the color, repeats the last attachment.
+  expect(tight.attachment).toMatch(/^local, local, scroll, scroll\b/);
 });
 
 test("every menu in Plan is one column of labels", {
@@ -163,8 +230,67 @@ test("every menu in Plan is one column of labels", {
     .first()
     .click();
   await expectOneColumn(page, "My plan");
-  const row = page.locator("li[data-entry-id]").first();
-  await row.hover();
-  await row.getByRole("button").last().click();
+  await courseMenu(page);
+  await expect(
+    page.getByRole("menuitem", { name: "View reviews" }),
+  ).toBeVisible();
   await expectOneColumn(page, "a course's menu");
+  for (const semester of ["Fall 2026"]) {
+    await page
+      .getByRole("button", { name: `${semester} options`, exact: true })
+      .first()
+      .click();
+    await expectOneColumn(page, `${semester}'s ⋯`);
+  }
+  // A department's color, in the plan's summary.
+  await page
+    .getByRole("button", { name: /^CMSC color: / })
+    .first()
+    .click();
+  await expectOneColumn(page, "CMSC's color");
+  // A course's details: its grade.
+  await courseMenu(page);
+  await page.getByRole("menuitem", { name: /^About / }).click();
+  await page
+    .getByRole("button", { name: /.s grade in / })
+    .first()
+    .click();
+  await expectOneColumn(page, "a course's grade");
+});
+
+/** Opens a course row's ⋯ menu on Plan's board. */
+async function courseMenu(page: Page) {
+  const row = page
+    .locator("li[data-entry-id]")
+    .filter({ has: page.locator("[data-block-menu]") })
+    .first();
+  await row.hover();
+  await row.locator("[data-block-menu]").click();
+}
+
+test("Plan's course menu is one column with Reviews on PlanetTerp", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Production's Reviews: our pages off, so the row's menu links out to
+  // PlanetTerp, its mark and an arrow beside its words (review round 7: a
+  // 37px row among 32px ones).
+  await page.route("**/api/me", async (route) => {
+    const response = await route.fetch().catch(() => route.fetch());
+    const json = await response.json();
+    json.flags.reviewsPages = false;
+    await route.fulfill({ response, json });
+  });
+  await page.goto("/plan");
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click({ timeout: 20_000 });
+  await page
+    .getByRole("button", { name: "Computer Science", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
+  await courseMenu(page);
+  await expect(
+    page.getByRole("menuitem", { name: "Reviews on PlanetTerp" }),
+  ).toBeVisible();
+  await expectOneColumn(page, "a course's menu, Reviews on PlanetTerp");
 });

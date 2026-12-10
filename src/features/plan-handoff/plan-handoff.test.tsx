@@ -56,7 +56,7 @@ beforeEach(async () => {
 });
 
 describe("arriving from Plan", () => {
-  it("makes Plan A with the column's courses bookmarked, says so, and drops ?from=", async () => {
+  it("makes Schedule A with the column's courses bookmarked, says so, and drops ?from=", async () => {
     await saveFourYear(COLUMN);
     const done = vi.fn();
     await renderShell({
@@ -67,7 +67,7 @@ describe("arriving from Plan", () => {
     });
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     const plan = openPlanNow();
-    expect(plan?.name).toBe("Plan A");
+    expect(plan?.name).toBe("Schedule A");
     expect(plan?.courses).toEqual([
       aSavedCourse("CMSC351"),
       aSavedCourse("MATH141"),
@@ -75,7 +75,7 @@ describe("arriving from Plan", () => {
     ]);
     expect(
       await screen.findByText(
-        "Plan A has your 3 courses from your four-year plan. Pick sections for each.",
+        "Schedule A has your 3 courses from your four-year plan. Pick sections for each.",
       ),
     ).toBeInTheDocument();
     expect(track).toHaveBeenCalledWith("four_year_handoff", {
@@ -89,14 +89,14 @@ describe("arriving from Plan", () => {
     ).toBeInTheDocument();
   });
 
-  it("with Undo, leaves the empty Plan A a first visit shows", async () => {
+  it("with Undo, leaves the empty Schedule A a first visit shows", async () => {
     await saveFourYear(COLUMN);
     const { user } = await renderShell({
       routes: panels,
       path: `/schedule/courses?term=${TEST_TERM_ID}&from=plan`,
       handoff: { termId: TEST_TERM_ID },
     });
-    await screen.findByText(/^Plan A has your 3 courses/);
+    await screen.findByText(/^Schedule A has your 3 courses/);
     await user.click(screen.getByRole("button", { name: /^Undo/ }));
     const plans = useWorkspace
       .getState()
@@ -144,7 +144,7 @@ describe("applyHandoff", () => {
 
   it("opens the linked plan and never changes it", () => {
     const a = aPlan({ id: "planAAAA", courses: [aSavedCourse("ENGL101")] });
-    const b = aPlan({ id: "planBBBB", name: "Plan B", order: 1 });
+    const b = aPlan({ id: "planBBBB", name: "Schedule B", order: 1 });
     useWorkspace.setState({ plans: [a, b], activePlanByTerm: {} });
     applyHandoff(TEST_TERM_ID, column);
     expect(useWorkspace.getState().plans).toEqual([a, b]);
@@ -165,7 +165,7 @@ describe("applyHandoff", () => {
       aSavedCourse("MATH141"),
     ]);
     expect(useWorkspace.getState().notice?.label).toBe(
-      "Plan A has your 2 courses from your four-year plan. Pick sections for each.",
+      "Schedule A has your 2 courses from your four-year plan. Pick sections for each.",
     );
   });
 
@@ -181,7 +181,7 @@ describe("the Courses tab's four-year line", () => {
     await saveFourYear(COLUMN);
     const { user, sidebar } = await renderPlanTab([panels], "courses");
     const line = await within(sidebar).findByTestId("four-year-line");
-    // CMSC351 is placed in Plan A already.
+    // CMSC351 is placed in Schedule A already.
     await waitFor(() =>
       expect(line).toHaveTextContent(
         "From your four-year plan: MATH141 and CMSC216 aren't here.",
@@ -287,7 +287,7 @@ describe("an empty plan's first visit", () => {
       within(guide).getByRole("button", { name: "Search for a course" }),
     ).toHaveAttribute("data-variant", "outline");
     expect(
-      within(guide).queryByRole("button", { name: "Generate plans" }),
+      within(guide).queryByRole("button", { name: "Generate schedules" }),
     ).toBeNull();
     // The panel's line would say it twice.
     expect(within(sidebar).queryByTestId("four-year-line")).toBeNull();
@@ -311,7 +311,7 @@ describe("an empty plan's first visit", () => {
       within(guide).getByRole("button", { name: "Search for a course" }),
     ).toHaveAttribute("data-variant", "default");
     expect(
-      within(guide).getByRole("button", { name: "Generate plans" }),
+      within(guide).getByRole("button", { name: "Generate schedules" }),
     ).toHaveAttribute("data-variant", "outline");
   });
 });

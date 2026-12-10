@@ -207,7 +207,7 @@ function Row({
           // "Also fits" is in the intro above, so the row leads with
           // what differs; the instructor gives way when it's narrow.
           <WithTooltip
-            label={`Backup: ${backup.code}, ${instructorsLabel(backup)}. It also fits your plan.`}
+            label={`Backup: ${backup.code}, ${instructorsLabel(backup)}. It also fits your schedule.`}
           >
             <span>
               Backup: <span className="ident">{backup.code}</span>

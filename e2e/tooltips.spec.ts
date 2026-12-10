@@ -240,3 +240,108 @@ test("every icon in Notifications has a tooltip and none repeats its control", {
   await settle(page);
   expect(await untipped(page), "controls without a tooltip").toEqual([]);
 });
+
+// A sidebar tooltip stays in the sidebar and covers none of its controls
+// (docs/RULES.md, K3): the facts card's "Offered" one sat over the course's
+// Remove and Bookmark and ran over the rail. Every trigger in the sidebar
+// is hovered in turn, in the middle of the panel, on the Courses tab,
+// Generate and course details (its facts, sections and grades). A row is
+// one target: its own tooltip may lie over the rest of it.
+const SIDEBAR_VIEWS: readonly { path: string; tab?: string }[] = [
+  { path: "/schedule/courses?demo=1" },
+  { path: "/schedule/courses?demo=1", tab: "Generate" },
+  { path: "/schedule/course/CMSC351?demo=1" },
+  { path: "/schedule/course/MATH240?demo=1" },
+];
+
+test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the desktop sidebar");
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  const tip = page.getByRole("tooltip");
+  const bad: string[] = [];
+  for (const view of SIDEBAR_VIEWS) {
+    await page.goto(view.path);
+    await settle(page);
+    if (view.tab) {
+      await openScheduleTool(page, false, view.tab);
+      await settle(page);
+    }
+    // Not the resize handle: it's the sidebar's edge, its tooltip over the canvas.
+    const triggers = sidebar.locator("[data-tooltip]:not([role=separator])");
+    const n = await triggers.count();
+    for (let i = 0; i < n; i++) {
+      const trigger = triggers.nth(i);
+      // In the middle of the panel, on screen and under the pointer.
+      const at = await trigger.evaluate((el) => {
+        el.scrollIntoView({ block: "center" });
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return null;
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(el.contains(hit) || hit.contains(el))) return null;
+        return { x, y };
+      });
+      if (!at) continue;
+      // Off everything first, so the next tooltip is this trigger's.
+      await page.mouse.move(1270, 890);
+      await expect(tip).toHaveCount(0);
+      await page.mouse.move(at.x, at.y);
+      // A trigger that opens for the keyboard only has none on hover.
+      const opened = await tip
+        .waitFor({ state: "visible", timeout: 1000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!opened) continue;
+      await page.waitForTimeout(150);
+      const found = await trigger.evaluate((el) => {
+        const tipEl = document.querySelector<HTMLElement>("[role=tooltip]");
+        const region = el.closest("aside");
+        if (!tipEl || !region) return ["no tooltip or sidebar"];
+        const t = tipEl.getBoundingClientRect();
+        const r = region.getBoundingClientRect();
+        const out: string[] = [];
+        const name = (el.getAttribute("data-tooltip") || el.textContent || "")
+          .trim()
+          .slice(0, 40);
+        if (
+          t.left < r.left - 0.5 ||
+          t.right > r.right + 0.5 ||
+          t.top < r.top - 0.5 ||
+          t.bottom > r.bottom + 0.5
+        )
+          out.push(`"${name}" leaves the sidebar`);
+        const row = el.closest("li, [data-glide-item]");
+        for (const c of document.querySelectorAll<HTMLElement>(
+          "button, a[href], [role=button], [role=tab], input, select",
+        )) {
+          if (c.contains(el) || el.contains(c) || row?.contains(c)) continue;
+          const b = c.getBoundingClientRect();
+          if (b.width === 0 || b.height === 0) continue;
+          // On screen where it is: the top thing at its middle, tooltip aside.
+          tipEl.style.visibility = "hidden";
+          const hit = document.elementFromPoint(
+            b.left + b.width / 2,
+            b.top + b.height / 2,
+          );
+          tipEl.style.visibility = "";
+          if (!hit || !(c.contains(hit) || hit.contains(c))) continue;
+          const w = Math.min(t.right, b.right) - Math.max(t.left, b.left);
+          const h = Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top);
+          if (w > 1 && h > 1)
+            out.push(
+              `"${name}" covers "${(c.getAttribute("aria-label") || c.textContent || "").trim().slice(0, 30)}"`,
+            );
+        }
+        return out;
+      });
+      for (const f of found)
+        bad.push(`${view.path}${view.tab ? ` ${view.tab}` : ""}: ${f}`);
+    }
+  }
+  expect(bad, "sidebar tooltips that leave it or cover a control").toEqual([]);
+});

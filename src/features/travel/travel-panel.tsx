@@ -28,6 +28,7 @@ import {
 } from "~/state/hooks";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
@@ -79,29 +80,39 @@ function Settings({
     // No rule of its own: the label under it draws the one between them
     // (docs/RULES.md, R-D).
     <div>
-      {/* No tooltip: "Typical pace · … Change" says what it opens (RULES K3). */}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition-colors hover:bg-hover"
-      >
-        <span className={cn("min-w-0 flex-1 truncate", TEXT.secondary)}>
-          {settingsSummary(travel)}
-        </span>
-        <span className="flex shrink-0 items-center gap-1 font-medium">
-          {open ? "Done" : "Change"}
-          <ChevronDown
-            size={13}
-            aria-hidden="true"
-            className={cn(
-              "text-muted transition-transform duration-(--dur-slow) ease-out",
-              open && "rotate-180",
-            )}
-          />
-        </span>
-      </button>
+      {/* A list row of one, as every row in the panel (RULES R2, M1): inset
+          8px with the row's corner and the gliding fill, never a square
+          band edge to edge (review round 7). */}
+      <div className={cn(GLIDE_GROUP, "px-2")}>
+        <GlideFill />
+        {/* No tooltip: "Typical pace · … Change" says what it opens (RULES K3). */}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+          className={cn(
+            "flex w-full items-center gap-2 px-2 py-2 text-left text-xs",
+            RADIUS.row,
+          )}
+        >
+          {/* Wraps rather than cuts the settings short (a 320px sidebar). */}
+          <span className={cn("min-w-0 flex-1 text-pretty", TEXT.secondary)}>
+            {settingsSummary(travel)}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 font-medium">
+            {open ? "Done" : "Change"}
+            <ChevronDown
+              size={13}
+              aria-hidden="true"
+              className={cn(
+                "text-muted transition-transform duration-(--dur-slow) ease-out",
+                open && "rotate-180",
+              )}
+            />
+          </span>
+        </button>
+      </div>
       <Collapse open={open} speed="slow">
         <div id={id} className="pb-3">
           <TravelSettingsForm travel={travel} />

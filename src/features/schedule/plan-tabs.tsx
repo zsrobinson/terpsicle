@@ -18,13 +18,8 @@ import {
   useTermPlans,
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
-import {
-  ActionMenu,
-  ActionMenuItem,
-  ActionMenuSeparator,
-} from "~/ui/action-menu";
+import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { buttonVariants } from "~/ui/button";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { FIELD_CLASS } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { MainPlanMark } from "~/ui/term-tag";
@@ -38,12 +33,22 @@ import {
   openPlan,
   renamePlan,
 } from "./actions";
+import { useBarRoom } from "./bar-room";
 
 // Plan tabs in the top bar (SPEC §2, §3.1): the open tab has a … menu
 // (Rename, Duplicate, Make main plan, Delete), double-click renames in
-// place, tabs past `maxVisible` go into a menu, and `+` offers Empty / Copy
-// / Generate. With two or more plans, the main plan's tab carries a small
-// red square (V2 §5.5); the others are drafts.
+// place, tabs past the room the bar has go into a "N more" menu, and `+`
+// offers Empty / Copy / Generate. With two or more plans, the main plan's
+// tab carries a small red square (V2 §5.5); the others are drafts.
+//
+// Opening a tab with the pointer moves nothing (docs/RULES.md, R-A), as in
+// a browser's tab strip: the click freezes every tab's place and width
+// while the pointer stays on the strip, so the opened tab takes its … and
+// medium name inside its own box (the name gives way), and the strip lays
+// itself out again once the pointer leaves it. The … that appears where the
+// pointer clicked lets the pointer through to the tab until the pointer has
+// been off it, so a second click there is the tab's again, not the menu's.
+// A keyboard's choice lays out at once.
 
 /** Which plans get a tab. The open plan always does, in its own place. */
 export function splitTabs(
@@ -61,15 +66,41 @@ export function splitTabs(
 }
 
 /**
- * How many tabs the bar has room for, from 1 to `max`: tabs shrink to a
- * thumb's width first, and only past that do they go into the overflow menu,
- * instead of running under the bar's status (QA2: "Plan A" over "4 credits"
- * at 1100px). Measured before paint; any change of room or plans starts over
- * from `max`.
+ * The least a tab gives way to before the strip sends one more schedule to
+ * "N more": the open tab's …, and a few letters of its name.
+ */
+const TAB_FLOOR_PX = 80;
+
+/**
+ * The most each tab may take so `widths` fill `room`, the widest giving way
+ * first (as a browser's tabs do): null when every one fits whole.
+ */
+export function tabCap(widths: readonly number[], room: number): number | null {
+  const total = widths.reduce((sum, w) => sum + w, 0);
+  if (total <= room) return null;
+  const sorted = [...widths].sort((a, b) => a - b);
+  let left = room;
+  for (let i = 0; i < sorted.length; i++) {
+    const share = left / (sorted.length - i);
+    const w = sorted[i] ?? 0;
+    if (w > share) return share;
+    left -= w;
+  }
+  return null;
+}
+
+/**
+ * How many tabs the bar has room for, from 1 to `max`, and how wide each
+ * may be (`cap`). Short of room, the longest names give way first, down to
+ * `TAB_FLOOR_PX`; past that the rest go into the "N more" menu, which says
+ * how many, instead of running under the bar's status (QA2: "Plan A" over
+ * "4 credits" at 1100px). Measured before paint; any change of room or
+ * schedules starts over from `max`.
  */
 function useTabsThatFit(max: number, names: string, paused: boolean) {
   const ref = useRef<HTMLElement>(null);
   const [fit, setFit] = useState(max);
+  const [cap, setCap] = useState<number | null>(null);
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
     const parent = ref.current?.parentElement;
@@ -82,13 +113,35 @@ function useTabsThatFit(max: number, names: string, paused: boolean) {
   useLayoutEffect(() => setFit(max), [max, names, room, paused]);
   useLayoutEffect(() => {
     const nav = ref.current;
-    // Not while a tab is being renamed: its field is wider than the tab.
-    if (!nav || paused || fit <= 1) return;
-    if (nav.scrollWidth > nav.clientWidth + 1)
+    const parent = nav?.parentElement;
+    // Not while a tab is being renamed (its field is wider than the tab),
+    // nor while the strip is held under the pointer (R-A).
+    if (!nav || !parent || paused) return;
+    const tabs = [...nav.querySelectorAll<HTMLElement>("li[data-plan-id]")];
+    let shown = 0;
+    // Each tab's whole width: what it takes now, plus what its name lacks.
+    const whole = tabs.map((li) => {
+      const width = li.getBoundingClientRect().width;
+      shown += width;
+      const name = li.querySelector<HTMLElement>(".truncate");
+      return width + (name ? name.scrollWidth - name.clientWidth : 0);
+    });
+    // The rest of the strip (gaps, "N more", +) keeps its size.
+    const rest = nav.scrollWidth - shown;
+    const next = tabCap(whole, parent.clientWidth - rest);
+    if (next !== null && next < TAB_FLOOR_PX && fit > 1) {
       // Only if nothing started over in this same commit.
       setFit((now) => (now === fit ? fit - 1 : now));
+      return;
+    }
+    setCap((now) =>
+      now === next ||
+      (now !== null && next !== null && Math.abs(now - next) < 0.5)
+        ? now
+        : next,
+    );
   });
-  return { ref, fit };
+  return { ref, fit, cap };
 }
 
 export function PlanTabs({
@@ -108,31 +161,62 @@ export function PlanTabs({
     id: string;
     via: "menu" | "double-click";
   } | null>(null);
+  // Each tab's width from the moment a pointer opened one, until the
+  // pointer leaves the strip (R-A).
+  const [frozen, setFrozen] = useState<ReadonlyMap<string, number> | null>(
+    null,
+  );
   const room = useTabsThatFit(
     maxVisible,
     plans.map((p) => p.name).join("\n"),
-    editing !== null,
+    editing !== null || frozen !== null,
+  );
+  // What grows in the bar gives way before a tab does (./bar-room).
+  useBarRoom(
+    room.ref,
+    plans.map((p) => p.name),
+    editing !== null || frozen !== null,
   );
   const { visible, overflow } = splitTabs(plans, activeId, room.fit);
   const active = plans.find((p) => p.id === activeId);
-  // Room for the open tab alone (a phone): the other plans go in its …
-  // menu rather than a menu of their own, so its name keeps the room.
-  const folded = room.fit <= 1 && overflow.length > 0;
+  // Room for one tab alone: its name gives way, not the "N more" or the +.
+  const alone = room.fit <= 1;
 
   return (
     // A list of buttons, not an ARIA tablist: the open plan's … menu button
     // sits beside its tab, and a tablist may hold nothing but tabs. The open
-    // plan is `aria-current`.
+    // plan is `aria-current`. Its hover is the bar's start's one gliding
+    // fill (~/components/app-bar), which slides here from the term.
     <nav
       ref={room.ref}
-      aria-label="Plans"
-      className={cn("flex min-w-0 items-center gap-0.5", GLIDE_GROUP)}
+      aria-label="Schedules"
+      onPointerLeave={() => setFrozen(null)}
+      className="flex min-w-0 items-center gap-1"
     >
-      {/* Hover glides from tab to tab (4B). */}
-      <GlideFill items="[data-glide-item]" />
-      {/* Never narrower than its tabs' own least (a thumb's width and the
-          …): squeezed past that, the open tab's … slid under the +. */}
-      <ul className="flex items-center gap-0.5">
+      {/* Never narrower than its tabs' whole names, so the bar knows when
+          one more goes into the menu; with one tab, it gives way. */}
+      <ul
+        // A pointer pressing a tab that isn't open holds every tab where it
+        // is (R-A).
+        onPointerDown={(event) => {
+          if (event.pointerType === "touch") return;
+          const tab =
+            event.target instanceof Element
+              ? event.target.closest("li[data-plan-id]")
+              : null;
+          if (!tab || tab.matches("[data-state=current]")) return;
+          const widths = new Map<string, number>();
+          for (const li of event.currentTarget.querySelectorAll<HTMLElement>(
+            "li[data-plan-id]",
+          ))
+            widths.set(
+              li.dataset.planId ?? "",
+              li.getBoundingClientRect().width,
+            );
+          setFrozen(widths);
+        }}
+        className={cn("flex items-center gap-1", alone && "min-w-0")}
+      >
         {visible.map((plan) =>
           editing?.id === plan.id ? (
             <li key={plan.id} className="flex">
@@ -152,16 +236,16 @@ export function PlanTabs({
               main={plan.id === marked}
               mainNote={mainNote}
               drafts={marked !== undefined}
-              others={folded ? overflow : []}
-              mainId={marked}
+              alone={alone}
+              width={frozen?.get(plan.id)}
+              cap={room.cap}
               onOpen={() => openPlan(termId, plan.id)}
-              onOpenOther={(id) => openPlan(termId, id)}
               onRename={(via) => setEditing({ id: plan.id, via })}
             />
           ),
         )}
       </ul>
-      {overflow.length > 0 && !folded ? (
+      {overflow.length > 0 ? (
         <OverflowMenu
           plans={overflow}
           mainId={marked}
@@ -171,10 +255,17 @@ export function PlanTabs({
       <NewPlanMenu termId={termId} current={active} />
       {/* What the main plan's tab is, for its aria-describedby. */}
       <span id={mainNote} hidden>
-        Your main plan
+        Your main schedule
       </span>
     </nav>
   );
+}
+
+/** Whether (x, y) is inside `el`'s box. */
+function over(el: Element | null, x: number, y: number): boolean {
+  if (!el) return false;
+  const box = el.getBoundingClientRect();
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 }
 
 function PlanTab({
@@ -183,36 +274,64 @@ function PlanTab({
   main,
   mainNote,
   drafts,
-  others,
-  mainId,
+  alone,
+  width,
+  cap,
   onOpen,
-  onOpenOther,
   onRename,
 }: {
   plan: Plan;
   active: boolean;
   /** The id of the words that say it's the main plan. */
   mainNote: string;
-  /** The open tab's … menu lists these first, when there's no room for their tabs. */
-  others: readonly Plan[];
-  /** The marked main plan's id, for `others`. */
-  mainId: string | undefined;
-  onOpenOther: (id: string) => void;
   /** The term's main plan, with two or more plans (so it's marked). */
   main: boolean;
   /** The term has two or more plans: a draft's menu offers Make main plan. */
   drafts: boolean;
+  /** The bar's one tab: its name truncates where the room runs out. */
+  alone: boolean;
+  /** Held while the pointer that opened a tab is on the strip (R-A). */
+  width: number | undefined;
+  /** The most it may take, where the strip is short of room. */
+  cap: number | null;
   onOpen: () => void;
   onRename: (via: "menu" | "double-click") => void;
 }) {
   const renaming = useRef(false);
+  const options = useRef<HTMLButtonElement>(null);
+  // The … just appeared under the pointer that opened the tab: the pointer
+  // goes through it to the tab until it has been off it (R-A).
+  const [through, setThrough] = useState(false);
+  // Where a pointer pressed this tab while it wasn't open.
+  const pressed = useRef<{ x: number; y: number } | null>(null);
+  // Once it's open, its … lets the pointer through only if it appeared
+  // under that press.
+  useLayoutEffect(() => {
+    const at = pressed.current;
+    pressed.current = null;
+    if (active && at) setThrough(over(options.current, at.x, at.y));
+  }, [active]);
   const term = termLabel(plan.termId);
   return (
     <li
       data-glide-item=""
+      data-plan-id={plan.id}
+      style={{
+        width,
+        maxWidth: width === undefined ? (cap ?? undefined) : undefined,
+      }}
+      // The open tab: the bar's fill steps aside over it (C3).
+      data-state={active ? "current" : undefined}
+      onPointerMove={(event) => {
+        if (through && !over(options.current, event.clientX, event.clientY))
+          setThrough(false);
+      }}
+      onPointerLeave={() => setThrough(false)}
       className={cn(
-        // Rhea's toggle: a 32px pill (docs/RULES.md, R1).
-        "flex h-8 shrink items-center transition-colors",
+        // Rhea's toggle at the bar's one height, a 28px pill (docs/RULES.md,
+        // R1 and L6). The … sits over its end.
+        "relative flex h-7 items-center transition-colors",
+        alone && width === undefined ? "min-w-0 shrink" : "shrink-0",
         RADIUS.control,
         // The open plan: Rhea's active trigger, raised onto paper with a
         // small shadow (in dark, the field's edge), its name medium; the
@@ -224,7 +343,7 @@ function PlanTab({
       <WithTooltip
         label={
           main
-            ? `Your main plan for ${term}: Chat, Plan, Todo and your calendar use it.${active ? " Double-click to rename." : ""}`
+            ? `Your main schedule for ${term}: Chat, Plan, Todo and your calendar use it.${active ? " Double-click to rename." : ""}`
             : active
               ? "Double-click to rename"
               : `Open ${plan.name}`
@@ -235,19 +354,23 @@ function PlanTab({
           aria-current={active ? "true" : undefined}
           // Named for the plan alone; being main is its description.
           aria-describedby={main ? mainNote : undefined}
+          onPointerDown={(event) => {
+            if (!active && event.pointerType !== "touch")
+              pressed.current = { x: event.clientX, y: event.clientY };
+          }}
           onClick={onOpen}
           onDoubleClick={() => onRename("double-click")}
           className={cn(
             // Never narrower than a thumb, however long the other tabs are.
             // The name truncates, not the button, whose touch area (styles.css)
-            // reaches past its edges.
-            "flex h-8 min-w-11 max-w-[160px] items-center gap-1 text-sm outline-offset-[-2px]",
+            // reaches past its edges. It fills its tab, under the open
+            // tab's … too, so no strip of a held tab is dead (P1).
+            "flex h-7 min-w-11 max-w-[184px] grow items-center gap-1 text-sm outline-offset-[-2px]",
             RADIUS.control,
             // The mark starts the main plan's tab, so it takes a little less room before it.
-            main ? "pl-2" : "pl-2.5 max-sm:pl-2",
-            active
-              ? "pr-1 font-medium max-sm:pr-0"
-              : "pr-2.5 text-muted hover:text-fg",
+            main ? "pl-2" : "pl-2.5",
+            // The open tab keeps the …'s room at its end.
+            active ? "pr-8 font-medium" : "pr-2.5 text-muted hover:text-fg",
           )}
         >
           {main ? <MainPlanMark /> : null}
@@ -257,9 +380,7 @@ function PlanTab({
       {active ? (
         <ActionMenu
           title={plan.name}
-          tooltip={
-            others.length > 0 ? "Other plans and options" : "Plan options"
-          }
+          tooltip="Schedule options"
           className="max-w-[300px]"
           // The rename field takes focus instead of the menu button.
           finalFocus={() => {
@@ -269,16 +390,15 @@ function PlanTab({
           }}
           trigger={
             <button
+              ref={options}
               type="button"
               aria-label={`${plan.name} options`}
-              // The kit's ghost icon button at Rhea's xs, on the raised tab.
+              // The kit's ghost icon button at the bar's 28px, over the
+              // open tab's end.
               className={cn(
-                buttonVariants({ variant: "ghost", size: "icon-xs" }),
-                "mr-1 text-muted max-sm:mr-0.5",
-                // Its target reaches the tab's end and edges, so no strip of
-                // the tab is dead to the pointer (docs/RULES.md, P1). Below
-                // md the touch area (`hit`) already covers it.
-                "md:relative md:after:absolute md:after:-inset-y-1 md:after:-right-1 md:after:left-0 md:after:content-['']",
+                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                "absolute top-0 right-0 z-10 text-muted max-md:size-7",
+                through && "pointer-events-none",
               )}
             >
               {/* An ellipsis, not a chevron: the term beside the tabs has
@@ -289,29 +409,6 @@ function PlanTab({
             </button>
           }
         >
-          {others.length > 0 ? (
-            <>
-              {others.map((p) => (
-                <ActionMenuItem
-                  key={p.id}
-                  // The phone's plans menu's column: the main plan's mark,
-                  // or the same room empty (docs/RULES.md, K5).
-                  icon={
-                    <span className="flex size-4 items-center justify-center">
-                      {p.id === mainId ? <MainPlanMark /> : null}
-                    </span>
-                  }
-                  onSelect={() => onOpenOther(p.id)}
-                >
-                  Open {p.name}
-                  {p.id === mainId ? (
-                    <span className="sr-only">, your main plan</span>
-                  ) : null}
-                </ActionMenuItem>
-              ))}
-              <ActionMenuSeparator />
-            </>
-          ) : null}
           {/* The same action has the same icon in every menu: these are
               Plan's and the phone's (docs/RULES.md, K6). */}
           <ActionMenuItem
@@ -339,7 +436,7 @@ function PlanTab({
               hint={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}.`}
               onSelect={() => makeMainPlan(plan.id, "menu")}
             >
-              Make main plan
+              Make main schedule
             </ActionMenuItem>
           ) : null}
           <ActionMenuItem
@@ -375,7 +472,7 @@ export function RenameInput({
       <input
         // biome-ignore lint/a11y/noAutofocus: it appears because the person asked to rename
         autoFocus
-        aria-label="Plan name"
+        aria-label="Schedule name"
         defaultValue={plan.name}
         maxLength={60}
         onFocus={(event) => event.currentTarget.select()}
@@ -390,8 +487,8 @@ export function RenameInput({
             finish(null);
           }
         }}
-        // The kit's field, at the tabs' 32px on phones too.
-        className={cn(FIELD_CLASS, "h-8 w-32 px-2.5")}
+        // The kit's field, at the tabs' 28px on phones too.
+        className={cn(FIELD_CLASS, "h-7 w-32 px-2.5")}
       />
     </WithTooltip>
   );
@@ -409,16 +506,16 @@ function OverflowMenu({
 }) {
   return (
     <ActionMenu
-      title="More plans"
-      tooltip="More plans"
+      title="More schedules"
+      tooltip="More schedules"
       trigger={
         <button
           type="button"
-          aria-label={`${plans.length} more ${plans.length === 1 ? "plan" : "plans"}`}
+          aria-label={`${plans.length} more ${plans.length === 1 ? "schedule" : "schedules"}`}
           data-glide-item=""
           className={cn(
             buttonVariants({ variant: "ghost", size: "sm" }),
-            "tnum h-8 text-muted max-md:min-h-8",
+            "tnum h-7 text-muted max-md:min-h-7",
           )}
         >
           {plans.length} more
@@ -434,7 +531,7 @@ function OverflowMenu({
         >
           {p.name}
           {p.id === mainId ? (
-            <span className="sr-only">, your main plan</span>
+            <span className="sr-only">, your main schedule</span>
           ) : null}
         </ActionMenuItem>
       ))}
@@ -452,8 +549,8 @@ function NewPlanMenu({
   const generating = useRef(false);
   return (
     <ActionMenu
-      title="New plan"
-      tooltip="New plan"
+      title="New schedule"
+      tooltip="New schedule"
       className="w-[220px]"
       // Generate's course field takes focus instead of the + button, once
       // the menu has let go of it.
@@ -467,11 +564,12 @@ function NewPlanMenu({
       trigger={
         <button
           type="button"
-          aria-label="New plan"
+          aria-label="New schedule"
           data-glide-item=""
           className={cn(
-            buttonVariants({ variant: "ghost", size: "icon" }),
-            "text-muted max-md:size-8 max-[380px]:size-7",
+            // The bar's one height (docs/RULES.md, L6).
+            buttonVariants({ variant: "ghost", size: "icon-sm" }),
+            "text-muted max-md:size-7",
           )}
         >
           <Plus size={15} aria-hidden="true" />
@@ -483,7 +581,7 @@ function NewPlanMenu({
         hint="No courses yet"
         onSelect={() => createEmptyPlan(termId)}
       >
-        Empty plan
+        Empty schedule
       </ActionMenuItem>
       {current ? (
         <ActionMenuItem
@@ -502,7 +600,7 @@ function NewPlanMenu({
           openGenerate();
         }}
       >
-        Generate plans…
+        Generate schedules…
       </ActionMenuItem>
     </ActionMenu>
   );

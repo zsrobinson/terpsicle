@@ -237,7 +237,7 @@ function RoomsFrom() {
   if (plans.length < 2 || synced.settings === null)
     return (
       <IntegrationLabel product="schedule">
-        Rooms from {main.name}, your {term} plan
+        Rooms from {main.name}, your {term} schedule
       </IntegrationLabel>
     );
   const pick = (planId: string) => {
@@ -249,11 +249,11 @@ function RoomsFrom() {
       .setMainPlan(planId)
       .then((ok) => {
         if (!ok)
-          return showNote("We couldn't change your main plan.", () =>
+          return showNote("We couldn't change your main schedule.", () =>
             pick(planId),
           );
         showUndo(
-          `${next.name} is your main plan for ${term}`,
+          `${next.name} is your main schedule for ${term}`,
           () => void useChatHome.getState().setMainPlan(before),
           undefined,
           "Schedule, Plan, Todo and your calendar use it now.",
@@ -262,24 +262,24 @@ function RoomsFrom() {
   };
   return (
     <ActionMenu
-      title={`${term} · your main plan`}
-      tooltip={`Your rooms come from your main plan for ${term}. Pick another to change it everywhere.`}
+      title={`${term} · your main schedule`}
+      tooltip={`Your rooms come from your main schedule for ${term}. Pick another to change it everywhere.`}
       className="w-[280px]"
       trigger={
         <button
           type="button"
-          aria-label={`Rooms from ${main.name}, your main plan`}
+          aria-label={`Rooms from ${main.name}, your main schedule`}
           className="-ml-1.5 flex h-7 max-w-full items-center gap-1.5 px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg max-md:h-11"
         >
           <IntegrationLabel product="schedule" className="truncate">
-            Rooms from {main.name}, your main plan
+            Rooms from {main.name}, your main schedule
           </IntegrationLabel>
           <ChevronDown size={12} aria-hidden="true" className="shrink-0" />
         </button>
       }
     >
       <ActionMenuRadioGroup
-        label={`${term} · your main plan`}
+        label={`${term} · your main schedule`}
         value={main.id}
         onValueChange={pick}
       >
@@ -291,8 +291,8 @@ function RoomsFrom() {
       </ActionMenuRadioGroup>
       <ActionMenuSeparator />
       <ActionMenuText>
-        Picking one makes it your main plan everywhere: Schedule, Plan, Todo and
-        your calendar too.
+        Picking one makes it your main schedule everywhere: Schedule, Plan, Todo
+        and your calendar too.
       </ActionMenuText>
     </ActionMenu>
   );

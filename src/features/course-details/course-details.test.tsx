@@ -171,7 +171,7 @@ describe("Course details", () => {
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: "Remove from Plan A" }),
+        screen.getByRole("button", { name: "Remove from Schedule A" }),
       ).toBeInTheDocument();
     });
 
@@ -324,7 +324,7 @@ describe("Course details", () => {
       expect(row("0101")).toHaveTextContent("Overlaps STAT400");
       expect(row("0101")).toHaveTextContent(/Open 0\b/);
       expect(row("0201")).toHaveTextContent("Overlaps Work");
-      expect(row("0301")).toHaveTextContent("In Plan A");
+      expect(row("0301")).toHaveTextContent("In Schedule A");
       expect(row("0301")).toHaveAttribute("aria-current", "true");
       expect(row("0401")).toHaveTextContent("Overlaps CMSC330");
     });
@@ -335,7 +335,7 @@ describe("Course details", () => {
         within(row("0401")).getByRole("button", { name: "Switch to 0401" }),
       ).toHaveAttribute("data-row-action", "switch");
       const own = within(row("0301")).getByRole("button", {
-        name: "Remove 0301 from Plan A",
+        name: "Remove 0301 from Schedule A",
       });
       expect(own).toHaveAttribute("data-row-action", "remove");
       await user.click(own);
@@ -402,7 +402,9 @@ describe("Course details", () => {
         openPlanNow()?.courses.find((c) => c.courseCode === "CMSC351")
           ?.sectionCode,
       ).toBe("0401");
-      await waitFor(() => expect(row("0401")).toHaveTextContent("In Plan A"));
+      await waitFor(() =>
+        expect(row("0401")).toHaveTextContent("In Schedule A"),
+      );
     });
   });
 
@@ -501,10 +503,10 @@ describe("Course details", () => {
       };
       const before = shape();
       // On a line of their own, with no separator to start it (review
-      // round 6: "· In Plan A").
+      // round 6: "· In Schedule A").
       expect(before.faces.map((f) => f.split("|")[1])).toEqual([
         "Fits",
-        "In Plan A",
+        "In Schedule A",
       ]);
       expect(
         row("0101").querySelector("[data-section-status]")?.textContent,
@@ -516,7 +518,7 @@ describe("Course details", () => {
       await waitFor(() =>
         expect(
           within(row("0101")).getByRole("button", {
-            name: "Remove 0101 from Plan A",
+            name: "Remove 0101 from Schedule A",
           }),
         ).toBeInTheDocument(),
       );
@@ -532,10 +534,12 @@ describe("Course details", () => {
         within(row("0101")).getByRole("button", { name: "Add 0101" }),
       );
       expect(track).toHaveBeenCalledWith("course_added", { via: "details" });
-      await waitFor(() => expect(row("0101")).toHaveTextContent("In Plan A"));
+      await waitFor(() =>
+        expect(row("0101")).toHaveTextContent("In Schedule A"),
+      );
       expect(
         within(row("0101")).getByRole("button", {
-          name: "Remove 0101 from Plan A",
+          name: "Remove 0101 from Schedule A",
         }),
       ).toBeInTheDocument();
     });
@@ -545,7 +549,7 @@ describe("Course details", () => {
     it("bookmarks a course from the header, and picks a section from a row", async () => {
       const { user } = await renderDetails("CMSC401");
       expect(
-        screen.queryByRole("button", { name: /^Add to Plan A/ }),
+        screen.queryByRole("button", { name: /^Add to Schedule A/ }),
       ).toBeNull();
       await user.click(screen.getByRole("button", { name: "Bookmark" }));
       expect(
@@ -631,7 +635,7 @@ describe("Course details", () => {
           .querySelector("[data-pinned-section]")
           ?.getAttribute("data-pinned-section"),
       ).toBe("0101");
-      expect(pinned).toHaveTextContent("In Plan A");
+      expect(pinned).toHaveTextContent("In Schedule A");
       expect(pinned).toHaveTextContent(when ?? "no time");
     });
 

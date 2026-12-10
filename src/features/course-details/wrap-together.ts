@@ -33,3 +33,17 @@ export function measureLines(box: HTMLElement): LineParts[] {
     gap: Number.parseFloat(getComputedStyle(line).columnGap) || 0,
   }));
 }
+
+/**
+ * Whether a list's rows take their narrow layout: when any row's lines
+ * wouldn't all fit whole in that row's width, every row does (R-E, decided
+ * for the list, not row by row). A row with no width (a closed group's)
+ * has nothing to say.
+ */
+export function meetingsWrap(boxes: Iterable<HTMLElement>): boolean {
+  for (const box of boxes) {
+    const width = box.clientWidth;
+    if (width > 0 && wrapsTogether(measureLines(box), width)) return true;
+  }
+  return false;
+}

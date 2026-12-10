@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe("Plan A", () => {
+describe("Schedule A", () => {
   it("is the mock catalog's sections, meeting where the catalog says", () => {
     for (const course of PLAN_A) {
       const real = mockCourse(course.code);
@@ -210,7 +210,9 @@ describe("the sample scheduler", () => {
     const tabs = document.querySelectorAll("[data-plan-tab]");
     expect(tabs).toHaveLength(2);
     for (const t of tabs) expect(has(t, RADIUS.control)).toBe(true);
-    const count = screen.getByRole("button", { name: "Plan A has 3 problems" });
+    const count = screen.getByRole("button", {
+      name: "Schedule A has 3 problems",
+    });
     expect(count.querySelector("[data-slot=badge]")).not.toBeNull();
     expect(has(count, RADIUS.control)).toBe(true);
 
@@ -266,7 +268,7 @@ describe("the story", () => {
     ).toBe("2");
     // The top bar's problems chip goes to Schedule's step.
     await user.click(
-      screen.getByRole("button", { name: "Plan A has 3 problems" }),
+      screen.getByRole("button", { name: "Schedule A has 3 problems" }),
     );
     expect(
       within(steps).getByRole("button", { name: "Schedule" }),

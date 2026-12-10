@@ -26,7 +26,7 @@ function prepared(): Extract<PreparedImport, { status: "ok" }> {
   const file = buildDataExport({
     from: "browser",
     tables: aSyncedTables({
-      plans: [aPlan({ id: "plan_theirs_c", name: "Plan C" })],
+      plans: [aPlan({ id: "plan_theirs_c", name: "Schedule C" })],
     }),
     account: null,
     now: NOW,
@@ -43,7 +43,7 @@ function prepared(): Extract<PreparedImport, { status: "ok" }> {
     file,
     plan,
     summary: "Adds 1 plan.",
-    names: ["Plan C · Spring 2027"],
+    names: ["Schedule C · Spring 2027"],
   };
 }
 
@@ -109,7 +109,7 @@ describe("Your data", () => {
       jsonFile(),
     );
     expect(await screen.findByText("Adds 1 plan.")).toBeVisible();
-    expect(screen.getByText("Plan C · Spring 2027")).toBeVisible();
+    expect(screen.getByText("Schedule C · Spring 2027")).toBeVisible();
     // Nothing is added until asked.
     expect(actions.applyImport).not.toHaveBeenCalled();
 

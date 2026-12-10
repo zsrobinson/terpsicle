@@ -3,7 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { readTokens } from "~/lib/brand/css-tokens";
 import { PageHeader } from "./page-header";
+import { RADIUS } from "./radius";
 import { Sheet, SheetTitle } from "./sheet";
 import { SheetIndent } from "./sheet-indent";
 import { TooltipProvider } from "./tooltip";
@@ -43,7 +45,48 @@ function Harness({
   );
 }
 
+const STYLES =
+  Object.values(
+    import.meta.glob<string>("/src/styles.css", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }),
+  )[0] ?? "";
+
 describe("Sheet", () => {
+  it("dims the page with black in both themes, never a light wash", async () => {
+    render(<Harness />);
+    await screen.findByRole("dialog");
+    const backdrop = document.querySelector(".fixed.inset-0.z-40");
+    expect(backdrop).toHaveClass("bg-scrim");
+    const themes = readTokens(STYLES);
+    for (const mode of ["light", "dark"] as const) {
+      const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(
+        themes[mode].scrim ?? "",
+      );
+      expect(m, `${mode} --scrim`).not.toBeNull();
+      const [, r, g, b, alpha] = (m ?? []).map(Number);
+      // Black, at enough to dim and not so much it hides the page.
+      expect([r, g, b], mode).toEqual([0, 0, 0]);
+      expect(alpha, mode).toBeGreaterThanOrEqual(0.15);
+      expect(alpha, mode).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  it("is one surface with the panes inside it, whose page color is the sheet's", async () => {
+    render(<Harness />);
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet).toHaveClass("bg-raised", "[--bg:var(--raised)]");
+  });
+
+  it("rounds its top concentric with the rows inside: 10px rows, 8px in", async () => {
+    render(<Harness />);
+    const sheet = await screen.findByRole("dialog");
+    expect(RADIUS.sheetTop).toBe("rounded-t-2xl");
+    expect(sheet).toHaveClass(RADIUS.sheetTop);
+  });
+
   it("is a dialog named by its heading", async () => {
     render(<Harness />);
     const sheet = await screen.findByRole("dialog", { name: "Notifications" });
@@ -56,11 +99,11 @@ describe("Sheet", () => {
   it("is named by a heading that has an id of its own", async () => {
     render(
       <Sheet open onOpenChange={() => undefined}>
-        <SheetTitle render={<span id="plans-title" />}>Plans</SheetTitle>
+        <SheetTitle render={<span id="plans-title" />}>Schedules</SheetTitle>
       </Sheet>,
     );
     expect(
-      await screen.findByRole("dialog", { name: "Plans" }),
+      await screen.findByRole("dialog", { name: "Schedules" }),
     ).toHaveAttribute("aria-labelledby", "plans-title");
   });
 

@@ -24,9 +24,9 @@ export function SharedPill({
     <div className="flex min-w-0 items-center gap-1.5">
       <span className="flex h-7 min-w-0 shrink-0 items-center gap-1.5 bg-shared-soft px-2 font-medium text-sm text-shared">
         <Share2 size={13} aria-hidden="true" className="shrink-0" />
-        <span className="max-md:sr-only">Shared plan</span>
+        <span className="max-md:sr-only">Shared schedule</span>
       </span>
-      <WithTooltip label="Add this plan to your own plans">
+      <WithTooltip label="Add this schedule to your own">
         <Button
           size="sm"
           variant="outline"
@@ -40,11 +40,11 @@ export function SharedPill({
           Save<span className="max-md:sr-only"> a copy</span>
         </Button>
       </WithTooltip>
-      <WithTooltip label="Back to your plans">
+      <WithTooltip label="Back to your schedules">
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Close shared plan"
+          aria-label="Close shared schedule"
           onClick={onClose}
           className="shrink-0"
         >

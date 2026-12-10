@@ -37,8 +37,12 @@ export const RADIUS = {
    * rows' 10px): with 4px of padding, this same 14px.
    */
   container: "rounded-xl",
-  /** R3: a sheet rising from a phone's bottom edge: Rhea's drawer, top corners. */
-  sheetTop: "rounded-t-[min(var(--radius-4xl),24px)]",
+  /**
+   * R3: a sheet rising from a phone's bottom edge, its top corners
+   * concentric with what it holds: rows (10px) 8px in, so 18px
+   * (`rounded-2xl`), not Rhea's 24px drawer around 10px rows (review r7).
+   */
+  sheetTop: "rounded-t-2xl",
   /**
    * R3: a container holding rows with 4px of padding (a menu panel, a
    * semester's list): 4 + 10 = 14px.

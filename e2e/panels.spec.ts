@@ -75,6 +75,21 @@ async function ruleProblems(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * The y of the title of the panel header at the top of the sidebar, to the
+ * half pixel: every tab's, a status line under it or not.
+ */
+function titleY(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const header = document
+      .elementFromPoint(250, 60)
+      ?.closest<HTMLElement>("[data-panel-header]");
+    const title = header?.querySelector("h2");
+    if (!title) return null;
+    return Math.round(title.getBoundingClientRect().y * 2) / 2;
+  });
+}
+
 test("the scheduler's panels draw one rule between sections and none inside one", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
@@ -82,15 +97,15 @@ test("the scheduler's panels draw one rule between sections and none inside one"
   const found: string[] = [];
   const titles = new Map<string, number>();
   await page.goto("/schedule?demo=1");
-  // A second plan, so the panels' plan headings carry "Main plan": a
+  // A second plan, so the panels' plan headings carry "Main schedule": a
   // heading with a badge sits where one without does.
   const bar = page.locator('[data-slot="app-bar"]');
   await bar
-    .getByRole("button", { name: "New plan" })
+    .getByRole("button", { name: "New schedule" })
     .click({ timeout: 20_000 });
-  await page.getByRole("menuitem", { name: /^Empty plan/ }).click();
+  await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
   await bar
-    .getByRole("button", { name: "Plan A", exact: true })
+    .getByRole("button", { name: "Schedule A", exact: true })
     .filter({ visible: true })
     .click();
   for (const tab of TABS) {
@@ -98,21 +113,18 @@ test("the scheduler's panels draw one rule between sections and none inside one"
     await expect(
       page.locator("[data-slot=row-skeleton], [data-slot=page-skeleton]"),
     ).toHaveCount(0, { timeout: 20_000 });
-    // Every panel's title on one line across the tabs: one header.
-    const y = await page.evaluate(() => {
-      // The header showing at the top of the sidebar, if it has a status
-      // line under its title (one without centres its title instead).
-      const header = document
-        .elementFromPoint(250, 60)
-        ?.closest<HTMLElement>("[data-panel-header]");
-      const title = header?.querySelector("h2");
-      if (!title?.nextElementSibling) return null;
-      return Math.round(title.getBoundingClientRect().y * 2) / 2;
-    });
+    // Every panel's title on one line across the tabs, with a status line
+    // under it or without (Generate has none): one header.
+    const y = await titleY(page);
     if (y !== null) titles.set(tab, y);
     for (const problem of await ruleProblems(page))
       found.push(`${tab}: ${problem}`);
   }
+  // Search opens on its field, with no title; every other tab has one.
+  expect(
+    [...titles.keys()],
+    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
+  ).toEqual(TABS.filter((tab) => tab !== "Search"));
   expect(
     new Set(titles.values()).size,
     `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
@@ -153,6 +165,25 @@ test("Plan's Progress draws one rule between its sections and none inside one", 
       .locator("[data-figure]"),
   ).toHaveCount(3);
   expect(await ruleProblems(page)).toEqual([]);
+  // Plan's panels put their titles on one line: Progress (no status
+  // line), Search and Problems (one) alike.
+  const titles = new Map<string, number | null>();
+  titles.set("Progress", await titleY(page));
+  for (const tool of ["Search", "Problems", "Progress"]) {
+    await page
+      .getByRole("navigation", { name: "Plan views" })
+      .getByRole("button", { name: new RegExp(`^${tool}\\b`) })
+      .click();
+    await expect(
+      page.locator("[data-panel-header] h2", { hasText: tool }),
+    ).toBeVisible();
+    titles.set(`${tool} after`, await titleY(page));
+  }
+  const ys = [...new Set(titles.values())];
+  expect(
+    ys.length === 1 && ys[0] !== null,
+    `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
+  ).toBe(true);
   // The GenEd rows keep one pitch, the unlabelled groups (I-Series,
   // Diversity) too: no space stands in for a label or a rule.
   const tops = await genEds

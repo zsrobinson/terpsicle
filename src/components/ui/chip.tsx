@@ -120,6 +120,9 @@ export function Chip({
     <button
       type={type}
       data-slot="chip"
+      // Kept where a tooltip's trigger takes `data-slot` for its own
+      // (e2e/interaction/chip-rows.spec.ts finds every chip by it).
+      data-chip=""
       className={cn(chipClass(on, true), "grid", className)}
       {...props}
     >

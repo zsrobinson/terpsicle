@@ -85,7 +85,7 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
     "No schedule for Fall 2026 on this device.",
   );
   const next = section(page, "Spring 2027 Next");
-  await expect(next).toContainText("Plan A");
+  await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
   await expect(next).toContainText(/\d+ problems?|No problems/);
   // Todo and Chat need an account: one callout says what signing in adds,
@@ -118,7 +118,7 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
       .filter({ visible: true }),
   ).toHaveText(isMobile ? [] : ["Home"]);
 
-  await next.getByRole("link", { name: /^Plan A/ }).click();
+  await next.getByRole("link", { name: /^Schedule A/ }).click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
 });
 
@@ -153,7 +153,7 @@ test("in the term: today's classes, the next one marked, with the walk between b
   );
   // Next is Fall 2027, which the demo has no plan for: its section says so.
   await expect(section(page, "Fall 2027 Next")).toContainText(
-    "No plan for Fall 2027 yet.",
+    "No schedule for Fall 2027 yet.",
   );
 });
 

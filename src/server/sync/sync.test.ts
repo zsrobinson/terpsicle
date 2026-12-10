@@ -181,7 +181,7 @@ describe("sync/push", () => {
       ],
     });
 
-    const renamed = { ...plan, name: "Plan B" };
+    const renamed = { ...plan, name: "Schedule B" };
     expect((await phone.push(savePlan(renamed, 1))).results).toEqual([
       { kind: "plan", id: plan.id, status: "ok", rev: 3 },
     ]);

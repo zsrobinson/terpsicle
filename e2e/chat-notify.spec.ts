@@ -58,7 +58,7 @@ async function syncPlan(page: Page, who: string, course: string) {
           body: {
             id,
             termId: TERM,
-            name: "Plan A",
+            name: "Schedule A",
             order: -Date.now(),
             createdAt: now,
             updatedAt: now,

@@ -111,11 +111,11 @@ describe("placeholders", () => {
 });
 
 describe("handoff", () => {
-  const a = aPlan({ id: "plan_aaaaaaaa", name: "Plan A", order: 0 });
-  const b = aPlan({ id: "plan_bbbbbbbb", name: "Plan B", order: 1 });
+  const a = aPlan({ id: "plan_aaaaaaaa", name: "Schedule A", order: 0 });
+  const b = aPlan({ id: "plan_bbbbbbbb", name: "Schedule B", order: 1 });
   const other = aPlan({ id: "plan_otherterm", termId: "202608", order: 0 });
 
-  it("links the term's main plan, else its first tab", () => {
+  it("links the term's main schedule, else its first tab", () => {
     expect(mainPlanFor(fixtureTermId, [b, a, other], {})).toBe(a);
     expect(mainPlanFor(fixtureTermId, [a, b], { [fixtureTermId]: b.id })).toBe(
       b,

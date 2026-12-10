@@ -9,6 +9,7 @@ import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
 import { PRODUCTS, type ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { AccountCluster } from "./account-cluster";
 import { Mark } from "./brand/mark";
@@ -49,9 +50,13 @@ import { ProductTabs } from "./product-tabs";
 // construction"): every slot that fills in later has its final size from
 // the start, and the account control paints from the frame snapshot.
 
-/** Where the tabs fit beside the scheduler's term and plans. */
-const WIDE = "min-[1100px]:flex";
-const NARROW = "min-[1100px]:hidden";
+/**
+ * Where the tabs fit beside the scheduler's term and plans: from 1100px,
+ * unless the scheduler's tabs need the room (`data-bar-crowd="3"`,
+ * ~/features/schedule/bar-room).
+ */
+const WIDE = "min-[1100px]:[:root:not([data-bar-crowd='3'])_&]:flex";
+const NARROW = "min-[1100px]:[:root:not([data-bar-crowd='3'])_&]:hidden";
 
 export function AppBar({
   current,
@@ -135,102 +140,132 @@ export function AppBar({
         compact ? "gap-1 pr-3 pl-2" : "gap-2 px-3",
       )}
     >
-      {compact ? null : (
-        <div
-          // The wordmark and product tabs, which the gate's `frame-same`
-          // holds still from first paint and across products.
-          data-frame-region="start"
-          className={cn("hidden items-center gap-1", WIDE)}
-        >
-          <div className="flex">
-            {/* The wordmark goes Home (docs/decisions.md, "Home is the first
+      <div
+        // The bar's start is one list for hover (docs/RULES.md, M1): the
+        // wordmark, the product tabs, the term and the plans, so the fill
+        // slides from one to the next across the dividers between them,
+        // never fading. Its own boxes are its children's, laid out as the
+        // bar lays them, so nothing in it moves for being grouped.
+        data-bar-start=""
+        className={cn(
+          "flex min-w-0 flex-1 items-center",
+          compact ? "gap-1" : "gap-2",
+          GLIDE_GROUP,
+        )}
+      >
+        <GlideFill deep />
+        {compact ? null : (
+          <div
+            // The wordmark and product tabs, which the gate's `frame-same`
+            // holds still from first paint and across products.
+            data-frame-region="start"
+            className={cn("hidden items-center gap-2", WIDE)}
+          >
+            <div className="flex">
+              {/* The wordmark goes Home (docs/decisions.md, "Home is the first
               tab on phones and the wordmark on desktop"). */}
-            <WithTooltip label="Home">
-              <Link to="/home" className="flex h-8 items-center gap-2 px-1">
-                <Mark id="umbrella" size={20} label="Terpsicle" />
-                <Wordmark />
-              </Link>
-            </WithTooltip>
-          </div>
-          {/* From 1680px only, on every bar: below that the scheduler's bar,
+              <WithTooltip label="Home">
+                <Link
+                  to="/home"
+                  // A control of the bar's one height (docs/RULES.md, L6),
+                  // with its pill for the gliding fill.
+                  className={cn(
+                    "flex h-7 items-center gap-2 px-1.5",
+                    RADIUS.control,
+                  )}
+                >
+                  <Mark id="umbrella" size={20} label="Terpsicle" />
+                  <Wordmark />
+                </Link>
+              </WithTooltip>
+            </div>
+            {/* From 1680px only, on every bar: below that the scheduler's bar,
             with every tab named, needs its room (measured with "Copy of
             Plan A" open, review round 5), and a chip on the other bars
             alone would move the marks as you switch products. */}
-          <EarlyAccessChip
-            className="max-[1680px]:hidden"
-            Tooltip={WithTooltip}
-          />
-          <ProductTabs current={current} />
-        </div>
-      )}
-      <div
-        className={cn(
-          "flex shrink-0",
-          compact ? null : NARROW,
-          tabbed && "max-md:hidden",
+            <EarlyAccessChip
+              // And not while the scheduler's tabs need its room
+              // (~/features/schedule/bar-room).
+              className="max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+              Tooltip={WithTooltip}
+            />
+            <ProductTabs current={current} />
+          </div>
         )}
-      >
-        <ProductMenu
-          current={current}
-          compact={compact}
-          home={pathname === HOME_PATH}
-        />
-      </div>
-      {named}
-      {/* After a divider, from md: the product's context, or off the
+        <div
+          // Measured by the scheduler's bar (~/features/schedule/bar-room).
+          data-bar-menu=""
+          className={cn(
+            "flex shrink-0",
+            compact ? null : NARROW,
+            tabbed && "max-md:hidden",
+          )}
+        >
+          <ProductMenu
+            current={current}
+            compact={compact}
+            home={pathname === HOME_PATH}
+          />
+        </div>
+        {named}
+        {/* After a divider, from md: the product's context, or off the
         products the page's trail. The product names itself in its tab (or,
         below 1100px, the product menu), so nothing here says it again. */}
-      {compact ? null : (
-        <>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "mx-1 hidden h-5 w-px shrink-0 bg-hairline",
-              context || trail ? (tabbed ? "md:block" : "block") : null,
-            )}
-          />
-          <Crumb trail={trail} />
-        </>
-      )}
-      {context ? (
-        <div
-          className={cn(
-            // As tall as the controls that arrive in it (the term and plan),
-            // so its words don't jump 5px down as they come.
-            "flex min-h-8 min-w-0 flex-1 items-center gap-2",
-            // Leading the bar, it lines up with the page's text below.
-            tabbed && "max-md:pl-1",
-            // A page's trail says it from md; this is the phone's.
-            trail && "md:hidden",
-          )}
-        >
-          {context}
-        </div>
-      ) : null}
-      {context && !trail ? null : (
-        <div
-          className={cn(
-            "flex min-w-0 flex-1 items-center",
-            // Beside a phone's context, the trail's room from md only.
-            context && "max-md:hidden",
-          )}
-        >
-          {titled ? (
-            <PhoneTitle
-              current={current}
-              home={pathname === HOME_PATH}
-              title={phoneTitle}
+        {compact ? null : (
+          <>
+            <span
+              aria-hidden="true"
+              className={cn(
+                // The bar's 8px between parts each side of it (L6).
+                "hidden h-5 w-px shrink-0 bg-hairline",
+                context || trail ? (tabbed ? "md:block" : "block") : null,
+              )}
             />
-          ) : null}
-        </div>
-      )}
+            <Crumb trail={trail} />
+          </>
+        )}
+        {context ? (
+          <div
+            className={cn(
+              // As tall as the controls that arrive in it (the term and plan),
+              // so its words don't jump 5px down as they come.
+              "flex min-h-7 min-w-0 flex-1 items-center gap-2",
+              // Leading the bar, it lines up with the page's text below.
+              tabbed && "max-md:pl-1",
+              // A page's trail says it from md; this is the phone's.
+              trail && "md:hidden",
+            )}
+          >
+            {context}
+          </div>
+        ) : null}
+        {context && !trail ? null : (
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 items-center",
+              // Beside a phone's context, the trail's room from md only.
+              context && "max-md:hidden",
+            )}
+          >
+            {titled ? (
+              <PhoneTitle
+                current={current}
+                home={pathname === HOME_PATH}
+                title={phoneTitle}
+              />
+            ) : null}
+          </div>
+        )}
+      </div>
       <div
         // Where the bar's status starts, which the context beside it never
         // runs under (e2e/shell.spec.ts).
         data-bar-status=""
         className={cn(
           "flex shrink-0 items-center",
-          compact ? "gap-1" : "gap-3",
+          // 8px between its parts (each status, Share, the account
+          // cluster), as at the bar's start (docs/RULES.md, L6).
+          compact ? "gap-1" : "gap-2",
           GLIDE_GROUP,
         )}
       >

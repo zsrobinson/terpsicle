@@ -282,7 +282,7 @@ describe("calendar", () => {
     ).toBeNull();
     // Nor has Generate's form: there's no plan to hover until it has results.
     act(() => goTo({ tab: "generate", drill: null }));
-    expect(screen.queryByText("Hover a plan to see it here.")).toBeNull();
+    expect(screen.queryByText("Hover a schedule to see it here.")).toBeNull();
     expect(document.querySelector("[data-canvas-hint]")).toBeNull();
   });
 

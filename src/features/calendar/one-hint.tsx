@@ -109,14 +109,20 @@ export function OneHint({ id }: { id: HintId }) {
       />
       <span
         id={wordsId}
-        className="line-clamp-2 min-w-0 flex-1 leading-snug md:truncate md:leading-normal"
+        className="line-clamp-2 min-w-0 flex-1 leading-snug lg:truncate lg:leading-normal"
       >
         {words}
         {tab ? (
-          // The rail's shortcut, where there's a keyboard to press it.
-          <Kbd aria-hidden="true" className="ml-1.5 max-md:hidden">
-            {tab}
-          </Kbd>
+          // The rail's shortcut, said as one (a bare "3" beside the words
+          // read as a count), only where there's a keyboard to press it:
+          // never on a touch screen or a phone, which get the words alone.
+          <span
+            aria-hidden="true"
+            data-hint-shortcut=""
+            className="ml-1.5 text-muted max-md:hidden pointer-coarse:hidden"
+          >
+            Press <Kbd>{tab}</Kbd>
+          </span>
         ) : null}
       </span>
       <WithTooltip label="Don't show this hint again">

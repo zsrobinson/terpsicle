@@ -14,7 +14,7 @@ function createPlan(id: string) {
     .getState()
     .dispatch(
       { type: "plan/create", id, termId: SPRING, now: NOW },
-      "Created an empty plan",
+      "Created an empty schedule",
     );
 }
 
@@ -28,7 +28,7 @@ describe("workspace store", () => {
     const { ensurePlan } = useWorkspace.getState();
     ensurePlan(SPRING);
     ensurePlan(SPRING);
-    expect(names()).toEqual(["Plan A"]);
+    expect(names()).toEqual(["Schedule A"]);
     expect(useWorkspace.getState().past).toEqual([]);
   });
 
@@ -48,22 +48,22 @@ describe("workspace store", () => {
         replacementId: "unusedID",
         now: NOW,
       },
-      "Deleted Plan B",
+      "Deleted Schedule B",
     );
-    expect(names()).toEqual(["Plan A"]);
+    expect(names()).toEqual(["Schedule A"]);
     expect(useWorkspace.getState().notice).toMatchObject({
       kind: "commit",
-      label: "Deleted Plan B",
+      label: "Deleted Schedule B",
       toast: true,
     });
 
     expect(useWorkspace.getState().undo()).toBe(true);
-    expect(names()).toEqual(["Plan A", "Plan B"]);
+    expect(names()).toEqual(["Schedule A", "Schedule B"]);
     expect(useWorkspace.getState().activePlanByTerm[SPRING]).toBe("planBBBB");
     expect(useWorkspace.getState().notice?.kind).toBe("undo");
 
     expect(useWorkspace.getState().redo()).toBe(true);
-    expect(names()).toEqual(["Plan A"]);
+    expect(names()).toEqual(["Schedule A"]);
   });
 
   it("a new change clears redo", () => {
@@ -92,12 +92,12 @@ describe("workspace store", () => {
       .getState()
       .dispatch(
         { type: "plan/rename", planId: "planAAAA", name: "Mine", now: NOW },
-        "Renamed Plan A",
+        "Renamed Schedule A",
         { toast: false },
       );
     expect(useWorkspace.getState().notice?.toast).toBe(false);
     useWorkspace.getState().undo();
-    expect(names()).toEqual(["Plan A"]);
+    expect(names()).toEqual(["Schedule A"]);
   });
 
   it("undoes making a plan main, with the toast's second line", () => {
@@ -107,12 +107,12 @@ describe("workspace store", () => {
       .getState()
       .dispatch(
         { type: "plan/make-main", planId: "planBBBB" },
-        "Plan B is your main plan for Spring 2027",
+        "Schedule B is your main schedule for Spring 2027",
         { description: "Chat, Plan, Todo and your calendar use it now." },
       );
     expect(useWorkspace.getState().mainPlans).toEqual({ [SPRING]: "planBBBB" });
     expect(useWorkspace.getState().notice).toMatchObject({
-      label: "Plan B is your main plan for Spring 2027",
+      label: "Schedule B is your main schedule for Spring 2027",
       description: "Chat, Plan, Todo and your calendar use it now.",
       toast: true,
     });

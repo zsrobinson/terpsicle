@@ -18,7 +18,7 @@ function Chip({ onClick = () => {} }: { onClick?: () => void }) {
     <TooltipProvider delayDuration={0}>
       <WithTooltip
         label="Latest first class of the day"
-        card={<p>Your top plan: 10am avg start</p>}
+        card={<p>Your top schedule: 10am avg start</p>}
       >
         <button type="button" onClick={onClick}>
           Later starts
@@ -37,7 +37,7 @@ describe("WithTooltip with a card", () => {
     await userEvent.setup().tab();
     const tip = await screen.findByRole("tooltip");
     expect(tip).toHaveTextContent("Latest first class of the day");
-    expect(tip).toHaveTextContent("Your top plan: 10am avg start");
+    expect(tip).toHaveTextContent("Your top schedule: 10am avg start");
   });
 });
 
@@ -116,7 +116,9 @@ describe("WithTooltip with a card, by touch", () => {
       act(() => vi.advanceTimersByTime(600));
       fireEvent.pointerUp(chip, { pointerType: "touch" });
       fireEvent.click(chip);
-      expect(screen.getByRole("tooltip")).toHaveTextContent("Your top plan");
+      expect(screen.getByRole("tooltip")).toHaveTextContent(
+        "Your top schedule",
+      );
       expect(taps).toBe(0);
       // A quick tap afterwards still toggles it.
       fireEvent.pointerDown(chip, { pointerType: "touch" });

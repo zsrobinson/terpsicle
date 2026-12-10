@@ -137,10 +137,10 @@ describe("connection details", () => {
     expect(useUi.getState().previewSection).toBeNull();
   });
 
-  it("says so when the connection left the plan", async () => {
+  it("says so when the connection left the schedule", async () => {
     await openConnection("M:NOPE100-0101#0>CMSC351-0301#0");
     expect(
-      await screen.findByText(/This connection isn't in the plan anymore/),
+      await screen.findByText(/This connection isn't in the schedule anymore/),
     ).toBeInTheDocument();
   });
 });

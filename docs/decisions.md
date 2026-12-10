@@ -452,6 +452,11 @@ Revisit if: Settings grows past about ten sections, or a section needs another's
 
 ## Schedule
 
+### Inside Schedule they're called schedules
+2026-12-10 · owner · one feature
+Zach: call them schedules. Schedule's copy says "schedule" for a term's named set of sections: its tabs ("New schedule", "1 more schedule", "Make main schedule"), the main schedule and drafts, Generate's results, and where Chat, Todo and Home name the main schedule. New ones are "Schedule A", "Schedule B", "Copy of …"; names saved earlier ("Plan A") stay. Plan, the four-year product, keeps "plan". Code identifiers (`Plan`, `plans`, `plan/*`) don't change: copy only.
+Revisit if: the owner renames the product or the four-year plan.
+
 ### Scheduler views are routes, kept mounted by the sidebar
 2026-09-27 · agent · one feature
 Each rail tab and drill-in is a route (`/schedule/search`, `/schedule/course/CMSC351?tab=search`) that the router splits, preloads and keeps in history. The sidebar renders their components itself instead of an `<Outlet />`, so panels and drill-in levels stay mounted (scroll, typed text, focus to return to). The term, open plan and Search's text stay in stores too (saved state, undo, a box that never waits on the router), written to the URL and following it on Back.
@@ -1082,5 +1087,5 @@ Revisit if: people arriving from a link look for the panel and don't find the pe
 
 ### One chip size; a filter chip names short picks only
 2026-12-10 · owner (PR 429, review round 6) · app-wide
-Every chip is one size, Rhea's toggle at `sm`: 28px with 14px words ("text is too tiny" at 24px and 12px). Search's filter chips and course details' "Only fits" join the rest. A filter chip names its pick only when every pick it could name is short ("Level 400s", "Credits 5+"); otherwise it shows its label and a count ("Gen-eds 2"), and reserves only the faces it can show, so it isn't wider than its words for no reason. Short fixed sets of chips (Blocks' days and presets) sit in equal columns on one row from a 320px sidebar. Neighbours wrap together or none do (RULES R-E): a course's stat labels share one line ("Avg GPA"), and a section's meeting lines all put their rooms under their times, or none do.
-Revisit if: a set of chips outgrows one row at 320, or a filter gains picks that read well by name.
+Every chip is one size, Rhea's toggle at `sm`: 28px with 14px words ("text is too tiny" at 24px and 12px). Search's filter chips and course details' "Only fits" join the rest. Every pick-many filter chip says its label alone when nothing's picked and its label and a count when something is ("Gen-eds 2", "Credits 1", "Level 1"); the picks are in its accessible name and its menu. It hugs its words: it reserves only its "on" face at a one-digit count (the check, medium words and " 0" in tabular figures), so turning on and one to nine picks never change its size, and it holds no room for a pick it could name. (changed 2026-12-10, round 7: a chip named its pick when every pick was short, "Level 400s", and so reserved its widest pick, 125px for 54px of words; "Credits 3" read as a value beside "Gen-eds 1", a count. One rule now, and no reserved width but the check and the count.) Short fixed sets of chips (Blocks' days and presets) sit in equal columns on one row from a 320px sidebar. Neighbours wrap together or none do (RULES R-E): a course's stat labels share one line ("Avg GPA"), and a section's meeting lines all put their rooms under their times, or none do.
+Revisit if: a set of chips outgrows one row at 320, or a filter's picks would read better on its chip than a count.

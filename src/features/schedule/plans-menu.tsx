@@ -86,9 +86,9 @@ export function PlansMenu({ termId }: { termId: TermId }) {
 
   return (
     <ActionMenu
-      title="Plans"
+      title="Schedules"
       description={term.name}
-      tooltip="Switch plan or term"
+      tooltip="Switch schedule or term"
       finalFocus={() => {
         const sent = sentFocus.current;
         sentFocus.current = false;
@@ -99,7 +99,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         <button
           type="button"
           // Named in full: "Spring 2027, Plan A".
-          aria-label={`${term.name}, ${active?.name ?? "no plan yet"}`}
+          aria-label={`${term.name}, ${active?.name ?? "no schedule yet"}`}
           // One control, always inside the bar's 3rem (review round 3: at
           // 320px it wrapped to three lines, 74px tall). Both the plan and
           // its term show at every width (review round 4: at 768px it read
@@ -110,6 +110,9 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           // the bar's plans slot (./top-bar).
           className={cn(
             "flex h-9 min-w-0 items-center gap-1 whitespace-nowrap px-2 text-left transition-colors hover:bg-hover data-popup-open:bg-hover",
+            // A phone's bar gives a schedule's name every pixel it can:
+            // "Copy of Schedule A" whole at 375px.
+            "max-[400px]:gap-0.5 max-[400px]:px-1",
             RADIUS.control,
           )}
         >
@@ -122,7 +125,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
                 data-plan-name=""
                 className="emph-label min-w-0 truncate text-sm leading-tight"
               >
-                {active?.name ?? "No plan yet"}
+                {active?.name ?? "No schedule yet"}
               </span>
             </span>
             <span className="flex min-w-0 items-center gap-1">
@@ -135,10 +138,14 @@ export function PlansMenu({ termId }: { termId: TermId }) {
               />
             </span>
           </span>
+          {/* Not on the narrowest phones: there the schedule's whole name
+              takes its room ("Schedule A" at 320px; review round 4's rule:
+              the name and its term in full, never cut). The control still
+              opens the sheet, and says so to a screen reader. */}
           <ChevronDown
             size={14}
             aria-hidden="true"
-            className="shrink-0 text-muted"
+            className="shrink-0 text-muted max-[359px]:hidden"
           />
         </button>
       }
@@ -162,7 +169,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           >
             {p.name}
             {p.id === marked ? (
-              <span className="sr-only">, your main plan</span>
+              <span className="sr-only">, your main schedule</span>
             ) : null}
           </ActionMenuRadioItem>
         ))}
@@ -172,7 +179,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         icon={<Plus aria-hidden="true" />}
         onSelect={() => createEmptyPlan(termId)}
       >
-        New plan
+        New schedule
       </ActionMenuItem>
       <ActionMenuItem
         icon={<Layers aria-hidden="true" />}
@@ -182,7 +189,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           openGenerate();
         }}
       >
-        Generate plans…
+        Generate schedules…
       </ActionMenuItem>
       {active ? (
         <>
@@ -212,7 +219,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
               hint={`Chat, Plan, Todo and your calendar will use it for ${termLabel(active.termId)}.`}
               onSelect={() => makeMainPlan(active.id, "menu")}
             >
-              Make main plan
+              Make main schedule
             </ActionMenuItem>
           ) : null}
           <ActionMenuItem

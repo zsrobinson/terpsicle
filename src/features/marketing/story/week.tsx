@@ -42,7 +42,7 @@ export function weekWords(state: DemoState): string {
   const parts = PLAN_A.map(
     (c) => `${c.code} ${placedSection(state, c.code).code}`,
   );
-  return `Plan A's week: ${parts.join(", ")}, and work on Friday afternoon.`;
+  return `Schedule A's week: ${parts.join(", ")}, and work on Friday afternoon.`;
 }
 
 export function Week({

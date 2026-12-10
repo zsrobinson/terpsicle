@@ -74,3 +74,109 @@ for (const path of ["/schedule?demo=1", "/plan", "/settings"])
       }
     expect(stuck).toEqual([]);
   });
+
+test("the bar's start is one list: the fill slides across it, never fading between its parts", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 7: the fill faded out between the term and the plan tabs
+  // (two lists 25px apart), and the wordmark had none (docs/RULES.md, M1).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule?demo=1");
+  const start = page.locator('[data-slot="app-bar"]');
+  const plans = start.getByRole("navigation", { name: "Schedules" });
+  await expect(plans.locator("li")).toHaveCount(2, { timeout: 20_000 });
+  await page.evaluate(() => document.fonts.ready);
+  const centre = async (locator: ReturnType<typeof page.locator>) => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error("not drawn");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const home = await centre(start.getByRole("link", { name: "Terpsicle" }));
+  const newPlan = await centre(
+    plans.getByRole("button", { name: "New schedule" }),
+  );
+  // Whether a fill shows anywhere before the bar's status (one list or
+  // several: the bar once had four).
+  const fillShown = () =>
+    start.evaluate((el) =>
+      [...el.querySelectorAll<HTMLElement>("[data-glide-fill]")].some(
+        (fill) =>
+          !fill.closest("[data-bar-status]") && fill.dataset.shown === "true",
+      )
+        ? "true"
+        : "false",
+    );
+
+  // From the wordmark to New schedule, a step at a time: it never hides.
+  await page.mouse.move(home.x, home.y);
+  await expect.poll(fillShown).toBe("true");
+  const steps = 80;
+  const hidden: number[] = [];
+  for (let i = 1; i <= steps; i++) {
+    const x = home.x + ((newPlan.x - home.x) * i) / steps;
+    await page.mouse.move(x, home.y);
+    if ((await fillShown()) !== "true") hidden.push(Math.round(x));
+  }
+  expect(hidden, "x where the fill hid").toEqual([]);
+
+  // Between neighbours across a divider, it lands within 1px under 120ms.
+  const term = start.locator("[data-term-slot] button").first();
+  const pairs = [
+    [start.locator("[data-product-tab=todo]"), term],
+    [term, plans.locator("li:not([data-state=current])").first()],
+  ] as const;
+  for (const [from, to] of pairs) {
+    const a = await centre(from);
+    const b = await centre(to);
+    await page.mouse.move(a.x, a.y);
+    await page.waitForTimeout(300);
+    const target = await to.evaluate((el) => {
+      let item: Element = el;
+      for (
+        let up = el.parentElement?.closest("[data-glide-item]");
+        up?.closest('[data-slot="app-bar"]');
+        up = up.parentElement?.closest("[data-glide-item]")
+      )
+        item = up;
+      return item.getBoundingClientRect().left;
+    });
+    await to.evaluate((el, left) => {
+      // The fill of the list the neighbour is in.
+      const fill = el
+        .closest("[data-glide]")
+        ?.querySelector<HTMLElement>(":scope > [data-glide-fill]");
+      const w = window as unknown as { landed?: number; moved?: number };
+      w.landed = undefined;
+      w.moved = undefined;
+      document.addEventListener(
+        "pointermove",
+        () => {
+          w.moved = performance.now();
+        },
+        { once: true, capture: true },
+      );
+      const frame = () => {
+        const at = fill?.getBoundingClientRect().left ?? -1;
+        if (w.moved !== undefined && Math.abs(at - left) <= 1) {
+          w.landed = performance.now() - w.moved;
+          return;
+        }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }, target);
+    await page.mouse.move(b.x, b.y);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { landed?: number }).landed ?? null,
+        ),
+      )
+      .not.toBeNull();
+    const landed = await page.evaluate(
+      () => (window as unknown as { landed?: number }).landed ?? 0,
+    );
+    expect(landed, "ms to land on the neighbour").toBeLessThan(120);
+    expect(await fillShown()).toBe("true");
+  }
+});

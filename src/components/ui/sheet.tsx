@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { HapticTap } from "./haptic";
+import { RADIUS } from "./radius";
 import { usePageIndent } from "./sheet-indent";
 import { WithTooltip } from "./tooltip";
 
@@ -62,6 +63,14 @@ function topLayer(): HTMLElement | undefined {
 
 // Base UI's snap points: a fraction of the viewport. The large sheet is the
 // screen less its top gap, so 1 lands it there (and marks `data-expanded`).
+/**
+ * A sheet's surface, the workbench drawer's too: Rhea's popover step off
+ * the page, and the page's own color (`bg-bg`) inside it is that same step,
+ * so panels that paint the page (a sidebar layer, a sticky section label, a
+ * footer) are one surface with the sheet, never a darker pane in dark.
+ */
+export const SHEET_SURFACE = "bg-raised [--bg:var(--raised)]";
+
 const SNAP: Record<Detent, number> = { medium: 0.5, large: 1 };
 
 /** A field the software keyboard comes up for. */
@@ -130,7 +139,7 @@ function Sheet({
             // is never nested (above).
             forceRender
             className={cn(
-              "fixed inset-0 z-40 min-h-dvh bg-fg/20",
+              "fixed inset-0 z-40 min-h-dvh bg-scrim",
               // Fades as the sheet is dragged away. With detents, Base UI's
               // progress runs from large to medium (the undimmed detent of
               // Maps), but a modal sheet dims the page at both, as iOS does.
@@ -162,7 +171,9 @@ function Sheet({
                   setSnap(SNAP.large);
               }}
               className={cn(
-                "relative flex w-full flex-col rounded-t-[min(var(--radius-4xl),24px)] bg-raised text-fg shadow-drawer outline-none ring-1 ring-keyline",
+                "relative flex w-full flex-col text-fg shadow-drawer outline-none ring-1 ring-keyline",
+                SHEET_SURFACE,
+                RADIUS.sheetTop,
                 "[--sheet-gap:calc(max(var(--safe-top),1.25rem)+0.5rem)]",
                 steps
                   ? "h-[calc(100dvh-var(--sheet-gap))]"

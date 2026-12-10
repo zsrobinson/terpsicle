@@ -19,15 +19,15 @@ function chip(name: string, filters: Partial<SearchFilters>) {
 }
 
 describe("FilterChips' pick-many chips", () => {
-  it("name the pick only when every pick is short, and count otherwise", () => {
+  it("say their label alone, or their label and how many: one rule for all", () => {
     for (const [name, filters, words] of [
       ["Level", {}, "Level"],
-      ["Level: 400s", { levels: [400] }, "Level 400s"],
+      ["Level: 400s", { levels: [400] }, "Level 1"],
       ["Level: 300s, 400s", { levels: [400, 300] }, "Level 2"],
-      ["Credits: 3", { credits: [3] }, "Credits 3"],
-      ["Credits: 5+", { credits: [5] }, "Credits 5+"],
+      ["Credits", {}, "Credits"],
+      ["Credits: 3", { credits: [3] }, "Credits 1"],
+      ["Credits: 5+", { credits: [5] }, "Credits 1"],
       ["Credits: 1, 3", { credits: [1, 3] }, "Credits 2"],
-      // A gen-ed's code is no plain word, so its chip counts even one.
       ["Gen-eds", {}, "Gen-eds"],
       ["Gen-eds: DSHU", { genEds: ["DSHU"] }, "Gen-eds 1"],
       ["Gen-eds: DSNS, DSHU", { genEds: ["DSHU", "DSNS"] }, "Gen-eds 2"],
@@ -38,28 +38,25 @@ describe("FilterChips' pick-many chips", () => {
     }
   });
 
-  it("reserve only the faces they can show, so a pick never resizes them", () => {
-    const level = chip("Level", {});
-    expect(level.unseen).toEqual([
-      "Level",
-      ...[100, 200, 300, 400, 500, 600, 700, 800].map((n) => `Level ${n}s`),
-      "Level 8",
-    ]);
-    level.unmount();
-    const credits = chip("Credits", {});
-    expect(credits.unseen).toEqual([
-      "Credits",
-      "Credits 1",
-      "Credits 2",
-      "Credits 3",
-      "Credits 4",
-      "Credits 5+",
-      "Credits 5",
-    ]);
-    credits.unmount();
-    // No gen-ed's code, only the largest count: two digits, as wide as one.
-    const genEds = chip("Gen-eds", {});
-    expect(genEds.unseen).toEqual(["Gen-eds", "Gen-eds 13"]);
-    genEds.unmount();
+  it("hug their words: only the on face at one digit is reserved", () => {
+    // Off, on and one to nine picks are one width (RULES R-C), and no pick
+    // it could name, nor a two-digit count, holds room it doesn't show.
+    for (const [label, filters] of [
+      ["Level", {}],
+      ["Level: 400s", { levels: [400] }],
+      ["Credits", {}],
+      ["Credits: 1, 3", { credits: [1, 3] }],
+      ["Gen-eds", {}],
+      ["Gen-eds: DSHU", { genEds: ["DSHU"] }],
+    ] as const) {
+      const { unseen, unmount } = chip(label, filters);
+      const base = label.split(":")[0];
+      const words =
+        filters === undefined || Object.keys(filters).length === 0
+          ? base
+          : `${base} ${Object.values(filters)[0]?.length}`;
+      expect(unseen, label).toEqual([words, `${base} 0`]);
+      unmount();
+    }
   });
 });

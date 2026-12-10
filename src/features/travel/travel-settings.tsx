@@ -9,8 +9,8 @@ import {
   type TravelSettings,
 } from "~/core/schema";
 import { RADIUS } from "~/ui/radius";
+import { SegmentedControl } from "~/ui/segmented-control";
 import { Switch } from "~/ui/switch";
-import { WithTooltip } from "~/ui/tooltip";
 import { setAccessible, setExtraMinutes, setPace } from "./actions";
 
 // Pace, Accessible routes and extra time per trip (SPEC §3.7), in the
@@ -49,44 +49,30 @@ export function TravelSettingsForm({
   const id = useId();
   return (
     <div className={cn("flex flex-col gap-3 px-4 pt-2", className)}>
+      {/*
+        The kit's segmented control, as every one is: concentric corners and
+        one size of words (docs/RULES.md, C4, R3). The chosen pace's speed is
+        said under it in words, never only in a tooltip (RULES K3).
+      */}
       <Field label="Your pace" labelId={`${id}-pace`}>
-        <fieldset
-          aria-labelledby={`${id}-pace`}
-          className={cn(
-            "grid grid-cols-3 gap-0.5 border border-hairline bg-panel p-0.5",
-            RADIUS.control,
-          )}
-        >
-          {PACES.map(({ pace, label }) => {
+        <SegmentedControl<Pace>
+          label="Your pace"
+          className="w-full"
+          value={travel.pace}
+          onValueChange={setPace}
+          options={PACES.map(({ pace, label }) => {
             const mph = PACE_MPH[pace];
-            const on = travel.pace === pace;
-            return (
-              <WithTooltip
-                key={pace}
-                label={`Walk at ${mph.toFixed(1)} mph (${mph * FEET_PER_MINUTE_PER_MPH} ft a minute)`}
-              >
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={`${label}, ${mph.toFixed(1)} mph`}
-                  onClick={() => setPace(pace)}
-                  className={cn(
-                    "flex flex-col items-center py-1 transition-colors",
-                    RADIUS.control,
-                    on
-                      ? "bg-raised text-fg shadow-xs ring-1 ring-hairline"
-                      : "text-muted hover:text-fg",
-                  )}
-                >
-                  <span className="text-sm">{label}</span>
-                  <span className="tnum text-muted text-xs">
-                    {mph.toFixed(1)} mph
-                  </span>
-                </button>
-              </WithTooltip>
-            );
+            return {
+              value: pace,
+              label,
+              ariaLabel: `${label}, ${paceWords(mph)}`,
+            };
           })}
-        </fieldset>
+        />
+        <p className="mt-1.5 text-muted text-xs">
+          {paceWords(PACE_MPH[travel.pace])},{" "}
+          {PACE_MPH[travel.pace] * FEET_PER_MINUTE_PER_MPH} feet a minute
+        </p>
       </Field>
 
       {/* No tooltip: its name and line say what it does (RULES K3). */}
@@ -110,39 +96,29 @@ export function TravelSettingsForm({
       </Switch>
 
       <Field label="Extra time per trip" labelId={`${id}-extra`}>
-        <fieldset
-          aria-labelledby={`${id}-extra`}
-          className={cn(
-            "grid grid-cols-3 gap-0.5 border border-hairline bg-panel p-0.5",
-            RADIUS.control,
-          )}
-        >
-          {EXTRAS.map(({ minutes, label, tip }) => {
-            const on = travel.extraMinutes === minutes;
-            return (
-              <WithTooltip key={minutes} label={tip}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={minutes === 0 ? "No extra time" : label}
-                  onClick={() => setExtraMinutes(minutes)}
-                  className={cn(
-                    "tnum h-7 text-xs transition-colors",
-                    RADIUS.control,
-                    on
-                      ? "bg-raised text-fg shadow-xs ring-1 ring-hairline"
-                      : "text-muted hover:text-fg",
-                  )}
-                >
-                  {label}
-                </button>
-              </WithTooltip>
-            );
-          })}
-        </fieldset>
+        <SegmentedControl<`${ExtraMinutes}`>
+          label="Extra time per trip"
+          className="tnum w-full"
+          value={`${travel.extraMinutes}`}
+          onValueChange={(next) => {
+            const pick = EXTRAS.find((e) => `${e.minutes}` === next);
+            if (pick) setExtraMinutes(pick.minutes);
+          }}
+          options={EXTRAS.map(({ minutes, label, tip }) => ({
+            value: `${minutes}` as const,
+            label,
+            ...(minutes === 0 ? { ariaLabel: "No extra time" } : {}),
+            hint: tip,
+          }))}
+        />
       </Field>
     </div>
   );
+}
+
+/** "3 mph walking", "2.5 mph walking". */
+function paceWords(mph: number): string {
+  return `${Number(mph.toFixed(1))} mph walking`;
 }
 
 function Field({

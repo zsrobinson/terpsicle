@@ -34,7 +34,7 @@ export function ScheduleShare() {
   return (
     <ShareButton
       title={`Share ${plan.name}`}
-      tooltip="Share this plan: a link, a picture or a calendar file"
+      tooltip="Share this schedule: a link, a picture or a calendar file"
       link={() => {
         const planColors: Record<CourseCode, CourseColor> = {};
         for (const [code, color] of Object.entries(colors))
@@ -44,7 +44,7 @@ export function ScheduleShare() {
           sharePayloadFromPlan(plan, blocks, planColors),
         );
       }}
-      note="The link holds a copy of this plan in the URL itself, so it won't change when you edit the plan later."
+      note="The link holds a copy of this schedule in the URL itself, so it won't change when you edit the schedule later."
       onCopied={() => track("share_link_copied", { product: "schedule" })}
       onShared={() => track("share_link_shared", { product: "schedule" })}
     >

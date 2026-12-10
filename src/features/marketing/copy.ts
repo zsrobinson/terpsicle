@@ -124,4 +124,4 @@ export const FACTS = {
 
 /** Under the product screen: it's a sample, and nothing leaves the page. */
 export const SCREEN_CAPTION =
-  "A sample: Plan A for Spring 2027, as the scheduler shows it. Nothing here is saved or sent.";
+  "A sample: Schedule A for Spring 2027, as the scheduler shows it. Nothing here is saved or sent.";

@@ -79,7 +79,7 @@ function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {
   );
 }
 
-const plans = (n: number) => (n === 1 ? "1 plan" : `${n} plans`);
+const plans = (n: number) => (n === 1 ? "1 schedule" : `${n} schedules`);
 
 /**
  * Form or results: the URL's while the tab is on screen
@@ -269,10 +269,10 @@ export function GeneratePanel() {
           }
           title={
             busy
-              ? "Generating plans"
+              ? "Generating schedules"
               : done && done.result.results.length > 0
                 ? plans(done.result.results.length)
-                : "No plans"
+                : "No schedules"
           }
           right={
             busy ? (
@@ -291,10 +291,10 @@ export function GeneratePanel() {
       )}
       <p role="status" className="sr-only">
         {refreshing
-          ? "Updating the plans…"
+          ? "Updating the schedules…"
           : done && showResults
             ? done.result.results.length === 0
-              ? "No plans fit."
+              ? "No schedules fit."
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>
@@ -321,7 +321,7 @@ export function GeneratePanel() {
                 : null}
             </p>
             {busy || !catalog || !done ? (
-              <RowSkeleton rows={5} label="Generating plans" />
+              <RowSkeleton rows={5} label="Generating schedules" />
             ) : done.result.results.length > 0 ? (
               <Results
                 request={done.request}
@@ -397,7 +397,9 @@ export function GeneratePanel() {
                 message={mine.message}
                 reload={mine.reload}
                 onRetry={runnable ? generate : undefined}
-                retryTooltip={mine.reload ? undefined : "Generate plans again"}
+                retryTooltip={
+                  mine.reload ? undefined : "Generate schedules again"
+                }
               />
             ) : null}
             <div className="h-4" />
@@ -414,7 +416,7 @@ export function GeneratePanel() {
             }
           >
             <Button className="flex-1" disabled={!termId} onClick={generate}>
-              Generate plans
+              Generate schedules
             </Button>
           </WithTooltip>
         </PanelFooter>

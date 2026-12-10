@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { RotateCcw } from "lucide-react";
 import {
   type CSSProperties,
   createContext,
@@ -153,7 +154,13 @@ export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
           <ActionMenuRadioItem
             key={color}
             value={color}
-            icon={<ColorDot color={color} />}
+            icon={
+              // In an icon's 16px box, so the words start at one x with
+              // Reset's (docs/RULES.md, K5).
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <ColorDot color={color} />
+              </span>
+            }
           >
             {COURSE_COLOR_LABELS[color]}
           </ActionMenuRadioItem>
@@ -162,6 +169,9 @@ export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
       <ActionMenuSeparator />
       <ActionMenuItem
         disabled={!picked.has(dept)}
+        // An icon like the colors' dots, so its words start where theirs
+        // do (docs/RULES.md, K5).
+        icon={<RotateCcw aria-hidden="true" />}
         tooltip="The color Plan works out from your plan"
         onSelect={() => setDepartmentColor(dept, null)}
       >

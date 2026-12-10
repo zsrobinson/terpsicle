@@ -82,7 +82,7 @@ describe("Search tab", () => {
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     expect(row).toHaveTextContent("3 cr");
     expect(row).toHaveTextContent("Algorithms");
-    expect(row).toHaveTextContent("In plan");
+    expect(row).toHaveTextContent("In schedule");
     expect(row).toHaveTextContent(/4 sections · 1 fit(?!s)/);
   });
 
@@ -282,12 +282,13 @@ describe("Search tab", () => {
       await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
     );
     await user.keyboard("{Escape}");
-    // The chip says which level, and it's on; its size doesn't change
-    // (RULES R-C: it was laid out at its widest pick all along).
+    // The chip counts its picks, as every filter chip does, and it's on;
+    // its name says which. Its size doesn't change (RULES R-C: it was laid
+    // out at its one-digit "on" face all along).
     const level = screen.getByRole("button", { name: "Level: 400s" });
     expect(
       level.querySelector(":scope > :not([aria-hidden])"),
-    ).toHaveTextContent(/^Level 400s$/);
+    ).toHaveTextContent(/^Level 1$/);
     expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
@@ -310,10 +311,10 @@ describe("Search tab", () => {
     expect(screen.getByRole("button", { name: "Level" })).toBeInTheDocument();
   });
 
-  it("Fits my plan keeps only courses with a section that fits", async () => {
+  it("Fits my schedule keeps only courses with a section that fits", async () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc");
-    await user.click(screen.getByRole("button", { name: "Fits my plan" }));
+    await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
     // "4 sections · 2 fit", or a one-section course's "… · Fits".
     for (const row of screen.getAllByRole("option"))
       expect(row).toHaveTextContent(/ · ([1-9]\d* fit|Fits)/);
@@ -422,17 +423,17 @@ describe("Search tab", () => {
 
   it("says what to change when nothing matches", async () => {
     const { user, box } = await renderSearch();
-    await user.click(screen.getByRole("button", { name: "Fits my plan" }));
+    await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
     await user.type(box, "zzqx");
     const status = await findResultsStatus();
     expect(status).toHaveTextContent(
-      'No courses match "zzqx" with Fits my plan on.',
+      'No courses match "zzqx" with Fits my schedule on.',
     );
     await user.click(
       within(status).getByRole("button", { name: "Turn it off" }),
     );
     expect(
-      screen.getByRole("button", { name: "Fits my plan" }),
+      screen.getByRole("button", { name: "Fits my schedule" }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(await findResultsStatus()).toHaveTextContent(
       "Check the spelling, or try the course code",

@@ -29,7 +29,7 @@ const SEARCH: EmptyAction = {
 };
 
 const GENERATE: EmptyAction = {
-  label: "Generate plans",
+  label: "Generate schedules",
   icon: <Layers aria-hidden="true" />,
   hint: "Open Generate",
   shortcut: "6",

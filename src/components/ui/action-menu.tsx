@@ -33,6 +33,7 @@ import {
   POPUP_LAYER,
   POSITIONER,
 } from "./popup";
+import { RADIUS } from "./radius";
 import { SEGMENT, SEGMENTS } from "./segmented-control";
 import type { Sheet as SheetComponent } from "./sheet";
 import { quietTooltips, WithTooltip } from "./tooltip";
@@ -979,15 +980,63 @@ function ActionMenuSegments<T extends string>({
     const option = options.find((o) => o.value === next);
     if (option) onValueChange(option.value);
   };
+  const segmentKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const group = event.currentTarget;
+    const segments = [
+      ...group.querySelectorAll<HTMLElement>("[role='menuitemradio']"),
+    ];
+    const at = segments.indexOf(event.target as HTMLElement);
+    if (at < 0) return;
+    let next: HTMLElement | undefined;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const rtl = getComputedStyle(group).direction === "rtl";
+      const step = (event.key === "ArrowRight") !== rtl ? 1 : -1;
+      const to = (at + step + segments.length) % segments.length;
+      next = segments[to];
+      const option = options[to];
+      if (option) pick(option.value);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const menu = group.closest("[role='menu']");
+      if (!menu) return;
+      // The menu's other items in order, this row's segments aside (a
+      // submenu's, in a popup of its own, aren't in it).
+      const items = [
+        ...menu.querySelectorAll<HTMLElement>(
+          "[role^='menuitem']:not([aria-disabled='true']):not([data-disabled])",
+        ),
+      ].filter(
+        (el) => !group.contains(el) && el.closest("[role='menu']") === menu,
+      );
+      const after = items.filter(
+        (el) =>
+          group.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const before = items.filter(
+        (el) =>
+          group.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING,
+      );
+      // Around the ends, as the menu's own keys go.
+      next =
+        event.key === "ArrowDown"
+          ? (after[0] ?? before[0])
+          : (before[before.length - 1] ?? after[after.length - 1]);
+    } else return;
+    // Ours, not the menu's: its keys would walk the segments as rows.
+    event.preventDefault();
+    event.stopPropagation();
+    // The menu follows focus: the item that takes it is its highlighted one.
+    next?.focus({ preventScroll: true });
+  };
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
-      // Not an item: the row does nothing itself, so it takes no fill
-      // (RULES C5); the list's fill leaves it, and each segment draws its
-      // own hover.
-      data-glide-skip=""
+      // One item to the menu's fill (docs/RULES.md, M1): it slides onto
+      // the row under the pointer or the keyboard as onto any row, and
+      // stays while a segment has focus; a segment only darkens its words.
+      data-glide-item=""
       className={cn(
         "flex items-center justify-between gap-3 whitespace-nowrap text-sm",
+        RADIUS.row,
         // An item's 32px and its padding, so "Theme" lines up with the
         // items' labels beside its icon.
         shape.kind === "menu" ? "min-h-8 py-0.5 pr-0.5 pl-2" : "px-4 py-2",
@@ -1009,6 +1058,22 @@ function ActionMenuSegments<T extends string>({
         value={value}
         onValueChange={(next: string) => pick(next)}
         aria-labelledby={labelId}
+        // The row is one of the menu's rows to the keyboard, and a radio
+        // group inside it: Up and Down leave it for the item above or
+        // below, as from any row; Left and Right pick the segment beside.
+        onKeyDown={segmentKeys}
+        // Arriving by the keyboard, focus lands on the chosen segment, as
+        // in any radio group.
+        onFocus={(event) => {
+          const from = event.relatedTarget;
+          const group = event.currentTarget;
+          if (from instanceof Node && group.contains(from)) return;
+          if (!event.target.matches(":focus-visible")) return;
+          if (event.target.getAttribute("aria-checked") === "true") return;
+          group
+            .querySelector<HTMLElement>("[aria-checked='true']")
+            ?.focus({ preventScroll: true });
+        }}
         // A 28px track, so the row is an item's 32px.
         className={cn(SEGMENTS, "h-7 md:h-7")}
       >

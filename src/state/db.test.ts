@@ -37,7 +37,7 @@ async function seedV1(): Promise<void> {
     .table("plans")
     .bulkPut([
       aPlan({ id: "planAAAA", termId: "202701" }),
-      aPlan({ id: "planBBBB", termId: "202701", name: "Plan B", order: 1 }),
+      aPlan({ id: "planBBBB", termId: "202701", name: "Schedule B", order: 1 }),
     ]);
   await v1.table("blocks").put(aBlock({ termId: "202701" }));
   await v1.table("courseColors").put({ courseCode: "CMSC351", color: "teal" });
@@ -248,7 +248,10 @@ describe("Dexie v5", () => {
     await v4.open();
     await v4
       .table("plans")
-      .bulkPut([placed, aPlan({ id: "planBBBB", name: "Plan B", order: 1 })]);
+      .bulkPut([
+        placed,
+        aPlan({ id: "planBBBB", name: "Schedule B", order: 1 }),
+      ]);
     await v4.table("syncDocs").bulkPut([
       { key: "plan:planAAAA", rev: 7, dirty: false, inFlight: false },
       { key: "plan:planBBBB", rev: 3, dirty: false, inFlight: false },
@@ -331,13 +334,13 @@ describe("Dexie v6", () => {
       .table("plans")
       .bulkPut([
         aPlan({ id: "planAAAA" }),
-        aPlan({ id: "planBBBB", name: "Plan B", order: 1 }),
+        aPlan({ id: "planBBBB", name: "Schedule B", order: 1 }),
       ]);
     await v5.table("settings").put({ key: "chatPlans", value: chatPlans });
     v5.close();
   }
 
-  it("renames the chat plans row: each term's main plan", async () => {
+  it("renames the chat plans row: each term's main schedule", async () => {
     name = `v6-${++count}`;
     await seedV5({ "202701": "planBBBB" });
     const db = new TerpsicleDb(name);
@@ -443,8 +446,12 @@ describe("Dexie v7", () => {
     await db.open();
     expect(db.verno).toBe(LOCAL_DB_VERSION);
     // ...and its next save reopens it, at the version on disk.
-    await oldTab.table("plans").put(aPlan({ id: "planBBBB", name: "Plan B" }));
-    expect(await db.plans.get("planBBBB")).toMatchObject({ name: "Plan B" });
+    await oldTab
+      .table("plans")
+      .put(aPlan({ id: "planBBBB", name: "Schedule B" }));
+    expect(await db.plans.get("planBBBB")).toMatchObject({
+      name: "Schedule B",
+    });
     expect(await oldTab.table("plans").count()).toBe(2);
     oldTab.close();
     db.close();

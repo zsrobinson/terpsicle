@@ -158,7 +158,8 @@ export function Results({
     const buttons = [
       ...e.currentTarget.querySelectorAll<HTMLElement>("[data-result-open]"),
     ];
-    const at = buttons.findIndex((b) => b === document.activeElement);
+    const focused = document.activeElement;
+    const at = focused instanceof HTMLElement ? buttons.indexOf(focused) : -1;
     if (at === -1) return;
     const next = buttons[at + (e.key === "ArrowDown" ? 1 : -1)];
     e.preventDefault();
@@ -184,7 +185,7 @@ export function Results({
             label="All"
             count={rows.length}
             active={filter === null}
-            tip="Show every plan"
+            tip="Show every schedule"
             onClick={() => setFilter(null)}
           />
           {choices.map(([key, count]) => (
@@ -196,8 +197,8 @@ export function Results({
               active={filter === key}
               tip={
                 key === NONE
-                  ? "Only plans without the optional courses"
-                  : `Only plans with ${key}`
+                  ? "Only schedules without the optional courses"
+                  : `Only schedules with ${key}`
               }
               onClick={() => setFilter(filter === key ? null : key)}
             />
@@ -206,8 +207,8 @@ export function Results({
       ) : null}
       {unfit.length > 0 ? (
         <p className="px-4 pt-2 pb-2 text-muted text-xs">
-          No plan fits <span className="ident">{unfit.join(", ")}</span> with
-          the rest of your courses.
+          No schedule fits <span className="ident">{unfit.join(", ")}</span>{" "}
+          with the rest of your courses.
         </p>
       ) : null}
       {notes.map(({ id, note }) => (
@@ -223,7 +224,7 @@ export function Results({
       <div className={GLIDE_GROUP}>
         <GlideFill />
         <ul
-          aria-label="Generated plans"
+          aria-label="Generated schedules"
           aria-busy={refreshing}
           onKeyDown={onKeyDown}
           className={cn(

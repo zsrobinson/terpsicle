@@ -36,7 +36,7 @@ const engl393 = aCourse({
 
 function layout(sections: readonly SectionRef[], colors = {}) {
   return weekPictureLayout({
-    title: "Plan A",
+    title: "Schedule A",
     subtitle: "Spring 2027",
     sections,
     colors,
@@ -66,7 +66,7 @@ describe("weekPictureLayout", () => {
       "5pm",
     ]);
     expect(week.grid.height).toBe(9 * WEEK_PICTURE.hourHeight);
-    expect(week.title).toBe("Plan A");
+    expect(week.title).toBe("Schedule A");
     expect(week.subtitle).toBe("Spring 2027");
     expect(week.footer).toBeNull();
   });
@@ -184,7 +184,7 @@ describe("weekPictureLayout", () => {
 
 describe("weekPictureFileName", () => {
   it("names the file for the plan", () => {
-    expect(weekPictureFileName("Plan A")).toBe("Plan A week.png");
+    expect(weekPictureFileName("Schedule A")).toBe("Schedule A week.png");
   });
 
   it("drops what a file system won't take", () => {

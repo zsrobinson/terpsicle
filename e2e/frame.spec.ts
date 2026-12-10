@@ -214,10 +214,10 @@ test.describe("Share", () => {
     await openSchedule(page);
     await shareButton(page).click();
     // The popover opens either way, so they see what they're sending.
-    const popover = page.getByRole("dialog", { name: "Share Plan A" });
+    const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toBeVisible();
     await expect(
-      popover.getByRole("img", { name: "Plan A's week" }),
+      popover.getByRole("img", { name: "Schedule A's week" }),
     ).toBeVisible();
     if (isMobile) {
       expect(await shared(page)).toEqual([]);
@@ -246,7 +246,7 @@ test.describe("Share", () => {
     await shareSheet(page, false);
     await openSchedule(page);
     await shareButton(page).click();
-    const popover = page.getByRole("dialog", { name: "Share Plan A" });
+    const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toBeVisible();
     await expect(
       popover.getByRole("button", { name: "Copy link" }),

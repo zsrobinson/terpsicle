@@ -34,7 +34,7 @@ export function createEmptyPlan(termId: TermId): void {
     .getState()
     .dispatch(
       { type: "plan/create", id: newLocalId(), termId, now: nowIso() },
-      "Created an empty plan",
+      "Created an empty schedule",
     );
   track("plan_created", { source: "empty" });
 }
@@ -53,7 +53,7 @@ export function createPlanFrom(
     .getState()
     .dispatch(
       { type: "plan/create", id, termId, name, courses, now: nowIso() },
-      name ? `Added ${name}` : "Added a new plan",
+      name ? `Added ${name}` : "Added a new schedule",
     );
   track("plan_created", { source });
   return id;
@@ -111,7 +111,7 @@ export function deletePlan(planId: LocalId): void {
     `Deleted ${plan.name}`,
     heir
       ? {
-          description: `${heir.name} is your main plan for ${termLabel(plan.termId)} now.`,
+          description: `${heir.name} is your main schedule for ${termLabel(plan.termId)} now.`,
         }
       : undefined,
   );
@@ -130,7 +130,7 @@ export function makeMainPlan(planId: LocalId, via: "menu" | "panel"): void {
     .getState()
     .dispatch(
       { type: "plan/make-main", planId },
-      `${plan.name} is your main plan for ${termLabel(plan.termId)}`,
+      `${plan.name} is your main schedule for ${termLabel(plan.termId)}`,
       { description: "Chat, Plan, Todo and your calendar use it now." },
     );
   track("plan_made_main", { via });

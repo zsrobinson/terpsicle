@@ -25,16 +25,16 @@ function PlanMenu({
   return (
     <TooltipProvider delayDuration={0}>
       <DropdownMenu>
-        <WithTooltip label="Plan options">
+        <WithTooltip label="Schedule options">
           <DropdownMenuTrigger render={<Button variant="outline" />}>
-            Plan A
+            Schedule A
           </DropdownMenuTrigger>
         </WithTooltip>
         <DropdownMenuContent>
           <DropdownMenuLabel>Spring 2027</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={plan} onValueChange={setPlan}>
-            <DropdownMenuRadioItem value="a">Plan A</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="b">Plan B</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="a">Schedule A</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="b">Schedule B</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuItem onClick={onRename}>Rename</DropdownMenuItem>
           <DropdownMenuItem closeOnClick={false} onClick={onKeep}>
@@ -49,7 +49,7 @@ function PlanMenu({
   );
 }
 
-const trigger = () => screen.getByRole("button", { name: "Plan A" });
+const trigger = () => screen.getByRole("button", { name: "Schedule A" });
 
 describe("DropdownMenu", () => {
   it("opens from its trigger, whose tooltip it leaves alone, and marks it open", async () => {
@@ -94,9 +94,11 @@ describe("DropdownMenu", () => {
     const user = userEvent.setup();
     trigger().focus();
     await user.keyboard("{Enter}");
-    const planB = await screen.findByRole("menuitemradio", { name: "Plan B" });
+    const planB = await screen.findByRole("menuitemradio", {
+      name: "Schedule B",
+    });
     expect(
-      screen.getByRole("menuitemradio", { name: "Plan A" }),
+      screen.getByRole("menuitemradio", { name: "Schedule A" }),
     ).toHaveAttribute("aria-checked", "true");
     // Typeahead: "p" moves through the items that start with it.
     await user.keyboard("{ArrowDown}");
@@ -105,7 +107,7 @@ describe("DropdownMenu", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await user.keyboard("{Enter}");
     expect(
-      await screen.findByRole("menuitemradio", { name: "Plan B" }),
+      await screen.findByRole("menuitemradio", { name: "Schedule B" }),
     ).toHaveAttribute("aria-checked", "true");
   });
 
@@ -122,7 +124,7 @@ describe("DropdownMenu", () => {
       const onRename = vi.fn();
       render(
         <DropdownMenu defaultOpen>
-          <DropdownMenuTrigger>Plan A</DropdownMenuTrigger>
+          <DropdownMenuTrigger>Schedule A</DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onClick={onRename}>Rename</DropdownMenuItem>
             <DropdownMenuItem render={<a href="/settings" />}>

@@ -11,6 +11,7 @@ import {
   POPUP_CARD,
   POPUP_LAYER,
   POPUP_MOTION,
+  POPUP_SCROLL,
   POSITIONER,
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
@@ -162,7 +163,8 @@ function SelectContent({
           className={cn(
             POPUP_CARD,
             POPUP_MOTION,
-            "relative isolate min-w-[max(--spacing(36),var(--anchor-width))] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1",
+            POPUP_SCROLL,
+            "relative isolate min-w-[max(--spacing(36),var(--anchor-width))] p-1",
             className,
           )}
           {...props}
@@ -213,8 +215,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      // Rhea's select draws its line at full strength; menus at half.
-      className={cn(MENU_SEPARATOR, "bg-hairline", className)}
+      className={cn(MENU_SEPARATOR, className)}
       {...props}
     />
   );

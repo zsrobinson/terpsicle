@@ -319,37 +319,43 @@ test("the term and the plan are one control, opening the plans sheet", async ({
 }) => {
   await page.goto("/schedule/courses?demo=1");
   const bar = page.getByRole("banner");
-  const plans = bar.getByRole("button", { name: /Plan A/ });
+  const plans = bar.getByRole("button", { name: /Schedule A/ });
   await expect(plans).toBeVisible();
   // No plan tabs and no second term control on a phone.
-  await expect(page.getByRole("navigation", { name: "Plans" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Schedules" })).toHaveCount(
+    0,
+  );
   await plans.tap();
-  const sheet = page.getByRole("dialog", { name: "Plans" });
+  const sheet = page.getByRole("dialog", { name: "Schedules" });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("Spring 2027");
   await expect(
-    sheet.getByRole("menuitemradio", { name: /^Plan A/ }),
+    sheet.getByRole("menuitemradio", { name: /^Schedule A/ }),
   ).toHaveAttribute("aria-checked", "true");
-  for (const name of [/^New plan/, /^Duplicate Plan A/, /^Delete Plan A/])
+  for (const name of [
+    /^New schedule/,
+    /^Duplicate Schedule A/,
+    /^Delete Schedule A/,
+  ])
     await expect(sheet.getByRole("menuitem", { name })).toBeVisible();
   await expect(
     sheet.getByRole("menuitemradio", { name: /^Spring 2027/ }),
   ).toBeVisible();
   await scan(page, "plans sheet");
 
-  await sheet.getByRole("menuitemradio", { name: /^Plan B/ }).tap();
+  await sheet.getByRole("menuitemradio", { name: /^Schedule B/ }).tap();
   await expect(sheet).toBeHidden();
-  await expect(bar.getByRole("button", { name: /Plan B/ })).toBeVisible();
+  await expect(bar.getByRole("button", { name: /Schedule B/ })).toBeVisible();
 
   // A new plan opens, and Delete (pressed twice) has Undo.
-  await bar.getByRole("button", { name: /Plan B/ }).tap();
-  await page.getByRole("menuitem", { name: /^New plan/ }).tap();
-  await expect(bar.getByRole("button", { name: /Plan C/ })).toBeVisible();
-  await bar.getByRole("button", { name: /Plan C/ }).tap();
+  await bar.getByRole("button", { name: /Schedule B/ }).tap();
+  await page.getByRole("menuitem", { name: /^New schedule/ }).tap();
+  await expect(bar.getByRole("button", { name: /Schedule C/ })).toBeVisible();
+  await bar.getByRole("button", { name: /Schedule C/ }).tap();
   // Press twice: the first tap asks in place.
-  await page.getByRole("menuitem", { name: /^Delete Plan C/ }).tap();
-  await page.getByRole("menuitem", { name: "Delete Plan C?" }).tap();
-  await expect(bar.getByRole("button", { name: /Plan C/ })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: /^Delete Schedule C/ }).tap();
+  await page.getByRole("menuitem", { name: "Delete Schedule C?" }).tap();
+  await expect(bar.getByRole("button", { name: /Schedule C/ })).toHaveCount(0);
   await expect(
     liveToasts(page).getByRole("button", { name: "Undo" }),
   ).toBeVisible();

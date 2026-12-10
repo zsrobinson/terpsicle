@@ -81,7 +81,9 @@ export function NothingFits({
                   <span className="text-muted">
                     {r.unlockCount.toLocaleString()}
                     {r.atLeast ? "+" : ""}
-                    {r.unlockCount === 1 && !r.atLeast ? " plan" : " plans"}
+                    {r.unlockCount === 1 && !r.atLeast
+                      ? " schedule"
+                      : " schedules"}
                   </span>
                 }
                 action={
@@ -118,8 +120,8 @@ export function NothingFits({
       )}
       {nearMisses.length > 0 ? (
         <>
-          <SectionHeader title="Closest plans" />
-          <ul aria-label="Closest plans">
+          <SectionHeader title="Closest schedules" />
+          <ul aria-label="Closest schedules">
             {nearMisses.map((miss) => (
               <NearMissRow
                 key={miss.sections.join(",")}

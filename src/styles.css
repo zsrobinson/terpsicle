@@ -83,6 +83,7 @@
   --color-shared: var(--shared);
   --color-shared-soft: var(--shared-soft);
   --color-grid: var(--grid);
+  --color-scrim: var(--scrim);
   /*
    * The product you're in (`data-product` on <html>, src/routes/__root.tsx):
    * its hue fills primary actions and current things, with `primary-fg` on
@@ -404,6 +405,11 @@
   --shared: #af3029; /* red-600 */
   --shared-soft: #ffe1d5; /* red-50 */
   --grid: #e6e4d9; /* base-100 */
+  /*
+   * What a sheet dims the page with: black, in both themes, so the page
+   * behind goes darker, never grayer (Rhea's overlay is black too).
+   */
+  --scrim: rgb(0 0 0 / 0.2);
   /* Behind a page scaled back under a sheet: ink, in both themes, as iOS. */
   --indent: #100f0f; /* black */
 
@@ -517,6 +523,7 @@
   --shared: #e8705f; /* red-300 */
   --shared-soft: #3e1715; /* red-900 */
   --grid: #282726; /* base-900 */
+  --scrim: rgb(0 0 0 / 0.5);
 
   --shadow-ink: rgb(0 0 0 / 0.5);
 
@@ -588,8 +595,14 @@
  * Course tints, one set per COURSE_COLORS id (src/core/schema/local.ts),
  * named as `courseColorTokens()` in ~/core/color names them. A soft tint
  * with a readable ink and a bar (docs/design/hybrid.md §1):
- *   -bg      the fill: the 50 step (dark: the 950 step, 70% into black)
- *   -ring    a placed block's 1px ring: 150 (dark: 900)
+ *   -bg      the fill: oklch(0.905 0.06 h) (dark: oklch(0.28 0.06 h)),
+ *            h the hue of the course's -border, sRGB-clipped. One
+ *            lightness for all ten, so every course weighs the same; light
+ *            enough to stand 1.25:1 off the page and chroma enough that
+ *            neighbouring hues sit a visible deltaEOK 0.02 apart
+ *            (src/features/calendar/tint-palette.test.ts)
+ *   -ring    a placed block's 1px ring: oklch(0.82 0.08 h) (dark:
+ *            oklch(0.37 0.075 h)), louder than the grid's hairlines
  *   -fg      the code and words on it: 900 (dark: 100), 11:1 or better
  *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark: 400)
  *   -dot     the course dot in lists: the bar's color
@@ -604,106 +617,106 @@
  *   violet  purple          pink    magenta
  */
 :root {
-  --course-orange-bg: #ffe7ce;
-  --course-orange-ring: #fcc192;
+  --course-orange-bg: #ffd4be;
+  --course-orange-ring: #f0b598;
   --course-orange-fg: #40200d;
   --course-orange-border: #cb6120;
   --course-orange-dot: #cb6120;
-  --course-amber-bg: #faeec6;
-  --course-amber-ring: #f1d67e;
+  --course-amber-bg: #f1deb3;
+  --course-amber-ring: #dbc188;
   --course-amber-fg: #3a2d04;
   --course-amber-border: #be9207;
   --course-amber-dot: #be9207;
-  --course-lime-bg: #edeecf;
-  --course-lime-ring: #cdd597;
+  --course-lime-bg: #d9e6ba;
+  --course-lime-ring: #bccd92;
   --course-lime-fg: #252d09;
   --course-lime-border: #768d21;
   --course-lime-dot: #768d21;
-  --course-green-bg: #e5f0da;
-  --course-green-ring: #b9dab4;
+  --course-green-bg: #c6ebc9;
+  --course-green-ring: #a2d3a6;
   --course-green-fg: #1d2e1d;
   --course-green-border: #5a9361;
   --course-green-dot: #5a9361;
-  --course-teal-bg: #ddf1e4;
-  --course-teal-ring: #a2dece;
+  --course-teal-bg: #b3ede6;
+  --course-teal-ring: #85d5cc;
   --course-teal-fg: #122f2c;
   --course-teal-border: #2f968d;
   --course-teal-dot: #2f968d;
-  --course-cyan-bg: #dfefe8;
-  --course-cyan-ring: #a7d7d8;
+  --course-cyan-bg: #b5e9fe;
+  --course-cyan-ring: #8ad0eb;
   --course-cyan-fg: #122a34;
   --course-cyan-border: #2e84a1;
   --course-cyan-dot: #2e84a1;
-  --course-blue-bg: #e1eceb;
-  --course-blue-ring: #abcfe2;
+  --course-blue-bg: #c3e3ff;
+  --course-blue-ring: #9ec8f7;
   --course-blue-fg: #12253b;
   --course-blue-border: #3171b2;
   --course-blue-dot: #3171b2;
-  --course-indigo-bg: #e8ebeb;
-  --course-indigo-ring: #bfcde4;
+  --course-indigo-bg: #d1deff;
+  --course-indigo-ring: #b1c2f9;
   --course-indigo-fg: #1d213a;
   --course-indigo-border: #5769b3;
   --course-indigo-dot: #5769b3;
-  --course-violet-bg: #f0eaec;
-  --course-violet-ring: #d3cae6;
+  --course-violet-bg: #e0d9ff;
+  --course-violet-ring: #c5bbf4;
   --course-violet-fg: #261c39;
   --course-violet-border: #735eb5;
   --course-violet-dot: #735eb5;
-  --course-pink-bg: #fee4e5;
-  --course-pink-ring: #f9b9cf;
+  --course-pink-bg: #ffd0e5;
+  --course-pink-ring: #edafcc;
   --course-pink-fg: #39172b;
   --course-pink-border: #b74583;
   --course-pink-dot: #b74583;
 }
 
 .dark {
-  --course-orange-bg: #20150f;
-  --course-orange-ring: #40200d;
+  --course-orange-bg: #401f0b;
+  --course-orange-ring: #5f3218;
   --course-orange-fg: #fed3af;
   --course-orange-border: #da702c;
   --course-orange-dot: #da702c;
-  --course-amber-bg: #1e190b;
-  --course-amber-ring: #3a2d04;
+  --course-amber-bg: #352600;
+  --course-amber-ring: #503d01;
   --course-amber-fg: #f6e2a0;
   --course-amber-border: #d0a215;
   --course-amber-dot: #d0a215;
-  --course-lime-bg: #17190d;
-  --course-lime-ring: #252d09;
+  --course-lime-bg: #262d05;
+  --course-lime-ring: #3b4511;
   --course-lime-fg: #dde2b2;
   --course-lime-border: #879a39;
   --course-lime-dot: #879a39;
-  --course-green-bg: #141a13;
-  --course-green-ring: #1d2e1d;
+  --course-green-bg: #0f3118;
+  --course-green-ring: #1f4a29;
   --course-green-fg: #cee5c6;
   --course-green-border: #68a373;
   --course-green-dot: #68a373;
-  --course-teal-bg: #111a19;
-  --course-teal-ring: #122f2c;
+  --course-teal-bg: #00322e;
+  --course-teal-ring: #004c46;
   --course-teal-fg: #bfe8d9;
   --course-teal-border: #3aa99f;
   --course-teal-dot: #3aa99f;
-  --course-cyan-bg: #10191b;
-  --course-cyan-ring: #122a34;
+  --course-cyan-bg: #002f3c;
+  --course-cyan-ring: #00495a;
   --course-cyan-fg: #c3e3e1;
   --course-cyan-border: #3e98af;
   --course-cyan-dot: #3e98af;
-  --course-blue-bg: #10171e;
-  --course-blue-ring: #12253b;
+  --course-blue-bg: #0b2b45;
+  --course-blue-ring: #194365;
   --course-blue-fg: #c6dde8;
   --course-blue-border: #4385be;
   --course-blue-dot: #4385be;
-  --course-indigo-bg: #13151e;
-  --course-indigo-ring: #1d213a;
+  --course-indigo-bg: #1c2746;
+  --course-indigo-ring: #2f3d67;
   --course-indigo-fg: #d4dbe8;
   --course-indigo-border: #6b82c3;
   --course-indigo-dot: #6b82c3;
-  --course-violet-bg: #17141d;
-  --course-violet-ring: #261c39;
+  --course-violet-bg: #292344;
+  --course-violet-ring: #403864;
   --course-violet-fg: #e2d9e9;
   --course-violet-border: #8b7ec8;
   --course-violet-dot: #8b7ec8;
-  --course-pink-bg: #1e1219;
-  --course-pink-ring: #39172b;
+  --course-pink-bg: #3e1b2d;
+  --course-pink-ring: #5d2e45;
   --course-pink-fg: #fccfda;
   --course-pink-border: #ce5d97;
   --course-pink-dot: #ce5d97;
@@ -1183,6 +1196,40 @@
 @utility scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--hairline-strong) transparent;
+}
+
+/*
+ * A popup that scrolls says so (MENU_POPUP, the select's list): a shade and
+ * a hairline at each edge with more past it. The shades stay put (`scroll`) while two
+ * covers in the popup's own color ride the content's ends (`local`): at an
+ * end the cover hides its shade, and once that end scrolls away the shade
+ * shows. Pure CSS, so it holds in every browser and costs no listener; the
+ * items are transparent and the gliding fill sits above the background.
+ */
+@utility scroll-cue {
+  --scroll-cue-shade: light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.9));
+  background:
+    linear-gradient(var(--popover) 30%, transparent) top / 100% 2.5rem no-repeat
+    local,
+    linear-gradient(transparent, var(--popover) 70%) bottom / 100% 2.5rem
+    no-repeat local,
+    radial-gradient(
+      farthest-side at 50% 0,
+      var(--scroll-cue-shade),
+      transparent
+    )
+    top / 100% 0.875rem no-repeat scroll,
+    radial-gradient(
+      farthest-side at 50% 100%,
+      var(--scroll-cue-shade),
+      transparent
+    )
+    bottom / 100% 0.875rem no-repeat scroll,
+    linear-gradient(var(--hairline), var(--hairline)) top / 100% 1px no-repeat
+    scroll,
+    linear-gradient(var(--hairline), var(--hairline)) bottom / 100% 1px
+    no-repeat scroll,
+    var(--popover);
 }
 
 /* Blocks on the calendar: neutral diagonal hatching (the prototype's "stripes"). */

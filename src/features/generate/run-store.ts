@@ -232,7 +232,7 @@ export async function runGenerate(
         message:
           error instanceof Error && error.message.startsWith("Couldn't")
             ? error.message
-            : "Couldn't generate plans. Try again.",
+            : "Couldn't generate schedules. Try again.",
         ...(error instanceof GeneratorUnavailable ? { reload: true } : {}),
       },
     });

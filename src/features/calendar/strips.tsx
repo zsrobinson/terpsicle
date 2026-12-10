@@ -22,11 +22,12 @@ import { dotStyle, tintStyle } from "./tint";
 const HINT_CLASS = "@container flex min-w-0 flex-1 items-center gap-2 text-xs";
 
 /**
- * A hint's words: one line on a computer; up to two on a phone, where the
- * bar is taller and "Tap one to switch" would otherwise be cut off.
+ * A hint's words: one line where the calendar is wide enough for them
+ * (from 1024px); up to two below, where one line cut them short (768px,
+ * review round 7's own pass), and on a phone, whose bar is taller.
  */
 const HINT_WORDS =
-  "line-clamp-2 leading-snug md:line-clamp-none md:truncate md:leading-normal";
+  "line-clamp-2 leading-snug lg:line-clamp-none lg:truncate lg:leading-normal";
 
 /** The Search tab before any hover: where the sections will show, and how. */
 export function SearchHint() {
@@ -63,7 +64,9 @@ export function GenerateHint() {
         )}
       />
       <span className="truncate text-muted">
-        {touch ? "Tap a plan to see it here." : "Hover a plan to see it here."}
+        {touch
+          ? "Tap a schedule to see it here."
+          : "Hover a schedule to see it here."}
       </span>
     </div>
   );

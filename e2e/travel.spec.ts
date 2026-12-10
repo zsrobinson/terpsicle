@@ -46,9 +46,11 @@ test("pace changes the pills; a pill opens its details", async ({ page }) => {
   await expect(mondayPill(page)).toHaveText("8 min");
   await expect(mondayPill(page)).toHaveAttribute("data-verdict", "tight");
 
-  await sidebar(page).getByRole("button", { name: "Slower, 2.5 mph" }).click();
+  await sidebar(page)
+    .getByRole("radio", { name: "Slower, 2.5 mph walking" })
+    .click();
   await expect(mondayPill(page)).toHaveText("10 min");
-  await sidebar(page).getByRole("button", { name: "+2 min" }).click();
+  await sidebar(page).getByRole("radio", { name: "+2 min" }).click();
   await expect(mondayPill(page)).toHaveText("12 min");
   await expect(mondayPill(page)).toHaveAttribute(
     "data-verdict",

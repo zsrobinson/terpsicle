@@ -38,11 +38,11 @@ describe("Prefer's card", () => {
     const card = await screen.findByRole("tooltip");
     expect(card).toHaveTextContent("Least idle time between classes first");
     expect(card).toHaveTextContent("Gaps between classes, a week");
-    expect(card).toHaveTextContent("Your top plan:No gaps");
+    expect(card).toHaveTextContent("Your top schedule:No gaps");
     expect(card).toHaveTextContent("Ranks higher");
     const chart = within(card).getByRole("img");
     expect(chart).toHaveAccessibleName(
-      /Under half an hour of gaps, 1 plan; About 1 hour of gaps, 0 plans; About 2 hours of gaps, 2 plans; .*About 4 hours of gaps, 1 plan/,
+      /Under half an hour of gaps, 1 schedule; About 1 hour of gaps, 0 schedules; About 2 hours of gaps, 2 schedules; .*About 4 hours of gaps, 1 schedule/,
     );
     expect(card.querySelectorAll("[data-top]")).toHaveLength(1);
   });
@@ -82,10 +82,10 @@ describe("the filters' cards", () => {
     );
     await userEvent.setup().tab();
     const card = await screen.findByRole("tooltip");
-    expect(card).toHaveTextContent("Hides 306 more plans");
-    expect(card).toHaveTextContent("Without it, 1,224 plans");
+    expect(card).toHaveTextContent("Hides 306 more schedules");
+    expect(card).toHaveTextContent("Without it, 1,224 schedules");
     expect(within(card).getByRole("img")).toHaveAccessibleName(
-      "Kept 918 plans, hid 306",
+      "Kept 918 schedules, hid 306",
     );
   });
 
@@ -108,7 +108,7 @@ describe("the filters' cards", () => {
     const card = await screen.findByRole("tooltip");
     expect(card).toHaveTextContent("First class of the week");
     expect(within(card).getByRole("img")).toHaveAccessibleName(
-      /First class 9am–10am, 1 plan; First class 10am–11am, 0 plans; First class 11am–12pm, 1 plan/,
+      /First class 9am–10am, 1 schedule; First class 10am–11am, 0 schedules; First class 11am–12pm, 1 schedule/,
     );
     // A filter's chart ranks nothing.
     expect(card).not.toHaveTextContent("Ranks higher");

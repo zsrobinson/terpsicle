@@ -213,7 +213,7 @@ function Details({
             termId={termId}
             placedCode={entry?.sectionCode ?? null}
             inPlan={inPlan}
-            planName={current?.plan.name ?? "your plan"}
+            planName={current?.plan.name ?? "your schedule"}
             readOnly={readOnly}
             fit={fit}
             seats={seats}

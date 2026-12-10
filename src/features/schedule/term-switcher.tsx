@@ -189,7 +189,7 @@ export function ViewFourYearItem({ termId }: { termId: string }) {
   );
 }
 
-/** "Plan A, main · 3 plans", "Plan A · 5 courses" or "No plans yet". */
+/** "Schedule A, main · 3 schedules", "Schedule A · 5 courses" or "No schedules yet". */
 export function termPlansWords(
   plans: readonly Plan[],
   mainPlans: Readonly<MainPlans>,
@@ -197,9 +197,12 @@ export function termPlansWords(
 ): { words: string; marked: boolean } {
   const tabs = tabsInTerm(plans, termId);
   const main = mainPlanFor(termId, plans, mainPlans);
-  if (!main) return { words: "No plans yet", marked: false };
+  if (!main) return { words: "No schedules yet", marked: false };
   if (tabs.length > 1)
-    return { words: `${main.name}, main · ${tabs.length} plans`, marked: true };
+    return {
+      words: `${main.name}, main · ${tabs.length} schedules`,
+      marked: true,
+    };
   const placed = main.courses.filter((c) => c.sectionCode !== null).length;
   return {
     words: `${main.name} · ${placed} ${placed === 1 ? "course" : "courses"}`,

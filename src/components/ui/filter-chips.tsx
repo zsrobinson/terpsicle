@@ -19,7 +19,7 @@ import { WithTooltip } from "./tooltip";
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
 // toggles, the kit's chips (./chip), selected while they're narrowing the
 // results. A product shows the ones its data can answer: Plan has no
-// sections, so no Fits my plan or Open seats.
+// sections, so no Fits my schedule or Open seats.
 
 export type FilterName =
   | "gen-eds"
@@ -31,8 +31,8 @@ export type FilterName =
 export const ALL_FILTERS: readonly FilterName[] = [
   "gen-eds",
   "credits",
-  "fits",
   "open-seats",
+  "fits",
   "level",
 ];
 
@@ -102,7 +102,6 @@ export function FilterChips({
           label="Credits"
           tooltip="Only courses worth these credits. Typing 3cr picks one too"
           picked={filters.credits}
-          names
           format={(n) => (n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n))}
           options={CREDIT_OPTIONS.map((n) => ({
             value: n,
@@ -116,16 +115,6 @@ export function FilterChips({
               ...filters,
               credits: toggle(filters.credits, n),
             })
-          }
-        />
-      ) : null}
-      {show.includes("fits") ? (
-        <ToggleChip
-          label="Fits my plan"
-          tooltip="Only courses with a section that fits your classes, blocks and travel time"
-          on={filters.fitsMyPlan}
-          onToggle={() =>
-            change("fits", { ...filters, fitsMyPlan: !filters.fitsMyPlan })
           }
         />
       ) : null}
@@ -143,12 +132,21 @@ export function FilterChips({
           }
         />
       ) : null}
+      {show.includes("fits") ? (
+        <ToggleChip
+          label="Fits my schedule"
+          tooltip="Only courses with a section that fits your classes, blocks and travel time"
+          on={filters.fitsMyPlan}
+          onToggle={() =>
+            change("fits", { ...filters, fitsMyPlan: !filters.fitsMyPlan })
+          }
+        />
+      ) : null}
       {show.includes("level") ? (
         <MultiChip
           label="Level"
           tooltip="Only courses at these levels. Typing 400s picks one too"
           picked={filters.levels}
-          names
           format={(n) => `${n}s`}
           options={LEVEL_OPTIONS.map((n) => ({
             value: n,
@@ -198,7 +196,6 @@ function MultiChip<T extends string | number>({
   options,
   onToggle,
   format = String,
-  names = false,
   heading,
 }: {
   label: string;
@@ -206,12 +203,8 @@ function MultiChip<T extends string | number>({
   picked: readonly T[];
   options: readonly { value: T; label: ReactNode }[];
   onToggle: (value: T) => void;
+  /** A pick as its accessible name says it ("400s", "5+"). */
   format?: (value: T) => string;
-  /**
-   * Every pick is short ("400s", "5+"), so one pick is said on the chip
-   * ("Level 400s"). Otherwise the chip only counts them ("Gen-eds 1").
-   */
-  names?: boolean;
   heading?: string;
 }) {
   const active = picked.length > 0;
@@ -219,15 +212,10 @@ function MultiChip<T extends string | number>({
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
-  // What it filters on, said on the chip (docs/RULES.md, R-C): the pick when
-  // there's one and every pick is short ("Level 400s"), how many otherwise
-  // ("Level 2", "Gen-eds 1").
-  const words = (shown: readonly string[]) =>
-    shown.length === 0
-      ? label
-      : names && shown.length === 1
-        ? `${label} ${shown[0]}`
-        : `${label} ${shown.length}`;
+  // One rule for every filter chip (docs/RULES.md, R-C): its label alone
+  // when nothing's picked, its label and how many when something is
+  // ("Credits 1", "Gen-eds 2"). The picks themselves are in its name and
+  // its menu.
   const face = (text: string) => (
     <>
       <span className="tabular-nums">{text}</span>
@@ -235,26 +223,21 @@ function MultiChip<T extends string | number>({
       <ChevronDown data-icon="inline-end" aria-hidden="true" />
     </>
   );
-  // The faces it can come to show are laid out unseen too, so a pick never
-  // changes the chip's size (RULES R-C): each single pick if it names them,
-  // and the largest count, whose digits are as wide as any smaller's.
-  const all = options.map((o) => format(o.value));
-  const faces = [
-    ...(names ? all.map((one) => face(words([one]))) : []),
-    face(words(all)),
-  ];
+  // It hugs its words: the only face laid out unseen is its "on" one at a
+  // one-digit count (tabular figures, so 1 to 9 are one width), so turning
+  // on and picking up to nine never change its size (RULES R-C).
   return (
     <ActionMenu
       title={label}
       tooltip={tooltip}
-      className="max-h-80 min-w-[200px]"
+      className="min-w-[200px]"
       trigger={
         <Chip
           on={active}
-          faces={faces}
+          faces={[face(`${label} 0`)]}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
-          {face(words(ordered))}
+          {face(active ? `${label} ${picked.length}` : label)}
         </Chip>
       }
     >
