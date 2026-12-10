@@ -92,6 +92,48 @@ describe("ConsentPage", () => {
     expect(body.getAll("scope").sort()).toEqual(["read", "todo:write"]);
   });
 
+  it("lets the person allow more than an app asked for, from read alone", async () => {
+    // Gemini's custom apps ask for no scope of ours and can't step up.
+    vi.spyOn(agentsApi, "consent").mockResolvedValue({
+      status: "ok",
+      consent: { ...CONSENT, requested: ["read"] },
+    });
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ location: "https://gemini.example/cb" }),
+          ),
+      );
+    vi.spyOn(leave, "to").mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderInRouter(
+      withQuery(<ConsentPage handle={"h".repeat(20)} error={undefined} />),
+    );
+    await screen.findByTestId("consent-client");
+    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((b) => [b.value, b.checked])).toEqual([
+      ["read", true],
+      ["plans:write", false],
+      ["todo:write", false],
+      ["alerts", false],
+    ]);
+    expect(screen.getByText(/Some apps can't ask again later/)).toBeVisible();
+    await user.click(
+      screen.getByRole("checkbox", { name: /Add, check off and delete/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Allow" }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some((c) => c[0] === "/oauth/authorize"),
+      ).toBe(true),
+    );
+    const post = fetchMock.mock.calls.find((c) => c[0] === "/oauth/authorize");
+    const body = post?.[1]?.body as URLSearchParams;
+    expect(body.getAll("scope").sort()).toEqual(["read", "todo:write"]);
+  });
+
   it("says plainly when the request went stale", async () => {
     renderInRouter(
       withQuery(<ConsentPage handle={undefined} error="expired" />),

@@ -208,6 +208,12 @@ function ConsentForm({
         </ul>
         {/* A disabled box isn't sent with the form. */}
         <input type="hidden" name="scope" value="read" />
+        {/* Some apps (Gemini's custom apps) ask for nothing and can't ask
+            for more later, so the person chooses here, from read alone. */}
+        <p className="mt-3 text-muted text-xs">
+          Tick what else you want it to do now. Some apps can't ask again later;
+          to change this, connect the app again.
+        </p>
         <p className="mt-3 text-muted text-xs">
           It never sees your grades, Chat or reviews, your ELMS link or your
           devices, and it can't delete your account. You can disconnect it any
