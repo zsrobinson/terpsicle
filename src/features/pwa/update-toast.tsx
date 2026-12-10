@@ -14,7 +14,8 @@ export function showUpdateReady(apply: () => void): void {
   toast("Update ready", {
     id: TOAST_ID,
     duration: UPDATE_TOAST_MS,
-    description: "Reload to get the new version. Your plans are saved.",
+    description:
+      "Reload to get the new version. Your schedules and plans are saved.",
     action: (
       <ToastAction
         label="Reload"

@@ -115,14 +115,14 @@ function Button({
 
 /**
  * A bar's icon button (the top bar's theme, share, bell, feedback): Rhea's
- * ghost icon button, kept at 32px on phones too (a 44px hit area around
- * it), so the bar keeps its height. For a trigger that has to stay a plain
- * element (an ActionMenu's or a popover's). Its icon rests in the muted
- * gray and darkens on hover, so the bar's chrome stays quiet.
+ * ghost icon button at the bar's one control height, 28px (docs/RULES.md,
+ * L6), on phones too (a 44px hit area around it). For a trigger that has
+ * to stay a plain element (an ActionMenu's or a popover's). Its icon rests
+ * in the muted gray and darkens on hover, so the bar's chrome stays quiet.
  */
 const BAR_ICON_BUTTON = cn(
-  buttonVariants({ variant: "ghost", size: "icon" }),
-  "text-muted max-md:size-8 max-[380px]:size-7",
+  buttonVariants({ variant: "ghost", size: "icon-sm" }),
+  "text-muted max-md:size-7",
 );
 
 /** A bar's labeled button ("Sign in", "Feedback"): Rhea's small ghost. */

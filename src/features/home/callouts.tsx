@@ -143,7 +143,7 @@ function wordsFor(
         title: `Build your ${term} schedule`,
         line: inRegistrationSeason(context.today, next)
           ? "Registration's coming up. Pick your sections, see what fits your week and watch full ones for an open seat."
-          : "Pick your sections, see what fits your week, and walk into registration with a plan.",
+          : "Pick your sections, see what fits your week, and walk into registration with a schedule.",
         action: (
           <StepLink
             id={id}

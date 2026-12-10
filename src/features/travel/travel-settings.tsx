@@ -8,6 +8,7 @@ import {
   type Pace,
   type TravelSettings,
 } from "~/core/schema";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { Switch } from "~/ui/switch";
@@ -75,25 +76,30 @@ export function TravelSettingsForm({
         </p>
       </Field>
 
-      {/* No tooltip: its name and line say what it does (RULES K3). */}
-      <Switch
-        checked={travel.accessible}
-        onCheckedChange={setAccessible}
-        className={cn(
-          "-mx-2 items-start gap-3 px-2 py-1 hover:bg-hover-weak",
-          RADIUS.rowMulti,
-        )}
-      >
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 font-medium text-sm">
-            <Accessibility size={13} aria-hidden />
-            Accessible routes
+      {/* No tooltip: its name and line say what it does (RULES K3). A row
+          of its own, so a list of one: inset 8px with the row's corner and
+          the gliding fill (RULES R2, M1; review r8: it had a fill of its
+          own that faded). The pace and extra-time controls keep the kit's
+          segment hover: a segmented control is Rhea's tabs (C4), as a
+          menu's Theme row's segments only darken their words (M1). */}
+      <div className={cn(GLIDE_GROUP, "-mx-2")}>
+        <GlideFill />
+        <Switch
+          checked={travel.accessible}
+          onCheckedChange={setAccessible}
+          className={cn("w-full items-start gap-3 px-2 py-1", RADIUS.rowMulti)}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 font-medium text-sm">
+              <Accessibility size={13} aria-hidden />
+              Accessible routes
+            </span>
+            <span className="mt-0.5 block text-muted text-xs">
+              Ramps, elevators and accessible entrances, from UMD's campus map.
+            </span>
           </span>
-          <span className="mt-0.5 block text-muted text-xs">
-            Ramps, elevators and accessible entrances, from UMD's campus map.
-          </span>
-        </span>
-      </Switch>
+        </Switch>
+      </div>
 
       <Field label="Extra time per trip" labelId={`${id}-extra`}>
         <SegmentedControl<`${ExtraMinutes}`>

@@ -9,7 +9,11 @@
 // `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
 // `:root[data-boot-term]` with
 // `var(--boot-term)`, `:root[data-boot-sidebar="closed"]` and
-// `var(--boot-initials)`. Once /api/me answers, `syncBootHints` keeps the
+// `var(--boot-initials)`; and the scheduler's bar, at the level it last
+// settled on at this width (`:root[data-bar-crowd~='3']`), its slots at the
+// widths they last held (`:root[data-boot-term-w]` with
+// `var(--boot-w-term)`, `:root[data-boot-problems]`,
+// `:root[data-boot-credits]`). Once /api/me answers, `syncBootHints` keeps the
 // account's to its own answer. The theme and the sidebar's width are the
 // snapshot's too, in their own head scripts (./theme.ts, ./sidebar-width.ts).
 //
@@ -42,31 +46,85 @@ export type FrameSnapshot = {
   /** The scheduler's sidebar, where it was last closed. */
   sidebar?: "closed";
   /**
-   * The scheduler's bar, per band of window widths (`barBandOf`): the
-   * window widths from which it collapses nothing, only the chip and the
-   * credits, and those and the names (~/features/schedule/bar-room).
-   * Narrower than the last, the marks give way to the product menu too.
+   * The scheduler's bar, per band of window widths (`barBandOf`): for each
+   * of its levels (~/features/schedule/bar-room, `BAR_LEVELS`), the window
+   * width below which the bar takes that level. 0 for a level that gives
+   * nothing back in that band.
    */
-  bar?: Partial<Record<BarBand, [number, number, number]>>;
+  bar?: Partial<Record<BarBand, number[]>>;
+  /**
+   * What the bar's slots last held, in px, so they paint at those widths
+   * from the first frame and never leave a hole (docs/RULES.md, L6): the
+   * term picker's (`term-s` below 1536px, `term-l` from it, `5` where the
+   * bar had hidden its tag), the problem count's (`problems-s`, glyph and
+   * number; `problems-l`, words) and the credits'. 0 where it held nothing.
+   * And the widths of the bar's parts that give way (`bar-…`), for the
+   * bar to weigh one it can't measure while it's folded away
+   * (~/features/schedule/bar-room).
+   */
+  widths?: Partial<Record<SlotWidth, number>>;
 };
 
-/** The bands where the bar's growing parts differ (CSS's breakpoints). */
-export type BarBand = "m" | "n" | "w" | "x";
+/** The slots whose widths the snapshot keeps (`FrameSnapshot.widths`). */
+export const SLOT_WIDTHS = [
+  "term-s",
+  "term-s5",
+  "term-l",
+  "term-l5",
+  "problems-s",
+  "problems-l",
+  "credits",
+  "bar-chip",
+  "bar-credits",
+  "bar-marks",
+  "bar-menu",
+  "bar-menu-names",
+  "bar-feedback",
+  "bar-tag",
+] as const;
+export type SlotWidth = (typeof SLOT_WIDTHS)[number];
+
+/** How many levels the scheduler's bar has (~/features/schedule/bar-room). */
+export const BAR_LEVELS = 6;
 
 /**
- * Which band `width` is in: the marks from 1100px, names from 1360, the
- * problem count's words and the long term from 1536, the chip and the
- * credits from 1680. None below 1100, where nothing grows.
+ * The bands where the bar's growing parts differ (CSS's breakpoints):
+ * from 1024px, where the plan tabs show, then the marks, the names, the
+ * long term and the chip.
+ */
+export type BarBand = "s" | "m" | "n" | "w" | "x";
+const BANDS: readonly BarBand[] = ["s", "m", "n", "w", "x"];
+
+/**
+ * Which band `width` is in: the plan tabs from 1024px, the marks from
+ * 1100, names from 1360, the problem count's words and the long term from
+ * 1536, the chip and the credits from 1680. None below 1024, where a
+ * plans menu stands for the tabs.
  */
 export function barBandOf(width: number): BarBand | null {
-  if (width < 1100) return null;
+  if (width < 1024) return null;
+  if (width < 1100) return "s";
   if (width < 1360) return "m";
   if (width < 1536) return "n";
   return width < 1680 ? "w" : "x";
 }
 
-/** The bar's level on <html> (~/features/schedule/bar-room): 1 to 3. */
+/**
+ * The bar's level on <html> (~/features/schedule/bar-room), as every level
+ * up to it: "1 2 3" at 3, so CSS reads "at least 3" as
+ * `[data-bar-crowd~='3']`.
+ */
 export const BAR_CROWD_ATTR = "data-bar-crowd";
+
+/** The attribute's value for `level`: "" for none. */
+export function crowdTokens(level: number): string {
+  return Array.from({ length: level }, (_, i) => i + 1).join(" ");
+}
+
+/** The level an attribute's value names: its highest level. */
+export function crowdLevel(value: string | null): number {
+  return Math.max(0, ...(value ?? "").split(" ").map((t) => Number(t) || 0));
+}
 
 /**
  * Words the head script may put in CSS's `content`: letters, digits,
@@ -88,6 +146,13 @@ export const BOOT_ATTRS = {
   termShort: "--boot-term-short",
   sidebar: "data-boot-sidebar",
   crowd: BAR_CROWD_ATTR,
+  /** The term picker's, the problem count's and the credits' first widths. */
+  termWidth: "data-boot-term-w",
+  termWidthVar: "--boot-w-term",
+  problems: "data-boot-problems",
+  problemsVar: "--boot-w-problems",
+  credits: "data-boot-credits",
+  creditsVar: "--boot-w-credits",
 } as const;
 
 /**
@@ -154,24 +219,57 @@ function applyBootHints(
     }
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
     // The scheduler's bar, collapsed as far as it last settled at this
-    // width (barBandOf's bands, written out: this runs on its own).
+    // width (barBandOf's bands, written out: this runs on its own), each
+    // level up to it named ("1 2 3").
     const width = window.innerWidth;
     const band =
-      width < 1100
+      width < 1024
         ? null
-        : width < 1360
-          ? "m"
-          : width < 1536
-            ? "n"
-            : width < 1680
-              ? "w"
-              : "x";
+        : width < 1100
+          ? "s"
+          : width < 1360
+            ? "m"
+            : width < 1536
+              ? "n"
+              : width < 1680
+                ? "w"
+                : "x";
     const at = band && frame.bar ? frame.bar[band] : null;
-    if (Array.isArray(at) && at.length === 3 && width < at[0])
-      root.setAttribute(
-        attrs.crowd,
-        width >= at[1] ? "1" : width >= at[2] ? "2" : "3",
-      );
+    let level = 0;
+    if (Array.isArray(at))
+      at.forEach((from: unknown, i: number) => {
+        if (typeof from === "number" && width < from) level = i + 1;
+      });
+    if (level > 0) {
+      const tokens: number[] = [];
+      for (let i = 1; i <= level; i++) tokens.push(i);
+      root.setAttribute(attrs.crowd, tokens.join(" "));
+    }
+    // The slots' widths as they last settled, for this width and level:
+    // a slot that held nothing last time draws nothing (no hole).
+    const widths = frame.widths ?? {};
+    const px = (key: string) => {
+      const value = widths[key];
+      return typeof value === "number" && value >= 0 && value <= 600
+        ? value
+        : null;
+    };
+    const long = width >= 1536;
+    const picker = px(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`);
+    if (picker !== null && picker > 0) {
+      root.setAttribute(attrs.termWidth, "");
+      root.style.setProperty(attrs.termWidthVar, `${picker}px`);
+    }
+    const problems = px(`problems-${long ? "l" : "s"}`);
+    if (problems !== null) {
+      root.setAttribute(attrs.problems, problems > 0 ? "w" : "none");
+      root.style.setProperty(attrs.problemsVar, `${problems}px`);
+    }
+    const credits = px("credits");
+    if (credits !== null) {
+      root.setAttribute(attrs.credits, credits > 0 ? "w" : "none");
+      root.style.setProperty(attrs.creditsVar, `${credits}px`);
+    }
   } catch {
     // Storage blocked: the frame waits for /api/me, as it always has.
   }
@@ -228,18 +326,26 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
     out.term = { name: term.name, short: term.short };
   if (record.sidebar === "closed") out.sidebar = "closed";
   const bar = record.bar as Record<string, unknown> | undefined;
+  const number = (n: unknown): n is number =>
+    typeof n === "number" && Number.isFinite(n);
   if (bar && typeof bar === "object") {
-    const kept: Partial<Record<BarBand, [number, number, number]>> = {};
-    for (const band of ["m", "n", "w", "x"] as const) {
+    const kept: Partial<Record<BarBand, number[]>> = {};
+    for (const band of BANDS) {
       const at = bar[band];
-      if (
-        Array.isArray(at) &&
-        at.length === 3 &&
-        at.every((n) => typeof n === "number" && Number.isFinite(n))
-      )
-        kept[band] = [at[0], at[1], at[2]];
+      if (Array.isArray(at) && at.length === BAR_LEVELS && at.every(number))
+        kept[band] = [...at];
     }
     if (Object.keys(kept).length > 0) out.bar = kept;
+  }
+  const widths = record.widths as Record<string, unknown> | undefined;
+  if (widths && typeof widths === "object") {
+    const kept: Partial<Record<SlotWidth, number>> = {};
+    for (const key of SLOT_WIDTHS) {
+      const w = widths[key];
+      if (number(w) && w >= 0 && w <= 600)
+        kept[key] = Math.round(w * 100) / 100;
+    }
+    if (Object.keys(kept).length > 0) out.widths = kept;
   }
   return out;
 }
@@ -261,6 +367,17 @@ export function rememberFrame(patch: Partial<FrameSnapshot>): void {
   } catch {
     // Storage blocked: the next visit waits for the app.
   }
+}
+
+/**
+ * Keeps what a bar slot holds now (`FrameSnapshot.widths`), for the next
+ * first paint; a write only when it changed.
+ */
+export function rememberWidth(key: SlotWidth, width: number): void {
+  const widths = readFrame().widths ?? {};
+  const next = Math.round(width * 100) / 100;
+  if (widths[key] === next) return;
+  rememberFrame({ widths: { ...widths, [key]: next } });
 }
 
 /**

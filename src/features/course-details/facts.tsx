@@ -66,6 +66,9 @@ export function CourseFacts({
     <div
       className={cn(DENSE_CARD_SURFACE, "mt-3 overflow-hidden")}
       data-testid="course-facts"
+      // Its facts' tooltips may sit just under it, clear of the course's
+      // actions above and the links in its foot (docs/RULES.md, K3).
+      data-tooltip-area=""
     >
       {/* Labels on one shared row and values on the next (each fact a
           subgrid), so the values keep one baseline whatever wraps. */}
@@ -99,9 +102,10 @@ export function CourseFacts({
           // seats" at the narrowest sidebar: neighbours wrap together or
           // none do (docs/RULES.md, R-E).
           label="Avg GPA"
+          // One line, so it fits under the card, above the description.
           tip={
             gpa !== null
-              ? `The average of every grade PlanetTerp has for ${course.code}, all instructors`
+              ? "PlanetTerp's average of every grade, all instructors"
               : `PlanetTerp has no grades for ${course.code} yet`
           }
           value={ptLoading ? null : gpa !== null ? formatGpa(gpa) : "None yet"}

@@ -108,15 +108,23 @@ export function FeedbackButton({
             }}
             className={cn(
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
-              // A tablet's bar gives its context the room.
-              !iconOnly && "max-[1100px]:size-8 max-[1100px]:px-0",
+              // A tablet's bar gives its context the room, and so does a
+              // scheduler's bar whose schedule tabs need it (level 4,
+              // ~/features/schedule/bar-room): an icon then.
+              !iconOnly &&
+                "max-[1100px]:size-7 max-[1100px]:px-0 [:root[data-bar-crowd~='4']_&]:size-7 [:root[data-bar-crowd~='4']_&]:px-0",
               className,
             )}
           >
             <MessageSquareText size={16} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
-              <span className="max-[1100px]:sr-only">Feedback</span>
+              <span
+                data-feedback-word=""
+                className="max-[1100px]:sr-only [:root[data-bar-crowd~='4']_&]:sr-only"
+              >
+                Feedback
+              </span>
             )}
           </button>
         </WithTooltip>

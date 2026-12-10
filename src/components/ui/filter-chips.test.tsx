@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NO_FILTERS, type SearchFilters } from "~/core/search/filters";
-import { FilterChips } from "./filter-chips";
+import { FilterChips, filterPickWords } from "./filter-chips";
 
-// A filter's chip says what it's narrowing to: the pick when there's one,
-// how many when there are more, and never changes size doing it (RULES R-C).
+// A filter's chip says its label alone, on or off; its icon turns into the
+// check while it's on, in the same box. How many picks it has is on the
+// search's summary line (`filterPickWords`). So it holds no room for words
+// or a check it isn't showing, and never changes size (RULES R-C).
 
 function chip(name: string, filters: Partial<SearchFilters>) {
   const { unmount } = render(
@@ -15,22 +17,20 @@ function chip(name: string, filters: Partial<SearchFilters>) {
   const unseen = [
     ...button.querySelectorAll(':scope > [aria-hidden="true"].invisible'),
   ].map((face) => face.textContent);
-  return { seen: seen?.textContent, unseen, unmount };
+  return { button, seen: seen?.textContent, unseen, unmount };
 }
 
-describe("FilterChips' pick-many chips", () => {
-  it("say their label alone, or their label and how many: one rule for all", () => {
+describe("FilterChips' chips", () => {
+  it("say their label alone, on or off, with picks in their name", () => {
     for (const [name, filters, words] of [
       ["Level", {}, "Level"],
-      ["Level: 400s", { levels: [400] }, "Level 1"],
-      ["Level: 300s, 400s", { levels: [400, 300] }, "Level 2"],
+      ["Level: 400s", { levels: [400] }, "Level"],
+      ["Level: 300s, 400s", { levels: [400, 300] }, "Level"],
       ["Credits", {}, "Credits"],
-      ["Credits: 3", { credits: [3] }, "Credits 1"],
-      ["Credits: 5+", { credits: [5] }, "Credits 1"],
-      ["Credits: 1, 3", { credits: [1, 3] }, "Credits 2"],
-      ["Gen-eds", {}, "Gen-eds"],
-      ["Gen-eds: DSHU", { genEds: ["DSHU"] }, "Gen-eds 1"],
-      ["Gen-eds: DSNS, DSHU", { genEds: ["DSHU", "DSNS"] }, "Gen-eds 2"],
+      ["Credits: 5+", { credits: [5] }, "Credits"],
+      ["Gen-eds: DSNS, DSHU", { genEds: ["DSHU", "DSNS"] }, "Gen-eds"],
+      ["Open seats", { openSeats: true }, "Open"],
+      ["Fits my schedule", {}, "Fits my schedule"],
     ] as const) {
       const { seen, unmount } = chip(name, filters);
       expect(seen, name).toBe(words);
@@ -38,25 +38,56 @@ describe("FilterChips' pick-many chips", () => {
     }
   });
 
-  it("hug their words: only the on face at one digit is reserved", () => {
-    // Off, on and one to nine picks are one width (RULES R-C), and no pick
-    // it could name, nor a two-digit count, holds room it doesn't show.
-    for (const [label, filters] of [
-      ["Level", {}],
-      ["Level: 400s", { levels: [400] }],
-      ["Credits", {}],
-      ["Credits: 1, 3", { credits: [1, 3] }],
-      ["Gen-eds", {}],
-      ["Gen-eds: DSHU", { genEds: ["DSHU"] }],
+  it("hold no room for what they don't show: one unseen copy, of their own words", () => {
+    // The only unseen face is the "on" one (medium words), which is the
+    // label the chip shows: no count, no pick, no extra check.
+    for (const [name, filters, words] of [
+      ["Level", {}, "Level"],
+      ["Level: 400s", { levels: [400] }, "Level"],
+      ["Gen-eds", {}, "Gen-eds"],
+      ["Credits: 1, 3", { credits: [1, 3] }, "Credits"],
+      ["Open seats", {}, "Open"],
     ] as const) {
-      const { unseen, unmount } = chip(label, filters);
-      const base = label.split(":")[0];
-      const words =
-        filters === undefined || Object.keys(filters).length === 0
-          ? base
-          : `${base} ${Object.values(filters)[0]?.length}`;
-      expect(unseen, label).toEqual([words, `${base} 0`]);
+      const { unseen, unmount } = chip(name, filters);
+      expect(unseen, name).toEqual([words]);
       unmount();
     }
+  });
+
+  it("have an icon that the check takes the place of, in one box", () => {
+    for (const [name, filters, on] of [
+      ["Level", {}, false],
+      ["Level: 400s", { levels: [400] }, true],
+      ["Open seats", { openSeats: true }, true],
+      ["Fits my schedule", {}, false],
+    ] as const) {
+      const { button, unmount } = chip(name, filters);
+      const lead = button.querySelector(
+        ":scope > :not([aria-hidden]) > [data-chip-check]",
+      );
+      expect(lead, name).toHaveAttribute("data-chip-check", on ? "on" : "off");
+      expect(lead?.className, name).toContain("size-4");
+      // Its icon and the check, stacked: lucide draws both as svgs.
+      expect(lead?.querySelectorAll("svg"), name).toHaveLength(2);
+      unmount();
+    }
+  });
+});
+
+describe("filterPickWords", () => {
+  it("says how many picks each pick-many filter has, for the summary line", () => {
+    expect(filterPickWords(NO_FILTERS)).toEqual([]);
+    expect(
+      filterPickWords({
+        ...NO_FILTERS,
+        genEds: ["DSHU", "DSNS"],
+        levels: [400],
+        openSeats: true,
+      }),
+    ).toEqual(["Gen-eds 2", "Level 1"]);
+    // Only the chips a product shows.
+    expect(
+      filterPickWords({ ...NO_FILTERS, credits: [3] }, ["gen-eds", "level"]),
+    ).toEqual([]);
   });
 });

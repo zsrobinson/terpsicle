@@ -102,7 +102,7 @@ describe("Search tab", () => {
     // And how many more it knows that the term doesn't have.
     expect(
       await screen.findByText(
-        new RegExp(`^${matchCount()} courses · \\d not offered this term$`),
+        new RegExp(`^${matchCount()} courses\\s· \\d not offered this term$`),
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
@@ -282,14 +282,17 @@ describe("Search tab", () => {
       await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
     );
     await user.keyboard("{Escape}");
-    // The chip counts its picks, as every filter chip does, and it's on;
-    // its name says which. Its size doesn't change (RULES R-C: it was laid
-    // out at its one-digit "on" face all along).
+    // The chip says its label and is on; its name says which, and the
+    // summary line how many (RULES R-C: the chip never says more, so it
+    // holds no room for it).
     const level = screen.getByRole("button", { name: "Level: 400s" });
     expect(
       level.querySelector(":scope > :not([aria-hidden])"),
-    ).toHaveTextContent(/^Level 1$/);
+    ).toHaveTextContent(/^Level$/);
     expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
+    expect(screen.getByTestId("result-count")).toHaveTextContent(
+      /^\d+ courses\s· Level 1/,
+    );
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
     expect(narrowed).toBeLessThan(all);
@@ -302,9 +305,10 @@ describe("Search tab", () => {
     await user.click(openSeats);
     expect(openSeats).toHaveAttribute("aria-pressed", "true");
     expect(matchCount()).toBeLessThanOrEqual(narrowed);
-    expect(
-      screen.getByText(new RegExp(`^${matchCount()} courses?$`)),
-    ).toBeInTheDocument();
+    // The count, with the Level chip's one pick after it.
+    expect(screen.getByTestId("result-count")).toHaveTextContent(
+      new RegExp(`^${matchCount()} courses?\\s· Level 1$`),
+    );
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(matchCount()).toBe(all);

@@ -324,7 +324,7 @@ describe("Tabs whose route loads on first use", () => {
       await user.click(railTab("Register"));
       // The kit's inline error: a quiet status in the panel, never an alert.
       const words = await screen.findByText(
-        "Couldn't load Register. Check your connection, then reload. Your plans are saved.",
+        "Couldn't load Register. Check your connection, then reload. Your schedules and plans are saved.",
       );
       expect(words.closest("[role=status]")).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();

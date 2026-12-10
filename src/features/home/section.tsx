@@ -9,6 +9,7 @@ import { dotStyle } from "~/features/calendar/tint";
 import { track } from "~/lib/analytics";
 import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageSection } from "~/ui/page-section";
@@ -111,6 +112,35 @@ export function homeLinkClicked(to: ProductId): void {
  * hover fill reaches past it, as Rhea's inset rows do in a panel.
  */
 export const HOME_ROW = "-mx-2 min-h-14";
+
+/**
+ * A row that answers as a whole (its link's `ROW_LINK` covers it): the
+ * rows a Home list's gliding fill goes to (docs/RULES.md, C5, M1).
+ */
+export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
+
+/** What a Home list's fill goes to: its whole-row targets, nothing else. */
+const HOME_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
+
+/**
+ * A list of Home's rows under one gliding fill (RULES M1; review r8: Home's
+ * lists had none): the fill slides from row to row, and over a row that
+ * isn't one target (a walk between classes) it waits.
+ */
+export function HomeList({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={GLIDE_GROUP}>
+      <GlideFill items={HOME_GLIDE_ITEMS} />
+      <ul aria-label={label}>{children}</ul>
+    </div>
+  );
+}
 
 /** A row's height, for reserving rows that haven't come yet. */
 const ROW_REM = 3.5;

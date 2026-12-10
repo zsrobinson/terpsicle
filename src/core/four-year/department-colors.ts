@@ -1,6 +1,5 @@
 import { defaultCourseColor } from "../color/color";
 import {
-  COURSE_COLORS,
   type CourseCode,
   type CourseColor,
   DEPARTMENT_COLORS_MAX,
@@ -79,58 +78,12 @@ export function departmentColors(
   }
   for (const [dept] of order) {
     if (out.has(dept)) continue;
-    const color = distinctColor(dept, used);
+    const color = defaultCourseColor(dept, used);
     out.set(dept, color);
     used.push(color);
   }
   // Insertion order is the coloring order; callers read by department.
   return out;
-}
-
-// Each palette tint's rough hue in degrees, to keep neighbours apart.
-const HUE: Record<CourseColor, number> = {
-  blue: 220,
-  green: 140,
-  amber: 45,
-  violet: 270,
-  cyan: 190,
-  pink: 330,
-  lime: 90,
-  indigo: 240,
-  orange: 25,
-  teal: 170,
-};
-
-function hueGap(a: number, b: number): number {
-  const d = Math.abs(a - b) % 360;
-  return Math.min(d, 360 - d);
-}
-
-/** The least-used color whose hue sits farthest from those used. */
-function distinctColor(
-  dept: DeptCode,
-  used: readonly CourseColor[],
-): CourseColor {
-  const first = defaultCourseColor(dept, []);
-  if (used.length === 0) return first;
-  const uses = new Map<CourseColor, number>();
-  for (const c of used) uses.set(c, (uses.get(c) ?? 0) + 1);
-  const n = COURSE_COLORS.length;
-  const startAt = COURSE_COLORS.indexOf(first);
-  let best = first;
-  let bestUses = Number.POSITIVE_INFINITY;
-  let bestGap = -1;
-  for (let k = 0; k < n; k++) {
-    const color = COURSE_COLORS[(startAt + k) % n] ?? first;
-    const u = uses.get(color) ?? 0;
-    const gap = Math.min(...used.map((c) => hueGap(HUE[c], HUE[color])));
-    if (u < bestUses || (u === bestUses && gap > bestGap)) {
-      best = color;
-      bestUses = u;
-      bestGap = gap;
-    }
-  }
-  return best;
 }
 
 /** The department colors you've picked in Plan. */

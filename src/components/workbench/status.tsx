@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
 import { TONE_FILL } from "~/lib/emphasis";
@@ -43,31 +43,49 @@ export function SyncSlotFace({
 }
 
 /**
- * The problem count's place in the bar, kept from the first paint and while
- * the plan is empty: a fixed width, so nothing beside it moves whatever the
- * count turns out to be (docs/PRODUCT-MODEL.md §2.2). Room for "2 problems
- * · 1 note" where the count has words, a longer count truncating with its
- * whole words in its name; its glyph and a number where it doesn't
- * (`compact`). Its count starts at the slot's start, so a count that grows
- * or shrinks moves nothing, itself included. `wordsFrom` is the
- * width where the words start (the scheduler's bar folds them to the glyph
- * and number below 1536px, as it hides its credits there).
+ * Where a slot of the scheduler's bar stands (`ProblemsSlot`,
+ * `CreditsSlot`): its count on the way (`loading`), shown, or with nothing
+ * to show (`none`).
+ */
+export type SlotFill = "loading" | "shown" | "none";
+
+/**
+ * The problem count's place in the bar, kept from the first paint, so
+ * nothing beside it moves as the count arrives (docs/PRODUCT-MODEL.md
+ * §2.2). A fixed width: room for "2 problems · 1 note" where the count has
+ * words, a longer count truncating with its whole words in its name; its
+ * glyph and a number where it doesn't (`compact`). Its count starts at the
+ * slot's start. `wordsFrom` is the width where the words start (the
+ * scheduler's bar folds them to the glyph and number below 1536px, as it
+ * hides its credits there).
+ *
+ * The scheduler's (`fill`) holds no hole (docs/RULES.md, L6): where the
+ * frame snapshot kept what it last showed (~/lib/boot-hints,
+ * `data-boot-problems`), it paints at that width while the count loads,
+ * then fits the count, and with nothing to show takes no room at all; on a
+ * first visit, the fixed width, kept for the visit.
  */
 export function ProblemsSlot({
   compact,
   wordsFrom,
+  fill,
+  ref,
   children,
 }: {
   compact: boolean;
   wordsFrom?: "2xl";
+  fill?: SlotFill;
+  ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }) {
   return (
     <div
+      ref={ref}
       data-problems-slot=""
       className={cn(
         "flex min-w-0 shrink-0 justify-start",
         compact ? "w-14" : wordsFrom ? "w-14 2xl:w-40" : "w-40",
+        fill && SNAPSHOT_FILL.problems[fill],
       )}
     >
       {children}
@@ -75,23 +93,49 @@ export function ProblemsSlot({
   );
 }
 
+/** A snapshot slot's width for each `SlotFill`, read from <html> by CSS. */
+const SNAPSHOT_FILL = {
+  problems: {
+    loading:
+      "[:root[data-boot-problems=w]_&]:w-(--boot-w-problems) [:root[data-boot-problems=none]_&]:hidden",
+    shown: "[:root[data-boot-problems]_&]:w-auto",
+    none: "[:root[data-boot-problems]_&]:hidden",
+  },
+  credits: {
+    loading:
+      "[:root[data-boot-credits=w]_&]:w-(--boot-w-credits) [:root[data-boot-credits=none]_&]:hidden",
+    shown: "[:root[data-boot-credits]_&]:w-auto",
+    none: "[:root[data-boot-credits]_&]:hidden",
+  },
+} as const satisfies Record<string, Record<SlotFill, string>>;
+
 /**
  * The credits' place in the bar, from the first paint: a fixed width (the
  * caller's) that "104 of 120 credits" fits, so the save dot beside it never
  * moves as the plan loads. The count starts at the slot's start, so its own
- * words hold still as the number grows.
+ * words hold still as the number grows. With `fill`, the frame snapshot's
+ * width, then the count's own, as `ProblemsSlot`'s.
  */
 export function CreditsSlot({
   className,
+  fill,
+  ref,
   children,
 }: {
   className?: string;
+  fill?: SlotFill;
+  ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }) {
   return (
     <div
+      ref={ref}
       data-credits-slot=""
-      className={cn("flex min-w-0 shrink-0 justify-start", className)}
+      className={cn(
+        "flex min-w-0 shrink-0 justify-start",
+        className,
+        fill && SNAPSHOT_FILL.credits[fill],
+      )}
     >
       {children}
     </div>
@@ -144,7 +188,7 @@ export function ProblemsStatus({
           aria-label="Checking for problems"
           // The count's own box: its glyph's place, then (with words) the
           // place of "No problems", so the answer lands where this was.
-          className="flex h-7 items-center gap-1.5 rounded-2xl px-2.5 hover:bg-hover"
+          className="flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 hover:bg-hover"
         >
           <Skeleton
             data-testid="problems-checking"
@@ -174,6 +218,10 @@ export function ProblemsStatus({
         className={cn(
           // Within its slot's fixed width: a long count truncates.
           "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm transition-colors",
+          // With no snapshot yet (a browser's first visit) the slot keeps its
+          // fixed width all visit: the count fills it, its words centred, so
+          // there's no empty room before Share (review round 8, L6).
+          "[:root:not([data-boot-problems])_&]:w-full [:root:not([data-boot-problems])_&]:justify-center",
           TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}

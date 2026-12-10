@@ -35,7 +35,9 @@ import type { HomeLocal } from "./local";
 import { planetTerpSlugsQuery, reviewedKeysQuery } from "./queries";
 import {
   HOME_ROW,
+  HOME_ROW_TARGET,
   HomeError,
+  HomeList,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -130,7 +132,7 @@ export function ReviewsSection({
         rows.length === 0 ? (
           <HomeNote>No finished classes left to review.</HomeNote>
         ) : (
-          <ul aria-label="Instructors to review">
+          <HomeList label="Instructors to review">
             {rows.map((r) =>
               outside ? (
                 <OutsideRow
@@ -146,7 +148,7 @@ export function ReviewsSection({
                 <ReviewRow key={reviewedKey(r.course, r.name)} r={r} />
               ),
             )}
-          </ul>
+          </HomeList>
         )
       ) : !outside && reviewed.isError ? (
         <HomeError
@@ -185,7 +187,8 @@ function ReviewRow({ r }: { r: InstructorToReview }) {
   return (
     <ListRow
       as="li"
-      className={`${HOME_ROW} relative hover:bg-hover`}
+      className={`${HOME_ROW} relative`}
+      {...HOME_ROW_TARGET}
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">
@@ -235,7 +238,8 @@ function OutsideRow({
   return (
     <ListRow
       as="li"
-      className={`${HOME_ROW} relative hover:bg-hover`}
+      className={`${HOME_ROW} relative`}
+      {...HOME_ROW_TARGET}
       secondary={termLabel(r.termId)}
       trail={
         <span className="flex items-center gap-1 font-medium text-fg">

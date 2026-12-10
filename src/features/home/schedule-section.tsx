@@ -26,6 +26,8 @@ import { WithTooltip } from "~/ui/tooltip";
 import type { HomeLocal } from "./local";
 import {
   HOME_ROW,
+  HOME_ROW_TARGET,
+  HomeList,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -173,12 +175,13 @@ function PlanList({
 
   return (
     <>
-      <ul aria-label={`${plan.name}, ${termLabel(plan.termId)}`}>
+      <HomeList label={`${plan.name}, ${termLabel(plan.termId)}`}>
         <ListRow
           as="li"
           // The count sits on the plan's name, not between its two lines.
           align="start"
-          className={`${HOME_ROW} relative hover:bg-hover`}
+          className={`${HOME_ROW} relative`}
+          {...HOME_ROW_TARGET}
           secondary={planLine(
             plan,
             catalog ? creditsLabel(planCredits(plan, catalog.index)) : null,
@@ -208,7 +211,7 @@ function PlanList({
         {opened?.map((w) => (
           <OpenWatchRow key={`${w.courseCode}-${w.sectionCode}`} w={w} />
         ))}
-      </ul>
+      </HomeList>
       {catalog === null ? (
         <InlineError
           message={`Couldn't load ${termLabel(plan.termId)}'s classes, so its credits and problems aren't counted.`}
@@ -228,7 +231,8 @@ function OpenWatchRow({ w }: { w: OpenWatch }) {
   return (
     <ListRow
       as="li"
-      className={`${HOME_ROW} relative hover:bg-hover`}
+      className={`${HOME_ROW} relative`}
+      {...HOME_ROW_TARGET}
       lead={<BellRing size={14} aria-hidden="true" className="text-muted" />}
       trail={<span className="tnum text-fg">{seatsOpenWords(w.open)}</span>}
     >

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowRightLeft, Check, Minus, Plus } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, Check, Minus, Plus } from "lucide-react";
 import {
   memo,
   type ReactNode,
@@ -132,11 +132,24 @@ const SEAT_TONE: Record<SeatStatus["level"], string> = {
 function GradesJump({ onJump }: { onJump: () => void }) {
   return (
     <WithTooltip label="Jump to this course's grades">
-      {/* The kit's button at the chips' 28px and 14px with their hairline,
-          beside "Only fits": one control size in the bar (docs/RULES.md,
-          C1). A jump, not a toggle, so a button rather than a chip. */}
-      <Button variant="outline" size="sm" onClick={onJump} className="ml-auto">
-        Grades ↓
+      {/* The kit's outline button at the chips' 28px and 14px, beside
+          "Only fits": one size in the bar (docs/RULES.md, C1). A jump, not
+          a toggle, so a button rather than a chip; every jump and menu in
+          course details is this button ("Reviews" too). Where the bar is
+          narrow (the 320px sidebar beside a classic scrollbar) it's its
+          arrow alone, and the bar fits (review round 8). */}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onJump}
+        // Its old words, which other tests and habits know it by.
+        aria-label="Grades ↓"
+        className="@max-[21rem]/sections:px-1.5"
+      >
+        <span aria-hidden="true" className="@max-[21rem]/sections:hidden">
+          Grades
+        </span>
+        <ArrowDown aria-hidden="true" />
       </Button>
     </WithTooltip>
   );
@@ -174,7 +187,12 @@ function SectionList(props: SectionsProps) {
   const [only] = groups;
 
   return (
-    <section aria-label="Sections" data-testid="sections">
+    <section
+      aria-label="Sections"
+      data-testid="sections"
+      // Its header's jump keeps to its arrow where the bar is narrow.
+      className="@container/sections"
+    >
       {/* When the seats are from is on the facts card above (./facts). */}
       <SectionHeader
         sticky
@@ -182,7 +200,9 @@ function SectionList(props: SectionsProps) {
         title="Sections"
         count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
         right={
-          <>
+          // Chips and their row's jump 4px apart, as chips in a row are
+          // (docs/RULES.md, C1).
+          <span className="flex items-center gap-1">
             {n >= ONLY_FITS_FROM ? (
               <WithTooltip
                 label={
@@ -202,7 +222,7 @@ function SectionList(props: SectionsProps) {
               </WithTooltip>
             ) : null}
             <GradesJump onJump={props.onJumpToGrades} />
-          </>
+          </span>
         }
       />
       {/* One list for hover, every group's rows and the labels between
@@ -251,7 +271,7 @@ function SectionList(props: SectionsProps) {
               </Button>
             }
           >
-            No section of {course.code} fits your plan.
+            No section of {course.code} fits your schedule.
           </PanelNote>
         ) : null}
       </div>

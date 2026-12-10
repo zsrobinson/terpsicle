@@ -137,3 +137,51 @@ test("a phone's drawer is one surface, and its scrim darkens", {
     .evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(scrim).toMatch(/^rgba\(0, 0, 0, 0?\.\d+\)$/);
 });
+
+// Review r8: at 320 the More sheet's System/Light/Dark ran to x=323, past
+// the sheet's 16px and its edge, and the sheet scrolled sideways 3px.
+for (const scheme of ["light", "dark"] as const)
+  for (const width of [320, 360])
+    test(`the More sheet's Theme row keeps its 16px at ${width}px in ${scheme}`, {
+      tag: "@phone",
+    }, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/schedule?demo=1");
+      await page
+        .locator('[data-slot="app-bar"]')
+        .getByRole("button", { name: "More" })
+        .tap();
+      const sheet = page.getByRole("dialog");
+      const theme = sheet.getByRole("group", { name: "Theme" });
+      await expect(theme).toBeVisible();
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== "running" || a.effect === null),
+      );
+      expect(await sideways(page)).toEqual([]);
+      const found = await theme.evaluate((group) => {
+        const row = group.closest<HTMLElement>("[data-menu-segments]");
+        const out: string[] = [];
+        if (!row) return ["no row"];
+        const pad = Number.parseFloat(getComputedStyle(row).paddingRight);
+        const r = row.getBoundingClientRect();
+        const g = group.getBoundingClientRect();
+        if (pad < 16) out.push(`row's padding ${pad}`);
+        if (g.right > r.right - pad + 0.5)
+          out.push(
+            `segments end at ${g.right}, the row's inside at ${r.right - pad}`,
+          );
+        if (r.right > window.innerWidth)
+          out.push(`row ends at ${r.right} in ${window.innerWidth}`);
+        // The sheet's scroller, if it scrolls, never sideways.
+        for (let el = row.parentElement; el; el = el.parentElement)
+          if (el.scrollWidth > el.clientWidth + 1)
+            out.push(
+              `${el.tagName.toLowerCase()} ${el.scrollWidth} in ${el.clientWidth}`,
+            );
+        return out;
+      });
+      expect(found).toEqual([]);
+    });

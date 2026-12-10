@@ -8,27 +8,36 @@ import { Skeleton } from "~/ui/skeleton";
 // route-states) draws the same slot without the scheduler's stores.
 
 /**
- * The term switcher's place: a fixed size from the first paint (its
- * skeleton, or the frame snapshot's term, sits inside it), so the plans
- * beside it never move as the terms arrive, whatever the term's name
- * (docs/PRODUCT-MODEL.md §2.2). A term's name is "Spring ’27" until
- * 1536px, "Spring 2027" from there, with its tag; a longer one truncates.
- * It gives way only when the bar runs out of room (the product tabs' names
- * open in place and push it right, review round 4): it truncates rather
- * than run under the status after it.
+ * The term switcher's place: its size from the first paint (its skeleton,
+ * or the frame snapshot's term, sits inside it), so the plans beside it
+ * never move as the terms arrive (docs/PRODUCT-MODEL.md §2.2). Where the
+ * snapshot kept the picker's width (~/lib/boot-hints, `data-boot-term-w`),
+ * that, and once the picker is in (`filled`) the picker's own, so there's
+ * no hole beside it and it gives its tag's room back when the schedule
+ * tabs need it (./bar-room); on a first visit a fixed size, room for
+ * "Spring ’27" until 1536px and "Spring 2027" from there, with its tag,
+ * kept for the visit. It gives way only when the bar runs out of room: it
+ * truncates rather than run under the status after it.
  */
 export function TermSlot({
   className,
+  filled = false,
   children,
 }: {
   className?: string;
+  /** The picker is in: its own width, where the snapshot had it. */
+  filled?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
       data-term-slot=""
+      data-filled={filled ? "" : undefined}
       className={cn(
         "flex h-7 w-32 min-w-0 shrink items-center 2xl:w-44",
+        filled
+          ? "[:root[data-boot-term-w]_&]:w-auto"
+          : "[:root[data-boot-term-w]_&]:w-(--boot-w-term)",
         className,
       )}
     >

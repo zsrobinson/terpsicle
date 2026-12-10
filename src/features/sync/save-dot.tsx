@@ -131,8 +131,8 @@ export function SaveDot({
   return (
     <span
       data-save-dot=""
-      // Reserved from the first paint: 24px, whatever it shows.
-      className="flex size-6 shrink-0 items-center justify-center"
+      // Reserved from the first paint: the bar's 28px, whatever it shows.
+      className="flex size-7 shrink-0 items-center justify-center"
     >
       <span role="status" className="sr-only">
         {spoken}
@@ -151,7 +151,7 @@ export function SaveDot({
                 data-save-shape={state.shape}
                 data-sync-status={sync}
                 className={cn(
-                  "flex size-6 items-center justify-center outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
+                  "flex size-7 items-center justify-center outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
                   RADIUS.control,
                   hidden && "invisible",
                 )}

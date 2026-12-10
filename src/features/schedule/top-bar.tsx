@@ -1,23 +1,30 @@
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { AppBar } from "~/components/app-bar";
 import {
   CreditsSlot,
   CreditsStatus,
   ProblemsSlot,
   ProblemsStatus,
+  type SlotFill,
 } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { ScheduleShare } from "~/features/share/schedule-share";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
+import { rememberWidth, type SlotWidth } from "~/lib/boot-hints";
 import { useCatalog } from "~/state/catalog-store";
+import { useCampus } from "~/state/data-hooks";
 import {
   useActiveTerm,
   useCreditsLabel,
   useCurrentPlan,
   usePlanProblemsState,
   useProblemCounts,
+  useTermCatalog,
 } from "~/state/hooks";
+import { changesQuery, seatsQuery } from "~/state/query/catalog";
+import { usePublishedSource } from "~/state/query/published";
 import { useShare } from "~/state/share-store";
 import { openTab } from "./actions";
 import { useCatalogFailure } from "./catalog-error";
@@ -49,7 +56,7 @@ export function TopBar({
   plans: ReactNode;
   compact?: boolean;
 }) {
-  const { termId } = useActiveTerm();
+  const { term: activeTerm, termId } = useActiveTerm();
   // Where the shell gave the plan tabs (not a phone's menu, nor a shared
   // plan's pill), a narrow desktop has the one control instead.
   const sharing = useShare((s) => s.shared !== null);
@@ -65,7 +72,10 @@ export function TopBar({
       context={
         <>
           {term === null ? null : (
-            <TermSlot className={narrow ? "max-lg:hidden" : undefined}>
+            <TermSlot
+              filled={activeTerm !== undefined}
+              className={narrow ? "max-lg:hidden" : undefined}
+            >
               {/* Its hover is the bar's start's one gliding fill, which
                   slides on to the product tabs and the plans (M1). The
                   slot's box is fixed from the first frame, whatever the
@@ -137,17 +147,106 @@ function Credits() {
   // and Share fill the bar (e2e/header-tabs.spec.ts), and the Courses
   // panel's header already says "N courses · N credits"
   // (QA2; docs/decisions.md, "Crowded bars give their context the room").
-  // From there, a slot "18 credits" fits, held while the plan loads.
+  // From there, a slot that paints at the width the snapshot kept, or one
+  // "18 credits" fits, held while the plan loads.
+  const label = useCreditsLabel();
+  const slot = useRef<HTMLDivElement>(null);
+  const fill: SlotFill = label === null ? "loading" : "shown";
+  useRememberedWidth(slot, () => "credits", fill);
   return (
-    <CreditsSlot className="w-24 max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden">
-      <CreditsStatus label={useCreditsLabel()} />
+    <CreditsSlot
+      ref={slot}
+      fill={fill}
+      className="w-24 max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+    >
+      <CreditsStatus label={label} />
     </CreditsSlot>
   );
 }
 
+/**
+ * Keeps what `slot` holds now in the frame snapshot as `key`'s width (0
+ * where it holds nothing), so the next first paint draws the slot at it
+ * (~/lib/boot-hints): not while its count loads, nor while it isn't drawn.
+ */
+function useRememberedWidth(
+  slot: RefObject<HTMLElement | null>,
+  key: () => SlotWidth,
+  fill: SlotFill,
+) {
+  useEffect(() => {
+    const box = slot.current;
+    if (!box || fill === "loading") return;
+    const record = () => {
+      const content = box.firstElementChild;
+      if (fill === "shown" && !box.checkVisibility()) return;
+      if (!(content instanceof HTMLElement)) {
+        rememberWidth(key(), 0);
+        return;
+      }
+      // Its whole width, where a fixed slot cuts its words short.
+      const cut = [...content.querySelectorAll<HTMLElement>(".truncate")]
+        .filter((el) => el === content || content.contains(el))
+        .reduce((sum, el) => sum + el.scrollWidth - el.clientWidth, 0);
+      const width = content.getBoundingClientRect().width;
+      if (width > 0) rememberWidth(key(), width + cut);
+    };
+    record();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(record);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    window.addEventListener("resize", record);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", record);
+    };
+  });
+}
+
+/** Which of the problem count's shapes the window shows: words from 1536px. */
+const problemsKey = (): SlotWidth =>
+  window.innerWidth >= 1536 ? "problems-l" : "problems-s";
+
+/**
+ * Whether what the problem count stands on is all in: the plan's seats
+ * and its term's changes (or their failure), and the campus where the plan
+ * has a section placed. Before, the count could still change: "4
+ * problems", then "5" as the seats came (review round 8), so the bar holds
+ * it as checking until then.
+ */
+function useProblemsInputsIn(): boolean {
+  const current = useCurrentPlan();
+  const termId = current?.termId ?? null;
+  const catalog = useTermCatalog(termId);
+  const source = usePublishedSource((s) => s.source);
+  const seatsHash = catalog?.manifest?.seats?.hash;
+  const changesHash = catalog?.manifest?.changes?.hash;
+  // Watched, never fetched: the catalog loads them; a failure ends the wait.
+  // With nothing to watch, a key that matches no query.
+  const seatsFailed = useQuery({
+    ...seatsQuery(source, termId ?? "", seatsHash ?? ""),
+    enabled: false,
+  }).isError;
+  const changesFailed = useQuery({
+    ...changesQuery(source, termId ?? "", changesHash ?? ""),
+    enabled: false,
+  }).isError;
+  const placed = current?.plan.courses.some((c) => c.sectionCode !== null);
+  const campus = useCampus(false).state;
+  if (!current || !catalog) return true;
+  const seatsIn = !seatsHash || catalog.seats !== null || seatsFailed;
+  const changesIn = !changesHash || catalog.changes !== null || changesFailed;
+  const campusIn = !placed || campus === "ready" || campus === "error";
+  return Boolean(seatsIn && changesIn && campusIn);
+}
+
 /** The problem count, which opens the Problems tab (~/components/workbench/status). */
 function ProblemsButton({ compact }: { compact: boolean }) {
-  const { checking } = usePlanProblemsState();
+  const state = usePlanProblemsState();
+  // Checking until the count is the plan's whole count: never a number
+  // that changes as the rest comes in (review round 8).
+  const inputsIn = useProblemsInputsIn();
+  const checking = state.checking || !inputsIn;
   const counts = useProblemCounts();
   // An empty plan has nothing to check: "No problems" on a first visit is
   // noise beside the two ways to start. The rail's Problems tab stays.
@@ -156,12 +255,23 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   // against: the canvas says so, with Try again, and the slot stays empty
   // rather than shimmer as if a count were coming.
   const failed = useCatalogFailure() !== null;
+  const fill: SlotFill =
+    empty || failed ? "none" : checking ? "loading" : "shown";
+  const slot = useRef<HTMLDivElement>(null);
+  useRememberedWidth(slot, problemsKey, compact ? "loading" : fill);
   return (
-    // Its place is kept on an empty plan too, so nothing moves when the
-    // first course comes: "No problems" at its widest, the glyph's below
-    // 1536px, where the term's plans need the room (as for the credits),
-    // and its words are its name and in its tooltip (ProblemsSlot).
-    <ProblemsSlot compact={compact} wordsFrom="2xl">
+    // Its place is the width it last had, from the first paint (the frame
+    // snapshot; a first visit's is "No problems" at its widest), so
+    // nothing moves as the count comes, and no room where there's nothing
+    // to show (docs/RULES.md, L6). The glyph's below 1536px, where the
+    // term's plans need the room (as for the credits), and its words are
+    // its name and in its tooltip (ProblemsSlot).
+    <ProblemsSlot
+      ref={slot}
+      compact={compact}
+      wordsFrom="2xl"
+      fill={compact ? undefined : fill}
+    >
       {empty || failed ? null : (
         <ProblemsStatus
           counts={counts}

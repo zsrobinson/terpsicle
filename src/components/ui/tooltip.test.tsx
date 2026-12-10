@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { TooltipProvider, WithTooltip } from "./tooltip";
+import { chooseTooltipPlace, TooltipProvider, WithTooltip } from "./tooltip";
 
 function Field() {
   return (
@@ -150,5 +150,28 @@ describe("WithTooltip with a card, by touch", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("chooseTooltipPlace", () => {
+  // The facts card in a 360px sidebar: the middle fact, the course's
+  // actions just above the card, a link in the card's foot under the fact.
+  const region = { left: 62, top: 48, right: 422, bottom: 800 };
+  const cell = { left: 187, top: 248, right: 296, bottom: 350 };
+  const card = { left: 78, top: 248, right: 405, bottom: 393 };
+  const controls = [
+    { left: 78, top: 208, right: 259, bottom: 236 },
+    { left: 254, top: 355, right: 350, bottom: 371 },
+  ];
+  const size = { width: 300, height: 28 };
+
+  it("sits just under its card when above and below its fact both cover a control", () => {
+    const place = chooseTooltipPlace(cell, size, region, controls, {}, card);
+    expect(place).toMatchObject({ side: "bottom", offset: 6 + 393 - 350 });
+  });
+
+  it("covers the fewest it can without a card to clear", () => {
+    const place = chooseTooltipPlace(cell, size, region, controls, {});
+    expect(place?.offset).toBeLessThanOrEqual(6);
   });
 });

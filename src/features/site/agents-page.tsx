@@ -121,9 +121,10 @@ export function AgentsPage() {
         <LegalSection title="What it can't do">
           <p>
             Until you sign in, it only reads Terpsicle's public data: it can't
-            see or change your plans or watch a section for you, and it knows
-            nothing about who's asking. It never registers you. Seat counts are
-            Testudo's, so check Testudo before you register, as the{" "}
+            see or change your schedules and plans or watch a section for you,
+            and it knows nothing about who's asking. It never registers you.
+            Seat counts are Testudo's, so check Testudo before you register, as
+            the{" "}
             <ProseLink
               to="/terms"
               tooltip="How Terpsicle works, in plain words"
@@ -135,10 +136,10 @@ export function AgentsPage() {
         </LegalSection>
         <LegalSection title="Connect your own Terpsicle">
           <p>
-            The same address can read and change your own plans, four-year plan,
-            Todo and seat watches, once you sign in and say what it may do.
-            There's nothing else to add: the first time your app uses your
-            plans, it opens Terpsicle's sign-in.
+            The same address can read and change your own schedules, four-year
+            plan, Todo and seat watches, once you sign in and say what it may
+            do. There's nothing else to add: the first time your app uses your
+            schedules or plan, it opens Terpsicle's sign-in.
           </p>
           <p>
             Sign in with your UMD Google account, check the app's name and what
@@ -149,11 +150,11 @@ export function AgentsPage() {
               {
                 name: "Read",
                 children:
-                  "your schedule plans, four-year plan, Todo list and settings (always on)",
+                  "your schedules, four-year plan, Todo list and settings (always on)",
               },
               {
                 name: "Plans",
-                children: "change your schedule plans and four-year plan",
+                children: "change your schedules and four-year plan",
               },
               {
                 name: "Todo",

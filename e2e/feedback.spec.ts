@@ -325,3 +325,28 @@ test("the inbox shows what was sent, and a status change undoes", async ({
     /^https:\/\/github\.com\/zsrobinson\/terpsicle\/issues\/new\?/,
   );
 });
+
+// Review r8: the sheet's buttons were 36px (the kind), 32px (Send) and
+// 28px (Edit, Choose an image): one height for every control in it.
+test("every button in the sheet is one height", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the phone drawer's are 44px targets, one height too");
+  await openDemo(page);
+  await openSheet(page);
+  await expect(page.getByTestId("feedback-shot")).toBeVisible({
+    timeout: 30_000,
+  });
+  const heights = await sheet(page).evaluate((el) =>
+    [...el.querySelectorAll("button")]
+      // The screenshot itself is a picture to press, not a control.
+      .filter((b) => b.checkVisibility() && !b.querySelector("img"))
+      .map(
+        (b) =>
+          `${(b.getAttribute("aria-label") ?? b.textContent ?? "").trim()}: ${Math.round(b.getBoundingClientRect().height)}`,
+      ),
+  );
+  expect(heights.length).toBeGreaterThan(3);
+  expect(
+    new Set(heights.map((h) => h.split(": ").at(-1))),
+    heights.join(", "),
+  ).toEqual(new Set(["32"]));
+});

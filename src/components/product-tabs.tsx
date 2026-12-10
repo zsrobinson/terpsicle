@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { useSyncExternalStore } from "react";
 import { useAccount } from "~/features/auth/account-store";
 import { useMediaQuery } from "~/hooks/use-media-query";
-import { BAR_CROWD_ATTR } from "~/lib/boot-hints";
+import { BAR_CROWD_ATTR, crowdLevel } from "~/lib/boot-hints";
 import {
   listedProducts,
   PRODUCTS,
@@ -92,7 +92,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
               data-tab-name=""
               // Not while the scheduler's tabs need the room
               // (~/features/schedule/bar-room, `data-bar-crowd`).
-              className="sr-only min-[1360px]:[:root:not([data-bar-crowd='2']):not([data-bar-crowd='3'])_&]:not-sr-only"
+              className="sr-only min-[1360px]:[:root:not([data-bar-crowd~='2'])_&]:not-sr-only"
             >
               {/* As wide as its words, shown or not: the bar measures it. */}
               <span className="block w-max whitespace-nowrap pr-0.5 pl-1.5">
@@ -144,14 +144,14 @@ function subscribeCrowd(onChange: () => void) {
 }
 
 /**
- * Whether the scheduler's tabs took the names' room (`data-bar-crowd` 2 or 3,
+ * Whether the scheduler's tabs took the names' room (`data-bar-crowd` 2 up,
  * ~/features/schedule/bar-room): the tabs are marks then, with tooltips.
  */
 function useNamesCollapsed(): boolean {
   return useSyncExternalStore(
     subscribeCrowd,
     () =>
-      Number(document.documentElement.getAttribute(BAR_CROWD_ATTR) ?? 0) >= 2,
+      crowdLevel(document.documentElement.getAttribute(BAR_CROWD_ATTR)) >= 2,
     () => false,
   );
 }

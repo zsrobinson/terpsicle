@@ -302,8 +302,8 @@ export function GeneratePanel() {
         <div ref={topRef} />
         {shared ? (
           <PanelNote className="pt-4">
-            You're looking at a shared plan. Close it to generate plans of your
-            own.
+            You're looking at a shared schedule. Close it to generate schedules
+            of your own.
           </PanelNote>
         ) : showResults ? (
           <>

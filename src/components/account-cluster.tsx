@@ -90,7 +90,7 @@ export function AccountCluster({
           aria-hidden="true"
           data-testid="bell-placeholder"
           className={cn(
-            "hidden size-8 shrink-0 [:root[data-boot-account=in]_&]:block",
+            "hidden size-7 shrink-0 [:root[data-boot-account=in]_&]:block",
             bellByCss && "max-md:hidden!",
           )}
         />

@@ -26,6 +26,8 @@ afterEach(() => {
   for (const name of root().getAttributeNames())
     if (name.startsWith("data-boot-")) root().removeAttribute(name);
   root().removeAttribute("style");
+  root().removeAttribute(BOOT_ATTRS.crowd);
+  window.innerWidth = 1024;
 });
 
 describe("rememberFrame", () => {
@@ -110,6 +112,40 @@ describe("the head script", () => {
     localStorage.setItem(FLAGS_KEY, JSON.stringify({ seatAlerts: false }));
     runHeadScript();
     expect(root().hasAttribute(BOOT_ATTRS.seatAlerts)).toBe(false);
+  });
+
+  it("draws the scheduler's bar at the level it settled on at this width, each level named", () => {
+    // 1440px is band "n": levels 1 to 3 below 1500, 4 below 1450.
+    window.innerWidth = 1440;
+    rememberFrame({ bar: { n: [1500, 1500, 1500, 1450, 1400, 0] } });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3 4");
+  });
+
+  it("holds the bar's slots at the widths they last had, and none that held nothing", () => {
+    window.innerWidth = 1440;
+    rememberFrame({
+      bar: { n: [1500, 1500, 1500, 1500, 1500, 0] },
+      widths: {
+        "term-s": 125.3,
+        "term-s5": 98.5,
+        "problems-s": 0,
+        "problems-l": 111.8,
+        credits: 70,
+      },
+    });
+    runHeadScript();
+    // Level 5: the term without its tag.
+    expect(root().hasAttribute(BOOT_ATTRS.termWidth)).toBe(true);
+    expect(root().style.getPropertyValue(BOOT_ATTRS.termWidthVar)).toBe(
+      "98.5px",
+    );
+    // The glyph's shape below 1536px, which held nothing.
+    expect(root().getAttribute(BOOT_ATTRS.problems)).toBe("none");
+    // The credits' too, though they show only from 1680px: a window made
+    // wider finds their slot fitting them.
+    expect(root().getAttribute(BOOT_ATTRS.credits)).toBe("w");
+    expect(root().style.getPropertyValue(BOOT_ATTRS.creditsVar)).toBe("70px");
   });
 
   it("paints nothing from a snapshot something else wrote badly", () => {

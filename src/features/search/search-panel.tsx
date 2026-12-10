@@ -50,12 +50,18 @@ import {
   ActionMenuRadioItem,
   usePhoneMenus,
 } from "~/ui/action-menu";
+import { Button, buttonVariants } from "~/ui/button";
 import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
 } from "~/ui/course-search";
-import { FilterChips, type FilterName, TOKEN_CHIP } from "~/ui/filter-chips";
+import {
+  FilterChips,
+  type FilterName,
+  filterPickWords,
+  TOKEN_CHIP,
+} from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ROW_GAP_PX } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
@@ -95,6 +101,7 @@ export function SearchPanel() {
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
   const notOffered = useNotOffered(termId, query, filters);
+  const picks = filterPickWords(filters);
   const rowCount = courses.length + notOffered.length;
 
   useSearchAnalytics(query, filters, results);
@@ -213,39 +220,48 @@ export function SearchPanel() {
         />
       ) : (
         <>
-          {/* Always there with results, so the list never jumps when a filter goes on. */}
-          <div className="flex h-8 shrink-0 items-center gap-2 px-4 text-muted text-xs">
-            {/* One line: each such row names the term, so this needn't. */}
-            <span className="tnum mr-auto min-w-0 truncate">
-              {courses.length} {courses.length === 1 ? "course" : "courses"}
-              {notOffered.length > 0
-                ? ` · ${notOffered.length} not offered this term`
-                : null}
+          {/* Always there with results, so the list never jumps when a filter
+              goes on. Its words wrap rather than stop short ("5 not offered
+              thi…", review round 8): where the sidebar is too narrow for
+              them beside the buttons (the 320px one), the buttons take a
+              line of their own under them. */}
+          <div
+            data-testid="results-bar"
+            className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 py-0.5 text-muted text-xs"
+          >
+            <span
+              data-testid="result-count"
+              className="tnum mr-auto min-w-0 grow basis-36 text-pretty"
+            >
+              {resultWords(courses.length, picks, notOffered.length)}
             </span>
-            {isFiltering(filters) ? (
-              <WithTooltip label="Turn every filter off">
-                <button
-                  type="button"
-                  onClick={() => setFilters(termId, NO_FILTERS)}
-                  className={cn(
-                    "flex h-6 items-center gap-1 px-1.5 transition-colors hover:bg-hover hover:text-fg",
-                    RADIUS.control,
-                  )}
-                >
-                  <X size={11} aria-hidden="true" />
-                  Clear filters
-                </button>
-              </WithTooltip>
-            ) : null}
-            <SortMenu
-              termId={termId}
-              sort={sort}
-              courses={courses}
-              onSort={(next) => {
-                track("search_sorted", { sort: next });
-                pickSort(termId, next);
-              }}
-            />
+            <span className="ml-auto flex items-center gap-1">
+              {/* Its room is held while no filter's on, so turning one on
+                  never moves Sort or rewraps the line. */}
+              {isFiltering(filters) ? (
+                <WithTooltip label="Turn every filter off">
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="Clear filters"
+                    onClick={() => setFilters(termId, NO_FILTERS)}
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                </WithTooltip>
+              ) : (
+                <span aria-hidden="true" className="size-7 shrink-0" />
+              )}
+              <SortMenu
+                termId={termId}
+                sort={sort}
+                courses={courses}
+                onSort={(next) => {
+                  track("search_sorted", { sort: next });
+                  pickSort(termId, next);
+                }}
+              />
+            </span>
           </div>
           <ResultList
             courses={courses}
@@ -259,6 +275,24 @@ export function SearchPanel() {
       )}
     </div>
   );
+}
+
+/**
+ * The line over the results: how many, how many picks each filter chip has
+ * ("Gen-eds 2": the chips say only their labels), and how many more aren't
+ * offered this term. Each " ·" holds to the words before it, so a wrapped
+ * line never starts with one (docs/RULES.md, R-E).
+ */
+export function resultWords(
+  count: number,
+  picks: readonly string[],
+  notOffered: number,
+): string {
+  return [
+    `${count} ${count === 1 ? "course" : "courses"}`,
+    ...picks,
+    ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
+  ].join("\u00a0· ");
 }
 
 const SORT_NAMES: Record<SearchSort, string> = {
@@ -315,16 +349,18 @@ function SortMenu({
       align="end"
       className="w-64"
       trigger={
+        // The kit's outline button at the chips' 28px and 14px, as every
+        // jump and menu in a sidebar's header bands is (docs/RULES.md, C1).
         <button
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
           className={cn(
-            "-mr-1.5 flex h-6 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg",
-            RADIUS.control,
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "whitespace-nowrap pr-2",
           )}
         >
           Sort: {SORT_NAMES[sort]}
-          <ChevronDown size={10} aria-hidden="true" />
+          <ChevronDown aria-hidden="true" />
         </button>
       }
     >

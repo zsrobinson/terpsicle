@@ -658,7 +658,7 @@ describe("Course details", () => {
     await user.click(screen.getByRole("button", { name: "Only fits" }));
     // 0 of 14 fit: the plan's 0103 is all that's left, in its group.
     expect(rowCodes()).toEqual(["0103"]);
-    expect(screen.queryByText(/fits your plan\.$/)).toBeNull();
+    expect(screen.queryByText(/fits your schedule\.$/)).toBeNull();
   });
 
   describe("seat-watch bell", () => {

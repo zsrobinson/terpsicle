@@ -150,10 +150,11 @@ function DocMenu({ onRename }: { onRename: () => void }) {
       trigger={
         <button
           type="button"
-          // Rhea's toggle (a 32px pill, `pr-2` beside its chevron;
-          // docs/RULES.md, R1): a menu of plans, so no selected fill.
+          // Rhea's toggle at the bar's one height (a 28px pill, `pr-1.5`
+          // beside its chevron, as Schedule's term picker; docs/RULES.md,
+          // R1 and L6): a menu of plans, so no selected fill.
           className={cn(
-            "flex h-8 min-w-0 items-center gap-1 pr-2 pl-2.5 font-medium text-sm transition-colors hover:bg-hover data-popup-open:bg-hover",
+            "flex h-7 min-w-0 items-center gap-1 pr-1.5 pl-2.5 font-medium text-sm transition-colors hover:bg-hover data-popup-open:bg-hover",
             RADIUS.control,
           )}
         >

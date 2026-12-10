@@ -139,7 +139,7 @@ function AccountActions() {
       if (removeLocal)
         noteToast("Signed out", {
           description:
-            "Your plans are removed from this browser. They're still on your account.",
+            "Your schedules and plans are removed from this browser. They're still on your account.",
         });
     } catch (error) {
       setFailed(signOutFailure(error));
@@ -150,7 +150,7 @@ function AccountActions() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <WithTooltip label="Your plans stay on this device">
+      <WithTooltip label="Your schedules and plans stay on this device">
         <Button
           variant="outline"
           size="sm"

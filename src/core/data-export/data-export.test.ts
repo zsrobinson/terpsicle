@@ -284,7 +284,7 @@ describe("adding a file", () => {
       newId: ids(),
       now: NOW,
     });
-    expect(importSummary(plan)).toBe("Adds 2 plans and 1 four-year plan.");
+    expect(importSummary(plan)).toBe("Adds 2 schedules and 1 four-year plan.");
     const nothing = planImport({
       current,
       file: browserFile(current),

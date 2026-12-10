@@ -982,7 +982,7 @@ function ControlParts() {
             />
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${id}-name`} className="emph-label text-xs">
-                Plan name
+                Schedule name
               </label>
               <Input
                 id={`${id}-name`}
@@ -1221,7 +1221,7 @@ function PopupParts() {
                 New schedule
               </ActionMenuItem>
               <ActionMenuItem hint="Every schedule that fits your courses">
-                Generate plans…
+                Generate schedules…
               </ActionMenuItem>
               <ActionMenuSub label="Move to…">
                 <ActionMenuItem>Fall 2026</ActionMenuItem>
@@ -1276,7 +1276,7 @@ function PopupParts() {
             caption="A popover: a raised card by its trigger, for a small task."
           >
             <Popover>
-              <WithTooltip label="Share a link to this plan">
+              <WithTooltip label="Share a link to this schedule">
                 <PopoverTrigger
                   render={
                     <Button variant="outline" size="sm" data-kit-popover="" />
@@ -1306,7 +1306,7 @@ function PopupParts() {
                   </WithTooltip>
                 </div>
                 <p className="text-muted text-xs">
-                  The link carries a copy of this plan.
+                  The link carries a copy of this schedule.
                 </p>
               </PopoverContent>
             </Popover>
@@ -1416,7 +1416,7 @@ function ActionMenuParts() {
       <Pair>
         <Demo
           className="flex flex-wrap items-center gap-2 p-4"
-          caption="A menu under its trigger from 768px up; below, the same items in a sheet headed by the menu's title, the chosen one checked. One API for the product, account, term, plan and sort menus."
+          caption="A menu under its trigger from 768px up; below, the same items in a sheet headed by the menu's title, the chosen one checked. One API for the product, account, term, schedule and sort menus."
         >
           <ActionMenu
             title="Schedules"

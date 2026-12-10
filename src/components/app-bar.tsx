@@ -52,11 +52,11 @@ import { ProductTabs } from "./product-tabs";
 
 /**
  * Where the tabs fit beside the scheduler's term and plans: from 1100px,
- * unless the scheduler's tabs need the room (`data-bar-crowd="3"`,
+ * unless the scheduler's tabs need the room (`data-bar-crowd` 3 up,
  * ~/features/schedule/bar-room).
  */
-const WIDE = "min-[1100px]:[:root:not([data-bar-crowd='3'])_&]:flex";
-const NARROW = "min-[1100px]:[:root:not([data-bar-crowd='3'])_&]:hidden";
+const WIDE = "min-[1100px]:[:root:not([data-bar-crowd~='3'])_&]:flex";
+const NARROW = "min-[1100px]:[:root:not([data-bar-crowd~='3'])_&]:hidden";
 
 export function AppBar({
   current,
@@ -147,8 +147,12 @@ export function AppBar({
       // Which product's bar this is ("site" off the products), for tests.
       data-bar={current ?? "site"}
       className={cn(
-        // 48px under whatever the status bar or the notch covers.
-        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center border-hairline border-b pt-(--safe-top)",
+        // 48px under whatever the status bar or the notch covers. Clipped
+        // across: the 44px touch targets around its 28px controls (styles.css)
+        // reach past the screen's edge from the last one, which made the
+        // page scroll sideways on a phone (round 8). Menus and tooltips
+        // render outside it, so nothing of theirs is cut.
+        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center overflow-x-clip border-hairline border-b pt-(--safe-top)",
         borderOnScroll && !scrolled && "border-b-transparent",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",

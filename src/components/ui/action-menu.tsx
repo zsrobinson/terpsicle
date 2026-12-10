@@ -1039,7 +1039,12 @@ function ActionMenuSegments<T extends string>({
         RADIUS.row,
         // An item's 32px and its padding, so "Theme" lines up with the
         // items' labels beside its icon.
-        shape.kind === "menu" ? "min-h-8 py-0.5 pr-0.5 pl-2" : "px-4 py-2",
+        // In a sheet, a phone too narrow for the label and the segments
+        // side by side (320px: review r8) takes the segments onto a line
+        // of their own, inside the sheet's 16px, rather than past its edge.
+        shape.kind === "menu"
+          ? "min-h-8 py-0.5 pr-0.5 pl-2"
+          : "flex-wrap gap-y-2 px-4 py-2",
       )}
     >
       <span

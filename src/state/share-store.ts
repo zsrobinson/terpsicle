@@ -74,7 +74,7 @@ export async function saveSharedCopy(
       courses,
       now: nowIso(),
     },
-    "Saved a copy of the shared plan",
+    "Saved a copy of the shared schedule",
   );
   const planName =
     useWorkspace.getState().plans.find((p) => p.id === planId)?.name ?? "";

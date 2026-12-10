@@ -359,7 +359,7 @@ export function RoomView({
         // Only by an old link: your rooms come from your plans.
         <PanelNote>
           This room isn't one of yours. Your rooms come from the sections in
-          your Schedule plans.
+          your schedules.
         </PanelNote>
       ) : (
         <Messages

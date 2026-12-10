@@ -38,6 +38,12 @@ export const RADIUS = {
    */
   container: "rounded-xl",
   /**
+   * `container`, forced over a library's own corner: sonner's toast, whose
+   * stylesheet sets one (review r8: toasts were 24px pills, a two-line one
+   * too). A toast is a small card, not a control.
+   */
+  containerForced: "rounded-xl!",
+  /**
    * R3: a sheet rising from a phone's bottom edge, its top corners
    * concentric with what it holds: rows (10px) 8px in, so 18px
    * (`rounded-2xl`), not Rhea's 24px drawer around 10px rows (review r7).

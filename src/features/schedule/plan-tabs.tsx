@@ -18,6 +18,7 @@ import {
   useTermPlans,
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
+import { useWorkspace } from "~/state/workspace-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { buttonVariants } from "~/ui/button";
 import { FIELD_CLASS } from "~/ui/input";
@@ -166,16 +167,22 @@ export function PlanTabs({
   const [frozen, setFrozen] = useState<ReadonlyMap<string, number> | null>(
     null,
   );
+  // This browser's schedules are still being read: no tab yet, and no +
+  // where the first tab will be (review round 8: the + painted there and
+  // jumped 116px right as the tab came), and nothing measured, so the bar
+  // keeps the level its first frame drew (./bar-room).
+  const hydrated = useWorkspace((s) => s.hydrated);
+  const held = editing !== null || frozen !== null || !hydrated;
   const room = useTabsThatFit(
     maxVisible,
     plans.map((p) => p.name).join("\n"),
-    editing !== null || frozen !== null,
+    held,
   );
   // What grows in the bar gives way before a tab does (./bar-room).
   useBarRoom(
     room.ref,
     plans.map((p) => p.name),
-    editing !== null || frozen !== null,
+    held,
   );
   const { visible, overflow } = splitTabs(plans, activeId, room.fit);
   const active = plans.find((p) => p.id === activeId);
@@ -193,70 +200,74 @@ export function PlanTabs({
       onPointerLeave={() => setFrozen(null)}
       className="flex min-w-0 items-center gap-1"
     >
-      {/* Never narrower than its tabs' whole names, so the bar knows when
+      {hydrated ? (
+        <>
+          {/* Never narrower than its tabs' whole names, so the bar knows when
           one more goes into the menu; with one tab, it gives way. */}
-      <ul
-        // A pointer pressing a tab that isn't open holds every tab where it
-        // is (R-A).
-        onPointerDown={(event) => {
-          if (event.pointerType === "touch") return;
-          const tab =
-            event.target instanceof Element
-              ? event.target.closest("li[data-plan-id]")
-              : null;
-          if (!tab || tab.matches("[data-state=current]")) return;
-          const widths = new Map<string, number>();
-          for (const li of event.currentTarget.querySelectorAll<HTMLElement>(
-            "li[data-plan-id]",
-          ))
-            widths.set(
-              li.dataset.planId ?? "",
-              li.getBoundingClientRect().width,
-            );
-          setFrozen(widths);
-        }}
-        className={cn("flex items-center gap-1", alone && "min-w-0")}
-      >
-        {visible.map((plan) =>
-          editing?.id === plan.id ? (
-            <li key={plan.id} className="flex">
-              <RenameInput
-                plan={plan}
-                onDone={(name) => {
-                  if (name !== null) renamePlan(plan.id, name, editing.via);
-                  setEditing(null);
-                }}
-              />
-            </li>
-          ) : (
-            <PlanTab
-              key={plan.id}
-              plan={plan}
-              active={plan.id === activeId}
-              main={plan.id === marked}
-              mainNote={mainNote}
-              drafts={marked !== undefined}
-              alone={alone}
-              width={frozen?.get(plan.id)}
-              cap={room.cap}
-              onOpen={() => openPlan(termId, plan.id)}
-              onRename={(via) => setEditing({ id: plan.id, via })}
+          <ul
+            // A pointer pressing a tab that isn't open holds every tab where it
+            // is (R-A).
+            onPointerDown={(event) => {
+              if (event.pointerType === "touch") return;
+              const tab =
+                event.target instanceof Element
+                  ? event.target.closest("li[data-plan-id]")
+                  : null;
+              if (!tab || tab.matches("[data-state=current]")) return;
+              const widths = new Map<string, number>();
+              for (const li of event.currentTarget.querySelectorAll<HTMLElement>(
+                "li[data-plan-id]",
+              ))
+                widths.set(
+                  li.dataset.planId ?? "",
+                  li.getBoundingClientRect().width,
+                );
+              setFrozen(widths);
+            }}
+            className={cn("flex items-center gap-1", alone && "min-w-0")}
+          >
+            {visible.map((plan) =>
+              editing?.id === plan.id ? (
+                <li key={plan.id} className="flex">
+                  <RenameInput
+                    plan={plan}
+                    onDone={(name) => {
+                      if (name !== null) renamePlan(plan.id, name, editing.via);
+                      setEditing(null);
+                    }}
+                  />
+                </li>
+              ) : (
+                <PlanTab
+                  key={plan.id}
+                  plan={plan}
+                  active={plan.id === activeId}
+                  main={plan.id === marked}
+                  mainNote={mainNote}
+                  drafts={marked !== undefined}
+                  alone={alone}
+                  width={frozen?.get(plan.id)}
+                  cap={room.cap}
+                  onOpen={() => openPlan(termId, plan.id)}
+                  onRename={(via) => setEditing({ id: plan.id, via })}
+                />
+              ),
+            )}
+          </ul>
+          {overflow.length > 0 ? (
+            <OverflowMenu
+              plans={overflow}
+              mainId={marked}
+              onOpen={(id) => openPlan(termId, id)}
             />
-          ),
-        )}
-      </ul>
-      {overflow.length > 0 ? (
-        <OverflowMenu
-          plans={overflow}
-          mainId={marked}
-          onOpen={(id) => openPlan(termId, id)}
-        />
+          ) : null}
+          <NewPlanMenu termId={termId} current={active} />
+          {/* What the main plan's tab is, for its aria-describedby. */}
+          <span id={mainNote} hidden>
+            Your main schedule
+          </span>
+        </>
       ) : null}
-      <NewPlanMenu termId={termId} current={active} />
-      {/* What the main plan's tab is, for its aria-describedby. */}
-      <span id={mainNote} hidden>
-        Your main schedule
-      </span>
     </nav>
   );
 }
@@ -320,8 +331,10 @@ function PlanTab({
         width,
         maxWidth: width === undefined ? (cap ?? undefined) : undefined,
       }}
-      // The open tab: the bar's fill steps aside over it (C3).
+      // The open tab, raised: the bar's fill slides on under it rather than
+      // fading out beside it (docs/RULES.md, M1), hidden by its paper.
       data-state={active ? "current" : undefined}
+      data-glide-under={active ? "" : undefined}
       onPointerMove={(event) => {
         if (through && !over(options.current, event.clientX, event.clientY))
           setThrough(false);

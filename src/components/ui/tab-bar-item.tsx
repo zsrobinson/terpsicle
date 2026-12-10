@@ -75,7 +75,9 @@ export function TabBarItem({
       </WithTooltip>
     );
   return (
-    <WithTooltip label={tooltip} side="top">
+    // The current tab says its name beside its mark: a tooltip there would
+    // only repeat it (docs/RULES.md, K3).
+    <WithTooltip label={tooltip} side="top" disabled={current}>
       <Link
         to={to}
         preload="intent"

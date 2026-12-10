@@ -599,7 +599,7 @@
  *            h the hue of the course's -border, sRGB-clipped. One
  *            lightness for all ten, so every course weighs the same; light
  *            enough to stand 1.25:1 off the page and chroma enough that
- *            neighbouring hues sit a visible deltaEOK 0.02 apart
+ *            neighbouring hues sit a visible deltaEOK 0.025 apart
  *            (src/features/calendar/tint-palette.test.ts)
  *   -ring    a placed block's 1px ring: oklch(0.82 0.08 h) (dark:
  *            oklch(0.37 0.075 h)), louder than the grid's hairlines
@@ -607,14 +607,16 @@
  *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark: 400)
  *   -dot     the course dot in lists: the bar's color
  * Flexoki has eight hues and red means an error here, so three ids are the
- * oklab midpoint of two neighbors, placed in Flexoki's widest hue gaps; the
- * ten sit at least 20° of hue apart.
+ * oklab mix of two neighbors, placed in Flexoki's widest hue gaps; the ten
+ * sit at least 26° of hue apart, every two fills deltaEOK 0.025 apart (the
+ * most ten tints at this lightness allow in sRGB), rings 0.03, bars 0.05.
  *   orange  orange          teal    cyan
- *   amber   yellow          cyan    cyan + blue
+ *   amber   yellow          cyan    cyan + blue (55/45)
  *   lime    green           blue    blue
- *   green   green + cyan    indigo  blue + purple (52/48, so it sits
- *                                  20° from each)
- *   violet  purple          pink    magenta
+ *   green   green + cyan    violet  purple
+ *   indigo  purple + magenta (55/45; labelled Plum: it sat between blue
+ *           and violet, matching both, until review r8)
+ *   pink    magenta
  */
 :root {
   --course-orange-bg: #ffd4be;
@@ -642,21 +644,21 @@
   --course-teal-fg: #122f2c;
   --course-teal-border: #2f968d;
   --course-teal-dot: #2f968d;
-  --course-cyan-bg: #b5e9fe;
-  --course-cyan-ring: #8ad0eb;
-  --course-cyan-fg: #122a34;
-  --course-cyan-border: #2e84a1;
-  --course-cyan-dot: #2e84a1;
+  --course-cyan-bg: #b4eafc;
+  --course-cyan-ring: #88d1e8;
+  --course-cyan-fg: #122b33;
+  --course-cyan-border: #2e869f;
+  --course-cyan-dot: #2e869f;
   --course-blue-bg: #c3e3ff;
   --course-blue-ring: #9ec8f7;
   --course-blue-fg: #12253b;
   --course-blue-border: #3171b2;
   --course-blue-dot: #3171b2;
-  --course-indigo-bg: #d1deff;
-  --course-indigo-ring: #b1c2f9;
-  --course-indigo-fg: #1d213a;
-  --course-indigo-border: #5769b3;
-  --course-indigo-dot: #5769b3;
+  --course-indigo-bg: #f3d3f8;
+  --course-indigo-ring: #dcb4e4;
+  --course-indigo-fg: #2f1a33;
+  --course-indigo-border: #93569f;
+  --course-indigo-dot: #93569f;
   --course-violet-bg: #e0d9ff;
   --course-violet-ring: #c5bbf4;
   --course-violet-fg: #261c39;
@@ -695,21 +697,21 @@
   --course-teal-fg: #bfe8d9;
   --course-teal-border: #3aa99f;
   --course-teal-dot: #3aa99f;
-  --course-cyan-bg: #002f3c;
-  --course-cyan-ring: #00495a;
-  --course-cyan-fg: #c3e3e1;
-  --course-cyan-border: #3e98af;
-  --course-cyan-dot: #3e98af;
+  --course-cyan-bg: #00303b;
+  --course-cyan-ring: #004959;
+  --course-cyan-fg: #c2e3e0;
+  --course-cyan-border: #3e99ae;
+  --course-cyan-dot: #3e99ae;
   --course-blue-bg: #0b2b45;
   --course-blue-ring: #194365;
   --course-blue-fg: #c6dde8;
   --course-blue-border: #4385be;
   --course-blue-dot: #4385be;
-  --course-indigo-bg: #1c2746;
-  --course-indigo-ring: #2f3d67;
-  --course-indigo-fg: #d4dbe8;
-  --course-indigo-border: #6b82c3;
-  --course-indigo-dot: #6b82c3;
+  --course-indigo-bg: #371e3a;
+  --course-indigo-ring: #533156;
+  --course-indigo-fg: #eed5e2;
+  --course-indigo-border: #ac72b2;
+  --course-indigo-dot: #ac72b2;
   --course-violet-bg: #292344;
   --course-violet-ring: #403864;
   --course-violet-fg: #e2d9e9;
@@ -1276,7 +1278,10 @@
   }
   [data-slot="app-bar"] :is(a[href], button) {
     position: relative;
-    min-width: 32px;
+    /* The bar's one control size (docs/RULES.md, L6); the 44px target
+       below reaches past it. 32px left a real button 4px wider than its
+       first paint's placeholder span (the gate's frame-same, round 8). */
+    min-width: 28px;
   }
   [data-slot="app-bar"] :is(a[href], button)::after {
     content: "";

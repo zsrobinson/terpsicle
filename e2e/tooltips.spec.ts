@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "./sidebar";
 
 // Tooltips where they add something (docs/RULES.md, K3): every control with
@@ -241,6 +241,88 @@ test("every icon in Notifications has a tooltip and none repeats its control", {
   expect(await untipped(page), "controls without a tooltip").toEqual([]);
 });
 
+/**
+ * What an open sidebar tooltip does wrong: leaving the sidebar, or covering
+ * a control on screen that isn't in its trigger's own row.
+ */
+function coverage(trigger: Locator): Promise<string[]> {
+  return trigger.evaluate((el) => {
+    const tipEl = document.querySelector<HTMLElement>("[role=tooltip]");
+    const region = el.closest("aside");
+    if (!tipEl || !region) return ["no tooltip or sidebar"];
+    // Its positioner too: it's as big as the tooltip, and would hide
+    // what's under it from the hit test below.
+    const layer = tipEl.closest<HTMLElement>("[data-floating]") ?? tipEl;
+    const t = tipEl.getBoundingClientRect();
+    const r = region.getBoundingClientRect();
+    const out: string[] = [];
+    const name = (el.getAttribute("data-tooltip") || el.textContent || "")
+      .trim()
+      .slice(0, 40);
+    if (
+      t.left < r.left - 0.5 ||
+      t.right > r.right + 0.5 ||
+      t.top < r.top - 0.5 ||
+      t.bottom > r.bottom + 0.5
+    )
+      out.push(`"${name}" leaves the sidebar`);
+    const row = el.closest("li, [data-glide-item]");
+    for (const c of document.querySelectorAll<HTMLElement>(
+      "button, a[href], [role=button], [role=tab], input, select",
+    )) {
+      if (c.contains(el) || el.contains(c) || row?.contains(c)) continue;
+      const b = c.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0) continue;
+      // On screen where it is: the top thing at its middle, tooltip aside.
+      layer.style.visibility = "hidden";
+      const hit = document.elementFromPoint(
+        b.left + b.width / 2,
+        b.top + b.height / 2,
+      );
+      layer.style.visibility = "";
+      if (!hit || !(c.contains(hit) || hit.contains(c))) continue;
+      const w = Math.min(t.right, b.right) - Math.max(t.left, b.left);
+      const h = Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top);
+      if (w > 1 && h > 1)
+        out.push(
+          `"${name}" covers "${(c.getAttribute("aria-label") || c.textContent || "").trim().slice(0, 30)}"`,
+        );
+    }
+    return out;
+  });
+}
+
+// The facts card's tooltips where they first show, the panel unscrolled:
+// above the card they sat over the course's Remove and Bookmark (review
+// round 8), which the test above, hovering each trigger in the middle of
+// the panel, never saw. A course on the schedule (CMSC351: Remove) and one
+// that isn't (MATH240: Bookmark).
+test("a course's facts tooltips cover none of its controls", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the desktop sidebar");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const tip = page.getByRole("tooltip");
+  const bad: string[] = [];
+  for (const code of ["CMSC351", "MATH240"]) {
+    await page.goto(`/schedule/course/${code}?demo=1`);
+    await settle(page);
+    for (const id of ["usually-offered", "average-gpa", "open-seats"]) {
+      const cell = page.getByTestId(id);
+      await page.mouse.move(1270, 790);
+      await expect(tip).toHaveCount(0);
+      // Where it is, not scrolled anywhere first.
+      const box = await cell.boundingBox();
+      if (!box) throw new Error(`${code}: no ${id}`);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(tip).toBeVisible();
+      await page.waitForTimeout(150);
+      for (const f of await coverage(cell)) bad.push(`${code} ${id}: ${f}`);
+    }
+  }
+  expect(bad, "facts tooltips that cover a control").toEqual([]);
+});
+
 // A sidebar tooltip stays in the sidebar and covers none of its controls
 // (docs/RULES.md, K3): the facts card's "Offered" one sat over the course's
 // Remove and Bookmark and ran over the rail. Every trigger in the sidebar
@@ -298,47 +380,7 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
         .catch(() => false);
       if (!opened) continue;
       await page.waitForTimeout(150);
-      const found = await trigger.evaluate((el) => {
-        const tipEl = document.querySelector<HTMLElement>("[role=tooltip]");
-        const region = el.closest("aside");
-        if (!tipEl || !region) return ["no tooltip or sidebar"];
-        const t = tipEl.getBoundingClientRect();
-        const r = region.getBoundingClientRect();
-        const out: string[] = [];
-        const name = (el.getAttribute("data-tooltip") || el.textContent || "")
-          .trim()
-          .slice(0, 40);
-        if (
-          t.left < r.left - 0.5 ||
-          t.right > r.right + 0.5 ||
-          t.top < r.top - 0.5 ||
-          t.bottom > r.bottom + 0.5
-        )
-          out.push(`"${name}" leaves the sidebar`);
-        const row = el.closest("li, [data-glide-item]");
-        for (const c of document.querySelectorAll<HTMLElement>(
-          "button, a[href], [role=button], [role=tab], input, select",
-        )) {
-          if (c.contains(el) || el.contains(c) || row?.contains(c)) continue;
-          const b = c.getBoundingClientRect();
-          if (b.width === 0 || b.height === 0) continue;
-          // On screen where it is: the top thing at its middle, tooltip aside.
-          tipEl.style.visibility = "hidden";
-          const hit = document.elementFromPoint(
-            b.left + b.width / 2,
-            b.top + b.height / 2,
-          );
-          tipEl.style.visibility = "";
-          if (!hit || !(c.contains(hit) || hit.contains(c))) continue;
-          const w = Math.min(t.right, b.right) - Math.max(t.left, b.left);
-          const h = Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top);
-          if (w > 1 && h > 1)
-            out.push(
-              `"${name}" covers "${(c.getAttribute("aria-label") || c.textContent || "").trim().slice(0, 30)}"`,
-            );
-        }
-        return out;
-      });
+      const found = await coverage(trigger);
       for (const f of found)
         bad.push(`${view.path}${view.tab ? ` ${view.tab}` : ""}: ${f}`);
     }

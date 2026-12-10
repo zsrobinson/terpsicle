@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openScheduleTool } from "./sidebar";
 
 // Course details and the Courses tab at the sidebar's narrowest and default
 // widths, on `pnpm dev:mock` (docs/RULES.md, R-C and R-E): neighbours wrap
@@ -295,3 +296,123 @@ test("the course's code never moves as a section goes in and out", {
   await expect(page.locator('[data-row-action="remove"]')).toHaveCount(0);
   expect(await x()).toBe(before);
 });
+
+// A Mac with a mouse draws classic scrollbars, which take their width out of
+// the panel: at the 320px sidebar the Sections header ran 6px past it
+// ("Grades ↓" cut off) and the panel scrolled sideways (review round 8).
+// Headless Chromium hides scrollbars, so this launches one that shows them.
+test("course details fit the 320px sidebar beside a classic scrollbar", {
+  tag: "@critical",
+}, async ({ playwright, launchOptions, baseURL, isMobile }) => {
+  test.skip(isMobile, "the desktop sidebar");
+  const browser = await playwright.chromium.launch({
+    ...launchOptions,
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  try {
+    const page = await browser.newPage({ baseURL });
+    await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
+    const bad: string[] = [];
+    for (const width of [768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      // CMSC131: enough sections for "Only fits", and instructors' groups.
+      await page.goto("/schedule/course/CMSC131?demo=1");
+      await expect(
+        page.getByTestId("sections").getByRole("button", { name: "Only fits" }),
+      ).toBeVisible({ timeout: 20_000 });
+      await page.getByRole("separator", { name: "Sidebar width" }).focus();
+      await page.keyboard.press("Home");
+      await expect.poll(() => widthOf(page)).toBe(320);
+      await page.mouse.move(width - 10, 890);
+      const found = await sidebar(page).evaluate((aside) => {
+        const out: string[] = [];
+        const words = (e: Element) =>
+          (e.getAttribute("aria-label") || e.textContent || "")
+            .trim()
+            .slice(0, 30);
+        for (const el of aside.querySelectorAll<HTMLElement>("*")) {
+          if (!el.checkVisibility() || el.clientWidth === 0) continue;
+          const { overflowX } = getComputedStyle(el);
+          if (
+            /auto|scroll/.test(overflowX) &&
+            el.scrollWidth > el.clientWidth + 1
+          )
+            out.push(
+              `${el.className.slice(0, 40)} scrolls sideways (${el.scrollWidth} in ${el.clientWidth})`,
+            );
+        }
+        // Every control whole inside the panel's visible width.
+        for (const c of aside.querySelectorAll<HTMLElement>(
+          "button, a[href], [role=button]",
+        )) {
+          if (!c.checkVisibility() || c.offsetWidth === 0) continue;
+          let clip = c.parentElement;
+          while (
+            clip &&
+            clip !== aside &&
+            getComputedStyle(clip).overflowX === "visible"
+          )
+            clip = clip.parentElement;
+          if (!clip) continue;
+          const box = clip.getBoundingClientRect();
+          const right = box.left + clip.clientLeft + clip.clientWidth;
+          const b = c.getBoundingClientRect();
+          if (b.right > right + 0.5 || b.left < box.left - 0.5)
+            out.push(
+              `"${words(c)}" cut off (${Math.round(b.left)}–${Math.round(b.right)} in ${Math.round(box.left)}–${Math.round(right)})`,
+            );
+        }
+        return out;
+      });
+      for (const f of found) bad.push(`${width}px: ${f}`);
+    }
+    expect(bad).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+// Generate's course rows give their words the room (docs/RULES.md, R-E):
+// "Introduction to / Linear Algebra" wrapped beside an 88px "Required"
+// (review round 8). Nothing on a line beside a row's chip wraps.
+for (const width of [320, 360]) {
+  test(`no Generate course's words wrap beside its chip at ${width}px`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop sidebar's widths");
+    await openAt(page, "/schedule/courses?demo=1", width);
+    await openScheduleTool(page, false, "Generate");
+    const rows = page.locator('[data-testid^="gen-course-"]');
+    await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+    const found = await rows.evaluateAll((lis) =>
+      lis.flatMap((li) => {
+        const chip = li.querySelector<HTMLElement>("[data-chip]");
+        if (!chip) return [];
+        const c = chip.getBoundingClientRect();
+        const out: string[] = [];
+        // Every run of words in the row: its code and its title.
+        const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const el = n.parentElement;
+          if (!el || chip.contains(el) || !n.textContent?.trim()) continue;
+          if (el.closest("button")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          const lines = new Set(
+            [...range.getClientRects()].map((r) => Math.round(r.top)),
+          );
+          const box = range.getBoundingClientRect();
+          // Beside the chip: on a line it shares.
+          const beside = box.top < c.bottom - 1 && box.bottom > c.top + 1;
+          if (beside && lines.size > 1)
+            out.push(
+              `${li.dataset.testid}: "${n.textContent.trim()}" wraps beside its chip`,
+            );
+        }
+        return out;
+      }),
+    );
+    expect(await rows.count()).toBeGreaterThan(2);
+    expect(found).toEqual([]);
+  });
+}

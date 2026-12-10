@@ -19,7 +19,9 @@ import { WithTooltip } from "~/ui/tooltip";
 import {
   CourseDot,
   HOME_ROW,
+  HOME_ROW_TARGET,
   HomeError,
+  HomeList,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -86,12 +88,13 @@ export function ChatSection({
       ) : courses.length === 0 ? (
         <HomeNote>You're all caught up.</HomeNote>
       ) : (
-        <ul aria-label="Unread chat">
+        <HomeList label="Unread chat">
           {courses.map((c) => (
             <ListRow
               key={c.courseCode}
               as="li"
-              className={`${HOME_ROW} relative hover:bg-hover`}
+              className={`${HOME_ROW} relative`}
+              {...HOME_ROW_TARGET}
               trail={
                 <span className="tnum font-medium text-fg">
                   {unreadWords(c.unread)}
@@ -113,7 +116,7 @@ export function ChatSection({
               </WithTooltip>
             </ListRow>
           ))}
-        </ul>
+        </HomeList>
       )}
     </HomeSection>
   );

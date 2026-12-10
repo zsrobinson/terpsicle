@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Bot, ChevronsUpDown, Info } from "lucide-react";
 import { HOME_PATH, STAY_PARAM } from "~/core/routing";
 import { useAccount } from "~/features/auth/account-store";
@@ -34,6 +35,12 @@ import { LegalMenuItems } from "./legal-menu-items";
 // shell also renders outside a router (tests), and `/`'s head script needs a
 // full load to see ?stay.
 
+/**
+ * The trigger's names, the wordmark and the product's: words for a screen
+ * reader alone where the scheduler's tabs need their room (level 6).
+ */
+const MENU_NAME = "flex [:root[data-bar-crowd~='6']_&]:sr-only";
+
 /** What Home holds, as each product's line says what it's for. */
 const HOME_HINT = "Today's classes and what's due";
 
@@ -67,19 +74,31 @@ export function ProductMenu({
       trigger={
         <button
           type="button"
-          className="-mx-1 flex h-8 shrink-0 items-center gap-2 px-1 transition-colors hover:bg-hover data-popup-open:bg-hover"
+          className="-mx-1 flex h-7 shrink-0 items-center gap-2 px-1 transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           <Mark id="umbrella" size={20} label="Terpsicle" />
           {/* The scheduler's phone bar keeps its width for the term and
-              the plan's name: the umbrella alone opens the menu there. */}
-          {compact ? null : <Wordmark />}
+              the plan's name: the umbrella alone opens the menu there. So
+              does a scheduler's bar whose schedule tabs need the room
+              (level 6, ~/features/schedule/bar-room): the marks alone,
+              their names in the menu they open. */}
+          {compact ? null : (
+            <span data-menu-name="" className={MENU_NAME}>
+              <Wordmark />
+            </span>
+          )}
           {here && !compact ? (
             <>
               <span aria-hidden="true" className="text-faint">
                 /
               </span>
               <Mark id={here.id} size={20} />
-              <span className="font-semibold text-sm">{here.label}</span>
+              <span
+                data-menu-name=""
+                className={cn("font-semibold text-sm", MENU_NAME)}
+              >
+                {here.label}
+              </span>
             </>
           ) : null}
           <ChevronsUpDown size={12} aria-hidden="true" className="text-muted" />

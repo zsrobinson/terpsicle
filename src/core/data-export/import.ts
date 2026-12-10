@@ -197,7 +197,7 @@ function listOf(parts: readonly string[]): string {
 export function importSummary(plan: ImportPlan): string {
   const parts = [
     plan.added.plans.length > 0 &&
-      count(plan.added.plans.length, "plan", "plans"),
+      count(plan.added.plans.length, "schedule", "schedules"),
     plan.added.fourYear.length > 0 &&
       count(plan.added.fourYear.length, "four-year plan", "four-year plans"),
     plan.tasks.length > 0 && count(plan.tasks.length, "task", "tasks"),

@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
+import {
+  Armchair,
+  CalendarCheck,
+  ChartNoAxesColumnIncreasing,
+  ChevronDown,
+  GraduationCap,
+  Hash,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { GEN_ED_LABELS, type GenEdCode } from "~/core/schema";
 import {
@@ -19,7 +26,11 @@ import { WithTooltip } from "./tooltip";
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
 // toggles, the kit's chips (./chip), selected while they're narrowing the
 // results. A product shows the ones its data can answer: Plan has no
-// sections, so no Fits my schedule or Open seats.
+// sections, so no Fits my schedule or Open seats. Each has its own icon,
+// which its check takes the place of while it's on, and says only its
+// label: how many picks it has is in the search's summary line
+// (`filterPickWords`), so a chip holds no room for words it isn't showing
+// (docs/RULES.md, R-C).
 
 export type FilterName =
   | "gen-eds"
@@ -29,10 +40,10 @@ export type FilterName =
   | "level";
 
 export const ALL_FILTERS: readonly FilterName[] = [
+  "fits",
   "gen-eds",
   "credits",
   "open-seats",
-  "fits",
   "level",
 ];
 
@@ -72,9 +83,22 @@ export function FilterChips({
       data-testid="search-filters"
       className={cn("flex flex-wrap items-center gap-x-1", CHIP_ROWS)}
     >
+      {show.includes("fits") ? (
+        <ToggleChip
+          // Its whole name on the chip (the owner, round 7: "Fits my schedule").
+          label="Fits my schedule"
+          icon={<CalendarCheck />}
+          tooltip="Only courses with a section that fits your classes, blocks and travel time"
+          on={filters.fitsMyPlan}
+          onToggle={() =>
+            change("fits", { ...filters, fitsMyPlan: !filters.fitsMyPlan })
+          }
+        />
+      ) : null}
       {show.includes("gen-eds") ? (
         <MultiChip
           label="Gen-eds"
+          icon={<GraduationCap />}
           tooltip="Only courses that count for these GenEds. Typing one, like DSNS, picks it too"
           picked={filters.genEds}
           options={GEN_EDS.map((code) => ({
@@ -100,6 +124,7 @@ export function FilterChips({
       {show.includes("credits") ? (
         <MultiChip
           label="Credits"
+          icon={<Hash />}
           tooltip="Only courses worth these credits. Typing 3cr picks one too"
           picked={filters.credits}
           format={(n) => (n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n))}
@@ -122,6 +147,7 @@ export function FilterChips({
         <ToggleChip
           label="Open seats"
           shown="Open"
+          icon={<Armchair />}
           tooltip="Only courses with a section that has a seat open"
           on={filters.openSeats}
           onToggle={() =>
@@ -132,19 +158,10 @@ export function FilterChips({
           }
         />
       ) : null}
-      {show.includes("fits") ? (
-        <ToggleChip
-          label="Fits my schedule"
-          tooltip="Only courses with a section that fits your classes, blocks and travel time"
-          on={filters.fitsMyPlan}
-          onToggle={() =>
-            change("fits", { ...filters, fitsMyPlan: !filters.fitsMyPlan })
-          }
-        />
-      ) : null}
       {show.includes("level") ? (
         <MultiChip
           label="Level"
+          icon={<ChartNoAxesColumnIncreasing />}
           tooltip="Only courses at these levels. Typing 400s picks one too"
           picked={filters.levels}
           format={(n) => `${n}s`}
@@ -164,6 +181,7 @@ export function FilterChips({
 function ToggleChip({
   label,
   shown = label,
+  icon,
   tooltip,
   on,
   onToggle,
@@ -171,6 +189,7 @@ function ToggleChip({
   label: string;
   /** A shorter word on the chip; its name stays `label`, which starts with it (WCAG 2.5.3). */
   shown?: string;
+  icon: ReactNode;
   tooltip: string;
   on: boolean;
   onToggle: () => void;
@@ -179,6 +198,7 @@ function ToggleChip({
     <WithTooltip label={tooltip}>
       <Chip
         on={on}
+        icon={icon}
         aria-pressed={on}
         aria-label={shown === label ? undefined : label}
         onClick={onToggle}
@@ -191,6 +211,7 @@ function ToggleChip({
 
 function MultiChip<T extends string | number>({
   label,
+  icon,
   tooltip,
   picked,
   options,
@@ -199,6 +220,7 @@ function MultiChip<T extends string | number>({
   heading,
 }: {
   label: string;
+  icon: ReactNode;
   tooltip: string;
   picked: readonly T[];
   options: readonly { value: T; label: ReactNode }[];
@@ -212,20 +234,9 @@ function MultiChip<T extends string | number>({
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
-  // One rule for every filter chip (docs/RULES.md, R-C): its label alone
-  // when nothing's picked, its label and how many when something is
-  // ("Credits 1", "Gen-eds 2"). The picks themselves are in its name and
-  // its menu.
-  const face = (text: string) => (
-    <>
-      <span className="tabular-nums">{text}</span>
-      {/* Rhea's inline-end icon: the chip's end tightens around it. */}
-      <ChevronDown data-icon="inline-end" aria-hidden="true" />
-    </>
-  );
-  // It hugs its words: the only face laid out unseen is its "on" one at a
-  // one-digit count (tabular figures, so 1 to 9 are one width), so turning
-  // on and picking up to nine never change its size (RULES R-C).
+  // Its label alone, on or off (docs/RULES.md, R-C): its check says it's
+  // narrowing, its name and its menu say to what, and the search's summary
+  // line says how many.
   return (
     <ActionMenu
       title={label}
@@ -234,10 +245,12 @@ function MultiChip<T extends string | number>({
       trigger={
         <Chip
           on={active}
-          faces={[face(`${label} 0`)]}
+          icon={icon}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
-          {face(active ? `${label} ${picked.length}` : label)}
+          {label}
+          {/* Rhea's inline-end icon: the chip's end tightens around it. */}
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>
       }
     >
@@ -254,4 +267,22 @@ function MultiChip<T extends string | number>({
       </ActionMenuGroup>
     </ActionMenu>
   );
+}
+
+/**
+ * How many picks each pick-many filter has, for the search's summary line:
+ * "Gen-eds 2", "Level 1". The chips say only their labels.
+ */
+export function filterPickWords(
+  filters: SearchFilters,
+  show: readonly FilterName[] = ALL_FILTERS,
+): string[] {
+  const counts: [FilterName, string, number][] = [
+    ["gen-eds", "Gen-eds", filters.genEds.length],
+    ["credits", "Credits", filters.credits.length],
+    ["level", "Level", filters.levels.length],
+  ];
+  return counts
+    .filter(([name, , n]) => n > 0 && show.includes(name))
+    .map(([, label, n]) => `${label} ${n}`);
 }

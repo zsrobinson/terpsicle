@@ -232,7 +232,7 @@ describe("the top bar's account button", () => {
     // What signing in adds here, in Schedule.
     expect(
       await screen.findByRole("tooltip", {
-        name: "Sign in to keep your plans on every device and watch for a seat when a section's full.",
+        name: "Sign in to keep your schedules on every device and watch for a seat when a section's full.",
       }),
     ).toBeInTheDocument();
     // jsdom can't navigate: keep the click on the page.
@@ -689,7 +689,7 @@ describe("/settings", () => {
     expect(client.auth.signOut).toHaveBeenCalledWith({ removeLocal: true });
     expect(
       await screen.findByText(
-        "Your plans are removed from this browser. They're still on your account.",
+        "Your schedules and plans are removed from this browser. They're still on your account.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).toBeNull();

@@ -1,13 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronDown } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
-import { rememberFrame } from "~/lib/boot-hints";
+import {
+  BAR_CROWD_ATTR,
+  crowdLevel,
+  rememberFrame,
+  rememberWidth,
+} from "~/lib/boot-hints";
 import { crossLinkClicked } from "~/lib/cross-link";
 import { useCatalog } from "~/state/catalog-store";
 import {
@@ -50,6 +55,8 @@ export function TermSwitcher() {
     if (name) rememberFrame({ term: { name, short: shortTermName(name) } });
   }, [name]);
 
+  const trigger = useTriggerWidth();
+
   if (!terms || !term) return <TermPlaceholder failed={failed} />;
   if (sharing)
     return (
@@ -65,7 +72,12 @@ export function TermSwitcher() {
       tooltip="Switch term"
       className="min-w-[240px]"
       trigger={
-        <button type="button" aria-label={term.name} className={TERM_TRIGGER}>
+        <button
+          ref={trigger}
+          type="button"
+          aria-label={term.name}
+          className={TERM_TRIGGER}
+        >
           {/* "Spring ’27" until the bar is wide (1536px, where the Early
               access chip comes back), so the tag and the plans' names fit. */}
           <span className="hidden min-w-0 truncate 2xl:inline">
@@ -77,12 +89,25 @@ export function TermSwitcher() {
           >
             {shortTermName(term.name)}
           </span>
-          <TermTag tag={termTagOf(term.id, tags)} />
+          {termTagOf(term.id, tags) ? (
+            // Gives way where the schedule tabs need its room (level 5,
+            // ./bar-room), the chevron in its place.
+            <span
+              data-term-tag=""
+              className="flex [:root[data-bar-crowd~='5']_&]:hidden"
+            >
+              <TermTag tag={termTagOf(term.id, tags)} />
+            </span>
+          ) : null}
           {/* Until 1536px a tagged term ends at its tag: the plan tabs need the room. */}
           <ChevronDown
             data-icon="inline-end"
             aria-hidden="true"
-            className={termTagOf(term.id, tags) ? "max-2xl:hidden" : undefined}
+            className={
+              termTagOf(term.id, tags)
+                ? "max-2xl:hidden [:root[data-bar-crowd~='5']_&]:block"
+                : undefined
+            }
           />
         </button>
       }
@@ -97,6 +122,35 @@ export function TermSwitcher() {
       <ViewFourYearItem termId={term.id} />
     </ActionMenu>
   );
+}
+
+/**
+ * Keeps the picker's width in the frame snapshot, for each of its shapes
+ * (the short name or the long, its tag or not), so the next first paint
+ * holds its slot at that width (./term-slot): no hole beside it, and
+ * nothing moves as it arrives. Not while its slot cuts it short.
+ */
+function useTriggerWidth() {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const button = ref.current;
+    if (!button || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const width = button.getBoundingClientRect().width;
+      const cut = [...button.querySelectorAll<HTMLElement>(".truncate")].some(
+        (name) => name.scrollWidth > name.clientWidth,
+      );
+      if (width === 0 || cut) return;
+      const long = window.innerWidth >= 1536;
+      const level = crowdLevel(
+        document.documentElement.getAttribute(BAR_CROWD_ATTR),
+      );
+      rememberWidth(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`, width);
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  });
+  return ref;
 }
 
 /**

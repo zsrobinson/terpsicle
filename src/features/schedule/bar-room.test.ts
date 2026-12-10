@@ -1,43 +1,79 @@
 import { describe, expect, it } from "vitest";
 import { barBandOf, frameSnapshotOf } from "~/lib/boot-hints";
-import { barCrowd } from "./bar-room";
+import { barCrowd, crowdThresholds } from "./bar-room";
 
 describe("barCrowd", () => {
-  // The chip and the credits give 200, the names 250, the marks 60.
-  const at = (room: number, now: 0 | 1 | 2 | 3 = 0) =>
-    barCrowd({ room, need: 300, grows: [200, 250, 60], now });
+  // The chip and the credits give 200, the names 250, the marks 60,
+  // Feedback's word 75, the term's tag 30, the product menu's names 150.
+  const grows = [200, 250, 60, 75, 30, 150];
+  const at = (room: number, now = 0) =>
+    barCrowd({ room, need: 300, grows, now });
 
   it("keeps everything where the tabs fit beside it", () => {
-    expect(at(810)).toBe(0);
+    expect(at(1065)).toBe(0);
   });
 
-  it("takes the chip and the credits first, then the names, then the marks", () => {
-    expect(at(809)).toBe(1);
-    expect(at(610)).toBe(1);
-    expect(at(609)).toBe(2);
-    expect(at(360)).toBe(2);
-    expect(at(359)).toBe(3);
-    expect(at(100)).toBe(3);
+  it("gives way in turn: the chip and credits, the names, the marks, Feedback's word, the tag, the menu's names", () => {
+    expect(at(1064)).toBe(1);
+    expect(at(865)).toBe(1);
+    expect(at(864)).toBe(2);
+    expect(at(615)).toBe(2);
+    expect(at(614)).toBe(3);
+    expect(at(555)).toBe(3);
+    expect(at(554)).toBe(4);
+    expect(at(480)).toBe(4);
+    expect(at(479)).toBe(5);
+    expect(at(450)).toBe(5);
+    expect(at(449)).toBe(6);
+    expect(at(100)).toBe(6);
   });
 
   it("decides from room that doesn't depend on it, a pixel's give on the way back", () => {
-    expect(at(810, 3)).toBe(1);
-    expect(at(811, 3)).toBe(0);
+    expect(at(1065, 6)).toBe(1);
+    expect(at(1066, 6)).toBe(0);
   });
 
   it("skips what isn't there at this width", () => {
     expect(
-      barCrowd({ room: 200, need: 300, grows: [0, 250, 60], now: 0 }),
+      barCrowd({ room: 400, need: 300, grows: [0, 0, 0, 0, 30, 150], now: 0 }),
+    ).toBe(6);
+    expect(
+      barCrowd({ room: 100, need: 300, grows: [0, 250, 60, 0, 0, 0], now: 0 }),
     ).toBe(3);
-    expect(barCrowd({ room: 100, need: 300, grows: [0, 0, 0], now: 0 })).toBe(
-      0,
-    );
+    expect(
+      barCrowd({ room: 100, need: 300, grows: [0, 0, 0, 0, 0, 0], now: 0 }),
+    ).toBe(0);
+  });
+});
+
+describe("crowdThresholds", () => {
+  it("gives the window width below which each level is taken, 0 past the last that gives", () => {
+    expect(crowdThresholds(1000, [0, 250, 60, 75, 0, 0])).toEqual([
+      1385, 1385, 1135, 1075, 0, 0,
+    ]);
+  });
+
+  it("agrees with barCrowd: the head script's level is the one the bar settles on", () => {
+    const grows = [0, 250, 60, 75, 30, 150];
+    // The window less the strip's room is 700; the tabs need 300.
+    const at = crowdThresholds(700 + 300, grows);
+    for (let width = 900; width <= 1700; width += 7) {
+      const room = width - 700;
+      let level = 0;
+      at.forEach((from, i) => {
+        if (width < from) level = i + 1;
+      });
+      expect(barCrowd({ room, need: 300, grows, now: 0 }), `${width}px`).toBe(
+        level,
+      );
+    }
   });
 });
 
 describe("the bar's bands and snapshot", () => {
   it("bands the window as the CSS does", () => {
-    expect(barBandOf(1099)).toBeNull();
+    expect(barBandOf(1023)).toBeNull();
+    expect(barBandOf(1024)).toBe("s");
     expect(barBandOf(1100)).toBe("m");
     expect(barBandOf(1360)).toBe("n");
     expect(barBandOf(1536)).toBe("w");
@@ -45,11 +81,30 @@ describe("the bar's bands and snapshot", () => {
     expect(barBandOf(1680)).toBe("x");
   });
 
-  it("keeps only numbers for the bar's bands", () => {
+  it("keeps only a number for each level of the bar's bands", () => {
     expect(
       frameSnapshotOf({
-        bar: { n: [1531, 1531, 1300], w: ["x", 2, 3], x: [1, 2], z: [1, 2, 3] },
+        bar: {
+          n: [1531, 1531, 1300, 1200, 0, 0],
+          w: ["x", 2, 3, 4, 5, 6],
+          x: [1, 2, 3],
+          z: [1, 2, 3, 4, 5, 6],
+        },
       }),
-    ).toEqual({ bar: { n: [1531, 1531, 1300] } });
+    ).toEqual({ bar: { n: [1531, 1531, 1300, 1200, 0, 0] } });
+  });
+
+  it("keeps only the slots' widths it knows, in range", () => {
+    expect(
+      frameSnapshotOf({
+        widths: {
+          "term-s": 125.333,
+          "problems-l": 0,
+          credits: -4,
+          "problems-s": "48",
+          other: 10,
+        },
+      }),
+    ).toEqual({ widths: { "term-s": 125.33, "problems-l": 0 } });
   });
 });

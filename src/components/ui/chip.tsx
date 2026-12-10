@@ -93,6 +93,30 @@ export function ChipCheck({ on }: { on: boolean }) {
 }
 
 /**
+ * A chip's own icon, which turns into the check when it's on: one 16px box
+ * either way, so the chip holds no blank room for a check it doesn't show
+ * and doesn't change size as it toggles (docs/RULES.md, R-C). The two
+ * cross-fade on the quick token; Reduce Motion swaps them. Decorative, as
+ * the check is.
+ */
+function ChipIcon({ on, icon }: { on: boolean; icon: ReactNode }) {
+  const fade =
+    "col-start-1 row-start-1 flex transition-opacity duration-(--dur-quick) ease-out motion-reduce:transition-none";
+  return (
+    <span
+      aria-hidden="true"
+      data-chip-check={on ? "on" : "off"}
+      className="grid size-4 shrink-0 place-items-center"
+    >
+      <span className={cn(fade, on ? "opacity-0" : "opacity-100")}>{icon}</span>
+      <span className={cn(fade, on ? "opacity-100" : "opacity-0")}>
+        <Check className="size-3.5" strokeWidth={2.5} />
+      </span>
+    </span>
+  );
+}
+
+/**
  * A chip: a button with `chipClass`, its check first. Say what it is with
  * ARIA: `aria-pressed` for a toggle, `role="radio"` and `aria-checked` in a
  * pick-one group (a block's preset), `aria-expanded` for a menu's trigger.
@@ -102,20 +126,30 @@ export function Chip({
   className,
   children,
   type = "button",
+  icon,
   faces = [],
   ...props
 }: ComponentProps<"button"> & {
   on: boolean;
   /**
-   * The other words this chip can come to show (a filter's pick, "Level
-   * 400s"): each is laid out unseen too, so it keeps the widest of them.
+   * A lucide icon at its start that the check takes the place of when it's
+   * on (Search's filters): it hugs its words, with no room held for a check.
+   */
+  icon?: ReactNode;
+  /**
+   * The other words this chip can come to show: each is laid out unseen
+   * too, so it keeps the widest of them.
    */
   faces?: readonly ReactNode[];
 }) {
   // Every chip keeps the width it has when on, so turning it on or off
   // never changes its size or moves the chips after it (docs/RULES.md,
   // R-C): an unseen copy of its "on" face (check and medium words) sets
-  // the width, and the face you see sits over it.
+  // the width, and the face you see sits over it. With an icon, the check
+  // takes the icon's box, so that copy only holds the medium words' few
+  // pixels.
+  const lead = (shown: boolean) =>
+    icon ? <ChipIcon on={shown} icon={icon} /> : <ChipCheck on={shown} />;
   return (
     <button
       type={type}
@@ -123,14 +157,20 @@ export function Chip({
       // Kept where a tooltip's trigger takes `data-slot` for its own
       // (e2e/interaction/chip-rows.spec.ts finds every chip by it).
       data-chip=""
-      className={cn(chipClass(on, true), "grid", className)}
+      className={cn(
+        chipClass(on, true),
+        "grid",
+        // Rhea's toggle beside a leading icon.
+        icon !== undefined && "pl-2",
+        className,
+      )}
       {...props}
     >
       <span
         aria-hidden="true"
         className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
       >
-        <ChipCheck on />
+        {lead(true)}
         {children}
       </span>
       {faces.map((face, i) => (
@@ -141,12 +181,12 @@ export function Chip({
           aria-hidden="true"
           className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
         >
-          <ChipCheck on />
+          {lead(true)}
           {face}
         </span>
       ))}
       <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
-        <ChipCheck on={on} />
+        {lead(on)}
         {children}
       </span>
     </button>

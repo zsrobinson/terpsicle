@@ -208,7 +208,7 @@ function AddRow({ who }: { who: DataWho }) {
       />
       <DataRow
         title="Add a data file"
-        description={`Adds the ${who.signedIn && who.todo ? "plans, four-year plans, settings and Todo tasks" : "plans, four-year plans and settings"} from a file you downloaded here to ${where}. Nothing you have is replaced: a plan that's different in the file is added as a copy.`}
+        description={`Adds the ${who.signedIn && who.todo ? "schedules, four-year plans, settings and Todo tasks" : "schedules, four-year plans and settings"} from a file you downloaded here to ${where}. Nothing you have is replaced: a schedule or plan that's different in the file is added as a copy.`}
         action={
           <WithTooltip label="Choose a Terpsicle data file (.json)">
             <Button
@@ -240,12 +240,26 @@ function AddRow({ who }: { who: DataWho }) {
   );
 }
 
+/** "2 schedules and 1 four-year plan are": what's in the file and here already. */
+function alreadyHere(same: { plans: number; fourYear: number }): string {
+  const parts = [
+    same.plans > 0 && count(same.plans, "schedule", "schedules"),
+    same.fourYear > 0 &&
+      count(same.fourYear, "four-year plan", "four-year plans"),
+  ].filter((p): p is string => typeof p === "string");
+  return `${parts.join(" and ")} ${same.plans + same.fourYear === 1 ? "is" : "are"}`;
+}
+
+function capitalized(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function addedMessage(
   counts: { plans: number; fourYear: number; tasks: number },
   settings: boolean,
 ): string {
   const parts = [
-    counts.plans > 0 && count(counts.plans, "plan", "plans"),
+    counts.plans > 0 && count(counts.plans, "schedule", "schedules"),
     counts.fourYear > 0 &&
       count(counts.fourYear, "four-year plan", "four-year plans"),
     counts.tasks > 0 && count(counts.tasks, "task", "tasks"),
@@ -305,8 +319,8 @@ function ImportPreview({
           {[
             same > 0 &&
               (nothing
-                ? `Its ${count(same, "plan is", "plans are")} already here.`
-                : `${count(same, "plan is", "plans are")} already here, unchanged.`),
+                ? `Its ${alreadyHere(plan.same)} already here.`
+                : `${capitalized(alreadyHere(plan.same))} already here, unchanged.`),
             plan.settingsChanged &&
               names.length > 0 &&
               "Settings you don't have yet, like course colors and blocks, are added; yours stay.",

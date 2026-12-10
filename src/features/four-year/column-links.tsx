@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { useId } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -29,8 +30,12 @@ import { useModel } from "./model";
 
 // Items of the card's list: the card's gliding fill is their hover, at
 // the rows' corner (docs/RULES.md, R2, M1), with the rows' 8px padding.
+// Row actions, as "Add a course" is: each a row of the card's list, as
+// wide as it, 28px, the rows' 10px corner (R2), so the fill slides from
+// one to the next and never meets empty space beside a short link (review
+// r8: it faded between "Add a course" and "View schedule").
 const LINK = cn(
-  "inline-flex h-7 shrink-0 items-center px-2 font-medium text-fg max-md:h-11",
+  "flex h-7 w-full min-w-0 items-center gap-2 px-2 font-medium text-fg max-md:h-11",
   RADIUS.row,
 );
 
@@ -68,35 +73,39 @@ function ViewSchedule({ termId }: { termId: TermId }) {
     ? sectionsLine(linked.name, placedInPlan(courses, linked))
     : null;
   const term = termLabel(termId);
+  const countId = useId();
   return (
-    <>
-      <WithTooltip
-        // Under the card, not over its "Add a course".
-        side="bottom"
-        label={
-          linked
-            ? `Open ${linked.name}, your main plan for ${term}, in Schedule`
-            : `Start a ${term} schedule with this semester's courses`
-        }
+    <WithTooltip
+      // Under the card, not over its "Add a course".
+      side="bottom"
+      label={
+        linked
+          ? `Open ${linked.name}, your main schedule for ${term}, in Schedule`
+          : `Start a ${term} schedule with this semester's courses`
+      }
+    >
+      <Link
+        to="/schedule/courses"
+        search={{ term: termId, from: "plan" }}
+        onClick={() => crossLinkClicked("plan", "schedule")}
+        aria-describedby={short ? countId : undefined}
+        className={LINK}
       >
-        <Link
-          to="/schedule/courses"
-          search={{ term: termId, from: "plan" }}
-          onClick={() => crossLinkClicked("plan", "schedule")}
-          className={LINK}
-        >
-          <IntegrationLabel product="schedule" />
-        </Link>
-      </WithTooltip>
-      {short ? (
-        <span
-          data-testid="linked-plan-count"
-          className="tnum min-w-0 text-muted"
-        >
-          {short}
-        </span>
-      ) : null}
-    </>
+        <IntegrationLabel product="schedule" className="shrink-0" />
+        {short ? (
+          // In the row, so the row is one target; out of its name, which
+          // stays "View schedule", and read as its description.
+          <span
+            id={countId}
+            aria-hidden="true"
+            data-testid="linked-plan-count"
+            className="tnum min-w-0 truncate font-normal text-muted"
+          >
+            {short}
+          </span>
+        ) : null}
+      </Link>
+    </WithTooltip>
   );
 }
 
@@ -134,8 +143,8 @@ export function SemesterFoot({
   if (!schedule && !todos) return null;
   return (
     // 4px in, so the links' words, inside their own 8px, line up with the
-    // courses' dots.
-    <div className="flex flex-wrap items-center gap-y-0.5 px-1 pb-1 text-xs">
+    // courses' dots; a row each, 4px apart as the list's rows are (R2).
+    <div className="flex flex-col gap-1 px-1 pb-1 text-xs">
       {schedule ? <ViewSchedule termId={termId} /> : null}
       {todos ? <ViewTodos /> : null}
     </div>

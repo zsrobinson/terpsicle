@@ -32,7 +32,7 @@ export function ShareButton({
   note,
   onCopied,
   onShared,
-  tooltip = "Share a link to this plan",
+  tooltip = "Share a link to this schedule",
   children,
   className,
 }: {

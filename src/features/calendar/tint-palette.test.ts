@@ -1,5 +1,10 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { courseColorTokens } from "~/core/color";
+import {
+  COURSE_COLOR_HUE,
+  courseColorTokens,
+  defaultCourseColor,
+} from "~/core/color";
 import { COURSE_COLORS } from "~/core/schema";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 
@@ -22,10 +27,18 @@ const MODES: Theme[] = ["light", "dark"];
 /** A block's fill against the page: clearly a shape, not a smudge. */
 const MIN_FILL = 1.25;
 /**
- * Two course fills apart by at least CSS Color 4's just-noticeable
- * difference in OKLab (deltaEOK 0.02), so neighbouring hues never read as one.
+ * Every two courses apart in OKLab (deltaEOK; CSS Color 4's just-noticeable
+ * difference is 0.02), part by part. Review r8: violet and indigo were the
+ * same color in both themes (fills 0.022, rings 0.027, bars 0.042). Ten
+ * fills at one lightness and chroma can't sit further apart than about
+ * 0.026 in sRGB, so the bars, a block's loudest part, carry the most.
  */
-const MIN_DELTA_E = 0.02;
+const MIN_DELTA_E = { bg: 0.025, ring: 0.03, border: 0.05 } as const;
+/**
+ * Two courses added one after the other: far apart, not merely apart
+ * (r8: the 2nd and 3rd courses got violet and indigo).
+ */
+const MIN_NEXT_DELTA_E = 0.04;
 
 function rgb(value: string | undefined): [number, number, number] {
   const m = /^#([0-9a-f]{6})$/i.exec(value ?? "");
@@ -99,17 +112,57 @@ describe("the course palette on the calendar", () => {
       expect(low).toEqual([]);
     });
 
-    it(`keeps every two course fills visibly apart in ${mode}`, () => {
-      const close = COURSE_COLORS.flatMap((a, i) =>
-        COURSE_COLORS.slice(i + 1).flatMap((b) => {
-          const d = deltaE(
-            token(mode, courseColorTokens(a).bg),
-            token(mode, courseColorTokens(b).bg),
-          );
-          return d < MIN_DELTA_E ? [`${a}–${b} ${d.toFixed(3)}`] : [];
-        }),
+    for (const part of ["bg", "ring", "border"] as const) {
+      it(`keeps every two courses' ${part} visibly apart in ${mode}`, () => {
+        const close = COURSE_COLORS.flatMap((a, i) =>
+          COURSE_COLORS.slice(i + 1).flatMap((b) => {
+            const d = deltaE(
+              token(mode, courseColorTokens(a)[part]),
+              token(mode, courseColorTokens(b)[part]),
+            );
+            return d < MIN_DELTA_E[part] ? [`${a}–${b} ${d.toFixed(3)}`] : [];
+          }),
+        );
+        expect(close).toEqual([]);
+      });
+    }
+
+    it(`gives two courses added one after the other far-apart fills in ${mode}`, () => {
+      fc.assert(
+        fc.property(
+          fc.uniqueArray(fc.stringMatching(/^[A-Z]{4}\d{3}$/), {
+            minLength: 2,
+            maxLength: COURSE_COLORS.length,
+          }),
+          (codes) => {
+            const added: (typeof COURSE_COLORS)[number][] = [];
+            for (const code of codes) {
+              const color = defaultCourseColor(code, added);
+              const last = added.at(-1);
+              if (last !== undefined) {
+                const fill = (c: typeof color) =>
+                  token(mode, courseColorTokens(c).bg);
+                expect(
+                  deltaE(fill(last), fill(color)),
+                  `${last} then ${color}`,
+                ).toBeGreaterThanOrEqual(MIN_NEXT_DELTA_E);
+              }
+              added.push(color);
+            }
+          },
+        ),
       );
-      expect(close).toEqual([]);
     });
   }
+
+  it("knows each color's hue as its bar is painted", () => {
+    const off = COURSE_COLORS.flatMap((id) => {
+      const [, a, b] = oklab(token("light", courseColorTokens(id).border));
+      const h = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+      return Math.abs(h - COURSE_COLOR_HUE[id]) > 2
+        ? [`${id} ${h.toFixed(0)} ≠ ${COURSE_COLOR_HUE[id]}`]
+        : [];
+    });
+    expect(off).toEqual([]);
+  });
 });

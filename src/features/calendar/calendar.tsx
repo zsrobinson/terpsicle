@@ -1018,7 +1018,13 @@ function Grid({
           >
             {things.map((thing) => thing.node)}
             {draft?.days.includes(column.day) ? (
-              <DraftOutline style={draftBox(draft.start, draft.end)} />
+              <DraftOutline
+                style={draftBox(draft.start, draft.end)}
+                range={
+                  // Its times once, in the drag's first day (week order).
+                  draft.days[0] === column.day ? draft : undefined
+                }
+              />
             ) : null}
             {pending && pending.days[0] === column.day ? (
               <NewBlockPopover

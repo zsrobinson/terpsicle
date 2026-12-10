@@ -416,7 +416,9 @@ export function FilterFields({
       <SwitchSetting
         label="Only open seats"
         checked={mustHaves.openSeatsOnly}
-        tip="Only schedules where every section has a seat open"
+        // One line, so it fits beside its switch, clear of "Days off" above
+        // and "More filters" below (docs/RULES.md, K3).
+        tip="Every section in it has a seat open"
         count={count("open-seats-only")}
         card={cardFor("open-seats-only", mustHaves.openSeatsOnly, {
           measure: "safest-seats",

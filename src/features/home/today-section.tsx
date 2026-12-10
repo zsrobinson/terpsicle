@@ -26,7 +26,14 @@ import { meetingKindWords } from "~/features/course-details/words";
 import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import type { HomeLocal } from "./local";
-import { HOME_ROW, HomeCourseLink, HomeNote, HomeSection } from "./section";
+import {
+  HOME_ROW,
+  HOME_ROW_TARGET,
+  HomeCourseLink,
+  HomeList,
+  HomeNote,
+  HomeSection,
+} from "./section";
 import { type HomeClock, usePlanCatalog } from "./use-home";
 
 // "Today" (docs/PRODUCT-MODEL.md §3, "/home"): the day's classes in the
@@ -211,7 +218,7 @@ function ClassList({
   titles: Titles;
 }) {
   return (
-    <ul aria-label={label}>
+    <HomeList label={label}>
       {classes.map((c, i) => {
         const status = statusOf(c, i, classes);
         const walkFirst =
@@ -246,7 +253,7 @@ function ClassList({
           </Fragment>
         );
       })}
-    </ul>
+    </HomeList>
   );
 }
 
@@ -270,7 +277,8 @@ function ClassRow({
     <ListRow
       as="li"
       align="start"
-      className={cn(HOME_ROW, "relative hover:bg-hover")}
+      className={cn(HOME_ROW, "relative")}
+      {...HOME_ROW_TARGET}
       data-class-status={typeof status === "object" ? "next" : status}
       lead={
         <span

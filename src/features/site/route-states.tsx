@@ -128,7 +128,7 @@ function ScheduleBarPlaceholder() {
     <span
       aria-hidden="true"
       data-save-dot=""
-      className={cn("size-6 shrink-0", className)}
+      className={cn("size-7 shrink-0", className)}
     />
   );
   return (
@@ -145,7 +145,7 @@ function ScheduleBarPlaceholder() {
           <span aria-hidden="true" className="text-faint max-md:hidden">
             /
           </span>
-          <div className="flex h-8 min-w-0 flex-1 items-center overflow-hidden">
+          <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
             <Skeleton className="h-4 w-16 shrink-0" />
           </div>
         </>
@@ -153,8 +153,14 @@ function ScheduleBarPlaceholder() {
       status={
         <>
           {saveSlot("max-md:hidden")}
-          <CreditsSlot className="w-24 max-[1680px]:hidden" />
-          <ProblemsSlot compact={false} wordsFrom="2xl" />
+          {/* At the widths the frame snapshot kept, and gone where the
+              scheduler's tabs need the room (data-bar-crowd), as the
+              scheduler's own slots are. */}
+          <CreditsSlot
+            fill="loading"
+            className="w-24 max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+          />
+          <ProblemsSlot compact={false} wordsFrom="2xl" fill="loading" />
         </>
       }
       share={

@@ -60,7 +60,7 @@ describe("syncToast", () => {
       ),
     ).toEqual({
       title:
-        "Schedule A from this device is saved as Schedule A (copy) (and 1 more plan the same way)",
+        "Schedule A from this device is saved as Schedule A (copy) (and 1 more the same way)",
       description:
         "Your account had a different version, and you have both now. Your account's other schedule is here too.",
     });

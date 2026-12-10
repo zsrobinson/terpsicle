@@ -27,6 +27,8 @@ test.afterEach(() => {
 });
 
 const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
+const strip = (page: Page) =>
+  bar(page).getByRole("navigation", { name: "Schedules" });
 const productTabs = (page: Page) =>
   bar(page).getByRole("navigation", { name: "Products" });
 
@@ -212,6 +214,30 @@ test("the tabs' hover fill clears within a frame of the pointer leaving", {
   }
 });
 
+test("the hover fill slides from the term onto the open schedule's tab, never fading", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 8: with one schedule, the fill faded out between the term
+  // picker and the open tab beside it (docs/RULES.md, M1).
+  await demoBar(page, 1440);
+  const term = await bar(page).locator("[data-term-slot] button").boundingBox();
+  const open = await bar(page).locator("li[data-state=current]").boundingBox();
+  if (!term || !open) throw new Error("no term or open tab");
+  const fill = bar(page).locator("[data-bar-start] > [data-glide-fill]");
+  await page.mouse.move(term.x + term.width / 2, term.y + term.height / 2);
+  await expect(fill).toHaveAttribute("data-shown", "true");
+  await page.mouse.move(open.x + 12, open.y + open.height / 2, { steps: 6 });
+  // Still drawn, under the raised tab, and on it.
+  await expect(fill).toHaveAttribute("data-shown", "true");
+  await expect(fill).not.toHaveAttribute("data-on-selected");
+  await expect
+    .poll(async () => {
+      const box = await fill.boundingBox();
+      return box ? Math.round(Math.abs(box.x - open.x)) : -1;
+    })
+    .toBeLessThanOrEqual(1);
+});
+
 /** The scheduler's bar with "Copy of Schedule A" beside Schedule A, Schedule A open. */
 async function twoPlans(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
@@ -391,38 +417,180 @@ test("two schedules, and three, each have a tab, with no overflow", {
   expect(counts, "fewer tabs at a wider width").toEqual([]);
 });
 
-test("every control at the bar's start is one height, 28px", {
+/**
+ * What still has room while a schedule's name is cut (docs/RULES.md, R-A:
+ * a tab's name is the last thing to give way): Feedback's word, the term's
+ * tag, the product tabs' or the product menu's names, the chip, and a slot
+ * held with nothing in it. Empty where no name is cut.
+ */
+function lesserThanCutNames(page: Page) {
+  return bar(page).evaluate((header) => {
+    const cut = [...header.querySelectorAll<HTMLElement>("li .truncate")]
+      .filter((name) => name.scrollWidth > name.clientWidth + 0.5)
+      .map((name) => `"${name.textContent}" (${name.clientWidth}px)`);
+    if (cut.length === 0) return [];
+    const shown = (el: Element) =>
+      el.getBoundingClientRect().width > 1 &&
+      el.checkVisibility({ visibilityProperty: true });
+    const lesser: string[] = [];
+    for (const word of header.querySelectorAll("[data-feedback-word]"))
+      if (shown(word)) lesser.push("Feedback's word");
+    for (const tag of header.querySelectorAll("[data-term-tag]"))
+      if (shown(tag)) lesser.push(`the term's tag "${tag.textContent}"`);
+    for (const name of header.querySelectorAll(
+      "[data-tab-name], [data-bar-menu] [data-menu-name]",
+    ))
+      if (shown(name)) lesser.push(`the name "${name.textContent}"`);
+    for (const chip of header.querySelectorAll("[data-testid=early-access]"))
+      if (shown(chip)) lesser.push("the Early access chip");
+    // A slot held wider than what it holds: room for nothing.
+    for (const slot of header.querySelectorAll<HTMLElement>(
+      "[data-problems-slot], [data-credits-slot]",
+    )) {
+      const box = slot.getBoundingClientRect().width;
+      const held = slot.firstElementChild?.getBoundingClientRect().width ?? 0;
+      if (box - held > 1)
+        lesser.push(`${Object.keys(slot.dataset)[0]} ${box - held}px empty`);
+    }
+    return lesser.length > 0 ? [`${cut.join(", ")} cut`, ...lesser] : [];
+  });
+}
+
+test("no schedule's name is cut while anything lesser in the bar has room", {
   tag: "@critical",
 }, async ({ page }) => {
-  // Review round 7: 32, 28 and 24px controls side by side (docs/RULES.md,
-  // L6). The start: the wordmark, the product tabs, the term, the plan
-  // tabs, their … and New schedule. The status and the account cluster's
-  // controls (the save dot, Share, Support, More) are drawn by the kit's
-  // bar buttons, not checked here yet.
-  for (const width of [1280, 1440, 1920]) {
+  // Review round 8: at 1100px "Sched…", "Copy of …", "Sch…" beside a whole
+  // "Feedback", the Next tag, "terpsicle / Schedule" and an empty slot.
+  test.setTimeout(120_000);
+  const plans = await twoPlans(page, 1280);
+  // A second visit, as most are: the bar's slots fit what they hold from
+  // the frame snapshot (a first visit keeps them at their fixed widths).
+  await page.reload();
+  await expect(plans.locator("li")).toHaveCount(2, { timeout: LOAD });
+  await page.mouse.move(640, 600);
+  const widths = [1024, 1100, 1280, 1360, 1440, 1680, 1920];
+  const check = async (count: number) => {
+    // From the widest down, and back up: the level only ever follows.
+    for (const width of [...widths].reverse()) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(plans.locator("li"), `${width}px`).toHaveCount(count);
+      await expect
+        .poll(() => lesserThanCutNames(page), {
+          message: `${count} schedules at ${width}px`,
+        })
+        .toEqual([]);
+    }
+  };
+  await check(2);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await plans.getByRole("button", { name: "New schedule" }).click();
+  await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
+  await page.mouse.move(640, 600);
+  await check(3);
+});
+
+/**
+ * The bar's visible controls in order, each a box: the start's (the
+ * wordmark, the product tabs or menu, the term, the plan tabs, their
+ * overflow and +) and the end's (the save dot, the credits, the problem
+ * count, Share, then the account cluster's), with what group each is in
+ * (`cluster` for the account cluster's, `tabs` for the product tabs and the
+ * plan tabs with their overflow and +), for heights and gaps.
+ */
+function barControls(page: Page) {
+  return bar(page).evaluate((header) => {
+    const SELECTOR =
+      "a[href], button, [data-save-dot], [data-credits-slot] > *, [data-term-slot], li[data-plan-id]";
+    const out: {
+      name: string;
+      end: boolean;
+      text: boolean;
+      group: string;
+      left: number;
+      right: number;
+      height: number;
+    }[] = [];
+    for (const el of header.querySelectorAll<HTMLElement>(SELECTOR)) {
+      // A control inside another is the outer one's; a phone's plans
+      // control is the bar's title, two lines (docs/RULES.md, L6).
+      if (el.parentElement?.closest(SELECTOR)) continue;
+      if (el.querySelector("[data-plan-name]")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || !el.checkVisibility({ visibilityProperty: true }))
+        continue;
+      const group = el.closest("[data-slot=account-cluster]")
+        ? "cluster"
+        : el.closest("nav")
+          ? "tabs"
+          : "";
+      out.push({
+        name: (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
+          .trim()
+          .replace(/\s+/g, " ")
+          .slice(0, 24),
+        end: el.closest("[data-bar-status]") !== null,
+        // Words, not a control: in the rhythm, but no height of its own.
+        text: el.parentElement?.hasAttribute("data-credits-slot") === true,
+        group,
+        left: r.left,
+        right: r.right,
+        height: Math.round(r.height * 10) / 10,
+      });
+    }
+    return out.sort((x, y) => x.left - y.left);
+  });
+}
+
+test("every control in the bar is one height, 28px, 4px apart in a group and 8px between", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 7: 32, 28 and 24px controls side by side; round 8: the
+  // end's too (24, 28 and 32px), with 16, 40 and 56px gaps around slots
+  // held for a count (docs/RULES.md, L6).
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
+  for (const width of [1280, 1440, 1680, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/schedule?demo=1");
+    // A second visit, as most are: slots at the widths the snapshot kept.
+    await page.goto("/schedule");
     await expect(
-      bar(page).getByRole("navigation", { name: "Schedules" }).locator("li"),
-    ).toHaveCount(2, { timeout: LOAD });
+      bar(page)
+        .getByRole("button", { name: /Schedule A/ })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible({ timeout: LOAD });
+    await expect(
+      bar(page).locator("[data-problems-slot] button[aria-label]").first(),
+    ).not.toHaveAttribute("aria-label", "Checking for problems", {
+      timeout: LOAD,
+    });
     await page.evaluate(() => document.fonts.ready);
-    const off = await bar(page).evaluate((el) =>
-      [...el.querySelectorAll<HTMLElement>("a[href], button")]
-        .filter(
-          (c) =>
-            !c.closest("[data-bar-status]") &&
-            c.getBoundingClientRect().width > 0 &&
-            c.checkVisibility({ visibilityProperty: true }),
-        )
-        .map((c) => ({
-          name: (c.getAttribute("aria-label") ?? c.textContent ?? "")
-            .trim()
-            .slice(0, 24),
-          height: Math.round(c.getBoundingClientRect().height * 10) / 10,
-        }))
-        .filter((c) => c.height !== 28),
-    );
-    expect(off, `${width}px`).toEqual([]);
+    await page.mouse.move(width / 2, 600);
+    const controls = await barControls(page);
+    expect(
+      controls
+        .filter((c) => c.height !== 28 && !c.text)
+        .map((c) => `${c.name} ${c.height}`),
+      `${width}px: heights`,
+    ).toEqual([]);
+    // A phone's bar is its title, the save dot, Share and the account.
+    if (width < 768) continue;
+    const gaps: string[] = [];
+    for (let i = 1; i < controls.length; i++) {
+      const a = controls[i - 1];
+      const b = controls[i];
+      if (!a || !b || a.end !== b.end) continue;
+      const want = a.group && a.group === b.group ? 4 : 8;
+      // The start's divider and the term's slash sit in the middle of 8px
+      // each side; the term's slot holds its picker.
+      const gap = Math.round((b.left - a.right) * 10) / 10;
+      const parts = b.end ? 1 : 0;
+      if (Math.abs(gap - want) > 0.5 && (parts || a.group === b.group))
+        gaps.push(`${a.name} → ${b.name}: ${gap}px, not ${want}`);
+    }
+    expect(gaps, `${width}px: gaps`).toEqual([]);
   }
 });
 

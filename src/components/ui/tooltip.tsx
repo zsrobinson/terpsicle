@@ -245,7 +245,9 @@ export function tooltipBox(
 
 /**
  * The first place, from the preferred one on, where a tooltip covers none of
- * `controls`; the one covering fewest when every place covers one.
+ * `controls`; the one covering fewest when every place covers one. With an
+ * `area` (the card its trigger is a part of), it may also sit just above or
+ * below the whole of it, before it tries beside its trigger.
  */
 export function chooseTooltipPlace(
   trigger: Box,
@@ -253,15 +255,34 @@ export function chooseTooltipPlace(
   region: Box,
   controls: readonly Box[],
   preferred?: { side?: Side; align?: Align },
+  area?: Box,
 ): Place | null {
   const first = preferred?.side
     ? [{ side: preferred.side, align: preferred.align ?? "center" }]
     : [];
   let best: Place | null = null;
   let fewest = Number.POSITIVE_INFINITY;
-  const places = OFFSETS.flatMap((offset) =>
-    [...first, ...PLACES].map((p) => ({ ...p, offset })),
-  );
+  const at = (offset: number) =>
+    [...first, ...PLACES].map((p) => ({ ...p, offset }));
+  const beside = (p: Place) => p.side === "left" || p.side === "right";
+  const places: Place[] = area
+    ? [
+        ...OFFSETS.flatMap((o) => at(o).filter((p) => !beside(p))),
+        // Clear of the whole card: below it first, then above it.
+        ...(["bottom", "top"] as const).flatMap((side) =>
+          (["center", "start", "end"] as const).map((align) => ({
+            side,
+            align,
+            offset:
+              OFFSETS[0] +
+              (side === "bottom"
+                ? area.bottom - trigger.bottom
+                : trigger.top - area.top),
+          })),
+        ),
+        ...OFFSETS.flatMap((o) => at(o).filter(beside)),
+      ]
+    : OFFSETS.flatMap(at);
   for (const place of places) {
     const box = tooltipBox(trigger, size, region, place);
     if (!box) continue;
@@ -300,18 +321,26 @@ function regionOf(trigger: Element): HTMLElement | null {
  * the rest of it (a color dot's, beside its row's words) rather than over
  * the row above or below.
  */
-function controlBoxes(region: HTMLElement, trigger: Element): Box[] {
+function controlBoxes(
+  region: HTMLElement,
+  trigger: Element,
+  popup: Element,
+): Box[] {
   const out: Box[] = [];
   const row = trigger.closest("li, [data-glide-item]");
+  // The tooltip's own layer, where Base UI first put it: unseen, but its
+  // positioner still answers a hit test, and the controls under it (the
+  // course's Remove and Bookmark, under the facts' tooltips) went uncounted
+  // (review round 8).
+  const layer = popup.closest("[data-floating]") ?? popup;
   for (const c of region.querySelectorAll<HTMLElement>(CONTROLS)) {
     if (c.contains(trigger) || trigger.contains(c)) continue;
     if (row?.contains(c)) continue;
     const b = c.getBoundingClientRect();
     if (b.width === 0 || b.height === 0) continue;
-    const hit = document.elementFromPoint(
-      b.left + b.width / 2,
-      b.top + b.height / 2,
-    );
+    const hit = document
+      .elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+      .find((e) => !layer.contains(e));
     // Scrolled out of its panel or under a sticky bar: not there to cover.
     if (!hit || !(c.contains(hit) || hit.contains(c))) continue;
     out.push(b);
@@ -410,8 +439,9 @@ function WithTooltip({
             t,
             { width: p.width, height: p.height },
             r,
-            controlBoxes(region, trigger),
+            controlBoxes(region, trigger, popup),
             { side: preferred, align: placement?.align },
+            trigger.closest("[data-tooltip-area]")?.getBoundingClientRect(),
           )) || { side: preferred, align: placement?.align ?? "center" },
       );
     };

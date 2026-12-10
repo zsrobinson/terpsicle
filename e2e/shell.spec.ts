@@ -304,7 +304,7 @@ test.describe("desktop", () => {
     // Saving takes fresh snapshots from the plan's departments, which a cold
     // page may still be loading: waited for as a navigation would.
     await page.waitForURL((url) => !url.searchParams.has("plan"));
-    // The pill and the heading, not the toast ("Saved a copy of the shared plan").
+    // The pill and the heading, not the toast ("Saved a copy of the shared schedule").
     await expect(
       page.getByText("Shared schedule", { exact: true }),
     ).toHaveCount(0);

@@ -181,7 +181,9 @@ function KindPicker({ admin }: { admin: boolean }) {
               className={cn(
                 // Selected is the chip's look: the hover's fill, medium
                 // words and a check; the others regular, with a hairline.
-                "flex min-h-9 items-center justify-center gap-1.5 border px-2 text-xs transition-colors [&_svg]:shrink-0 [&>svg]:size-3.5",
+                // The dialog's one control height, its Send's (Button's
+                // default): one size per role (review r8: 36, 32 and 28).
+                "flex min-h-8 items-center justify-center gap-1.5 border px-2 text-xs transition-colors max-md:min-h-11 [&_svg]:shrink-0 [&>svg]:size-3.5",
                 RADIUS.control,
                 m.id === "pin" && "col-span-2",
                 checked
@@ -335,11 +337,7 @@ function ScreenshotPreview() {
         }}
       />
       <WithTooltip label="Send a picture you already have instead">
-        <Button
-          variant="ghost"
-          size="row"
-          onClick={() => file.current?.click()}
-        >
+        <Button variant="ghost" onClick={() => file.current?.click()}>
           <ImageUp aria-hidden="true" />
           Choose an image instead
         </Button>
@@ -390,7 +388,7 @@ function ScreenshotPreview() {
       </WithTooltip>
       <div className="flex flex-wrap items-center gap-1">
         <WithTooltip label="Black out or crop parts of it">
-          <Button variant="ghost" size="row" onClick={() => setEditing(true)}>
+          <Button variant="ghost" onClick={() => setEditing(true)}>
             <Pencil aria-hidden="true" />
             Edit
           </Button>
@@ -543,7 +541,7 @@ export function FeedbackForm({
               checked={draft.includeContext}
               onChange={(includeContext) => draft.set({ includeContext })}
               label="Include what I was doing"
-              tip="Your plan, settings, recent clicks in the app and any errors. Never your links or other people's words."
+              tip="Your open schedule or plan, settings, recent clicks in the app and any errors. Never your links or other people's words."
               off="Without this, bugs are harder for us to track down."
               testId="feedback-context"
             />

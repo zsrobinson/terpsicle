@@ -2,74 +2,116 @@ import { type RefObject, useLayoutEffect, useReducer } from "react";
 import {
   BAR_CROWD_ATTR,
   barBandOf,
+  crowdLevel,
+  crowdTokens,
   readFrame,
   rememberFrame,
+  rememberWidth,
+  type SlotWidth,
 } from "~/lib/boot-hints";
 
 // The scheduler's bar gives its schedule tabs the room first (the owner,
-// review round 7: "a wider window must never show fewer tabs"). What grows
-// as the window widens gives way, in turn, before any tab is cut or goes
-// behind "N more": from 1680px the Early access chip and the credits
-// (level 1), from 1360px the product tabs' names (level 2), and from
-// 1100px the product marks themselves, for the product menu narrower bars
-// have (level 3). The level is `data-bar-crowd` on <html>, which the CSS
-// reads (./top-bar, ~/components/app-bar, ~/components/product-tabs), so
+// review round 7: "a wider window must never show fewer tabs"; review
+// round 8: a tab's name is the last thing cut). Everything else gives way,
+// in turn, before any tab is cut or goes behind "N more": from 1680px the
+// Early access chip and the credits (level 1), from 1360px the product
+// tabs' names (level 2), from 1100px the product marks themselves, for the
+// product menu narrower bars have (level 3), then Feedback's word (level
+// 4), the term's Now or Next tag (level 5), and the product menu's names,
+// leaving its marks (level 6). The level is `data-bar-crowd` on <html>, as
+// every level up to it ("1 2 3"), which the CSS reads as
+// `[data-bar-crowd~='3']` (./top-bar, ./term-switcher,
+// ~/components/app-bar, ~/components/product-tabs,
+// ~/components/product-menu, ~/features/feedback/feedback-button), so
 // every bar draws the same while it's set and nothing moves between
 // products.
 //
 // It's decided from widths that don't depend on it: the room the strip
 // would have with everything collapsed (what's shown now, added back) and
 // every schedule's whole tab, measured or, for one behind "N more", set in
-// its font. So collapsing never brings itself back. It changes only while
-// the pointer is off the bar (docs/RULES.md, R-A), and the window widths it
+// its font. So collapsing never brings itself back. It's decided only once
+// the schedules are in (`paused` until then: a strip with no tabs yet
+// would call for no level, review round 8), changes only while the
+// pointer is off the bar (docs/RULES.md, R-A), and the window widths it
 // changes at are kept in the frame snapshot (~/lib/boot-hints), so the
 // next first paint draws the level it settles on.
 
 /** Where the marks, the names, and the chip and the credits show (CSS's). */
 const MARKS_FROM = 1100;
 const NAMES_FROM = 1360;
+const LONG_TERM_FROM = 1536;
 const EXTRAS_FROM = 1680;
 /** The bar's gap between parts (docs/RULES.md, L6). */
 const PART_GAP = 8;
 /** The tabs' gap, and the room a tab's padding takes beside its name. */
 const TAB_GAP = 4;
 const TAB_PAD = 20;
-/** Widths before they've been seen to measure (the wordmark and marks; the product menu; the chip). */
+/** The term picker's chevron, which shows where its tag gives way. */
+const CHEVRON = 16;
+/** Feedback as an icon (docs/RULES.md, L6's 28px). */
+const ICON_BUTTON = 28;
+/**
+ * Widths before they've been seen to measure (the wordmark and marks; the
+ * product menu; the chip; the credits; Feedback's word; the product menu's
+ * names).
+ */
 const MARKS_FALLBACK = 293;
 const MENU_FALLBACK = 231;
 const CHIP_FALLBACK = 71;
-const CREDITS_WIDTH = 96;
+const CREDITS_FALLBACK = 96;
+const FEEDBACK_WORD_FALLBACK = 75;
+const MENU_NAMES_FALLBACK = 150;
 
-export type BarCrowd = 0 | 1 | 2 | 3;
+export type BarCrowd = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 /**
  * The level for `room` (the strip's room with everything collapsed) and
  * `need` (every tab whole, their gaps and +), given what each level gives
- * back at this width: `grows[0]` the chip and the credits, `[1]` the
- * names, `[2]` the marks over the product menu. The least level the tabs
+ * back at this width (`grows[i]`, level i + 1's). The least level the tabs
  * fit at; past every one, the last that gives anything. `now` is the
  * level shown, for a pixel's hysteresis on the way back.
  */
 export function barCrowd(input: {
   room: number;
   need: number;
-  grows: readonly [number, number, number];
-  now: BarCrowd;
+  grows: readonly number[];
+  now: number;
 }): BarCrowd {
   const { room, need, grows, now } = input;
-  for (let level = 0; level <= 3; level++) {
+  for (let level = 0; level <= grows.length; level++) {
     // Collapsed: every stage up to `level`; shown: the rest.
     const shown = grows.slice(level).reduce((sum, g) => sum + g, 0);
     if (room - shown >= need + (level < now ? 1 : 0)) return level as BarCrowd;
   }
-  for (let level = 3; level > 0; level--)
+  return lastGiving(grows);
+}
+
+/** The last level that gives anything back: none past it is worth taking. */
+function lastGiving(grows: readonly number[]): BarCrowd {
+  for (let level = grows.length; level > 0; level--)
     if ((grows[level - 1] ?? 0) > 0) return level as BarCrowd;
   return 0;
 }
 
-let chipWidth = CHIP_FALLBACK;
-let marksWidth = MARKS_FALLBACK;
-let menuWidth = MENU_FALLBACK;
+/**
+ * The window widths below which the bar takes each level, for the frame
+ * snapshot: the strip's room grows with the window, one for one, so level
+ * i + 1 is needed below `fixed` (the window's width less the strip's room,
+ * plus what the tabs need) and what the levels from it give back. 0 past
+ * the last level that gives anything, as `barCrowd` never takes those.
+ */
+export function crowdThresholds(
+  fixed: number,
+  grows: readonly number[],
+): number[] {
+  const last = lastGiving(grows);
+  return grows.map((_, i) =>
+    i < last
+      ? Math.ceil(fixed + grows.slice(i).reduce((sum, g) => sum + g, 0))
+      : 0,
+  );
+}
+
 let canvas: CanvasRenderingContext2D | null = null;
 
 /** A name's width in the tabs' type, for a tab that isn't drawn. */
@@ -82,18 +124,33 @@ function textWidth(text: string, font: string): number {
 }
 
 /** The level on <html>, the one the CSS reads. */
-function shownCrowd(): BarCrowd {
-  const value = Number(
-    document.documentElement.getAttribute(BAR_CROWD_ATTR) ?? 0,
-  );
-  return value === 1 || value === 2 || value === 3 ? value : 0;
+function shownCrowd(): number {
+  return crowdLevel(document.documentElement.getAttribute(BAR_CROWD_ATTR));
 }
 
 function setCrowd(level: BarCrowd) {
   const root = document.documentElement;
   if (level === 0) root.removeAttribute(BAR_CROWD_ATTR);
-  else root.setAttribute(BAR_CROWD_ATTR, String(level));
+  else root.setAttribute(BAR_CROWD_ATTR, crowdTokens(level));
 }
+
+/**
+ * A part's width: as measured now (kept in the frame snapshot), else as it
+ * was last measured, on this visit or one before, else a guess. So a part
+ * folded away weighs what it did when it was drawn, and the level doesn't
+ * swing as the bar measures what it unfolds.
+ */
+function part(key: SlotWidth, now: number | null, guess: number): number {
+  if (now !== null && now > 0) {
+    rememberWidth(key, now);
+    return now;
+  }
+  return readFrame().widths?.[key] ?? guess;
+}
+
+/** An element's drawn width: 0 where it isn't drawn. */
+const widthOf = (el: Element | null | undefined) =>
+  el ? el.getBoundingClientRect().width : 0;
 
 /**
  * Keeps the bar's level for the schedule tabs in `strip` (the Schedules
@@ -110,8 +167,12 @@ export function useBarRoom(
     const nav = strip.current;
     const parent = nav?.parentElement;
     const bar = nav?.closest<HTMLElement>("[data-slot=app-bar]");
-    if (!nav || !parent || !bar || paused) return;
+    // Not before the schedules are in, nor where a plans menu stands for
+    // the tabs (below 1024px).
+    if (!nav || !parent || !bar || paused || nav.offsetWidth === 0) return;
     const width = window.innerWidth;
+    if (barBandOf(width) === null) return;
+    const root = document.documentElement;
 
     // What's shown now of what grows, to add back.
     let shown = 0;
@@ -119,33 +180,74 @@ export function useBarRoom(
     let namesShown = 0;
     for (const tab of bar.querySelectorAll<HTMLElement>("[data-tab-name]")) {
       const inner = tab.firstElementChild;
-      nameWidth += inner ? inner.getBoundingClientRect().width : 0;
+      nameWidth += widthOf(inner);
       if (getComputedStyle(tab).position !== "absolute")
-        namesShown += tab.getBoundingClientRect().width;
+        namesShown += widthOf(tab);
     }
     shown += namesShown;
-    const chip = bar.querySelector<HTMLElement>("[data-testid=early-access]");
-    const chipBox = chip?.getBoundingClientRect().width ?? 0;
-    if (chipBox > 0) {
-      chipWidth = chipBox;
-      shown += chipBox + PART_GAP;
-    }
-    const credits = bar.querySelector<HTMLElement>("[data-credits-slot]");
-    if ((credits?.getBoundingClientRect().width ?? 0) > 0)
-      shown += CREDITS_WIDTH + PART_GAP;
-    // The wordmark and marks, or the product menu in their place.
-    const marks =
-      bar
-        .querySelector<HTMLElement>("[data-frame-region=start]")
-        ?.getBoundingClientRect().width ?? 0;
-    const menu =
-      bar.querySelector<HTMLElement>("[data-bar-menu]")?.getBoundingClientRect()
-        .width ?? 0;
-    if (marks > 0) {
-      marksWidth = marks - namesShown - (chipBox > 0 ? chipBox + PART_GAP : 0);
-      shown += marksWidth - menuWidth;
-    }
-    if (menu > 0) menuWidth = menu;
+    const level0 = shownCrowd();
+    // The chip, then the credits, each with the gap before it.
+    const chipBox = widthOf(bar.querySelector("[data-testid=early-access]"));
+    const chip = part("bar-chip", chipBox || null, CHIP_FALLBACK);
+    if (chipBox > 0) shown += chip + PART_GAP;
+    const creditsBox = widthOf(bar.querySelector("[data-credits-slot]"));
+    const credits = part("bar-credits", creditsBox || null, CREDITS_FALLBACK);
+    if (creditsBox > 0) shown += credits + PART_GAP;
+    // The product menu's names (the wordmark, the product's), each with
+    // the gap before it: shown below level 6, the menu drawn or not (the
+    // marks, while they're drawn, stand for the menu with its names).
+    const menuBox = widthOf(bar.querySelector("[data-bar-menu]"));
+    const menuParts = [
+      ...bar.querySelectorAll<HTMLElement>("[data-bar-menu] [data-menu-name]"),
+    ].map(widthOf);
+    const namesDrawn =
+      menuBox > 0 && menuParts.length > 0 && menuParts.every((w) => w > 1);
+    const menuNames = part(
+      "bar-menu-names",
+      namesDrawn ? menuParts.reduce((sum, w) => sum + w + PART_GAP, 0) : null,
+      MENU_NAMES_FALLBACK,
+    );
+    if (level0 < 6) shown += menuNames;
+    // The menu with its names, and the wordmark and marks in its place.
+    const menu = part(
+      "bar-menu",
+      menuBox > 0 ? menuBox + (namesDrawn ? 0 : menuNames) : null,
+      MENU_FALLBACK,
+    );
+    const marksBox = widthOf(bar.querySelector("[data-frame-region=start]"));
+    const marks = part(
+      "bar-marks",
+      marksBox > 0
+        ? marksBox - namesShown - (chipBox > 0 ? chipBox + PART_GAP : 0)
+        : null,
+      MARKS_FALLBACK,
+    );
+    if (marksBox > 0) shown += marks - menu;
+    // Feedback's word.
+    const wordBox = widthOf(bar.querySelector("[data-feedback-word]"));
+    const feedbackWord = part(
+      "bar-feedback",
+      wordBox > 1
+        ? widthOf(bar.querySelector("[data-testid=feedback-button]")) -
+            ICON_BUTTON
+        : null,
+      FEEDBACK_WORD_FALLBACK,
+    );
+    if (wordBox > 1) shown += feedbackWord;
+    // The term's tag, which gives its room back only where its slot fits
+    // what it holds (a slot of the snapshot's width, ./term-slot), the
+    // chevron in its place below 1536px.
+    const tagEl = bar.querySelector("[data-term-tag]");
+    const tagBox = widthOf(tagEl);
+    const tag = part("bar-tag", tagBox || null, 0);
+    const fits =
+      root.hasAttribute("data-boot-term-w") &&
+      bar.querySelector("[data-term-slot][data-filled]") !== null;
+    const tagGives =
+      tagEl && fits
+        ? Math.max(0, width >= LONG_TERM_FROM ? tag + TAB_GAP : tag - CHEVRON)
+        : 0;
+    if (tagBox > 0) shown += tagGives;
 
     // Every schedule's whole tab: the drawn ones measured, the rest set in
     // the drawn ones' type.
@@ -176,24 +278,22 @@ export function useBarRoom(
     need += plus + TAB_GAP * names.length;
 
     const room = parent.clientWidth + shown;
-    const now = shownCrowd();
-    const grows: [number, number, number] = [
-      width >= EXTRAS_FROM ? chipWidth + CREDITS_WIDTH + 2 * PART_GAP : 0,
+    const now = level0;
+    const grows = [
+      width >= EXTRAS_FROM ? chip + credits + 2 * PART_GAP : 0,
       width >= NAMES_FROM ? nameWidth : 0,
-      width >= MARKS_FROM ? Math.max(0, marksWidth - menuWidth) : 0,
+      width >= MARKS_FROM ? Math.max(0, marks - menu) : 0,
+      width >= MARKS_FROM ? feedbackWord : 0,
+      tagGives,
+      menuNames,
     ];
     const level = barCrowd({ room, need, grows, now });
 
     // The window widths this band changes level at, for the next first
-    // paint: the strip's room grows with the window, one for one.
+    // paint.
     const band = barBandOf(width);
     if (band) {
-      const fixed = width - room + need;
-      const at: [number, number, number] = [
-        Math.ceil(fixed + grows[0] + grows[1] + grows[2]),
-        Math.ceil(fixed + grows[1] + grows[2]),
-        Math.ceil(fixed + grows[2]),
-      ];
+      const at = crowdThresholds(width - room + need, grows);
       const kept = readFrame().bar?.[band];
       if (!kept || kept.some((n, i) => n !== at[i]))
         rememberFrame({ bar: { ...readFrame().bar, [band]: at } });

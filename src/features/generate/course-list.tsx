@@ -395,8 +395,12 @@ function RemoveButton({
 }
 
 /**
- * A row of the list: a mark, the code over its title (whole, wrapping, never
- * cut short), then its state and Remove at the right.
+ * A row of the list: a mark and the code, with its state and Remove at the
+ * right of that line, then its title under them, across the whole row
+ * (whole, wrapping, never cut short). The title gets the row's width rather
+ * than the room beside a 96px "Required": beside it, "Introduction to
+ * Linear Algebra" wrapped at the 320px sidebar while its neighbours didn't
+ * (docs/RULES.md, R-E; review round 8).
  */
 function Row({
   mark,
@@ -422,7 +426,7 @@ function Row({
   return (
     <li
       className={cn(
-        "flex items-center gap-2 px-2 py-1.5 hover:bg-hover",
+        "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1.5 hover:bg-hover",
         RADIUS.rowMulti,
       )}
       data-testid={testId}
@@ -434,27 +438,27 @@ function Row({
       onFocus={() => show(ghost ?? null)}
       onBlur={() => show(null)}
     >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="flex size-4 shrink-0 items-center justify-center">
-            {mark}
-          </span>
-          <span
-            className={cn(
-              "ident font-medium text-sm",
-              struck && "text-muted line-through",
-            )}
-          >
-            {name}
-          </span>
-        </span>
-        {detail ? (
-          <span className="block text-pretty pl-6 text-muted text-xs">
-            {detail}
-          </span>
-        ) : null}
+      <span className="flex size-4 items-center justify-center">{mark}</span>
+      <span
+        data-row-name=""
+        className={cn(
+          "ident min-w-0 font-medium text-sm",
+          struck && "text-muted line-through",
+        )}
+      >
+        {name}
       </span>
-      <span className="flex shrink-0 items-center gap-1">{children}</span>
+      <span data-row-actions="" className="flex items-center gap-1">
+        {children}
+      </span>
+      {detail ? (
+        <span
+          data-row-detail=""
+          className="col-start-2 col-end-4 text-pretty text-muted text-xs"
+        >
+          {detail}
+        </span>
+      ) : null}
     </li>
   );
 }

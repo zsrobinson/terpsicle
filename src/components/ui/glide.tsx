@@ -71,6 +71,14 @@ const CONTROLS =
 const SELECTED =
   "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='radio'][aria-checked='true'], [aria-haspopup][data-popup-open], [aria-haspopup][aria-expanded='true']";
 
+/**
+ * A selected item raised on a surface of its own (the bar's open plan tab):
+ * the fill slides on under it rather than stepping aside, so moving from
+ * its neighbour to it never fades (docs/RULES.md, M1), and its paper
+ * covers the fill.
+ */
+const UNDER = "[data-glide-under]";
+
 /** What focus can land on. */
 const FOCUSABLE =
   "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
@@ -194,7 +202,8 @@ export function GlideFill({
         fill.style.height = `${box.height}px`;
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
         placed = rect(item);
-        if (item.matches(SELECTED)) fill.dataset.onSelected = "";
+        if (item.matches(SELECTED) && !item.matches(UNDER))
+          fill.dataset.onSelected = "";
         else delete fill.dataset.onSelected;
         if (instant) {
           // Lands in place before the next change, which slides from there.

@@ -111,3 +111,107 @@ test("every control in a row of chips is a chip's size", {
   expect(rows, "rows of chips measured").toBeGreaterThan(2);
   expect(found).toEqual([]);
 });
+
+/**
+ * In each header band: every control after its title (its toggle), as
+ * "role height font-size weight words". A chip's role is "toggle";
+ * anything else is a jump or a menu.
+ */
+function headerControls(page: Page, selector: string) {
+  return page.evaluate((sel) => {
+    const out: {
+      role: string;
+      height: number;
+      size: string;
+      weight: string;
+      words: string;
+    }[] = [];
+    for (const header of document.querySelectorAll<HTMLElement>(sel)) {
+      if (!header.checkVisibility()) continue;
+      for (const el of header.querySelectorAll<HTMLElement>(
+        "button, a[href], [role=button]",
+      )) {
+        // A group's own toggle is its title, not one of its actions.
+        if (el.parentElement === header && header.matches("[data-glide-skip]"))
+          continue;
+        if (!el.checkVisibility() || el.offsetHeight === 0) continue;
+        const chip = el.closest<HTMLElement>("[data-chip]");
+        const target = chip ?? el;
+        const style = getComputedStyle(target);
+        out.push({
+          role: chip ? "toggle" : "jump or menu",
+          height: Math.round(target.getBoundingClientRect().height * 2) / 2,
+          size: style.fontSize,
+          weight: style.fontWeight,
+          words: (target.getAttribute("aria-label") ?? target.textContent ?? "")
+            .trim()
+            .slice(0, 24),
+        });
+      }
+    }
+    return out;
+  }, selector);
+}
+
+// One size and one look per role in course details' headers (docs/RULES.md,
+// C1): "Only fits" a chip, "Grades ↓" and every instructor's "Reviews" the
+// kit's outline button, all at the chips' 28px and 14px (review round 8:
+// "Reviews" at 24px and 12px under "Grades ↓" at 28px and 14px). Search's
+// results bar ("Clear filters", "Sort") too.
+test("every control in course details' and Search's header bands has one size, and one look per role", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the sidebar at 1280");
+  const found: string[] = [];
+  const check = (
+    where: string,
+    controls: Awaited<ReturnType<typeof headerControls>>,
+  ) => {
+    const heights = new Set(controls.map((c) => c.height));
+    const sizes = new Set(controls.map((c) => c.size));
+    if (heights.size > 1 || sizes.size > 1)
+      found.push(`${where}: sizes ${JSON.stringify(controls)}`);
+    for (const role of new Set(controls.map((c) => c.role))) {
+      const weights = new Set(
+        controls.filter((c) => c.role === role).map((c) => c.weight),
+      );
+      if (weights.size > 1)
+        found.push(`${where}: ${role} weights ${JSON.stringify(controls)}`);
+    }
+  };
+
+  await page.goto("/schedule/course/CMSC131?demo=1");
+  await expect(
+    page.getByTestId("sections").getByRole("button", { name: "Only fits" }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page
+      .getByTestId("sections")
+      .getByRole("button", { name: "Reviews" })
+      .first(),
+  ).toBeVisible();
+  const details = await headerControls(
+    page,
+    "[data-testid=sections] [data-section-header], [data-testid=sections] [data-glide-skip]",
+  );
+  expect(details.map((c) => c.role)).toContain("toggle");
+  expect(details.filter((c) => c.role !== "toggle").length).toBeGreaterThan(1);
+  check("CMSC131's sections", details);
+
+  await page.goto("/schedule/search?demo=1&q=cmsc&openSeats=1");
+  const sort = page.getByRole("button", { name: /^Sort: / });
+  await expect(sort).toBeVisible({ timeout: 20_000 });
+  const bar = await sort.evaluate((el) => {
+    el.closest("div")?.setAttribute("data-results-bar", "");
+    return true;
+  });
+  expect(bar).toBe(true);
+  const search = await headerControls(page, "[data-results-bar]");
+  expect(search.length, "Clear filters and Sort").toBe(2);
+  check("Search's results bar", search);
+  // Its jump and its menu look like course details' ones.
+  const jumps = [...details, ...search].filter((c) => c.role !== "toggle");
+  check("jumps and menus across both", jumps);
+
+  expect(found).toEqual([]);
+});
