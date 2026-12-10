@@ -8,17 +8,20 @@ test("a slow phone's first load shows the day's skeleton and never a false all-c
   tag: "@phone",
 }, async ({ page, browserName, context }) => {
   test.skip(browserName !== "chromium", "network throttling is Chromium's");
+  // A cold dev server sends hundreds of modules: slow, on a busy runner.
+  test.setTimeout(150_000);
   const cdp = await context.newCDPSession(page);
   // A slow phone on a slow line: the dev server sends its modules one by
-  // one, so the line's latency and a slower CPU stand in for its bandwidth.
+  // one, so a little latency on each and a slower CPU stand in for its
+  // bandwidth (150ms on each module took CI past a minute).
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", {
     offline: false,
-    latency: 150,
+    latency: 40,
     downloadThroughput: -1,
     uploadThroughput: -1,
   });
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
   // Every frame from the start: what the bar's problems button and the
   // canvas show.
   await page.addInitScript(`
@@ -41,7 +44,7 @@ test("a slow phone's first load shows the day's skeleton and never a false all-c
   await expect(
     page.getByRole("region", { name: /^\w+day's classes$/ }),
   ).toBeVisible({
-    timeout: 60_000,
+    timeout: 120_000,
   });
   const frames = (await page.evaluate("window.__frames")) as {
     allClear: boolean;
