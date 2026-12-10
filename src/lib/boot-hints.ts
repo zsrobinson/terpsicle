@@ -90,6 +90,19 @@ export const BOOT_ATTRS = {
   crowd: BAR_CROWD_ATTR,
 } as const;
 
+/**
+ * Whether this browser was signed in last time, as the head script marked
+ * it before the first paint. A page that renders only in the browser reads
+ * it on its first render, to draw a signed-in bar's shape while the account
+ * answers rather than change it when it does (Todo's, Chat's).
+ */
+export function bootSignedIn(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.getAttribute(BOOT_ATTRS.account) === "in"
+  );
+}
+
 // Stringified into the document head, so it must be self-contained.
 function applyBootHints(
   flagsKey: string,

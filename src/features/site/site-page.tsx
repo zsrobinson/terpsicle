@@ -78,6 +78,10 @@ export function SiteHeader({
       pathname={path}
       context={notFound ? null : (context ?? pageContext(path))}
       wideContext={notFound ? undefined : wideContext}
+      // A page that says it has none (`null`) gets none.
+      bootContext={
+        notFound || context === null ? undefined : bootContextFor(path)
+      }
       save={save}
       status={status}
       borderOnScroll={borderOnScroll}
@@ -117,6 +121,27 @@ function pageContext(path: string): ReactNode {
       {page.label}
     </span>
   );
+}
+
+/**
+ * The bar's context a signed-in browser's page will draw, as empty room of
+ * its size, for the bar drawn before that page's code arrives (a route's
+ * loading bar): Todo's week (its title and status line, BarTitle's two
+ * lines) and Chat's term (a control's 28px). `AppBar`'s `bootContext`.
+ */
+function bootContextFor(path: string): ReactNode {
+  if (path.startsWith("/todo"))
+    return (
+      <div
+        aria-hidden="true"
+        className="invisible flex min-w-0 flex-col justify-center"
+      >
+        <span className="emph-title text-sm leading-tight">Week</span>
+        <span className="emph-meta">ELMS</span>
+      </div>
+    );
+  if (path.startsWith("/chat")) return <span aria-hidden="true" />;
+  return undefined;
 }
 
 /** The one call to action off the scheduler: View schedule. */

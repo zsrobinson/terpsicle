@@ -62,6 +62,7 @@ export function AppBar({
   current,
   context,
   wideContext,
+  bootContext,
   save,
   status,
   share,
@@ -83,6 +84,14 @@ export function AppBar({
    * query) drew the wide shape first, then changed it (review round 7).
    */
   wideContext?: ReactNode;
+  /**
+   * The context a browser signed in last time will get (Todo's week, Chat's
+   * term), for a bar drawn before the page's code or the account answers
+   * (a route's loading bar): shown by CSS where `<html>` says so
+   * (~/lib/boot-hints), the page's title in its place otherwise, so the
+   * bar is its final shape from the first frame (review round 7).
+   */
+  bootContext?: ReactNode;
   /**
    * A workbench's save dot (~/features/sync/save-dot), given where it sits:
    * first in the status from `md`; on a phone (`phone`), beside the account.
@@ -247,6 +256,11 @@ export function AppBar({
             {context}
           </div>
         ) : null}
+        {bootContext && !context ? (
+          <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
+            {bootContext}
+          </div>
+        ) : null}
         {wideContext ? (
           <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 md:flex">
             {wideContext}
@@ -260,6 +274,10 @@ export function AppBar({
               context && "max-md:hidden",
               // The phone's title, where a wide context stands from md.
               wideContext && "md:hidden",
+              // Where a signed-in browser's context stands in its place.
+              bootContext &&
+                !context &&
+                "[:root[data-boot-account=in]_&]:hidden",
             )}
           >
             {titled ? (

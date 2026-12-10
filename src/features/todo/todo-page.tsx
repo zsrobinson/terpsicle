@@ -39,6 +39,7 @@ import {
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { track } from "~/lib/analytics";
+import { bootSignedIn } from "~/lib/boot-hints";
 import { useShortcut } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
@@ -752,7 +753,18 @@ function TodoWorkbench({
                   />
                 }
               />
-            ) : undefined
+            ) : status === "loading" && bootSignedIn() ? (
+              // While the account answers, where this browser was last
+              // signed in: the week's title and its status line's room, so
+              // the bar is its final shape from the first frame. Waiting for
+              // the answer drew a bare bar, then this, on a slow or offline
+              // load (the gate's frame-shift, review round 7).
+              <TodoBarContext
+                anchor={anchor}
+                status={<span className="invisible">ELMS</span>}
+              />
+            ) : // Signed out: none, not even the loading bar's room for it.
+            null
           }
           // While the account answers, the save dot's and the sync slot's
           // places are held where this browser was last signed in, so the
