@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
+import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 
 // The week grid's frame: day headers, an hour gutter and hour lines that
 // stretch to fill the height (SPEC §2). Hour height comes from the space
@@ -18,7 +19,22 @@ import { DAY_SHORT_NAMES } from "~/core/time";
 /** SPEC §2: the grid scrolls only when an hour would get shorter than this. */
 export const MIN_HOUR_HEIGHT = 36;
 export const GUTTER_WIDTH = 48;
-export const DAY_HEADER_HEIGHT = 34;
+/**
+ * The day names' row: a sidebar panel's header height, so the calendar's
+ * rule and the panel's line up across the window (docs/RULES.md, L5).
+ */
+export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
+
+/** The day names' own row, as a calendar with no hint room above it draws it. */
+export const DAY_NAMES_HEIGHT = 34;
+
+/**
+ * What the day names' row was (34px) before it took the panels' height. The
+ * 14px it grew comes out of the room held for the hint, and the hint rides
+ * up over the row's bottom by as much, so the grid's first hour sits where
+ * it always did: the taller row adds no space above the grid.
+ */
+const HEADER_GROWTH = DAY_HEADER_HEIGHT - DAY_NAMES_HEIGHT;
 
 export interface CalendarLayout {
   days: readonly Day[];
@@ -154,9 +170,8 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const measured = useOverlayRoom(overlayBox);
-  const reserved = holdOverlayRoom
-    ? Math.max(measured, ONE_LINE_ROOM)
-    : measured;
+  const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
+  const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 
   const hourHeight = fitHourHeight(available, hours, minHourHeight);
@@ -297,7 +312,9 @@ export function WeekFrame({
             ref={setOverlayBox}
             className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
             style={{
-              top: DAY_HEADER_HEIGHT + OVERLAY_GAP,
+              // Over the day row's bottom (z-20 over its z-10), by the
+              // 14px the row grew: the hint sits where it always did.
+              top: DAY_HEADER_HEIGHT - HEADER_GROWTH + OVERLAY_GAP,
               paddingLeft: GUTTER_WIDTH,
             }}
           >

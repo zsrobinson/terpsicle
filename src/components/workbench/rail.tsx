@@ -100,7 +100,7 @@ export function RailButton({
           // the rail's edge, the indicator that a hovered tab never has
           // (docs/RULES.md, C3). Hover is the rail's gliding fill.
           selected
-            ? "bg-hover text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-sm before:bg-fg"
+            ? "bg-hover-weak text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-sm before:bg-fg"
             : "text-muted hover:text-fg",
           current && !open && "text-fg",
         )}

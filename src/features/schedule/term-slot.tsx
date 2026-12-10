@@ -13,6 +13,9 @@ import { Skeleton } from "~/ui/skeleton";
  * beside it never move as the terms arrive, whatever the term's name
  * (docs/PRODUCT-MODEL.md §2.2). A term's name is "Spring ’27" until
  * 1536px, "Spring 2027" from there, with its tag; a longer one truncates.
+ * It gives way only when the bar runs out of room (the product tabs' names
+ * open in place and push it right, review round 4): it truncates rather
+ * than run under the status after it.
  */
 export function TermSlot({
   className,
@@ -25,7 +28,7 @@ export function TermSlot({
     <div
       data-term-slot=""
       className={cn(
-        "flex h-7 w-32 min-w-0 shrink-0 items-center 2xl:w-44",
+        "flex h-7 w-32 min-w-0 shrink items-center 2xl:w-44",
         className,
       )}
     >

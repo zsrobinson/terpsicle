@@ -934,12 +934,12 @@
 }
 
 /*
- * A row's hover is the weak hover (C3), lighter than a current row's full
- * one, whatever `hover:bg-hover` its caller wrote. A current or selected
- * row keeps its own fill.
+ * A row's hover is the weak hover (C3), whatever `hover:bg-hover` its caller
+ * wrote; a row that asks for no hover (it does nothing) gets none. A current
+ * or selected row keeps its own fill.
  */
 @layer utilities {
-  [data-glide-item]:not(
+  [data-glide-item][class*="hover:bg-hover"]:not(
     [data-state="current"],
     [aria-current],
     [aria-selected="true"]

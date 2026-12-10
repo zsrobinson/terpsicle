@@ -27,9 +27,11 @@ import { useModel } from "./model";
 // (Todo reads ELMS, not Testudo). Schedule's
 // term menu ends with "View four-year plan", the way back.
 
+// Items of the card's list: the card's gliding fill is their hover, at
+// the rows' corner (docs/RULES.md, R2, M1), with the rows' 8px padding.
 const LINK = cn(
-  "inline-flex h-7 shrink-0 items-center font-medium text-fg underline-offset-2 hover:underline max-md:h-11",
-  RADIUS.control,
+  "inline-flex h-7 shrink-0 items-center px-2 font-medium text-fg max-md:h-11",
+  RADIUS.row,
 );
 
 /**
@@ -69,6 +71,8 @@ function ViewSchedule({ termId }: { termId: TermId }) {
   return (
     <>
       <WithTooltip
+        // Under the card, not over its "Add a course".
+        side="bottom"
         label={
           linked
             ? `Open ${linked.name}, your main plan for ${term}, in Schedule`
@@ -99,7 +103,7 @@ function ViewSchedule({ termId }: { termId: TermId }) {
 /** The semester in progress: its deadlines. */
 function ViewTodos() {
   return (
-    <WithTooltip label="What's due, from ELMS">
+    <WithTooltip label="What's due, from ELMS" side="bottom">
       <Link
         to="/todo"
         onClick={() => crossLinkClicked("plan", "todo")}
@@ -129,7 +133,9 @@ export function SemesterFoot({
 }) {
   if (!schedule && !todos) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pb-2 text-xs">
+    // 4px in, so the links' words, inside their own 8px, line up with the
+    // courses' dots.
+    <div className="flex flex-wrap items-center gap-y-0.5 px-1 pb-1 text-xs">
       {schedule ? <ViewSchedule termId={termId} /> : null}
       {todos ? <ViewTodos /> : null}
     </div>

@@ -51,10 +51,13 @@ export function RegistrationChecklist({
   readOnly: boolean;
 }) {
   const ordered = registrationOrder(sections, seats);
+  // No row fill: a row isn't a button (its codes, its check and its bell
+  // are), so only those fill under the pointer (docs/RULES.md, C5). The
+  // list is a glide group with no items, as Progress's credit rows are:
+  // inside one, a row draws no hover of its own (styles.css).
   return (
     <div className={GLIDE_GROUP}>
-      {/* Hover glides from step to step (~/ui/glide). */}
-      <GlideFill />
+      <GlideFill items={NO_ITEMS} />
       <ol aria-label="Registration checklist">
         {ordered.map((ref, i) => (
           <Row
@@ -73,6 +76,9 @@ export function RegistrationChecklist({
     </div>
   );
 }
+
+/** What the checklist's fill goes to: nothing, since no row is pressable. */
+const NO_ITEMS = "[data-glide-item][data-row-target]";
 
 function Row({
   index,

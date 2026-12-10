@@ -134,7 +134,9 @@ export function WorkbenchSidebar({
       hidden={!open}
       data-slide-panel=""
       data-slide={slide ? "" : undefined}
-      className="relative w-sidebar shrink-0 border-hairline border-r"
+      // Its slide clips what runs past it (styles.css), all but the resize
+      // handle's half over the canvas: 4px past the line (5 from inside it).
+      className="relative w-sidebar shrink-0 border-hairline border-r [overflow-clip-margin:5px]"
     >
       {/* Its own width while the panel's runs to 0, so its rows are clipped
           as it slides rather than squeezed. */}

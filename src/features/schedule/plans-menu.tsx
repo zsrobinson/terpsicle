@@ -38,7 +38,7 @@ import { RenameInput } from "./plan-tabs";
 import { TermItems, ViewFourYearItem } from "./term-switcher";
 
 // The phone's term and plan (docs/decisions.md, "One bar at the top"): one
-// control in the family bar, "Spring ’27 Next / Plan A", opening one sheet
+// control in the family bar, "Plan A" over "Spring ’27 Next", opening one sheet
 // (the kit's ActionMenu) with the term's plans, New plan and Generate,
 // what to do with the open plan (Rename, Duplicate, Make main plan,
 // Delete), and the terms. A desktop keeps the term switcher and the plan
@@ -95,37 +95,45 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         return sent ? false : null;
       }}
       trigger={
-        // "Spring ’27 [Next] / Plan A ▾": the term and the open plan.
+        // The open plan over its term, "Plan A ▾ / Spring ’27 [Next]".
         <button
           type="button"
           // Named in full: "Spring 2027, Plan A".
           aria-label={`${term.name}, ${active?.name ?? "no plan yet"}`}
-          // One line, always inside the bar's 3rem (review round 3: at
-          // 320px it wrapped to three lines, 74px tall, the term cut off
-          // above the bar). With little room it sheds the term's tag, then
-          // the term (both in the sheet it opens), and the plan's name
-          // truncates last. Its container is the bar's plans slot
-          // (./top-bar).
+          // One control, always inside the bar's 3rem (review round 3: at
+          // 320px it wrapped to three lines, 74px tall). Both the plan and
+          // its term show at every width (review round 4: at 768px it read
+          // only "Plan A", and at 320px "Pl…"): stacked, as a bar's title
+          // and its line (`BarTitle`), so it needs only the wider of the
+          // two. With little room the term's tag goes first (it's in the
+          // sheet), and a long plan name truncates last. Its container is
+          // the bar's plans slot (./top-bar).
           className={cn(
-            "flex h-9 min-w-0 items-center gap-x-1.5 whitespace-nowrap px-2.5 md:h-8 text-left text-sm transition-colors hover:bg-hover data-popup-open:bg-hover max-[380px]:px-2",
+            "flex h-9 min-w-0 items-center gap-1 whitespace-nowrap px-2 text-left transition-colors hover:bg-hover data-popup-open:bg-hover",
             RADIUS.control,
           )}
         >
-          {/* The term is the plan's parent: Secondary, as on a desktop's
-              bar; the plan you're in is the Label (docs/DESIGN.md §7.8). */}
-          <span className="flex shrink-0 items-center gap-1.5 @max-[12rem]:hidden">
-            <span className="emph-secondary">{shortTermName(term.name)}</span>
-            <TermTag
-              tag={termTagOf(term.id, tags)}
-              className="@max-[15rem]:hidden"
-            />
-          </span>
-          <span aria-hidden="true" className="text-faint @max-[12rem]:hidden">
-            /
-          </span>
-          {active && active.id === marked ? <MainPlanMark /> : null}
-          <span className="emph-label min-w-0 truncate">
-            {active?.name ?? "No plan yet"}
+          <span className="flex min-w-0 flex-col">
+            {/* The plan you're in is the Label; its term, the plan's
+                parent, the line under it (docs/DESIGN.md §7.8). */}
+            <span className="flex min-w-0 items-center gap-1">
+              {active && active.id === marked ? <MainPlanMark /> : null}
+              <span
+                data-plan-name=""
+                className="emph-label min-w-0 truncate text-sm leading-tight"
+              >
+                {active?.name ?? "No plan yet"}
+              </span>
+            </span>
+            <span className="flex min-w-0 items-center gap-1">
+              <span data-term-name="" className="emph-meta min-w-0 truncate">
+                {shortTermName(term.name)}
+              </span>
+              <TermTag
+                tag={termTagOf(term.id, tags)}
+                className="h-4 @max-[15rem]:hidden"
+              />
+            </span>
           </span>
           <ChevronDown
             size={14}

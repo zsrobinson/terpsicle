@@ -463,11 +463,15 @@ export function PlanBar({
       share={<PlanShare />}
       save={(phone) => <PlanSaveDot phone={phone} />}
       status={
-        <ProblemsSlot compact={compact}>
+        // The glyph's width below 1536px, as the scheduler's (./top-bar):
+        // at 768px the words' slot left the plan's name "My pl…" (review
+        // round 4). Its words are its name and in its tooltip.
+        <ProblemsSlot compact={compact} wordsFrom="2xl">
           <ProblemsStatus
             counts={counts}
             checking={checking}
             compact={compact}
+            wordsFrom="2xl"
             shortcut={planToolShortcut("problems")}
             onOpen={onOpenProblems}
           />

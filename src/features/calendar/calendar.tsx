@@ -41,6 +41,7 @@ import {
 } from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
 import {
+  placedDeptsLoaded,
   useActiveTerm,
   usePlanProblemsState,
   useTermCatalog,
@@ -172,7 +173,14 @@ export function Calendar() {
   // Loading: the view the plan will show, so a phone's day never paints
   // the week's grid first (a phone opens on Day unless Week was chosen).
   const phoneDay = mobile && (calendarView === "day" || !weekFits);
-  if (!model || !current)
+  // The day lists only what has loaded: until every placed section's
+  // department is in, it would say "Nothing on Thursday." of a day that
+  // has classes, so it keeps its skeleton.
+  const classesLoaded =
+    current !== null &&
+    catalog !== undefined &&
+    placedDeptsLoaded(current.plan, catalog);
+  if (!model || !current || (phoneDay && !view.previewing && !classesLoaded))
     return phoneDay ? (
       <DayAgendaSkeleton weekFits={weekFits} />
     ) : (

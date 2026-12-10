@@ -104,7 +104,7 @@ export function ListRow({
         align === "start" ? "items-start" : "items-center",
         density === "compact" ? "min-h-7 py-1" : "py-2",
         state === "current"
-          ? "bg-hover"
+          ? "bg-hover-weak"
           : state === "previewed"
             ? "bg-hover-weak"
             : undefined,

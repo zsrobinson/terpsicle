@@ -37,11 +37,13 @@ describe("ListRow", () => {
     );
   });
 
-  it("centers one-line rows; the current one is the hover surface and medium weight", () => {
+  it("centers one-line rows; the current one is the hover's own fill and medium weight", () => {
     render(<ListRow state="current">Section 0103</ListRow>);
     const primary = screen.getByText("Section 0103");
     const row = primary.parentElement;
-    expect(row).toHaveClass("items-center", "bg-hover", "rounded-lg");
+    expect(row).toHaveClass("items-center", "bg-hover-weak", "rounded-lg");
+    // Never darker than a hover (docs/RULES.md, C3).
+    expect(row).not.toHaveClass("bg-hover");
     expect(row).not.toHaveClass("bg-accent-soft");
     expect(primary).toHaveClass("font-medium");
     expect(row).toHaveAttribute("data-state", "current");

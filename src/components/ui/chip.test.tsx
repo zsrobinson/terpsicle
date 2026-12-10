@@ -6,9 +6,12 @@ import { CHIP_ROWS, CHIP_SELECTED, CHIP_TOUCH, Chip, chipClass } from "./chip";
 // check when on, never a darker fill (docs/RULES.md, C1).
 
 describe("chipClass", () => {
-  it("is the hover surface when selected, never a darker fill", () => {
+  it("is the hover's own fill and medium when selected, never a darker fill", () => {
     const on = chipClass(true).split(" ");
-    expect(on).toContain("bg-hover");
+    expect(on).toContain("bg-hover-weak");
+    expect(on).toContain("font-medium");
+    expect(on).not.toContain("bg-hover");
+    expect(chipClass(false).split(" ")).toContain("font-normal");
     expect(on).toContain("text-fg");
     expect(on).not.toContain("bg-accent-soft");
     expect(on).not.toContain("bg-fg");
@@ -18,7 +21,7 @@ describe("chipClass", () => {
   it("is Rhea's toggle at sm either way: 28px, its padding, its radius", () => {
     for (const selected of [true, false]) {
       const classes = chipClass(selected).split(" ");
-      for (const c of ["h-7", "min-w-7", "rounded-2xl", "text-sm"])
+      for (const c of ["h-7", "rounded-2xl", "text-sm"])
         expect(classes).toContain(c);
       expect(classes).not.toContain("rounded-full");
     }
@@ -48,7 +51,9 @@ describe("Chip", () => {
         Open seats
       </Chip>,
     );
-    const check = () => container.querySelector("[data-chip-check]");
+    // The visible face, not the unseen copy that holds the width.
+    const check = () =>
+      container.querySelector(":not(.invisible) > [data-chip-check]");
     expect(check()).toHaveAttribute("data-chip-check", "off");
     expect(check()).toHaveAttribute("aria-hidden", "true");
     rerender(
@@ -60,5 +65,18 @@ describe("Chip", () => {
     expect(
       screen.getByRole("button", { name: "Open seats", pressed: true }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Chip's width", () => {
+  it("keeps its on face's width, so toggling it moves nothing after it", () => {
+    const { container, rerender } = render(<Chip on={false}>Mon</Chip>);
+    // An unseen copy of the "on" face (check and medium words) sets it.
+    const copy = () =>
+      container.querySelector('[aria-hidden="true"].invisible');
+    expect(copy()).not.toBeNull();
+    expect(copy()?.querySelector("[data-chip-check='on']")).not.toBeNull();
+    rerender(<Chip on>Mon</Chip>);
+    expect(copy()).not.toBeNull();
   });
 });

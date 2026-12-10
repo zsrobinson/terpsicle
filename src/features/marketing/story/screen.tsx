@@ -171,7 +171,7 @@ function Rail({
             className={cn(
               "relative flex w-full flex-col items-center gap-1 py-2 transition-colors",
               selected
-                ? "bg-hover text-fg before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:bg-fg"
+                ? "bg-hover-weak text-fg before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:bg-fg"
                 : "text-muted",
             )}
           >

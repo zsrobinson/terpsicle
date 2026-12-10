@@ -10,7 +10,6 @@ import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
-import { WithTooltip } from "~/ui/tooltip";
 import {
   SETTINGS_SECTIONS,
   type SettingsSection,
@@ -87,38 +86,42 @@ const HELD_ROW: Record<SettingsSection["shows"], string | undefined> = {
 
 function SectionRow({ section }: { section: SettingsSection }) {
   const Icon = section.icon;
+  // No tooltip: the name and the line under it say what's there (RULES K3).
   return (
-    <WithTooltip label={section.tooltip}>
-      <Link
-        to={section.path}
-        data-settings-section={section.id}
-        // Rhea's item: inset so the words line up with the column, the
-        // list's gliding fill on hover and the soft gray where it's the
-        // page you're on, never inverted, and no rules between rows.
-        className={cn(
-          "-mx-2 block text-fg transition-colors data-[status=active]:bg-hover",
-          RADIUS.rowMulti,
-        )}
+    <Link
+      to={section.path}
+      data-settings-section={section.id}
+      // Rhea's item: the list's gliding fill on hover, inset like the
+      // heading's rule on both sides, and the same weak fill where it's the
+      // page you're on, its name in medium (RULES C3). No rules between rows.
+      className={cn(
+        "group block text-fg transition-colors data-[status=active]:bg-hover-weak",
+        RADIUS.rowMulti,
+      )}
+    >
+      <ListRow
+        className={cn("mx-0 px-2", RADIUS.rowMulti)}
+        lead={
+          <Icon
+            size={16}
+            aria-hidden="true"
+            fill={section.filled ? "currentColor" : "none"}
+            className="text-muted"
+          />
+        }
+        secondary={<SectionLine id={section.id} />}
+        trail={
+          <ChevronRight size={14} aria-hidden="true" className="text-muted" />
+        }
       >
-        <ListRow
-          className={cn("mx-0 px-2", RADIUS.rowMulti)}
-          lead={
-            <Icon
-              size={16}
-              aria-hidden="true"
-              fill={section.filled ? "currentColor" : "none"}
-              className="text-muted"
-            />
-          }
-          secondary={<SectionLine id={section.id} />}
-          trail={
-            <ChevronRight size={14} aria-hidden="true" className="text-muted" />
-          }
+        <span
+          data-section-title=""
+          className="group-data-[status=active]:font-medium"
         >
-          <span className="font-medium">{section.title}</span>
-        </ListRow>
-      </Link>
-    </WithTooltip>
+          {section.title}
+        </span>
+      </ListRow>
+    </Link>
   );
 }
 

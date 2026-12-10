@@ -492,7 +492,7 @@ export function EntryBlock({
   entry: FourYearEntry;
   status: FourYearTermStatus;
 }) {
-  const { doc, lookup, problemsByEntry } = useModel();
+  const { doc, lookup, problemsByEntry, deptsFailed } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   // A shared plan's reader has no Problems view to say what a mark means.
@@ -527,11 +527,23 @@ export function EntryBlock({
     entry.kind === "course" && entry.credits === null
       ? lookup.courses.get(entry.code)?.credits
       : undefined;
-  const creditsText = !known
-    ? "– cr"
-    : range && range.min !== range.max
-      ? `${range.min}–${range.max} cr`
-      : `${credits} cr`;
+  // Unknown for good (a course Testudo doesn't list, or its department
+  // failed to load): "– cr". Unknown for now: a placeholder, never a guess.
+  const settled =
+    entry.kind !== "course" ||
+    isUnknownCourse(lookup, entry.code) ||
+    deptsFailed.has(entry.code.slice(0, 4));
+  const creditsText = !known ? (
+    settled ? (
+      "– cr"
+    ) : (
+      <Skeleton className="inline-block h-3 w-8 align-middle" />
+    )
+  ) : range && range.min !== range.max ? (
+    `${range.min}–${range.max} cr`
+  ) : (
+    `${credits} cr`
+  );
 
   // One line: the department's dot, the code (or what stands for it), the
   // title muted and cut to fit, the grade, and the credits at the end.
@@ -626,14 +638,18 @@ export function EntryBlock({
           onDragEnd={() => {
             dragging = null;
           }}
-          // The semester's gliding fill goes to the whole row (~/ui/glide).
+          // The semester's gliding fill goes to the whole row (~/ui/glide),
+          // and steps aside over the open course, which draws it itself.
           data-glide-item=""
+          data-state={open ? "current" : undefined}
           className={cn(
             "group/block flex items-center",
             RADIUS.row,
-            // The open course: the full hover surface (RULES C3); a row
-            // whose ⋯ menu is open: the weak one, as under the pointer.
-            open ? "bg-hover" : "menu-open:bg-hover-weak",
+            // The open course and a row whose ⋯ menu is open: the hover's
+            // own fill, as under the pointer (RULES C3); the open course's
+            // title is medium.
+            "menu-open:bg-hover-weak",
+            open && "bg-hover-weak",
             "cursor-grab active:cursor-grabbing",
           )}
         >

@@ -299,13 +299,10 @@ function PlacedRow({
         </span>
       }
     >
-      <WithTooltip
-        label={
-          problemText
-            ? `See details. ${problemText}`
-            : "See sections and details"
-        }
-      >
+      {/* The problems in full, where the row's line cuts them short; no
+          tooltip otherwise, since the row's words say what it is (RULES
+          K3). Beside the row, never over the one above or the plan's name. */}
+      <MaybeTooltip label={problemText} side="right">
         <button
           type="button"
           onClick={() => openCourse(courseCode)}
@@ -351,7 +348,7 @@ function PlacedRow({
             </span>
           ) : null}
         </button>
-      </WithTooltip>
+      </MaybeTooltip>
     </ListRow>
   );
 
@@ -368,6 +365,25 @@ function PlacedRow({
         </WithContextMenu>
       )}
     </li>
+  );
+}
+
+/** A tooltip when there's something to say, else the control alone. */
+function MaybeTooltip({
+  label,
+  side,
+  children,
+}: {
+  label: string | undefined;
+  side: "right";
+  children: ReactElement;
+}) {
+  return label ? (
+    <WithTooltip label={label} side={side}>
+      {children}
+    </WithTooltip>
+  ) : (
+    children
   );
 }
 
@@ -426,20 +442,16 @@ function BookmarkRow({
         )
       }
     >
-      <WithTooltip label="Pick a section">
-        <button
-          type="button"
-          onClick={() => openCourse(courseCode)}
-          className={cn(
-            "flex w-full items-baseline gap-2 text-left",
-            ROW_COVER,
-          )}
-          data-vt-course={courseCode}
-        >
-          <span className="ident font-semibold text-sm">{courseCode}</span>
-          <span className="truncate text-muted text-xs">{title}</span>
-        </button>
-      </WithTooltip>
+      {/* No tooltip: its code and title say what it is (RULES K3). */}
+      <button
+        type="button"
+        onClick={() => openCourse(courseCode)}
+        className={cn("flex w-full items-baseline gap-2 text-left", ROW_COVER)}
+        data-vt-course={courseCode}
+      >
+        <span className="ident font-semibold text-sm">{courseCode}</span>
+        <span className="truncate text-muted text-xs">{title}</span>
+      </button>
     </ListRow>
   );
   return (

@@ -46,6 +46,18 @@ const ITEMS =
 const BLOCKERS =
   "[role='separator'], [data-glide-skip], h2, h3, h4, h5, h6, [role='heading']";
 
+/** Controls inside a skipped row: the row is a place of its own. */
+const CONTROLS =
+  "button, a[href], input, select, [role^='menuitem'], [role='radio']";
+
+/**
+ * A selected item: it draws the hover's own fill (docs/RULES.md, C3), so the
+ * gliding fill, which is that fill too, steps aside over it: hovering a
+ * selected row changes nothing.
+ */
+const SELECTED =
+  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true']";
+
 /**
  * The fill: render it as the group's first child, with `GLIDE_GROUP` on the
  * group. `items` picks what it goes to.
@@ -82,6 +94,15 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       };
 
       const hide = () => {
+        // An item whose submenu is open keeps the fill while the pointer
+        // or the focus is over there ("Move to…", "Starts in…"), as Rhea's
+        // open sub-trigger keeps its own: it never fades and comes back.
+        const open = group.querySelector("[data-popup-open]");
+        const item = open ? itemOf(open) : null;
+        if (item) {
+          show(item);
+          return;
+        }
         const fill = fillRef.current;
         if (shown) follow?.unobserve(shown);
         shown = null;
@@ -111,6 +132,8 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         fill.style.height = `${box.height}px`;
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
         placed = rect(item);
+        if (item.matches(SELECTED)) fill.dataset.onSelected = "";
+        else delete fill.dataset.onSelected;
         if (instant) {
           // Lands in place before the next change, which slides from there.
           void fill.offsetWidth;
@@ -164,7 +187,11 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         if (direct) return direct;
         // Over a label, a separator, a heading or a row of its own: wait.
         const blocker = target.closest(BLOCKERS);
-        if (blocker && group.contains(blocker)) return "stay";
+        if (blocker && group.contains(blocker))
+          // A row with controls of its own (a menu's Theme switch) is
+          // somewhere else: the fill leaves the item above. Words alone (a
+          // label, a separator) it waits over.
+          return blocker.querySelector(CONTROLS) ? null : "stay";
         // Over words that aren't in an item, nor around any (a hint line).
         if (target !== group && !target.querySelector(items)) return "stay";
         // In a gap, or the group's padding: the geometry decides.
@@ -205,6 +232,9 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
           return;
         const item = itemOf(target);
         if (item) show(item);
+        // Focus on a control that isn't an item (a Theme segment): the
+        // fill doesn't stay behind on the item it left.
+        else if (group.contains(target)) hide();
       };
       const onFocusOut = (e: FocusEvent) => {
         if (pointerIn) return;
@@ -222,15 +252,29 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
           ? null
           : new MutationObserver((records) => {
               // The element that just lit, not one lit all along (a
-              // selected tab's `aria-selected`).
-              for (const record of records) {
-                const el = record.target;
-                if (!(el instanceof Element)) continue;
-                if (el.matches(HIGHLIGHT)) {
-                  const item = itemOf(el);
-                  if (item) show(item);
-                  return;
+              // selected tab's `aria-selected`), nor one whose attribute was
+              // only set again to what it was (a select re-rendering its
+              // chosen option). A highlight (`data-highlighted`, a preview)
+              // outranks a selection.
+              const lit = (attr: string) => {
+                for (let i = records.length - 1; i >= 0; i--) {
+                  const record = records[i];
+                  const el = record?.target;
+                  if (!record || !(el instanceof Element)) continue;
+                  if (record.attributeName !== attr) continue;
+                  if (record.oldValue === el.getAttribute(attr)) continue;
+                  if (el.matches(HIGHLIGHT)) return el;
                 }
+                return null;
+              };
+              const el =
+                lit("data-highlighted") ??
+                lit("data-state") ??
+                lit("aria-selected");
+              if (el) {
+                const item = itemOf(el);
+                if (item) show(item);
+                return;
               }
               // The highlight went out, and no pointer or focus holds the
               // fill: it goes too.
@@ -241,6 +285,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         subtree: true,
         attributes: true,
         attributeFilter: ["data-highlighted", "aria-selected", "data-state"],
+        attributeOldValue: true,
       });
 
       group.addEventListener("pointermove", onMove);
@@ -274,7 +319,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         // move even when the browser holds the event for a frame (measured
         // in docs/RULES.md, M1).
         "transition-[transform,width,height,opacity] duration-[calc(var(--dur-quick)*0.8)] ease-out",
-        "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
+        "data-[shown=false]:opacity-0 data-[on-selected]:opacity-0 data-[instant]:transition-opacity",
       )}
     />
   );

@@ -92,7 +92,7 @@ export function TabBar() {
  * surface (docs/RULES.md, C3: never a darker gray).
  */
 const TINT: Record<"home" | (typeof PRODUCTS)[number]["id"], string> = {
-  home: "bg-hover",
+  home: "bg-hover-weak",
   schedule: "bg-product-schedule-soft",
   reviews: "bg-product-reviews-soft",
   chat: "bg-product-chat-soft",

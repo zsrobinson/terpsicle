@@ -825,7 +825,9 @@ describe("the semesters, a year to a row", () => {
     await seed(PLAN);
     renderPlan();
     const summary = await screen.findByRole("region", { name: "Plan summary" });
-    expect(within(summary).getByTestId("plan-gpa")).toHaveTextContent("—");
+    // A placeholder until the departments are in, then the real answer.
+    const gpa = await within(summary).findByTestId("plan-gpa");
+    await waitFor(() => expect(gpa).toHaveTextContent("—"));
     expect(within(summary).queryByText(/^projected/)).toBeNull();
   });
 

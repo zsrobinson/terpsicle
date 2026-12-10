@@ -38,6 +38,7 @@ import { newLocalId } from "~/state/ids";
 import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { Chip } from "~/ui/chip";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
@@ -355,16 +356,18 @@ function RequiredButton({
 }) {
   return (
     <WithTooltip label={tip}>
-      <Button
-        variant={required ? "secondary" : "outline"}
-        size="xs"
+      {/* The kit's chip, as every toggle: the check and medium words say
+          it's on, not a fill alone (docs/RULES.md, C1). */}
+      <Chip
+        on={required}
         aria-pressed={required}
         aria-label={`${name}, ${required ? "required" : "optional"}`}
         onClick={onToggle}
-        className={cn("w-[4.75rem]", !required && "text-muted")}
+        // Room for the longer word and the check, so toggling moves nothing.
+        className="min-w-24"
       >
         {required ? "Required" : "Optional"}
-      </Button>
+      </Chip>
     </WithTooltip>
   );
 }

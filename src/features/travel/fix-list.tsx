@@ -61,6 +61,9 @@ export function FixList({
               readOnly ? undefined : (
                 <WithTooltip
                   label={`Switch ${fix.courseCode} to ${fix.section.code}. You can undo this.`}
+                  // Beside it, over its own row: above or under, it covered
+                  // the next section.
+                  side="left"
                 >
                   <Button
                     variant="outline"
@@ -90,19 +93,14 @@ export function FixList({
         ))}
       </ul>
       {fixes.length > SHOWN ? (
-        <WithTooltip
-          label={
-            all ? "Show fewer sections" : "Show every section that fixes this"
-          }
+        // No tooltip: "Show 3 more" says it (docs/RULES.md, K3).
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="px-4 pt-2 text-muted text-xs hover:text-fg"
         >
-          <button
-            type="button"
-            onClick={() => setAll(!all)}
-            className="px-4 pt-2 text-muted text-xs hover:text-fg"
-          >
-            {all ? "Show fewer" : `Show ${fixes.length - SHOWN} more`}
-          </button>
-        </WithTooltip>
+          {all ? "Show fewer" : `Show ${fixes.length - SHOWN} more`}
+        </button>
       ) : null}
     </>
   );

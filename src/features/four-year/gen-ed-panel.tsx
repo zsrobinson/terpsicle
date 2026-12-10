@@ -160,37 +160,55 @@ export function GenEdPanel({
         )}
       >
         {glide ? <GlideFill items={GEN_ED_GLIDE_ITEMS} /> : null}
-        {GROUPS.map((group, i) => (
-          <section
-            key={group}
-            aria-label={group}
-            className={cn(
-              columns && i % 2 === 1 && "md:border-hairline md:border-l",
-            )}
-          >
-            <GroupHeader
-              // Under Progress's "GenEds", a step under it: the same small
-              // size, a step lighter in weight and ink, so a group never
-              // outweighs the section that holds it (docs/RULES.md, T3).
-              title={
-                nested ? <span className="emph-secondary">{group}</span> : group
-              }
-              headingLevel={nested ? 4 : 3}
-              nested={nested}
-              // The section's own band sits right above the first group.
+        {GROUPS.map((group, i) => {
+          const rows = genEds.progress.filter(
+            (p) => p.requirement.group === group,
+          );
+          // A group of one row that has its name ("I-Series", "Diversity")
+          // needs no label: the row says it. Space sets it apart.
+          const only = rows.length === 1 ? rows[0] : undefined;
+          const labelled = only?.requirement.label !== group;
+          return (
+            <section
+              key={group}
+              aria-label={group}
               className={cn(
-                nested && (i === 0 || (columns && i === 1)) && "border-t-0",
+                !labelled && i > 0 && "mt-3",
+                columns && i % 2 === 1 && "md:border-hairline md:border-l",
               )}
-            />
-            <ul>
-              {genEds.progress
-                .filter((p) => p.requirement.group === group)
-                .map((p) => (
+            >
+              {labelled ? (
+                <GroupHeader
+                  // Under Progress's "GenEds", a step under it: the same
+                  // small size, a step lighter in weight and ink, so a group
+                  // never outweighs the section that holds it (docs/RULES.md,
+                  // T3).
+                  title={
+                    nested ? (
+                      <span className="emph-secondary">{group}</span>
+                    ) : (
+                      group
+                    )
+                  }
+                  headingLevel={nested ? 4 : 3}
+                  nested={nested}
+                  // Groups inside a section are set apart by space and their
+                  // label, not a rule: the one rule is between Progress's
+                  // sections (docs/RULES.md, S1, S2).
+                  className={cn(
+                    nested && "border-t-0",
+                    nested && i > 0 && "mt-1",
+                  )}
+                />
+              ) : null}
+              <ul>
+                {rows.map((p) => (
                   <Row key={p.requirement.id} p={p} findColumn={findColumn} />
                 ))}
-            </ul>
-          </section>
-        ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
       {/* Not an audit: Progress names the degree audit at its foot. */}
       <PanelNote className="text-xs">

@@ -78,7 +78,7 @@ export function FilterChips({
     // WCAG 1.4.10).
     <div
       data-testid="search-filters"
-      className={cn("flex flex-wrap items-center gap-x-px", CHIP_ROWS)}
+      className={cn("flex flex-wrap items-center gap-x-1", CHIP_ROWS)}
     >
       {show.includes("gen-eds") ? (
         <MultiChip

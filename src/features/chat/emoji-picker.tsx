@@ -286,7 +286,7 @@ const EmojiSection = memo(function EmojiSection({
                 "flex size-9 items-center justify-center text-2xl leading-none outline-none max-md:size-11",
                 RADIUS.row,
                 "hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring",
-                mine && "bg-hover",
+                mine && "bg-hover-weak font-medium",
                 !allowed && "opacity-40",
               )}
             >

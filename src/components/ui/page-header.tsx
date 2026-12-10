@@ -97,12 +97,23 @@ export const PAGE_TITLE = {
 } as const;
 
 /**
+ * Every sidebar header's height, in px: a tab's `PanelHeader`, a drill-in's
+ * Back bar, Plan's Progress. One height, so going from a tab to a detail
+ * moves nothing, and the canvas's header (the calendar's day names) takes
+ * the same, so their rules line up across the window (review round 4).
+ */
+export const PANEL_HEADER_HEIGHT = 48;
+
+/** `PANEL_HEADER_HEIGHT` as a class, with the rule under it. */
+export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b";
+
+/**
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 14/20 over a
- *   12px line, actions at the right, and a view switch under it. With a
- *   line it's 52px on desktop; the phone's tighter padding keeps it at 48.
+ *   12px line, actions at the right, and a view switch under it. 48px with
+ *   or without the line (`PANEL_HEADER_HEIGHT`).
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -173,9 +184,9 @@ export function PageHeader({
           // holds it to 48px on phones (docs/QUALITY-GATE.md).
           data-panel-header=""
           className={cn(
-            // On phones the title and its line sit tighter, so a header
-            // with a status line stays 48px rather than 52px.
-            "flex min-h-12 shrink-0 items-center gap-2 border-hairline border-b px-4 py-2 max-md:py-1",
+            // One height with a status line or without, at every size.
+            "flex items-center gap-2 px-4",
+            PANEL_HEADER_ROW,
             className,
           )}
         >

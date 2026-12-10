@@ -93,7 +93,7 @@ describe("ListRow", () => {
     const row = screen.getByRole("listitem");
     expect(row).toHaveAttribute("data-section", "0101");
     expect(row).toHaveAttribute("data-state", "current");
-    expect(row).toHaveClass("bg-hover");
+    expect(row).toHaveClass("bg-hover-weak");
     expect(row).toHaveTextContent("0101F 9–9:50am CSI 112212 openSwitch");
     await userEvent.setup().hover(row);
     expect(onPointerEnter).toHaveBeenCalled();

@@ -69,9 +69,10 @@ describe("WeekFrame", () => {
         overlay={<div>Hover a result to see its sections here.</div>}
       />,
     );
-    // The card's 30px and 8px above and below it.
+    // The card's 30px and 8px above and below it, less the 14px the day
+    // row grew by: the card rides up over the row's bottom.
     expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
-      height: "46px",
+      height: "32px",
     });
     rerender(
       <WeekFrame days={["M"]} startMinute={8 * 60} endMinute={17 * 60} />,
@@ -92,9 +93,10 @@ describe("WeekFrame", () => {
         holdOverlayRoom
       />,
     );
-    // No hint yet: the room is already there.
+    // No hint yet: the room is already there (a line's 50px, less the
+    // day row's 14px).
     expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
-      height: "50px",
+      height: "36px",
     });
     rerender(
       <WeekFrame
@@ -107,7 +109,7 @@ describe("WeekFrame", () => {
     );
     // A one-line hint fits the room it held: nothing moved.
     expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
-      height: "50px",
+      height: "36px",
     });
     height.mockRestore();
   });

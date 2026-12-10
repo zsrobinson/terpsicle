@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { Ellipsis, LogOut, Settings, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Ellipsis,
+  LogIn,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AboutItems } from "~/components/product-menu";
 import { ThemeMenuItems } from "~/components/theme-toggle";
@@ -40,6 +47,10 @@ import { currentPath } from "./sign-in-panel";
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
   "max-md:min-h-7",
+  // Under 380px it's its icon alone, a square, so a 320px bar has room
+  // for the plan and its term in full (the tooltip and screen readers keep
+  // the words).
+  "max-[380px]:w-7 max-[380px]:px-0",
 );
 
 export function AccountButton({
@@ -136,7 +147,7 @@ function AccountPlaceholder() {
             "[:root[data-boot-signin=off]_&]:hidden",
           )}
         >
-          Sign in
+          <SignInFace />
         </span>
         <span className={BAR_ICON_BUTTON}>
           <Ellipsis size={16} />
@@ -164,7 +175,7 @@ function SignInLink({
         aria-hidden="true"
         className={cn(SIGN_IN_CLASS, "invisible", className)}
       >
-        Sign in
+        <SignInFace />
       </span>
     );
   return (
@@ -177,7 +188,7 @@ function SignInLink({
         }}
         className={cn(SIGN_IN_CLASS, className)}
       >
-        Sign in
+        <SignInFace />
       </a>
     </WithTooltip>
   );
@@ -377,6 +388,16 @@ function AccountItems({
           <p role="status">{failed}</p>
         </ActionMenuText>
       ) : null}
+    </>
+  );
+}
+
+/** "Sign in": its words, or under 380px its icon with the words unseen. */
+function SignInFace() {
+  return (
+    <>
+      <LogIn aria-hidden="true" className="hidden max-[380px]:block" />
+      <span className="max-[380px]:sr-only">Sign in</span>
     </>
   );
 }

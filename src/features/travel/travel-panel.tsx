@@ -27,6 +27,7 @@ import {
   useTravel,
 } from "~/state/hooks";
 import { Collapse } from "~/ui/collapse";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
@@ -76,34 +77,29 @@ function Settings({
   const id = useId();
   return (
     <div className="border-hairline border-b">
-      <WithTooltip
-        label={
-          open ? "Hide the settings" : "Change your pace, extra time or routes"
-        }
+      {/* No tooltip: "Typical pace · … Change" says what it opens (RULES K3). */}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition-colors hover:bg-hover"
       >
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen(!open)}
-          className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition-colors hover:bg-hover"
-        >
-          <span className={cn("min-w-0 flex-1 truncate", TEXT.secondary)}>
-            {settingsSummary(travel)}
-          </span>
-          <span className="flex shrink-0 items-center gap-1 font-medium">
-            {open ? "Done" : "Change"}
-            <ChevronDown
-              size={13}
-              aria-hidden="true"
-              className={cn(
-                "text-muted transition-transform duration-(--dur-slow) ease-out",
-                open && "rotate-180",
-              )}
-            />
-          </span>
-        </button>
-      </WithTooltip>
+        <span className={cn("min-w-0 flex-1 truncate", TEXT.secondary)}>
+          {settingsSummary(travel)}
+        </span>
+        <span className="flex shrink-0 items-center gap-1 font-medium">
+          {open ? "Done" : "Change"}
+          <ChevronDown
+            size={13}
+            aria-hidden="true"
+            className={cn(
+              "text-muted transition-transform duration-(--dur-slow) ease-out",
+              open && "rotate-180",
+            )}
+          />
+        </span>
+      </button>
       <Collapse open={open} speed="slow">
         <div id={id} className="pb-3">
           <TravelSettingsForm travel={travel} />
@@ -143,7 +139,10 @@ function Connections() {
   const near = groups.filter((g) => isBackToBack(g.connection));
   const apart = groups.filter((g) => !isBackToBack(g.connection));
   return (
-    <section aria-label="Connections">
+    // One list, both groups and their labels: hover glides from row to row
+    // (~/ui/glide), waiting over a label.
+    <section aria-label="Connections" className={GLIDE_GROUP}>
+      <GlideFill />
       {near.length > 0 ? (
         <section aria-label="Back to back">
           <SectionHeader title="Back to back" count={near.length} />
@@ -218,48 +217,48 @@ export function ConnectionRow({
     <ListRow
       as="li"
       state={selected ? "current" : undefined}
-      className="relative hover:bg-hover"
+      className="relative"
     >
-      <WithTooltip label={`${sentence} Click for the route and details.`}>
-        <button
-          type="button"
-          onClick={() => openConnection(c)}
-          data-verdict={c.verdict}
-          aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
-          // The whole row opens the connection.
-          className="block w-full text-left after:absolute after:inset-0"
-        >
-          <span className="flex items-baseline gap-3 text-sm">
-            <span className="min-w-0 flex-1 truncate">
-              <span className="ident font-semibold">{from}</span>
-              <span className="text-muted"> → </span>
-              <span className="ident font-semibold">{to}</span>
-            </span>
-            <span
-              className={cn(
-                "shrink-0 font-medium text-xs",
-                verdictText(c.verdict),
-              )}
-            >
-              {verdictShort(c)}
-            </span>
+      {/* No tooltip: the row says it, and its name reads the sentence
+          (RULES K3). The list's gliding fill is its hover. */}
+      <button
+        type="button"
+        onClick={() => openConnection(c)}
+        data-verdict={c.verdict}
+        aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
+        // The whole row opens the connection.
+        className="block w-full text-left after:absolute after:inset-0"
+      >
+        <span className="flex items-baseline gap-3 text-sm">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="ident font-semibold">{from}</span>
+            <span className="text-muted"> → </span>
+            <span className="ident font-semibold">{to}</span>
           </span>
-          <span className="tnum block truncate text-muted text-xs">
-            {days}
-            <MetaSep />
-            <span className="ident">{c.from.building}</span> →{" "}
-            <span className="ident">{c.to.building}</span>
-            {c.walkMinutes !== null ? (
-              <>
-                <MetaSep />
-                {c.walkMinutes} min walk
-              </>
-            ) : null}
-            <MetaSep />
-            {formatDuration(c.gapMinutes)} gap
+          <span
+            className={cn(
+              "shrink-0 font-medium text-xs",
+              verdictText(c.verdict),
+            )}
+          >
+            {verdictShort(c)}
           </span>
-        </button>
-      </WithTooltip>
+        </span>
+        <span className="tnum block truncate text-muted text-xs">
+          {days}
+          <MetaSep />
+          <span className="ident">{c.from.building}</span> →{" "}
+          <span className="ident">{c.to.building}</span>
+          {c.walkMinutes !== null ? (
+            <>
+              <MetaSep />
+              {c.walkMinutes} min walk
+            </>
+          ) : null}
+          <MetaSep />
+          {formatDuration(c.gapMinutes)} gap
+        </span>
+      </button>
     </ListRow>
   );
 }

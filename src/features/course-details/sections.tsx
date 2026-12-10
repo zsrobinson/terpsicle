@@ -72,7 +72,6 @@ import {
   meetingKindWords,
   meetingWords,
   saysMeetingKinds,
-  sectionMeetingWords,
   sectionNoteParts,
 } from "./words";
 
@@ -444,24 +443,11 @@ const SectionRow = memo(function SectionRow({
   const label = fit ? fitLabel(fit, course, section) : null;
   const counts = seatCounts(seats, key);
   const status = seatStatus(counts);
-  const { bell, watching } = useWatchable(termId, key, readOnly, counts);
+  const { bell } = useWatchable(termId, key, readOnly, counts);
   const delivery = deliveryWords(section.delivery);
   const kinds = useMemo(() => saysMeetingKinds(course), [course]);
   const notes = sectionNoteParts(section.notes, section.restriction);
   const dates = section.dates ? formatDateSpan(section.dates) : null;
-  const full = [
-    sectionMeetingWords(section),
-    section.instructors.join(", ") || "Instructor TBA",
-    delivery,
-    dates,
-    label ? fitWords(label) : null,
-    status.words,
-    watching ? "Watching for a seat" : null,
-    notes.restriction,
-    notes.other,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   // ↑/↓ on the calendar move the preview; keep its row in view. Not when
   // the pointer previewed it: that row is in view already, and a scroll
@@ -490,6 +476,8 @@ const SectionRow = memo(function SectionRow({
       align="start"
       className={cn("gap-2", wholeRow && "relative")}
       state={previewed ? "previewed" : current ? "current" : undefined}
+      // The plan's section is a choice you made: a check at its end.
+      choice
       onPointerEnter={() => {
         pointerOn.current = true;
         setPreview(current ? null : key);
@@ -523,79 +511,75 @@ const SectionRow = memo(function SectionRow({
               placedCode={placedCode}
               planName={planName}
               previewed={previewed}
-              whole={full}
               cover={wholeRow}
             />
           )}
         </span>
       }
     >
-      <WithTooltip label={full}>
-        <div className="min-w-0 text-xs leading-5">
-          {section.meetings.length === 0 ? (
-            <span className="text-muted">Contact the department for times</span>
-          ) : (
-            section.meetings.map((m, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
-              <MeetingLine key={i} meeting={m} kind={kinds} />
-            ))
-          )}
-          {/* Wraps when the row is narrow, never cuts the seats short
+      {/* No tooltip: it would only repeat the row (docs/RULES.md, K3). */}
+      <div className="min-w-0 text-xs leading-5">
+        {section.meetings.length === 0 ? (
+          <span className="text-muted">Contact the department for times</span>
+        ) : (
+          section.meetings.map((m, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
+            <MeetingLine key={i} meeting={m} kind={kinds} />
+          ))
+        )}
+        {/* Wraps when the row is narrow, never cuts the seats short
               (docs/RULES.md, L4). */}
-          <div className="text-pretty text-xs leading-4">
-            {label && label.kind !== "in-plan" ? (
-              <span className={TONE_TEXT[fitTone(label)]}>
-                {fitWords(label)}
-              </span>
-            ) : current ? (
-              <span>In {planName}</span>
-            ) : null}
-            <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
-              <span className={SEAT_TONE[status.level]}>
-                {label || current ? " · " : ""}
-                {status.words}
-              </span>
-            </WithTooltip>
-            {[delivery, dates].filter(Boolean).map((w) => (
-              <span key={w} className="text-muted">
-                {" · "}
-                {w}
-              </span>
-            ))}
-          </div>
-          {/* Testudo's notes, whole: who can register (amber, as before),
+        <div className="text-pretty text-xs leading-4">
+          {label && label.kind !== "in-plan" ? (
+            <span className={TONE_TEXT[fitTone(label)]}>{fitWords(label)}</span>
+          ) : current ? (
+            <span>In {planName}</span>
+          ) : null}
+          <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
+            <span className={SEAT_TONE[status.level]}>
+              {label || current ? " · " : ""}
+              {status.words}
+            </span>
+          </WithTooltip>
+          {[delivery, dates].filter(Boolean).map((w) => (
+            <span key={w} className="text-muted">
+              {" · "}
+              {w}
+            </span>
+          ))}
+        </div>
+        {/* Testudo's notes, whole: who can register (amber, as before),
               then the rest, which can be all that tells two sections apart
               ("based on the Android platform"). */}
-          {notes.restriction || notes.other || notes.more ? (
-            <p
-              className="mt-0.5 text-xs leading-4"
-              data-testid={`section-notes-${key}`}
-            >
-              {notes.restriction ? (
-                <span className="text-warn">{notes.restriction}</span>
-              ) : null}
-              {notes.other ? (
-                <span className="text-muted">
-                  {notes.restriction ? " " : ""}
-                  {notes.other}
-                </span>
-              ) : null}
-              {notes.more ? (
-                <>
-                  {notes.restriction || notes.other ? " " : ""}
-                  <OutsideLink
-                    href={testudoCourseUrl(termId, course.code)}
-                    // Above the row's cover: a link of its own.
-                    className="relative z-10 text-muted underline underline-offset-2 hover:text-fg"
-                  >
-                    More on Testudo
-                  </OutsideLink>
-                </>
-              ) : null}
-            </p>
-          ) : null}
-        </div>
-      </WithTooltip>
+        {notes.restriction || notes.other || notes.more ? (
+          <p
+            className="mt-0.5 text-xs leading-4"
+            data-testid={`section-notes-${key}`}
+          >
+            {notes.restriction ? (
+              <span className="text-warn">{notes.restriction}</span>
+            ) : null}
+            {notes.other ? (
+              <span className="text-muted">
+                {notes.restriction ? " " : ""}
+                {notes.other}
+              </span>
+            ) : null}
+            {notes.more ? (
+              <>
+                {notes.restriction || notes.other ? " " : ""}
+                <OutsideLink
+                  href={testudoCourseUrl(termId, course.code)}
+                  // Above the row's cover: a link of its own.
+                  className="relative z-10 text-muted underline underline-offset-2 hover:text-fg"
+                >
+                  More on Testudo
+                </OutsideLink>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
     </ListRow>
   );
 });
@@ -612,7 +596,6 @@ function RowAction({
   placedCode,
   planName,
   previewed,
-  whole,
   cover,
 }: {
   course: Course;
@@ -620,8 +603,6 @@ function RowAction({
   placedCode: SectionCode | null;
   planName: string;
   previewed: boolean;
-  /** The row's whole text: its truncated parts are otherwise out of a keyboard's reach. */
-  whole: string;
   /**
    * Covers its row, so a click anywhere on the row presses it. Positioned
    * by the row, and with no press nudge: a nudge would shrink the cover to
@@ -645,15 +626,10 @@ function RowAction({
         : `Add ${code}`;
   return (
     <WithTooltip
-      label={
-        <span className="flex flex-col">
-          <span>
-            {words}
-            {kind === "remove" ? ". You can undo this." : ""}
-          </span>
-          <span className="opacity-70">{whole}</span>
-        </span>
-      }
+      // What it does, not the row again (docs/RULES.md, K3); beside the
+      // button, over its own row, never the row above.
+      label={`${words}${kind === "remove" ? ". You can undo this." : ""}`}
+      side="left"
       shortcut={previewed && kind !== "remove" ? "↵" : undefined}
     >
       <Button

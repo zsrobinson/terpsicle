@@ -8,6 +8,11 @@ import { openScheduleTool } from "./sidebar";
 // walks each product's pages, signed out and signed in, and lists the
 // visible controls that break either half.
 //
+// A row's tooltip counts as a repeat too when its words are already on the
+// row (the nearest `[data-glide-item]` or `li`): "Open CMSC351" on a row
+// that says CMSC351's name and problem covered the row above and said
+// nothing new. A tooltip with a shortcut, or on words cut short, keeps it.
+//
 // Items inside an open menu or listbox (`menuitem`, `option`) are the
 // exception: their text is their whole label, the menu's trigger has the
 // tooltip, and one per option would cover the next (docs/decisions.md,
@@ -92,20 +97,34 @@ async function untipped(page: Page): Promise<string[]> {
       if (el.closest("[aria-hidden=true], [inert]")) continue;
       // The exception above: an open menu's items and a listbox's options.
       if (el.closest("[role=menu], [role=listbox]")) continue;
+      const norm = (text: string | undefined) =>
+        (text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
       const words = (el.innerText ?? "").trim().replace(/\s+/g, " ");
       const tip = el.closest<HTMLElement>("[data-tooltip]");
-      // A tooltip that only says the control's own words adds nothing
-      // (one that shows a shortcut does).
-      if (
-        tip &&
-        !tip.dataset.shortcut &&
-        words !== "" &&
-        tip.dataset.tooltip?.trim().toLowerCase() === words.toLowerCase()
-      ) {
-        out.push(
-          `${el.tagName.toLowerCase()} "${words.slice(0, 60)}" repeats its words`,
+      const label = norm(tip?.dataset.tooltip);
+      // Words cut short keep a tooltip that says them whole.
+      const cut =
+        tip !== null &&
+        [tip, ...tip.querySelectorAll<HTMLElement>("*")].some(
+          (e) => e.scrollWidth > e.clientWidth + 1,
         );
-        continue;
+      if (tip && !tip.dataset.shortcut && !cut && label !== "") {
+        // A tooltip that only says the control's own words adds nothing
+        // (one that shows a shortcut does).
+        if (words !== "" && label === norm(words)) {
+          out.push(
+            `${el.tagName.toLowerCase()} "${words.slice(0, 60)}" repeats its words`,
+          );
+          continue;
+        }
+        // Nor one whose words are already on its row.
+        const row = tip.closest<HTMLElement>("[data-glide-item], li");
+        if (row && norm(row.innerText).includes(label)) {
+          out.push(
+            `${el.tagName.toLowerCase()} "${(tip.dataset.tooltip ?? "").slice(0, 60)}" repeats its row`,
+          );
+          continue;
+        }
       }
       // Its own tooltip, or its label's (a checkbox inside one, or a hidden
       // file input whose label is the box you press).

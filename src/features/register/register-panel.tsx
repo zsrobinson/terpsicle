@@ -97,7 +97,6 @@ export function RegisterPanel() {
                 icon={<Copy size={15} />}
                 label="Copy all course and section codes"
                 hint="One per line, like CMSC351 0101"
-                tooltip="Copy every section in this plan, for Testudo"
                 onClick={() => void copySectionCodes(plan)}
               />
             </div>
@@ -172,37 +171,38 @@ function ActionRow({
   icon: ReactNode;
   label: string;
   hint: string;
-  tooltip: string;
+  /** Only to say more than the label and hint do (docs/RULES.md, K3). */
+  tooltip?: string;
   disabled?: boolean;
   onClick: () => void;
 }) {
-  return (
+  const button = (
+    <button
+      type="button"
+      onClick={disabled ? undefined : onClick}
+      aria-disabled={disabled}
+      // aria-disabled, not disabled: the tooltip and hint still explain why.
+      className={cn(
+        "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
+        !disabled && "hover:bg-hover",
+      )}
+    >
+      <span className={cn("text-muted", disabled && "opacity-50")}>{icon}</span>
+      <span className="min-w-0">
+        <span
+          className={cn("block font-medium text-sm", disabled && "text-muted")}
+        >
+          {label}
+        </span>
+        <span className="block text-muted text-xs">{hint}</span>
+      </span>
+    </button>
+  );
+  return tooltip ? (
     <WithTooltip label={tooltip} side="right">
-      <button
-        type="button"
-        onClick={disabled ? undefined : onClick}
-        aria-disabled={disabled}
-        // aria-disabled, not disabled: the tooltip and hint still explain why.
-        className={cn(
-          "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
-          !disabled && "hover:bg-hover",
-        )}
-      >
-        <span className={cn("text-muted", disabled && "opacity-50")}>
-          {icon}
-        </span>
-        <span className="min-w-0">
-          <span
-            className={cn(
-              "block font-medium text-sm",
-              disabled && "text-muted",
-            )}
-          >
-            {label}
-          </span>
-          <span className="block text-muted text-xs">{hint}</span>
-        </span>
-      </button>
+      {button}
     </WithTooltip>
+  ) : (
+    button
   );
 }

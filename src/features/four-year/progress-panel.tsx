@@ -3,6 +3,8 @@ import { PanelFooter, SectionHeader } from "~/components/panel";
 import { genEdTally, genEdTallyLine } from "~/core/four-year/gen-ed";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { GEN_ED_GLIDE_ITEMS, GenEdPanel } from "./gen-ed-panel";
 import { useModel } from "./model";
@@ -46,7 +48,8 @@ export function DegreeAuditNote() {
  * Facts, not actions: no row here takes the hover fill or the pointer.
  */
 function CreditRows() {
-  const { totals } = useModel();
+  // Until the plan's departments are in, their courses count 0: a bar.
+  const { totals, deptsLoading } = useModel();
   const rows = [
     {
       figure: "Credits earned",
@@ -74,7 +77,13 @@ function CreditRows() {
           key={row.figure}
           as="li"
           secondary={row.detail}
-          trail={<span data-figure={row.figure}>{cr(row.n)}</span>}
+          trail={
+            deptsLoading ? (
+              <Skeleton className={cn("h-3 w-10", RADIUS.mark)} />
+            ) : (
+              <span data-figure={row.figure}>{cr(row.n)}</span>
+            )
+          }
         >
           {row.label}
         </ListRow>
@@ -84,7 +93,7 @@ function CreditRows() {
 }
 
 export function ProgressPanel() {
-  const { genEds } = useModel();
+  const { genEds, deptsLoading } = useModel();
   return (
     // One list for hover: the fill glides from a GenEd row in one group to
     // the next across the labels between (~/ui/glide). Only rows that do
@@ -101,9 +110,13 @@ export function ProgressPanel() {
         <SectionHeader
           title="GenEds"
           count={
-            <span data-figure="GenEds by state">
-              {genEdTallyLine(genEdTally(genEds.progress))}
-            </span>
+            deptsLoading ? (
+              <Skeleton className={cn("h-3 w-24", RADIUS.mark)} />
+            ) : (
+              <span data-figure="GenEds by state">
+                {genEdTallyLine(genEdTally(genEds.progress))}
+              </span>
+            )
           }
         />
         <GenEdPanel nested glide={false} />

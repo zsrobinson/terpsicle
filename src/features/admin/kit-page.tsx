@@ -597,7 +597,7 @@ function ListParts() {
   return (
     <>
       <PageSection title="List row" aside="ListRow · GroupHeader">
-        <Demo caption="lead · primary and secondary · trail · action. Hover is bg-hover; the selected row is bg-hover with a medium-weight primary; previewed is bg-hover.">
+        <Demo caption="lead · primary and secondary · trail · action. Hover is the gliding fill (bg-hover-weak); the selected row is the same fill with a medium-weight primary; previewed is bg-hover-weak.">
           <ul>
             <ListRow
               as="li"

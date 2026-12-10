@@ -126,7 +126,7 @@ function sectionRows(): [string, string | null][] {
   return within(list)
     .getAllByRole("link")
     .map((a) => [
-      a.querySelector(".font-medium")?.textContent ?? "",
+      a.querySelector("[data-section-title]")?.textContent ?? "",
       a.getAttribute("href"),
     ]);
 }
@@ -430,7 +430,8 @@ describe("the top bar's account button", () => {
     wrap(<AccountButton signInPage />);
     // Unseen and out of reach, so the bar's end is the same everywhere.
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
-    expect(screen.getByText("Sign in")).toHaveClass("invisible");
+    // Its words inside the held place (an icon stands in under 380px).
+    expect(screen.getByText("Sign in").closest(".invisible")).not.toBeNull();
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
@@ -516,7 +517,9 @@ describe("/settings", () => {
       "Your data",
     ]);
     const held = (name: string) =>
-      screen.getByText(name, { selector: ".font-medium" }).closest("li");
+      screen
+        .getByText(name, { selector: "[data-section-title]" })
+        .closest("li");
     expect(held("Notifications")).toHaveClass("hidden");
     expect(held("Seat alerts")).toHaveClass("hidden");
     expect(held("Travel times")).not.toHaveClass("hidden");

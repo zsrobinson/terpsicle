@@ -9,6 +9,7 @@ import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { Digits } from "~/ui/digits";
 import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   DepartmentColorItems,
@@ -57,7 +58,10 @@ function Figure({
   );
 }
 
-/** The figure's number, and its muted unit ("of 120"). */
+/**
+ * The figure's number, and its muted unit ("of 120"). A null number is
+ * still being counted: a bar in its place, never a figure that's wrong.
+ */
 function FigureNumber({
   n,
   unit,
@@ -65,7 +69,7 @@ function FigureNumber({
   width,
   privateValue = false,
 }: {
-  n: string;
+  n: string | null;
   unit?: string;
   testId: string;
   /** Room for its widest value, in characters, so the unit never moves. */
@@ -80,7 +84,14 @@ function FigureNumber({
     >
       <span className={cn("font-semibold text-xl leading-none", width)}>
         {/* A recomputed figure rolls its changed digits (§5, row 3). */}
-        <Digits text={n} />
+        {n === null ? (
+          <Skeleton
+            data-figure-loading=""
+            className={cn("h-5 w-full", RADIUS.mark)}
+          />
+        ) : (
+          <Digits text={n} />
+        )}
       </span>
       {unit ? <span className="text-muted text-xs"> {unit}</span> : null}
     </span>
@@ -207,9 +218,15 @@ function Legend() {
 }
 
 export function PlanSummary() {
-  const { gpa, projectedGpa, totals, genEds } = useModel();
+  const { gpa, projectedGpa, totals, genEds, deptsLoading } = useModel();
   const readOnly = usePlanReadOnly();
   const tally = genEdTally(genEds.progress);
+  // Until the plan's departments are in, a course counts no credits and no
+  // GenEds ("67 of 120", then "104"): each figure waits as a bar instead.
+  const known = !deptsLoading;
+  const meterSkeleton = (
+    <Skeleton className={cn("h-1 w-full max-w-24", RADIUS.mark)} />
+  );
   return (
     <section
       aria-label="Plan summary"
@@ -228,14 +245,14 @@ export function PlanSummary() {
             className="md:w-24"
             value={
               <FigureNumber
-                n={formatPlanGpa(gpa.gpa)}
+                n={known ? formatPlanGpa(gpa.gpa) : null}
                 testId="plan-gpa"
                 width="min-w-[4ch]"
                 privateValue
               />
             }
             extra={
-              projectedGpa ? (
+              known && projectedGpa ? (
                 <span className="tnum truncate text-muted text-xs">
                   projected{" "}
                   <span data-private="">{formatPlanGpa(projectedGpa.gpa)}</span>
@@ -251,7 +268,7 @@ export function PlanSummary() {
           value={
             <Explained label={CREDITS_GOAL_TOOLTIP}>
               <FigureNumber
-                n={String(totals.total)}
+                n={known ? String(totals.total) : null}
                 unit={`of ${CREDITS_GOAL}`}
                 testId="plan-credits"
                 width="min-w-[3ch]"
@@ -259,11 +276,15 @@ export function PlanSummary() {
             </Explained>
           }
           extra={
-            <Meter
-              done={totals.earned}
-              planned={totals.total}
-              of={CREDITS_GOAL}
-            />
+            known ? (
+              <Meter
+                done={totals.earned}
+                planned={totals.total}
+                of={CREDITS_GOAL}
+              />
+            ) : (
+              meterSkeleton
+            )
           }
         />
         <Figure
@@ -272,10 +293,14 @@ export function PlanSummary() {
           className="md:w-32"
           value={
             <Explained
-              label={`${genEdTallyLine(tally)}. Counted from the GenEd codes Testudo gives each course.`}
+              label={
+                known
+                  ? `${genEdTallyLine(tally)}. Counted from the GenEd codes Testudo gives each course.`
+                  : "Counted from the GenEd codes Testudo gives each course."
+              }
             >
               <FigureNumber
-                n={String(tally.planned)}
+                n={known ? String(tally.planned) : null}
                 unit={`of ${tally.of} planned`}
                 testId="plan-gened"
                 width="min-w-[2ch]"
@@ -283,7 +308,11 @@ export function PlanSummary() {
             </Explained>
           }
           extra={
-            <Meter done={tally.done} planned={tally.planned} of={tally.of} />
+            known ? (
+              <Meter done={tally.done} planned={tally.planned} of={tally.of} />
+            ) : (
+              meterSkeleton
+            )
           }
         />
       </dl>

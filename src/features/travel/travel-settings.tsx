@@ -89,32 +89,25 @@ export function TravelSettingsForm({
         </fieldset>
       </Field>
 
-      <WithTooltip
-        label={
-          travel.accessible
-            ? "Use standard routes"
-            : "Use UMD's accessible routes for every trip"
-        }
+      {/* No tooltip: its name and line say what it does (RULES K3). */}
+      <Switch
+        checked={travel.accessible}
+        onCheckedChange={setAccessible}
+        className={cn(
+          "-mx-2 items-start gap-3 px-2 py-1 hover:bg-hover-weak",
+          RADIUS.rowMulti,
+        )}
       >
-        <Switch
-          checked={travel.accessible}
-          onCheckedChange={setAccessible}
-          className={cn(
-            "-mx-2 items-start gap-3 px-2 py-1 hover:bg-hover",
-            RADIUS.rowMulti,
-          )}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 font-medium text-sm">
-              <Accessibility size={13} aria-hidden />
-              Accessible routes
-            </span>
-            <span className="mt-0.5 block text-muted text-xs">
-              Ramps, elevators and accessible entrances, from UMD's campus map.
-            </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5 font-medium text-sm">
+            <Accessibility size={13} aria-hidden />
+            Accessible routes
           </span>
-        </Switch>
-      </WithTooltip>
+          <span className="mt-0.5 block text-muted text-xs">
+            Ramps, elevators and accessible entrances, from UMD's campus map.
+          </span>
+        </span>
+      </Switch>
 
       <Field label="Extra time per trip" labelId={`${id}-extra`}>
         <fieldset

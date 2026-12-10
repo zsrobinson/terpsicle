@@ -16,7 +16,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // the current tool kept in view.
 
 /** The current tool's pill: the hover surface, as on the rail (docs/RULES.md, C3). */
-const TINT = "bg-hover";
+const TINT = "bg-hover-weak";
 
 export function ToolStrip({
   label,

@@ -357,7 +357,6 @@ export function usePlanConnections(): readonly Connection[] {
   return connectionsFor(sections, travel, campus);
 }
 
-/** "16 credits" for the plan on screen, or null before it exists. */
 /**
  * The plan's credits in words ("16 credits"), or null while they'd be wrong:
  * no plan, or a placed course whose department hasn't loaded yet (it would
@@ -371,19 +370,22 @@ export function useCreditsLabel(): string | null {
     if (!current) return null;
     if (current.plan.courses.every((c) => c.sectionCode === null))
       return creditsLabel({ min: 0, max: 0 });
-    if (!catalog || !creditsCounted(current.plan, catalog)) return null;
+    if (!catalog || !placedDeptsLoaded(current.plan, catalog)) return null;
     return creditsLabel(planCredits(current.plan, catalog.index));
   }, [current, catalog]);
 }
 
 /**
  * Whether every placed course's department has loaded (or failed to, or
- * isn't listed any more), so the plan's credits are its whole count.
+ * isn't listed any more), so what the plan shows from them is whole: its
+ * credits, and its classes on the calendar. Before, a placed section draws
+ * nothing and counts nothing ("Nothing on Thursday.", "0 credits").
  */
-export function creditsCounted(
+export function placedDeptsLoaded(
   plan: Pick<Plan, "courses">,
   catalog: TermCatalog,
 ): boolean {
+  if (plan.courses.every((c) => c.sectionCode === null)) return true;
   if (!catalog.manifest) return false;
   const listed = new Set(catalog.manifest.departments.map((d) => d.code));
   return plan.courses.every((c) => {

@@ -15,14 +15,15 @@ import { WithTooltip } from "./tooltip";
 // instead of the inverted color").
 
 /** A selected chip: the hover surface, the text color, room for the check. */
-export const CHIP_SELECTED = "border-transparent bg-hover text-fg";
+export const CHIP_SELECTED =
+  "border-transparent bg-hover-weak font-medium text-fg";
 
 /**
  * A chip that isn't. An open menu's or popover's trigger says
  * `aria-expanded` (a menu's says `data-popup-open` too) and lights up.
  */
 export const CHIP_UNSELECTED =
-  "border-hairline text-muted hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
+  "border-hairline font-normal text-muted hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
 
 /**
  * A chip under a finger (a coarse pointer): 32px to see, 44px to hit, the
@@ -49,7 +50,7 @@ export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
  */
 const CHIP_SIZE = {
   sm: "h-7 min-w-7 px-2.5 text-sm has-data-[icon=inline-end]:pr-1.5 [&_svg:not([class*='size-'])]:size-4",
-  xs: "h-6 min-w-6 px-1.5 text-xs has-data-[icon=inline-end]:pr-1 [&_svg:not([class*='size-'])]:size-2.5",
+  xs: "h-6 min-w-6 gap-0.5 px-1.5 text-xs has-data-[icon=inline-end]:pr-1 [&_svg:not([class*='size-'])]:size-2.5",
 } as const;
 const CHIP_ON_PAD = { sm: "pl-1.5", xs: "pl-1" } as const;
 
@@ -59,14 +60,20 @@ export type ChipSize = keyof typeof CHIP_SIZE;
  * A chip's look, selected or not, at a size. The padding and colors move on
  * the quick token as the check opens; Reduce Motion stops them.
  */
-export const chipClass = (selected: boolean, size: ChipSize = "sm") =>
+export const chipClass = (
+  selected: boolean,
+  size: ChipSize = "sm",
+  reserve = false,
+) =>
   cn(
-    "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border font-medium outline-hidden",
+    "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl border outline-hidden",
     CHIP_SIZE[size],
     "transition-[padding,color,background-color,border-color] duration-(--dur-quick) ease-out motion-reduce:transition-none",
     "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     CHIP_TOUCH,
-    selected ? cn(CHIP_SELECTED, CHIP_ON_PAD[size]) : CHIP_UNSELECTED,
+    selected
+      ? cn(CHIP_SELECTED, !reserve && CHIP_ON_PAD[size])
+      : CHIP_UNSELECTED,
   );
 
 /**
@@ -74,7 +81,13 @@ export const chipClass = (selected: boolean, size: ChipSize = "sm") =>
  * width as the chip turns on and closing as it turns off. Decorative: the
  * chip's `aria-pressed` or `aria-checked` says it.
  */
-export function ChipCheck({ on }: { on: boolean }) {
+export function ChipCheck({
+  on,
+  size = "sm",
+}: {
+  on: boolean;
+  size?: ChipSize;
+}) {
   return (
     <span
       aria-hidden="true"
@@ -82,7 +95,10 @@ export function ChipCheck({ on }: { on: boolean }) {
       className={cn(
         // The column's width goes from nothing to the check's: a grid
         // track animates where `width: auto` can't.
-        "-mr-1 grid transition-[grid-template-columns,opacity,margin] duration-(--dur-quick) ease-out motion-reduce:transition-none",
+        // Off, it takes back the chip's gap after it, so the words sit
+        // where they would with no check at all.
+        size === "xs" ? "-mr-0.5" : "-mr-1",
+        "grid transition-[grid-template-columns,opacity,margin] duration-(--dur-quick) ease-out motion-reduce:transition-none",
         on ? "mr-0 grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0",
       )}
     >
@@ -106,15 +122,38 @@ export function Chip({
   size = "sm",
   ...props
 }: ComponentProps<"button"> & { on: boolean; size?: ChipSize }) {
+  // A chip keeps the width it has when on, so turning it on or off never
+  // pushes the chips after it: an unseen copy of its "on" face (check and
+  // medium words) sets the width, and the face you see sits over it. Not
+  // for `xs`, a row of filters measured to fit one line as it is.
+  const reserve = size !== "xs";
   return (
     <button
       type={type}
       data-slot="chip"
-      className={cn(chipClass(on, size), className)}
+      className={cn(chipClass(on, size, reserve), reserve && "grid", className)}
       {...props}
     >
-      <ChipCheck on={on} />
-      {children}
+      {reserve ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
+          >
+            <ChipCheck on />
+            {children}
+          </span>
+          <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
+            <ChipCheck on={on} />
+            {children}
+          </span>
+        </>
+      ) : (
+        <>
+          <ChipCheck on={on} size={size} />
+          {children}
+        </>
+      )}
     </button>
   );
 }

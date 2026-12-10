@@ -10,7 +10,7 @@ import {
 } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import type { FourYearCourses } from "~/core/four-year/course-lookup";
-import { columnCredits } from "~/core/four-year/credits";
+import { columnCredits, creditsKnown } from "~/core/four-year/credits";
 import { formatPlanGpa } from "~/core/four-year/gpa";
 import {
   type TemplateLanding,
@@ -43,6 +43,7 @@ import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { moveEntry, removeGrades } from "./actions";
@@ -164,7 +165,8 @@ function AddButton({ term }: { term: FourYearTerm }) {
         focusSearch("column");
       }}
       className={cn(
-        "flex h-7 w-full items-center gap-2 px-2 text-left text-muted text-sm transition-colors hover:bg-hover-weak hover:text-fg max-md:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        // Its hover is the card's gliding fill, as the courses' is.
+        "flex h-7 w-full items-center gap-2 px-2 text-left text-muted text-sm transition-colors hover:text-fg max-md:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0",
         RADIUS.row,
       )}
     >
@@ -330,11 +332,21 @@ function GhostRow({
   );
 }
 
-/** "13 cr": a semester's credits, at the right end of its header. */
+/**
+ * "13 cr": a semester's credits, at the right end of its header. A bar
+ * while a course in it waits on its department, which would count 0.
+ */
 function TermCredits({ term }: { term: FourYearTerm }) {
-  const { summaries } = useModel();
+  const { doc, lookup, summaries } = useModel();
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
+  if (!creditsKnown(entriesInTerm(doc, term), lookup))
+    return (
+      <Skeleton
+        data-term-credits-skeleton=""
+        className={cn("h-3 w-8 shrink-0", RADIUS.mark)}
+      />
+    );
   return (
     <Digits
       text={columnCredits(summary)}
@@ -456,8 +468,9 @@ export function TermColumn({
           <SemesterMenuItems term={term} />
         </ActionContextMenu>
       )}
-      {/* Hover glides from course to course (~/ui/glide). */}
-      <div className={GLIDE_GROUP}>
+      {/* One glide for the card's list: hover glides from course to course,
+          onto "Add a course" and the foot's links (~/ui/glide). */}
+      <div className={cn(GLIDE_GROUP, "flex flex-1 flex-col")}>
         <GlideFill />
         <ul
           aria-label={`${fourYearTermLabel(term)} courses`}
@@ -468,27 +481,27 @@ export function TermColumn({
         >
           {rows}
         </ul>
-      </div>
-      {readOnly ? (
-        entries.length === 0 ? (
-          <p className="emph-secondary px-3 pb-3 text-xs">No courses yet</p>
+        {readOnly ? (
+          entries.length === 0 ? (
+            <p className="emph-secondary px-3 pb-3 text-xs">No courses yet</p>
+          ) : (
+            <div className="pb-1.5" />
+          )
         ) : (
-          <div className="pb-1.5" />
-        )
-      ) : (
-        <div className="px-1 pb-1">
-          <AddButton term={term} />
-        </div>
-      )}
-      {/* The feet line up across a row: the cards are of equal height. */}
-      <div className="flex-1" />
-      {readOnly ? null : (
-        <SemesterFoot
-          termId={term}
-          schedule={foot.schedule}
-          todos={foot.todos}
-        />
-      )}
+          <div className="px-1 pb-1">
+            <AddButton term={term} />
+          </div>
+        )}
+        {/* The feet line up across a row: the cards are of equal height. */}
+        <div className="flex-1" />
+        {readOnly ? null : (
+          <SemesterFoot
+            termId={term}
+            schedule={foot.schedule}
+            todos={foot.todos}
+          />
+        )}
+      </div>
     </section>
   );
 }

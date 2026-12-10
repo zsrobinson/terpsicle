@@ -87,7 +87,7 @@ describe("PageHeader at panel size", () => {
     expect(h2).toHaveTextContent("Plan A");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     const bar = h2.parentElement?.parentElement;
-    expect(bar).toHaveClass("min-h-12", "border-b", "px-4");
+    expect(bar).toHaveClass("h-12", "border-b", "px-4");
     expect(bar).toHaveTextContent("Plan A5 courses · 16 creditsPlan options");
   });
 

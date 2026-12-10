@@ -24,7 +24,7 @@ import {
   weekStartOf,
 } from "~/core/todo";
 import { tintStyle } from "~/features/calendar/tint";
-import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
+import { DAY_NAMES_HEIGHT } from "~/features/calendar/week-frame";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { Button } from "~/ui/button";
 import {
@@ -437,7 +437,9 @@ function DayHead({
         isToday ? "emph-heading" : "emph-label",
         dayShade(date, today).head.className,
       )}
-      style={{ height: DAY_HEADER_HEIGHT }}
+      // Its own 34px: Todo's week holds no hint room to take a taller row
+      // out of, so the panels' 48px would only add space above it.
+      style={{ height: DAY_NAMES_HEIGHT }}
     >
       <span aria-hidden="true">{weekdayShort(date)}</span>
       <span aria-hidden="true" className={cn("tnum", isToday && TODAY_MARK)}>

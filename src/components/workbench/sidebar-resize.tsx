@@ -74,7 +74,7 @@ export function SidebarResizeHandle({
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, start: width, next: width };
     setDragging(true);
-    // The pointer can outrun the 8px handle: keep the cursor and stop text
+    // The pointer can outrun the 9px handle: keep the cursor and stop text
     // selection everywhere until release.
     const root = document.documentElement.style;
     root.cursor = "col-resize";
@@ -139,18 +139,18 @@ export function SidebarResizeHandle({
         onLostPointerCapture={endDrag}
         onDoubleClick={() => setWidth(SIDEBAR_WIDTH.default)}
         onKeyDown={onKeyDown}
-        // Wholly inside the sidebar's edge, all 8px of it above what's in
-        // the panel: the sidebar clips what runs past it (styles.css,
-        // `[data-slide-panel]`, for its slide), so half a handle hung over
-        // the calendar was cut off there, and a drag from the visible
-        // border selected the calendar's text (review round 3).
-        className="group absolute inset-y-0 right-0 z-30 w-2 cursor-col-resize touch-none outline-none"
+        // Centred on the sidebar's line, 4px either side of it, so the line
+        // itself and the pixels beside it all resize (review round 4: the
+        // line gave no resize cursor). The sidebar's clip reaches past its
+        // edge to let it out (./layout, `overflow-clip-margin`), and it's
+        // above the canvas, so a drag never selects the calendar's text.
+        className="group absolute inset-y-0 -right-1 z-30 w-[9px] cursor-col-resize touch-none outline-none"
       >
-        {/* Beside the sidebar's own hairline; shows only on hover, focus or drag. */}
+        {/* Over the sidebar's own hairline; shows only on hover, focus or drag. */}
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-0 right-0 w-0.5 transition-colors duration-(--dur-quick)",
+            "pointer-events-none absolute inset-y-0 left-[3px] w-[3px] transition-colors duration-(--dur-quick)",
             dragging
               ? "bg-fg/40"
               : "bg-transparent group-hover:bg-hairline-strong group-focus-visible:bg-fg/40",
