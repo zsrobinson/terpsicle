@@ -34,6 +34,15 @@ import { Week } from "./week";
 /** A step that's current: the hover's fill and medium words (RULES C3). */
 const STEP_CURRENT = "bg-hover-weak font-medium text-fg hover:bg-hover-weak";
 
+/**
+ * The step whose sample is showing. The hero's stage (0) is the plain week,
+ * which is Schedule's sample, so Schedule is current from the first paint
+ * (server render included) rather than no step at all.
+ */
+export function currentStep(stage: Stage): Exclude<Stage, 0> {
+  return stage === 0 ? 1 : stage;
+}
+
 export function Screen({
   stage,
   state,
@@ -67,7 +76,7 @@ export function Screen({
         <GlideFill />
         {PRODUCT_ORDER.map((product, i) => {
           const step = (i + 1) as Exclude<Stage, 0>;
-          const current = stage === step;
+          const current = currentStep(stage) === step;
           return (
             <LazyTooltip
               key={product}

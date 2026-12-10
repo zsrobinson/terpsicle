@@ -378,9 +378,13 @@ test.describe("phone", () => {
     tag: "@phone",
   }, async ({ page }) => {
     await open(page, "/schedule?demo=1");
+    // The day keeps its skeleton until the plan's departments are in (it
+    // would say "Nothing on Thursday." of a day with classes). The mock
+    // builds them on the main thread: past 5s on a cold, busy CI runner
+    // (8.4s at 4x CPU throttling, against 2.3s unthrottled).
     await expect(
       page.getByRole("region", { name: /^\w+day's classes$/ }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 20_000 });
     await expect(
       page.getByRole("radiogroup", { name: "Calendar view" }),
     ).toBeVisible();

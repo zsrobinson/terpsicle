@@ -11,7 +11,7 @@ import { WithTooltip } from "./tooltip";
 //
 // `lead` is a dot, a checkbox, a code or nothing; the row's children are the
 // primary line (the identity: a code in `ident`, a name), with `secondary`
-// muted at 12px under it; `trail` is right-aligned tabular facts; `action` is
+// muted at 14px under it; `trail` is right-aligned tabular facts; `action` is
 // one small button. Hover is `bg-hover` (the caller's, when the row does
 // something), and it stays while the row's own menu or popover is open:
 // `hover:bg-hover menu-open:bg-hover-weak` (the variant is in styles.css;
@@ -34,12 +34,12 @@ export const SECTION_BAND =
   "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
- * The space under every row: 2px, so two filled rows (the selected one and
+ * The space under every row: 4px, so two filled rows (the selected one and
  * a hovered neighbour under the gliding fill) read as two, each with its
  * own corners, never one block (review round 4). A bottom margin only, so
  * the pitch is the same inside a list, across lists and in a flex column.
  */
-export const ROW_GAP = "mb-0.5";
+export const ROW_GAP = "mb-1";
 
 /**
  * One row of any list. The rest of the props go to the row element (pointer

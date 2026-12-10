@@ -82,10 +82,10 @@ export function PanelBody({
         : undefined)}
       className={cn(
         "scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain",
-        // Room for a classic scrollbar always, so content that grows a
-        // scrollbar (Generate's "More filters") moves nothing sideways
-        // (docs/RULES.md, R-A).
-        "[scrollbar-gutter:stable]",
+        // No reserved scrollbar gutter: it cost every row 11px with classic
+        // scrollbars (rows wrapped, rules stopped short of the header's). A
+        // panel that comes to scroll (Generate's "More filters") narrows once
+        // instead (the owner, review round 5).
         focusable &&
           "outline-none focus-visible:outline-2 focus-visible:outline-fg focus-visible:-outline-offset-2",
         className,

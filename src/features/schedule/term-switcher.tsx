@@ -1,14 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { rememberFrame } from "~/lib/boot-hints";
-import { crossLinkClicked } from "~/lib/cross-link";
+import { crossLinkClicked, viewWords } from "~/lib/cross-link";
 import { useCatalog } from "~/state/catalog-store";
 import {
   fourYearLinkDb,
@@ -183,7 +182,8 @@ export function ViewFourYearItem({ termId }: { termId: string }) {
           />
         }
       >
-        <IntegrationLabel product="plan" />
+        {/* Words alone: the term menu's items have no icons (RULES K5). */}
+        {viewWords("plan")}
       </ActionMenuLinkItem>
     </>
   );

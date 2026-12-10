@@ -356,7 +356,10 @@ test.describe("reflow", () => {
     await expect(level).toBeInViewport({ ratio: 1 });
     expect(await noSidewaysScroll(page)).toBe(true);
     await page.locator('[data-course-result="CMSC330"]').click();
-    await expect(page.getByTestId("sections")).toBeVisible();
+    // The drawer's details are the same Sections list, test id and all
+    // (course-details/sections.tsx); a cold CI page takes longer than the
+    // default 5s to bring the course's department in.
+    await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
     expect(await noSidewaysScroll(page)).toBe(true);
   });
 

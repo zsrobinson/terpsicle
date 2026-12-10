@@ -267,6 +267,10 @@ function PlanTab({
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-xs" }),
                 "mr-1 text-muted max-sm:mr-0.5",
+                // Its target reaches the tab's end and edges, so no strip of
+                // the tab is dead to the pointer (docs/RULES.md, P1). Below
+                // md the touch area (`hit`) already covers it.
+                "md:relative md:after:absolute md:after:-inset-y-1 md:after:-right-1 md:after:left-0 md:after:content-['']",
               )}
             >
               {/* An ellipsis, not a chevron: the term beside the tabs has

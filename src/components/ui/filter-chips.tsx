@@ -211,6 +211,27 @@ function MultiChip<T extends string | number>({
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
+  // What it filters on, said on the chip: the pick when there's one
+  // ("Level 400"), how many when there are more ("Level · 2").
+  const words = (shown: readonly string[]) =>
+    shown.length === 0
+      ? label
+      : shown.length === 1
+        ? `${label} ${shown[0]}`
+        : `${label} · ${shown.length}`;
+  const face = (text: string) => (
+    <>
+      <span>{text}</span>
+      {/* Rhea's inline-end icon: the chip's end tightens around it. */}
+      <ChevronDown data-icon="inline-end" aria-hidden="true" />
+    </>
+  );
+  // Every face it can show is laid out unseen too, so a pick never changes
+  // the chip's size (RULES R-C): each single pick, and the largest count.
+  const faces = [
+    ...options.map((o) => face(words([format(o.value)]))),
+    face(words(options.map((o) => format(o.value)))),
+  ];
   return (
     <ActionMenu
       title={label}
@@ -220,15 +241,11 @@ function MultiChip<T extends string | number>({
         <Chip
           on={active}
           size="xs"
+          faces={faces}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
           {/* Geist like every chip, tabular figures for the count. */}
-          {/* Its name alone, whatever's picked: the check says it filters,
-              and its name for screen readers says what (R-C: a pick never
-              changes the chip's size). */}
-          <span>{label}</span>
-          {/* Rhea's inline-end icon: the chip's end tightens around it. */}
-          <ChevronDown data-icon="inline-end" aria-hidden="true" />
+          {face(words(ordered))}
         </Chip>
       }
     >

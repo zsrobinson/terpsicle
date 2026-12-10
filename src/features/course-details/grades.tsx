@@ -1,3 +1,5 @@
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -19,6 +21,8 @@ import {
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
 } from "~/ui/action-menu";
+import { CHIP_ROWS, Chip } from "~/ui/chip";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -109,34 +113,58 @@ export function Grades({
     .sort((a, b) => a.name.localeCompare(b.name));
   const current = people.filter((p) => teaching.has(p.slug));
   const past = people.filter((p) => !teaching.has(p.slug));
+  // What a chip can show: everyone, and this term's few as chips.
+  const chipped = new Set<string>([
+    "all",
+    ...(current.length <= MAX_WHO_CHIPS ? current.map((p) => p.slug) : []),
+  ]);
   const record: GradeRecord =
     who === "all" ? grades.all : (grades.byInstructor[who] ?? grades.all);
   const summary = gradeSummary(record.counts);
   const sentence = gradeSentence(summary);
+  // Whose grades these are, when they're one instructor's: a menu's chip
+  // keeps its own words (R-C), so the line under the bars names them.
+  const shown =
+    who === "all" ? null : (people.find((p) => p.slug === who)?.name ?? null);
 
   return (
     <div>
       {people.length > 1 ? (
-        <div
-          className="-mx-1 mb-3 flex flex-wrap gap-1 px-1"
-          role="radiogroup"
+        // One pick-one group of chips (docs/RULES.md, C1), and one gliding
+        // fill for hover across them and the menus' chips (M1). No
+        // tooltips: a chip's words are whole, and a tooltip over them
+        // covered the Grades header (K3).
+        <RadioGroup
           aria-label="Whose grades"
+          // An instructor picked from a menu is no chip's: every chip off.
+          value={chipped.has(who) ? who : null}
+          onValueChange={(next) => setWho(next as InstructorSlug | "all")}
+          className={cn(
+            GLIDE_GROUP,
+            "-mx-1 mb-3 flex flex-wrap gap-x-1 px-1",
+            CHIP_ROWS,
+          )}
         >
-          <WhoChip
-            label="All instructors"
-            on={who === "all"}
-            onPick={() => setWho("all")}
-          />
+          <GlideFill />
+          <Radio.Root
+            value="all"
+            nativeButton
+            render={<Chip on={who === "all"} />}
+          >
+            All instructors
+          </Radio.Root>
           {/* A few of this term's are chips; a course with many (ENGL101
               has dozens) puts them in a menu, as the past ones are. */}
           {current.length <= MAX_WHO_CHIPS ? (
             current.map((p) => (
-              <WhoChip
+              <Radio.Root
                 key={p.slug}
-                label={p.name}
-                on={who === p.slug}
-                onPick={() => setWho(p.slug)}
-              />
+                value={p.slug}
+                nativeButton
+                render={<Chip on={who === p.slug} />}
+              >
+                {p.name}
+              </Radio.Root>
             ))
           ) : (
             <WhoMenu
@@ -156,7 +184,7 @@ export function Grades({
               onPick={setWho}
             />
           ) : null}
-        </div>
+        </RadioGroup>
       ) : null}
       {sentence ? (
         <p className="tnum text-sm">
@@ -166,6 +194,7 @@ export function Grades({
       ) : null}
       <Bars bars={gradeBars(record.counts)} />
       <p className="mt-2 text-xs text-faint">
+        {shown ? `${shown}: ` : ""}
         {summary.students.toLocaleString()} students over {record.semesters}{" "}
         semester{record.semesters === 1 ? "" : "s"}, from PlanetTerp.
       </p>
@@ -197,19 +226,15 @@ function WhoMenu({
       tooltip={tooltip}
       className="max-h-72"
       trigger={
-        <button
-          type="button"
-          className={cn(
-            "flex h-7 shrink-0 items-center gap-1 px-2.5 text-xs transition-colors",
-            RADIUS.control,
-            chosen
-              ? "bg-hover font-medium"
-              : "text-muted hover:text-fg data-popup-open:text-fg",
-          )}
+        // Its words stay put whoever is picked (docs/RULES.md, R-C): the
+        // check and its name say an instructor from it is shown.
+        <Chip
+          on={chosen !== undefined}
+          aria-label={chosen ? `${label}: ${chosen.name}` : label}
         >
-          {chosen ? chosen.name : label}
-          <ChevronDown size={12} aria-hidden="true" />
-        </button>
+          {label}
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
+        </Chip>
       }
     >
       <ActionMenuRadioGroup
@@ -223,35 +248,6 @@ function WhoMenu({
         ))}
       </ActionMenuRadioGroup>
     </ActionMenu>
-  );
-}
-
-function WhoChip({
-  label,
-  on,
-  onPick,
-}: {
-  label: string;
-  on: boolean;
-  onPick: () => void;
-}) {
-  return (
-    <WithTooltip label={on ? `Showing ${label}` : `Show ${label}`}>
-      {/* biome-ignore lint/a11y/useSemanticElements: a chip row, not a form */}
-      <button
-        type="button"
-        role="radio"
-        aria-checked={on}
-        onClick={onPick}
-        className={cn(
-          "h-7 shrink-0 px-2.5 text-xs transition-colors",
-          RADIUS.control,
-          on ? "bg-hover font-medium" : "text-muted hover:text-fg",
-        )}
-      >
-        {label}
-      </button>
-    </WithTooltip>
   );
 }
 

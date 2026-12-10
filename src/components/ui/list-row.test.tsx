@@ -54,7 +54,7 @@ describe("ListRow", () => {
   it("keeps a gap under every row, so two filled rows read as two", () => {
     // The selected row's fill and a hovered neighbour's gliding fill met
     // edge to edge and read as one block (review round 4, item 7).
-    expect(ROW_GAP).toBe("mb-0.5");
+    expect(ROW_GAP).toBe("mb-1");
     render(
       <ul>
         <ListRow as="li" state="current">

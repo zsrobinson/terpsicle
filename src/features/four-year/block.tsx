@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Info, MoreHorizontal, TriangleAlert } from "lucide-react";
 import type { DragEvent, ReactElement } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
@@ -26,7 +25,7 @@ import {
 } from "~/core/schema/four-year";
 import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { useAccount } from "~/features/auth/account-store";
-import { crossLinkClicked } from "~/lib/cross-link";
+import { crossLinkClicked, viewWords } from "~/lib/cross-link";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -263,7 +262,8 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
             />
           }
         >
-          <IntegrationLabel product="reviews" />
+          {/* Words alone: the menu's items have no icons (RULES K5). */}
+          {viewWords("reviews")}
         </ActionMenuLinkItem>
       ) : null}
       {entry.kind === "course" && !reviewsOn ? (
@@ -272,9 +272,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           render={<a href={planetTerpCourseUrl(entry.code)} {...OUTSIDE_TAB} />}
         >
           <span className="inline-flex items-center gap-0.5">
-            <IntegrationLabel product="reviews">
-              Reviews on PlanetTerp
-            </IntegrationLabel>
+            <>Reviews on PlanetTerp</>
             <OutsideArrow />
           </span>
         </ActionMenuLinkItem>

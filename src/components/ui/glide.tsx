@@ -56,7 +56,7 @@ const CONTROLS =
  * selected row changes nothing.
  */
 const SELECTED =
-  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [aria-haspopup='menu'][data-popup-open]";
+  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='radio'][aria-checked='true'], [aria-haspopup='menu'][data-popup-open]";
 
 /**
  * The fill: render it as the group's first child, with `GLIDE_GROUP` on the

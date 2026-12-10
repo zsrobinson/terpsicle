@@ -126,14 +126,16 @@ function TimeSetting({
   onChange: (value: number | null) => void;
 }) {
   const on = value !== null;
+  const id = useId();
   return (
-    <SettingRow label={label} note={on ? hiddenNote(count) : null}>
+    <SettingRow label={label} htmlFor={id} note={on ? hiddenNote(count) : null}>
       <Select
         value={value === null ? ANY : String(value)}
         onValueChange={(v) => onChange(v === ANY ? null : Number(v))}
       >
         <WithTooltip label={on ? `${countTip(count)}${tip}` : tip} card={card}>
           <SelectTrigger
+            id={id}
             size="sm"
             aria-label={`No classes ${word}: ${on ? formatTime(value) : "any time"}`}
             className="tnum w-28"
@@ -180,8 +182,13 @@ function DaysOffSetting({
         .map((d) => `${DAY_LONG_NAMES[d]}s`)
         .join(" or ")}`
     : "Only plans that keep the days you pick free";
+  const id = useId();
   return (
-    <SettingRow label="Days off" note={on ? hiddenNote(count) : null}>
+    <SettingRow
+      label="Days off"
+      htmlFor={id}
+      note={on ? hiddenNote(count) : null}
+    >
       <ActionMenu
         title="No classes on"
         tooltip={on ? `${countTip(count)}${tip}` : tip}
@@ -190,6 +197,7 @@ function DaysOffSetting({
         className="min-w-[160px]"
         trigger={
           <button
+            id={id}
             type="button"
             aria-label={on ? `Days off: ${value}` : "Days off"}
             className={SELECT_LOOK}
@@ -527,6 +535,7 @@ export function PreferSetting({
   plans?: readonly GeneratedPlan[] | null;
 }) {
   const factor = preferenceOf(rankBy);
+  const preferId = useId();
   const spread = useMemo(
     () => (plans ? planSpread(factor, plans) : null),
     [factor, plans],
@@ -544,7 +553,7 @@ export function PreferSetting({
     />
   ) : undefined;
   return (
-    <SettingRow label="Prefer">
+    <SettingRow label="Prefer" htmlFor={preferId}>
       <Select
         value={factor}
         onValueChange={(v) => {
@@ -554,6 +563,7 @@ export function PreferSetting({
       >
         <WithTooltip label={`${PREFERENCE_TIPS[factor]} first`} card={card}>
           <SelectTrigger
+            id={preferId}
             size="sm"
             aria-label={`Prefer: ${PREFERENCE_LABELS[factor]}`}
             data-testid="gen-prefer"

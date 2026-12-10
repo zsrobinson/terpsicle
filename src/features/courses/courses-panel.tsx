@@ -9,7 +9,15 @@ import {
   PanelRightOpen,
   Trash2,
 } from "lucide-react";
-import { Fragment, type ReactElement, type ReactNode, useMemo } from "react";
+import {
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  type RefCallback,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import { MessageText, messageToText } from "~/components/message-text";
 import {
   ListRow,
@@ -249,6 +257,9 @@ function PlacedRow({
   arrive: boolean;
 }) {
   const { courseCode, sectionCode } = entry;
+  const [saidLine, cutShort, sidebar] = useCutShort(
+    problems?.map((p) => messageToText(p.title)).join() ?? "",
+  );
   // Placed rows always have both; the filter above guarantees it.
   if (sectionCode === null || entry.snapshot === null) return null;
   const key = sectionKey(courseCode, sectionCode);
@@ -299,10 +310,13 @@ function PlacedRow({
         </span>
       }
     >
-      {/* The problems in full, where the row's line cuts them short; no
-          tooltip otherwise, since the row's words say what it is (RULES
-          K3). Beside the row, never over the one above or the plan's name. */}
-      <MaybeTooltip label={problemText} side="right">
+      {/* The problems in full, only where the row's line cuts them short;
+          no tooltip otherwise, since the row's words say what it is (RULES
+          K3). Under the row, never over it, the one above or the calendar. */}
+      <MaybeTooltip
+        label={cutShort && said.length > 0 ? problemText : undefined}
+        within={sidebar}
+      >
         <button
           type="button"
           onClick={() => openCourse(courseCode)}
@@ -331,6 +345,7 @@ function PlacedRow({
           </span>
           {said.length > 0 ? (
             <span
+              ref={saidLine}
               className={cn(
                 "block truncate text-xs",
                 worst && TONE_TEXT[severityTone(worst)],
@@ -368,18 +383,68 @@ function PlacedRow({
   );
 }
 
-/** A tooltip when there's something to say, else the control alone. */
+/**
+ * Whether a one-line `truncate` element is cut short now: it is when its
+ * words are wider than its box. Measured as it mounts and as it resizes;
+ * a ref callback, so the element that replaces it (the row's button
+ * remounts as its tooltip comes and goes) is the one measured.
+ */
+function useCutShort(
+  /** Its words: new ones measure it again. */
+  words: string,
+): [RefCallback<HTMLElement>, boolean, Element | null] {
+  const [cut, setCut] = useState(false);
+  // The sidebar it's in, which its tooltip stays inside.
+  const [region, setRegion] = useState<Element | null>(null);
+  const ref = useCallback<RefCallback<HTMLElement>>(
+    (el) => {
+      if (!el) return;
+      setRegion(el.closest("aside, [data-panel-body]"));
+      // Nothing to cut short.
+      if (!words) return setCut(false);
+      const measure = () => {
+        // Detached (its row remounting): the next one will say.
+        if (el.isConnected) setCut(el.scrollWidth > el.clientWidth + 1);
+      };
+      measure();
+      if (typeof ResizeObserver === "undefined") return;
+      const watch = new ResizeObserver(measure);
+      watch.observe(el);
+      return () => watch.disconnect();
+    },
+    [words],
+  );
+  return [ref, cut, region];
+}
+
+/**
+ * A tooltip when there's something to say, else the control alone. Under
+ * the row, starting where its words do, wrapping inside the sidebar:
+ * beside it, it covered the row's seats and spilled onto the calendar
+ * (review round 5).
+ */
 function MaybeTooltip({
   label,
-  side,
+  within,
   children,
 }: {
   label: string | undefined;
-  side: "right";
+  /** The region it never leaves: the sidebar. */
+  within: Element | null;
   children: ReactElement;
 }) {
   return label ? (
-    <WithTooltip label={label} side={side}>
+    <WithTooltip
+      label={label}
+      side="bottom"
+      placement={{
+        align: "start",
+        // Past the row's own bottom padding, so it covers none of the row.
+        sideOffset: 10,
+        collisionBoundary: within ?? undefined,
+        collisionPadding: 8,
+      }}
+    >
       {children}
     </WithTooltip>
   ) : (

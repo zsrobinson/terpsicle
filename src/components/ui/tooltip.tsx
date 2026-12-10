@@ -23,13 +23,14 @@ function TooltipContent({
   align,
   sideOffset = 6,
   collisionPadding = 8,
+  collisionBoundary,
   card = false,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
   Pick<
     TooltipPrimitive.Positioner.Props,
-    "side" | "align" | "sideOffset" | "collisionPadding"
+    "side" | "align" | "sideOffset" | "collisionPadding" | "collisionBoundary"
   > & {
     /** A tooltip with more to say (`WithTooltip`'s `card`): a popover's card. */
     card?: boolean;
@@ -41,6 +42,7 @@ function TooltipContent({
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
+        collisionBoundary={collisionBoundary}
         {...POSITIONER}
         className={POPUP_LAYER}
       >
@@ -55,7 +57,7 @@ function TooltipContent({
             card
               ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-xs")
               : cn(
-                  "flex w-fit max-w-xs items-center gap-1.5 rounded-xl bg-fg px-3 py-1.5 text-bg text-xs has-data-[slot=kbd]:pr-1.5",
+                  "flex w-fit max-w-[min(var(--container-xs),var(--available-width))] items-center gap-1.5 rounded-xl bg-fg px-3 py-1.5 text-bg text-xs has-data-[slot=kbd]:pr-1.5",
                   // Ink on paper in light. In dark, paper on ink glared
                   // (a cream slab over the dark cards; the owner,
                   // 2026-12-07): it takes the raised surface the app's other
@@ -157,6 +159,7 @@ function WithTooltip({
   label,
   shortcut,
   side,
+  placement,
   card,
   hover = true,
   children,
@@ -170,6 +173,14 @@ function WithTooltip({
    */
   hover?: boolean;
   side?: TooltipPrimitive.Positioner.Props["side"];
+  /**
+   * Where it sits beyond its side, for a tooltip that must stay inside a
+   * region (a sidebar row's, under the row and within the sidebar).
+   */
+  placement?: Pick<
+    TooltipPrimitive.Positioner.Props,
+    "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
+  >;
   /**
    * More than words: a chart or a few numbers under the label, in a
    * popover's card. A finger opens it by pressing and holding the control.
@@ -225,6 +236,7 @@ function WithTooltip({
         // A card is tall: under its control, where a list or a panel has
         // room, rather than over the bar above.
         side={side ?? (card === undefined ? undefined : "bottom")}
+        {...placement}
         card={card !== undefined}
       >
         {card === undefined ? (

@@ -961,11 +961,14 @@ function ActionMenuRadioItem({
  */
 function ActionMenuSegments<T extends string>({
   label,
+  icon,
   value,
   onValueChange,
   options,
 }: {
   label: string;
+  /** In the menu's icon column, so the label lines up with the items'. */
+  icon?: ReactNode;
   value: T;
   onValueChange: (value: T) => void;
   options: readonly { value: T; label: string }[];
@@ -979,17 +982,24 @@ function ActionMenuSegments<T extends string>({
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
-      // One row of the menu: the gliding fill slides onto it as onto any
-      // item, rather than fading out and back (the segments inside are
-      // part of it).
-      data-glide-item=""
+      // Not an item: the row does nothing itself, so it takes no fill
+      // (RULES C5); the list's fill leaves it, and each segment draws its
+      // own hover.
+      data-glide-skip=""
       className={cn(
         "flex items-center justify-between gap-3 text-sm",
-        // The menu's item corner, which the gliding fill takes over it.
-        shape.kind === "menu" ? "rounded-lg py-1 pr-1 pl-2" : "px-4 py-2",
+        // An item's 32px and its padding, so "Theme" lines up with the
+        // items' labels beside its icon.
+        shape.kind === "menu" ? "min-h-8 py-0.5 pr-0.5 pl-2" : "px-4 py-2",
       )}
     >
-      <span id={labelId}>{label}</span>
+      <span
+        id={labelId}
+        className="flex items-center gap-2 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0"
+      >
+        {icon}
+        {label}
+      </span>
       {segments}
     </div>
   );
@@ -999,7 +1009,8 @@ function ActionMenuSegments<T extends string>({
         value={value}
         onValueChange={(next: string) => pick(next)}
         aria-labelledby={labelId}
-        className={SEGMENTS}
+        // A 28px track, so the row is an item's 32px.
+        className={cn(SEGMENTS, "h-7 md:h-7")}
       >
         {options.map((option) => (
           <Menu.RadioItem
@@ -1008,7 +1019,12 @@ function ActionMenuSegments<T extends string>({
             closeOnClick={false}
             // Under the pointer, its words darken, as Rhea's tabs do on
             // hover; the row has the menu's fill. Focus keeps the ring.
-            className={cn(SEGMENT, "data-highlighted:text-fg")}
+            // Its own hover: a step darker than the track, ink words; the
+            // chosen one stays raised.
+            className={cn(
+              SEGMENT,
+              "data-highlighted:text-fg data-highlighted:not-aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
+            )}
           >
             {option.label}
             <HapticTap />

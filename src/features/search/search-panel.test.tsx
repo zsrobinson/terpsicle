@@ -282,10 +282,12 @@ describe("Search tab", () => {
       await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
     );
     await user.keyboard("{Escape}");
-    // The chip keeps its words (RULES R-C: a pick never changes its size);
-    // its name says what's picked, and it's on.
+    // The chip says which level, and it's on; its size doesn't change
+    // (RULES R-C: it was laid out at its widest pick all along).
     const level = screen.getByRole("button", { name: "Level: 400" });
-    expect(level).toHaveTextContent("Level");
+    expect(
+      level.querySelector(":scope > :not([aria-hidden])"),
+    ).toHaveTextContent(/^Level 400$/);
     expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);

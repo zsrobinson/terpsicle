@@ -475,6 +475,44 @@ describe("Course details", () => {
       ).toBeInTheDocument();
     });
 
+    it("keeps the row's meta line and its fit slot the same, placed or not", async () => {
+      const { user } = await renderDetails("CMSC401");
+      // What sets the line's size: its classes, the slot's, and every face
+      // the slot holds room for (docs/RULES.md, R-C).
+      const shape = () => {
+        const meta = row("0101").querySelector<HTMLElement>(
+          "[data-section-meta]",
+        );
+        const slot = meta?.querySelector<HTMLElement>("[data-status-slot]");
+        if (!meta || !slot) throw new Error("No meta line or status slot");
+        return {
+          meta: meta.className,
+          content: meta.parentElement?.className,
+          slot: slot.className,
+          faces: [...slot.querySelectorAll("[aria-hidden]")].map(
+            (f) => `${f.className}|${f.textContent}`,
+          ),
+        };
+      };
+      const before = shape();
+      expect(before.faces.map((f) => f.split("|")[1])).toEqual([
+        "· Fits",
+        "· In Plan A",
+      ]);
+      expect(before.content).toContain("font-normal");
+      await user.click(
+        within(row("0101")).getByRole("button", { name: "Add 0101" }),
+      );
+      await waitFor(() =>
+        expect(
+          within(row("0101")).getByRole("button", {
+            name: "Remove 0101 from Plan A",
+          }),
+        ).toBeInTheDocument(),
+      );
+      expect(shape()).toEqual(before);
+    });
+
     it("adds its section from the row, and says it's in the plan", async () => {
       const { user } = await renderDetails("CMSC401");
       await user.click(

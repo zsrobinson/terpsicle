@@ -172,16 +172,16 @@ describe("ListRow", () => {
 });
 
 describe("PanelBody", () => {
-  it("keeps room for a scrollbar, so content that grows one moves nothing", () => {
+  it("scrolls without a reserved gutter, so its content has the panel's full width", () => {
+    // The gutter cost every row 11px with classic scrollbars, and rules
+    // stopped short of the header's (docs/RULES.md, R-D; review round 5).
     const { container } = render(
       <PanelBody>
         <p>Filters</p>
       </PanelBody>,
     );
-    expect(container.firstChild).toHaveClass(
-      "overflow-y-auto",
-      "[scrollbar-gutter:stable]",
-    );
+    expect(container.firstChild).toHaveClass("overflow-y-auto");
+    expect(container.firstChild).not.toHaveClass("[scrollbar-gutter:stable]");
   });
 });
 

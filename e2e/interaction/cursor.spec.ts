@@ -211,3 +211,51 @@ test("words with only a tooltip keep the default cursor", {
   );
   expect(stray).toEqual([]);
 });
+
+test("Generate's labels and the open plan's tab show the pointer edge to edge", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the sidebar and the bar's tabs at 1440");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await page
+    .getByRole("navigation", { name: "Sidebar tabs" })
+    .getByRole("button", { name: /^Generate/ })
+    .click();
+  // A label tied to its control presses it, so it's pointer too.
+  const filters = page.getByTestId("gen-filters");
+  await expect(filters).toBeVisible({ timeout: 20_000 });
+  for (const words of ["No classes before", "Days off"]) {
+    const label = filters.locator("label", { hasText: words }).first();
+    expect(await label.evaluate((l) => getComputedStyle(l).cursor), words).toBe(
+      "pointer",
+    );
+  }
+  const prefer = page.locator("label", { hasText: /^Prefer$/ });
+  expect(await prefer.evaluate((l) => getComputedStyle(l).cursor)).toBe(
+    "pointer",
+  );
+  await prefer.click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Across the open plan's tab, every x on its middle line lands on
+  // something pressable: no strip of it shows the arrow.
+  const tab = page
+    .locator('[data-slot="app-bar"] li[data-glide-item]')
+    .filter({ has: page.locator("[aria-current=true]") })
+    .filter({ visible: true })
+    .first();
+  const dead = await tab.evaluate((li) => {
+    const box = li.getBoundingClientRect();
+    const out: number[] = [];
+    for (const dy of [-6, 0, 6])
+      for (let x = Math.ceil(box.left) + 3; x < box.right - 3; x++) {
+        const hit = document.elementFromPoint(x, box.top + box.height / 2 + dy);
+        if (!hit || getComputedStyle(hit).cursor !== "pointer")
+          out.push(Math.round(x - box.left));
+      }
+    return out;
+  });
+  expect(dead).toEqual([]);
+});

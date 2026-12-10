@@ -25,6 +25,7 @@ import {
 } from "~/core/catalog";
 import {
   countFittingSections,
+  evaluateFit,
   type FitContext,
   fitLabel,
   sectionFits,
@@ -443,9 +444,7 @@ const SectionRow = memo(function SectionRow({
   const setPreview = useUi((s) => s.setPreviewSection);
   const ref = useRef<HTMLDivElement>(null);
   const current = section.code === placedCode;
-  const label = fit ? fitLabel(fit, course, section) : null;
   const counts = seatCounts(seats, key);
-  const status = seatStatus(counts);
   const { bell } = useWatchable(termId, key, readOnly, counts);
   const delivery = deliveryWords(section.delivery);
   const kinds = useMemo(() => saysMeetingKinds(course), [course]);
@@ -539,8 +538,10 @@ const SectionRow = memo(function SectionRow({
         </span>
       }
     >
-      {/* No tooltip: it would only repeat the row (docs/RULES.md, K3). */}
-      <div className="min-w-0 text-xs leading-5">
+      {/* No tooltip: it would only repeat the row (docs/RULES.md, K3).
+          Regular weight, placed or not: the row's medium words would
+          rewrap its lines as it's picked (docs/RULES.md, R-C). */}
+      <div className="min-w-0 font-normal text-xs leading-5">
         {section.meetings.length === 0 ? (
           <span className="text-muted">Contact the department for times</span>
         ) : (
@@ -549,27 +550,17 @@ const SectionRow = memo(function SectionRow({
             <MeetingLine key={i} meeting={m} kind={kinds} />
           ))
         )}
-        {/* Wraps when the row is narrow, never cuts the seats short
-              (docs/RULES.md, L4). */}
-        <div className="text-pretty text-xs leading-4">
-          {label && label.kind !== "in-plan" ? (
-            <span className={TONE_TEXT[fitTone(label)]}>{fitWords(label)}</span>
-          ) : current ? (
-            <span>In {planName}</span>
-          ) : null}
-          <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
-            <span className={SEAT_TONE[status.level]}>
-              {label || current ? " · " : ""}
-              {status.words}
-            </span>
-          </WithTooltip>
-          {[delivery, dates].filter(Boolean).map((w) => (
-            <span key={w} className="text-muted">
-              {" · "}
-              {w}
-            </span>
-          ))}
-        </div>
+        <SectionMeta
+          course={course}
+          section={section}
+          fit={fit}
+          current={current}
+          planName={planName}
+          readOnly={readOnly}
+          seats={seats}
+          sectionKey={key}
+          extras={[delivery, dates]}
+        />
         {/* Testudo's notes, whole: who can register (amber, as before),
               then the rest, which can be all that tells two sections apart
               ("based on the Android platform"). */}
@@ -605,6 +596,92 @@ const SectionRow = memo(function SectionRow({
     </ListRow>
   );
 });
+
+/** The meta line's classes: the same placed or not (R-C). */
+export const SECTION_META = "text-pretty font-normal text-xs leading-4";
+
+/**
+ * Under a section's meetings: its seats, delivery and dates, then its fit.
+ * Wraps when the row is narrow, never cuts the seats short (docs/RULES.md,
+ * L4). Placing the section turns its fit ("Fits", "Overlaps CMSC330") into
+ * "In Plan A"; the fit sits last, in a slot as wide as the widest of the
+ * two, so the change never rewraps the line or resizes the row (R-C).
+ */
+export function SectionMeta({
+  course,
+  section,
+  fit,
+  current,
+  planName,
+  readOnly,
+  seats,
+  sectionKey: key,
+  extras,
+}: {
+  course: Course;
+  section: Section;
+  fit: FitContext | null;
+  /** The plan's own section. */
+  current: boolean;
+  planName: string;
+  readOnly: boolean;
+  seats: SeatsMap | null;
+  sectionKey: SectionKey;
+  /** Delivery and dates, when there are any. */
+  extras: readonly (string | null | undefined)[];
+}) {
+  const label = fit ? fitLabel(fit, course, section) : null;
+  const status = seatStatus(seatCounts(seats, key));
+  // Its fit as it would be if it weren't the plan's (the rest of the plan
+  // only), and "In Plan A": every face the slot can show, placed or not.
+  const own = fit ? evaluateFit(fit, course, section) : null;
+  const faces = [
+    own ? fitWords(own) : null,
+    // A row you can place, beside its fit: never room held for nothing.
+    current || (own && !readOnly) ? `In ${planName}` : null,
+  ].filter((w): w is string => w !== null);
+  const shown =
+    label && label.kind !== "in-plan" ? (
+      <span className={TONE_TEXT[fitTone(label)]}>{fitWords(label)}</span>
+    ) : current ? (
+      <span>In {planName}</span>
+    ) : null;
+  return (
+    <div className={SECTION_META} data-section-meta="">
+      <WithTooltip label={<SeatMeter seats={seats} sectionKey={key} />}>
+        <span className={SEAT_TONE[status.level]}>{status.words}</span>
+      </WithTooltip>
+      {extras.filter(Boolean).map((w) => (
+        <span key={w} className="text-muted">
+          {" · "}
+          {w}
+        </span>
+      ))}
+      {faces.length > 0 ? (
+        <>
+          {/* Last, so the room it holds is after everything else: never a
+              gap inside the line, and the seats before it never move. Its
+              separator goes with it, so a line never ends on one. */}{" "}
+          <span className="inline-grid align-top" data-status-slot="">
+            {faces.map((w) => (
+              <span
+                key={w}
+                aria-hidden="true"
+                className="invisible col-start-1 row-start-1"
+              >
+                · {w}
+              </span>
+            ))}
+            <span className="col-start-1 row-start-1">
+              <span className="text-muted">· </span>
+              {shown}
+            </span>
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * The row's one button, an icon (SPEC §3.4: you add a section, not a

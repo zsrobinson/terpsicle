@@ -198,13 +198,18 @@ test.describe("desktop", () => {
     if (!row) throw new Error("no filter row");
     const chips = page.getByTestId("search-filters").getByRole("button");
     await expect(chips).toHaveCount(5);
+    const lines = new Set<number>();
     for (const chip of await chips.all()) {
       const box = await chip.boundingBox();
       if (!box) throw new Error("no chip");
-      // One line, nothing cut off (QA S9: "Leve").
+      // Nothing cut off (QA S9: "Leve"): each chip whole inside the row.
+      expect(box.x).toBeGreaterThanOrEqual(row.x - 0.5);
       expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
-      expect(box.y).toBeCloseTo(row.y, 0);
+      lines.add(Math.round(box.y));
     }
+    // They wrap where they don't fit, never a sideways scroll: two lines at
+    // the sidebar's usual width (docs/RULES.md, C1).
+    expect(lines.size).toBeLessThanOrEqual(2);
   });
 
   test("a professor's name stays whole beside their rating", async ({

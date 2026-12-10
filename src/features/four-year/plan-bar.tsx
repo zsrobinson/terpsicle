@@ -1,11 +1,13 @@
 import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
+  CalendarDays,
   ChevronDown,
   Copy,
   Eraser,
   FileText,
   LayoutGrid,
+  Map as MapIcon,
   Pencil,
   Plus,
   Redo2,
@@ -171,7 +173,11 @@ function DocMenu({ onRename }: { onRename: () => void }) {
             onValueChange={setActive}
           >
             {docs.map((d) => (
-              <ActionMenuRadioItem key={d.id} value={d.id}>
+              <ActionMenuRadioItem
+                key={d.id}
+                value={d.id}
+                icon={<MapIcon aria-hidden="true" />}
+              >
                 {d.name}
               </ActionMenuRadioItem>
             ))}
@@ -179,14 +185,24 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           <ActionMenuSeparator />
         </>
       ) : null}
-      <ActionMenuItem onSelect={onRename}>Rename</ActionMenuItem>
-      <ActionMenuItem onSelect={() => duplicateDoc(doc)}>
+      {/* Every item has its icon (docs/RULES.md, K5): one label column. */}
+      <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onRename}>
+        Rename
+      </ActionMenuItem>
+      <ActionMenuItem
+        icon={<Copy aria-hidden="true" />}
+        onSelect={() => duplicateDoc(doc)}
+      >
         Duplicate
       </ActionMenuItem>
-      <ActionMenuItem onSelect={() => newDoc(doc.firstTermId)}>
+      <ActionMenuItem
+        icon={<Plus aria-hidden="true" />}
+        onSelect={() => newDoc(doc.firstTermId)}
+      >
         New four-year plan
       </ActionMenuItem>
       <ActionMenuSub
+        icon={<CalendarDays aria-hidden="true" />}
         label={`Starts in ${fourYearTermLabel(doc.firstTermId)}`}
         className="w-[180px]"
       >
@@ -205,12 +221,16 @@ function DocMenu({ onRename }: { onRename: () => void }) {
       <FillItems />
       <ActionMenuSeparator />
       {Object.keys(doc.grades).length > 0 ? (
-        <ActionMenuItem onSelect={() => removeGrades(doc)}>
+        <ActionMenuItem
+          icon={<Eraser aria-hidden="true" />}
+          onSelect={() => removeGrades(doc)}
+        >
           Remove grades
         </ActionMenuItem>
       ) : null}
       <ActionMenuItem
         variant="destructive"
+        icon={<Trash2 aria-hidden="true" />}
         confirm={`Delete ${doc.name}?`}
         onSelect={() => deleteDoc(doc)}
       >
@@ -370,7 +390,11 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         <>
           <ActionMenuRadioGroup value={doc.id} onValueChange={setActive}>
             {docs.map((d) => (
-              <ActionMenuRadioItem key={d.id} value={d.id}>
+              <ActionMenuRadioItem
+                key={d.id}
+                value={d.id}
+                icon={<MapIcon aria-hidden="true" />}
+              >
                 {d.name}
               </ActionMenuRadioItem>
             ))}

@@ -968,7 +968,8 @@
       [data-state="current"],
       [aria-current],
       [aria-selected="true"],
-      [aria-pressed="true"]
+      [aria-pressed="true"],
+      [aria-checked="true"]
     ):hover {
     background-color: transparent;
   }
@@ -1252,6 +1253,7 @@
   /* Pressed, current and selected controls: rail tabs, plan tabs, chips,
      day toggles, the current section row and a list's highlighted option. */
   button[aria-pressed="true"],
+  button[role="radio"][aria-checked="true"],
   [aria-current]:not([aria-current="false"]):is(button, li, a),
   [role="option"][aria-selected="true"],
   [data-state="current"],

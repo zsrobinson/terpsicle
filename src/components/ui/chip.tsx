@@ -120,8 +120,17 @@ export function Chip({
   children,
   type = "button",
   size = "sm",
+  faces = [],
   ...props
-}: ComponentProps<"button"> & { on: boolean; size?: ChipSize }) {
+}: ComponentProps<"button"> & {
+  on: boolean;
+  size?: ChipSize;
+  /**
+   * The other words this chip can come to show (a filter's pick, "Level
+   * 400"): each is laid out unseen too, so it keeps the widest of them.
+   */
+  faces?: readonly ReactNode[];
+}) {
   // Every chip keeps the width it has when on, so turning it on or off
   // never changes its size or moves the chips after it (docs/RULES.md,
   // R-C): an unseen copy of its "on" face (check and medium words) sets
@@ -144,6 +153,21 @@ export function Chip({
         <ChipCheck on size={size} />
         {children}
       </span>
+      {faces.map((face, i) => (
+        <span
+          // The faces are a fixed list, never reordered.
+          // biome-ignore lint/suspicious/noArrayIndexKey: see above
+          key={i}
+          aria-hidden="true"
+          className={cn(
+            "invisible col-start-1 row-start-1 inline-flex items-center font-medium",
+            gap,
+          )}
+        >
+          <ChipCheck on size={size} />
+          {face}
+        </span>
+      ))}
       <span
         className={cn(
           "col-start-1 row-start-1 inline-flex items-center justify-center",
