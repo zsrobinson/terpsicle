@@ -22,9 +22,10 @@ import { pushDocs } from "../../sync/store";
 import { todoEnv } from "../../todo/testing";
 import { createWorker } from "../../worker";
 
-// The signed-in MCP server end to end (docs/MCP.md, "Signed-in server"):
-// an app registers, a person signs in and allows it, the app trades the
-// code for tokens and calls /mcp/account. Then what must never happen:
+// /mcp's account tools end to end (docs/MCP.md, "Signing in"): an app
+// registers, a person signs in and allows it, the app trades the code for
+// tokens and calls /mcp with them. Without a token the public tools still
+// answer and an account tool asks for sign-in. Then what must never happen:
 // another account's data, a grade, a tool past its scope, a token after
 // Disconnect or the purge.
 
@@ -101,16 +102,17 @@ function authorizeUrl(
   {
     scope = "read",
     redirect = REDIRECT,
-  }: { scope?: string; redirect?: string } = {},
+    resource = true,
+  }: { scope?: string | null; redirect?: string; resource?: boolean } = {},
 ): string {
   const q = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
     redirect_uri: redirect,
-    scope,
     state: "state-1",
-    resource: `${ORIGIN}/mcp/account`,
   });
+  if (scope !== null) q.set("scope", scope);
+  if (resource) q.set("resource", `${ORIGIN}/mcp`);
   if (challenge) {
     q.set("code_challenge", challenge);
     q.set("code_challenge_method", "S256");
@@ -123,11 +125,13 @@ async function connect(
   person: Person,
   scopes: string[] = ["read"],
   existingClient?: string,
+  /** What the app asks for, when it isn't what the person allows (Gemini asks for nothing). */
+  asks: { scope?: string | null; resource?: boolean } = {},
 ): Promise<{ access: string; refresh: string; clientId: string }> {
   const clientId = existingClient ?? (await register());
   const { verifier, challenge } = await pkce();
   const start = await send(
-    authorizeUrl(clientId, challenge, { scope: scopes.join(" ") }),
+    authorizeUrl(clientId, challenge, { scope: scopes.join(" "), ...asks }),
     { headers: { Cookie: person.cookie } },
   );
   expect(start.status).toBe(302);
@@ -192,7 +196,7 @@ async function connect(
       redirect_uri: REDIRECT,
       client_id: clientId,
       code_verifier: verifier,
-      resource: `${ORIGIN}/mcp/account`,
+      ...(asks.resource === false ? {} : { resource: `${ORIGIN}/mcp` }),
     }),
   });
   expect(tokens.status).toBe(200);
@@ -206,7 +210,7 @@ async function connect(
 let nextId = 1;
 
 async function rpc(token: string | null, method: string, params: object = {}) {
-  return send(`${ORIGIN}/mcp/account`, {
+  return send(`${ORIGIN}/mcp`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -254,7 +258,7 @@ async function seedDocs(person: Person, label: string) {
 }
 
 describe("discovery", () => {
-  it("publishes both metadata documents and challenges a call with no token", async () => {
+  it("publishes both metadata documents for the one /mcp resource", async () => {
     const as = await send(`${ORIGIN}/.well-known/oauth-authorization-server`);
     expect(as.status).toBe(200);
     const meta = (await as.json()) as Record<string, unknown>;
@@ -269,36 +273,123 @@ describe("discovery", () => {
       "alerts",
     ]);
 
-    const prm = await send(
-      `${ORIGIN}/.well-known/oauth-protected-resource/mcp/account`,
-    );
-    expect(prm.status).toBe(200);
-    expect(await prm.json()).toMatchObject({
-      resource: `${ORIGIN}/mcp/account`,
-      authorization_servers: [ORIGIN],
-      scopes_supported: ["read"],
-    });
-
-    const bare = await rpc(null, "tools/list");
-    expect(bare.status).toBe(401);
-    expect(bare.headers.get("WWW-Authenticate")).toContain(
-      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp/account"`,
-    );
-    expect(bare.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    for (const path of [
+      "/.well-known/oauth-protected-resource/mcp",
+      "/.well-known/oauth-protected-resource",
+    ]) {
+      const prm = await send(`${ORIGIN}${path}`);
+      expect(prm.status).toBe(200);
+      expect(prm.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(await prm.json()).toMatchObject({
+        resource: `${ORIGIN}/mcp`,
+        authorization_servers: [ORIGIN],
+        scopes_supported: ["read"],
+      });
+    }
   });
 
-  it("leaves the public server as it was", async () => {
+  it("serves the public tools to a call with no token", async () => {
+    const list = await rpc(null, "tools/list");
+    expect(list.status).toBe(200);
+    const text = await list.text();
+    expect(text).toContain("umd_search_courses");
+    const terms = await rpc(null, "tools/call", {
+      name: "umd_list_terms",
+      arguments: {},
+    });
+    expect(terms.status).toBe(200);
+    expect(terms.headers.get("WWW-Authenticate")).toBeNull();
+  });
+
+  it("lists the account tools to everyone, each saying it needs sign-in", async () => {
+    const response = await rpc(null, "tools/list");
+    const text = await response.text();
+    const data = text.split("\n").find((l) => l.startsWith("data: "));
+    const tools = JSON.parse(data ? data.slice(6) : text).result.tools as {
+      name: string;
+      description: string;
+      _meta?: { securitySchemes?: { type: string; scopes?: string[] }[] };
+    }[];
+    const plans = tools.find((t) => t.name === "terpsicle_list_plans");
+    expect(plans?.description).toContain("Needs sign-in to Terpsicle");
+    expect(plans?._meta?.securitySchemes).toEqual([
+      { type: "oauth2", scopes: ["read"] },
+    ]);
+    expect(
+      tools.find((t) => t.name === "umd_search_courses")?._meta
+        ?.securitySchemes,
+    ).toEqual([{ type: "noauth" }]);
+  });
+
+  it("answers an account tool with no token with the sign-in challenge", async () => {
+    const response = await rpc(null, "tools/call", {
+      name: "terpsicle_add_course",
+      arguments: { plan: "x", course: "CMSC351" },
+    });
+    expect(response.status).toBe(401);
+    const challenge = response.headers.get("WWW-Authenticate") ?? "";
+    expect(challenge).toContain(
+      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    // One sign-in covers the call: the base scope plus what the tool needs.
+    expect(challenge).toContain('scope="read plans:write"');
+    expect(challenge).not.toContain("error=");
+    expect(response.headers.get("Access-Control-Expose-Headers")).toContain(
+      "WWW-Authenticate",
+    );
+  });
+
+  it("answers ChatGPT's call with no token in the tool's own words, with its sign-in prompt", async () => {
     const response = await send(`${ORIGIN}/mcp`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
         "MCP-Protocol-Version": "2025-06-18",
+        "User-Agent": "openai-mcp/1.0.0",
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "terpsicle_list_plans", arguments: {} },
+      }),
     });
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("umd_search_courses");
+    const text = await response.text();
+    const data = text.split("\n").find((l) => l.startsWith("data: "));
+    const result = JSON.parse(data ? data.slice(6) : text).result;
+    expect(result.isError).toBe(true);
+    const [challenge] = result._meta["mcp/www_authenticate"] as string[];
+    expect(challenge).toContain(
+      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect(challenge).toContain("error_description=");
+  });
+
+  it("refuses a bad token even for a public tool", async () => {
+    const response = await rpc("not-a-token", "tools/call", {
+      name: "umd_list_terms",
+      arguments: {},
+    });
+    expect(response.status).toBe(401);
+    expect(response.headers.get("WWW-Authenticate")).toContain(
+      'error="invalid_token"',
+    );
+  });
+
+  it("says the old address is gone", async () => {
+    const response = await send(`${ORIGIN}/mcp/account`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(response.status).toBe(410);
+    expect(await response.text()).toContain(`${ORIGIN}/mcp`);
+    const metadata = await send(
+      `${ORIGIN}/.well-known/oauth-protected-resource/mcp/account`,
+    );
+    expect(metadata.ok).toBe(false);
   });
 });
 
@@ -606,6 +697,41 @@ describe("what a connected app can reach", () => {
     );
   });
 
+  it("works for an app that names no resource or scope, as Gemini's custom apps do", async () => {
+    const person = await signIn("geminilike");
+    await seedDocs(person, "geminilike");
+    // The person allows more than the app asked for, on the consent page.
+    const { access } = await connect(
+      person,
+      ["read", "todo:write"],
+      undefined,
+      {
+        scope: null,
+        resource: false,
+      },
+    );
+    expect((await call(access, "terpsicle_list_plans")).text).toContain(
+      "geminilike plan",
+    );
+    const created = await call(access, "terpsicle_save_task", {
+      title: "From Gemini",
+    });
+    expect(created.isError).toBe(false);
+  });
+
+  it("still answers the public tools with a token", async () => {
+    const person = await signIn("publicwithtoken");
+    const { access } = await connect(person);
+    // This file seeds no published data, so the tool may say the data
+    // didn't load; what matters is that it ran for a token, with no challenge.
+    const response = await rpc(access, "tools/call", {
+      name: "umd_list_terms",
+      arguments: {},
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("WWW-Authenticate")).toBeNull();
+  });
+
   it("lists every tool with annotations, and no tool takes an account", async () => {
     const person = await signIn("lister");
     const { access } = await connect(person);
@@ -666,7 +792,7 @@ describe("ending a connection", () => {
   it("refuses a tool past its scope even inside a batch", async () => {
     const person = await signIn("batcher");
     const { access } = await connect(person, ["read"]);
-    const response = await send(`${ORIGIN}/mcp/account`, {
+    const response = await send(`${ORIGIN}/mcp`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

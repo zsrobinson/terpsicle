@@ -7,7 +7,7 @@ import { RowSkeleton } from "~/ui/skeleton";
 import { ConnectedAppsSection } from "./connected-apps";
 
 /**
- * `/settings/connected-apps` (docs/MCP.md, "Signed-in server"), one of
+ * `/settings/connected-apps` (docs/MCP.md, "Signing in"), one of
  * Settings' sections: the apps that may act for you, with Disconnect.
  * Signed in only.
  */

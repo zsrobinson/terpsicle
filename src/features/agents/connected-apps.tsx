@@ -12,8 +12,8 @@ import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 
 // Settings › Connected apps (`/settings/connected-apps`): every app the
-// person let act for them through the signed-in MCP server (docs/MCP.md,
-// "Signed-in server"), with what it may do and when it was last used.
+// person let act for them through the MCP server's account tools (docs/MCP.md,
+// "Signing in"), with what it may do and when it was last used.
 // Disconnect ends it at once. It has no undo, unlike the rest of the app
 // (DESIGN §5): the app's tokens are gone, so only the app can ask again.
 
@@ -44,8 +44,8 @@ export function ConnectedAppsSection() {
           <p className="text-muted text-xs">
             No apps can act for you. An AI app like Claude or ChatGPT can
             connect to your Terpsicle at{" "}
-            <span className="ident text-fg">terpsicle.com/mcp/account</span>,
-            after you say what it may do. <AgentsLink />
+            <span className="ident text-fg">terpsicle.com/mcp</span>, after you
+            sign in and say what it may do. <AgentsLink />
           </p>
         ) : (
           <>
@@ -78,7 +78,7 @@ export function ConnectedAppsSection() {
 /** Each app's steps, on /agents. */
 function AgentsLink() {
   return (
-    <WithTooltip label="Steps for Claude, ChatGPT, Codex and more">
+    <WithTooltip label="How to add Terpsicle to Claude, ChatGPT or Gemini">
       <Link
         to="/agents"
         className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"

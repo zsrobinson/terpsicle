@@ -56,7 +56,7 @@ export const AUTH_ROUTES = {
     handle: async (env, _input, ctx) =>
       (await accountData(env, ctx)) ?? apiError("unauthorized"),
   }),
-  // Connected apps (docs/MCP.md, "Signed-in server"): the consent page's
+  // Connected apps (docs/MCP.md, "Signing in"): the consent page's
   // facts, and Settings' list and Disconnect.
   "agents/consent": route({
     input: ConsentViewInputSchema,

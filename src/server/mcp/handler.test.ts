@@ -1,3 +1,4 @@
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -214,6 +215,7 @@ async function legacy(method: string, params: object = {}) {
       body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
     }),
     env,
+    createExecutionContext(),
   );
   const text = await response.text();
   const data = text.split("\n").find((l) => l.startsWith("data: "));
@@ -242,14 +244,17 @@ describe("the endpoint", () => {
     expect(body.result.instructions).toContain("umd_search_courses");
   });
 
-  it("lists read-only tools, each described", async () => {
+  it("lists the read-only public tools first, each described", async () => {
     const { body } = await legacy("tools/list");
     const tools: {
       name: string;
       description: string;
       annotations: Record<string, boolean>;
     }[] = body.result.tools;
-    expect(tools.map((t) => t.name)).toEqual([
+    const publicTools = tools.filter(
+      (t) => t.name.startsWith("umd_") && !/watch/.test(t.name),
+    );
+    expect(publicTools.map((t) => t.name)).toEqual([
       "umd_list_terms",
       "umd_list_departments",
       "umd_search_courses",
@@ -262,7 +267,8 @@ describe("the endpoint", () => {
       "umd_check_schedule",
       "umd_generate_schedules",
     ]);
-    for (const t of tools) {
+    expect(tools.slice(0, publicTools.length)).toEqual(publicTools);
+    for (const t of publicTools) {
       expect(t.description.length).toBeGreaterThan(40);
       expect(t.annotations).toMatchObject({
         readOnlyHint: true,
@@ -298,6 +304,7 @@ describe("the endpoint", () => {
         }),
       }),
       env,
+      createExecutionContext(),
     );
     expect(response.status).toBe(200);
     const body = await response.json<{
@@ -310,12 +317,17 @@ describe("the endpoint", () => {
   });
 
   it("tells a person who opens it what it is, and serves its card", async () => {
-    const page = await handleMcp(new Request(`${ORIGIN}${MCP_PATH}`), env);
+    const page = await handleMcp(
+      new Request(`${ORIGIN}${MCP_PATH}`),
+      env,
+      createExecutionContext(),
+    );
     expect(page.status).toBe(405);
     expect(await page.text()).toContain("Streamable HTTP");
     const card = await handleMcp(
       new Request(`${ORIGIN}${MCP_SERVER_CARD_PATH}`),
       env,
+      createExecutionContext(),
     );
     expect(card.headers.get("Content-Type")).toBe(
       "application/mcp-server-card+json",
@@ -326,6 +338,7 @@ describe("the endpoint", () => {
     const preflight = await handleMcp(
       new Request(`${ORIGIN}${MCP_PATH}`, { method: "OPTIONS" }),
       env,
+      createExecutionContext(),
     );
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get("Access-Control-Allow-Headers")).toContain(
@@ -341,6 +354,7 @@ describe("the endpoint", () => {
         body: "{}",
       }),
       { ...env, MCP_RATE_LIMIT: { limit: async () => ({ success: false }) } },
+      createExecutionContext(),
     );
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("60");

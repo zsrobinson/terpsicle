@@ -1,8 +1,7 @@
 // Seat watches for agents (DATA.md §7.1 Agents): the tools a signed-in
 // MCP server offers once the person has granted an agent the `alerts`
-// scope. Not on the public /mcp: it can't know who anyone is. The signed-in
-// server (/mcp/account, docs/MCP.md "Signed-in server") registers these
-// unchanged.
+// scope. /mcp (docs/MCP.md, "Signing in") registers these unchanged, and
+// runs them only with a token that has the scope.
 //
 // Seat alerts happen rarely, a few times a semester, so each answer carries
 // what the person should hear: what they'll be told, where, and how it
@@ -23,7 +22,7 @@ import {
   watchFor,
 } from "./service";
 
-/** The OAuth scope these tools need (signed-in MCP design, "alerts"). */
+/** The OAuth scope these tools need (docs/MCP.md, "Signing in"). */
 export const SEAT_WATCH_SCOPE = "alerts";
 
 const SectionInput = z
@@ -187,7 +186,7 @@ const WRITE = {
   openWorldHint: false,
 } as const;
 
-/** What the signed-in MCP server registers, in this order. */
+/** What /mcp registers for a token with `alerts`, in this order. */
 export const SEAT_WATCH_TOOLS = [
   {
     name: "umd_watch_section",
