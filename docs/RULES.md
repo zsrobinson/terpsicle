@@ -10,7 +10,7 @@ Ground truth for the kit is shadcn's base-rhea source, copied into `reference/sh
 - **K2** A kit component's classes equal `reference/shadcn-rhea`'s for the same slot and size, except where a rule here says otherwise (R2, R3 and the filter chips' `xs` size). *Reviewer checks; kit unit tests pin the key classes (chip, list row, card).*
 - **K3** Tooltips only where they add something: an icon-only control, or words cut short. Never one that repeats its control's or its row's visible words (a control with a shortcut keeps one that shows it). *Test: `e2e/tooltips.spec.ts` (an icon without one, a tooltip that repeats).*
 - **K4** One badge, the kit's `Badge` (Rhea's: a 20px pill, `text-xs font-medium`): a count or status says the same thing the same way everywhere. *Reviewer checks.*
-- **K5** One icon column per menu: either every item has an icon or none does, so every label starts at one x. A product mark or a one-off glyph doesn't lead an item; say it in words. *Test: `e2e/interaction/menus.spec.ts` (the scheduler's menus and Plan's).*
+- **K5** One icon column per menu: either every item has an icon or none does, so every label starts at one x. A product's mark on a link into it (`IntegrationLabel`, the owner's 2026-09-29 rule) is that item's icon and stands in the same column, so a menu with one has an icon on every item. *Test: `e2e/interaction/menus.spec.ts` (the scheduler's menus and Plan's).*
 
 ## Radius (R)
 

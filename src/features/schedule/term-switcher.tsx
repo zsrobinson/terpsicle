@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import { useEffect } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { rememberFrame } from "~/lib/boot-hints";
-import { crossLinkClicked, viewWords } from "~/lib/cross-link";
+import { crossLinkClicked } from "~/lib/cross-link";
 import { useCatalog } from "~/state/catalog-store";
 import {
   fourYearLinkDb,
@@ -182,8 +183,7 @@ export function ViewFourYearItem({ termId }: { termId: string }) {
           />
         }
       >
-        {/* Words alone: the term menu's items have no icons (RULES K5). */}
-        {viewWords("plan")}
+        <IntegrationLabel product="plan" />
       </ActionMenuLinkItem>
     </>
   );
@@ -223,6 +223,9 @@ function TermItem({
   return (
     <ActionMenuRadioItem
       value={term.id}
+      // An icon on every item, so the four-year plan's mark below stands
+      // in the same column (docs/RULES.md, K5).
+      icon={<CalendarDays aria-hidden="true" className="text-muted" />}
       hint={
         <span className="flex items-center gap-1.5">
           {marked ? <MainPlanMark className="size-1.5" /> : null}

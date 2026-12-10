@@ -1,7 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Info, MoreHorizontal, TriangleAlert } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  BadgeCheck,
+  GraduationCap,
+  Hash,
+  Info,
+  MoreHorizontal,
+  Palette,
+  Search,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import type { DragEvent, ReactElement } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
@@ -25,7 +39,7 @@ import {
 } from "~/core/schema/four-year";
 import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { useAccount } from "~/features/auth/account-store";
-import { crossLinkClicked, viewWords } from "~/lib/cross-link";
+import { crossLinkClicked } from "~/lib/cross-link";
 import {
   ActionContextMenu,
   ActionMenu,
@@ -231,6 +245,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
     <>
       {entry.kind === "credit" ? (
         <ActionMenuItem
+          icon={<Info aria-hidden="true" />}
           onSelect={() =>
             nav.go({ credit: entry.id, course: undefined }, { drill: true })
           }
@@ -240,6 +255,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {entry.kind === "course" ? (
         <ActionMenuItem
+          icon={<Info aria-hidden="true" />}
           onSelect={() =>
             nav.go({ course: entry.code, credit: undefined }, { drill: true })
           }
@@ -262,8 +278,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
             />
           }
         >
-          {/* Words alone: the menu's items have no icons (RULES K5). */}
-          {viewWords("reviews")}
+          <IntegrationLabel product="reviews" />
         </ActionMenuLinkItem>
       ) : null}
       {entry.kind === "course" && !reviewsOn ? (
@@ -272,13 +287,16 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           render={<a href={planetTerpCourseUrl(entry.code)} {...OUTSIDE_TAB} />}
         >
           <span className="inline-flex items-center gap-0.5">
-            <>Reviews on PlanetTerp</>
+            <IntegrationLabel product="reviews">
+              Reviews on PlanetTerp
+            </IntegrationLabel>
             <OutsideArrow />
           </span>
         </ActionMenuLinkItem>
       ) : null}
       {entry.kind === "wildcard" ? (
         <ActionMenuItem
+          icon={<Search aria-hidden="true" />}
           onSelect={() => {
             nav.go({
               tab: "search",
@@ -298,6 +316,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {at > 0 ? (
         <ActionMenuItem
+          icon={<ArrowUp aria-hidden="true" />}
           onSelect={() => moveEntry(doc, entry, entry.term, "menu", at - 1)}
         >
           Move up
@@ -305,13 +324,18 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {at >= 0 && at < siblings.length - 1 ? (
         <ActionMenuItem
+          icon={<ArrowDown aria-hidden="true" />}
           onSelect={() => moveEntry(doc, entry, entry.term, "menu", at + 1)}
         >
           Move down
         </ActionMenuItem>
       ) : null}
       {targets.columns.length > 0 ? (
-        <ActionMenuSub label="Move to…" className="w-[200px]">
+        <ActionMenuSub
+          label="Move to…"
+          icon={<ArrowRightLeft aria-hidden="true" />}
+          className="w-[200px]"
+        >
           {targets.columns.map((term) => (
             <ActionMenuItem
               key={term}
@@ -336,7 +360,11 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         </ActionMenuSub>
       ) : null}
       {creditChoices.length > 0 ? (
-        <ActionMenuSub label="Credits" className="w-[160px]">
+        <ActionMenuSub
+          label="Credits"
+          icon={<Hash aria-hidden="true" />}
+          className="w-[160px]"
+        >
           <ActionMenuRadioGroup
             value={String(entryCredits(entry, lookup))}
             onValueChange={(value) => setCredits(doc, entry, Number(value))}
@@ -357,6 +385,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           <ActionMenuSub
             key={index}
             label={`Counts as ${counted ?? "…"}`}
+            icon={<BadgeCheck aria-hidden="true" />}
             className="w-[240px]"
           >
             <ActionMenuRadioGroup
@@ -387,7 +416,11 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         );
       })}
       {entry.kind === "course" ? (
-        <ActionMenuSub label="Grade" className="w-[160px]">
+        <ActionMenuSub
+          label="Grade"
+          icon={<GraduationCap aria-hidden="true" />}
+          className="w-[160px]"
+        >
           <ActionMenuRadioGroup
             value={grade ?? NO_GRADE}
             onValueChange={(picked) => {
@@ -407,12 +440,17 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         </ActionMenuSub>
       ) : null}
       {dept ? (
-        <ActionMenuSub label={`Color for ${dept}`} className="w-[200px]">
+        <ActionMenuSub
+          label={`Color for ${dept}`}
+          icon={<Palette aria-hidden="true" />}
+          className="w-[200px]"
+        >
           <DepartmentColorItems dept={dept} />
         </ActionMenuSub>
       ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
+        icon={<Trash2 aria-hidden="true" />}
         onSelect={() => {
           // Focus goes to what's next in the semester, or its "Add a
           // course", not back to the top of the page.
