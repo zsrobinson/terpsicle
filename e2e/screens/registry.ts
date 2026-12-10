@@ -521,16 +521,37 @@ async function todayShown(page: Page) {
   ).toBeVisible(LOAD);
 }
 
-/** An own task with a long title, due tomorrow, beside ELMS's. */
+/**
+ * Two weeks from today in New York: a week that holds none of the test
+ * feed's items (days -2 to 6, src/core/todo/test-feed.ts). In tomorrow's
+ * week, from Wednesday to Sunday, the feed's Lab 6 (two days ago) sits
+ * above the day the page scrolls to, under the sticky bar, and axe counts
+ * the bar as its neighbor: the capture would fail by weekday, not by page.
+ */
+function inTwoWeeks(): string {
+  const next = new Date(`${newYorkClock(Date.now()).date}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 14);
+  return next.toISOString().slice(0, 10);
+}
+
+/** An own task with a long title, beside a short one, in a week of their own. */
 async function longTask(page: Page) {
   await connectElms(page);
+  const due = inTwoWeeks();
   await post(page, "todo/save-task", {
     uid: "own-screens-long-title",
     title:
       "Read chapters four through nine of the course reader, then write a two-page response comparing how each author treats the evidence, and bring two printed copies to discussion section",
     courseCode: null,
-    dueDate: tomorrow(),
+    dueDate: due,
     dueTime: null,
+  });
+  await post(page, "todo/save-task", {
+    uid: "own-screens-short-title",
+    title: "Problem set 4",
+    courseCode: null,
+    dueDate: due,
+    dueTime: 17 * 60,
   });
 }
 
@@ -1528,7 +1549,7 @@ export const SCREENS: readonly ScreenState[] = [
     route: "/todo",
     state: "long task title",
     kind: "long names",
-    path: `/todo?date=${tomorrow()}`,
+    path: `/todo?date=${inTwoWeeks()}`,
     signedIn: true,
     setup: longTask,
     ready: text(/^Read chapters four through nine/),

@@ -1,5 +1,5 @@
 // What an app connected to the signed-in MCP server may do (docs/MCP.md,
-// "Signed-in server"). Four coarse scopes, agreed with the owner: people
+// "Signing in"). Four coarse scopes, agreed with the owner: people
 // read them on the consent page and in Settings, so each is one plain line.
 
 /** Every scope Terpsicle grants, in the order the consent page lists them. */

@@ -2,8 +2,8 @@ import { z } from "zod";
 import { AGENT_SCOPES } from "~/core/agents/scopes";
 import { IsoDateTimeSchema } from "./primitives";
 
-// The signed-in MCP server's routes for the app (docs/MCP.md, "Signed-in
-// server"): the consent page's facts and Settings > Connected apps. Out of
+// The MCP account tools' routes for the app (docs/MCP.md, "Signing
+// in"): the consent page's facts and Settings > Connected apps. Out of
 // the barrel (./index.ts): only those two pages load it.
 
 export const AgentScopeSchema = z.enum(AGENT_SCOPES);
