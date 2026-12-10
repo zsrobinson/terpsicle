@@ -162,6 +162,7 @@ function WithTooltip({
   placement,
   card,
   hover = true,
+  disabled = false,
   children,
 }: {
   label: React.ReactNode;
@@ -177,6 +178,12 @@ function WithTooltip({
    * Where it sits beyond its side, for a tooltip that must stay inside a
    * region (a sidebar row's, under the row and within the sidebar).
    */
+  /**
+   * Nothing to say for now: the trigger stays in place, so its control
+   * never remounts as a tooltip comes and goes (focus, a found node), and
+   * nothing opens.
+   */
+  disabled?: boolean;
   placement?: Pick<
     TooltipPrimitive.Positioner.Props,
     "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
@@ -194,7 +201,8 @@ function WithTooltip({
   const hold = useLongPress(card ? () => setOpen(true) : null);
   return (
     <Tooltip
-      open={open}
+      disabled={disabled}
+      open={disabled ? false : open}
       onOpenChange={(next, details) => {
         // Esc closes the tooltip and still reaches the page: a field or a
         // list that closes on Esc shouldn't need a second press.
@@ -221,7 +229,9 @@ function WithTooltip({
           `data-shortcut`: holding ⌘ draws it over the control
           (~/features/keys/key-badges). */}
       <TooltipTrigger
-        data-tooltip={typeof label === "string" ? label : ""}
+        data-tooltip={
+          disabled ? undefined : typeof label === "string" ? label : ""
+        }
         data-shortcut={shortcut || undefined}
         // Its words describe the control while they show.
         aria-describedby={open ? id : undefined}

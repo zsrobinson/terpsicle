@@ -754,9 +754,11 @@ function MaybeTooltip({
   label: string | null;
   children: ReactElement;
 }) {
-  if (label === null) return children;
+  // Always the tooltip's wrapper, off while there's nothing to say: the
+  // row's button never remounts as its first problem arrives (it lost focus,
+  // and a test's found node, when the wrapper came and went).
   return (
-    <WithTooltip label={label} side="right">
+    <WithTooltip label={label ?? ""} side="right" disabled={label === null}>
       {children}
     </WithTooltip>
   );

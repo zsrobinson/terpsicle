@@ -68,8 +68,15 @@ export function TopBar({
           {term === null ? null : (
             <TermSlot className={narrow ? "max-lg:hidden" : undefined}>
               {/* Its hover is the bar's gliding fill, as its neighbours'
-                  is (M1): a list of one. */}
-              <div className={cn("flex min-w-0 max-w-full", GLIDE_GROUP)}>
+                  is (M1): a list of one. The group fills the slot, so its
+                  box is the slot's from the first frame, whatever the
+                  switcher inside it is drawing (a skeleton, then the pill). */}
+              <div
+                className={cn(
+                  "flex h-full w-full min-w-0 items-center",
+                  GLIDE_GROUP,
+                )}
+              >
                 <GlideFill deep />
                 {term}
               </div>
