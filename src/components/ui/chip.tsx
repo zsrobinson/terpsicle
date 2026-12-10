@@ -122,38 +122,37 @@ export function Chip({
   size = "sm",
   ...props
 }: ComponentProps<"button"> & { on: boolean; size?: ChipSize }) {
-  // A chip keeps the width it has when on, so turning it on or off never
-  // pushes the chips after it: an unseen copy of its "on" face (check and
-  // medium words) sets the width, and the face you see sits over it. Not
-  // for `xs`, a row of filters measured to fit one line as it is.
-  const reserve = size !== "xs";
+  // Every chip keeps the width it has when on, so turning it on or off
+  // never changes its size or moves the chips after it (docs/RULES.md,
+  // R-C): an unseen copy of its "on" face (check and medium words) sets
+  // the width, and the face you see sits over it.
+  const gap = size === "xs" ? "gap-0.5" : "gap-1";
   return (
     <button
       type={type}
       data-slot="chip"
-      className={cn(chipClass(on, size, reserve), reserve && "grid", className)}
+      className={cn(chipClass(on, size, true), "grid", className)}
       {...props}
     >
-      {reserve ? (
-        <>
-          <span
-            aria-hidden="true"
-            className="invisible col-start-1 row-start-1 inline-flex items-center gap-1 font-medium"
-          >
-            <ChipCheck on />
-            {children}
-          </span>
-          <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1">
-            <ChipCheck on={on} />
-            {children}
-          </span>
-        </>
-      ) : (
-        <>
-          <ChipCheck on={on} size={size} />
-          {children}
-        </>
-      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "invisible col-start-1 row-start-1 inline-flex items-center font-medium",
+          gap,
+        )}
+      >
+        <ChipCheck on size={size} />
+        {children}
+      </span>
+      <span
+        className={cn(
+          "col-start-1 row-start-1 inline-flex items-center justify-center",
+          gap,
+        )}
+      >
+        <ChipCheck on={on} size={size} />
+        {children}
+      </span>
     </button>
   );
 }

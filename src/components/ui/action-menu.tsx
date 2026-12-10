@@ -568,7 +568,7 @@ const menuItemClass = MENU_ITEM;
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
 // one marked by its check alone, never a darker fill (docs/RULES.md, C1).
 const sheetItemClass =
-  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /** The label, with an optional muted line under it. */
 function ItemText({
@@ -591,7 +591,8 @@ function ItemText({
         // Two lines at most, where a menu's width runs out.
         <span
           data-item-hint=""
-          className="line-clamp-2 text-pretty text-muted text-xs"
+          // Its own weight, under a checked item's medium label.
+          className="line-clamp-2 text-pretty font-normal text-muted text-xs"
         >
           {hint}
         </span>
@@ -978,11 +979,14 @@ function ActionMenuSegments<T extends string>({
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
-      // A row of its own: the menu's gliding fill waits over it.
-      data-glide-skip=""
+      // One row of the menu: the gliding fill slides onto it as onto any
+      // item, rather than fading out and back (the segments inside are
+      // part of it).
+      data-glide-item=""
       className={cn(
         "flex items-center justify-between gap-3 text-sm",
-        shape.kind === "menu" ? "py-1 pr-1 pl-2" : "px-4 py-2",
+        // The menu's item corner, which the gliding fill takes over it.
+        shape.kind === "menu" ? "rounded-lg py-1 pr-1 pl-2" : "px-4 py-2",
       )}
     >
       <span id={labelId}>{label}</span>
@@ -1002,11 +1006,9 @@ function ActionMenuSegments<T extends string>({
             key={option.value}
             value={option.value}
             closeOnClick={false}
-            // The menu's highlight is focus here: the field's ring.
-            className={cn(
-              SEGMENT,
-              "data-highlighted:border-ring data-highlighted:text-fg",
-            )}
+            // Under the pointer, its words darken, as Rhea's tabs do on
+            // hover; the row has the menu's fill. Focus keeps the ring.
+            className={cn(SEGMENT, "data-highlighted:text-fg")}
           >
             {option.label}
             <HapticTap />
@@ -1187,7 +1189,7 @@ function ActionMenuSub({
     return (
       <Menu.SubmenuRoot>
         <Menu.SubmenuTrigger
-          className={cn(menuItemClass, "data-popup-open:bg-hover")}
+          className={cn(menuItemClass, "data-popup-open:bg-hover-weak")}
         >
           {icon}
           <ItemText label={label} hint={hint} />

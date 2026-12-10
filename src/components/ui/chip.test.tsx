@@ -79,4 +79,22 @@ describe("Chip's width", () => {
     rerender(<Chip on>Mon</Chip>);
     expect(copy()).not.toBeNull();
   });
+
+  it("reserves it at every size, the filter row's xs included (RULES R-C)", () => {
+    for (const size of ["sm", "xs"] as const) {
+      const { container, unmount } = render(
+        <Chip on={false} size={size}>
+          Fits my plan
+        </Chip>,
+      );
+      const copy = container.querySelector('[aria-hidden="true"].invisible');
+      expect(copy, size).not.toBeNull();
+      expect(copy?.className, size).toContain("font-medium");
+      expect(
+        copy?.querySelector("[data-chip-check='on']"),
+        size,
+      ).not.toBeNull();
+      unmount();
+    }
+  });
 });

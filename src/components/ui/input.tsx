@@ -40,7 +40,9 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK}`,
+        // Lines of words: the item corner, 10px, never a pill behind a
+        // paragraph (docs/RULES.md, R2).
+        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK} rounded-lg`,
         className,
       )}
       {...props}

@@ -54,10 +54,7 @@ export function BlocksPanel() {
             <ul aria-label="Blocks">
               {blocks.map((block) =>
                 editing === block.id && !readOnly ? (
-                  <li
-                    key={block.id}
-                    className="border-hairline border-b bg-panel px-4 py-3"
-                  >
+                  <li key={block.id} className="bg-panel px-4 py-3">
                     <BlockForm
                       initial={block}
                       submitLabel="Save block"

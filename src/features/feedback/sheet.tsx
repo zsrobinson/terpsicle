@@ -15,7 +15,11 @@ import { useAccount } from "~/features/auth/account-store";
 import { track } from "~/lib/analytics";
 import { isApple, modKey } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
+import { Checkbox } from "~/ui/checkbox";
+import { CHIP_SELECTED, ChipCheck } from "~/ui/chip";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
+import { Textarea } from "~/ui/input";
 import {
   Popover,
   PopoverAnchor,
@@ -150,9 +154,11 @@ function KindPicker({ admin }: { admin: boolean }) {
     <div
       role="radiogroup"
       aria-label="What kind of feedback"
-      // Admins' "Pin a note" gets a row of its own under the two kinds.
-      className="grid grid-cols-2 gap-1"
+      // Admins' "Pin a note" gets a row of its own under the two kinds. One
+      // gliding fill is the hover over every option (docs/RULES.md, C3).
+      className={cn("grid grid-cols-2 gap-1", GLIDE_GROUP)}
     >
+      <GlideFill items="[data-glide-item]" />
       {modes.map((m, i) => {
         const checked = m.id === mode;
         return (
@@ -165,18 +171,25 @@ function KindPicker({ admin }: { admin: boolean }) {
               type="button"
               role="radio"
               aria-checked={checked}
+              // The glide steps aside over the chosen one, which already
+              // wears the hover's fill: hovering it changes nothing.
+              data-state={checked ? "current" : undefined}
+              data-glide-item=""
               tabIndex={checked ? 0 : -1}
               onClick={() => set({ mode: m.id })}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
-                "flex min-h-9 items-center justify-center gap-1.5 border px-2 font-medium text-xs transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                // Selected is the chip's look: the hover's fill, medium
+                // words and a check; the others regular, with a hairline.
+                "flex min-h-9 items-center justify-center gap-1.5 border px-2 text-xs transition-colors [&_svg]:shrink-0 [&>svg]:size-3.5",
                 RADIUS.control,
                 m.id === "pin" && "col-span-2",
                 checked
-                  ? "border-fg bg-hover text-fg"
-                  : "border-hairline text-muted hover:bg-hover hover:text-fg",
+                  ? CHIP_SELECTED
+                  : "border-hairline font-normal text-muted hover:text-fg",
               )}
             >
+              <ChipCheck on={checked} />
               {m.icon}
               {m.label}
             </button>
@@ -187,10 +200,9 @@ function KindPicker({ admin }: { admin: boolean }) {
   );
 }
 
-const FIELD = cn(
-  "w-full resize-y border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40",
-  RADIUS.control,
-);
+// The kit's field, at a row's corner: a box of several lines inside the
+// 14px dialog is concentric with it at 10px, not a pill.
+const FIELD = cn("resize-y", RADIUS.row);
 
 function TextField({
   label,
@@ -221,14 +233,13 @@ function TextField({
         {optional ? <span className="text-faint text-xs">Optional</span> : null}
       </label>
       <WithTooltip label={tip}>
-        <textarea
+        <Textarea
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows}
           maxLength={4_000}
           // Autofocus in a sheet the person just opened is where they'd type.
-          // biome-ignore lint/a11y/noAutofocus: the sheet opens to type in
           autoFocus={autoFocus}
           aria-describedby={hint ? `${id}-hint` : undefined}
           placeholder={placeholder}
@@ -260,20 +271,23 @@ function Check({
   off?: string;
   testId: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <WithTooltip label={tip}>
-        <label className="flex w-fit items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            data-testid={testId}
-            checked={checked}
-            onChange={(e) => onChange(e.target.checked)}
-            className="size-3.5 accent-accent"
-          />
+      {/* The kit's check, as Register's: its label is beside it, so the
+          words take the click too. */}
+      <div className="flex w-fit items-center gap-2 text-sm">
+        <Checkbox
+          id={id}
+          tooltip={tip}
+          data-testid={testId}
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <label htmlFor={id} className="cursor-pointer">
           {label}
         </label>
-      </WithTooltip>
+      </div>
       {!checked && off ? (
         <p className="mt-0.5 pl-6 text-muted text-xs">{off}</p>
       ) : null}
@@ -553,7 +567,9 @@ export function FeedbackForm({
             ) : null}
           </div>
           <p
-            className="break-all text-faint text-xs"
+            // Words wrap whole ("Linux", not "Linu x"); only a word wider
+            // than the line (a long path) breaks.
+            className="text-pretty break-words text-faint text-xs"
             data-testid="feedback-context-line"
           >
             {context}

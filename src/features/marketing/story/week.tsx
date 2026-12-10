@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Bell, TriangleAlert } from "lucide-react";
 import type { CSSProperties } from "react";
 import { tintStyle } from "~/features/calendar/tint";
+import { RADIUS } from "~/ui/radius";
 import {
   clock,
   clockRange,
@@ -16,7 +17,7 @@ import {
 } from "./plan-a";
 
 // Plan A's week, drawn the way the scheduler draws it (src/features/
-// calendar): square tinted blocks with the code in mono, the times and room
+// calendar): tinted blocks at a block's corner (RADIUS.block) with the code in mono, the times and room
 // under it, overlapping classes side by side, the tight walk as a warning
 // pill between two classes and the Work block hatched. It's a picture, not
 // the calendar: one label says the whole week to a screen reader, and
@@ -109,7 +110,10 @@ export function Week({
                           ? "m"
                           : "s"
                     }
-                    className="mk-block absolute flex flex-col overflow-hidden border px-1.5 py-1"
+                    className={cn(
+                      "mk-block absolute flex flex-col overflow-hidden border px-1.5 py-1",
+                      RADIUS.block,
+                    )}
                     style={{
                       ...tintStyle(e.course.color),
                       top: y(e.start),
@@ -152,7 +156,10 @@ export function Week({
               })}
             {day === WORK_BLOCK.day ? (
               <div
-                className="stripes absolute flex flex-col overflow-hidden border border-hairline bg-panel px-1.5 py-1 text-muted"
+                className={cn(
+                  "stripes absolute flex flex-col overflow-hidden border border-hairline bg-panel px-1.5 py-1 text-muted",
+                  RADIUS.block,
+                )}
                 style={{
                   top: y(WORK_BLOCK.start),
                   height: h(WORK_BLOCK.start, WORK_BLOCK.end),
@@ -173,7 +180,11 @@ export function Week({
               .map((w) => (
                 <span
                   key={w.day}
-                  className="mk-pill tnum -translate-x-1/2 -translate-y-1/2 absolute left-1/2 z-10 flex h-5 items-center gap-1 whitespace-nowrap border border-warn/50 bg-raised px-1.5 text-2xs text-warn"
+                  // The calendar's walk pill (entries.tsx): a control's corner.
+                  className={cn(
+                    "mk-pill tnum -translate-x-1/2 -translate-y-1/2 absolute left-1/2 z-10 flex h-5 items-center gap-1 whitespace-nowrap border border-warn/50 bg-raised px-1.5 text-2xs text-warn shadow-xs",
+                    RADIUS.control,
+                  )}
                   style={{ top: y(w.at) }}
                 >
                   <TriangleAlert size={10} aria-hidden="true" />

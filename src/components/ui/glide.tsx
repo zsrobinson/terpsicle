@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { type RefCallback, useCallback, useRef } from "react";
-import { type Box, GLIDE_STAY, glideIndex } from "~/core/glide";
+import { type Box, GLIDE_STAY, glideAxis, glideIndex } from "~/core/glide";
 
 // The gliding hover highlight (4B, the owner: "everywhere… anywhere we have
 // hover… (reasonably, like not for class lists)"). One fill per group that
@@ -56,7 +56,7 @@ const CONTROLS =
  * selected row changes nothing.
  */
 const SELECTED =
-  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true']";
+  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [aria-haspopup='menu'][data-popup-open]";
 
 /**
  * The fill: render it as the group's first child, with `GLIDE_GROUP` on the
@@ -93,16 +93,10 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         return `${box.left},${box.top},${box.width},${box.height}`;
       };
 
+      // Clears at once (docs/RULES.md, R-B): nothing holds it. An item whose
+      // submenu is open draws its own fill (`data-popup-open`), as Rhea's
+      // open sub-trigger does, so it stays lit without the glide.
       const hide = () => {
-        // An item whose submenu is open keeps the fill while the pointer
-        // or the focus is over there ("Move to…", "Starts in…"), as Rhea's
-        // open sub-trigger keeps its own: it never fades and comes back.
-        const open = group.querySelector("[data-popup-open]");
-        const item = open ? itemOf(open) : null;
-        if (item) {
-          show(item);
-          return;
-        }
         const fill = fillRef.current;
         if (shown) follow?.unobserve(shown);
         shown = null;
@@ -199,7 +193,17 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         const blockers = [...group.querySelectorAll(BLOCKERS)].map(boxOf);
         const index = glideIndex({ x, y }, all.map(boxOf), blockers);
         if (index === GLIDE_STAY) return "stay";
-        return all[index] ?? null;
+        const item = all[index];
+        if (!item) return null;
+        // Empty space beside an item (a footer's room right of its last
+        // link) isn't that item's: only the gap between two items along
+        // the list is (R-B).
+        const box = boxOf(item);
+        const across = glideAxis(all.map(boxOf)) === "y";
+        const inside = across
+          ? x >= box.left && x <= box.right
+          : y >= box.top && y <= box.bottom;
+        return inside ? item : null;
       };
 
       const onMove = (e: PointerEvent) => {
@@ -289,6 +293,10 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
       });
 
       group.addEventListener("pointermove", onMove);
+      // A pointer that stops still while something over it goes away (a
+      // submenu closing as it jumped back to the menu) moves no more; the
+      // browser's `pointerover` for what's now under it takes the fill there.
+      group.addEventListener("pointerover", onMove);
       group.addEventListener("pointerleave", onLeave);
       group.addEventListener("focusin", onFocusIn);
       group.addEventListener("focusout", onFocusOut);
@@ -297,6 +305,7 @@ export function GlideFill({ items = ITEMS }: { items?: string }) {
         highlights?.disconnect();
         delete group.dataset.glide;
         group.removeEventListener("pointermove", onMove);
+        group.removeEventListener("pointerover", onMove);
         group.removeEventListener("pointerleave", onLeave);
         group.removeEventListener("focusin", onFocusIn);
         group.removeEventListener("focusout", onFocusOut);

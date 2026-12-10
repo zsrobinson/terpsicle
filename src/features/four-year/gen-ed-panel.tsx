@@ -165,7 +165,8 @@ export function GenEdPanel({
             (p) => p.requirement.group === group,
           );
           // A group of one row that has its name ("I-Series", "Diversity")
-          // needs no label: the row says it. Space sets it apart.
+          // needs no label: the row says it. It keeps every other row's
+          // pitch: no space stands in for the label it doesn't need.
           const only = rows.length === 1 ? rows[0] : undefined;
           const labelled = only?.requirement.label !== group;
           return (
@@ -173,7 +174,6 @@ export function GenEdPanel({
               key={group}
               aria-label={group}
               className={cn(
-                !labelled && i > 0 && "mt-3",
                 columns && i % 2 === 1 && "md:border-hairline md:border-l",
               )}
             >
@@ -195,10 +195,7 @@ export function GenEdPanel({
                   // Groups inside a section are set apart by space and their
                   // label, not a rule: the one rule is between Progress's
                   // sections (docs/RULES.md, S1, S2).
-                  className={cn(
-                    nested && "border-t-0",
-                    nested && i > 0 && "mt-1",
-                  )}
+                  className={cn(nested && i > 0 && "mt-1")}
                 />
               ) : null}
               <ul>

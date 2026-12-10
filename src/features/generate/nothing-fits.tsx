@@ -70,7 +70,7 @@ export function NothingFits({
       ))}
       {relaxations.length > 0 ? (
         <>
-          <SectionHeader className="mt-3" title="Loosen one" />
+          <SectionHeader title="Loosen one" />
           <ul aria-label="Suggested changes">
             {relaxations.map((r) => (
               <ListRow
@@ -118,7 +118,7 @@ export function NothingFits({
       )}
       {nearMisses.length > 0 ? (
         <>
-          <SectionHeader className="mt-4" title="Closest plans" />
+          <SectionHeader title="Closest plans" />
           <ul aria-label="Closest plans">
             {nearMisses.map((miss) => (
               <NearMissRow

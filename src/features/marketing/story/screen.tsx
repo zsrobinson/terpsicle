@@ -1,12 +1,15 @@
 import { cn } from "cn";
-import { ChevronDown, RotateCcw, TriangleAlert } from "lucide-react";
+import { ChevronDown, Ellipsis, RotateCcw, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Mark } from "~/components/brand/mark";
 import { Wordmark } from "~/components/brand/wordmark";
 import { LazyTooltip } from "~/components/lazy-tooltip";
 import { TABS } from "~/features/schedule/tabs";
+import { TERM_TRIGGER } from "~/features/schedule/term-slot";
 import { TONE_FILL } from "~/lib/emphasis";
+import { Badge } from "~/ui/badge";
 import { Button } from "~/ui/button";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { SCREEN_CAPTION } from "../copy";
 import { NAME, PRODUCT_ORDER } from "../products";
@@ -19,6 +22,17 @@ import { Week } from "./week";
 // whatever the current step puts on it (pieces.tsx). Everything here is
 // server-rendered at its final size, so nothing moves when the pieces'
 // code arrives, and the pieces only ever move with transforms.
+//
+// It's drawn from the kit the scheduler is (the owner, review round 4: "as
+// the scheduler shows it" has to be true): the frame is a container's
+// corner, the term its trigger, the plans its tabs, the count its badge,
+// the rail's tabs its rows and the classes its blocks. Only what does
+// something here (the steps, the count) takes a hover; the rest is a
+// picture. The kit's tooltip, select and menus never load up front on `/`
+// (scripts/check-bundle.ts), so the picture takes their classes, not them.
+
+/** A step that's current: the hover's fill and medium words (RULES C3). */
+const STEP_CURRENT = "bg-hover-weak font-medium text-fg hover:bg-hover-weak";
 
 export function Screen({
   stage,
@@ -45,7 +59,12 @@ export function Screen({
     <div className="mk-screen" data-stage={stage}>
       {/* The steps beside the screen, a click away: each one moves the
           page to its words, it doesn't leave it. */}
-      <nav aria-label="Steps" className="mk-stepper flex gap-1">
+      <nav
+        aria-label="Steps"
+        className={cn("mk-stepper flex gap-1", GLIDE_GROUP)}
+      >
+        {/* One hover fill glides between the steps (4B). */}
+        <GlideFill />
         {PRODUCT_ORDER.map((product, i) => {
           const step = (i + 1) as Exclude<Stage, 0>;
           const current = stage === step;
@@ -54,28 +73,35 @@ export function Screen({
               key={product}
               label={`Step ${step} of 5: ${NAME[STEP_PRODUCT[step]]}`}
             >
-              <button
+              <Button
                 type="button"
+                // The kit's small ghost button, a pill (R1).
+                variant="ghost"
+                size="sm"
                 aria-pressed={current}
                 onClick={() => onGo(step)}
                 onPointerEnter={onIntent}
                 onFocus={onIntent}
                 className={cn(
-                  "mk-step-button flex min-w-0 items-center justify-center gap-1.5 border px-2 font-semibold text-xs transition-colors",
-                  current
-                    ? "border-keyline bg-raised text-fg shadow-offset"
-                    : "border-hairline-strong bg-bg text-muted hover:bg-hover hover:text-fg",
+                  "mk-step-button min-w-0",
+                  current ? STEP_CURRENT : "font-normal text-muted",
                 )}
               >
-                <Mark id={product} size={14} />
+                <Mark id={product} size={14} className="size-3.5" />
                 <span className="truncate">{NAME[product]}</span>
-              </button>
+              </Button>
             </LazyTooltip>
           );
         })}
       </nav>
       <div className="mk-stage relative">
-        <div className="mk-app relative z-[2] border border-keyline bg-bg text-fg shadow-offset">
+        <div
+          className={cn(
+            // A container's corner (R3), clipping the rail and the week.
+            "mk-app relative z-[2] overflow-hidden border border-keyline bg-bg text-fg",
+            RADIUS.container,
+          )}
+        >
           <div className="mk-bar flex items-center gap-2 border-hairline border-b px-3 text-sm">
             <span className="flex shrink-0 items-center gap-2">
               <Mark id="umbrella" size={18} />
@@ -83,18 +109,50 @@ export function Screen({
                 <Wordmark />
               </span>
             </span>
-            <span className="mk-bar-wide mk-bar-term ml-2 items-center gap-1 whitespace-nowrap text-muted">
+            {/* The term switcher's trigger, as a picture: no hover. */}
+            <span
+              className={cn(
+                "mk-bar-wide mk-bar-term pointer-events-none ml-1 shrink-0 whitespace-nowrap",
+                TERM_TRIGGER,
+              )}
+            >
               Spring 2027
-              <ChevronDown size={13} aria-hidden="true" />
+              <ChevronDown data-icon="inline-end" aria-hidden="true" />
             </span>
             <span aria-hidden="true" className="mk-bar-wide text-faint">
               /
             </span>
-            <span className="flex h-7 items-center gap-1 bg-hover px-2 font-medium">
-              Plan A
-              <ChevronDown size={13} aria-hidden="true" />
+            {/* The plan tabs (plan-tabs.tsx): the open one raised, with its
+                … menu, the other plain. */}
+            <span className="flex min-w-0 items-center gap-0.5">
+              <span
+                data-plan-tab="open"
+                className={cn(
+                  "flex h-8 shrink-0 items-center gap-1 pr-1 pl-2.5 font-medium",
+                  RADIUS.control,
+                  "bg-raised shadow-sm ring-1 ring-fg/5 dark:bg-input/30 dark:ring-input",
+                )}
+              >
+                Plan A
+                <span
+                  className={cn(
+                    "flex size-6 items-center justify-center text-muted",
+                    RADIUS.control,
+                  )}
+                >
+                  <Ellipsis size={14} aria-hidden="true" />
+                </span>
+              </span>
+              <span
+                data-plan-tab=""
+                className={cn(
+                  "flex h-8 shrink-0 items-center px-2.5 text-muted",
+                  RADIUS.control,
+                )}
+              >
+                Plan B
+              </span>
             </span>
-            <span className="px-1 text-muted">Plan B</span>
             <span className="ml-auto flex items-center gap-2">
               <span className="mk-bar-wide tnum text-muted">
                 <span className="font-medium text-fg">{CREDITS}</span> credits
@@ -106,19 +164,20 @@ export function Screen({
                   onPointerEnter={onIntent}
                   onFocus={onIntent}
                   aria-label={`Plan A has ${problemWords(problems)}`}
+                  // The count is the kit's badge; the button around it is
+                  // its target, with the control's corner for its ring.
                   className={cn(
-                    "flex h-7 items-center gap-1.5 px-2 text-sm",
-                    TONE_FILL.warn,
+                    "flex h-7 items-center outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 max-md:hit",
+                    RADIUS.control,
                   )}
                 >
-                  <TriangleAlert size={14} aria-hidden="true" />
-                  <span className="tnum">
+                  <Badge className={cn("tnum", TONE_FILL.warn)}>
+                    <TriangleAlert aria-hidden="true" />
                     {problems}
                     <span className="mk-bar-wide">
-                      {" "}
                       {problems === 1 ? "problem" : "problems"}
                     </span>
-                  </span>
+                  </Badge>
                 </button>
               </LazyTooltip>
             </span>
@@ -160,23 +219,34 @@ function Rail({
   return (
     <div
       aria-hidden="true"
-      className="mk-rail flex shrink-0 flex-col items-center gap-0.5 border-hairline border-r bg-panel py-2"
+      className="mk-rail flex shrink-0 flex-col items-center border-hairline border-r bg-panel py-2"
     >
       {TABS.map((tab) => {
         const selected = tab.id === "problems" && problemsOpen;
         const Icon = tab.icon;
         return (
+          // The rail's button (~/components/workbench/rail): a row's
+          // corner, selected as the hover's fill, medium, with its edge bar.
           <span
             key={tab.id}
+            data-rail-tab={tab.id}
             className={cn(
-              "relative flex w-full flex-col items-center gap-1 py-2 transition-colors",
+              "relative flex w-[54px] flex-col items-center gap-1 py-2 transition-colors",
+              RADIUS.row,
               selected
-                ? "bg-hover-weak text-fg before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:bg-fg"
+                ? "bg-hover-weak text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:bg-fg"
                 : "text-muted",
             )}
           >
-            <Icon size={16} strokeWidth={1.75} />
-            <span className="font-medium text-2xs">{tab.label}</span>
+            <Icon size={17} strokeWidth={1.75} />
+            <span
+              className={cn(
+                "text-2xs",
+                selected ? "font-medium" : "font-normal",
+              )}
+            >
+              {tab.label}
+            </span>
             {tab.id === "problems" && problems > 0 ? (
               <span
                 className={cn(

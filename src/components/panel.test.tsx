@@ -5,9 +5,11 @@ import { TooltipProvider } from "~/ui/tooltip";
 import {
   GroupHeader,
   ListRow,
+  PanelBody,
   PanelFooter,
   PanelLabel,
   PanelNote,
+  SECTION_RULE,
   SectionHeader,
 } from "./panel";
 
@@ -30,6 +32,52 @@ describe("SectionHeader", () => {
     // panel's own surface so it covers rows when it sticks, no tint.
     expect(bar).toHaveClass("sticky", "top-0", "h-(--band-height)", "bg-bg");
     expect(bar).not.toHaveClass("bg-band", "border-y");
+  });
+
+  it("draws the one rule between sections above its label, never inside a section", () => {
+    const { container } = render(
+      <PanelBody>
+        <SectionHeader title="Credits" />
+        <ul>
+          <ListRow as="li">Earned</ListRow>
+        </ul>
+        <SectionHeader title="GenEds" sticky />
+        <GroupHeader nested title="Fundamental Studies" />
+        <ul>
+          <ListRow as="li">Academic Writing</ListRow>
+        </ul>
+        <SectionHeader title="Notes" description="What this counts." />
+      </PanelBody>,
+    );
+    const headers = [
+      ...container.querySelectorAll<HTMLElement>("[data-section-header]"),
+    ];
+    // One per section, the described one's on its outer box.
+    expect(headers).toHaveLength(3);
+    expect(headers[2]).toHaveTextContent("NotesWhat this counts.");
+    for (const header of headers) {
+      // 1px in the hairline color, in the pixel above the label: the body
+      // clips the first one's (and a stuck label's) at its top edge, so the
+      // panel's header never shows two rules (docs/RULES.md, R-D).
+      expect(header).toHaveClass(
+        ...SECTION_RULE.split(" ").filter((c) => c.startsWith("before:")),
+      );
+      expect(header).toHaveClass("before:-top-px", "before:h-px");
+      expect(header).toHaveClass("before:bg-hairline");
+    }
+    // Positioned, so the rule sits on it; a sticky label stays sticky.
+    expect(headers[0]).toHaveClass("relative");
+    expect(headers[1]).toHaveClass("sticky");
+    expect(headers[1]).not.toHaveClass("relative");
+    // Nothing else in a section draws a line: rows and groups are set
+    // apart by space and labels.
+    for (const el of container.querySelectorAll<HTMLElement>(
+      "[data-panel-body] *",
+    )) {
+      if (el.closest("[data-section-header]")) continue;
+      expect(el.className).not.toMatch(/\bborder-(t|b|y)\b/);
+      expect(el.className).not.toMatch(/\bbefore:bg-hairline\b/);
+    }
   });
 
   it("draws every section the same way: PanelLabel is the label too", () => {
@@ -120,6 +168,20 @@ describe("ListRow", () => {
   it("is one tight line when compact", () => {
     render(<ListRow density="compact">0002</ListRow>);
     expect(screen.getByText("0002").parentElement).toHaveClass("py-1");
+  });
+});
+
+describe("PanelBody", () => {
+  it("keeps room for a scrollbar, so content that grows one moves nothing", () => {
+    const { container } = render(
+      <PanelBody>
+        <p>Filters</p>
+      </PanelBody>,
+    );
+    expect(container.firstChild).toHaveClass(
+      "overflow-y-auto",
+      "[scrollbar-gutter:stable]",
+    );
   });
 });
 

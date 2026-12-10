@@ -104,9 +104,8 @@ export function ProgressPanel() {
         <SectionHeader title="Credits" />
         <CreditRows />
       </section>
-      {/* A rule between the two sections, so GenEds doesn't read as a
-          footnote under the last credit row. */}
-      <section aria-label="GenEds" className="mt-2 border-hairline border-t">
+      {/* The section label draws the one rule between them (R-D). */}
+      <section aria-label="GenEds">
         <SectionHeader
           title="GenEds"
           count={

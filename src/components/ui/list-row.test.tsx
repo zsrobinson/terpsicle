@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { GroupHeader, ListRow } from "./list-row";
+import { GroupHeader, ListRow, ROW_GAP } from "./list-row";
 import { TooltipProvider } from "./tooltip";
 
 // The kit's row and group bar. src/components/panel.test.tsx covers what the
@@ -51,6 +51,28 @@ describe("ListRow", () => {
     expect(row?.querySelector("svg")).toBeNull();
   });
 
+  it("keeps a gap under every row, so two filled rows read as two", () => {
+    // The selected row's fill and a hovered neighbour's gliding fill met
+    // edge to edge and read as one block (review round 4, item 7).
+    expect(ROW_GAP).toBe("mb-0.5");
+    render(
+      <ul>
+        <ListRow as="li" state="current">
+          0101
+        </ListRow>
+        <ListRow as="li">0102</ListRow>
+        <ListRow as="li" density="compact">
+          0103
+        </ListRow>
+      </ul>,
+    );
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(row).toHaveClass(ROW_GAP);
+      // Margin, not padding: the gap is outside the row's fill.
+      expect(row.className).not.toMatch(/\b(my|mt)-/);
+    }
+  });
+
   it("checks a picked choice at its end", () => {
     const { rerender } = render(
       <ListRow choice state="current">
@@ -75,10 +97,11 @@ describe("GroupHeader", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("nested in a section, sets itself off with a hairline, not a tint", () => {
+  it("nested in a section, sets itself off with its words, not a rule or a tint", () => {
     render(<GroupHeader nested headingLevel={4} title="Grace Kowalczyk" />);
     const band = screen.getByRole("heading", { level: 4 }).parentElement;
-    expect(band).toHaveClass("border-t");
+    // The one rule is between sections, never inside one (docs/RULES.md, R-D).
+    expect(band?.className).not.toMatch(/border-t/);
     expect(band).not.toHaveClass("bg-band", "bg-band-soft");
   });
 

@@ -282,8 +282,11 @@ describe("Search tab", () => {
       await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
     );
     await user.keyboard("{Escape}");
+    // The chip keeps its words (RULES R-C: a pick never changes its size);
+    // its name says what's picked, and it's on.
     const level = screen.getByRole("button", { name: "Level: 400" });
-    expect(level).toHaveTextContent("400");
+    expect(level).toHaveTextContent("Level");
+    expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
     expect(narrowed).toBeLessThan(all);

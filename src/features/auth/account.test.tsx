@@ -430,7 +430,7 @@ describe("the top bar's account button", () => {
     wrap(<AccountButton signInPage />);
     // Unseen and out of reach, so the bar's end is the same everywhere.
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
-    // Its words inside the held place (an icon stands in under 380px).
+    // Its words inside the held place (an icon stands in under 430px).
     expect(screen.getByText("Sign in").closest(".invisible")).not.toBeNull();
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });

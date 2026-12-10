@@ -3,11 +3,14 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAccount } from "~/features/auth/account-store";
+import { TERM_TRIGGER } from "~/features/schedule/term-slot";
 import { mockCourse } from "~/fixtures";
+import { RADIUS } from "~/ui/radius";
 import { TooltipProvider } from "~/ui/tooltip";
 import { HeroWords } from "../hero";
 import { Pieces } from "./pieces";
 import { PLAN_A, START } from "./plan-a";
+import { Screen } from "./screen";
 import { Story } from "./story";
 
 // The story's demos: they work from the keyboard, say what changed in the
@@ -159,6 +162,70 @@ describe("Chat and Todo", () => {
     expect(toasts.at(-1)?.message).toBe("Done: Homework 4");
     act(() => toasts.at(-1)?.onUndo());
     expect(hw).not.toBeChecked();
+  });
+});
+
+describe("the sample scheduler", () => {
+  const classes = (el: Element | null) =>
+    (el?.getAttribute("class") ?? "").split(/\s+/);
+  const has = (el: Element | null, cls: string) =>
+    cls.split(" ").every((c) => classes(el).includes(c));
+
+  it("is drawn from the kit the scheduler is, with its corners by role", () => {
+    show(
+      <Screen
+        stage={2}
+        state={START}
+        changed={false}
+        pieces={null}
+        onGo={() => {}}
+        onReset={() => {}}
+        onIntent={() => {}}
+      />,
+    );
+    const screenEl = document.querySelector(".mk-screen");
+    // The steps: pills, one gliding fill, the current one as selected is
+    // (the hover's fill, medium), the others regular.
+    const steps = screen.getByRole("navigation", { name: "Steps" });
+    expect(steps.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+    const buttons = within(steps).getAllByRole("button");
+    expect(buttons).toHaveLength(5);
+    for (const b of buttons) {
+      expect(b).toHaveAttribute("data-slot", "button");
+      expect(has(b, RADIUS.control)).toBe(true);
+    }
+    const current = within(steps).getByRole("button", { name: "Reviews" });
+    expect(current).toHaveAttribute("aria-pressed", "true");
+    expect(has(current, "bg-hover-weak font-medium")).toBe(true);
+    const other = within(steps).getByRole("button", { name: "Chat" });
+    expect(has(other, "font-normal")).toBe(true);
+    expect(has(other, "bg-hover-weak")).toBe(false);
+
+    // The frame is a container; the term is the switcher's trigger; the
+    // plans are tabs; the count is the kit's badge.
+    expect(has(document.querySelector(".mk-app"), RADIUS.container)).toBe(true);
+    expect(has(document.querySelector(".mk-bar-term"), TERM_TRIGGER)).toBe(
+      true,
+    );
+    const tabs = document.querySelectorAll("[data-plan-tab]");
+    expect(tabs).toHaveLength(2);
+    for (const t of tabs) expect(has(t, RADIUS.control)).toBe(true);
+    const count = screen.getByRole("button", { name: "Plan A has 3 problems" });
+    expect(count.querySelector("[data-slot=badge]")).not.toBeNull();
+    expect(has(count, RADIUS.control)).toBe(true);
+
+    // The rail's tabs are rows; the classes are blocks; the walk is a pill.
+    const rail = document.querySelectorAll("[data-rail-tab]");
+    expect(rail.length).toBeGreaterThan(0);
+    for (const t of rail) expect(has(t, RADIUS.row)).toBe(true);
+    const blocks = document.querySelectorAll(".mk-block");
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const b of blocks) expect(has(b, RADIUS.block)).toBe(true);
+    for (const p of document.querySelectorAll(".mk-pill"))
+      expect(has(p, RADIUS.control)).toBe(true);
+
+    // Nothing in it is square by hand.
+    expect(screenEl?.querySelector(".rounded-none")).toBeNull();
   });
 });
 

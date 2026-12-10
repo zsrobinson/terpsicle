@@ -136,11 +136,22 @@ export function WorkbenchSidebar({
       data-slide={slide ? "" : undefined}
       // Its slide clips what runs past it (styles.css), all but the resize
       // handle's half over the canvas: 4px past the line (5 from inside it).
-      className="relative w-sidebar shrink-0 border-hairline border-r [overflow-clip-margin:5px]"
+      className="relative w-sidebar shrink-0 [overflow-clip-margin:5px]"
     >
       {/* Its own width while the panel's runs to 0, so its rows are clipped
-          as it slides rather than squeezed. */}
-      <div className="flex h-full min-h-0 w-sidebar flex-col">{children}</div>
+          as it slides rather than squeezed; its last pixel is the line's. */}
+      <div className="flex h-full min-h-0 w-sidebar flex-col pr-px">
+        {children}
+      </div>
+      {/* The line between the sidebar and the canvas, one element for every
+          workbench, drawn over the panel. A border can't be it: with the
+          clip let out for the handle, a panel with a background painted
+          over its own border (review round 4: Schedule lost its line). */}
+      <span
+        aria-hidden="true"
+        data-sidebar-divider=""
+        className="pointer-events-none absolute inset-y-0 right-0 z-20 w-px bg-hairline"
+      />
       {width === null ? null : (
         <SidebarResizeHandle controls={id} width={width} onWidth={onWidth} />
       )}

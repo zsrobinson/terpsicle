@@ -1,13 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  type FocusEvent,
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
 import { useAccount } from "~/features/auth/account-store";
+import { useMediaQuery } from "~/hooks/use-media-query";
 import {
   listedProducts,
   PRODUCTS,
@@ -20,44 +14,28 @@ import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Mark } from "./brand/mark";
 
-// The family bar's product tabs (docs/COHESION.md §4; the owner, 2026-09-29):
-// the product you're on shows its mark and name, the others just their
-// marks, and Home and Settings show only marks. Hovering a tab, or tabbing
-// to it, opens that one tab's name, and the name takes its room: the tabs
-// after it slide right on the same track (the owner, review round 4:
-// "nothing ever overlaps"), and the one hover fill grows with it.
-//
-// No tab moves out from under the pointer (review round 3: a pointer aimed
-// at Todo landed on Chat). A name opens to the right, so the tab you're on
-// keeps its left edge; a name left of the pointer stays open until the
-// pointer leaves the tabs, since closing it would pull the tab you're on
-// leftwards; a name right of it closes, which moves only tabs further right.
-// The product you were on keeps its room the same way after a switch, while
-// the pointer rests on a tab to its right.
+// The family bar's product tabs (docs/COHESION.md §4). Where every name fits
+// beside the rest of the bar, every tab shows its mark and its name, all the
+// time; narrower, every tab is its mark alone, named by its tooltip (the
+// owner, review round 5). Nothing opens on hover or focus: a tab is the
+// same size whatever the pointer does, so no target ever moves under it
+// (docs/RULES.md, R-A). Which of the two is CSS, so the first paint is the
+// final one at every width. The one hover fill glides between the tabs.
 //
 // While our Reviews pages are off (REVIEWS_PAGES_ENABLED), the purple tab
 // keeps its place and opens PlanetTerp in a new tab, wearing the way-out
 // arrow (docs/decisions.md, "Reviews link out to PlanetTerp").
 
-/** How long the pointer rests on a tab before its name opens. */
-const INTENT_MS = 120;
-/** How long after the pointer leaves the tabs before they close. */
-const LINGER_MS = 200;
-
 /**
- * The last bar's open names and the tab under its pointer, so the next bar
- * (another product's page) starts from them and animates to its own. Null
- * until a bar has drawn (the server, a fresh load), which draw as they are.
+ * From here every tab's name fits beside the rest of the scheduler's bar, the
+ * most crowded one: measured with "Copy of Plan A" open beside Plan A and
+ * Plan B, the open plan's tab, its ⋯ and + stop running under the problem
+ * count at 1300px (the term alone fits from 1132px). The chip and the
+ * credits wait for 1680px so that holds above it (./app-bar). The class
+ * names below spell it out, since Tailwind reads them whole.
  */
-let lastBar: { open: readonly ProductId[]; pointer: ProductId | null } | null =
-  null;
-
-/**
- * Where the pointer last moved on the tabs. The browser sends moves that
- * aren't (a new page's layout, a view transition's snapshot), and those
- * mustn't close the tabs under a pointer that stayed put.
- */
-let lastPoint = { x: Number.NaN, y: Number.NaN };
+const TAB_NAMES_FROM_PX = 1300;
+const NAMED_QUERY = `(min-width: ${TAB_NAMES_FROM_PX}px)`;
 
 /** The product you're on wears its soft color, as in the product menu. */
 const CURRENT: Record<ProductId, string> = {
@@ -69,159 +47,30 @@ const CURRENT: Record<ProductId, string> = {
 };
 
 /** The five products as tabs; each a link, the current one tinted. */
-export function ProductTabs({
-  current,
-  nameCurrent = true,
-}: {
-  current: ProductId | null;
-  /**
-   * The current tab names itself (the owner, 2026-12-07: the bar says
-   * where you are this way, not with a label after the tabs). Off, it's
-   * tinted and opens on hover like the rest.
-   */
-  nameCurrent?: boolean;
-}) {
+export function ProductTabs({ current }: { current: ProductId | null }) {
   const flags = useAccount((s) => s.flags);
   // Every product is drawn, and Plan's tab, until the account says it's on,
   // shows where the head script found it on (~/lib/boot-hints): the server's
   // bar (Reviews' pages) has no flags, and Todo's tab mustn't jump right
   // when they come.
   const listed = new Set(listedProducts(flags, current).map((p) => p.id));
-  const products = PRODUCTS;
-  const ids = products.map((p) => p.id);
-  const nav = useRef<HTMLElement>(null);
-  // Coming from another product's bar: its names as they were, until the
-  // first frames have painted, then this bar's.
-  const [carried, setCarried] = useState<readonly ProductId[] | null>(
-    () => lastBar?.open ?? null,
-  );
-  const [pointer, setPointer] = useState(() => lastBar?.pointer ?? null);
-  // The names the pointer opened, and those it keeps open left of it. From
-  // a carried bar: its names at or left of its pointer, so the tab you
-  // clicked stays under the pointer as the product you were on gives way.
-  const [opened, setOpened] = useState<ReadonlySet<ProductId>>(() => {
-    const at = lastBar?.pointer;
-    if (!lastBar || !at) return new Set();
-    const index = ids.indexOf(at);
-    return new Set(lastBar.open.filter((id) => ids.indexOf(id) <= index));
-  });
-  const [focused, setFocused] = useState<ProductId | null>(null);
-  // Another product on the same bar (the site's pages share one): the one
-  // you were on keeps its room the same way.
-  const [was, setWas] = useState(current);
-  if (was !== current) {
-    setWas(current);
-    if (was && pointer && ids.indexOf(was) < ids.indexOf(pointer))
-      setOpened((o) => new Set(o).add(was));
-  }
-  const timers = useRef({ intent: 0, linger: 0 });
-
-  /** Whether this bar shows `id`'s name now, before any carried bar's. */
-  const own = (id: ProductId) =>
-    (nameCurrent && id === current) || opened.has(id) || id === focused;
-  const isOpen = (id: ProductId) => (carried ? carried.includes(id) : own(id));
-
-  useEffect(() => {
-    if (!carried) return;
-    // Two frames: the first paint keeps the last bar, so the change animates.
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setCarried(null));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, [carried]);
-
-  // For the next bar: what this one shows now.
-  useEffect(() => {
-    lastBar = { open: ids.filter(own), pointer };
-  });
-
-  const leave = () => {
-    clearTimeout(timers.current.intent);
-    // Already on its way: moving on doesn't put it off.
-    if (timers.current.linger) return;
-    timers.current.linger = window.setTimeout(() => {
-      timers.current.linger = 0;
-      setPointer(null);
-      setOpened(new Set());
-    }, LINGER_MS);
-  };
-
-  // A bar drawn under the pointer never sees it enter, so while any name is
-  // held open, a move anywhere else on the page closes them too.
-  const holding = pointer !== null || opened.size > 0;
-  useEffect(() => {
-    if (!holding) return;
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      if (e.clientX === lastPoint.x && e.clientY === lastPoint.y) return;
-      if (!(e.target instanceof Node) || !nav.current?.contains(e.target))
-        leave();
-    };
-    document.addEventListener("pointermove", onMove);
-    return () => document.removeEventListener("pointermove", onMove);
-  });
-
-  useEffect(() => {
-    const t = timers.current;
-    return () => {
-      clearTimeout(t.intent);
-      clearTimeout(t.linger);
-    };
-  }, []);
-
-  const point = (id: ProductId) => {
-    clearTimeout(timers.current.linger);
-    timers.current.linger = 0;
-    if (id === pointer) return;
-    const index = ids.indexOf(id);
-    setPointer(id);
-    // Names right of the pointer close: that moves only the tabs after
-    // them. Those left of it stay, or the tab under it would slide away.
-    setOpened((was) => keep(was, (t) => ids.indexOf(t) <= index));
-    clearTimeout(timers.current.intent);
-    timers.current.intent = window.setTimeout(
-      () => setOpened((was) => (was.has(id) ? was : new Set(was).add(id))),
-      INTENT_MS,
-    );
-  };
-
-  const onFocus = (id: ProductId, e: FocusEvent<HTMLAnchorElement>) => {
-    // Keyboard focus only: a click's focus has the pointer's own reveal.
-    if (e.currentTarget.matches(":focus-visible")) setFocused(id);
-  };
+  // Named, a tab's tooltip would only repeat its name: it's the keyboard's
+  // alone then. Only the tooltip waits on this, never the layout.
+  const named = useMediaQuery(NAMED_QUERY);
 
   return (
     <nav
-      ref={nav}
       aria-label="Products"
       className={cn("ml-1 flex items-center gap-0.5", GLIDE_GROUP)}
-      onPointerMove={(e) => {
-        lastPoint = { x: e.clientX, y: e.clientY };
-      }}
-      onPointerLeave={(e) => {
-        if (e.clientX === lastPoint.x && e.clientY === lastPoint.y) return;
-        if (e.pointerType !== "touch") leave();
-      }}
     >
-      {/* The one hover fill: it glides between the tabs and grows with the
-          name that opens under it (4B). The tabs draw none of their own. */}
+      {/* The one hover fill: it glides between the tabs, which draw none of
+          their own. */}
       <GlideFill items="[data-product-tab]" />
-      {products.map((p) => {
-        const open = isOpen(p.id);
+      {PRODUCTS.map((p) => {
         const link = productLink(p, flags, current);
         const props = {
           "aria-current": p.id === current ? ("page" as const) : undefined,
           "data-product-tab": p.id,
-          "data-open": open ? "" : undefined,
-          onPointerMove: (e: ReactPointerEvent<HTMLAnchorElement>) => {
-            if (e.pointerType !== "touch") point(p.id);
-          },
-          onFocus: (e: FocusEvent<HTMLAnchorElement>) => onFocus(p.id, e),
-          onBlur: () => setFocused((f) => (f === p.id ? null : f)),
           className: cn(
             // Rhea's tabs trigger: a 32px pill, `px-1.5` (docs/RULES.md, R1).
             "flex h-8 shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
@@ -233,31 +82,18 @@ export function ProductTabs({
         const body = (
           <>
             <Mark id={p.id} size={20} />
-            {/* The name's width animates as a grid track, from 0fr to
-                1fr, with its gap from the mark inside the clip, so the gap
-                folds too, and the tabs after it slide on the same curve.
-                Clipped, never hidden: it's still the link's name to a
-                screen reader. */}
-            <span
-              data-tab-name=""
-              className={cn(
-                "grid transition-[grid-template-columns,opacity] duration-(--dur-slow) ease-out",
-                open
-                  ? "grid-cols-[1fr] opacity-100"
-                  : "grid-cols-[0fr] opacity-0",
-              )}
-            >
-              <span className="overflow-hidden">
-                <span className="block whitespace-nowrap pr-0.5 pl-1.5">
-                  {p.label}
-                  {link.outside ? (
-                    <span className="sr-only"> on PlanetTerp</span>
-                  ) : null}
-                </span>
+            {/* Unseen below the breakpoint, never gone: it's the link's
+                name to a screen reader at every width. */}
+            <span data-tab-name="" className="sr-only min-[1300px]:not-sr-only">
+              <span className="block whitespace-nowrap pr-0.5 pl-1.5">
+                {p.label}
+                {link.outside ? (
+                  <span className="sr-only"> on PlanetTerp</span>
+                ) : null}
               </span>
             </span>
-            {/* A way out of Terpsicle, at rest and open: the arrow rides
-                the mark's corner, then follows the name. */}
+            {/* A way out of Terpsicle: the arrow rides the mark's corner,
+                or follows the name. */}
             {link.outside ? (
               <OutsideArrow className="-ml-0.5 mb-3 size-2.5 text-muted" />
             ) : null}
@@ -267,6 +103,8 @@ export function ProductTabs({
           <WithTooltip
             key={p.id}
             label={link.outside ? link.tooltip : p.view}
+            // PlanetTerp's says more than the name; the others only name it.
+            hover={link.outside || !named}
             side="bottom"
           >
             {link.outside ? (
@@ -283,9 +121,4 @@ export function ProductTabs({
       })}
     </nav>
   );
-}
-
-function keep<T>(set: ReadonlySet<T>, test: (item: T) => boolean) {
-  const next = new Set([...set].filter(test));
-  return next.size === set.size ? set : next;
 }

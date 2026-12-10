@@ -2,6 +2,7 @@ import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A workbench's labeled rail (SPEC §2; docs/COHESION.md §4): its views, one
@@ -95,7 +96,8 @@ export function RailButton({
         onPointerEnter={onPreload}
         onFocus={onPreload}
         className={cn(
-          "relative flex w-[54px] flex-col items-center gap-1 rounded-lg py-2 transition-colors",
+          "relative flex w-[54px] flex-col items-center gap-1 py-2 transition-colors",
+          RADIUS.row,
           // Selected: the hover's surface, medium weight, and a 2px bar at
           // the rail's edge, the indicator that a hovered tab never has
           // (docs/RULES.md, C3). Hover is the rail's gliding fill.

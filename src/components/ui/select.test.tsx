@@ -51,6 +51,17 @@ describe("Select", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("marks the chosen option medium beside its check (RULES C3)", async () => {
+    render(<Term />);
+    await userEvent.setup().click(trigger());
+    const chosen = await screen.findByRole("option", { name: "Fall 2026" });
+    expect(chosen).toHaveAttribute("data-selected");
+    expect(chosen.className).toContain("data-selected:font-medium");
+    expect(
+      screen.getByRole("option", { name: "Spring 2027" }),
+    ).not.toHaveAttribute("data-selected");
+  });
+
   it("opens a list under the trigger and picks from it", async () => {
     render(<Term />);
     const user = userEvent.setup();

@@ -51,13 +51,6 @@ function toggle<T>(list: readonly T[], value: T): T[] {
     : [...list, value];
 }
 
-/** "Gen-eds", "DSHU", "Gen-eds · 3": short, so the chips stay on one line. */
-function summary(label: string, picked: readonly string[]): string {
-  if (picked.length === 0) return label;
-  if (picked.length === 1) return picked[0] ?? label;
-  return `${label} · ${picked.length}`;
-}
-
 export function FilterChips({
   filters,
   onChange,
@@ -71,11 +64,10 @@ export function FilterChips({
   const change = (name: FilterName, next: SearchFilters) =>
     onChange(next, name);
   return (
-    // One line at the sidebar's usual width (DESIGN §4, the owner's "one
-    // line under the search bar"). A narrower sidebar, a phone, or a laptop
-    // at 400% zoom wraps them rather than cutting the last one off: a row
-    // that scrolled sideways showed "Leve" and read as broken (QA S9;
-    // WCAG 1.4.10).
+    // Under the search bar, wrapping onto a second line where they don't
+    // fit (the 360px sidebar): every chip keeps its "on" width (RULES R-C),
+    // so a toggle never rewraps the row or moves what's under it. Never a
+    // sideways scroll, which hid the last chip behind a fade (QA S9).
     <div
       data-testid="search-filters"
       className={cn("flex flex-wrap items-center gap-x-1", CHIP_ROWS)}
@@ -143,7 +135,10 @@ export function FilterChips({
           tooltip="Only courses with a section that has a seat open"
           on={filters.openSeats}
           onToggle={() =>
-            change("open-seats", { ...filters, openSeats: !filters.openSeats })
+            change("open-seats", {
+              ...filters,
+              openSeats: !filters.openSeats,
+            })
           }
         />
       ) : null}
@@ -228,7 +223,10 @@ function MultiChip<T extends string | number>({
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
           {/* Geist like every chip, tabular figures for the count. */}
-          <span className="tnum">{summary(label, ordered)}</span>
+          {/* Its name alone, whatever's picked: the check says it filters,
+              and its name for screen readers says what (R-C: a pick never
+              changes the chip's size). */}
+          <span>{label}</span>
           {/* Rhea's inline-end icon: the chip's end tightens around it. */}
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>

@@ -108,7 +108,14 @@ export function DayAgenda({
           label="Day"
           value={day}
           onValueChange={setDay}
-          className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+          className={cn(
+            "min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]",
+            // Five equal columns as wide as "Today" don't fit beside Day and
+            // Week on a small phone: there, each day is as wide as its word
+            // and the room left is shared out, so no word runs into the
+            // next or under Today's pill (review round 4, at 375px).
+            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:px-1",
+          )}
           options={model.days.map((d) => {
             const n = count(d);
             return {

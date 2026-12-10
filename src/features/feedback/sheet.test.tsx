@@ -7,6 +7,7 @@ import type { FeedbackSendInput } from "~/core/schema/feedback";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { aMeUser } from "~/fixtures";
 import { ApiCallError } from "~/server/fns/api";
+import { RADIUS } from "~/ui/radius";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { useDraft } from "./draft-store";
@@ -98,6 +99,42 @@ describe("the feedback sheet", () => {
     expect(screen.getByLabelText("What happened?")).toBeInTheDocument();
     expect(screen.getByLabelText(/What did you expect\?/)).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Pin a note" })).toBeNull();
+  });
+
+  it("draws the chosen kind as selected: the hover's fill, medium, a check", async () => {
+    const { user } = renderForm();
+    const bug = screen.getByRole("radio", { name: "Report a bug" });
+    const idea = screen.getByRole("radio", { name: "Suggest a feature" });
+    const look = (el: HTMLElement) => ({
+      fill: el.classList.contains("bg-hover-weak"),
+      medium: el.classList.contains("font-medium"),
+      check: el
+        .querySelector("[data-chip-check]")
+        ?.getAttribute("data-chip-check"),
+    });
+    expect(look(bug)).toEqual({ fill: true, medium: true, check: "on" });
+    expect(look(idea)).toEqual({ fill: false, medium: false, check: "off" });
+    // Never a darker fill: no `bg-hover` of its own, hover or not.
+    expect(bug.className).not.toMatch(/(^|\s)(hover:)?bg-hover(\s|$)/);
+    // One gliding fill is the hover over the options.
+    const group = screen.getByRole("radiogroup", {
+      name: "What kind of feedback",
+    });
+    expect(group.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+
+    await user.click(idea);
+    expect(look(idea)).toEqual({ fill: true, medium: true, check: "on" });
+    expect(look(bug)).toEqual({ fill: false, medium: false, check: "off" });
+  });
+
+  it("uses the kit's checkboxes and a row's corner on the text box", () => {
+    renderForm();
+    expect(screen.getByTestId("feedback-context")).toHaveClass("rhea-check");
+    const box = screen.getByLabelText("What happened?");
+    expect(box).toHaveClass(RADIUS.row);
+    expect(box).not.toHaveClass("rounded-2xl");
+    const line = screen.getByTestId("feedback-context-line");
+    expect(line).not.toHaveClass("break-all");
   });
 
   it("asks an idea what would help", async () => {

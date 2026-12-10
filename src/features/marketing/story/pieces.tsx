@@ -4,13 +4,16 @@ import {
   type FormEvent,
   type ReactNode,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
 import { Mark } from "~/components/brand/mark";
 import { SCHEDULE_PATH } from "~/core/routing";
 import { tintStyle } from "~/features/calendar/tint";
+import { Badge } from "~/ui/badge";
 import { Button } from "~/ui/button";
+import { Checkbox } from "~/ui/checkbox";
 import { Input } from "~/ui/input";
 import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
@@ -97,7 +100,7 @@ function Piece({
   );
 }
 
-/** A floating card: keyline and offset, like everything that floats. */
+/** A floating card: keyline and offset, at a container's corner (R3). */
 function Card({
   product,
   title,
@@ -116,7 +119,8 @@ function Card({
   return (
     <div
       className={cn(
-        "border border-keyline bg-raised text-fg shadow-offset",
+        "overflow-hidden border border-keyline bg-raised text-fg shadow-offset",
+        RADIUS.container,
         className,
       )}
     >
@@ -327,7 +331,10 @@ function ReviewsPiece() {
           <button
             type="button"
             aria-label="Rated 4.4 from 72 reviews"
-            className="flex items-center gap-1 text-xs hover:bg-hover"
+            className={cn(
+              "-mr-1.5 flex h-6 items-center gap-1 px-1.5 text-xs hover:bg-hover",
+              RADIUS.control,
+            )}
           >
             <StarMark size={13} />
             <span className="tnum font-semibold">4.4</span>
@@ -359,7 +366,12 @@ function ReviewsPiece() {
             {GRADES.map(([grade, pct]) => (
               <div key={grade} className="flex flex-col items-center gap-0.5">
                 <span className="tnum text-2xs text-muted">{pct}%</span>
-                <span className="mk-grade-col flex w-full flex-col justify-end bg-hover">
+                <span
+                  className={cn(
+                    "mk-grade-col flex w-full flex-col justify-end overflow-hidden bg-hover",
+                    RADIUS.mark,
+                  )}
+                >
                   <span
                     className="block bg-fg/55"
                     style={{ height: `${(pct / TALLEST) * 100}%` }}
@@ -457,13 +469,14 @@ function ChatPiece() {
   return (
     <div className="flex flex-col items-end gap-2">
       <WithTooltip label="Open Chat">
-        <a
-          href="/chat"
-          className="mk-join flex h-8 items-center gap-2 border border-keyline bg-raised px-2.5 font-semibold text-sm shadow-offset hover:bg-hover"
+        <Button
+          variant="outline"
+          className="mk-join gap-2 bg-raised font-semibold shadow-offset"
+          render={<a href="/chat" />}
         >
-          <Mark id="chat" size={14} />
+          <Mark id="chat" size={14} className="size-3.5" />
           Join CMSC351 chat
-        </a>
+        </Button>
       </WithTooltip>
       <Card
         product="chat"
@@ -527,7 +540,12 @@ function ChatPiece() {
 
 function PlanPiece() {
   return (
-    <div className="flex flex-col border border-keyline bg-product-plan-soft text-fg shadow-offset">
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden border border-keyline bg-product-plan-soft text-fg shadow-offset",
+        RADIUS.container,
+      )}
+    >
       <div className="flex h-9 items-center gap-2 border-hairline border-b px-3 text-sm">
         <Mark id="plan" size={16} />
         <span className="whitespace-nowrap font-semibold">Spring 2027</span>
@@ -539,15 +557,18 @@ function PlanPiece() {
         {PLAN_A.map((c) => (
           <li
             key={c.code}
-            className="flex flex-col border border-hairline-strong bg-raised px-2 py-1"
+            className={cn(
+              "flex flex-col border border-hairline-strong bg-raised px-2 py-1",
+              RADIUS.row,
+            )}
           >
             <span className="flex items-baseline gap-2 text-xs">
               <span className="ident font-semibold">{c.code}</span>
               <span className="tnum text-muted text-xs">{c.credits} cr</span>
               {c.genEd ? (
-                <span className="ml-auto border border-hairline-strong px-1 text-2xs text-muted">
+                <Badge className="ml-auto h-4 px-1.5 font-normal text-2xs text-muted">
                   {c.genEd}
-                </span>
+                </Badge>
               ) : null}
             </span>
             <span className="mk-plan-title truncate text-muted text-xs">
@@ -632,47 +653,71 @@ function TodoPiece() {
         {DUE.map((item) => {
           const checked = done.has(item.id);
           return (
-            <li
+            <TodoCard
               key={item.id}
-              className={cn(
-                "flex min-w-0 flex-col border text-xs",
-                checked && "border-hairline-strong bg-panel text-muted",
-              )}
-              style={checked ? undefined : tintStyle(item.course.color)}
-            >
-              <label className="flex cursor-pointer flex-col gap-0.5 p-1.5">
-                <span className="flex items-center gap-1.5">
-                  <WithTooltip
-                    label={checked ? "Mark as not done" : "Mark done"}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggle(item)}
-                      aria-label={`Done: ${item.title}`}
-                      className="size-4 shrink-0 cursor-pointer accent-accent"
-                    />
-                  </WithTooltip>
-                  <span
-                    className={cn("tnum truncate", !checked && "opacity-80")}
-                  >
-                    {item.day} {item.time}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "block break-words font-medium",
-                    checked && "line-through",
-                  )}
-                >
-                  {item.title}
-                </span>
-                <span className="ident block">{item.course.code}</span>
-              </label>
-            </li>
+              item={item}
+              checked={checked}
+              onToggle={() => toggle(item)}
+            />
           );
         })}
       </ul>
     </Card>
+  );
+}
+
+/**
+ * One of Todo's cards: a row's corner (R2), the kit's check (as Todo's), and
+ * its words as the check's label, so the whole card takes the click.
+ */
+function TodoCard({
+  item,
+  checked,
+  onToggle,
+}: {
+  item: Due;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  const id = useId();
+  return (
+    <li
+      className={cn(
+        "flex min-w-0 flex-col gap-0.5 border p-1.5 text-xs",
+        RADIUS.row,
+        checked && "border-hairline-strong bg-panel text-muted",
+      )}
+      style={checked ? undefined : tintStyle(item.course.color)}
+    >
+      <span className="flex items-center gap-1.5">
+        <Checkbox
+          id={id}
+          tooltip={checked ? "Mark as not done" : "Mark done"}
+          checked={checked}
+          onChange={onToggle}
+          aria-label={`Done: ${item.title}`}
+        />
+        <label
+          htmlFor={id}
+          className={cn(
+            "tnum cursor-pointer truncate",
+            !checked && "opacity-80",
+          )}
+        >
+          {item.day} {item.time}
+        </label>
+      </span>
+      <label htmlFor={id} className="flex cursor-pointer flex-col gap-0.5">
+        <span
+          className={cn(
+            "block break-words font-medium",
+            checked && "line-through",
+          )}
+        >
+          {item.title}
+        </span>
+        <span className="ident block">{item.course.code}</span>
+      </label>
+    </li>
   );
 }

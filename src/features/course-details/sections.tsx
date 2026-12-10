@@ -59,6 +59,7 @@ import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { Kbd } from "~/ui/kbd";
 import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -191,7 +192,9 @@ function SectionList(props: SectionsProps) {
                     : "Hide sections that don't fit your plan"
                 }
               >
+                {/* The bar's one control height: 24px, as "Grades ↓". */}
                 <Chip
+                  size="xs"
                   on={onlyFits}
                   aria-pressed={onlyFits}
                   onClick={() => setOnlyFits(!onlyFits)}
@@ -474,10 +477,10 @@ const SectionRow = memo(function SectionRow({
       data-row-target={wholeRow ? "" : undefined}
       // Two or more lines: the multi-line corner (docs/RULES.md, R2).
       align="start"
-      className={cn("gap-2", wholeRow && "relative")}
+      className={cn("group/row gap-2", wholeRow && "relative")}
       state={previewed ? "previewed" : current ? "current" : undefined}
-      // The plan's section is a choice you made: a check at its end.
-      choice
+      // No `choice` check: the plan's section says so with its own button's
+      // check, one check in the same column as every other row's button.
       onPointerEnter={() => {
         pointerOn.current = true;
         setPreview(current ? null : key);
@@ -505,12 +508,31 @@ const SectionRow = memo(function SectionRow({
             </span>
           ) : null}
           {readOnly ? null : (
+            // ↵ takes the previewed row (the calendar's keys) or presses
+            // the focused button: shown then, in room the row always keeps,
+            // so showing it moves nothing (docs/RULES.md, R-A). Not on the
+            // plan's own section, where ↵ would take it out.
+            <Kbd
+              aria-hidden="true"
+              data-row-enter=""
+              className={cn(
+                "transition-opacity duration-(--dur-quick)",
+                current
+                  ? "invisible"
+                  : previewed
+                    ? "opacity-100"
+                    : "opacity-0 group-focus-within/row:opacity-100",
+              )}
+            >
+              ↵
+            </Kbd>
+          )}
+          {readOnly ? null : (
             <RowAction
               course={course}
               section={section}
               placedCode={placedCode}
               planName={planName}
-              previewed={previewed}
               cover={wholeRow}
             />
           )}
@@ -595,14 +617,12 @@ function RowAction({
   section,
   placedCode,
   planName,
-  previewed,
   cover,
 }: {
   course: Course;
   section: Section;
   placedCode: SectionCode | null;
   planName: string;
-  previewed: boolean;
   /**
    * Covers its row, so a click anywhere on the row presses it. Positioned
    * by the row, and with no press nudge: a nudge would shrink the cover to
@@ -627,10 +647,12 @@ function RowAction({
   return (
     <WithTooltip
       // What it does, not the row again (docs/RULES.md, K3); beside the
-      // button, over its own row, never the row above.
+      // button, over its own row, never the row above. A button that covers
+      // its row shows it to the keyboard only: under the pointer it would
+      // sit over the row's times, and the row's ↵ says the rest.
       label={`${words}${kind === "remove" ? ". You can undo this." : ""}`}
       side="left"
-      shortcut={previewed && kind !== "remove" ? "↵" : undefined}
+      hover={!cover}
     >
       <Button
         variant={kind === "remove" ? "default" : "outline"}

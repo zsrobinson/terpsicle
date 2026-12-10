@@ -3,14 +3,16 @@ import { expect, type Page, test } from "@playwright/test";
 /** A page's first load: a cold dev server in CI is slower than 5s. */
 const LOAD = 20_000;
 
-// The family bar's tabs make room for the name you open, and never move a
-// tab out from under the pointer (review rounds 3 and 4): a name opens to
-// the right and the tabs after it slide out of its way, so nothing overlaps,
-// the one hover fill grows with the name, and the term after the tabs is
-// pushed, never covered. The scheduler's bar has nothing overlapping or cut
-// off from a phone's width to a desktop's, and names the plan and its term
-// in full; the sidebar's resize handle sits on its line; and the sidebar's
-// header rule lines up with the calendar's.
+// The family bar's product tabs are one size whatever the pointer does
+// (docs/RULES.md, R-A): where every name fits, every tab shows its name;
+// narrower, every tab is its mark. Nothing opens on hover, so no tab ever
+// moves, and the one hover fill clears within a frame of the pointer leaving
+// (R-B). The scheduler's bar has nothing overlapping or cut off from a
+// phone's width to a desktop's, and names the plan and its term in full; a
+// phone's bar names a long plan in full and its day picker's days never
+// touch; the line between the sidebar and the canvas is one element on
+// Schedule and Plan, with the resize handle centred on it; and the
+// sidebar's header rule lines up with the calendar's.
 
 let errors: string[] = [];
 
@@ -25,131 +27,186 @@ test.afterEach(() => {
 });
 
 const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
+const productTabs = (page: Page) =>
+  bar(page).getByRole("navigation", { name: "Products" });
 
-/** The tabs, the glide fill and the term's slot, as boxes, in one read. */
-const tabState = (page: Page) =>
-  page.evaluate(() => {
-    const box = (el: Element | null) => {
-      const r = el?.getBoundingClientRect();
-      return r ? { left: r.left, right: r.right, width: r.width } : null;
-    };
-    const fill = document.querySelector<HTMLElement>(
-      '[data-slot="app-bar"] [data-glide-fill]',
-    );
-    return {
-      tabs: [...document.querySelectorAll<HTMLElement>("[data-product-tab]")]
-        .filter((el) => el.getBoundingClientRect().width > 0)
-        .map((el) => ({ id: el.dataset.productTab ?? "", ...box(el) })),
-      fill: fill?.dataset.shown === "true" ? box(fill) : null,
-      term: box(
-        document.querySelector('[data-slot="app-bar"] [data-term-slot]'),
-      ),
-    };
+/** Where every tab shows its name (~/components/product-tabs). */
+const NAMED_FROM = 1300;
+const PRODUCT_IDS = ["schedule", "reviews", "chat", "plan", "todo"] as const;
+
+/** The scheduler's demo bar, loaded, with the pointer off it. */
+async function demoBar(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await expect(productTabs(page).getByRole("link")).toHaveCount(5, {
+    timeout: LOAD,
   });
-
-type TabState = Awaited<ReturnType<typeof tabState>>;
-
-/** Tabs that overlap each other or the term's slot, a half pixel's give. */
-function overlaps({ tabs, term }: TabState): string[] {
-  const out: string[] = [];
-  const cross = (a: { left?: number; right?: number }, b: typeof a) =>
-    Math.min(a.right ?? 0, b.right ?? 0) - Math.max(a.left ?? 0, b.left ?? 0);
-  tabs.forEach((tab, i) => {
-    for (const other of tabs.slice(i + 1))
-      if (cross(tab, other) > 0.5) out.push(`${tab.id} over ${other.id}`);
-    if (term && cross(tab, term) > 0.5) out.push(`${tab.id} over the term`);
-  });
-  return out;
+  await expect(bar(page).locator("[data-term-slot]")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(width / 2, 600);
 }
 
-test("a tab's name makes room as it opens, under a pointer that stays on it", {
+/** A tab's centre, from its box. */
+async function centreOf(page: Page, id: string) {
+  const box = await productTabs(page)
+    .locator(`[data-product-tab=${id}]`)
+    .boundingBox();
+  if (!box) throw new Error(`no ${id} tab`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Records, every frame until `stop`, any tab whose box differs from where
+ * it was when recording began, by more than a tenth of a pixel.
+ */
+const watchTabs = (page: Page) =>
+  page.evaluate(() => {
+    const read = () =>
+      [...document.querySelectorAll<HTMLElement>("[data-product-tab]")].map(
+        (el) => {
+          const r = el.getBoundingClientRect();
+          return { id: el.dataset.productTab ?? "", r };
+        },
+      );
+    const rest = read();
+    const w = window as unknown as { tabMoves: string[]; tabWatch: boolean };
+    w.tabMoves = [];
+    w.tabWatch = true;
+    const frame = () => {
+      read().forEach(({ id, r }, i) => {
+        const was = rest[i]?.r;
+        if (!was) return;
+        const moved = (["left", "top", "width", "height"] as const).find(
+          (k) => Math.abs(r[k] - was[k]) > 0.1,
+        );
+        if (moved && w.tabMoves.length < 20)
+          w.tabMoves.push(`${id}: ${moved} ${was[moved]} → ${r[moved]}`);
+      });
+      if (w.tabWatch) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+
+const tabMoves = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { tabMoves: string[]; tabWatch: boolean };
+    w.tabWatch = false;
+    return w.tabMoves;
+  });
+
+/** Moves the pointer from `a` to `b` in `steps` moves, one at a time. */
+async function sweep(
+  page: Page,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  steps: number,
+  each?: (point: { x: number; y: number }) => Promise<void>,
+) {
+  for (let i = 1; i <= steps; i++) {
+    const point = {
+      x: a.x + ((b.x - a.x) * i) / steps,
+      y: a.y + ((b.y - a.y) * i) / steps,
+    };
+    await page.mouse.move(point.x, point.y);
+    await each?.(point);
+  }
+}
+
+for (const width of [1440, NAMED_FROM])
+  test(`no tab moves while the pointer sweeps the tabs, at ${width}px`, {
+    tag: "@critical",
+  }, async ({ page }) => {
+    test.setTimeout(90_000);
+    await demoBar(page, width);
+    // Every name shows, at rest.
+    for (const id of PRODUCT_IDS)
+      expect(
+        await productTabs(page)
+          .locator(`[data-product-tab=${id}] [data-tab-name]`)
+          .evaluate((el) => el.getBoundingClientRect().width),
+        `${id}'s name at ${width}px`,
+      ).toBeGreaterThan(20);
+    const from = await centreOf(page, "schedule");
+    for (const id of PRODUCT_IDS.slice(1)) {
+      const to = await centreOf(page, id);
+      for (const steps of [1, 24]) {
+        await page.mouse.move(from.x, from.y);
+        await watchTabs(page);
+        await sweep(page, from, to, steps);
+        // Past any slide or reveal that might follow.
+        await page.waitForTimeout(400);
+        expect(
+          await tabMoves(page),
+          `Schedule to ${id} in ${steps} moves`,
+        ).toEqual([]);
+      }
+    }
+    await page.mouse.move(width / 2, 600);
+  });
+
+test("below the named width the tabs are marks, with tooltips, that never open", {
   tag: "@critical",
 }, async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/schedule?demo=1");
-  const tabs = bar(page).getByRole("navigation", { name: "Products" });
-  await expect(tabs.getByRole("link")).toHaveCount(5);
-  await expect(bar(page).locator("[data-term-slot]")).toBeVisible();
-  // Off the bar, so every tab is at rest.
-  await page.mouse.move(700, 600);
-  const rest = await tabState(page);
-  const first = rest.tabs[0];
-  if (!first?.left) throw new Error("no product tabs");
-  const y = (await tabs.getByRole("link").first().boundingBox())?.y ?? 0;
-
-  // Left to right across every tab, then back: wherever the pointer is,
-  // the tab it moved onto stays under it as names open and close.
-  const xs: number[] = [];
-  for (let x = first.left - 4; x <= first.left + 520; x += 8) xs.push(x);
-  for (const x of [...xs, ...xs.slice().reverse()]) {
-    const before = await tabState(page);
-    const on = before.tabs.find(
-      (t) =>
-        t.left !== undefined &&
-        t.right !== undefined &&
-        x >= t.left + 1 &&
-        x < t.right - 1,
-    );
-    await page.mouse.move(x, y + 16);
-    // While the names slide, and once they've settled, nothing overlaps.
-    for (const wait of [40, 120]) {
-      await page.waitForTimeout(wait);
-      expect(overlaps(await tabState(page)), `at x=${x}`).toEqual([]);
-    }
-    if (!on) continue;
-    const hit = () =>
-      page.evaluate(
-        ([px, py]) =>
-          document
-            .elementFromPoint(px, py)
-            ?.closest<HTMLElement>("[data-product-tab]")?.dataset.productTab ??
-          null,
-        [x, y + 16] as const,
-      );
-    await expect
-      .poll(hit, { message: `the tab under the pointer at x=${x}` })
-      .toBe(on.id);
-  }
-  await page.mouse.move(700, 600);
+  await demoBar(page, NAMED_FROM - 20);
+  const plan = productTabs(page).locator("[data-product-tab=plan]");
+  const name = () =>
+    plan
+      .locator("[data-tab-name]")
+      .evaluate((el) => el.getBoundingClientRect().width);
+  expect(await name()).toBeLessThanOrEqual(1);
+  // Still the link's name to a screen reader.
+  await expect(
+    productTabs(page).getByRole("link", { name: "Plan", exact: true }),
+  ).toHaveCount(1);
+  const before = await plan.boundingBox();
+  const at = await centreOf(page, "plan");
+  await page.mouse.move(at.x, at.y);
+  await expect(page.getByRole("tooltip")).toHaveText("View four-year plan");
+  expect(await name()).toBeLessThanOrEqual(1);
+  expect(await plan.boundingBox()).toEqual(before);
 });
 
-test("the one hover fill grows with the name it's under", {
+/** The glide fill's `data-shown` one frame from now. */
+const fillShownNextFrame = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string | undefined>((resolve) =>
+        requestAnimationFrame(() =>
+          resolve(
+            document.querySelector<HTMLElement>(
+              '[data-slot="app-bar"] nav [data-glide-fill]',
+            )?.dataset.shown,
+          ),
+        ),
+      ),
+  );
+
+test("the tabs' hover fill clears within a frame of the pointer leaving", {
   tag: "@critical",
 }, async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/schedule?demo=1");
-  const tabs = bar(page).getByRole("navigation", { name: "Products" });
-  await expect(tabs.getByRole("link")).toHaveCount(5);
-  for (const id of ["reviews", "chat", "plan", "todo"]) {
-    const tab = tabs.locator(`[data-product-tab=${id}]`);
-    const box = await tab.boundingBox();
-    if (!box) throw new Error(`no ${id} tab`);
-    await page.mouse.move(box.x + 8, box.y + box.height / 2);
-    await expect(tab).toHaveAttribute("data-open", "");
-    // Settled: the name is open and the fill is the tab's width.
+  await demoBar(page, 1440);
+  const nav = await productTabs(page).boundingBox();
+  if (!nav) throw new Error("no product tabs");
+  const outside = (p: { x: number; y: number }) =>
+    p.x < nav.x ||
+    p.x > nav.x + nav.width ||
+    p.y < nav.y ||
+    p.y > nav.y + nav.height;
+  const on = await centreOf(page, "chat");
+  const off = { x: on.x, y: 600 };
+  for (const steps of [1, 24]) {
+    await page.mouse.move(on.x, on.y);
     await expect
-      .poll(
-        async () => {
-          const { tabs: all, fill } = await tabState(page);
-          const open = all.find((t) => t.id === id);
-          if (!fill || !open?.width) return "no fill";
-          return Math.abs(fill.width - open.width) <= 1 && open.width > 50
-            ? "matches"
-            : `fill ${fill.width}px under a ${open.width}px tab`;
-        },
-        { message: `the fill under ${id}` },
-      )
-      .toBe("matches");
-    // One layer: the tab draws no hover fill of its own.
-    expect(
-      await tab.evaluate(
-        (el) =>
-          [el, ...el.querySelectorAll("*")].filter((e) =>
-            /(^|\s|:)bg-hover/.test(e.getAttribute("class") ?? ""),
-          ).length,
-      ),
-    ).toBe(0);
+      .poll(() => fillShownNextFrame(page), { message: "on Chat" })
+      .toBe("true");
+    // Every move that's off the tabs finds the fill gone a frame later.
+    await sweep(page, on, off, steps, async (point) => {
+      if (outside(point))
+        expect(
+          await fillShownNextFrame(page),
+          `${steps} moves, at y=${Math.round(point.y)}`,
+        ).toBe("false");
+    });
   }
 });
 
@@ -162,8 +219,9 @@ function barFaults(page: Page) {
     const header = document.querySelector<HTMLElement>('[data-slot="app-bar"]');
     if (!header) return ["no bar"];
     const box = header.getBoundingClientRect();
+    // The save dot too: it isn't a control until it has something to say.
     const SELECTOR =
-      "a[href], button, input, select, [role=button], [role=tab], [tabindex]:not([tabindex='-1'])";
+      "a[href], button, input, select, [role=button], [role=tab], [tabindex]:not([tabindex='-1']), [data-save-dot]";
     const controls = [...header.querySelectorAll<HTMLElement>(SELECTOR)]
       // A control inside another is the outer one's.
       .filter((el) => !el.parentElement?.closest(SELECTOR))
@@ -249,6 +307,31 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
     }
 });
 
+test("with every tab named, a long plan's tabs never run under the status", {
+  tag: "@critical",
+}, async ({ page }) => {
+  test.setTimeout(90_000);
+  await demoBar(page, 1440);
+  // "Copy of Plan A" open, beside Plan A and Plan B: the most crowded bar.
+  await bar(page)
+    .getByRole("button", { name: "Plan A options" })
+    .filter({ visible: true })
+    .click();
+  await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
+  await expect(
+    bar(page).getByRole("button", { name: "Copy of Plan A options" }),
+  ).toBeVisible();
+  await page.mouse.move(700, 600);
+  // Each side of where the names show, and of where the chip and the
+  // credits and the problem count's words come in.
+  for (const width of [1100, 1290, 1300, 1440, 1536, 1600, 1679, 1680, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => barFaults(page), { message: `${width}px` })
+      .toEqual([]);
+  }
+});
+
 test("the sidebar's resize handle sits on its line, all handle, over the calendar", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -330,4 +413,156 @@ test("the sidebar's header rule lines up with the calendar's, tab and detail", {
   expect(Math.abs((await rules()).sidebar - tab.sidebar)).toBeLessThanOrEqual(
     1,
   );
+});
+
+/**
+ * The colours of one row of pixels across the sidebar's line, from 3px
+ * inside it to 3px past it, decoded from a screenshot in the page.
+ */
+async function pixelsAcross(page: Page, line: number, y: number) {
+  const shot = await page.screenshot({
+    clip: { x: line - 3, y, width: 7, height: 1 },
+    scale: "css",
+  });
+  return page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(
+      new Blob([bytes], { type: "image/png" }),
+    );
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return [];
+    ctx.drawImage(bitmap, 0, 0);
+    const data = ctx.getImageData(0, 0, bitmap.width, 1).data;
+    const out: string[] = [];
+    for (let i = 0; i < bitmap.width; i++)
+      out.push(`${data[i * 4]},${data[i * 4 + 1]},${data[i * 4 + 2]}`);
+    return out;
+  }, shot.toString("base64"));
+}
+
+test("Schedule and Plan draw the sidebar's line with one element, the handle on it", {
+  tag: "@critical",
+}, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const seen: Record<string, string> = {};
+  for (const where of ["schedule", "plan"] as const) {
+    if (where === "schedule") {
+      await page.goto("/schedule?demo=1");
+      await expect(
+        page
+          .getByRole("complementary", { name: "Sidebar" })
+          .getByRole("heading", { name: /^Plan A/ }),
+      ).toBeVisible({ timeout: LOAD });
+    } else {
+      await page.goto("/plan");
+      await page.getByLabel("I started at UMD in").click();
+      await page.getByRole("option", { name: "Fall 2025" }).click();
+      await page
+        .getByRole("button", { name: "Start from a sample", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Empty semesters", exact: true })
+        .click();
+      await page.getByRole("button", { name: "Use this sample" }).click();
+    }
+    const aside = page.getByRole("complementary", { name: "Sidebar" });
+    const divider = aside.locator("[data-sidebar-divider]");
+    await expect(divider, where).toHaveCount(1);
+    const handle = page.getByRole("separator", { name: "Sidebar width" });
+    await expect(handle).toBeVisible();
+    // Off the handle, whose hover strip would draw over the line.
+    await page.mouse.move(900, 600);
+    const geometry = await divider.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const side = el.closest("aside")?.getBoundingClientRect();
+      const grip = document
+        .querySelector('[role="separator"][aria-label="Sidebar width"]')
+        ?.getBoundingClientRect();
+      return {
+        width: r.width,
+        atEdge: side ? Math.abs(r.right - side.right) : Number.NaN,
+        line: r.left,
+        top: r.top,
+        handleOff: grip
+          ? Math.abs((grip.left + grip.right) / 2 - (r.left + r.right) / 2)
+          : Number.NaN,
+      };
+    });
+    expect(geometry.width, where).toBe(1);
+    expect(geometry.atEdge, where).toBeLessThanOrEqual(0.5);
+    expect(geometry.handleOff, `${where}: the handle off the line`).toBe(0);
+    // Painted, on top of whatever the panel draws: at three heights the
+    // line's pixel is the same colour, unlike the canvas just past it, and
+    // only one pixel wide.
+    const colours: string[] = [];
+    for (const y of [geometry.top + 150, geometry.top + 400, 860]) {
+      const px = await pixelsAcross(page, geometry.line, Math.round(y));
+      const [, , , at, past, further] = px;
+      expect(at, `${where} at y=${Math.round(y)}: ${px.join(" | ")}`).not.toBe(
+        past,
+      );
+      expect(past, `${where}: one pixel wide`).toBe(further);
+      colours.push(at ?? "");
+    }
+    expect(new Set(colours).size, `${where}: ${colours.join(" | ")}`).toBe(1);
+    seen[where] = colours[0] ?? "";
+  }
+  // The same line on both.
+  expect(seen.plan).toBe(seen.schedule);
+});
+
+test("a phone's bar names a long plan in full, and its days never touch", {
+  tag: "@critical",
+}, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/schedule?demo=1");
+  // "Copy of Plan A", from the plan's menu.
+  await bar(page)
+    .getByRole("button", { name: /Plan A/ })
+    .filter({ visible: true })
+    .first()
+    .click({ timeout: LOAD });
+  await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
+  await expect(
+    bar(page).locator("[data-plan-name]").filter({ visible: true }),
+  ).toHaveText("Copy of Plan A");
+  for (const width of [375, 390])
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.evaluate(() => document.fonts.ready);
+      const at = `${width}px, ${colorScheme}`;
+      const name = bar(page).locator("[data-plan-name]").filter({
+        visible: true,
+      });
+      await expect
+        .poll(
+          () =>
+            name.evaluate((el) =>
+              el.scrollWidth > el.clientWidth ? "clipped" : "in full",
+            ),
+          { message: `the plan's name at ${at}` },
+        )
+        .toBe("in full");
+      // Each day's word sits at least 4px inside its own segment, so no
+      // word touches the next, nor Today's pill.
+      const days = page.getByRole("radiogroup", { name: "Day" });
+      await expect(days).toBeVisible();
+      const tight = await days.evaluate((group) =>
+        [...group.querySelectorAll("button")].flatMap((button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          const text = range.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          const room = Math.min(text.left - box.left, box.right - text.right);
+          return room < 4
+            ? [`${button.textContent}: ${room.toFixed(1)}px`]
+            : [];
+        }),
+      );
+      expect(tight, `the days at ${at}`).toEqual([]);
+    }
 });

@@ -188,7 +188,8 @@ function SelectItem({
         // (`GlideFill`); a finger, which the fill skips, gets its own.
         "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg py-1.5 pl-2 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
         MENU_CHECK_ROOM,
-        "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-disabled:opacity-50",
+        // The chosen option is medium beside its check (docs/RULES.md, C3).
+        "data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-selected:font-medium data-disabled:opacity-50",
         className,
       )}
       {...props}

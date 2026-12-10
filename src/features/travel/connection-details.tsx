@@ -256,7 +256,7 @@ function Fixes({ connection }: { connection: Connection }) {
     [ready, current, catalog, travel, campus, connection],
   );
   return (
-    <section aria-label="Sections that fix this" className="mt-6">
+    <section aria-label="Sections that fix this" className="mt-3">
       <SectionHeader
         title="Sections that fix this"
         count={fixes === null ? undefined : fixes.length}

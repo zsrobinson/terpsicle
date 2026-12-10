@@ -19,10 +19,9 @@ import { ProductTabs } from "./product-tabs";
 // The one bar on every page (docs/COHESION.md §4, the "family bar"; the
 // owner, 2026-12-07: docs/decisions.md "One top bar on every page"): the
 // umbrella and wordmark (a link to Home), the "Early access" chip and the
-// five products as marks that open their names one at a time
-// (./product-tabs), in color order, the one you're on named (the owner,
-// 2026-12-07: "i liked when the label showed for whatever the current thing
-// is"). Then, after a divider, the product's context (the term and plan, a
+// five products in color order (./product-tabs): each its mark and name
+// where every name fits, its mark alone narrower, the one you're on tinted
+// (the owner, review round 5). Then, after a divider, the product's context (the term and plan, a
 // course, the room), the same way on every page; off the products, Home or
 // Settings › Seat alerts.
 // Then the page's own controls in one order (a workbench's save dot, its
@@ -31,7 +30,7 @@ import { ProductTabs } from "./product-tabs";
 // menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5). Below
 // 1100px the marks fold into the product menu, whose trigger names the
 // product you're in, so the crumb starts at the context there. The chip
-// shows from 1536px, on every bar alike, so the marks never move between
+// shows from 1680px, on every bar alike, so the marks never move between
 // products; narrower, the product menu says it.
 //
 // Below `md`, on a page with the phone's tab bar (~/components/tab-bar), the
@@ -152,10 +151,14 @@ export function AppBar({
               </Link>
             </WithTooltip>
           </div>
-          {/* From 1536px only, on every bar: below that the scheduler's and
-            Plan's bars need its room, and a chip on the other bars alone
-            would move the marks as you switch products. */}
-          <EarlyAccessChip className="max-2xl:hidden" Tooltip={WithTooltip} />
+          {/* From 1680px only, on every bar: below that the scheduler's bar,
+            with every tab named, needs its room (measured with "Copy of
+            Plan A" open, review round 5), and a chip on the other bars
+            alone would move the marks as you switch products. */}
+          <EarlyAccessChip
+            className="max-[1680px]:hidden"
+            Tooltip={WithTooltip}
+          />
           <ProductTabs current={current} />
         </div>
       )}

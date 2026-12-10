@@ -152,7 +152,7 @@ function ScheduleBarPlaceholder() {
       status={
         <>
           {saveSlot("max-md:hidden")}
-          <CreditsSlot className="w-24 max-2xl:hidden" />
+          <CreditsSlot className="w-24 max-[1680px]:hidden" />
           <ProblemsSlot compact={false} wordsFrom="2xl" />
         </>
       }

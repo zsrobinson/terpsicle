@@ -34,12 +34,13 @@ export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 max-h-(--avail
 
 /**
  * One row of a menu (Rhea's 28px, 44px on phones), at the app's one item
- * corner, 10px (docs/RULES.md, R2).
+ * corner, 10px (docs/RULES.md, R2). A checked or current one is medium,
+ * beside its check (C3).
  * Its highlight is the menu's gliding fill (`GlideFill`); a finger, which
  * the fill skips, gets its own.
  */
 export const MENU_ITEM =
-  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-checked:font-medium aria-checked:font-medium aria-[current=page]:font-medium data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /**
  * A checkable item's room for its check (Rhea's `pr-8`), and the check

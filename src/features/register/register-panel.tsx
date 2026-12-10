@@ -92,14 +92,14 @@ export function RegisterPanel() {
               fit={fit}
               readOnly={readOnly}
             />
-            <div className="border-hairline border-t">
-              <ActionRow
-                icon={<Copy size={15} />}
-                label="Copy all course and section codes"
-                hint="One per line, like CMSC351 0101"
-                onClick={() => void copySectionCodes(plan)}
-              />
-            </div>
+            {/* The checklist's own action: in its section, so no rule
+                above it (docs/RULES.md, R-D). */}
+            <ActionRow
+              icon={<Copy size={15} />}
+              label="Copy all course and section codes"
+              hint="One per line, like CMSC351 0101"
+              onClick={() => void copySectionCodes(plan)}
+            />
           </>
         )}
 

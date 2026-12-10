@@ -127,12 +127,13 @@ function ScheduleSaveDot({ phone }: { phone: boolean }) {
 }
 
 function Credits() {
-  // Below 1536px the product tabs, term, plan tabs and Share fill the bar,
-  // and the Courses panel's header already says "N courses · N credits"
+  // Below 1680px the named product tabs, term, plan tabs, the problem count
+  // and Share fill the bar (e2e/header-tabs.spec.ts), and the Courses
+  // panel's header already says "N courses · N credits"
   // (QA2; docs/decisions.md, "Crowded bars give their context the room").
   // From there, a slot "18 credits" fits, held while the plan loads.
   return (
-    <CreditsSlot className="w-24 max-2xl:hidden">
+    <CreditsSlot className="w-24 max-[1680px]:hidden">
       <CreditsStatus label={useCreditsLabel()} />
     </CreditsSlot>
   );

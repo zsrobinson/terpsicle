@@ -76,7 +76,9 @@ function Settings({
   const setOpen = useTravelSettingsOpen((s) => s.setOpen);
   const id = useId();
   return (
-    <div className="border-hairline border-b">
+    // No rule of its own: the label under it draws the one between them
+    // (docs/RULES.md, R-D).
+    <div>
       {/* No tooltip: "Typical pace · … Change" says what it opens (RULES K3). */}
       <button
         type="button"
@@ -163,7 +165,6 @@ function Connections() {
                 </span>
               </WithTooltip>
             }
-            className={near.length === 0 ? "border-t-0" : undefined}
           />
           <ConnectionRows groups={apart} openId={openId} />
         </section>

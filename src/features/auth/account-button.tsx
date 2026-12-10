@@ -47,10 +47,14 @@ import { currentPath } from "./sign-in-panel";
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
   "max-md:min-h-7",
-  // Under 380px it's its icon alone, a square, so a 320px bar has room
-  // for the plan and its term in full (the tooltip and screen readers keep
-  // the words).
-  "max-[380px]:w-7 max-[380px]:px-0",
+  // Under 430px it's its icon alone, a square, so a phone's bar has room
+  // for the plan's name in full: with the words, "Copy of Plan A" was cut
+  // below 390px and fit at 390 with nothing to spare (review round 4), so
+  // the words wait for 40px more. The tooltip and screen readers keep them.
+  // 32px, the bar's icon buttons' width on a phone and the least a touch
+  // screen's bar gives a link (styles.css): its first paint's placeholder,
+  // a span the touch rule skips, is the same width as the link it becomes.
+  "max-[430px]:w-8 max-[430px]:px-0",
 );
 
 export function AccountButton({
@@ -392,12 +396,12 @@ function AccountItems({
   );
 }
 
-/** "Sign in": its words, or under 380px its icon with the words unseen. */
+/** "Sign in": its words, or under 430px its icon with the words unseen. */
 function SignInFace() {
   return (
     <>
-      <LogIn aria-hidden="true" className="hidden max-[380px]:block" />
-      <span className="max-[380px]:sr-only">Sign in</span>
+      <LogIn aria-hidden="true" className="hidden max-[430px]:block" />
+      <span className="max-[430px]:sr-only">Sign in</span>
     </>
   );
 }

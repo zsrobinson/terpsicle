@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Info, MoreHorizontal, TriangleAlert } from "lucide-react";
-import type { DragEvent } from "react";
+import type { DragEvent, ReactElement } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
@@ -616,16 +616,12 @@ export function EntryBlock({
       </li>
     );
 
-  const action =
-    entry.kind === "course"
-      ? `About ${entry.code}`
-      : entry.kind === "wildcard"
-        ? `Pick a course for ${entryName(entry)}`
-        : `What ${displayTitle(entry.title)} counts as`;
-  // The mark says there's a problem; the tooltip says which, so a glance
-  // doesn't need the Problems tab ("CMSC452 is usually spring only").
+  // The row's own words say what it is, so it has no tooltip of its own
+  // (docs/RULES.md, K3): one that named the row again ("Pick a course for
+  // Any DSHS course") sat over the row above. A row with a problem says
+  // which, the one thing it doesn't show ("CMSC452 is usually spring
+  // only"), to its right, clear of its neighbours.
   const first = problems[0];
-  const label = first ? `${action}. ${messageToText(first.title)}` : action;
 
   return (
     <ActionContextMenu
@@ -653,7 +649,7 @@ export function EntryBlock({
             "cursor-grab active:cursor-grabbing",
           )}
         >
-          <WithTooltip label={label}>
+          <MaybeTooltip label={first ? messageToText(first.title) : null}>
             <button
               type="button"
               // Which problem, not just that there is one: the tooltip that
@@ -696,7 +692,7 @@ export function EntryBlock({
             >
               {line}
             </button>
-          </WithTooltip>
+          </MaybeTooltip>
           <div className="shrink-0 pr-0.5">
             <BlockMenu entry={entry} />
           </div>
@@ -705,5 +701,21 @@ export function EntryBlock({
     >
       <BlockMenuItems entry={entry} />
     </ActionContextMenu>
+  );
+}
+
+/** A tooltip at the row's right when there's something to say, else none. */
+function MaybeTooltip({
+  label,
+  children,
+}: {
+  label: string | null;
+  children: ReactElement;
+}) {
+  if (label === null) return children;
+  return (
+    <WithTooltip label={label} side="right">
+      {children}
+    </WithTooltip>
   );
 }

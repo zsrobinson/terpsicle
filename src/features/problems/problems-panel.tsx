@@ -192,7 +192,7 @@ function Checking() {
       className="flex flex-col"
     >
       {[0.7, 0.55].map((w) => (
-        <div key={w} className="flex gap-3 border-hairline border-b px-4 py-3">
+        <div key={w} className="flex gap-3 px-4 py-3">
           <Skeleton className={cn("size-4", RADIUS.dot)} />
           <div className="flex flex-1 flex-col gap-1.5">
             <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />

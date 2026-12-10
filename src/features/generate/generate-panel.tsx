@@ -376,7 +376,7 @@ export function GeneratePanel() {
               needsCourse={needsCourse}
               inputRef={inputRef}
             />
-            <SectionHeader title="Filters" className="mt-4" />
+            <SectionHeader title="Filters" />
             <div className="px-4">
               <FilterFields
                 mustHaves={draft.mustHaves}

@@ -262,7 +262,7 @@ function DropdownMenuSubTrigger({
   return (
     <MenuPrimitive.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
-      className={cn(MENU_ITEM, "data-popup-open:bg-hover", className)}
+      className={cn(MENU_ITEM, "data-popup-open:bg-hover-weak", className)}
       {...props}
     >
       {children}

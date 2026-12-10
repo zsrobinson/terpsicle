@@ -34,6 +34,14 @@ export const SECTION_BAND =
   "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
+ * The space under every row: 2px, so two filled rows (the selected one and
+ * a hovered neighbour under the gliding fill) read as two, each with its
+ * own corners, never one block (review round 4). A bottom margin only, so
+ * the pitch is the same inside a list, across lists and in a flex column.
+ */
+export const ROW_GAP = "mb-0.5";
+
+/**
  * One row of any list. The rest of the props go to the row element (pointer
  * handlers, `data-*`, `aria-*`).
  */
@@ -97,6 +105,7 @@ export function ListRow({
         // gutter, and its hover and selected fills are rounded inside it at
         // the one item corner, 10px (docs/RULES.md, R2).
         "mx-2 flex gap-3 px-2",
+        ROW_GAP,
         RADIUS.row,
         arrive
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
@@ -160,9 +169,9 @@ export function GroupHeader({
   headingLevel?: 2 | 3 | 4;
   /**
    * A group inside a section (the instructors under a course's Sections):
-   * a half step lighter than the section's band, a step darker than its
-   * rows. Without it, the group is the section (Chat's courses, Plan's
-   * GenEd groups).
+   * a step under the section's label, set off by its words and space, never
+   * a rule: the one rule is between sections (docs/RULES.md, R-D). Without
+   * it, the group is the section (Chat's courses, Plan's GenEd groups).
    */
   nested?: boolean;
   className?: string;
@@ -201,9 +210,6 @@ export function GroupHeader({
       className={cn(
         SECTION_BAND,
         "text-muted",
-        // A group inside a section reads as its own small heading: a
-        // hairline above it once rows sit over it.
-        nested && "border-hairline/60 border-t",
         // Under a sticky section band.
         sticky && "sticky top-(--band-height) z-10",
         className,

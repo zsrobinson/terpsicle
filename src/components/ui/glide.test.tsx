@@ -198,4 +198,66 @@ describe("GlideFill", () => {
     expect(fill(container)).toHaveAttribute("data-shown", "true");
     expect(fill(container)?.style.transform).toBe("translate(0px, 32px)");
   });
+
+  it("clears the moment the pointer leaves, even off a control whose tooltip is open", () => {
+    // R-B: an open tooltip marks its trigger `data-popup-open`; that held
+    // the fill on a top-bar tab until reload.
+    const { container } = render(
+      <nav aria-label="Tabs" className={GLIDE_GROUP}>
+        <GlideFill />
+        <a href="/a" data-popup-open="">
+          A
+        </a>
+        <a href="/b">B</a>
+      </nav>,
+    );
+    const nav = screen.getByRole("navigation");
+    fireEvent.pointerMove(screen.getByRole("link", { name: "A" }), {
+      pointerType: "mouse",
+    });
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    fireEvent.pointerLeave(nav, { pointerType: "mouse" });
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+  });
+
+  it("clears over empty space beside an item, across the list", () => {
+    const { container } = render(
+      <nav aria-label="Footer" className={GLIDE_GROUP}>
+        <GlideFill />
+        <a href="/schedule">View schedule</a>
+        <a href="/todo">View todos</a>
+      </nav>,
+    );
+    const [one, two] = screen.getAllByRole("link");
+    if (!one || !two) throw new Error("two links");
+    // Two links down the list, each 120px wide in a 300px group.
+    one.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        right: 120,
+        top: 0,
+        bottom: 28,
+        width: 120,
+        height: 28,
+      }) as DOMRect;
+    two.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        right: 120,
+        top: 32,
+        bottom: 60,
+        width: 120,
+        height: 28,
+      }) as DOMRect;
+    const nav = screen.getByRole("navigation");
+    fireEvent.pointerMove(one, { pointerType: "mouse" });
+    expect(fill(container)).toHaveAttribute("data-shown", "true");
+    // Right of "View todos", in the group but beside no link.
+    fireEvent.pointerMove(nav, {
+      pointerType: "mouse",
+      clientX: 250,
+      clientY: 45,
+    });
+    expect(fill(container)).toHaveAttribute("data-shown", "false");
+  });
 });

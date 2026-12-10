@@ -163,8 +163,10 @@ function Row({
       }
     >
       {/* Seats sit on the codes' line, so the backup below gets the row's
-          width ("Seats 120 · Open 0 · Waitlist 14" beside it cut the instructor off). */}
-      <span className="flex items-baseline gap-2">
+          width ("Seats 120 · Open 0 · Waitlist 14" beside it cut the instructor off).
+          They wrap under the codes where the line is too narrow for both,
+          never running under the bell. */}
+      <span className="flex flex-wrap items-baseline gap-x-2">
         <span
           className={cn(
             "-ml-1 flex items-baseline font-semibold text-sm",

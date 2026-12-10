@@ -433,9 +433,6 @@
     width 0.45s var(--mk-spring),
     height 0.45s var(--mk-spring);
 }
-.mk-pill {
-  border-radius: 9999px;
-}
 /* Below a desktop the blocks are a line tall: the walk's pill sits at their
    right edge, so it never covers the next class's code, and on a phone it's
    its glyph alone. */
@@ -556,6 +553,21 @@
   left: 0;
   right: 0;
   bottom: 0;
+}
+/* Below a desktop the panel sits in the frame's lower corners: it takes
+   the frame's corner (RADIUS.container, R3), so no square corner pokes past
+   it. On a desktop it sits a pixel inside, a sidebar, square. */
+@media (max-width: 1023px) {
+  .mk-piece-problems > * {
+    overflow: hidden;
+    border-end-start-radius: var(--radius-xl);
+    border-end-end-radius: var(--radius-xl);
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mk-piece-problems > * {
+    border-end-end-radius: 0;
+  }
 }
 /* The step says it's Problems; the list gets the room. */
 .mk-problems-head,

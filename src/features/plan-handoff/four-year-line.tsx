@@ -39,7 +39,7 @@ export function FourYearLine({ plan }: { plan: Plan }) {
   return (
     <div
       data-testid="four-year-line"
-      className="space-y-1.5 border-hairline border-t px-4 py-3 text-muted text-xs"
+      className="space-y-1.5 px-4 py-3 text-muted text-xs"
     >
       {missing.length > 0 ? (
         <p>
