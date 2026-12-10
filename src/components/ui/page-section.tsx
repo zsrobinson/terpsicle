@@ -62,17 +62,19 @@ export function PageSection({
         size === "side"
           ? // A narrow column's sections stand apart by space alone (owner,
             // 2026-09-30: "we don't need a hairline on top of courses/grades").
-            "flex flex-col gap-4"
-          : "flex flex-col border-hairline border-t first:border-t-0 first:pt-0 [[data-slot=page-header]+&]:border-t-0 [[data-slot=page-header]+&]:pt-0",
+            "@container/section flex flex-col gap-4"
+          : "@container/section flex flex-col border-hairline border-t first:border-t-0 first:pt-0 [[data-slot=page-header]+&]:border-t-0 [[data-slot=page-header]+&]:pt-0",
         size === "page" ? "gap-2 pt-3" : size === "display" && "gap-4 pt-6",
         className,
       )}
     >
       <div
         className={cn(
-          // Too narrow for both (a phone at 320), the aside goes under the
-          // title rather than squeezing it onto two lines (RULES L4).
-          "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1",
+          // A section narrower than 22rem (a phone at 320) puts the aside
+          // under the title rather than squeezing it onto two lines (RULES
+          // L4). By the section's width, never its content's, so words
+          // arriving late never move what's below.
+          "flex items-baseline justify-between gap-3 @max-[22rem]/section:flex-col @max-[22rem]/section:items-start @max-[22rem]/section:gap-1",
           // A phone puts the aside under the larger title, not beside it.
           size === "display" &&
             "max-sm:flex-col max-sm:items-start max-sm:gap-1",
