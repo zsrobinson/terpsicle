@@ -75,8 +75,9 @@ export function TermSwitcher() {
   const trigger = useTriggerWidth();
 
   if (!terms || !term || !restored) return <TermPlaceholder failed={failed} />;
-  // A shared plan's term, read-only: the picker's own shape, so it lands at
-  // its slot's width (./term-slot) and nothing beside it moves (review
+  // A shared plan's term, read-only: the picker's own shape without its
+  // chevron, so it lands at its slot's width (./term-slot, sized for a
+  // shared link's read-only term) and nothing beside it moves (review
   // round 11: its full name and its own padding grew the slot 10px).
   if (sharing)
     return (
@@ -323,8 +324,8 @@ function TermItem({
  * What the term picker draws, and a shared plan's read-only term: its name
  * ("Spring ’27" until 1536px, where the Early access chip comes back, so
  * the tag and the plans' names fit), its Now or Next tag, which gives way
- * at level 5 (./bar-room), and the chevron, at every width. Read-only, the
- * chevron's room is kept, unseen, so both are one size.
+ * at level 5 (./bar-room), and the chevron, at every width. Read-only, no
+ * chevron and no room for one: its slot fits it (./term-slot).
  */
 function TermFace({
   term,
@@ -362,18 +363,20 @@ function TermFace({
       {tag ? (
         <span
           data-term-tag=""
-          className="flex [:root[data-bar-crowd~='5']_&]:hidden"
+          // And below 1024px on a shared link, for the shared pill's room
+          // (./shared-pill).
+          className="flex [:root[data-bar-crowd~='5']_&]:hidden max-lg:[:root[data-boot-shared]_&]:hidden"
         >
           <TermTag tag={tag} />
         </span>
       ) : null}
       {/* At every width: it's a menu, and one rule for the term at every
-          width (review round 12: none at 1280, one at 1680). */}
-      <ChevronDown
-        data-icon="inline-end"
-        aria-hidden="true"
-        className={cn(readOnly && "invisible")}
-      />
+          width (review round 12: none at 1280, one at 1680). Read-only,
+          none, and no room for one: a hidden chevron's room was a 34px
+          hole before the slash (the owner, review round 13). */}
+      {readOnly ? null : (
+        <ChevronDown data-icon="inline-end" aria-hidden="true" />
+      )}
     </>
   );
 }

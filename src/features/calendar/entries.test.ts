@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { meetingKindWords } from "~/features/course-details/words";
-import { blockRows, codeLines, kindWord, wholeLines } from "./entries";
+import {
+  blockRows,
+  codeLines,
+  fitsPlace,
+  kindWord,
+  wholeLines,
+} from "./entries";
 
 describe("kindWord", () => {
   it("says the whole word where a block has room for it", () => {
@@ -107,5 +113,19 @@ describe("whole lines in a block", () => {
       null,
     ]);
     expect(wholeLines(["a", "b"], 5)).toEqual(["a", "b"]);
+  });
+});
+
+describe("fitsPlace", () => {
+  // A place is whole or not drawn (docs/RULES.md, T8; review round 13:
+  // "SYM 02…" in HIST200's 768px block). "SYM 0215" draws 45.7px.
+  it("fits a place only in room for all of it", () => {
+    expect(fitsPlace("SYM 0215", 56)).toBe(true);
+    expect(fitsPlace("SYM 0215", 45)).toBe(false);
+    expect(fitsPlace("SYM 0215", null)).toBe(true);
+    // Never less than it draws, here or where text draws wider: "MTH
+    // 0303" is 48.75px in one browser and 51 in another.
+    expect(fitsPlace("ESJ 0202", 46)).toBe(false);
+    expect(fitsPlace("MTH 0303", 51)).toBe(false);
   });
 });

@@ -279,10 +279,17 @@ function useDroppedStays(line: RefObject<HTMLElement | null>) {
         for (const part of el.querySelectorAll(":scope > [data-dropped]"))
           part.removeAttribute("data-dropped");
       }
+      // What follows a dropped part drops with it: the term's tag never
+      // shows without the term it tags (review round 13: at 768px the
+      // term wrapped away and "Next" took its place, naming nothing).
       const top = el.getBoundingClientRect().top;
-      for (const part of el.children)
-        if (part.getBoundingClientRect().top > top + 1)
-          part.setAttribute("data-dropped", "");
+      let dropping = false;
+      for (const part of el.children) {
+        dropping ||=
+          part.hasAttribute("data-dropped") ||
+          part.getBoundingClientRect().top > top + 1;
+        if (dropping) part.setAttribute("data-dropped", "");
+      }
     };
     mark();
     if (typeof ResizeObserver === "undefined") return;

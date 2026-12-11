@@ -70,8 +70,8 @@ const CONTROLS =
  * crossing the open product or rail tab faded out and back in), so over one
  * of these the item lets go of its own copy (`data-glide-covered`,
  * styles.css) and the fill stands in for it: one layer, the same look, and
- * hovering it changes nothing. A selected item on a surface of its own (a
- * tinted product tab, the bar's open plan tab on paper) covers the fill.
+ * hovering it changes nothing. A selected item on a surface of its own (the
+ * bar's open plan tab, Rhea's raised pill on paper) covers the fill.
  */
 const SAME_AS_FILL = ".bg-hover-weak";
 

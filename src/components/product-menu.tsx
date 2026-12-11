@@ -27,9 +27,9 @@ import { LegalMenuItems } from "./legal-menu-items";
 // (~/components/tab-bar), except on pages without one (sign-in, admin,
 // `/privacy`), where it's the kit's action menu as a sheet. Home leads the
 // list, as it leads the phone's tab bar: at these widths the wordmark opens
-// this menu instead of going Home. The one you're in wears its soft color
-// and a check. No paths, counts or badges: nothing
-// here pulls you into another product. Then the marketing page at `/?stay`,
+// this menu instead of going Home. The one you're in has its check and
+// medium words, no tint (docs/decisions.md, "Selected has two looks").
+// No paths, counts or badges: nothing here pulls you into another product. Then the marketing page at `/?stay`,
 // which returning visitors would otherwise skip, and the "Early access"
 // note (the bar's chip, which narrower bars don't show). Plain links: the
 // shell also renders outside a router (tests), and `/`'s head script needs a
@@ -42,34 +42,38 @@ import { LegalMenuItems } from "./legal-menu-items";
 // The scheduler's bar folds the wordmark's name first (level 6), then the
 // product's (level 7), so the product you're in keeps its name the longest
 // (~/features/schedule/bar-room; docs/RULES.md, R-A).
-const WORDMARK_NAME = "flex [:root[data-bar-crowd~='6']_&]:sr-only";
+// Below 1024px a shared link's bar folds it too: the shared pill's
+// "Save a copy" and ✕ need the room (review round 13: at 768px they drew
+// under Share), and no level applies there.
+const WORDMARK_NAME =
+  "flex [:root[data-bar-crowd~='6']_&]:sr-only max-lg:[:root[data-boot-shared]_&]:sr-only";
 const HERE_NAME = "flex [:root[data-bar-crowd~='7']_&]:sr-only";
 
 /** What Home holds, as each product's line says what it's for. */
 const HOME_HINT = "Today's classes and what's due";
 
-const CURRENT: Record<ProductId, string> = {
-  schedule:
-    "bg-product-schedule-soft data-highlighted:bg-product-schedule-soft",
-  reviews: "bg-product-reviews-soft data-highlighted:bg-product-reviews-soft",
-  chat: "bg-product-chat-soft data-highlighted:bg-product-chat-soft",
-  plan: "bg-product-plan-soft data-highlighted:bg-product-plan-soft",
-  todo: "bg-product-todo-soft data-highlighted:bg-product-todo-soft",
-};
-
 export function ProductMenu({
   compact = false,
   current,
   home = false,
+  page,
 }: {
   compact?: boolean;
   /** The product you're in; null on Settings and the site's own pages. */
   current: ProductId | null;
   /** You're on Home. */
   home?: boolean;
+  /**
+   * Where you are off the products ("Home", "Settings"): named where a
+   * product would be, so every bar reads "terpsicle / Here ⌄" (review
+   * round 13: "terpsicle / Schedule ⌄" on Schedule, "terpsicle ⌄ | Home"
+   * on Home).
+   */
+  page?: string;
 }) {
   const flags = useAccount((s) => s.flags);
   const here = PRODUCTS.find((p) => p.id === current) ?? null;
+  const hereName = here?.label ?? page;
   return (
     <ActionMenu
       title="Products"
@@ -92,17 +96,17 @@ export function ProductMenu({
               <Wordmark />
             </span>
           )}
-          {here && !compact ? (
+          {hereName && !compact ? (
             <>
               <span aria-hidden="true" className="text-faint">
                 /
               </span>
-              <Mark id={here.id} size={20} />
+              {here ? <Mark id={here.id} size={20} /> : null}
               <span
                 data-menu-name="here"
                 className={cn("font-semibold text-sm", HERE_NAME)}
               >
-                {here.label}
+                {hereName}
               </span>
             </>
           ) : null}
@@ -130,7 +134,6 @@ export function ProductMenu({
             }
             tooltip={link.outside ? link.tooltip : undefined}
             current={product.id === current}
-            currentClassName={CURRENT[product.id]}
             hint={link.outside ? link.hint : product.hint}
             // Sized: menu items shrink unsized icons to 14px. 30px is 3px units.
             icon={<Mark id={product.id} size={30} className="size-7.5" />}

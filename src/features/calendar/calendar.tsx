@@ -61,30 +61,29 @@ import { CalendarViewSwitch, DayAgenda, DayAgendaSkeleton } from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
+  blockLinePx,
   ClassBlock,
   Ghost,
   laneStyle,
+  MoreBlock,
   type NavProps,
   RemovedSlot,
+  TravelMark,
   TravelPill,
 } from "./entries";
 import { moveFocus, NAV_KEYS, type NavItem, tabStop } from "./keyboard";
 import {
-  type Box,
   type CalendarModel,
   type ClassEntry,
-  clearPillSpot,
+  foldLanes,
   ghostLanesFor,
   ghostScrollDelta,
   MAX_GHOST_LANES,
-  PILL_WIDTH,
-  type Pill,
-  type PillSpot,
   packDay,
   pillsWhileComparing,
+  placePills,
   planHours,
   previewOrder,
-  spreadPills,
   stepPreview,
   type Timed,
 } from "./layout";
@@ -161,6 +160,11 @@ export function Calendar() {
   );
   const hours = useWeekHours(current);
   const problems = usePlanProblemsState();
+  // The overlap hint counts what Problems lists (review round 13).
+  const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;
+  // Whether the week draws a walk's pill: one fits only in its own gap
+  // (T9), so the walk hint waits for one on screen.
+  const [pillDrawn, setPillDrawn] = useState(false);
   // One hint at a time, and only while the canvas has nothing else to say
   // (the hints below): ./one-hint.
   const oneHint = useOneHint(
@@ -172,7 +176,7 @@ export function Calendar() {
           classOnWeek: model.columns.some((c) =>
             c.entryItems.some((e) => e.kind === "class"),
           ),
-          walkPill: model.columns.some((c) => c.pills.length > 0),
+          walkPill: pillDrawn,
           canvasBusy:
             view.previewing !== null ||
             model.ghost !== null ||
@@ -260,7 +264,7 @@ export function Calendar() {
   ) : previewing === "generate" ? (
     <GenerateHint />
   ) : oneHint ? (
-    <OneHint id={oneHint} />
+    <OneHint id={oneHint} overlaps={overlaps} />
   ) : null;
 
   return (
@@ -291,7 +295,7 @@ export function Calendar() {
             </div>
           ) : null}
           <UntimedStrip sections={model.untimed} onOpen={openCourse} />
-          <OneHintAnnouncer id={oneHint} />
+          <OneHintAnnouncer id={oneHint} overlaps={overlaps} />
         </>
       }
     >
@@ -304,6 +308,7 @@ export function Calendar() {
           seats={view.seats}
           watched={watched}
           registered={registered}
+          onPillDrawn={setPillDrawn}
         />
       )}
     </WeekFrame>
@@ -554,32 +559,6 @@ function useClearStalePreview(model: CalendarModel | null) {
   }, [ghostCourse]);
 }
 
-/**
- * Halfway through a short gap, as in the prototype; just under the earlier
- * class in a long one, so the pill reads as leaving that class rather than
- * floating mid-afternoon.
- */
-function pillTop(pill: Pill, layout: CalendarLayout): number {
-  const from = layout.yOf(pill.connection.from.time);
-  return Math.min(layout.yOf(pill.at), from + 14);
-}
-
-function placePills(
-  pills: readonly Pill[],
-  layout: CalendarLayout,
-  colWidth: number,
-) {
-  const spots = spreadPills(
-    pills.map((pill) => pillTop(pill, layout)),
-    colWidth,
-  );
-  return pills.map((pill, i) => ({
-    pill,
-    top: spots[i]?.top ?? 0,
-    x: spots[i]?.x ?? 0.5,
-  }));
-}
-
 interface DragState {
   fromCol: number;
   toCol: number;
@@ -595,9 +574,12 @@ function Grid({
   seats,
   watched,
   registered,
+  onPillDrawn,
 }: {
   model: CalendarModel;
   layout: CalendarLayout;
+  /** Whether any walk's pill is drawn, for the walk hint. */
+  onPillDrawn?: (drawn: boolean) => void;
   readOnly: boolean;
   /** Sections of a previewed plan that differ from the open plan. */
   changed: ReadonlySet<string> | null;
@@ -700,21 +682,6 @@ function Grid({
   }, []);
   useEffect(() => () => clearTimeout(hintTimer.current), []);
   useScrollToGhosts(ref, model, layout);
-  // Where each travel pill is drawn so it covers no block's words
-  // (docs/RULES.md, T9): measured from the words as drawn, after layout.
-  const [pillSpots, setPillSpots] = useState<Record<string, PillSpot>>({});
-  const pillWidths = useRef(new Map<string, number>());
-  const [fontsTick, setFontsTick] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void document.fonts?.ready.then(() => {
-      if (live) setFontsTick((t) => t + 1);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
   const n = model.columns.length;
   const colWidth = n > 0 ? width / n : 0;
   // Narrow days (a phone, a wide sidebar on a small laptop) fit fewer
@@ -819,109 +786,46 @@ function Grid({
   });
 
   // The keyboard (keyboard.ts): one Tab stop, arrows between everything.
-  const placed = columns.map((column, col) => ({
-    column,
-    col,
-    pills: placePills(
-      pillsWhileComparing(column.pills, ghostCourse),
-      layout,
-      colWidth,
-    ),
-  }));
-  const days = placed.map((day) => ({
-    ...day,
-    pills: day.pills.flatMap((p) => {
-      const key = `${day.column.day}:${p.pill.key}`;
-      const spot = pillSpots[key];
-      if (spot === "hidden") return [];
-      return [
-        {
-          ...p,
-          spotKey: key,
-          top: p.top + (spot?.dy ?? 0),
-          dx: spot?.dx ?? 0,
-          compact: spot?.compact ?? false,
-        },
-      ];
-    }),
-  }));
-  // No pill covers a block's words (review round 12: in narrow columns the
-  // pills between back-to-back classes hid "351", "400" and MATH240's
-  // code). Every render: the words move with the blocks, and a spot that
-  // doesn't change sets nothing.
-  useLayoutEffect(() => {
-    const grid = ref.current;
-    if (!grid) return;
-    for (const el of grid.querySelectorAll<HTMLElement>(
-      "[data-pill-key]:not([data-compact])",
-    )) {
-      const drawn = el.firstElementChild;
-      const key = el.dataset.pillKey;
-      if (key && drawn instanceof HTMLElement && drawn.offsetWidth > 0)
-        pillWidths.current.set(key, drawn.offsetWidth);
-    }
-    const next: Record<string, PillSpot> = {};
-    for (const { column, pills } of placed) {
-      if (pills.length === 0) continue;
-      const col = grid.querySelector<HTMLElement>(`[data-day="${column.day}"]`);
-      if (!col) continue;
-      const c = col.getBoundingClientRect();
-      // Not laid out yet (or no layout at all, as in jsdom): left as placed.
-      if (c.width <= 0 || c.height <= 0) continue;
-      const words: Box[] = [];
-      const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        const parent = n.parentElement;
-        if (
-          !n.textContent?.trim() ||
-          !parent ||
-          parent.closest("[data-verdict], .sr-only")
-        )
-          continue;
-        const range = document.createRange();
-        range.selectNodeContents(n);
-        for (const r of range.getClientRects())
-          if (r.width > 0 && r.height > 0)
-            words.push({
-              left: r.left - c.left,
-              right: r.right - c.left,
-              top: r.top - c.top,
-              bottom: r.bottom - c.top,
-            });
-      }
-      const order = [...pills].sort((a, b) => a.top - b.top);
-      for (const { pill, top, x } of order) {
-        const key = `${column.day}:${pill.key}`;
-        const width = pillWidths.current.get(key) ?? PILL_WIDTH;
-        const spot = clearPillSpot({ cx: x * c.width, cy: top, width }, words, {
-          width: c.width,
-          height: c.height,
-        });
-        next[key] = spot;
-        if (spot === "hidden") continue;
-        const w = spot.compact ? 20 : width;
-        const cx = x * c.width + spot.dx;
-        // The next pill keeps clear of this one too.
-        words.push({
-          left: cx - w / 2,
-          right: cx + w / 2,
-          top: top + spot.dy - 10,
-          bottom: top + spot.dy + 10,
-        });
-      }
-    }
-    setPillSpots((current) =>
-      JSON.stringify(current) === JSON.stringify(next) ? current : next,
-    );
+  // Each pill only in its own gap, whole, or not at all (docs/RULES.md, T9).
+  const pillScale = blockLinePx() / 13;
+  const days = columns.map((unfolded, col) => {
+    // Side-by-side classes too narrow to name fold into "+N" (T8), while
+    // no course's sections share their lanes.
+    const { entries, more } =
+      unfolded.ghosts.length === 0
+        ? foldLanes(unfolded.entries, colWidth)
+        : { entries: unfolded.entries, more: [] };
+    const column = { ...unfolded, entries };
+    return {
+      column,
+      col,
+      more,
+      walks: pillsWhileComparing(column.pills, ghostCourse).length,
+      pills: placePills(
+        pillsWhileComparing(column.pills, ghostCourse),
+        entries,
+        layout.yOf,
+        colWidth,
+        pillScale,
+        more,
+      ),
+    };
   });
-  // The fonts' arrival moves the words: it renders again, and that measures.
-  void fontsTick;
-  const navItems: NavItem[] = days.flatMap(({ column, col, pills }) => [
+  const pillDrawn = days.some((day) => day.pills.length > 0);
+  useEffect(() => onPillDrawn?.(pillDrawn), [onPillDrawn, pillDrawn]);
+  useEffect(() => () => onPillDrawn?.(false), [onPillDrawn]);
+  const navItems: NavItem[] = days.flatMap(({ column, col, pills, more }) => [
     ...column.entries.map((e) => ({
       key: `c:${e.key}`,
       col,
       start: e.start,
       lane: e.lane,
+    })),
+    ...more.map((m) => ({
+      key: `c:${m.key}`,
+      col,
+      start: m.start,
+      lane: m.lane,
     })),
     ...column.ghosts
       .filter((g) => !g.overlay)
@@ -1025,7 +929,7 @@ function Grid({
         Arrow keys move around the calendar: left and right change the day, up
         and down go through the day. To block off time, use the Blocks tab.
       </p>
-      {days.map(({ column, pills }) => {
+      {days.map(({ column, pills, more, walks }) => {
         // Reading order is time order, so a screen reader hears "STAT400,
         // 8 min walk, CMSC351" the way the day goes.
         const things: { start: number; lane: number; node: ReactNode }[] = [];
@@ -1112,6 +1016,20 @@ function Grid({
               ),
           });
         }
+        for (const entry of more)
+          things.push({
+            start: entry.start,
+            lane: entry.lane,
+            node: (
+              <MoreBlock
+                key={entry.key}
+                entry={entry}
+                style={laneStyle(entry, layout.yOf)}
+                onOpenCourse={openCourse}
+                nav={nav(`c:${entry.key}`)}
+              />
+            ),
+          });
         for (const ghost of column.ghosts)
           things.push({
             start: ghost.start,
@@ -1129,30 +1047,42 @@ function Grid({
               />
             ),
           });
-        for (const { pill, top, x, dx, compact, spotKey } of pills)
+        for (const placed of pills) {
+          const { pill } = placed;
+          const selected =
+            stackTop?.kind === "connection" &&
+            stackTop.connectionId === pill.connection.id;
           things.push({
             start: pill.at,
             lane: 0,
-            node: (
-              <TravelPill
-                key={pill.key}
-                pill={pill}
-                top={top}
-                x={x}
-                dx={dx}
-                compact={compact}
-                spotKey={spotKey}
-                travel={travel}
-                selected={
-                  stackTop?.kind === "connection" &&
-                  stackTop.connectionId === pill.connection.id
-                }
-                onOpen={openConnection}
-                onIntent={preloadConnection}
-                nav={nav(`p:${column.day}:${pill.key}`)}
-              />
-            ),
+            node:
+              placed.form === "pill" ? (
+                <TravelPill
+                  key={pill.key}
+                  pill={pill}
+                  top={placed.top}
+                  x={placed.x}
+                  travel={travel}
+                  selected={selected}
+                  onOpen={openConnection}
+                  onIntent={preloadConnection}
+                  nav={nav(`p:${column.day}:${pill.key}`)}
+                />
+              ) : (
+                <TravelMark
+                  key={pill.key}
+                  pill={pill}
+                  bar={placed.bar}
+                  hit={placed.hit}
+                  travel={travel}
+                  selected={selected}
+                  onOpen={openConnection}
+                  onIntent={preloadConnection}
+                  nav={nav(`p:${column.day}:${pill.key}`)}
+                />
+              ),
           });
+        }
         things.sort((a, b) => a.start - b.start || a.lane - b.lane);
         return (
           // Screen readers hear which day they're in as they move through.
@@ -1163,6 +1093,9 @@ function Grid({
             aria-label={DAY_LONG_NAMES[column.day]}
             data-empty=""
             data-day={column.day}
+            // The day's walks, drawn or not (a pill or a mark where its gap
+            // holds one, T9): what e2e/travel-pills.spec.ts counts against.
+            data-walks={walks}
             className="relative h-full min-w-0 flex-1"
           >
             {things.map((thing) => thing.node)}

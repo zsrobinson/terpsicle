@@ -11,7 +11,7 @@ import { WithTooltip } from "./tooltip";
 // pill"): a real link the router preloads on intent, at least 44px square,
 // pressing to the soft gray at once and ticking on an iPhone. The tab you're
 // on is `aria-current`, drawn as the kit's `SlidingPill` (~/ui/sliding-pill)
-// in its product's soft tint, its mark in color; the others are their marks
+// on the hover's own fill, its mark in color; the others are their marks
 // alone, in gray at half strength. The workbench drawer's tool strip draws
 // the same pill. Tapping the current tab again doesn't navigate, it
 // calls `onReselect` (back to the top, as iOS does). A tab that leaves
@@ -24,7 +24,6 @@ export function TabBarItem({
   icon,
   tooltip,
   current,
-  tint,
   onReselect,
   outside,
 }: {
@@ -35,8 +34,6 @@ export function TabBarItem({
   icon: ReactNode;
   tooltip: string;
   current: boolean;
-  /** The pill's fill while current: the product's soft tint class. */
-  tint: string;
   /** A tap on the tab you're already on. */
   onReselect?: () => void;
   /** Another site's name: it opens in a new tab (`to` is its address). */
@@ -51,7 +48,6 @@ export function TabBarItem({
     <>
       <SlidingPill
         current={current}
-        tint={tint}
         icon={icon}
         label={label}
         after={

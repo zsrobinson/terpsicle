@@ -7,7 +7,7 @@ import {
   GraduationCap,
   Hash,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { GEN_ED_LABELS, type GenEdCode } from "~/core/schema";
 import {
   CREDIT_OPTIONS,
@@ -67,11 +67,17 @@ export function FilterChips({
   filters,
   onChange,
   show = ALL_FILTERS,
+  onMenuOpenChange,
 }: {
   filters: SearchFilters;
   /** A chip changed: the new filters, and which chip. */
   onChange: (next: SearchFilters, name: FilterName) => void;
   show?: readonly FilterName[];
+  /**
+   * A chip's menu opened or closed: what's under the chips holds its
+   * layout while one is open (docs/RULES.md, R-A).
+   */
+  onMenuOpenChange?: (open: boolean) => void;
 }) {
   const change = (name: FilterName, next: SearchFilters) =>
     onChange(next, name);
@@ -121,6 +127,7 @@ export function FilterChips({
             })
           }
           heading="Counts for all of"
+          onOpenChange={onMenuOpenChange}
         />
       ) : null}
       {show.includes("credits") ? (
@@ -145,6 +152,7 @@ export function FilterChips({
               credits: toggle(filters.credits, n),
             })
           }
+          onOpenChange={onMenuOpenChange}
         />
       ) : null}
       {show.includes("open-seats") ? (
@@ -177,6 +185,7 @@ export function FilterChips({
           onToggle={(n) =>
             change("level", { ...filters, levels: toggle(filters.levels, n) })
           }
+          onOpenChange={onMenuOpenChange}
         />
       ) : null}
     </div>
@@ -225,6 +234,7 @@ function MultiChip<T extends string | number>({
   shown,
   many,
   heading,
+  onOpenChange,
 }: {
   label: string;
   icon: ReactNode;
@@ -239,6 +249,7 @@ function MultiChip<T extends string | number>({
   /** Three picks or more, counted: "3 levels". */
   many: string;
   heading?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const active = picked.length > 0;
   const ordered = options
@@ -252,25 +263,37 @@ function MultiChip<T extends string | number>({
     : ordered.length > 2
       ? `${ordered.length} ${many}`
       : (shown ?? ((p) => p.join(", ")))(ordered);
-  // While its menu is open the chip keeps the words it opened with, and
-  // takes its picks' words as the menu closes: new words change its width,
-  // which rewrapped the row and moved the results under the open menu
-  // (review round 12: "2 credits" widened Credits 103 to 113px and moved
-  // the results 32px; docs/RULES.md, R-A). The results still narrow live.
-  const [held, setHeld] = useState<string | null>(null);
+  // While its menu is open the chip keeps the words and the width it opened
+  // with, and turns on (its check) at once: the menu's row says what was
+  // picked. Its words become the picks as the menu closes, the row
+  // rewrapping with them in one step while nothing is under the pointer
+  // (the owner, review round 13: new words that widened it moved the row
+  // under the open menu, round 12; words cut to "2 cred…" to keep its
+  // width, round 13, read as broken). docs/RULES.md, R-A, C1.
+  const chip = useRef<HTMLButtonElement>(null);
+  const [held, setHeld] = useState<{ words: string; width: number } | null>(
+    null,
+  );
   return (
     <ActionMenu
       title={label}
       tooltip={tooltip}
       className="min-w-[200px]"
-      onOpenChange={(open) => setHeld(open ? words : null)}
+      onOpenChange={(open) => {
+        const width = chip.current?.getBoundingClientRect().width;
+        setHeld(open && width !== undefined ? { words, width } : null);
+        onOpenChange?.(open);
+      }}
       trigger={
         <Chip
+          ref={chip}
           on={active}
           icon={icon}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
+          data-held={held === null ? undefined : ""}
+          style={held === null ? undefined : { width: held.width }}
         >
-          {held ?? words}
+          {held?.words ?? words}
           {/* Rhea's inline-end icon: the chip's end tightens around it. */}
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>

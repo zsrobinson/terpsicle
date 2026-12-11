@@ -7,6 +7,10 @@ import { OPEN_VIEW } from "./sidebar";
 
 test.skip(({ isMobile }) => isMobile, "desktop interactions");
 
+// The demo's walks are in 10-minute gaps, and a pill is drawn only where
+// its gap holds it whole (docs/RULES.md, T9): a week tall enough for them.
+test.use({ viewport: { width: 1280, height: 1300 } });
+
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -95,4 +99,27 @@ test("details draw UMD's route; Accessible routes changes the estimate", async (
   // The accessible ESJ → CSI path is longer: 9 min instead of 8.
   await expect(mondayPill(page)).toHaveText("9 min");
   await expect(page.getByText(/step-free/i)).toHaveCount(0);
+});
+
+// Review round 13 (docs/RULES.md, T3): "Accessible routes" was 14px and
+// bolder beside "Your pace" and "Extra time per trip" (12px, 500). All
+// three are the settings' one label.
+test("the settings' three labels are one size and weight", async ({ page }) => {
+  await page.getByRole("button", { name: "Travel", exact: true }).click();
+  await sidebar(page)
+    .getByRole("button", {
+      name: /Typical pace · no extra time · standard routes/,
+    })
+    .click();
+  const looks = await Promise.all(
+    ["Your pace", "Accessible routes", "Extra time per trip"].map((words) =>
+      sidebar(page)
+        .getByText(words, { exact: true })
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+          return `${style.fontSize} ${style.fontWeight} ${style.color}`;
+        }),
+    ),
+  );
+  expect(new Set(looks).size, looks.join(" | ")).toBe(1);
 });

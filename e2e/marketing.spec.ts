@@ -242,6 +242,18 @@ for (const width of [1024, 1100, 1280, 1440])
         ),
       );
       expect(crowded, `stage ${n}`).toEqual([]);
+      // Every time a block shows is said whole, as the app says it, with
+      // its am or pm ("9:30am", "10–10:50am"), or isn't shown: never
+      // "9:30" beside "10–10:50am" (review round 13).
+      const times = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".mk-block .tnum")]
+          .filter((e) => e.getClientRects().length > 0)
+          .map((e) => e.innerText.trim()),
+      );
+      for (const time of times)
+        expect(time, `stage ${n}`).toMatch(
+          /^\d{1,2}(:\d\d)?([ap]m)?(–\d{1,2}(:\d\d)?)?[ap]m$/,
+        );
     }
     // Plan's card ends above Todo's, so neither covers the other's words.
     const plan = await page.locator(".mk-piece-plan").boundingBox();

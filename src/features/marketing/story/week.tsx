@@ -150,17 +150,13 @@ export function Week({
                     </span>
                     {e.lanes > 1 ? (
                       // Two classes side by side: the start time whole
-                      // where it fits ("9:30am"), else its digits ("9:30"),
-                      // else none; never "9:30a…" (marketing.css picks one
-                      // by the block's width; review round 12).
-                      <>
-                        <span className="mk-block-line mk-block-time tnum whitespace-nowrap text-2xs opacity-80">
-                          {clock(e.start)}
-                        </span>
-                        <span className="mk-block-line mk-block-time-short tnum whitespace-nowrap text-2xs opacity-80">
-                          {clock(e.start).replace(/[ap]m$/, "")}
-                        </span>
-                      </>
+                      // where it fits ("9:30am"), else none, as the
+                      // scheduler's blocks say it; never "9:30a…", and
+                      // never digits alone beside "10–10:50am" (review
+                      // rounds 12 and 13; marketing.css).
+                      <span className="mk-block-line mk-block-time tnum whitespace-nowrap text-2xs opacity-80">
+                        {clock(e.start)}
+                      </span>
                     ) : (
                       <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
                         {clockRange(e.start, e.end)}

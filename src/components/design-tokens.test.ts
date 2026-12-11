@@ -185,6 +185,19 @@ const RULES = {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded-full(?=$|[\s"'`])/g,
     comments: false,
   },
+  /**
+   * bg-product-chat-soft, aria-[current=page]:bg-product-plan-soft: a
+   * product's tint as a fill. Selected has two looks only (docs/RULES.md,
+   * C3, the owner, review round 13): navigation's current item is the
+   * hover's own fill and medium words; a tab inside a page or a segment is
+   * Rhea's raised pill. A tint is neither, so it marks nothing selected; it
+   * may only paint a surface of its own (TINT_SURFACE_FILES).
+   */
+  tintFill: {
+    pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*bg-product-[a-z]+-soft(?=$|[\s"'`])/g,
+    tsxOnly: true,
+    comments: false,
+  },
   /** rounded-[7px]: an arbitrary corner is off the scale (R5). */
   radiusArbitrary: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded(?:-[a-z]+)?-\[[^\]]*\]/g,
@@ -203,6 +216,20 @@ const ROUND_FULL_FILES = new Set([
   "/src/components/ui/sheet.tsx",
   "/src/components/ui/skeleton.tsx",
   "/src/components/ui/google-button.tsx",
+]);
+
+/**
+ * Where a product's tint paints a surface or a mark, never a selection:
+ * Reviews' rating band, the marketing story's Plan card, a gen-ed's planned
+ * pip, Todo's today mark and a date the composer read. Never add a selected
+ * or current item here (docs/RULES.md, C3).
+ */
+const TINT_SURFACE_FILES = new Set([
+  "/src/features/reviews/instructor-page.tsx",
+  "/src/features/marketing/story/pieces.tsx",
+  "/src/features/four-year/gen-ed-panel.tsx",
+  "/src/features/todo/calendar.tsx",
+  "/src/features/todo/composer.tsx",
 ]);
 
 /** Features and routes: where corners come only from the kit. */
@@ -485,6 +512,21 @@ describe("the rules", () => {
     ).toBe(0);
   });
 
+  it("catch a product's tint used as a fill", () => {
+    expect(
+      bad(
+        `"aria-[current=page]:bg-product-schedule-soft", "bg-product-chat-soft data-highlighted:bg-product-chat-soft"`,
+        RULES.tintFill,
+      ),
+    ).toBe(3);
+    expect(
+      bad(
+        `className="bg-hover-weak text-product-plan-text bg-product-plan-line"`,
+        RULES.tintFill,
+      ),
+    ).toBe(0);
+  });
+
   it("catch corners written by hand, round ones and arbitrary ones", () => {
     expect(
       bad(
@@ -707,6 +749,20 @@ describe("the UI", () => {
     expect(offenders).toEqual([]);
     for (const file of SIGN_IN_CALLOUTS)
       expect(SOURCES[file], `${file} is gone: delete it`).toBeDefined();
+  });
+
+  it("marks nothing selected with a product's tint (two selected looks only)", () => {
+    const sources = Object.fromEntries(
+      Object.entries(SOURCES).filter(([file]) => !TINT_SURFACE_FILES.has(file)),
+    );
+    expect(scan(sources, RULES.tintFill)).toEqual([]);
+    for (const file of TINT_SURFACE_FILES) {
+      expect(SOURCES[file], `${file} is gone: delete it`).toBeDefined();
+      expect(
+        scan({ [file]: SOURCES[file] ?? "" }, RULES.tintFill),
+        `${file} has no tint: delete it from TINT_SURFACE_FILES`,
+      ).not.toEqual([]);
+    }
   });
 
   it("never sets a label bold but light (font-medium text-muted)", () => {

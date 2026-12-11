@@ -45,10 +45,15 @@ const EXTRAS_FROM = 1680;
 const PART_GAP = 8;
 /**
  * The tabs' gap, and the room a tab's padding takes beside its name: 10px
- * before it, and the 32px every tab keeps for its … after it (./plan-tabs).
+ * each side, and nothing more (./plan-tabs; review round 13 took out the
+ * 32px every tab kept for a … of its own).
  */
 const TAB_GAP = 4;
-const TAB_PAD = 42;
+const TAB_PAD = 20;
+/** Less than this short of a fit still fits: measuring's noise. */
+const FIT_GIVE = 0.1;
+/** The open schedule's one …, after the tabs (./plan-tabs). */
+const SCHEDULE_MENU = 28;
 /** The term picker's gap before its tag (./term-slot, `TERM_TRIGGER`). */
 const TERM_GAP = 4;
 /** The parts whose widths are kept to weigh them while they're folded. */
@@ -96,7 +101,12 @@ export function barCrowd(input: {
   for (let level = 0; level <= grows.length; level++) {
     // Collapsed: every stage up to `level`; shown: the rest.
     const shown = grows.slice(level).reduce((sum, g) => sum + g, 0);
-    if (room - shown >= need + (level < now ? 1 : 0)) return level as BarCrowd;
+    // A hair's give: a part measured at 77.953px one pass and kept as
+    // 77.95 the next put an exact fit 0.05px short, and the pixel of
+    // hysteresis then held the deeper level until a reload (review round
+    // 13, 1024px: level 7 before a reload, 6 after).
+    if (room - shown + FIT_GIVE >= need + (level < now ? 1 : 0))
+      return level as BarCrowd;
   }
   return lastGiving(grows);
 }
@@ -345,8 +355,8 @@ export function useBarRoom(
       // Every schedule's whole tab: the drawn ones measured, the rest set in
       // the drawn ones' type.
       const tabs = [...nav.querySelectorAll<HTMLElement>("li[data-plan-id]")];
-      // Each takes the room of its name in medium and of its … whether
-      // it's open or not (./plan-tabs), so `whole` is what it takes open.
+      // Each takes the room of its name in medium whether it's open or
+      // not (./plan-tabs), so `whole` is what it takes open.
       const drawn = tabs.map((li) => ({
         text: li.querySelector(".truncate")?.textContent ?? "",
         whole: li.getBoundingClientRect().width + nameLacks(li),
@@ -365,7 +375,12 @@ export function useBarRoom(
         nav
           .querySelector<HTMLElement>("[aria-label='New schedule']")
           ?.getBoundingClientRect().width ?? 28;
-      need += plus + TAB_GAP * names.length;
+      // And the open schedule's one … after the tabs, with its gap.
+      const options =
+        nav
+          .querySelector<HTMLElement>("[data-schedule-menu]")
+          ?.getBoundingClientRect().width ?? SCHEDULE_MENU;
+      need += plus + options + TAB_GAP * (names.length + 1);
 
       const room = parent.clientWidth + shown;
       const grows = [

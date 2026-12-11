@@ -513,12 +513,10 @@
    fits whole inside its 6px of padding, by its own width (a container), as
    the scheduler's narrow blocks give way: the code on one line where it
    fits (42px), else the number under the letters; then the start time
-   whole ("9:30am", 36px), else its digits ("9:30", 22px), else none. Never
-   a room, a kind or a time cut short ("9:30a…", "IRB 0…"), and never a
-   code against the block's edge (review rounds 11 and 12). */
-.mk-block-time-short {
-  display: none;
-}
+   whole ("9:30am", 36px), else none, as the scheduler says it: never its
+   digits alone ("9:30" beside "10–10:50am", review round 13). Never a
+   room, a kind or a time cut short ("9:30a…", "IRB 0…"), and never a code
+   against the block's edge (review rounds 11 and 12). */
 @media (min-width: 1024px) {
   .mk-block[data-lanes="2"] {
     container: mk-lane / inline-size;
@@ -531,11 +529,6 @@
   @container mk-lane (min-width: 42px) {
     .mk-block[data-lanes="2"] .mk-code {
       flex-direction: row;
-    }
-  }
-  @container mk-lane (min-width: 22px) and (max-width: 35.98px) {
-    .mk-block:not([data-size="s"]) .mk-block-time-short {
-      display: block;
     }
   }
   @container mk-lane (min-width: 36px) {

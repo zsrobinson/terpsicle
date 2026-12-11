@@ -7,7 +7,7 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import { messageToText } from "~/components/message-text";
 import {
   type Connection,
@@ -28,10 +28,12 @@ import { WithTooltip } from "~/ui/tooltip";
 import { blockLabel, classLabel, ghostName, pillLabel } from "./labels";
 import {
   type BlockEntry,
+  type Box,
   type ClassEntry,
   clockLabel,
   type GhostEntry,
   ghostLabel,
+  type MoreEntry,
   type Pill,
 } from "./layout";
 import { dimmedStyle, ghostStyle, removedStyle, tintStyle } from "./tint";
@@ -110,6 +112,24 @@ export function codeLines(
   // Never the number alone: "351" names no course (review round 12, at
   // 320px 15 of 25 blocks read "351", "400", "240").
   return [];
+}
+
+/**
+ * Whether a class's place ("SYM 0215", "Online") fits whole on its line in
+ * `room` px of the 10px sans: a little over each letter's width (M and W
+ * 8.5px, other capitals and digits 6.4px, the rest 5.6px, spaces 3px;
+ * "SYM 0215" draws 45.7px, "ESJ 0202" 46.4), so a place that's drawn
+ * is never cut. Null room (not measured yet) fits.
+ */
+export function fitsPlace(place: string, room: number | null): boolean {
+  if (room === null) return true;
+  let width = 0;
+  for (const ch of place)
+    width +=
+      ch === " " ? 3 : /[MW]/.test(ch) ? 8.5 : /[A-Z0-9]/.test(ch) ? 6.4 : 5.6;
+  // Text renders a few percent wider in some browsers ("MTH 0303" 48.75px
+  // in one, 51 in another): room to spare.
+  return width * 1.08 + 1 <= room;
 }
 
 /** The calendar's 10px text's line, in rem: `text-2xs`'s 13px at 16px. */
@@ -332,11 +352,14 @@ export function ClassBlock({
     width === null ? null : width - (bare ? 2 : tight ? 4 : 14),
     rows,
   );
-  // A lane that stacks the code has no room for a place worth reading.
+  // A lane that stacks the code has no room for a place worth reading, and
+  // a place is whole or not drawn (review round 13: "SYM 02…" at 768px).
   const [clock = null, where = null] = wholeLines(
     [
       clockLabel(entry.start, entry.end, width, tight ? 6 : 14),
-      stacked ? null : place || null,
+      stacked || !fitsPlace(place, width === null ? null : width - 14)
+        ? null
+        : place || null,
     ],
     // The code's lines hold "discussion" and the marks beside them.
     rows - code.length,
@@ -369,6 +392,9 @@ export function ClassBlock({
         aria-haspopup={tools !== undefined && !open ? "dialog" : undefined}
         aria-expanded={tools !== undefined && !open ? tools : undefined}
         data-course={entry.courseCode}
+        // Its section and times, for a pill's test to find the two classes
+        // it joins (e2e/travel-pills.spec.ts).
+        data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
         // Forced colors drop the ring (a box-shadow); styles.css draws a
         // thicker border instead.
         data-selected={selected || changed ? "" : undefined}
@@ -417,7 +443,12 @@ export function ClassBlock({
           <div className={cn("tnum truncate text-2xs", soft)}>{clock}</div>
         ) : null}
         {where ? (
-          <div className={cn("truncate text-2xs", soft)}>{where}</div>
+          <div
+            data-place-line=""
+            className={cn("overflow-hidden whitespace-nowrap text-2xs", soft)}
+          >
+            {where}
+          </div>
         ) : null}
       </button>
     </WithTooltip>
@@ -471,6 +502,105 @@ export function BusyBlock({
         {clock ? <div className="tnum truncate text-2xs">{clock}</div> : null}
       </button>
     </WithTooltip>
+  );
+}
+
+/**
+ * Side-by-side classes too narrow to name, as one block that counts them
+ * ("+2"; `foldLanes`): never a blank coloured lozenge (review round 13).
+ * A click lists them, each opening its course (a block, the Blocks tab).
+ */
+export function MoreBlock({
+  entry,
+  style,
+  onOpenCourse,
+  nav,
+}: {
+  entry: Lane<MoreEntry>;
+  style: CSSProperties;
+  onOpenCourse: (courseCode: ClassEntry["courseCode"]) => void;
+  nav?: NavProps;
+}) {
+  const n = entry.items.length;
+  const names = entry.items.map((e) =>
+    e.kind === "class" ? e.courseCode : e.label,
+  );
+  const label = `${entry.alone ? n : `${n} more`} at this time: ${names.join(", ")}`;
+  const first = entry.items.find((e) => e.kind === "class");
+  return (
+    <Popover>
+      <WithTooltip label={names.join(", ")}>
+        <PopoverTrigger
+          render={
+            <button
+              type="button"
+              data-more={n}
+              // What it holds, for a walk's test to find its classes.
+              data-holds={entry.items
+                .map((e) =>
+                  e.kind === "class"
+                    ? `${e.sectionKey}@${e.start}-${e.end}`
+                    : e.key,
+                )
+                .join(" ")}
+              aria-label={label}
+              {...nav}
+              className={cn(
+                "absolute z-[1] flex items-start justify-center overflow-hidden border border-hairline-strong bg-raised py-1 font-semibold text-2xs text-fg",
+                RADIUS.block,
+              )}
+              style={{
+                ...style,
+                ...(first ? tintStyle(first.color) : null),
+              }}
+            />
+          }
+        >
+          <span className="tnum whitespace-nowrap">
+            {entry.alone ? n : `+${n}`}
+          </span>
+        </PopoverTrigger>
+      </WithTooltip>
+      <PopoverContent
+        className="w-64 p-1"
+        side="right"
+        aria-label="Classes at this time"
+      >
+        {entry.items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() =>
+              item.kind === "class"
+                ? onOpenCourse(item.courseCode)
+                : openTab("blocks", "click")
+            }
+            data-private={item.kind === "block" ? "" : undefined}
+            className={cn(
+              "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
+              RADIUS.rowMulti,
+            )}
+          >
+            <span
+              className={cn(
+                "text-sm",
+                item.kind === "class" ? "ident font-medium" : "font-medium",
+              )}
+            >
+              {item.kind === "class"
+                ? `${item.courseCode} ${item.sectionCode}`
+                : item.label}
+            </span>
+            <span className="tnum w-full truncate text-muted text-xs">
+              {(item.kind === "class" ? classLabel(item) : blockLabel(item))
+                .split(", ")
+                .slice(1)
+                .join(", ")}
+            </span>
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -767,14 +897,165 @@ const PILL_TONE = {
   "no-route": "border-hairline text-faint",
 } as const;
 
+/** A walk's words, for its pill's or its mark's tooltip. */
+function WalkWords({
+  connection: c,
+  travel,
+  touch = false,
+}: {
+  connection: Connection;
+  travel: TravelSettings;
+  /** A finger's: no click to speak of. */
+  touch?: boolean;
+}) {
+  const math = travelMath(c, travel);
+  return (
+    <span className="flex flex-col">
+      {c.walkMinutes !== null ? (
+        <span className="font-medium">
+          {c.walkMinutes} min walk, {c.from.building} to {c.to.building}
+        </span>
+      ) : null}
+      <span>{messageToText(verdictMessage(c))}</span>
+      <span className="opacity-70">
+        {c.walkMinutes === null ? `${c.from.building} to ${c.to.building}` : ""}
+        {math
+          ? `${c.walkMinutes === null ? " · " : ""}${formatFeet(math.distanceFeet)} at ${math.mph} mph`
+          : ""}
+        {touch ? "" : " · click for details"}
+      </span>
+    </span>
+  );
+}
+
+/** A gap mark's colour, by its verdict: the pill's tones as a fill. */
+const MARK_TONE = {
+  ok: "bg-muted",
+  tight: "bg-warn",
+  insufficient: "bg-error",
+  unknown: "bg-faint",
+  "no-route": "bg-faint",
+} as const;
+
+/**
+ * A walk whose pill doesn't fit its gap: a 2px bar there, coloured by how
+ * tight it is (docs/RULES.md, T9; owner, review round 13). Its button is
+ * the gap itself, so it never takes a block's click; hovering or focusing
+ * it says the walk in a tooltip, a click opens its details, and a tap (no
+ * hover on a touch screen) shows the same words in a card, with the way to
+ * its details.
+ */
+export function TravelMark({
+  pill,
+  bar,
+  hit,
+  travel,
+  selected,
+  onOpen,
+  onIntent,
+  nav,
+}: {
+  pill: Pill;
+  /** The bar, and the button's box around it, in px on its column (`placePills`). */
+  bar: Box;
+  hit: Box;
+  travel: TravelSettings;
+  selected: boolean;
+  onOpen: (connection: Connection) => void;
+  onIntent?: () => void;
+  nav?: NavProps;
+}) {
+  const c = pill.connection;
+  const [card, setCard] = useState(false);
+  const touched = useRef(false);
+  return (
+    <Popover
+      open={card}
+      onOpenChange={(next) => {
+        // A mouse's click or a key goes straight to the details, as a
+        // pill's does; a finger gets the words first.
+        if (next && !touched.current) {
+          onOpen(c);
+          return;
+        }
+        setCard(next);
+      }}
+    >
+      <WithTooltip label={<WalkWords connection={c} travel={travel} />}>
+        <PopoverTrigger
+          render={
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                touched.current = e.pointerType === "touch";
+              }}
+              onKeyDown={() => {
+                touched.current = false;
+              }}
+              onPointerEnter={onIntent}
+              onFocus={onIntent}
+              data-verdict={c.verdict}
+              data-walk="mark"
+              data-from={`${c.from.sectionKey}@${c.from.time}`}
+              data-to={`${c.to.sectionKey}@${c.to.time}`}
+              data-selected={selected ? "" : undefined}
+              aria-label={pillLabel(c)}
+              {...nav}
+              className={cn(
+                "absolute z-20 cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                RADIUS.control,
+              )}
+              style={{
+                left: hit.left,
+                top: hit.top,
+                width: hit.right - hit.left,
+                height: hit.bottom - hit.top,
+              }}
+            />
+          }
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute",
+              RADIUS.mark,
+              MARK_TONE[c.verdict],
+              selected && "ring-2 ring-fg/70",
+            )}
+            style={{
+              left: bar.left - hit.left,
+              top: bar.top - hit.top,
+              width: bar.right - bar.left,
+              height: bar.bottom - bar.top,
+            }}
+          />
+        </PopoverTrigger>
+      </WithTooltip>
+      <PopoverContent className="w-64 p-3 text-xs" side="bottom">
+        <WalkWords connection={c} travel={travel} touch />
+        <button
+          type="button"
+          onClick={() => {
+            setCard(false);
+            onOpen(c);
+          }}
+          className={cn(
+            "mt-2 w-full border border-hairline px-2 py-1.5 text-left font-medium hover:bg-hover",
+            RADIUS.control,
+          )}
+        >
+          See the route
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** "6 min" between back-to-back classes in different buildings (SPEC §3.3). */
 export function TravelPill({
   pill,
   top,
   x = 0.5,
-  dx = 0,
-  compact = false,
-  spotKey,
   travel,
   selected,
   onOpen,
@@ -783,14 +1064,8 @@ export function TravelPill({
 }: {
   pill: Pill;
   top: number;
-  /** Across the column, 0.5 centered (`spreadPills`). */
+  /** Across the column, 0.5 centered: the lane its classes share (`placePills`). */
   x?: number;
-  /** Px from `x`, to clear a block's words (`clearPillSpot`). */
-  dx?: number;
-  /** Its icon alone, where the whole pill would cover a block's words. */
-  compact?: boolean;
-  /** Its key on the grid, so the grid can measure it. */
-  spotKey?: string;
   travel: TravelSettings;
   selected: boolean;
   onOpen: (connection: Connection) => void;
@@ -802,32 +1077,18 @@ export function TravelPill({
   // connection swaps the route icon for a warning one.
   const Icon = VERDICT_ICON[pill.connection.verdict];
   const c = pill.connection;
-  const math = travelMath(c, travel);
-  const words = messageToText(verdictMessage(c));
   const known = c.walkMinutes !== null;
   return (
-    <WithTooltip
-      label={
-        <span className="flex flex-col">
-          <span>{words}</span>
-          <span className="opacity-70">
-            {c.from.building} to {c.to.building}
-            {math
-              ? ` · ${formatFeet(math.distanceFeet)} at ${math.mph} mph`
-              : ""}{" "}
-            · click for details
-          </span>
-        </span>
-      }
-    >
+    <WithTooltip label={<WalkWords connection={c} travel={travel} />}>
       <button
         type="button"
         onClick={() => onOpen(c)}
         onPointerEnter={onIntent}
         onFocus={onIntent}
         data-verdict={c.verdict}
-        data-pill-key={spotKey}
-        data-compact={compact ? "" : undefined}
+        data-walk="pill"
+        data-from={`${c.from.sectionKey}@${c.from.time}`}
+        data-to={`${c.to.sectionKey}@${c.to.time}`}
         data-selected={selected ? "" : undefined}
         aria-label={pillLabel(c)}
         {...nav}
@@ -837,22 +1098,18 @@ export function TravelPill({
           "-translate-x-1/2 -translate-y-1/2 absolute z-20 flex h-6 items-center",
           RADIUS.control,
         )}
-        style={{
-          top,
-          left: dx === 0 ? `${x * 100}%` : `calc(${x * 100}% + ${dx}px)`,
-        }}
+        style={{ top, left: `${x * 100}%` }}
       >
         <span
           className={cn(
-            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised text-2xs shadow-xs",
-            compact ? "w-5 justify-center" : "px-1.5",
+            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised px-1.5 text-2xs shadow-xs",
             RADIUS.control,
             PILL_TONE[c.verdict],
             selected && "ring-2 ring-fg/70",
           )}
         >
           <Icon size={10} aria-hidden="true" />
-          {known && !compact ? `${c.walkMinutes} min` : null}
+          {known ? `${c.walkMinutes} min` : null}
         </span>
       </button>
     </WithTooltip>

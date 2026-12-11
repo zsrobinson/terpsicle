@@ -151,7 +151,10 @@ export function TestSignIn({ returnTo }: { returnTo: string }) {
         This is a test copy of Terpsicle. Pick a test person; real Google
         accounts can't sign in here.
       </p>
-      <div className="flex flex-col gap-1.5">
+      {/* The kit's buttons at their words' width, centred: as wide as the
+          page they were 528px pills with their words at the left (review
+          round 13; docs/RULES.md, L3). */}
+      <div data-test-users="" className="flex flex-col items-center gap-1.5">
         {TEST_USERS.map(({ identity, isAdmin }) => (
           <WithTooltip
             key={identity.directoryId}
@@ -159,7 +162,6 @@ export function TestSignIn({ returnTo }: { returnTo: string }) {
           >
             <Button
               variant="outline"
-              className="justify-start"
               disabled={busy !== null}
               onClick={() => void signInAs(identity.directoryId)}
             >

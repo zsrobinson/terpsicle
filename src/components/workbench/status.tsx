@@ -54,8 +54,9 @@ export type SlotFill = "loading" | "shown" | "none";
 /**
  * The problem count's place in the bar, kept from the first paint, so
  * nothing beside it moves as the count arrives (docs/PRODUCT-MODEL.md
- * §2.2), and never wider than what it holds (docs/RULES.md, L6). Its count
- * starts at the slot's start.
+ * §2.2), and never wider than what it holds (docs/RULES.md, L6), save the
+ * room the scheduler's keeps as you switch schedules (its count at
+ * the room's end: ~/features/schedule/top-bar).
  *
  * The scheduler's (`fill`) is decided before the first paint: where the
  * frame snapshot kept what it last showed (~/lib/boot-hints,
@@ -111,33 +112,45 @@ const SNAPSHOT_FILL = {
 } as const satisfies Record<string, Record<SlotFill, string>>;
 
 /**
- * The problem count's slot's content while it loads on a visit that brings
- * a plan with no width kept for it yet (`data-boot-problems="first"`,
- * ~/lib/boot-hints): unseen, a one-digit count in `ProblemsStatus`'s own
- * shape ("⚠ 5", or "⚠ 5 problems" where it has its words), so the slot is
- * that wide from the first paint and a count of 1 to 9 lands in place.
- * Elsewhere, nothing.
+ * The least room the scheduler's problem count keeps: unseen, the longest
+ * count up to 99 in `ProblemsStatus`'s own shape at each width, its glyph
+ * and two digits ("⚠ 99"), or where it has its words the longest they run
+ * to with a one-digit count of notes ("⚠ 99 problems · 9 notes",
+ * `problemCountWords`), in the same type, so any count up to 99, and the
+ * quiet check of none, lands in the same room, first draw and reload
+ * alike (the owner, review round 13). Kept as you switch schedules (`always`), so
+ * switching never moves the tabs (the owner, review round 13: the count
+ * vanished for a schedule with none and the tabs grew 150 → 172px). While
+ * it loads on a visit that brings a plan with no width kept for it yet
+ * (`data-boot-problems="first"`, ~/lib/boot-hints), the same, from the
+ * first paint; elsewhere then, nothing.
  */
 export function ProblemsSizer({
   compact,
   wordsFrom,
+  always = false,
 }: {
   compact: boolean;
   wordsFrom?: "2xl";
+  always?: boolean;
 }) {
   return (
     <span
       aria-hidden="true"
-      className="invisible hidden h-7 items-center gap-1.5 px-2.5 text-sm [grid-area:1/1] [:root[data-boot-problems=first]_&]:flex"
+      data-problems-sizer=""
+      className={cn(
+        "invisible h-7 items-center gap-1.5 px-2.5 text-sm [grid-area:1/1]",
+        always ? "flex" : "hidden [:root[data-boot-problems=first]_&]:flex",
+      )}
     >
       <span className="size-3.5 shrink-0" />
       {compact ? (
-        <span className="tnum">5</span>
+        <span className="tnum">99</span>
       ) : (
         <>
-          <span className={cn("tnum", wordsFrom && "2xl:hidden")}>5</span>
+          <span className={cn("tnum", wordsFrom && "2xl:hidden")}>99</span>
           <span className={cn("tnum", wordsFrom ? "max-2xl:hidden" : "hidden")}>
-            5 problems
+            {problemCountWords({ error: 99, warning: 0, info: 9 })}
           </span>
         </>
       )}
@@ -257,23 +270,21 @@ export function ProblemsStatus({
           type="button"
           onClick={onOpen}
           aria-label="Checking for problems"
-          // The count's own box: its glyph's place, then (with words) the
-          // place of "No problems", so the answer lands where this was.
-          // As wide as its slot, which holds the width of the count it
-          // stands for (the frame snapshot's): its final size.
-          // Over the slot's sizer where it has one (`ProblemsSizer`).
-          className="flex h-7 w-full min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 outline-hidden [grid-area:1/1] hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30"
-        >
-          <Skeleton
-            data-testid="problems-checking"
-            className={cn("size-3.5 shrink-0", RADIUS.dot)}
-          />
-          {compact ? null : (
-            <Skeleton
-              className={cn("h-3 w-19", wordsFrom && "max-2xl:hidden")}
-            />
-          )}
-        </button>
+          data-testid="problems-checking"
+          // Nothing to reach by Tab till there's a count to open.
+          tabIndex={-1}
+          // No box while it checks: the count comes in one frame, drawn with
+          // its fill (review round 13: its fill faded in 150ms after its
+          // words, ~0.9s after the bar), where the slot ends. A box the
+          // slot's width here, then the count's own (L6: never wider than
+          // what it holds), moved its left edge 8px as "⚠ 5" replaced the
+          // room for "⚠ 99" (the gate's frame-shift, review round 13); one
+          // of no width only appears. The slot itself, its sizer under
+          // this (`ProblemsSizer`), holds the room from the first paint.
+          // Over the bar's 28px least width for a finger (~/styles.css),
+          // which made it a box on a phone.
+          className="h-7 w-0 min-w-0! overflow-hidden outline-hidden [grid-area:1/1]"
+        />
       </WithTooltip>
     );
   const n = counts.error + counts.warning;
@@ -294,7 +305,10 @@ export function ProblemsStatus({
           // The kit's focus ring, as every control in the bar (review
           // round 9: the browser's own outline here, a halo beside it).
           // On whole pixels, as every control in the bar (L6).
-          "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
+          // No transition: the checking button above becomes this one (the
+          // same element), and its fill must come in one frame, with its
+          // words, never fade in (review round 13).
+          "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30",
           TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}

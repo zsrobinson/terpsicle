@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Accessibility } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import {
   type ExtraMinutes,
   FEET_PER_MINUTE_PER_MPH,
@@ -81,10 +81,13 @@ export function TravelSettingsForm({
           className={cn("w-full items-start gap-3 px-2 py-1", RADIUS.rowMulti)}
         >
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 font-medium text-sm">
+            {/* The fields' own label, so all three read as one size and
+                weight (review round 13: this one was 14px beside their
+                12px). */}
+            <FieldLabel className="flex items-center gap-1.5">
               <Accessibility size={13} aria-hidden />
               Accessible routes
-            </span>
+            </FieldLabel>
             <span className="mt-0.5 block text-muted text-xs">
               Ramps, elevators and accessible entrances, from UMD's campus map.
             </span>
@@ -136,10 +139,30 @@ function Field({
   return (
     <div>
       {/* `data-label`: a tooltip never covers it (docs/RULES.md, K3). */}
-      <div id={labelId} data-label className="emph-label mb-1.5 text-xs">
+      <FieldLabel id={labelId} data-label="" className="mb-1.5 block">
         {label}
-      </div>
+      </FieldLabel>
       {children}
     </div>
+  );
+}
+
+/**
+ * The one label every Travel setting has, the switch's name too
+ * (docs/RULES.md, T3).
+ */
+function FieldLabel({
+  className,
+  children,
+  ...props
+}: ComponentProps<"span"> & { "data-label"?: string }) {
+  return (
+    <span
+      data-travel-label=""
+      className={cn("emph-label text-xs", className)}
+      {...props}
+    >
+      {children}
+    </span>
   );
 }

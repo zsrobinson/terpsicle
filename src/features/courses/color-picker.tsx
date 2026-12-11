@@ -13,6 +13,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
+/** The dot's 24px box, pulled in 6px a side: the row lays out around 12px. */
+const DOT_BOX = "-m-1.5 flex size-6 shrink-0 items-center justify-center";
+
 /**
  * A course's color dot. Clicking it opens a small palette (SPEC §3.2); the
  * color is per course, the same in every plan and term, and undoable.
@@ -37,7 +40,11 @@ export function CourseColorPicker({
       style={dotStyle(color)}
     />
   );
-  if (readOnly) return <span className={cn("p-1", className)}>{dot}</span>;
+  // A shared view's dot sits in the button's own box, so a shared row lays
+  // out as your own does: its dot on the code's line and its words at the
+  // same x (review round 13: a `p-1` box put the dot on the title's line
+  // and the words 4px further left).
+  if (readOnly) return <span className={cn(DOT_BOX, className)}>{dot}</span>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <WithTooltip label={`Change ${courseCode}'s color`}>
@@ -47,7 +54,8 @@ export function CourseColorPicker({
               type="button"
               aria-label={`${courseCode} color: ${COURSE_COLOR_LABELS[color]}`}
               className={cn(
-                "-m-1.5 flex size-6 shrink-0 items-center justify-center transition-colors hover:bg-hover aria-expanded:bg-hover",
+                DOT_BOX,
+                "transition-colors hover:bg-hover aria-expanded:bg-hover",
                 RADIUS.control,
                 className,
               )}

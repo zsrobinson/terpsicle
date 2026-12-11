@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { chooseTooltipPlace, TooltipProvider, WithTooltip } from "./tooltip";
+import {
+  chooseTooltipPlace,
+  TooltipProvider,
+  WithTooltip,
+  wholeWords,
+} from "./tooltip";
 
 function Field() {
   return (
@@ -38,6 +43,39 @@ describe("WithTooltip with a card", () => {
     const tip = await screen.findByRole("tooltip");
     expect(tip).toHaveTextContent("Latest first class of the day");
     expect(tip).toHaveTextContent("Your top schedule: 10am avg start");
+  });
+});
+
+describe("wholeWords", () => {
+  // Review round 13: "This term among all your semesters, in your four-"
+  // over "year plan". A tooltip wraps only at spaces.
+  it("keeps a hyphenated word on one line, the words as typed", () => {
+    const { container } = render(<p>{wholeWords("in your four-year plan")}</p>);
+    expect(container.textContent).toBe("in your four-year plan");
+    const kept = container.querySelectorAll("[data-whole-word]");
+    expect([...kept].map((el) => el.textContent)).toEqual(["four-year"]);
+    expect(kept[0]).toHaveClass("whitespace-nowrap");
+  });
+
+  it("leaves words without a hyphen, and a dash between spaces, as they are", () => {
+    expect(wholeWords("Open Problems")).toBe("Open Problems");
+    expect(wholeWords("Spring – Fall")).toBe("Spring – Fall");
+    expect(wholeWords("a - b")).toBe("a - b");
+  });
+
+  it("draws a tooltip's hyphenated words whole", async () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <WithTooltip label="This term in your four-year plan">
+          <button type="button">View</button>
+        </WithTooltip>
+      </TooltipProvider>,
+    );
+    await userEvent.setup().tab();
+    const tip = await screen.findByRole("tooltip");
+    expect(tip.querySelector("[data-whole-word]")?.textContent).toBe(
+      "four-year",
+    );
   });
 });
 

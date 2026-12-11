@@ -181,6 +181,24 @@ export function GhostHint({
             </>
           )
         }
+        // Fewer still, for a 320px phone (review round 13: "Every section
+        // of CMSC351 · click one …"): the code and what a tap does.
+        shortest={
+          ghost.sectionCount === 0 ? (
+            <>{code}: no sections</>
+          ) : others === 0 ? (
+            <>{code}: no other sections</>
+          ) : (
+            <>
+              {code} ·{" "}
+              {interactive
+                ? readOnly
+                  ? "save a copy"
+                  : `${press.toLowerCase()} ${ghost.sectionCount === 1 ? "it to add it" : ghost.placedCode ? "one to switch" : "one to add it"}`
+                : "open it"}
+            </>
+          )
+        }
       />
       {/* The keys, when the words leave them room: beside "18 more …" they
           cut the sentence off, and every row's tooltip has ↵ anyway. */}

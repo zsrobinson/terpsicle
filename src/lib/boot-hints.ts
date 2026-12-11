@@ -173,6 +173,8 @@ export const BOOT_ATTRS = {
   creditsVar: "--boot-w-credits",
   /** The schedule tabs' width, for their placeholder's. */
   plansVar: "--boot-w-plans",
+  /** A shared link's visit: its term is read-only, with no chevron. */
+  shared: "data-boot-shared",
 } as const;
 
 /**
@@ -229,6 +231,13 @@ function applyBootHints(
     const params = new URL(window.location.href).searchParams;
     if (params.has("demo") || params.has("plan"))
       root.setAttribute(attrs.problems, "first");
+    // A shared link's term is read-only, drawn without the picker's
+    // chevron or its room (review round 13: a 34px gap before the slash),
+    // so its slot isn't held at the picker's width (below), nor at the
+    // snapshot's term, which is this browser's own and not the link's
+    // (~/features/schedule/term-slot).
+    const shared = params.has("plan");
+    if (shared) root.setAttribute(attrs.shared, "");
     // The snapshot's words go into CSS's `content`, quoted: only what
     // SNAPSHOT_TEXT allows, so a string can't close itself.
     const safe = new RegExp(text, "u");
@@ -288,7 +297,7 @@ function applyBootHints(
     };
     const long = width >= 1536;
     const picker = px(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`);
-    if (picker !== null && picker > 0) {
+    if (picker !== null && picker > 0 && !shared) {
       root.setAttribute(attrs.termWidth, "");
       root.style.setProperty(attrs.termWidthVar, `${picker}px`);
     }

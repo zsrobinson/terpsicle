@@ -25,20 +25,25 @@ import {
   mockSeats,
 } from "~/fixtures";
 import {
+  type Box,
   buildCalendarModel,
   type CalendarInput,
-  clearPillSpot,
+  type ClassEntry,
   clockLabel,
+  foldLanes,
   ghostGroupLabel,
   ghostLabel,
   ghostLanesFor,
   ghostScrollDelta,
-  PILL_CLEARANCE,
+  laneBox,
+  MIN_READABLE_LANE,
+  type Pill,
+  type PlacedPill,
   packDay,
   pillsWhileComparing,
+  placePills,
   planHours,
   previewOrder,
-  spreadPills,
   stepPreview,
 } from "./layout";
 import { daysBetween, snapMinute } from "./new-block";
@@ -941,33 +946,6 @@ describe("performance", () => {
   });
 });
 
-describe("spreadPills", () => {
-  const xs = (spots: { x: number }[]) => spots.map((s) => s.x);
-  const tops = (spots: { top: number }[]) => spots.map((s) => s.top);
-
-  it("leaves pills that are apart where they are", () => {
-    const spots = spreadPills([100, 200, 300], 194);
-    expect(xs(spots)).toEqual([0.5, 0.5, 0.5]);
-    expect(tops(spots)).toEqual([100, 200, 300]);
-  });
-
-  it("puts pills at the same spot side by side, so none hides another", () => {
-    // A class leading into two overlapping classes: two pills at one spot.
-    expect(xs(spreadPills([300, 120, 120], 194))).toEqual([0.5, 0.25, 0.75]);
-    // Close but not equal still collides.
-    expect(xs(spreadPills([120, 130, 140], 194))).toEqual([1 / 6, 0.5, 5 / 6]);
-  });
-
-  it("stacks them instead in a phone's narrow column", () => {
-    const spots = spreadPills([120, 120], 68);
-    expect(xs(spots)).toEqual([0.5, 0.5]);
-    expect(tops(spots)).toEqual([
-      120 - PILL_CLEARANCE / 2,
-      120 + PILL_CLEARANCE / 2,
-    ]);
-  });
-});
-
 describe("pillsWhileComparing", () => {
   // aConnection: STAT400-0101 → CMSC351-0301.
   const pill = (connection = aConnection()) => ({
@@ -1005,8 +983,18 @@ describe("clockLabel", () => {
   it("gives up the end before truncating, in a phone's narrow lanes", () => {
     // A 390px phone: 64px per day, or about 30px for two side by side.
     expect(clockLabel(nineThirty, quarterTo, 64, 14)).toBe("9:30am");
-    expect(clockLabel(12 * 60, 12 * 60 + 50, 30, 6)).toBe("12pm");
+    expect(clockLabel(12 * 60, 12 * 60 + 50, 36, 6)).toBe("12pm");
     expect(clockLabel(nineThirty, quarterTo, 30, 6)).toBeNull();
+  });
+
+  it("never draws a time wider than its room (review round 13)", () => {
+    // "10am" draws 26.25px and "12pm" 26.6px: a 30px lane's 24px inside
+    // its tight padding cut them, where 6px a character said they fit.
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 30, 6)).toBeNull();
+    expect(clockLabel(12 * 60, 12 * 60 + 50, 30, 6)).toBeNull();
+    // "10am–10:50am" draws about 74px: weighed with room to spare.
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 79 + 14, 14)).toBe("10am");
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 80 + 14, 14)).toBe("10am–10:50am");
   });
 });
 
@@ -1134,60 +1122,344 @@ describe("the plan's hours before the catalog is in", () => {
   });
 });
 
-// A travel pill never covers a block's words (docs/RULES.md, T9; review
-// round 12: "351" and "400" half covered, MATH240's code hidden).
-describe("clearPillSpot", () => {
-  const column = { width: 70, height: 400 };
-  // A 10-minute gap at 108px an hour: the earlier class's place line ends
-  // 6px above the gap's middle, the next one's code starts 6px below it.
-  const words = [
-    { left: 4, right: 30, top: 160, bottom: 173 }, // "STAT" / "400"
-    { left: 4, right: 40, top: 173, bottom: 186 }, // "10am"
-    { left: 4, right: 48, top: 206, bottom: 219 }, // "MATH140"
-    { left: 4, right: 40, top: 219, bottom: 232 }, // "11am"
-  ];
-  const meets = (
-    box: { left: number; right: number; top: number; bottom: number },
-    r: (typeof words)[number],
-  ) =>
-    r.left < box.right &&
-    r.right > box.left &&
-    r.top < box.bottom &&
-    r.bottom > box.top;
-
-  it("stays in its gap when nothing's there", () => {
-    expect(
-      clearPillSpot({ cx: 35, cy: 300, width: 50 }, words, column),
-    ).toEqual({ dx: 0, dy: 0, compact: false });
+// A travel pill is drawn only in its own gap, whole, or not at all
+// (docs/RULES.md, T9; owner, review round 13: a pill moved aside sat under
+// MATH140 and read "MATH140, 6 min, CMSC351"; icon-only pills sat at the
+// window's edge and inside blocks).
+describe("placePills", () => {
+  // 120px an hour from 8am: a minute is 2px.
+  const yOf = (minute: number) => (minute - 480) * 2;
+  const aClass = (
+    sectionKey: string,
+    start: number,
+    end: number,
+    lane = 0,
+    lanes = 1,
+  ): ClassEntry & { lane: number; lanes: number } => ({
+    kind: "class",
+    key: `${sectionKey}:M`,
+    day: "M",
+    start,
+    end,
+    sectionKey: sectionKey as ClassEntry["sectionKey"],
+    courseCode: sectionKey.slice(0, 7) as ClassEntry["courseCode"],
+    sectionCode: sectionKey.slice(8) as ClassEntry["sectionCode"],
+    meetingKind: "lecture",
+    building: "ESJ" as ClassEntry["building"],
+    room: "0202",
+    online: false,
+    color: "violet",
+    dates: null,
+    lane,
+    lanes,
   });
-
-  it("moves to a spot clear of every line, never over one", () => {
-    const spot = clearPillSpot({ cx: 35, cy: 196, width: 50 }, words, column);
-    expect(spot).not.toBe("hidden");
-    if (spot === "hidden") return;
-    const w = spot.compact ? 20 : 50;
-    const box = {
-      left: 35 + spot.dx - w / 2,
-      right: 35 + spot.dx + w / 2,
-      top: 196 + spot.dy - 10,
-      bottom: 196 + spot.dy + 10,
+  const walk = (
+    from: string,
+    fromEnd: number,
+    to: string,
+    toStart: number,
+    walkMinutes = 8,
+  ): Pill => {
+    const connection = aConnection({
+      from: { ...aConnection().from, sectionKey: from as never, time: fromEnd },
+      to: { ...aConnection().to, sectionKey: to as never, time: toStart },
+      gapMinutes: toStart - fromEnd,
+      walkMinutes,
+    });
+    return {
+      key: `${from}>${to}`,
+      day: "M",
+      at: (fromEnd + toStart) / 2,
+      connection,
     };
-    for (const r of words) expect(meets(box, r)).toBe(false);
-    expect(box.left).toBeGreaterThanOrEqual(0);
-    expect(box.right).toBeLessThanOrEqual(column.width);
-  });
+  };
+  const meets = (a: Box, b: Box) =>
+    a.left < b.right &&
+    a.right > b.left &&
+    a.top < b.bottom &&
+    a.bottom > b.top;
+  /** The drawn pill's box, as the grid draws it at 16px text. */
+  const boxOf = (p: { pill: Pill; x: number; top: number }, width: number) => {
+    const w =
+      p.pill.connection.walkMinutes === null
+        ? 28
+        : 26 + 6 * `${p.pill.connection.walkMinutes} min`.length;
+    return {
+      left: p.x * width - w / 2,
+      right: p.x * width + w / 2,
+      top: p.top - 10,
+      bottom: p.top + 10,
+    };
+  };
 
-  it("shows its icon alone at the edge where the whole pill won't clear", () => {
-    const tight = [{ left: 4, right: 40, top: 150, bottom: 260 }];
-    expect(
-      clearPillSpot({ cx: 35, cy: 196, width: 50 }, tight, column),
-    ).toEqual({ dx: 24, dy: 0, compact: true });
-  });
-
-  it("isn't drawn where nothing clears", () => {
-    const full = [{ left: 0, right: 70, top: 100, bottom: 300 }];
-    expect(clearPillSpot({ cx: 35, cy: 196, width: 50 }, full, column)).toBe(
-      "hidden",
+  it("draws a pill whole in its own gap, under the earlier class", () => {
+    const a = aClass("STAT400-0101", 600, 650);
+    const b = aClass("CMSC351-0301", 665, 715);
+    const [placed] = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 665)],
+      [a, b],
+      yOf,
+      160,
     );
+    expect(placed).toBeDefined();
+    if (!placed) return;
+    const box = boxOf(placed, 160);
+    const from = laneBox(a, yOf, 160);
+    const to = laneBox(b, yOf, 160);
+    expect(box.top).toBeGreaterThan(from.bottom);
+    expect(box.bottom).toBeLessThan(to.top);
+    expect(box.left).toBeGreaterThanOrEqual(from.left);
+    expect(box.right).toBeLessThanOrEqual(from.right);
+  });
+
+  /** A mark's bar and hit area sit in its own gap, clear of every block. */
+  const expectMarkInGap = (
+    placed: PlacedPill | undefined,
+    from: Box,
+    to: Box,
+    entries: readonly Box[],
+  ) => {
+    expect(placed?.form).toBe("mark");
+    if (placed?.form !== "mark") return;
+    expect(placed.bar.bottom - placed.bar.top).toBe(2);
+    expect(placed.bar.top).toBeGreaterThan(from.bottom);
+    expect(placed.bar.bottom).toBeLessThan(to.top);
+    expect(placed.bar.left).toBeGreaterThan(Math.min(from.left, to.left));
+    expect(placed.bar.right).toBeLessThan(Math.max(from.right, to.right));
+    for (const e of entries) {
+      expect(meets(placed.bar, e)).toBe(false);
+      expect(meets(placed.hit, e)).toBe(false);
+    }
+  };
+
+  it("is a gap mark where its gap is shorter than the pill", () => {
+    // A 10-minute gap is 19px here, 21px between the blocks' boxes less
+    // the 1px each side the pill keeps: too short for its 20px.
+    const y = (m: number) => (m - 480) * 1.9;
+    const a = aClass("STAT400-0101", 600, 650);
+    const b = aClass("CMSC351-0301", 660, 710);
+    const [placed] = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 660)],
+      [a, b],
+      y,
+      160,
+    );
+    const boxes = [a, b].map((e) => laneBox(e, y, 160));
+    expectMarkInGap(placed, boxes[0] as Box, boxes[1] as Box, boxes);
+    // Its hit area is the gap itself: from one block's box to the other's.
+    if (placed?.form === "mark") {
+      expect(placed.hit.top).toBe(boxes[0]?.bottom);
+      expect(placed.hit.bottom).toBe(boxes[1]?.top);
+    }
+  });
+
+  it("is a gap mark where its lane is narrower than the pill", () => {
+    const entries = [
+      aClass("STAT400-0101", 600, 650, 0, 3),
+      aClass("CMSC351-0301", 665, 715, 0, 3),
+      aClass("MATH140-0111", 600, 715, 1, 3),
+      aClass("PSYC100-0101", 600, 715, 2, 3),
+    ];
+    const [placed] = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 665)],
+      entries,
+      yOf,
+      150,
+    );
+    const boxes = entries.map((e) => laneBox(e, yOf, 150));
+    expectMarkInGap(placed, boxes[0] as Box, boxes[1] as Box, boxes);
+  });
+
+  it("isn't drawn at all where its classes are back to back", () => {
+    expect(
+      placePills(
+        [walk("STAT400-0101", 650, "CMSC351-0301", 650)],
+        [aClass("STAT400-0101", 600, 650), aClass("CMSC351-0301", 650, 700)],
+        yOf,
+        160,
+      ),
+    ).toEqual([]);
+  });
+
+  it("goes to a +N block a class it joins is folded into", () => {
+    const y = (m: number) => (m - 480) * 1.2;
+    const entries = [
+      aClass("ENGL101-0101", 540, 590),
+      aClass("STAT400-0101", 600, 650, 0, 2),
+    ];
+    const psyc = aClass("PSYC100-0101", 600, 650);
+    const more = {
+      kind: "more" as const,
+      key: "more",
+      day: "M" as const,
+      start: 600,
+      end: 650,
+      items: [psyc],
+      alone: false,
+      lane: 1,
+      lanes: 2,
+    };
+    const [placed] = placePills(
+      [walk("ENGL101-0101", 590, "PSYC100-0101", 600)],
+      entries,
+      y,
+      68,
+      1,
+      [more],
+    );
+    const boxes = [...entries, more].map((e) => laneBox(e, y, 68));
+    expectMarkInGap(placed, boxes[0] as Box, boxes[2] as Box, boxes);
+  });
+
+  it("goes in the lane its two classes share, never under another class", () => {
+    // COMM107 and PSYC100 side by side at 10; MATH140 before and CMSC351
+    // after each run the column's width (review round 13, Friday at 1280).
+    const entries = [
+      aClass("MATH140-0111", 540, 590),
+      aClass("COMM107-0101", 600, 650, 0, 2),
+      aClass("PSYC100-0101", 600, 650, 1, 2),
+      aClass("CMSC351-0301", 665, 715),
+    ];
+    const pills = placePills(
+      [
+        walk("MATH140-0111", 590, "PSYC100-0101", 600, 7),
+        walk("COMM107-0101", 650, "CMSC351-0301", 665, 6),
+      ],
+      entries,
+      yOf,
+      240,
+    );
+    expect(pills.map((p) => [p.form, p.x])).toEqual([
+      ["pill", 0.75],
+      ["pill", 0.25],
+    ]);
+    for (const p of pills)
+      for (const e of entries)
+        expect(meets(boxOf(p, 240), laneBox(e, yOf, 240))).toBe(false);
+  });
+
+  it("spans both lanes, centred between them, when its classes sit in different ones", () => {
+    const entries = [
+      aClass("COMM107-0101", 600, 650, 0, 2),
+      aClass("PSYC100-0101", 560, 640, 1, 2),
+      aClass("CMSC351-0301", 665, 715, 1, 2),
+      aClass("MATH140-0111", 665, 715, 0, 2),
+    ];
+    const pills = placePills(
+      [walk("COMM107-0101", 650, "CMSC351-0301", 665)],
+      entries,
+      yOf,
+      240,
+    );
+    expect(pills.map((p) => p.x)).toEqual([0.5]);
+  });
+
+  it("isn't drawn over a block in another lane, nor over a pill drawn before it", () => {
+    const entries = [
+      aClass("STAT400-0101", 600, 650, 0, 2),
+      aClass("ENGL101-0101", 600, 720, 1, 2),
+      aClass("CMSC351-0301", 665, 715, 0, 2),
+    ];
+    // Something else in its gap, where its pill or its mark would go.
+    expect(
+      placePills(
+        [walk("STAT400-0101", 650, "ENGL101-0101", 720)],
+        [
+          aClass("STAT400-0101", 600, 650),
+          aClass("MATH140-0111", 652, 715),
+          aClass("ENGL101-0101", 720, 770),
+        ],
+        yOf,
+        240,
+      ),
+    ).toEqual([]);
+    const twice = placePills(
+      [
+        walk("STAT400-0101", 650, "CMSC351-0301", 665),
+        { ...walk("STAT400-0101", 650, "CMSC351-0301", 665), key: "again" },
+      ],
+      entries,
+      yOf,
+      240,
+    );
+    expect(twice).toHaveLength(1);
+    // Nor a mark over a mark drawn before it.
+    const short = (m: number) => (m - 480) * 1.2;
+    expect(
+      placePills(
+        [
+          walk("STAT400-0101", 650, "CMSC351-0301", 665),
+          { ...walk("STAT400-0101", 650, "CMSC351-0301", 665), key: "again" },
+        ],
+        entries,
+        short,
+        240,
+      ).map((p) => p.form),
+    ).toEqual(["mark"]);
+  });
+
+  it("draws a pill, centred in its lane, before the column is laid out", () => {
+    const pills = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 660)],
+      [aClass("STAT400-0101", 600, 650), aClass("CMSC351-0301", 660, 710)],
+      (m) => (m - 480) * 0.6,
+      0,
+    );
+    expect(pills.map((p) => p.x)).toEqual([0.5]);
+  });
+});
+
+// Side-by-side classes too narrow to name fold into "+N" (docs/RULES.md,
+// T8; review round 13: three blank coloured lozenges at 768px).
+describe("foldLanes", () => {
+  const at = (
+    key: string,
+    start: number,
+    end: number,
+    lane: number,
+    lanes: number,
+  ) => ({
+    kind: "block" as const,
+    key,
+    blockId: key as never,
+    label: key,
+    day: "Th" as const,
+    start,
+    end,
+    lane,
+    lanes,
+  });
+  const three = [
+    at("a", 570, 645, 0, 3),
+    at("b", 570, 645, 1, 3),
+    at("c", 570, 645, 2, 3),
+  ];
+
+  it("keeps lanes that each read", () => {
+    // 3 lanes of 120/3 - 4 = 36px each.
+    expect(foldLanes(three, 120)).toEqual({ entries: three, more: [] });
+  });
+
+  it("folds the lanes past those that read into one +N", () => {
+    // 68px (768px, five days): two lanes of 30px read, three of 18 don't.
+    const { entries, more } = foldLanes(three, 68);
+    expect(entries.map((e) => [e.key, e.lane, e.lanes])).toEqual([["a", 0, 2]]);
+    expect(
+      more.map((m) => [m.items.map((e) => e.key), m.lane, m.lanes, m.alone]),
+    ).toEqual([[["b", "c"], 1, 2, false]]);
+    for (const e of entries)
+      expect(68 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
+  });
+
+  it("counts the whole cluster where not even two lanes read", () => {
+    const { entries, more } = foldLanes(three, 50);
+    expect(entries).toEqual([]);
+    expect(more.map((m) => [m.items.length, m.lane, m.lanes, m.alone])).toEqual(
+      [[3, 0, 1, true]],
+    );
+  });
+
+  it("folds nothing before the column is laid out", () => {
+    expect(foldLanes(three, 0).more).toEqual([]);
   });
 });

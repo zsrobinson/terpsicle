@@ -124,6 +124,33 @@ test("settings shows its title once", async ({ page }) => {
   expect(drawn).toBe(1);
 });
 
+// Review round 13 (docs/RULES.md, L3): the test people were three 528px
+// pills with their words at the left. The kit's buttons, as wide as their
+// words, centred in the page's column.
+test("the test sign-in buttons are their words' width, centred", async ({
+  page,
+}) => {
+  await open(page, "/auth/test?return=%2Fsettings");
+  const buttons = page.getByRole("button", { name: /^Sign in as / });
+  await expect(buttons.first()).toBeVisible();
+  const boxes = await buttons.evaluateAll((els) =>
+    els.map((el) => {
+      const box = el.getBoundingClientRect();
+      const column = (el.parentElement as HTMLElement).getBoundingClientRect();
+      return {
+        width: Math.round(box.width),
+        column: Math.round(column.width),
+        gaps: Math.abs(box.left - column.left - (column.right - box.right)),
+      };
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(1);
+  for (const b of boxes) {
+    expect(b.width, JSON.stringify(b)).toBeLessThan(b.column);
+    expect(b.gaps, JSON.stringify(b)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("settings shows the profile read-only; the test admin gets Admin", async ({
   page,
   isMobile,

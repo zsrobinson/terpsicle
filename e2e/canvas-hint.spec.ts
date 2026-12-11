@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { encodeShare } from "../src/core/share/share";
 import { openClassBlock } from "./schedule-calendar";
 
 // The hint over the week (`CanvasHint`): it isn't a control, so it has a
@@ -124,3 +125,137 @@ for (const width of [1280, 768, 390])
     if (!isMobile)
       expect(await gridTop(page), `${width}px, CMSC351's sections`).toBe(top);
   });
+
+// Eight courses, three of them side by side at 10am on MWF: several
+// overlaps, as Problems lists them.
+const EIGHT = encodeShare({
+  v: 1,
+  termId: "202701",
+  sections: [
+    "ENGL101-0101",
+    "STAT400-0101",
+    "CMSC351-0101",
+    "PSYC100-0101",
+    "MATH140-0111",
+    "CMSC330-0102",
+    "ECON200-0105",
+    "ENGL393-0101",
+  ],
+});
+
+const NUMBERS = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+];
+
+// The overlap hint counts what Problems lists (review round 13: "Two things
+// on your week overlap" beside five overlaps in Problems; "Two things
+// overlap. See Problems." at 768 and 390).
+for (const width of [1280, 768])
+  test(`the overlap hint's count is Problems', at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the rail is a computer's");
+    // Your own schedule: a shared one gets no hints. Saved at 1280, where
+    // the bar has room for Save a copy beside Share.
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`/schedule?plan=${EIGHT}`);
+    await page.getByRole("button", { name: "Save a copy" }).click();
+    await page.waitForURL((url) => !url.searchParams.has("plan"));
+    await page.setViewportSize({ width, height: 860 });
+    const hint = page.locator('[data-one-hint="overlap"]');
+    await expect(hint).toBeVisible({ timeout: 20_000 });
+    const words = (await hint.locator("[data-hint-words]").innerText()).trim();
+    // "Five overlaps on your week", "5 overlaps", or one: "Two things".
+    const count = /^(\w+) overlaps/.exec(words)?.[1] ?? "";
+    const said = /^Two things/.test(words)
+      ? 1
+      : /^\d+$/.test(count)
+        ? Number(count)
+        : NUMBERS.indexOf(count);
+    await page
+      .getByRole("navigation", { name: "Sidebar tabs" })
+      .getByRole("button", { name: /^Problems/ })
+      .click();
+    const listed = page.getByTestId("problem-overlap");
+    await expect(listed.first()).toBeVisible({ timeout: 20_000 });
+    expect(said, `"${words}"`).toBe(await listed.count());
+    expect(said).toBeGreaterThan(1);
+  });
+
+// The hint over a course's sections is whole at a 320px phone (review
+// round 13: "Every section of CMSC351 · click one …").
+test("a course's hint is whole at 320px", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone");
+  await page.setViewportSize({ width: 320, height: 700 });
+  // Its sections over the week, as a phone shows them with the course open.
+  await page.goto("/schedule/course/CMSC351?demo=1");
+  const hint = page.locator("[data-canvas-hint]");
+  await expect(hint).toContainText(/CMSC351/, { timeout: 20_000 });
+  await page.waitForTimeout(300);
+  await expectOneLine(hint, "320px, CMSC351's sections");
+});
+
+// Drawn with its words in one frame, never faded in (owner, review round
+// 13: the pill painted empty, its words at opacity 0 from 1175 to 1313ms,
+// then a ~110ms fade on every change). Every frame of the load at 1280:
+// no hint is drawn without its words, or with them under full opacity,
+// and nothing in it animates its opacity, then or as the hint changes.
+test("the hint draws whole in one frame, with no fade", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a computer's load");
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.addInitScript(`(() => {
+    const seen = (window.__hintFrames = []);
+    const look = () => {
+      const hint = document.querySelector('[data-canvas-hint]');
+      if (hint) {
+        let faint = 1;
+        const words = hint.querySelector('[data-hint-words]');
+        for (let el = words; el; el = el.parentElement)
+          faint = Math.min(faint, Number(getComputedStyle(el).opacity));
+        // Opacity's own animations and transitions: a button's colour
+        // easing on hover isn't a fade.
+        const fades = hint.getAnimations({ subtree: true }).filter((a) =>
+          a.transitionProperty
+            ? a.transitionProperty === 'opacity'
+            : a.effect.getKeyframes().some((k) => 'opacity' in k),
+        ).length;
+        seen.push({ words: words ? words.innerText.trim() : '', faint, fades });
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  })()`);
+  await page.goto("/schedule?demo=1");
+  const hint = page.locator("[data-canvas-hint]");
+  await expect(hint).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(500);
+  // The next hint, as "Got it" closes this one.
+  await hint.getByRole("button", { name: "Got it" }).click();
+  await page.waitForTimeout(500);
+  const frames = (await page.evaluate("window.__hintFrames")) as {
+    words: string;
+    faint: number;
+    fades: number;
+  }[];
+  expect(frames.length).toBeGreaterThan(0);
+  const bad = frames.filter(
+    (f) => f.words === "" || f.faint < 1 || f.fades > 0,
+  );
+  expect(bad.slice(0, 3), `${bad.length} of ${frames.length} frames`).toEqual(
+    [],
+  );
+});

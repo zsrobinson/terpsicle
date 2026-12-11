@@ -22,8 +22,8 @@ import { ProductTabs } from "./product-tabs";
 // owner, 2026-12-07: docs/decisions.md "One top bar on every page"): the
 // umbrella and wordmark (a link to Home), the "Early access" chip and the
 // five products in color order (./product-tabs): each its mark and name
-// where every name fits, its mark alone narrower, the one you're on tinted
-// (the owner, review round 5). Then, after a divider, the product's context (the term and plan, a
+// where every name fits, its mark alone narrower, the one you're on on the
+// hover's own fill (the owner, review round 13; docs/RULES.md, C3). Then, after a divider, the product's context (the term and plan, a
 // course, the room), the same way on every page; off the products, Home or
 // Settings › Seat alerts.
 // Then the page's own controls in one order (what arrives late, the
@@ -58,6 +58,13 @@ import { ProductTabs } from "./product-tabs";
  */
 const WIDE = "min-[1100px]:[:root:not([data-bar-crowd~='3'])_&]:flex";
 const NARROW = "min-[1100px]:[:root:not([data-bar-crowd~='3'])_&]:hidden";
+/**
+ * Hidden where the product menu shows (`NARROW`'s complement) and names
+ * where you are: the crumb's first step, Home or Settings, says it already
+ * (review round 13: one wording, "terpsicle / Home ⌄", on every page).
+ */
+const MENU_NAMES_IT =
+  "max-[1099px]:hidden [:root[data-bar-crowd~='3']_&]:hidden";
 
 export function AppBar({
   current,
@@ -247,6 +254,7 @@ export function AppBar({
             current={current}
             compact={compact}
             home={pathname === HOME_PATH}
+            page={trail?.[0]}
           />
         </div>
         {named}
@@ -261,6 +269,9 @@ export function AppBar({
                 // The bar's 8px between parts each side of it (L6).
                 "hidden h-5 w-px shrink-0 bg-hairline",
                 context || trail ? (tabbed ? "md:block" : "block") : null,
+                // Where the product menu names the trail's one step, there's
+                // nothing after it to set apart (review round 13).
+                !context && trail?.length === 1 && MENU_NAMES_IT,
               )}
             />
             <Crumb trail={trail} />
@@ -411,8 +422,20 @@ function Crumb({ trail }: { trail: readonly string[] | null }) {
       className="hidden min-w-0 items-center gap-1.5 text-sm md:flex"
     >
       {trail.map((step, i) => (
-        <span key={step} className="flex min-w-0 items-center gap-1.5">
-          {i > 0 ? <Step /> : null}
+        <span
+          key={step}
+          className={cn(
+            "flex min-w-0 items-center gap-1.5",
+            // The first step is the product menu's name where it shows.
+            i === 0 && MENU_NAMES_IT,
+          )}
+        >
+          {i > 1 ? <Step /> : null}
+          {i === 1 ? (
+            <span className={cn("flex", MENU_NAMES_IT)}>
+              <Step />
+            </span>
+          ) : null}
           <span
             className={cn(
               "truncate",

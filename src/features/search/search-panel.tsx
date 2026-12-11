@@ -93,6 +93,32 @@ export function SearchPanel() {
   const info = useSearchInfo(termId);
   const inputRef = useFocusRequest<HTMLInputElement>("search");
   const [active, setActive] = useState(-1);
+  // While a chip's menu is open, the results bar keeps the height and lines
+  // it had as the menu opened, so the list under the menu never moves as
+  // the picks narrow it (docs/RULES.md, R-A; review round 13: "2 credits"
+  // took the count from two lines to one and moved the first result 216 to
+  // 200). A count that would need another line shows the lines it had until
+  // the menu closes.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [heldBar, setHeldBar] = useState<{
+    height: number;
+    lines: number;
+  } | null>(null);
+  const holdBar = (open: boolean) => {
+    const bar = barRef.current;
+    const line = bar?.querySelector<HTMLElement>("[data-phrase-line]");
+    setHeldBar(
+      open && bar && line
+        ? {
+            height: bar.getBoundingClientRect().height,
+            lines: Math.max(
+              1,
+              Math.round(line.getBoundingClientRect().height / PHRASE_LINE_PX),
+            ),
+          }
+        : null,
+    );
+  };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
   const notOffered = useNotOffered(termId, query, filters);
@@ -188,6 +214,7 @@ export function SearchPanel() {
         <FilterChips
           filters={filters}
           onChange={(next, name) => changeFilters(next, name, "chip")}
+          onMenuOpenChange={holdBar}
         />
       </div>
       {results.status === "idle" ? (
@@ -221,8 +248,10 @@ export function SearchPanel() {
               review round 8) and never pushing the buttons onto a line of
               their own (review round 9). */}
           <div
+            ref={barRef}
             data-testid="results-bar"
             className="flex min-h-8 shrink-0 items-start gap-x-2 px-4 py-0.5 text-muted text-xs"
+            style={heldBar ? { minHeight: heldBar.height } : undefined}
           >
             {/* Its first line centered on the 28px buttons beside it. */}
             <span
@@ -231,6 +260,7 @@ export function SearchPanel() {
             >
               <PhraseLine
                 phrases={resultWords(courses.length, notOffered.length)}
+                lines={heldBar?.lines}
               />
             </span>
             <span className="flex shrink-0 items-center gap-1">
@@ -288,6 +318,9 @@ export function resultWords(count: number, notOffered: number): string[] {
   ];
 }
 
+/** The result line's leading (`leading-4`). */
+const PHRASE_LINE_PX = 16;
+
 /**
  * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md,
  * R-E): "Fits my / schedule" broke one at the 360px sidebar (review round
@@ -295,9 +328,20 @@ export function resultWords(count: number, notOffered: number): string[] {
  * pulled 12px left inside a box that clips there, so the separator of a
  * phrase that starts a line is out of sight: no line starts or ends on one.
  */
-function PhraseLine({ phrases }: { phrases: readonly string[] }) {
+function PhraseLine({
+  phrases,
+  lines,
+}: {
+  phrases: readonly string[];
+  /** At most this many lines, the rest out of sight (a held bar's). */
+  lines?: number;
+}) {
   return (
-    <span className="-ml-3 flex flex-wrap">
+    <span
+      data-phrase-line=""
+      className={cn("-ml-3 flex flex-wrap", lines && "overflow-hidden")}
+      style={lines ? { maxHeight: lines * PHRASE_LINE_PX } : undefined}
+    >
       {phrases.map((phrase, i) => (
         <span key={phrase} data-phrase="" className="whitespace-nowrap">
           <span className="inline-block w-3">{i > 0 ? "\u00a0· " : null}</span>

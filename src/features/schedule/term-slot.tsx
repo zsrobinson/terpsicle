@@ -23,8 +23,11 @@ import { Skeleton } from "~/ui/skeleton";
  * (the catalog failed), and a wider one is still whole (review rounds 10
  * and 11: a fixed 161px, measured in Geist, cut "Spring 2027" in the
  * fallback font; sized by the placeholder alone, the slot collapsed 127px
- * when the catalog failed). It gives way only when the bar runs out of
- * room: it truncates rather than run under the status after it.
+ * when the catalog failed). A shared link's visit (`data-boot-shared`)
+ * sizes it to the default term read-only, with no chevron, and only until
+ * the term is in, which then fits it, so no hole is left before the slash
+ * (review round 13). It gives way only when the bar runs out of room: it
+ * truncates rather than run under the status after it.
  */
 export function TermSlot({
   className,
@@ -74,7 +77,12 @@ function TermSizer() {
       data-testid="term-sizer"
       className={cn(
         TERM_TRIGGER,
-        "invisible hidden [grid-area:1/1] [:root:not([data-boot-term-w])_&]:flex",
+        "invisible hidden [grid-area:1/1] [:root:not([data-boot-term-w]):not([data-boot-shared])_&]:flex",
+        // A shared link's: the read-only term's shape (no chevron, the
+        // padding the same each side), and only until the term is in,
+        // which then fits its slot exactly, so there's no hole beside it
+        // (review round 13: 34px before the slash).
+        "[:root:not([data-boot-term-w])_[data-term-slot]:not([data-filled])_&]:flex [:root[data-boot-shared]_&]:pr-2.5",
       )}
     >
       {/* Its words drawn by CSS, as the snapshot's term is: no text in
@@ -94,7 +102,11 @@ function TermSizer() {
           RADIUS.control,
         )}
       />
-      <ChevronDown data-icon="inline-end" aria-hidden="true" />
+      <ChevronDown
+        data-icon="inline-end"
+        aria-hidden="true"
+        className="[:root[data-boot-shared]_&]:hidden"
+      />
     </span>
   );
 }
@@ -139,7 +151,9 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
         data-testid="term-placeholder"
         className={cn(
           TERM_TRIGGER,
-          "pointer-events-none hidden [:root[data-boot-term]_&]:flex",
+          // Not on a shared link's visit: the snapshot's term is this
+          // browser's own, not the link's.
+          "pointer-events-none hidden [:root[data-boot-term]:not([data-boot-shared])_&]:flex",
         )}
       >
         <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term-short) 2xl:before:content-(--boot-term)" />
@@ -159,8 +173,10 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
       </span>
       {/* A first visit's: a skeleton where the picker's words will be,
           at its padding, over its slot's sizer (TermSlot). */}
-      <span className="flex items-center px-2.5 [:root[data-boot-term]_&]:hidden">
-        <Skeleton className="h-4 w-20" />
+      {/* On a shared link's, it takes no room of its own: the slot is its
+          sizer's, the read-only term's, which can be narrower. */}
+      <span className="flex items-center overflow-hidden px-2.5 [:root[data-boot-shared]_&]:w-0 [:root[data-boot-shared]_&]:min-w-full [:root[data-boot-term]:not([data-boot-shared])_&]:hidden">
+        <Skeleton className="h-4 w-20 shrink" />
       </span>
     </>
   );

@@ -635,13 +635,13 @@ function WithTooltip({
       >
         {card === undefined ? (
           <>
-            {label}
+            {wholeWords(label)}
             {shortcut ? <Kbd>{shortcut}</Kbd> : null}
           </>
         ) : (
           <>
             <p className="flex items-center gap-1.5">
-              <span>{label}</span>
+              <span>{wholeWords(label)}</span>
               {shortcut ? <Kbd>{shortcut}</Kbd> : null}
             </p>
             {card}
@@ -649,6 +649,32 @@ function WithTooltip({
         )}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * A tooltip's words, wrapping only at spaces: a hyphenated word is kept on
+ * one line ("four-year" never "four-" over "year", review round 13), in a
+ * span that doesn't wrap, so the words read as typed and the page's text
+ * keeps its own hyphen. Anything but a string is left as it is.
+ */
+function wholeWords(label: React.ReactNode): React.ReactNode {
+  if (typeof label !== "string" || !/\w-\w/.test(label)) return label;
+  // One span: the chip lays its children out as flex items, and loose
+  // words beside the kept one would be items of their own, with gaps.
+  return (
+    <span>
+      {label.split(/(\S*\w-\w\S*)/).map((part, i) =>
+        i % 2 === 1 ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
+          <span key={i} data-whole-word="" className="whitespace-nowrap">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </span>
   );
 }
 
@@ -726,4 +752,5 @@ export {
   TooltipProvider,
   TooltipTrigger,
   WithTooltip,
+  wholeWords,
 };

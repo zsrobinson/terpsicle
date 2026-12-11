@@ -212,33 +212,39 @@ test("a block's tool strip: names open on hover, a second click shuts it, a doub
   await expect(strip).toHaveCount(0);
 });
 
-test("a travel pill marks the demo's tight connection", async ({ page }) => {
-  const pill = calendar(page).locator('[data-verdict="tight"]').first();
-  await expect(pill).toBeVisible();
-  await expect(pill).toHaveText("8 min");
-  await pill.hover();
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Tight: 8 min to get there, 10 min between classes.",
-  );
-  await pill.click();
-  await expect(page.locator(OPEN_VIEW)).toContainText("Connection");
-});
+// The demo's walks are in 10-minute gaps, and a pill is drawn only where
+// its gap holds it whole (docs/RULES.md, T9): a week tall enough for them.
+test.describe("travel pills", () => {
+  test.use({ viewport: { width: 1280, height: 1300 } });
 
-test("travel pills step aside while a course's sections show", async ({
-  page,
-}) => {
-  const pills = calendar(page).locator("[data-verdict]");
-  await expect(pills.first()).toBeVisible();
-  await openClassBlock(
+  test("a travel pill marks the demo's tight connection", async ({ page }) => {
+    const pill = calendar(page).locator('[data-verdict="tight"]').first();
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveText("8 min");
+    await pill.hover();
+    await expect(page.getByRole("tooltip")).toContainText(
+      "Tight: 8 min to get there, 10 min between classes.",
+    );
+    await pill.click();
+    await expect(page.locator(OPEN_VIEW)).toContainText("Connection");
+  });
+
+  test("travel pills step aside while a course's sections show", async ({
     page,
-    calendar(page)
-      .getByRole("button", { name: /^CMSC351 0301/ })
-      .first(),
-  );
-  await expect(calendar(page).locator("[data-ghost]").first()).toBeVisible();
-  await expect(pills).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(pills.first()).toBeVisible();
+  }) => {
+    const pills = calendar(page).locator("[data-verdict]");
+    await expect(pills.first()).toBeVisible();
+    await openClassBlock(
+      page,
+      calendar(page)
+        .getByRole("button", { name: /^CMSC351 0301/ })
+        .first(),
+    );
+    await expect(calendar(page).locator("[data-ghost]").first()).toBeVisible();
+    await expect(pills).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(pills.first()).toBeVisible();
+  });
 });
 
 test("a class's right-click menu is its row's, and Remove has Undo", async ({

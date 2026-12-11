@@ -9,7 +9,8 @@ import { Mark } from "./brand/mark";
 // The phone's tab bar (CONTEXT.md, "Tab bar"; docs/decisions.md, "Phones get
 // a tab bar"; docs/design/hybrid.md §2): below `md`, Home, Schedule, Chat,
 // Plan and Todo along the bottom edge, five labeled tabs edge to edge. The
-// one you're on shows its mark in color and its name in ink and bold; the
+// one you're on shows its mark in color and its name in ink, medium, on
+// the hover's own fill (docs/RULES.md, C3); the
 // others' marks rest in gray. Reviews lives in a course's details, Home and
 // Plan's course menu on a phone. It replaces the family bar's product menu
 // there; desktops keep the family bar's tabs. `tabBarAt` says which pages
@@ -48,7 +49,6 @@ export function TabBar() {
             tooltip="Home"
             icon={<Mark id="umbrella" size={20} />}
             current={place.current === "home"}
-            tint={TINT.home}
             onReselect={toTop}
           />
         </li>
@@ -75,7 +75,6 @@ export function TabBar() {
                 tooltip={link.outside ? link.tooltip : p.view}
                 icon={<Mark id={p.id} size={20} />}
                 current={place.current === p.id}
-                tint={TINT[p.id]}
                 onReselect={toTop}
               />
             </li>
@@ -85,20 +84,6 @@ export function TabBar() {
     </nav>
   );
 }
-
-/**
- * Each tab's pill while current: its product's soft tint, the product's
- * color rather than a selected look; Home, which has no color, the hover
- * surface (docs/RULES.md, C3: never a darker gray).
- */
-const TINT: Record<"home" | (typeof PRODUCTS)[number]["id"], string> = {
-  home: "bg-hover-weak",
-  schedule: "bg-product-schedule-soft",
-  reviews: "bg-product-reviews-soft",
-  chat: "bg-product-chat-soft",
-  plan: "bg-product-plan-soft",
-  todo: "bg-product-todo-soft",
-};
 
 /**
  * The tab you're on, tapped again: back to the top of the page, and of

@@ -10,6 +10,15 @@ describe("barCrowd", () => {
   const at = (room: number, now = 0) =>
     barCrowd({ room, need: 300, grows, now });
 
+  it("counts a fit a hair short as a fit, so it never sticks past a reload", () => {
+    // Review round 13, 1024px: 530.953 of room for 461 at level 6, and a
+    // pass later 531: level 7, then held by the pixel of hysteresis.
+    const tight = [0, 0, 0, 0, 44, 77.953, 70];
+    expect(barCrowd({ room: 530.953, need: 461, grows: tight, now: 2 })).toBe(
+      6,
+    );
+  });
+
   it("keeps everything where the tabs fit beside it", () => {
     expect(at(1065)).toBe(0);
   });

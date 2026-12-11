@@ -39,16 +39,13 @@ import { Mark } from "./brand/mark";
 const TAB_NAMES_FROM_PX = 1360;
 const NAMED_QUERY = `(min-width: ${TAB_NAMES_FROM_PX}px)`;
 
-/** The product you're on wears its soft color, as in the product menu. */
-const CURRENT: Record<ProductId, string> = {
-  schedule: "aria-[current=page]:bg-product-schedule-soft",
-  reviews: "aria-[current=page]:bg-product-reviews-soft",
-  chat: "aria-[current=page]:bg-product-chat-soft",
-  plan: "aria-[current=page]:bg-product-plan-soft",
-  todo: "aria-[current=page]:bg-product-todo-soft",
-};
-
-/** The five products as tabs; each a link, the current one tinted. */
+/**
+ * The five products as tabs; each a link. The one you're on is navigation's
+ * one current look, the hover's own fill and medium words, its mark keeping
+ * its color: never its product's tint (docs/RULES.md, C3; the owner, review
+ * round 13: two selected looks only). Wearing the fill's own class lets the
+ * gliding fill stand in for it (~/ui/glide, M1).
+ */
 export function ProductTabs({ current }: { current: ProductId | null }) {
   const flags = useAccount((s) => s.flags);
   // Every product is drawn, and Plan's tab, until the account says it's on,
@@ -77,9 +74,9 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
           className: cn(
             // Rhea's tabs trigger at the bar's one height, a 28px pill,
             // `px-1.5` (docs/RULES.md, R1 and L6), on whole pixels.
-            "flex h-7 w-whole shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+            "flex h-7 w-whole shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg",
             RADIUS.control,
-            CURRENT[p.id],
+            p.id === current && "bg-hover-weak text-fg",
             listed.has(p.id) ? null : "hidden [:root[data-boot-plan]_&]:flex",
           ),
         };

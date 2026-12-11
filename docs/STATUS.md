@@ -116,6 +116,17 @@ What's live on terpsicle.com and what state each part is in, as of 2026-12-06 (m
   - /reviews leaves for planetterp.com.
   - A hint sits over the day header's rule.
   - "No classes before" wording.
+- For later PRs, from review round 13:
+  - Chat's headers are 2px off each other (55 vs 57px).
+  - A course description's colour changes as it expands, rgb(87,86,83) to rgb(16,15,15).
+  - Clicking a block opens a 288px toolbar holding ~110px of icons, and the block shows no selected state.
+  - At 390px the week's 50px band holds only the view toggle.
+  - Plan's samples.
+  - Winter and summer in the term menu.
+  - A hint sits over the day header's rule.
+  - /reviews leaves for planetterp.com.
+  - At 1920px the calendar's words are ~11px in 290px-wide blocks.
+  - One screenshot showed the whole app in the fallback font 3s after load, not reproduced in four reloads: Geist is `font-display: optional` and preloaded on every route with a matching URL, type and crossorigin, so a cold first visit whose font misses the ~100ms block window keeps Arial (metric-matched) for that page's life; worth a look at the font's cache headers and whether the preload starts early enough.
 
 ## Owner actions open
 

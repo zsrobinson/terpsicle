@@ -49,45 +49,71 @@ export function CanvasHint({
 
 /**
  * A hint's words on one line: `words` where they fit whole, else `short`,
- * never words cut to "…" while a shorter form would fit (docs/RULES.md,
- * L9). Measured, since what fits turns on the words (a course's code, a
- * plan's name) as much as on the width; it's decided before the first
- * paint, so the long form never flashes. Takes the row's free room
- * (`flex-1`), so the room it measures doesn't change with what it shows.
+ * else `shortest`, never words cut to "…" while a shorter form would fit
+ * (docs/RULES.md, L9; review round 13: "Every section of CMSC351 · click
+ * one …" at 320px). Measured, since what fits turns on the words (a
+ * course's code, a plan's name) as much as on the width: each form is laid
+ * out unseen at its own width, and the first that fits the row's room is
+ * the one shown, decided before the first paint, so no other form flashes
+ * and nothing waits to appear (no fade: owner, review round 13). Takes the
+ * row's free room (`flex-1`), so the room it measures doesn't change with
+ * what it shows.
  */
 export function HintWords({
   words,
   short,
+  shortest,
   id,
   className,
 }: {
   words: ReactNode;
   /** The same advice in fewer words, for a narrow calendar (768px, a phone). */
   short: ReactNode;
+  /** Fewer still, for the narrowest phone (320px). */
+  shortest?: ReactNode;
   id?: string;
   className?: string;
 }) {
-  const full = useRef<HTMLSpanElement>(null);
-  const [tight, setTight] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const forms =
+    shortest === undefined ? [words, short] : [words, short, shortest];
+  const [pick, setPick] = useState(0);
+  // The other forms are laid out only once the whole words don't fit, so a
+  // hint that fits has its words once on the page.
+  const [probing, setProbing] = useState(false);
+  // Read by the observer's measure, set up once.
+  const probed = useRef(false);
+  probed.current = probing;
+  const count = useRef(forms.length);
+  count.current = forms.length;
   const measure = () => {
-    const el = full.current;
+    const el = box.current;
     if (!el) return;
-    const range = document.createRange();
+    const room = el.getBoundingClientRect().width;
     // Not in a test's DOM, which lays nothing out: the words stay whole.
-    if (typeof range.getBoundingClientRect !== "function") return;
-    range.selectNodeContents(el);
-    // The words' own width, which a fraction of a pixel past the box shows
-    // where the box's whole-pixel scrollWidth doesn't.
-    setTight(
-      range.getBoundingClientRect().width >
-        el.getBoundingClientRect().width + 0.01,
-    );
+    if (room <= 0) return;
+    const width = (i: number) => {
+      const form = el.querySelector(`[data-hint-form="${i}"]`);
+      if (!form) return Number.POSITIVE_INFINITY;
+      const range = document.createRange();
+      range.selectNodeContents(form);
+      // The words' own width, which a fraction of a pixel past the box
+      // shows where the box's whole-pixel width doesn't.
+      return range.getBoundingClientRect().width;
+    };
+    if (!probed.current) {
+      if (width(0) > room + 0.01) setProbing(true);
+      return;
+    }
+    const sizes = Array.from({ length: count.current }, (_, i) => width(i));
+    const fits = sizes.findIndex((w) => w <= room + 0.01);
+    setPick(fits === -1 ? sizes.length - 1 : fits);
   };
   // Every render: the words may have changed (another course's code).
   useLayoutEffect(measure);
   // biome-ignore lint/correctness/useExhaustiveDependencies: set up once
   useEffect(() => {
-    const el = full.current;
+    const el = box.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -95,23 +121,38 @@ export function HintWords({
     void document.fonts?.ready.then(measure);
     return () => observer.disconnect();
   }, []);
+  const shown = Math.min(pick, forms.length - 1);
   return (
     <span
+      ref={box}
       id={id}
-      data-hint-words={tight ? "short" : "full"}
+      data-hint-words={["full", "short", "shortest"][shown]}
       className={cn("relative min-w-0 flex-1", className)}
     >
-      <span
-        ref={full}
-        aria-hidden={tight || undefined}
-        className={cn(
-          "block truncate",
-          tight && "invisible absolute inset-x-0 top-0",
-        )}
-      >
-        {words}
-      </span>
-      {tight ? <span className="block truncate">{short}</span> : null}
+      {/* The other forms at their own widths, unseen, for measuring: the
+          shown one's words measure where they're drawn. */}
+      {forms.map((form, i) =>
+        !probing && i > 0 ? null : i === shown ? (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the forms are fixed, in order
+            key={i}
+            data-hint-form={i}
+            className="block truncate"
+          >
+            {form}
+          </span>
+        ) : (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the forms are fixed, in order
+            key={i}
+            aria-hidden="true"
+            data-hint-form={i}
+            className="invisible absolute top-0 left-0 w-max whitespace-nowrap"
+          >
+            {form}
+          </span>
+        ),
+      )}
     </span>
   );
 }

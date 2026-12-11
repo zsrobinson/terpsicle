@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
+  type CSSProperties,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -30,6 +31,7 @@ import {
   usePlanProblemsState,
   useProblemCounts,
   useTermCatalog,
+  useTermPlans,
 } from "~/state/hooks";
 import { changesQuery, seatsQuery } from "~/state/query/catalog";
 import { usePublishedSource } from "~/state/query/published";
@@ -267,6 +269,14 @@ function useProblemsInputsIn(): boolean {
   return Boolean(seatsIn && changesIn && campusIn);
 }
 
+/**
+ * The widest the problem count has been drawn this load, in each of its
+ * shapes (`problemsKey`): its slot keeps at least that, so switching to a
+ * schedule with a shorter count, none, or no courses moves nothing beside
+ * it (the owner, review round 13).
+ */
+const widestProblems: Partial<Record<SlotWidth, number>> = {};
+
 /** The problem count, which opens the Problems tab (~/components/workbench/status). */
 function ProblemsButton({ compact }: { compact: boolean }) {
   const state = usePlanProblemsState();
@@ -275,60 +285,87 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   const inputsIn = useProblemsInputsIn();
   const checking = state.checking || !inputsIn;
   const counts = useProblemCounts();
+  const current = useCurrentPlan();
   // An empty plan has nothing to check: "No problems" on a first visit is
   // noise beside the two ways to start. The rail's Problems tab stays.
-  const empty = useCurrentPlan()?.plan.courses.length === 0;
+  const empty = current?.plan.courses.length === 0;
+  // Whether any of the term's schedules has courses, so a count is drawn
+  // for one of them: then an empty one keeps the slot's room, empty, so
+  // switching between them never moves the tabs (the owner, review round
+  // 13: the count vanished for "Engineering heavy option" and the tabs
+  // grew 150/150 → 172/193px at 1024).
+  const counted = useTermPlans(current?.termId ?? null).some(
+    (plan) => plan.courses.length > 0,
+  );
   // The term's courses didn't load, so there's nothing to check them
   // against: the canvas says so, with Try again, and the slot stays empty
   // rather than shimmer as if a count were coming.
   const failed = useCatalogFailure() !== null;
   const slot = useRef<HTMLDivElement>(null);
-  // The width it was drawn at: where the catalog then fails (and its
-  // retries come and go), the slot keeps that width, empty, so nothing
-  // beside it moves each time (review round 12, Screens: the bar's end
-  // moved 56px three times as a failing catalog was retried).
-  const drawn = useRef(0);
+  // Whether the slot has been drawn this load: then it keeps its room,
+  // whatever comes (a failing catalog's retries, review round 12, Screens:
+  // the bar's end moved 56px three times; a schedule still being checked).
+  const drawn = useRef(false);
+  const shows = !empty && !failed;
+  const kept = shows || (empty && counted) || (failed && drawn.current);
+  const fill: SlotFill = !kept
+    ? "none"
+    : shows && checking && !drawn.current
+      ? "loading"
+      : "shown";
   useLayoutEffect(() => {
-    const width = slot.current?.getBoundingClientRect().width ?? 0;
-    if (!failed && !empty && width > 0) drawn.current = width;
+    const room = slot.current?.firstElementChild;
+    if (!room) return;
+    const width = room.getBoundingClientRect().width;
+    if (width <= 0) return;
+    // Drawn while it checks too: a catalog that then fails keeps the room
+    // it had (Screens, review round 13: "run fails" drew the room, then
+    // dropped it, the bar's end 310 → 375 → 310px).
+    drawn.current = true;
+    if (fill !== "shown") return;
+    const key = problemsKey();
+    widestProblems[key] = Math.max(widestProblems[key] ?? 0, Math.ceil(width));
   });
-  const held = failed && !empty && drawn.current > 0;
-  const fill: SlotFill = held
-    ? "shown"
-    : empty || failed
-      ? "none"
-      : checking
-        ? "loading"
-        : "shown";
   useRememberedWidth(slot, problemsKey, fill);
+  const least = {
+    "--problems-least-c": px(widestProblems["problems-c"]),
+    "--problems-least-s": px(widestProblems["problems-s"]),
+    "--problems-least-l": px(widestProblems["problems-l"]),
+  } as CSSProperties;
   return (
     // Its place is the width it last had, from the first paint (the frame
     // snapshot; on a first visit none, its plan new and empty), so
-    // nothing moves as the count comes, and no room where there's nothing
-    // to show (docs/RULES.md, L6). The glyph's below 1536px, where the
-    // term's plans need the room (as for the credits), and its words are
-    // its name and in its tooltip (ProblemsSlot).
+    // nothing moves as the count comes, and no room where no schedule of
+    // the term has anything to count (docs/RULES.md, L6). It keeps at
+    // least a two-digit count's room (`ProblemsSizer`) and the widest it's
+    // been this load, the count at its end, so the room it leaves is the
+    // strip's free room. The glyph's below 1536px, where the term's plans
+    // need the room (as for the credits), and its words are its name and
+    // in its tooltip (ProblemsSlot).
     <ProblemsSlot ref={slot} fill={fill}>
-      {fill === "loading" ? (
-        <ProblemsSizer compact={compact} wordsFrom="2xl" />
+      {/* Nothing in it where it keeps no room, so the snapshot keeps 0. */}
+      {kept ? (
+        <div
+          data-problems-room=""
+          style={least}
+          className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1] max-md:min-w-(--problems-least-c) md:max-2xl:min-w-(--problems-least-s) 2xl:min-w-(--problems-least-l)"
+        >
+          <ProblemsSizer compact={compact} wordsFrom="2xl" always />
+          {shows ? (
+            <ProblemsStatus
+              counts={counts}
+              checking={checking}
+              compact={compact}
+              wordsFrom="2xl"
+              shortcut={tabById("problems").shortcut}
+              onOpen={() => openTab("problems", "click")}
+            />
+          ) : null}
+        </div>
       ) : null}
-      {held ? (
-        <span
-          aria-hidden="true"
-          className="block h-7"
-          style={{ width: drawn.current }}
-        />
-      ) : null}
-      {empty || failed ? null : (
-        <ProblemsStatus
-          counts={counts}
-          checking={checking}
-          compact={compact}
-          wordsFrom="2xl"
-          shortcut={tabById("problems").shortcut}
-          onOpen={() => openTab("problems", "click")}
-        />
-      )}
     </ProblemsSlot>
   );
 }
+
+/** A width for a custom property, or none. */
+const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`);

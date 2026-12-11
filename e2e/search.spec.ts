@@ -327,12 +327,16 @@ test.describe("desktop", () => {
     );
   });
 
-  // A pick in a chip's menu moves nothing while the menu is open: the chip
-  // keeps the words it opened with, and takes its picks' words as the menu
-  // closes (docs/RULES.md, R-A; review round 12: picking "2 credits" widened
-  // Credits 103 to 113px, rewrapped "300s, 400s" onto a third line and
-  // moved the results 32px under the open menu).
-  test("a chip's row holds still while its menu is open, and says its picks once it closes", async ({
+  // A pick in a chip's menu moves nothing beside or under the open menu: the
+  // chip keeps its words and width and turns on (its check) at once, the
+  // menu's row saying what was picked, and the results bar keeps its
+  // height, so the list stays put; the chip says its picks, at their width,
+  // as the menu closes, the row settling in one step (the owner, round 13;
+  // docs/RULES.md, R-A; review round 12: "2 credits" widened Credits 103 to
+  // 113px under the menu and moved the results 32px; round 13: words cut to
+  // "2 cred…" read as broken, and the count going from two lines to one
+  // moved the first result 216 to 200).
+  test("a chip's row and the results hold still while its menu is open, and the chip says its picks as it closes", async ({
     page,
   }) => {
     await page.keyboard.press("/");
@@ -349,31 +353,81 @@ test.describe("desktop", () => {
       page.evaluate(`(() => {
         const row = document.querySelector("[data-testid='search-filters']");
         const count = document.querySelector("[data-testid='result-count']");
+        const first = document.querySelector("#search-results [role='option']");
         const credits = [...row.querySelectorAll("[data-chip]")].find((c) =>
           (c.getAttribute("aria-label") ?? "").startsWith("Credits"));
         return {
           row: Math.round(row.getBoundingClientRect().height),
           results: Math.round(count.getBoundingClientRect().top),
+          first: Math.round(first.getBoundingClientRect().top),
           credits: Math.round(credits.getBoundingClientRect().width),
         };
       })()`);
     const before = await layout();
-    await page.getByRole("button", { name: "Credits" }).click();
+    const credits = page.locator("[data-chip][aria-label^='Credits']");
+    const words = credits.locator(":scope > :not([aria-hidden])");
+    const check = credits.locator("[data-chip-check]").first();
+    await credits.click();
     await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
     await expect(
       page.getByRole("menuitemcheckbox", { name: "2 credits" }),
     ).toBeChecked();
+    // On at once; its words as they were, never cut.
+    await expect(check).toHaveAttribute("data-chip-check", "on");
+    await expect(words).toHaveText("Credits");
     expect(await layout(), "one pick, menu open").toEqual(before);
     await page.getByRole("menuitemcheckbox", { name: "3 credits" }).click();
     await expect(
       page.getByRole("menuitemcheckbox", { name: "3 credits" }),
     ).toBeChecked();
+    await expect(words).toHaveText("Credits");
     expect(await layout(), "two picks, menu open").toEqual(before);
+    expect(
+      await words.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      "the chip's words are whole",
+    ).toBe(true);
     await page.keyboard.press("Escape");
     const picked = page.getByRole("button", { name: "Credits: 2, 3" });
     await expect(picked.locator(":scope > :not([aria-hidden])")).toHaveText(
       "2, 3 credits",
     );
+    // Closed, the chip hugs its words again.
+    await expect
+      .poll(() =>
+        picked.evaluate((chip) => {
+          const words = chip.querySelector(":scope > :not([aria-hidden])");
+          return words ? words.scrollWidth <= words.clientWidth : false;
+        }),
+      )
+      .toBe(true);
+  });
+
+  // Review round 13, at the reviewer's 1920px: "75 courses · 3 not offered
+  // this term" takes two lines beside Sort; "2 credits" brought it to one,
+  // "7 courses", and the first result rose 216 to 200 beside the open menu.
+  // The results bar keeps its height until the menu closes.
+  test("the results don't move under an open chip menu when the count loses a line", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.keyboard.press("/");
+    await searchBox(page).fill("CMSC");
+    await expect(results(page)).toBeVisible();
+    const count = page.getByTestId("result-count");
+    const first = results(page).getByRole("option").first();
+    const top = async () => Math.round((await first.boundingBox())?.y ?? -1);
+    const lines = async () =>
+      // Its 6px above and below, then 16px lines.
+      Math.round((((await count.boundingBox())?.height ?? 0) - 12) / 16);
+    const before = { top: await top(), lines: await lines() };
+    await page.locator("[data-chip][aria-label^='Credits']").click();
+    await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
+    await expect(count).toHaveText(/^\d+ courses?$/);
+    expect(await top(), "the first result, menu open").toBe(before.top);
+    await page.keyboard.press("Escape");
+    // Closed, the bar takes the count's one line.
+    await expect.poll(top).toBeLessThan(before.top);
+    expect(before.lines, "the count took two lines to begin with").toBe(2);
   });
 
   // Two lines of chips at the 320px sidebar, never Level alone on a third,

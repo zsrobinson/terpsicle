@@ -25,9 +25,6 @@ import { WithTooltip } from "~/ui/tooltip";
 // every tool, the current one too, is its icon alone, its pill still
 // marking it and its name in its tooltip and for a screen reader.
 
-/** The current tool's pill: the hover surface, as on the rail (docs/RULES.md, C3). */
-const TINT = "bg-hover-weak";
-
 export function ToolStrip({
   label,
   children,
@@ -167,7 +164,6 @@ export function ToolStripItem({
       >
         <SlidingPill
           current={current}
-          tint={TINT}
           rest=""
           icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
           label={label}
@@ -217,7 +213,6 @@ export function ToolStripMore({
     >
       <SlidingPill
         current={current !== null}
-        tint={TINT}
         rest=""
         icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
         label={current?.label ?? ""}

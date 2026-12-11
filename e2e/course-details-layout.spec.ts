@@ -713,6 +713,39 @@ const EIGHT = encodeShare({
   ],
 });
 
+// A shared link's rows are your own rows, read-only (docs/RULES.md, R2;
+// review round 13): its dot sat on the title's line with the words at 98px,
+// where your own rows put it on the code's line and the words at 102px.
+test("a shared row lays out as your own: the dot on the code's line, the words at one x", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop sidebar");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const measure = async (path: string) => {
+    await page.goto(path);
+    const row = page.getByTestId("course-row-CMSC351");
+    await expect(row).toBeVisible();
+    return row.evaluate((button) => {
+      const li = button.closest("li") as HTMLElement;
+      const dot = li.querySelector("[style*='background']") as HTMLElement;
+      const code = button.querySelector(".ident") as HTMLElement;
+      const d = dot.getBoundingClientRect();
+      const c = code.getBoundingClientRect();
+      return {
+        dotOnCodeLine:
+          d.top + d.height / 2 > c.top && d.top + d.height / 2 < c.bottom,
+        dotX: Math.round(d.left - li.getBoundingClientRect().left),
+        textX: Math.round(c.left - li.getBoundingClientRect().left),
+      };
+    });
+  };
+  const own = await measure("/schedule/courses?demo=1");
+  const shared = await measure(`/schedule/courses?plan=${EIGHT}`);
+  expect(own.dotOnCodeLine, "your own row's dot").toBe(true);
+  expect(shared).toEqual(own);
+});
+
 for (const width of [1100, 1280, 1920]) {
   test(`the Courses tab's rows paint at one height and keep it, at ${width}px`, {
     tag: "@critical",
