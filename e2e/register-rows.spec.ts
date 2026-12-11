@@ -98,10 +98,11 @@ for (const side of [320, 360, 480] as const)
     ).toBe(1);
   });
 
-// The codes are copy buttons, and look it (review round 11: bold words
-// alone): a fill on hover and a copy mark on hover or focus, in room the
-// button always keeps, so nothing moves.
-test("Register: a code shows it copies on hover and focus, and nothing moves", async ({
+// The codes are copy buttons, and look it at rest, on every device (review
+// round 12: a mark shown only on hover read as plain words beside a stray
+// gap, and a finger never saw it): a quiet fill and a copy mark always,
+// which hover and focus strengthen in the same box, so nothing moves.
+test("Register: a code looks like a button at rest, and hover and focus strengthen it in place", async ({
   page,
   isMobile,
 }) => {
@@ -109,32 +110,35 @@ test("Register: a code shows it copies on hover and focus, and nothing moves", a
   const look = () =>
     code.evaluate((el) => {
       const mark = el.querySelector<SVGElement>("[data-copy-mark]");
+      const m = mark?.getBoundingClientRect();
       const b = el.getBoundingClientRect();
       return {
         fill: getComputedStyle(el).backgroundColor,
         mark: mark ? Number(getComputedStyle(mark).opacity) : -1,
+        markColor: mark ? getComputedStyle(mark).color : "",
+        markWidth: m ? Math.round(m.width) : 0,
         box: [b.x, b.y, b.width, b.height].map(Math.round),
       };
     });
+  await page.mouse.move(1200, 880);
   const rest = await look();
-  // A finger can't hover: there the mark is always shown.
-  if (isMobile) {
-    expect(rest.mark).toBe(1);
-    return;
-  }
-  expect(rest.mark).toBe(0);
-  expect(rest.fill).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  // At rest, on a phone too: the mark drawn and a fill of its own.
+  expect(rest.mark).toBe(1);
+  expect(rest.markWidth).toBeGreaterThan(0);
+  expect(rest.fill).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  if (isMobile) return;
   await code.hover();
-  await expect.poll(async () => (await look()).mark).toBe(1);
+  await expect.poll(async () => (await look()).fill).not.toBe(rest.fill);
   const hovered = await look();
-  expect(hovered.fill).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(hovered.markColor).not.toBe(rest.markColor);
   expect(hovered.box).toEqual(rest.box);
   await page.mouse.move(1200, 880);
-  await expect.poll(async () => (await look()).mark).toBe(0);
+  await expect.poll(async () => (await look()).fill).toBe(rest.fill);
   await code.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  await expect.poll(async () => (await look()).mark).toBe(1);
+  await expect.poll(async () => (await look()).fill).not.toBe(rest.fill);
+  expect((await look()).box).toEqual(rest.box);
 });
 
 // Unchecked, the Registered check is an outline on the row, not a grey

@@ -59,7 +59,8 @@ export function NextPlanSection({
 }: {
   local: HomeLocal;
   next: TermId | null;
-  campus: CampusMap | null;
+  /** Undefined while it loads: the count waits for it, as the bar's has it. */
+  campus: CampusMap | null | undefined;
   now: number;
   snapshot: HomeSnapshot;
 }) {
@@ -108,7 +109,7 @@ export function NextPlanSection({
 interface PlanRowsProps {
   plan: Plan;
   local: HomeLocal;
-  campus: CampusMap | null;
+  campus: CampusMap | null | undefined;
   catalog: ReturnType<typeof usePlanCatalog>["catalog"];
   retry: () => void;
   snapshot: HomeSnapshot;
@@ -148,8 +149,12 @@ function PlanList({
   /** Seat alerts are on: watches have rows. */
   watching: boolean;
 }) {
+  // The scheduler's own count: the same problems from the same inputs, the
+  // walks between buildings included, so it waits for the campus map
+  // rather than say a smaller number first (review round 12: 14 here, 18
+  // in the bar).
   const counts = useMemo(() => {
-    if (!catalog) return null;
+    if (!catalog || campus === undefined) return null;
     const problems = planProblems({
       plan,
       index: catalog.index,
@@ -187,7 +192,7 @@ function PlanList({
             catalog ? creditsLabel(planCredits(plan, catalog.index)) : null,
           )}
           trail={
-            catalog === undefined ? (
+            catalog === undefined || (catalog && campus === undefined) ? (
               // The badge's own size (~/ui/badge), so it lands in place.
               <Skeleton className="h-5 w-24" />
             ) : counts ? (

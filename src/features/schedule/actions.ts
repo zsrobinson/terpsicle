@@ -296,19 +296,25 @@ export function switchSection(
   return true;
 }
 
-/** Course colors are global: the same in every plan and term (SPEC §3.2). */
+/**
+ * Course colors are global: the same in every plan and term (SPEC §3.2),
+ * except where the open plan holds its own hue for the course (review
+ * round 12): then that hue changes, and no other plan's.
+ */
 export function setCourseColor(
   courseCode: CourseCode,
   color: CourseColor,
 ): void {
-  const before = useWorkspace.getState().colors;
+  const before = useWorkspace.getState();
+  const planId = editablePlan()?.plan.id;
   useWorkspace
     .getState()
     .dispatch(
-      { type: "color/set", courseCode, color },
+      { type: "color/set", courseCode, color, ...(planId ? { planId } : {}) },
       `Changed ${courseCode}'s color`,
     );
-  if (useWorkspace.getState().colors !== before)
+  const after = useWorkspace.getState();
+  if (after.colors !== before.colors || after.plans !== before.plans)
     track("course_color_changed", {});
 }
 

@@ -7,7 +7,7 @@ import {
   GraduationCap,
   Hash,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { GEN_ED_LABELS, type GenEdCode } from "~/core/schema";
 import {
   CREDIT_OPTIONS,
@@ -252,18 +252,25 @@ function MultiChip<T extends string | number>({
     : ordered.length > 2
       ? `${ordered.length} ${many}`
       : (shown ?? ((p) => p.join(", ")))(ordered);
+  // While its menu is open the chip keeps the words it opened with, and
+  // takes its picks' words as the menu closes: new words change its width,
+  // which rewrapped the row and moved the results under the open menu
+  // (review round 12: "2 credits" widened Credits 103 to 113px and moved
+  // the results 32px; docs/RULES.md, R-A). The results still narrow live.
+  const [held, setHeld] = useState<string | null>(null);
   return (
     <ActionMenu
       title={label}
       tooltip={tooltip}
       className="min-w-[200px]"
+      onOpenChange={(open) => setHeld(open ? words : null)}
       trigger={
         <Chip
           on={active}
           icon={icon}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
-          {words}
+          {held ?? words}
           {/* Rhea's inline-end icon: the chip's end tightens around it. */}
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>

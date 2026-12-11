@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
@@ -74,11 +75,13 @@ export function TermSwitcher() {
   const trigger = useTriggerWidth();
 
   if (!terms || !term || !restored) return <TermPlaceholder failed={failed} />;
+  // A shared plan's term, read-only: the picker's own shape, so it lands at
+  // its slot's width (./term-slot) and nothing beside it moves (review
+  // round 11: its full name and its own padding grew the slot 10px).
   if (sharing)
     return (
-      <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">
-        {term.name}
-        <TermTag tag={termTagOf(term.id, tags)} />
+      <span className={cn(TERM_TRIGGER, "pointer-events-none")}>
+        <TermFace term={term} tag={termTagOf(term.id, tags)} readOnly />
       </span>
     );
 
@@ -94,37 +97,7 @@ export function TermSwitcher() {
           aria-label={term.name}
           className={TERM_TRIGGER}
         >
-          {/* "Spring ’27" until the bar is wide (1536px, where the Early
-              access chip comes back), so the tag and the plans' names fit. */}
-          <span className="hidden min-w-0 truncate 2xl:inline">
-            {term.name}
-          </span>
-          <span
-            aria-hidden="true"
-            className="min-w-0 truncate whitespace-nowrap 2xl:hidden"
-          >
-            {shortTermName(term.name)}
-          </span>
-          {termTagOf(term.id, tags) ? (
-            // Gives way where the schedule tabs need its room (level 5,
-            // ./bar-room), the chevron in its place.
-            <span
-              data-term-tag=""
-              className="flex [:root[data-bar-crowd~='5']_&]:hidden"
-            >
-              <TermTag tag={termTagOf(term.id, tags)} />
-            </span>
-          ) : null}
-          {/* Until 1536px a tagged term ends at its tag: the plan tabs need the room. */}
-          <ChevronDown
-            data-icon="inline-end"
-            aria-hidden="true"
-            className={
-              termTagOf(term.id, tags)
-                ? "max-2xl:hidden [:root[data-bar-crowd~='5']_&]:block"
-                : undefined
-            }
-          />
+          <TermFace term={term} tag={termTagOf(term.id, tags)} />
         </button>
       }
     >
@@ -343,5 +316,64 @@ function TermItem({
         <TermTag tag={termTagOf(term.id, tags)} />
       </span>
     </ActionMenuRadioItem>
+  );
+}
+
+/**
+ * What the term picker draws, and a shared plan's read-only term: its name
+ * ("Spring ’27" until 1536px, where the Early access chip comes back, so
+ * the tag and the plans' names fit), its Now or Next tag, which gives way
+ * at level 5 (./bar-room), and the chevron, at every width. Read-only, the
+ * chevron's room is kept, unseen, so both are one size.
+ */
+function TermFace({
+  term,
+  tag,
+  readOnly = false,
+}: {
+  term: { name: string };
+  tag: ReturnType<typeof termTagOf>;
+  readOnly?: boolean;
+}) {
+  return (
+    <>
+      {readOnly ? (
+        // Read-only, nothing names it (the picker's button has its name as
+        // its label): the full name, said once, its drawn words unseen to
+        // a screen reader (review round 12: "Summer 2026" was in the page
+        // only from 1536px, the short name being aria-hidden).
+        <>
+          <span className="sr-only">{term.name}</span>
+          <span
+            aria-hidden="true"
+            data-words={term.name}
+            className="hidden min-w-0 truncate whitespace-nowrap before:content-[attr(data-words)] 2xl:inline"
+          />
+        </>
+      ) : (
+        <span className="hidden min-w-0 truncate 2xl:inline">{term.name}</span>
+      )}
+      <span
+        aria-hidden="true"
+        className="min-w-0 truncate whitespace-nowrap 2xl:hidden"
+      >
+        {shortTermName(term.name)}
+      </span>
+      {tag ? (
+        <span
+          data-term-tag=""
+          className="flex [:root[data-bar-crowd~='5']_&]:hidden"
+        >
+          <TermTag tag={tag} />
+        </span>
+      ) : null}
+      {/* At every width: it's a menu, and one rule for the term at every
+          width (review round 12: none at 1280, one at 1680). */}
+      <ChevronDown
+        data-icon="inline-end"
+        aria-hidden="true"
+        className={cn(readOnly && "invisible")}
+      />
+    </>
   );
 }

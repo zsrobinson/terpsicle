@@ -105,6 +105,25 @@ test("sign in as a test person, see the account menu, and sign out", {
   await expect(signInButton(page)).toBeVisible();
 });
 
+// Settings says its name once: the bar's crumb, with the page's h1 for a
+// screen reader; a title under the crumb said it twice (review round 12).
+test("settings shows its title once", async ({ page }) => {
+  await open(page, "/settings");
+  await expect(page.getByRole("link", { name: /^Account/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Settings", level: 1 }),
+  ).toHaveCount(1);
+  const drawn =
+    await page.evaluate(`[...document.querySelectorAll("body *")].filter((el) =>
+    el.textContent.trim() === "Settings" &&
+    ![...el.children].some((c) => c.textContent.trim() === "Settings") &&
+    el.checkVisibility() &&
+    el.getBoundingClientRect().width > 2 &&
+    el.getBoundingClientRect().height > 2
+  ).length`);
+  expect(drawn).toBe(1);
+});
+
 test("settings shows the profile read-only; the test admin gets Admin", async ({
   page,
   isMobile,

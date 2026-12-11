@@ -1,18 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { meetingKindWords } from "~/features/course-details/words";
 import { blockRows, codeLines, kindWord, wholeLines } from "./entries";
 
 describe("kindWord", () => {
   it("says the whole word where a block has room for it", () => {
-    expect(kindWord("discussion", "CMSC131", null)).toBe("discussion");
-    expect(kindWord("discussion", "CMSC131", 180)).toBe("discussion");
+    expect(kindWord("discussion", "CMSC131", null)).toBe("Discussion");
+    expect(kindWord("discussion", "CMSC131", 180)).toBe("Discussion");
   });
 
   it("shortens it on a narrow day, and drops it before cutting it", () => {
-    // Two classes side by side: the code and "dis" fit, "discussion" doesn't.
-    expect(kindWord("discussion", "CMSC131", 90)).toBe("dis");
-    expect(kindWord("lab", "CHEM135", 90)).toBe("lab");
+    // Two classes side by side: the code and "Dis" fit, "Discussion" doesn't.
+    expect(kindWord("discussion", "CMSC131", 90)).toBe("Dis");
+    expect(kindWord("lab", "CHEM135", 90)).toBe("Lab");
     // A phone's day has room for the code alone: no "d…".
     expect(kindWord("discussion", "CMSC131", 64)).toBeNull();
+  });
+
+  it("spells each kind as course details does: one spelling everywhere", () => {
+    // It was "discussion" and "dis" here, "Dis" in course details and on
+    // the landing (review round 12). The landing's side is story.test.tsx.
+    for (const kind of ["discussion", "lab"] as const) {
+      expect(kindWord(kind, "CMSC131", null)).toBe(meetingKindWords(kind).long);
+      expect(kindWord(kind, "CMSC131", 90)).toBe(meetingKindWords(kind).short);
+    }
   });
 });
 
@@ -24,13 +34,25 @@ describe("codeLines", () => {
 
   // Review round 10: a three-way split at 768px read "CM$ 33(", the parts
   // cut by the block's edge.
-  it("gives way in whole parts: department over number, then the number, then nothing", () => {
+  it("gives way in whole parts: department over number, then nothing", () => {
     expect(codeLines("CMSC351", 26)).toEqual(["CMSC", "351"]);
-    expect(codeLines("CMSC351", 20)).toEqual(["351"]);
+    // Room for "351" but not "CMSC": nothing, never the number alone
+    // (review round 12: "351", "400", "240" at 320px).
+    expect(codeLines("CMSC351", 20)).toEqual([]);
     // The 17px a three-way split at 768px leaves inside its padding: no
     // words, never smaller ones (10px is the floor).
     expect(codeLines("CMSC330", 17)).toEqual([]);
     expect(codeLines("CMSC250H", 20)).toEqual([]);
+  });
+
+  it("never gives the number alone, at any room or height", () => {
+    for (const code of ["CMSC351", "MATH240", "CMSC250H", "ENGL101"])
+      for (let room = 0; room < 80; room++)
+        for (const rows of [0, 1, 2, 3]) {
+          const lines = codeLines(code, room, rows);
+          // The whole code, on one line or two, or nothing.
+          if (lines.length > 0) expect(lines.join("")).toBe(code);
+        }
   });
 
   it("never gives a part wider than its room", () => {
@@ -65,8 +87,9 @@ describe("whole lines in a block", () => {
   it("keeps the code to the lines there are", () => {
     // Too narrow for "CMSC330" on one line.
     expect(codeLines("CMSC330", 30, 2)).toEqual(["CMSC", "330"]);
-    // One line's height: the number alone, never "CMSC" without it.
-    expect(codeLines("CMSC330", 30, 1)).toEqual(["330"]);
+    // One line's height: nothing, never "CMSC" or "330" alone (review
+    // round 12).
+    expect(codeLines("CMSC330", 30, 1)).toEqual([]);
     expect(codeLines("CMSC330", 30, 0)).toEqual([]);
     expect(codeLines("CMSC330", null, 1)).toEqual(["CMSC330"]);
   });

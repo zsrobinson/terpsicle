@@ -237,6 +237,35 @@ test("Register's actions: one fill from Copy all to Add to your calendar", async
   });
 });
 
+for (const width of [1920, 1440])
+  test(`the bar's end: one fill from the problem count to Share, at ${width}px`, async ({
+    page,
+  }) => {
+    // Review r12: two lists, the fill fading out past the "18" count and
+    // back in at the credits (0.62 opacity in its first frame).
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/schedule?demo=1");
+    const header = page.locator("[data-slot=app-bar]");
+    const problems = header.locator("[data-problems-slot] button").first();
+    await expect(problems).not.toHaveAttribute(
+      "aria-label",
+      "Checking for problems",
+      { timeout: 20_000 },
+    );
+    await page.evaluate(() => document.fonts.ready);
+    const share = header.getByRole("button", { name: "Share" });
+    expect(await walk(page, problems, share)).toEqual({
+      sameList: true,
+      hid: [],
+      under: "under",
+    });
+    expect(await walk(page, share, problems)).toEqual({
+      sameList: true,
+      hid: [],
+      under: "under",
+    });
+  });
+
 test.describe("on a College Park clock", () => {
   // Home reads the person's own clock (review r10).
   test.use({ timezoneId: "America/New_York" });

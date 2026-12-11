@@ -342,13 +342,17 @@ function InstructorGroupRows({
         // Two lines where any instructor's facts don't fit beside their
         // name: every header then (`useMeetingsLayout`), never one alone.
         className="h-auto min-h-(--band-height) group-data-[instructors=stacked]/meetings:py-1"
-        title={
+        // The chevron right after the name, on the name's line, beside or
+        // over the facts: after them, it sat after "GPA 2.96", centred
+        // between the two lines (review round 12).
+        title={(chevron) => (
           <span
             data-instructor-title=""
             className="flex min-w-0 items-center gap-x-1.5 group-data-[instructors=stacked]/meetings:flex-col group-data-[instructors=stacked]/meetings:items-start"
           >
-            <span data-part="" className="shrink-0">
+            <span data-part="" className="flex shrink-0 items-center gap-1.5">
               {group.name || "Professor TBA"}
+              {chevron}
             </span>
             {instructor ? (
               <span data-part="" className="flex shrink-0 font-normal">
@@ -374,7 +378,7 @@ function InstructorGroupRows({
               </span>
             ) : null}
           </span>
-        }
+        )}
         right={
           <>
             <span className="tnum">

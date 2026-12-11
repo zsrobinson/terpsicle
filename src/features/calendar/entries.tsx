@@ -18,6 +18,7 @@ import {
 import { type SeatsMap, seatCounts, seatStatus } from "~/core/seats";
 import { formatDateSpan, type Lane } from "~/core/time";
 import { formatFeet, travelMath, verdictMessage } from "~/core/travel";
+import { meetingKindWords } from "~/features/course-details/words";
 import { openTab, switchSection } from "~/features/schedule/actions";
 import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
@@ -61,9 +62,19 @@ export interface NavProps {
   "aria-describedby"?: string;
 }
 
-const KIND_WORDS = { discussion: "discussion", lab: "lab" } as const;
-/** Course details' own short word ("Dis"), for a lane too narrow for the whole one. */
-const KIND_SHORT = { discussion: "dis", lab: "lab" } as const;
+/**
+ * A meeting's kind as course details and the landing say it: "Discussion"
+ * where it fits, "Dis" in a lane too narrow for it, one spelling everywhere
+ * (review round 12: it was "Dis", "discussion" and "dis").
+ */
+const KIND_WORDS = {
+  discussion: meetingKindWords("discussion").long,
+  lab: meetingKindWords("lab").long,
+} as const;
+const KIND_SHORT = {
+  discussion: meetingKindWords("discussion").short,
+  lab: meetingKindWords("lab").short,
+} as const;
 
 /** The width in px a course code needs on one line (10px mono, padding and border). */
 function fitsCode(code: string): number {
@@ -76,7 +87,8 @@ const CODE_CHAR = 6.2;
 /**
  * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
  * one line where it fits; else its department over its number ("CMSC" /
- * "330"), each part whole; else its number alone; else nothing: the block
+ * "330"), each part whole, in two rows; else nothing, never the number
+ * alone (owner, round 12): the block
  * keeps its colour, and its label and tooltip name it. Always at 10px, the
  * type scale's floor (owner, round 10: smaller is below anything he'd
  * accept), so the narrowest lane a three-way split leaves at 768px shows
@@ -95,7 +107,8 @@ export function codeLines(
   const dept = code.slice(0, 4);
   const number = code.slice(4);
   if (rows >= 2 && fits(dept) && fits(number)) return [dept, number];
-  if (fits(number)) return [number];
+  // Never the number alone: "351" names no course (review round 12, at
+  // 320px 15 of 25 blocks read "351", "400", "240").
   return [];
 }
 
@@ -165,7 +178,7 @@ function CodeLines({
 }
 
 /**
- * "discussion" beside the code when it fits, else "dis", else nothing: a
+ * "Discussion" beside the code when it fits, else "Dis", else nothing: a
  * word cut to "d…" reads as a typo.
  */
 export function kindWord(
@@ -759,6 +772,9 @@ export function TravelPill({
   pill,
   top,
   x = 0.5,
+  dx = 0,
+  compact = false,
+  spotKey,
   travel,
   selected,
   onOpen,
@@ -769,6 +785,12 @@ export function TravelPill({
   top: number;
   /** Across the column, 0.5 centered (`spreadPills`). */
   x?: number;
+  /** Px from `x`, to clear a block's words (`clearPillSpot`). */
+  dx?: number;
+  /** Its icon alone, where the whole pill would cover a block's words. */
+  compact?: boolean;
+  /** Its key on the grid, so the grid can measure it. */
+  spotKey?: string;
   travel: TravelSettings;
   selected: boolean;
   onOpen: (connection: Connection) => void;
@@ -804,6 +826,8 @@ export function TravelPill({
         onPointerEnter={onIntent}
         onFocus={onIntent}
         data-verdict={c.verdict}
+        data-pill-key={spotKey}
+        data-compact={compact ? "" : undefined}
         data-selected={selected ? "" : undefined}
         aria-label={pillLabel(c)}
         {...nav}
@@ -813,18 +837,22 @@ export function TravelPill({
           "-translate-x-1/2 -translate-y-1/2 absolute z-20 flex h-6 items-center",
           RADIUS.control,
         )}
-        style={{ top, left: `${x * 100}%` }}
+        style={{
+          top,
+          left: dx === 0 ? `${x * 100}%` : `calc(${x * 100}% + ${dx}px)`,
+        }}
       >
         <span
           className={cn(
-            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised px-1.5 text-2xs shadow-xs",
+            "tnum flex h-5 items-center gap-1 whitespace-nowrap border bg-raised text-2xs shadow-xs",
+            compact ? "w-5 justify-center" : "px-1.5",
             RADIUS.control,
             PILL_TONE[c.verdict],
             selected && "ring-2 ring-fg/70",
           )}
         >
           <Icon size={10} aria-hidden="true" />
-          {known ? `${c.walkMinutes} min` : null}
+          {known && !compact ? `${c.walkMinutes} min` : null}
         </span>
       </button>
     </WithTooltip>

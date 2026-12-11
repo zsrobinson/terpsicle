@@ -135,6 +135,30 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
 });
 
+// Home's count is the bar's: the same problems from the same inputs, the
+// walks between buildings included (review round 12: Home said 14 where
+// the bar said 18; it counted Next without the campus map).
+test("Next's problem count is the scheduler's", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  const words = /^\d+ problems?$|^No problems$/;
+  const bar = page
+    .getByRole("banner")
+    .getByRole("button", { name: words })
+    .filter({ visible: true })
+    .first();
+  await expect(bar).toBeVisible();
+  // Settled: the walks between buildings in.
+  await page.waitForTimeout(1500);
+  const barCount = await bar.getAttribute("aria-label");
+  await page.goto("/home");
+  const next = section(page, "Spring 2027 Next");
+  await expect(next.getByText(words)).toHaveText(barCount ?? "");
+  // And it stays so: no smaller number first, no change after.
+  await page.waitForTimeout(1500);
+  await expect(next.getByText(words)).toHaveText(barCount ?? "");
+});
+
 test("in the term: today's classes, the next one marked, with the walk between buildings", async ({
   page,
   isMobile,

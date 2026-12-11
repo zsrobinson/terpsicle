@@ -8,6 +8,7 @@ import {
   aSettingsDoc,
   aSettingsSyncDoc,
 } from "~/fixtures";
+import { planCourseColors } from "../color";
 import {
   DEFAULT_TRAVEL_SETTINGS,
   PlanSchema,
@@ -319,6 +320,14 @@ describe("resolvePlanConflict", () => {
     expect(samePlanContent(placed, marked)).toBe(false);
     // None and an empty list are the same: older plans have no field.
     expect(samePlanContent(placed, { ...placed, registered: [] })).toBe(true);
+  });
+
+  it("counts a plan's own course hues as work", () => {
+    const placed = { ...planA, courses: [aPlanCourse()] };
+    const own = { ...placed, colors: { CMSC351: "amber" as const } };
+    expect(samePlanContent(placed, own)).toBe(false);
+    // None and an empty map are the same: older plans have no field.
+    expect(samePlanContent(placed, { ...placed, colors: {} })).toBe(true);
   });
 
   it("keeps both when they differ: the server's stays, this device's becomes a copy", () => {
@@ -830,5 +839,69 @@ describe("planSyncReducer", () => {
     const s = run([{ type: "edited", keys: [a] }]);
     expect(run([{ type: "edited", keys: [a] }], s)).toBe(s);
     expect(run([{ type: "push-failed", keys: [a] }], s)).toBe(s);
+  });
+});
+
+// Plan.colors (review round 12): optional and additive. A row saved before
+// it parses with none, a build that doesn't know it reads a new row without
+// rejecting it, and a plan's own hues ride its doc from one device to
+// another unchanged, painting the same there.
+describe("a plan's own course hues", () => {
+  const own = aPlan({
+    id: "plan_hues_01",
+    courses: [aPlanCourse({ courseCode: "CMSC351" })],
+    colors: { CMSC351: "amber" },
+  });
+
+  it("is optional: an old row parses with none, and a new one keeps them", () => {
+    const { colors: _, ...old } = own;
+    const parsed = PlanSchema.parse(JSON.parse(JSON.stringify(old)));
+    expect("colors" in parsed).toBe(false);
+    expect(PlanSchema.parse(JSON.parse(JSON.stringify(own))).colors).toEqual({
+      CMSC351: "amber",
+    });
+  });
+
+  it("is ignored, not refused, by a build that doesn't know it", () => {
+    // A build from before the field: the same schema without it. zod's
+    // objects strip a key they don't know, so the row still loads.
+    const before = PlanSchema.omit({ colors: true });
+    const parsed = before.safeParse(JSON.parse(JSON.stringify(own)));
+    expect(parsed.success).toBe(true);
+    expect(parsed.data && "colors" in parsed.data).toBe(false);
+  });
+
+  it("goes out in its plan's push and comes back from a pull as it was", () => {
+    const before = tables({ colors: { CMSC351: "blue" } });
+    const after = { ...before, plans: [...before.plans, own] };
+    expect(changedDocKeys(before, after)).toEqual([planDocKey(own.id)]);
+    // Over the wire, as the push and pull carry it.
+    const body = docBody(after, planDocKey(own.id));
+    const doc = SyncDocSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          kind: "plan",
+          id: own.id,
+          rev: 7,
+          updatedAt: LATER,
+          body,
+        }),
+      ),
+    );
+    if (doc.kind !== "plan") throw new Error("not a plan doc");
+    const other = applyDoc(tables({ colors: { CMSC351: "blue" } }), doc);
+    const arrived = other.plans.find((p) => p.id === own.id);
+    expect(arrived).toEqual(own);
+    expect(planCourseColors(arrived ?? own, other.colors).CMSC351).toBe(
+      "amber",
+    );
+    // Changing only the hue makes its plan dirty, and nothing else.
+    const recolored = {
+      ...after,
+      plans: after.plans.map((p) =>
+        p.id === own.id ? { ...p, colors: { CMSC351: "pink" as const } } : p,
+      ),
+    };
+    expect(changedDocKeys(after, recolored)).toEqual([planDocKey(own.id)]);
   });
 });

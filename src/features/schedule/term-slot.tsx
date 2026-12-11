@@ -15,13 +15,16 @@ import { Skeleton } from "~/ui/skeleton";
  * snapshot kept the picker's width (~/lib/boot-hints, `data-boot-term-w`),
  * that, and once the picker is in (`filled`) the picker's own, so there's
  * no hole beside it and it gives its tag's room back when the schedule
- * tabs need it (./bar-room). On a first visit, with no snapshot, the
- * width of the default term as the picker draws it, set in the page's own
- * font (`TermPlaceholder`'s unseen sizer), so the picker lands at its own
- * size whichever font the page has: a fixed 161px, measured in Geist, cut
- * "Spring 2027" beside free room where a first visit drew its fallback
- * font (review rounds 9 and 10). It gives way only when the bar runs out
- * of room: it truncates rather than run under the status after it.
+ * tabs need it (./bar-room). On a first visit, with no snapshot, at least
+ * the width of the default term as the picker draws it, set in the page's
+ * own font (`TermSizer`, unseen, in the same grid cell as what the slot
+ * holds), for the whole visit: so it never shrinks under the plans when a
+ * narrower term comes (a shared link's read-only term) or nothing does
+ * (the catalog failed), and a wider one is still whole (review rounds 10
+ * and 11: a fixed 161px, measured in Geist, cut "Spring 2027" in the
+ * fallback font; sized by the placeholder alone, the slot collapsed 127px
+ * when the catalog failed). It gives way only when the bar runs out of
+ * room: it truncates rather than run under the status after it.
  */
 export function TermSlot({
   className,
@@ -42,15 +45,57 @@ export function TermSlot({
       data-filled={filled ? "" : undefined}
       {...data}
       className={cn(
-        "flex h-7 w-whole min-w-0 shrink items-center",
+        "grid h-7 w-whole min-w-0 shrink grid-cols-[minmax(0,auto)] items-center",
         filled
           ? "[:root[data-boot-term-w]_&]:w-auto"
           : "[:root[data-boot-term-w]_&]:w-(--boot-w-term)",
         className,
       )}
     >
-      {children}
+      <TermSizer />
+      {/* The slot's own height, whatever it holds: a skeleton's 16px box
+          growing to the picker's 28px moved it (round 12, Screens). */}
+      <div className="flex h-7 min-w-0 items-center [grid-area:1/1]">
+        {children}
+      </div>
     </div>
+  );
+}
+
+/**
+ * A first visit's: the default term as the picker draws it, unseen, so its
+ * slot is at least that wide in this page's font (TermSlot). Its words
+ * are `DEFAULT_TERM`'s; its tag gives way at level 5, as the picker's.
+ */
+function TermSizer() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="term-sizer"
+      className={cn(
+        TERM_TRIGGER,
+        "invisible hidden [grid-area:1/1] [:root:not([data-boot-term-w])_&]:flex",
+      )}
+    >
+      {/* Its words drawn by CSS, as the snapshot's term is: no text in
+          the page to find or read twice. */}
+      <span
+        data-words={DEFAULT_TERM.short}
+        className="whitespace-nowrap before:content-[attr(data-words)] 2xl:hidden"
+      />
+      <span
+        data-words={DEFAULT_TERM.name}
+        className="hidden whitespace-nowrap before:content-[attr(data-words)] 2xl:inline"
+      />
+      <span
+        data-words={DEFAULT_TERM.tag}
+        className={cn(
+          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none before:content-[attr(data-words)] [:root[data-bar-crowd~='5']_&]:hidden",
+          RADIUS.control,
+        )}
+      />
+      <ChevronDown data-icon="inline-end" aria-hidden="true" />
+    </span>
   );
 }
 
@@ -78,13 +123,14 @@ const DEFAULT_TERM = {
 /**
  * The term before the terms arrive: the frame snapshot's, drawn by CSS from
  * what the head script read before the first paint (~/lib/boot-hints), as
- * the switcher draws it: its name, its Now or Next tag and the chevron,
- * each where the switcher has them, so it's the picker's own size; or a
+ * the switcher draws it: its name, its Now or Next tag and the chevron
+ * (at every width), each where the switcher has them, so it's the picker's own size; or a
  * skeleton on a first visit. Nothing to press yet, so not a button.
  */
 export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
   // The catalog didn't load (the canvas says so, with Try again): the slot
-  // keeps its place, empty, rather than shimmer as if it were coming.
+  // keeps its place, empty (its sizer, TermSlot), rather than shimmer as if
+  // it were coming.
   if (failed) return null;
   return (
     <>
@@ -108,46 +154,13 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
             "[:root[data-boot-term-tag=now]_&]:before:content-['Now'] [:root[data-boot-term-tag=next]_&]:before:content-['Next']",
           )}
         />
-        {/* Below 1536px a tagged term ends at its tag, as the switcher. */}
-        <ChevronDown
-          data-icon="inline-end"
-          aria-hidden="true"
-          className="[:root[data-boot-term-tag]:not([data-bar-crowd~='5'])_&]:max-2xl:hidden"
-        />
+        {/* Its chevron at every width, as the switcher's. */}
+        <ChevronDown data-icon="inline-end" aria-hidden="true" />
       </span>
-      {/* A first visit's: the default term as the picker will draw it,
-          unseen, under the skeleton, so the slot is that wide in this
-          page's font (TermSlot). Its words are `DEFAULT_TERM`'s. */}
-      <span className="grid items-center [:root[data-boot-term]_&]:hidden">
-        <span
-          aria-hidden="true"
-          data-testid="term-sizer"
-          className={cn(TERM_TRIGGER, "invisible [grid-area:1/1]")}
-        >
-          <span className="whitespace-nowrap 2xl:hidden">
-            {DEFAULT_TERM.short}
-          </span>
-          <span className="hidden whitespace-nowrap 2xl:inline">
-            {DEFAULT_TERM.name}
-          </span>
-          <span
-            className={cn(
-              "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none [:root[data-bar-crowd~='5']_&]:hidden",
-              RADIUS.control,
-            )}
-          >
-            {DEFAULT_TERM.tag}
-          </span>
-          <ChevronDown
-            data-icon="inline-end"
-            aria-hidden="true"
-            className="max-2xl:hidden [:root[data-bar-crowd~='5']_&]:block"
-          />
-        </span>
-        {/* At the picker's own padding, where its words will be. */}
-        <span className="flex items-center px-2.5 [grid-area:1/1]">
-          <Skeleton className="h-4 w-20" />
-        </span>
+      {/* A first visit's: a skeleton where the picker's words will be,
+          at its padding, over its slot's sizer (TermSlot). */}
+      <span className="flex items-center px-2.5 [:root[data-boot-term]_&]:hidden">
+        <Skeleton className="h-4 w-20" />
       </span>
     </>
   );

@@ -971,3 +971,78 @@ export function ghostScrollDelta(
     return first.bottom - bottom;
   return first.top - top;
 }
+
+/** A box on a day's column, in px from its top left. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Where a pill is drawn after `clearPillSpot`: moved, shown as its icon alone, or not at all. */
+export type PillSpot = { dx: number; dy: number; compact: boolean } | "hidden";
+
+/** The drawn pill's height, in px (inside its 24px target). */
+export const PILL_HEIGHT = 20;
+/** A pill drawn as its icon alone, in px. */
+export const COMPACT_PILL_WIDTH = 20;
+/** How far a pill may move up or down from its gap to clear a block's words. */
+const PILL_MAX_SHIFT = 32;
+
+/**
+ * Where a travel pill goes so it covers no block's words (docs/RULES.md,
+ * T9; review round 12: "351" and "400" half covered, MATH240's code hidden
+ * under the pills of back-to-back classes in narrow columns). From its
+ * place in the gap (`cx`, `cy`, its center), the nearest spot whose box
+ * meets none of `words` (each line of text drawn on the column, and the
+ * pills already placed) and stays in the column: first as it is, centered
+ * or at either edge, moved up or down at most a little; then as its icon
+ * alone; else it isn't drawn (its connection is still in Travel and
+ * Problems). A spot to the side costs as much as moving 8px.
+ */
+export function clearPillSpot(
+  pill: { cx: number; cy: number; width: number },
+  words: readonly Box[],
+  column: { width: number; height: number },
+): PillSpot {
+  const h = PILL_HEIGHT;
+  for (const [w, compact] of [
+    [pill.width, false],
+    [COMPACT_PILL_WIDTH, true],
+  ] as const) {
+    if (w + 2 > column.width) continue;
+    const half = w / 2;
+    const clamp = (x: number) =>
+      Math.min(column.width - 1 - half, Math.max(1 + half, x));
+    const xs = [
+      { x: clamp(pill.cx), cost: 0 },
+      { x: column.width - 1 - half, cost: 8 },
+      { x: 1 + half, cost: 8 },
+    ];
+    let best: { dx: number; dy: number; cost: number } | null = null;
+    for (let shift = 0; shift <= PILL_MAX_SHIFT; shift++)
+      for (const dy of shift === 0 ? [0] : [shift, -shift])
+        for (const { x, cost } of xs) {
+          const total = shift + cost;
+          if (best && total >= best.cost) continue;
+          const box = {
+            left: x - half,
+            right: x + half,
+            top: pill.cy + dy - h / 2,
+            bottom: pill.cy + dy + h / 2,
+          };
+          if (box.top < 0 || box.bottom > column.height) continue;
+          const hit = words.some(
+            (r) =>
+              r.left < box.right &&
+              r.right > box.left &&
+              r.top < box.bottom &&
+              r.bottom > box.top,
+          );
+          if (!hit) best = { dx: x - pill.cx, dy, cost: total };
+        }
+    if (best) return { dx: best.dx, dy: best.dy, compact };
+  }
+  return "hidden";
+}

@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { HintWords } from "~/components/workbench/canvas-hint";
 import type { CourseCode, CourseColor } from "~/core/schema";
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import {
@@ -21,14 +22,6 @@ import { dotStyle, tintStyle } from "./tint";
 
 const HINT_CLASS = "@container flex min-w-0 flex-1 items-center gap-2 text-xs";
 
-/**
- * A hint's words: one line where the calendar is wide enough for them
- * (from 1024px); up to two below, where one line cut them short (768px,
- * review round 7's own pass), and on a phone, whose bar is taller.
- */
-const HINT_WORDS =
-  "line-clamp-2 leading-snug lg:line-clamp-none lg:truncate lg:leading-normal";
-
 /** The Search tab before any hover: where the sections will show, and how. */
 export function SearchHint() {
   // A tap opens the result instead of hovering it (#48).
@@ -42,11 +35,19 @@ export function SearchHint() {
           RADIUS.dot,
         )}
       />
-      <span className="truncate text-muted">
-        {touch
-          ? "Tap a result to see its sections here."
-          : "Hover a result to see its sections here."}
-      </span>
+      <HintWords
+        className="text-muted"
+        words={
+          touch
+            ? "Tap a result to see its sections here."
+            : "Hover a result to see its sections here."
+        }
+        short={
+          touch
+            ? "Tap a result to see it here."
+            : "Hover a result to see it here."
+        }
+      />
     </div>
   );
 }
@@ -63,11 +64,15 @@ export function GenerateHint() {
           RADIUS.dot,
         )}
       />
-      <span className="truncate text-muted">
-        {touch
-          ? "Tap a schedule to see it here."
-          : "Hover a schedule to see it here."}
-      </span>
+      <HintWords
+        className="text-muted"
+        words={
+          touch
+            ? "Tap a schedule to see it here."
+            : "Hover a schedule to see it here."
+        }
+        short={touch ? "Tap one to see it here." : "Hover one to see it here."}
+      />
     </div>
   );
 }
@@ -96,6 +101,7 @@ export function GhostHint({
     interactive && !readOnly && others > 0 && ghost.sectionCount > 1;
   // A phone's reader taps (QA S12).
   const press = usePressWord();
+  const code = <span className="ident font-semibold">{ghost.courseCode}</span>;
   return (
     <div className={HINT_CLASS}>
       {interactive && !readOnly ? (
@@ -107,51 +113,75 @@ export function GhostHint({
           style={dotStyle(color)}
         />
       )}
-      <span className={HINT_WORDS}>
-        {ghost.sectionCount === 0 ? (
+      <HintWords
+        words={
           <>
-            <span className="ident font-semibold">{ghost.courseCode}</span> has
-            no sections listed this term.
+            {ghost.sectionCount === 0 ? (
+              <>{code} has no sections listed this term.</>
+            ) : others === 0 ? (
+              <>{code} has no other sections.</>
+            ) : ghost.sectionCount === 1 ? (
+              <>
+                Showing {code}'s only section.{" "}
+                {interactive
+                  ? readOnly
+                    ? "Save a copy to add it."
+                    : `${press} it to add it.`
+                  : "Open it to add it."}
+              </>
+            ) : (
+              <>
+                Showing every section of {code}.{" "}
+                {interactive
+                  ? readOnly
+                    ? "Save a copy to change sections."
+                    : // Not in the plan yet: a click adds it, as each row's +.
+                      ghost.placedCode
+                      ? `${press} one to switch.`
+                      : `${press} one to add it.`
+                  : "Open it to pick one."}
+              </>
+            )}
+            {/* Gives way first on a narrow calendar (a tablet with the
+                sidebar open): the list beside it has every section anyway. */}
+            {ghost.overflow > 0 ? (
+              <span className="hidden text-muted @xl:inline">
+                {" "}
+                {ghost.overflow} more with other times are in the list.
+              </span>
+            ) : null}
           </>
-        ) : others === 0 ? (
-          <>
-            <span className="ident font-semibold">{ghost.courseCode}</span> has
-            no other sections.
-          </>
-        ) : ghost.sectionCount === 1 ? (
-          <>
-            Showing{" "}
-            <span className="ident font-semibold">{ghost.courseCode}</span>
-            's only section.{" "}
-            {interactive
-              ? readOnly
-                ? "Save a copy to add it."
-                : `${press} it to add it.`
-              : "Open it to add it."}
-          </>
-        ) : (
-          <>
-            Showing every section of{" "}
-            <span className="ident font-semibold">{ghost.courseCode}</span>.{" "}
-            {interactive
-              ? readOnly
-                ? "Save a copy to change sections."
-                : // Not in the plan yet: a click adds it, as each row's +.
-                  ghost.placedCode
-                  ? `${press} one to switch.`
-                  : `${press} one to add it.`
-              : "Open it to pick one."}
-          </>
-        )}
-        {/* Gives way first on a narrow calendar (a tablet with the sidebar
-            open): the list beside it has every section anyway. */}
-        {ghost.overflow > 0 ? (
-          <span className="hidden text-muted @xl:inline">
-            {" "}
-            {ghost.overflow} more with other times are in the list.
-          </span>
-        ) : null}
-      </span>
+        }
+        // The same advice, for a calendar too narrow for it on one line
+        // (768px, a phone; review round 12).
+        short={
+          ghost.sectionCount === 0 ? (
+            <>{code}: no sections this term</>
+          ) : others === 0 ? (
+            <>{code} has no other sections.</>
+          ) : ghost.sectionCount === 1 ? (
+            <>
+              {code}'s only section ·{" "}
+              {interactive
+                ? readOnly
+                  ? "save a copy to add it"
+                  : `${press.toLowerCase()} it to add it`
+                : "open it to add it"}
+            </>
+          ) : (
+            <>
+              Every section of {code} ·{" "}
+              {interactive
+                ? readOnly
+                  ? "save a copy to switch"
+                  : ghost.placedCode
+                    ? `${press.toLowerCase()} one to switch`
+                    : `${press.toLowerCase()} one to add it`
+                : "open it to pick one"}
+            </>
+          )
+        }
+      />
       {/* The keys, when the words leave them room: beside "18 more …" they
           cut the sentence off, and every row's tooltip has ↵ anyway. */}
       {choosing && ghost.overflow === 0 ? (
@@ -175,12 +205,18 @@ export function PreviewHint({
 }) {
   return (
     <div className={HINT_CLASS}>
-      <span className={HINT_WORDS}>
-        <span className="font-medium">Previewing {label}.</span>{" "}
-        <span className="text-muted">
-          Outlined classes are changes from {planName}.
-        </span>
-      </span>
+      <HintWords
+        words={
+          <>
+            <span className="font-medium">Previewing {label}.</span>{" "}
+            <span className="text-muted">
+              Outlined classes are changes from {planName}.
+            </span>
+          </>
+        }
+        // The outlines say the rest on the week itself.
+        short={<span className="font-medium">Previewing {label}.</span>}
+      />
     </div>
   );
 }

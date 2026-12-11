@@ -249,6 +249,36 @@ describe("sync/push", () => {
     expect(docs).toMatchObject([{ kind: "settings", body: { prefs } }]);
   });
 
+  // Plan.colors (review round 12): a schedule's own hue for a course,
+  // where it isn't the course's global color. The push's validation takes
+  // it, D1 keeps it, and another device pulls it back as it was saved; a
+  // plan saved before it existed still pulls with none.
+  it("keeps a plan's own course hues through push, D1 and pull", async () => {
+    const phone = await signIn("tstudent");
+    const laptop = await signIn("tstudent");
+    const withHues = aPlan({
+      id: planId(1),
+      courses: [aPlanCourse({ courseCode: "CMSC131" })],
+      colors: { CMSC131: "amber" },
+    });
+    const old = aPlan({ id: planId(2) });
+    expect(
+      (await phone.push(savePlan(withHues), savePlan(old))).results,
+    ).toMatchObject([
+      { id: withHues.id, status: "ok" },
+      { id: old.id, status: "ok" },
+    ]);
+    const { docs } = await laptop.pullAll();
+    const pulled = Object.fromEntries(
+      docs.map((d) => [d.id, d.kind === "plan" ? d.body : null]),
+    );
+    expect(pulled[withHues.id]).toEqual(withHues);
+    expect(pulled[withHues.id]?.colors).toEqual({ CMSC131: "amber" });
+    expect(pulled[old.id]).toEqual(old);
+    const oldBody = pulled[old.id];
+    expect(oldBody && "colors" in oldBody).toBe(false);
+  });
+
   it("reads a settings doc saved before prefs as having none", async () => {
     const phone = await signIn("tstudent");
     const { prefs: _, ...before } = aSettingsDoc();

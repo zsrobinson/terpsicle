@@ -315,44 +315,62 @@ export function AppBar({
           </div>
         )}
       </div>
-      {arriving ? (
-        // Its slot is the bar's own part (`contents`), so a slot with
-        // nothing to show takes no room and no gap.
-        <div data-bar-arriving="" className="contents">
-          {arriving}
-        </div>
-      ) : null}
       <div
-        // Where the bar's status starts, which the context beside it never
-        // runs under (e2e/shell.spec.ts).
-        data-bar-status=""
-        className={cn(
-          "flex shrink-0 items-center",
-          // 8px between its parts (each status, Share, the account
-          // cluster), as at the bar's start (docs/RULES.md, L6).
-          compact ? "gap-1" : "gap-2",
-          GLIDE_GROUP,
-        )}
+        // The bar's end is one list for hover, as the product tabs are: the
+        // fill glides from the late arrival (the problem count) over the
+        // status and Share to the account cluster, which draw none of their
+        // own (M1; review round 12: it faded out beside the count and back
+        // in at the credits). As wide as what it holds, at the bar's right,
+        // so the start's free room is left of it and a late count still
+        // comes in at the start's free end, moving nothing (L6).
+        data-bar-end=""
+        className={cn("flex shrink-0 items-center gap-2", GLIDE_GROUP)}
       >
-        {/* The bar's end is one list for hover, as the product tabs are:
-            the fill glides from the status to Share to the account cluster,
-            which draw none of their own (M1). */}
         <GlideFill deep />
-        {status}
-        {/* After the status, beside Share: between the problem count and
-            the credits it read as a bullet between two words ("14 problems
-            ● 25 credits", review round 11). And what the status holds can
-            change width without moving it (docs/RULES.md, L6). */}
-        {save && !crowded ? save(false) : null}
-        {share}
-        {save && crowded ? save(true) : null}
-        <AccountCluster
-          feedback={feedback}
-          pathname={pathname}
-          compact={compact}
-          crowded={crowded}
-          tabbed={tabbed}
-        />
+        {arriving ? (
+          // Its slot is the end's own part (`contents`), so a slot with
+          // nothing to show takes no room and no gap.
+          <div data-bar-arriving="" className="contents">
+            {arriving}
+          </div>
+        ) : null}
+        <div
+          // Where the bar's status starts, which the context beside it never
+          // runs under (e2e/shell.spec.ts).
+          data-bar-status=""
+          className={cn(
+            "flex shrink-0 items-center",
+            // 8px between its parts (each status, Share, the account
+            // cluster), as at the bar's start (docs/RULES.md, L6).
+            compact ? "gap-1" : "gap-2",
+          )}
+        >
+          {status}
+          {/* After the status, Share's neighbour: one group with it, 4px
+            apart, 8px from the status before it. Between the problem count
+            and the credits it read as a bullet between two words ("14
+            problems ● 25 credits", review round 11), and 8px after the
+            credits as their trailing mark ("25 credits ●", round 12). What
+            the status holds can change width without moving it
+            (docs/RULES.md, L6). A phone's group is its parts. */}
+          {(save && !crowded) || share ? (
+            <div
+              data-share-group=""
+              className="flex shrink-0 items-center gap-1 max-md:contents"
+            >
+              {save && !crowded ? save(false) : null}
+              {share}
+            </div>
+          ) : null}
+          {save && crowded ? save(true) : null}
+          <AccountCluster
+            feedback={feedback}
+            pathname={pathname}
+            compact={compact}
+            crowded={crowded}
+            tabbed={tabbed}
+          />
+        </div>
       </div>
     </header>
   );

@@ -42,9 +42,10 @@ test("the bar says Early access, and the account menu says why", async ({
   await page.goto("/reviews");
   await hydrated(page);
   const chip = page.getByTestId("early-access").filter({ visible: true });
-  if (!isMobile) await page.setViewportSize({ width: 1600, height: 900 });
+  if (!isMobile) await page.setViewportSize({ width: 1680, height: 900 });
   if (!isMobile) {
-    // Beside the wordmark, from 1536px.
+    // Beside the wordmark, from 1680px, on every bar alike (docs/RULES.md,
+    // R-A: below that the scheduler's tabs need its room).
     await expect(bar(page).getByTestId("early-access")).toBeVisible();
     await expect(chip).toContainText("Early access");
     await chip.hover();
@@ -93,6 +94,8 @@ test("the bar's product marks sit in the same place on every product", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "a phone has the tab bar");
+  // Eighteen page loads, each waited for till it's the app's.
+  test.setTimeout(120_000);
   const productsAt = async () => {
     const box = await bar(page)
       .getByRole("navigation", { name: "Products" })

@@ -40,15 +40,17 @@ import {
 /** Where the marks, the names, and the chip and the credits show (CSS's). */
 const MARKS_FROM = 1100;
 const NAMES_FROM = 1360;
-const LONG_TERM_FROM = 1536;
 const EXTRAS_FROM = 1680;
 /** The bar's gap between parts (docs/RULES.md, L6). */
 const PART_GAP = 8;
-/** The tabs' gap, and the room a tab's padding takes beside its name. */
+/**
+ * The tabs' gap, and the room a tab's padding takes beside its name: 10px
+ * before it, and the 32px every tab keeps for its … after it (./plan-tabs).
+ */
 const TAB_GAP = 4;
-const TAB_PAD = 20;
-/** The term picker's chevron, which shows where its tag gives way. */
-const CHEVRON = 16;
+const TAB_PAD = 42;
+/** The term picker's gap before its tag (./term-slot, `TERM_TRIGGER`). */
+const TERM_GAP = 4;
 /** The parts whose widths are kept to weigh them while they're folded. */
 const PART_KEYS = [
   "bar-chip",
@@ -154,6 +156,17 @@ function shownCrowd(): number {
  */
 let pointerAt = typeof window === "undefined" ? 0 : window.innerWidth;
 let watching = false;
+/**
+ * Whether this load has decided the level from the bar it measured. Till
+ * then the level is the frame snapshot's, which may be stale (the
+ * schedules, their names or the bar's parts changed since it was kept),
+ * and its correction is the load's own, made at once, the pointer on the
+ * bar or not: held for the pointer, a cut name and the product marks
+ * stayed until the pointer left the bar (review round 12: a pointer
+ * resting on the bar at load kept a stale level 2 at 1280, "Engineering
+ * heavy opti…", until Feedback's popup took it off the bar 40s later).
+ */
+let decided = false;
 /** The window width the bar last unfolded at to measure its parts. */
 let probedAt = 0;
 
@@ -191,6 +204,18 @@ function part(key: SlotWidth, now: number | null, guess: number): number {
     return now;
   }
   return readFrame().widths?.[key] ?? guess;
+}
+
+/**
+ * What a schedule tab's name (./plan-tabs) lacks to be whole: the room its medium width (the
+ * name's reservation, `data-name-reserve`) needs past what it has.
+ */
+export function nameLacks(li: Element): number {
+  const name = li.querySelector<HTMLElement>(".truncate");
+  const reserve = li.querySelector<HTMLElement>("[data-name-reserve]");
+  if (!name) return 0;
+  const whole = Math.max(name.scrollWidth, reserve?.scrollWidth ?? 0);
+  return Math.max(0, whole - name.clientWidth);
 }
 
 /** An element's drawn width: 0 where it isn't drawn. */
@@ -307,32 +332,26 @@ export function useBarRoom(
         FEEDBACK_WORD_FALLBACK,
       );
       if (wordBox > 1) shown += feedbackWord;
-      // The term's tag, which gives its room back once the picker is in
-      // (its slot then fits what it holds, ./term-slot), the chevron in its
-      // place below 1536px.
+      // The term's tag and the gap before it, which give their room back
+      // once the picker is in (its slot then fits what it holds,
+      // ./term-slot). Its chevron stays at every width (docs/RULES.md, L6).
       const tagEl = bar.querySelector("[data-term-tag]");
       const tagBox = widthOf(tagEl);
       const tag = part("bar-tag", tagBox || null, 0);
       const fits = bar.querySelector("[data-term-slot][data-filled]") !== null;
-      const tagGives =
-        tagEl && fits
-          ? Math.max(0, width >= LONG_TERM_FROM ? tag + TAB_GAP : tag - CHEVRON)
-          : 0;
+      const tagGives = tagEl && fits ? tag + TERM_GAP : 0;
       if (tagBox > 0) shown += tagGives;
 
       // Every schedule's whole tab: the drawn ones measured, the rest set in
       // the drawn ones' type.
       const tabs = [...nav.querySelectorAll<HTMLElement>("li[data-plan-id]")];
-      const drawn = tabs.map((li) => {
-        const name = li.querySelector<HTMLElement>(".truncate");
-        return {
-          text: name?.textContent ?? "",
-          whole:
-            li.getBoundingClientRect().width +
-            (name ? name.scrollWidth - name.clientWidth : 0),
-        };
-      });
-      const sample = tabs[0]?.querySelector(".truncate");
+      // Each takes the room of its name in medium and of its … whether
+      // it's open or not (./plan-tabs), so `whole` is what it takes open.
+      const drawn = tabs.map((li) => ({
+        text: li.querySelector(".truncate")?.textContent ?? "",
+        whole: li.getBoundingClientRect().width + nameLacks(li),
+      }));
+      const sample = tabs[0]?.querySelector("[data-name-reserve]");
       const font = sample ? getComputedStyle(sample).font : "";
       const left = [...names];
       let need = 0;
@@ -390,10 +409,13 @@ export function useBarRoom(
         rememberFrame({ bar: { ...readFrame().bar, [band]: at } });
     }
 
+    const first = !decided;
+    decided = true;
     if (level === now) return;
     // Never under the pointer (R-A): once it leaves the bar. Unless the
-    // window's been resized since it moved there (`pointerAt`).
-    if (bar.matches(":hover") && width === pointerAt) {
+    // window's been resized since it moved there (`pointerAt`), or this is
+    // the load's first decision (`decided`).
+    if (!first && bar.matches(":hover") && width === pointerAt) {
       bar.addEventListener("pointerleave", again, { once: true });
       return () => bar.removeEventListener("pointerleave", again);
     }

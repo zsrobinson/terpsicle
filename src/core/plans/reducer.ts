@@ -1,4 +1,9 @@
-import { courseColors, planCourseMeetings } from "../color/color";
+import {
+  nextCourseColor,
+  paintedColor,
+  planCourseColors,
+  planCourseMeetings,
+} from "../color/color";
 import type {
   Block,
   CourseCode,
@@ -17,7 +22,8 @@ import { sectionKey } from "../schema";
 import { cleanPlanName, copyName, nextPlanName } from "./naming";
 
 // The pure reducer behind the plans store. Everything a person can undo goes
-// through here: plans, blocks (per term) and course colors (global).
+// through here: plans, blocks (per term) and course colors (global, with a
+// plan's own hue for a course where it can't wear its global one).
 // Ids and times come in on the action, so the reducer stays pure; an action
 // that changes nothing returns the same state object, so it isn't pushed on
 // the undo stack.
@@ -48,6 +54,12 @@ export type PlanAction =
       now: IsoDateTime;
       name?: string;
       courses?: readonly PlanCourse[];
+      /**
+       * The hue each course is shown in, kept as is ("Save a copy" of a
+       * shared schedule keeps the hues the link showed, review round 12).
+       * A course without one gets its color as an add would.
+       */
+      colors?: Readonly<Partial<Record<CourseCode, CourseColor>>>;
     }
   /** "Copy of X", in the same term, right after it. */
   | { type: "plan/duplicate"; planId: LocalId; id: LocalId; now: IsoDateTime }
@@ -117,7 +129,16 @@ export type PlanAction =
       registered: boolean;
       now: IsoDateTime;
     }
-  | { type: "color/set"; courseCode: CourseCode; color: CourseColor }
+  /**
+   * A course's color, picked. In `planId`, where that plan holds its own hue
+   * for the course, that hue changes; otherwise its global color does.
+   */
+  | {
+      type: "color/set";
+      courseCode: CourseCode;
+      color: CourseColor;
+      planId?: LocalId;
+    }
   | { type: "block/add"; block: Block }
   | {
       type: "block/update";
@@ -203,12 +224,70 @@ function setRegistered(
   };
 }
 
+/** A plan with its own hue for a course set (`color`) or dropped (null). */
+function withPlanColor(
+  plan: Plan,
+  courseCode: CourseCode,
+  color: CourseColor | null,
+): Plan {
+  if ((plan.colors?.[courseCode] ?? null) === color) return plan;
+  const { [courseCode]: _, ...rest } = plan.colors ?? {};
+  const colors = color === null ? rest : { ...rest, [courseCode]: color };
+  const { colors: __, ...without } = plan;
+  return Object.keys(colors).length > 0 ? { ...without, colors } : without;
+}
+
 /**
- * Gives a course its color if it has none yet, once, as it joins a plan:
- * the one the plan paints it with (`courseColors`, so `nextCourseColor`
- * against the courses before it), which is what its dot and ghosts showed.
- * Colors are per course, so one it already has stays, and no other
- * course's color moves.
+ * Stores `color` as a course's hue in a plan: as its global color if it has
+ * none yet and no other plan holds it (its color on later schedules), else,
+ * where its global color paints otherwise or another plan paints it from
+ * none, as the plan's own. No other course on any schedule changes hue
+ * (owner, round 12): a new global color would repaint a course another
+ * plan holds without one.
+ */
+function pinColor(
+  state: PlansState,
+  planId: LocalId,
+  courseCode: CourseCode,
+  color: CourseColor,
+): PlansState {
+  const plan = state.plans.find((p) => p.id === planId);
+  if (!plan) return state;
+  const global = state.colors[courseCode];
+  const elsewhere = state.plans.some(
+    (p) =>
+      p.id !== planId &&
+      !p.colors?.[courseCode] &&
+      p.courses.some((c) => c.courseCode === courseCode),
+  );
+  const asGlobal = !global && !elsewhere;
+  const colors = asGlobal
+    ? { ...state.colors, [courseCode]: color }
+    : state.colors;
+  const own =
+    asGlobal || (global && paintedColor(global) === paintedColor(color))
+      ? null
+      : color;
+  const next = withPlanColor(plan, courseCode, own);
+  if (colors === state.colors && next === plan) return state;
+  return {
+    ...state,
+    colors,
+    plans:
+      next === plan
+        ? state.plans
+        : state.plans.map((p) => (p === plan ? next : p)),
+  };
+}
+
+/**
+ * Gives a course its hue as it joins a plan, once: `nextCourseColor`
+ * against the plan's other courses as they paint, which is what its dot
+ * and ghosts showed (`colorForNewCourse`). Its global color where that's
+ * unused here while a hue is, and clear of its neighbours; else the hue
+ * the owner's rule gives it, on this plan only (review round 12: CMSC131,
+ * blue from another schedule, kept blue beside a blue course while amber
+ * was unused). No other course's color moves.
  */
 function withColor(
   state: PlansState,
@@ -216,21 +295,24 @@ function withColor(
   courseCode: CourseCode,
   meetings?: readonly Meeting[],
 ): PlansState {
-  if (state.colors[courseCode]) return state;
-  const courses = state.plans.find((p) => p.id === planId)?.courses ?? [];
-  const color = courseColors(
-    courses.map((c) =>
-      c.courseCode === courseCode && meetings
-        ? { courseCode, meetings, placed: planCourseMeetings(c).meetings }
-        : planCourseMeetings(c),
-    ),
-    state.colors,
-  )[courseCode];
-  if (!color) return state;
-  return {
-    ...state,
-    colors: { ...state.colors, [courseCode]: color },
-  };
+  const plan = state.plans.find((p) => p.id === planId);
+  const entry = plan?.courses.find((c) => c.courseCode === courseCode);
+  if (!plan || !entry) return state;
+  const others = plan.courses.filter((c) => c.courseCode !== courseCode);
+  const painted = planCourseColors({ ...plan, courses: others }, state.colors);
+  const placed = planCourseMeetings(entry).meetings;
+  const color = nextCourseColor(
+    others.flatMap((c) => {
+      const own = painted[c.courseCode];
+      return own === undefined
+        ? []
+        : [{ color: own, meetings: planCourseMeetings(c).meetings }];
+    }),
+    meetings ?? placed,
+    placed,
+    state.colors[courseCode],
+  );
+  return pinColor(state, planId, courseCode, color);
 }
 
 function setSection(
@@ -285,8 +367,12 @@ export function plansReducer(
         courses: [...(action.courses ?? [])],
       };
       let next: PlansState = { ...state, plans: [...state.plans, plan] };
-      for (const c of plan.courses)
-        next = withColor(next, plan.id, c.courseCode);
+      for (const c of plan.courses) {
+        const shown = action.colors?.[c.courseCode];
+        next = shown
+          ? pinColor(next, plan.id, c.courseCode, shown)
+          : withColor(next, plan.id, c.courseCode);
+      }
       return next;
     }
     case "plan/duplicate": {
@@ -369,12 +455,23 @@ export function plansReducer(
         action.meetings,
       );
     }
-    case "course/remove":
-      return updatePlan(state, action.planId, action.now, (cs) =>
+    case "course/remove": {
+      const removed = updatePlan(state, action.planId, action.now, (cs) =>
         cs.some((c) => c.courseCode === action.courseCode)
           ? cs.filter((c) => c.courseCode !== action.courseCode)
           : cs,
       );
+      // Its hue here goes with it: added again, it's picked afresh.
+      if (removed === state) return state;
+      return {
+        ...removed,
+        plans: removed.plans.map((p) =>
+          p.id === action.planId
+            ? withPlanColor(p, action.courseCode, null)
+            : p,
+        ),
+      };
+    }
     case "course/switch":
       return updatePlan(state, action.planId, action.now, (cs) => {
         const current = cs.find((c) => c.courseCode === action.courseCode);
@@ -402,12 +499,24 @@ export function plansReducer(
       });
     case "section/registered":
       return setRegistered(state, action);
-    case "color/set":
+    case "color/set": {
+      const plan = action.planId
+        ? state.plans.find((p) => p.id === action.planId)
+        : undefined;
+      if (plan?.colors?.[action.courseCode]) {
+        const next = withPlanColor(plan, action.courseCode, action.color);
+        if (next === plan) return state;
+        return {
+          ...state,
+          plans: state.plans.map((p) => (p === plan ? next : p)),
+        };
+      }
       if (state.colors[action.courseCode] === action.color) return state;
       return {
         ...state,
         colors: { ...state.colors, [action.courseCode]: action.color },
       };
+    }
     case "block/add":
       if (state.blocks.some((b) => b.id === action.block.id)) return state;
       return { ...state, blocks: [...state.blocks, action.block] };

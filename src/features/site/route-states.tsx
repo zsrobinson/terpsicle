@@ -162,13 +162,6 @@ function ScheduleBarPlaceholder() {
           >
             <CreditsPlaceholder />
           </CreditsSlot>
-          {/* The save dot's slot, after the status from md, as AppBar
-              places the real one; a phone's is after Share (below). */}
-          <span
-            aria-hidden="true"
-            data-save-dot=""
-            className="size-7 shrink-0 max-md:hidden"
-          />
         </>
       }
       arriving={
@@ -179,6 +172,13 @@ function ScheduleBarPlaceholder() {
       }
       share={
         <>
+          {/* The save dot's slot, Share's neighbour from md, as AppBar
+              places the real one; a phone's is after Share (below). */}
+          <span
+            aria-hidden="true"
+            data-save-dot=""
+            className="size-7 shrink-0 max-md:hidden"
+          />
           <SharePlaceholder />
           {/* A phone's save dot, beside the account where AppBar puts it:
               drawn where this browser was signed in last, as the real one

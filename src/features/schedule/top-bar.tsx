@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { AppBar } from "~/components/app-bar";
 import {
   CreditsPlaceholder,
@@ -276,9 +282,24 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   // against: the canvas says so, with Try again, and the slot stays empty
   // rather than shimmer as if a count were coming.
   const failed = useCatalogFailure() !== null;
-  const fill: SlotFill =
-    empty || failed ? "none" : checking ? "loading" : "shown";
   const slot = useRef<HTMLDivElement>(null);
+  // The width it was drawn at: where the catalog then fails (and its
+  // retries come and go), the slot keeps that width, empty, so nothing
+  // beside it moves each time (review round 12, Screens: the bar's end
+  // moved 56px three times as a failing catalog was retried).
+  const drawn = useRef(0);
+  useLayoutEffect(() => {
+    const width = slot.current?.getBoundingClientRect().width ?? 0;
+    if (!failed && !empty && width > 0) drawn.current = width;
+  });
+  const held = failed && !empty && drawn.current > 0;
+  const fill: SlotFill = held
+    ? "shown"
+    : empty || failed
+      ? "none"
+      : checking
+        ? "loading"
+        : "shown";
   useRememberedWidth(slot, problemsKey, fill);
   return (
     // Its place is the width it last had, from the first paint (the frame
@@ -290,6 +311,13 @@ function ProblemsButton({ compact }: { compact: boolean }) {
     <ProblemsSlot ref={slot} fill={fill}>
       {fill === "loading" ? (
         <ProblemsSizer compact={compact} wordsFrom="2xl" />
+      ) : null}
+      {held ? (
+        <span
+          aria-hidden="true"
+          className="block h-7"
+          style={{ width: drawn.current }}
+        />
       ) : null}
       {empty || failed ? null : (
         <ProblemsStatus

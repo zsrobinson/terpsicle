@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Bell, TriangleAlert } from "lucide-react";
 import type { CSSProperties } from "react";
 import { tintStyle } from "~/features/calendar/tint";
+import { meetingKindWords } from "~/features/course-details/words";
 import { RADIUS } from "~/ui/radius";
 import {
   clock,
@@ -130,11 +131,12 @@ export function Week({
                         <span>{e.course.code.slice(4)}</span>
                       </span>
                       {e.kind ? (
-                        // Testudo's "Dis", as course details says a
-                        // meeting's kind: "discussion" beside the code was
-                        // cut short in a day's column (review round 11).
+                        // The kind's short word, the one the scheduler's
+                        // narrow blocks and course details say ("Dis"):
+                        // "discussion" beside the code was cut short in a
+                        // day's column (review rounds 11 and 12).
                         <span className="mk-block-line mk-block-kind min-w-0 truncate opacity-80">
-                          {e.kind === "discussion" ? "Dis" : e.kind}
+                          {meetingKindWords(e.kind).short}
                         </span>
                       ) : null}
                       {watched ? (
@@ -146,11 +148,24 @@ export function Week({
                         />
                       ) : null}
                     </span>
-                    <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
-                      {e.lanes > 1
-                        ? clock(e.start)
-                        : clockRange(e.start, e.end)}
-                    </span>
+                    {e.lanes > 1 ? (
+                      // Two classes side by side: the start time whole
+                      // where it fits ("9:30am"), else its digits ("9:30"),
+                      // else none; never "9:30a…" (marketing.css picks one
+                      // by the block's width; review round 12).
+                      <>
+                        <span className="mk-block-line mk-block-time tnum whitespace-nowrap text-2xs opacity-80">
+                          {clock(e.start)}
+                        </span>
+                        <span className="mk-block-line mk-block-time-short tnum whitespace-nowrap text-2xs opacity-80">
+                          {clock(e.start).replace(/[ap]m$/, "")}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
+                        {clockRange(e.start, e.end)}
+                      </span>
+                    )}
                     <span className="mk-block-line mk-block-place truncate text-2xs opacity-80">
                       {e.place}
                     </span>

@@ -509,26 +509,39 @@
   }
 }
 
-/* Two classes side by side are a third of a day wide: their code, and
-   their start time once it fits whole (from 1280px), never a room or a
-   kind cut short ("9:30a…", "IRB 0…"; review round 11). The code first,
-   then the time, as the scheduler's narrow blocks give way. */
+/* Two classes side by side are a third of a day wide. Each block says what
+   fits whole inside its 6px of padding, by its own width (a container), as
+   the scheduler's narrow blocks give way: the code on one line where it
+   fits (42px), else the number under the letters; then the start time
+   whole ("9:30am", 36px), else its digits ("9:30", 22px), else none. Never
+   a room, a kind or a time cut short ("9:30a…", "IRB 0…"), and never a
+   code against the block's edge (review rounds 11 and 12). */
+.mk-block-time-short {
+  display: none;
+}
 @media (min-width: 1024px) {
+  .mk-block[data-lanes="2"] {
+    container: mk-lane / inline-size;
+  }
   .mk-block[data-lanes="2"] .mk-block-place,
   .mk-block[data-lanes="2"] .mk-block-kind,
   .mk-block[data-lanes="2"] .mk-block-time {
     display: none;
   }
-}
-
-/* Two classes side by side fit their codes on one line only once the week
-   is wide; until then, as on a phone, the number goes under the letters. */
-@media (min-width: 1280px) {
-  .mk-block[data-lanes="2"] .mk-code {
-    flex-direction: row;
+  @container mk-lane (min-width: 42px) {
+    .mk-block[data-lanes="2"] .mk-code {
+      flex-direction: row;
+    }
   }
-  .mk-block[data-lanes="2"]:not([data-size="s"]) .mk-block-time {
-    display: block;
+  @container mk-lane (min-width: 22px) and (max-width: 35.98px) {
+    .mk-block:not([data-size="s"]) .mk-block-time-short {
+      display: block;
+    }
+  }
+  @container mk-lane (min-width: 36px) {
+    .mk-block:not([data-size="s"]) .mk-block-time {
+      display: block;
+    }
   }
 }
 
@@ -661,16 +674,21 @@
   .mk-chat-log {
     max-height: 128px;
   }
+  /* Reviews' and Chat's cards keep to the screen's right edge until the
+     page has room past it: the page's 24px gutter is all there is below
+     1280px, and hanging into it put Chat's card (16px further out while
+     it slides in) past the window, so the page scrolled sideways at 1024
+     and 1100px (review round 12). */
   .mk-piece-reviews {
     top: 56px;
-    right: -24px;
+    right: 0;
     width: 300px;
     translate: 0 12px;
     scale: 0.97;
   }
   .mk-piece-chat {
     top: 318px;
-    right: -24px;
+    right: 0;
     width: 284px;
     translate: 16px 0;
   }
@@ -693,6 +711,15 @@
     left: -32px;
     width: 336px;
     translate: 0 16px;
+  }
+}
+/* From 1280px the page has room past the screen (the page's gutter and
+   the margin beyond its 1200px), so the right-hand cards hang 24px off it,
+   with 16px still clear of the window while Chat's slides in. */
+@media (min-width: 1280px) {
+  .mk-piece-reviews,
+  .mk-piece-chat {
+    right: -24px;
   }
 }
 

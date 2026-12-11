@@ -289,6 +289,11 @@ test.describe("on a phone", { tag: "@phone" }, () => {
     await expect(
       page.getByRole("navigation", { name: "Tab bar" }).getByRole("link"),
     ).toHaveCount(5);
+    // The first visit's whole load first, its frame included: a reload
+    // that cuts its module graph short makes WebKit report the dev
+    // client's import as failed ("Importing a module script failed",
+    // review round 11 CI), an error of the page being left, not this one.
+    await pageHydrated(page);
     const tabShifts = await recordShifts(page, "[data-tab-bar]");
     // The bar too: its "Sign in" kept its width as the web font came in.
     const barShifts = await recordShifts(page, '[data-slot="app-bar"]');

@@ -129,9 +129,12 @@ export function useHomeTerms(today: IsoDate): HomeTerms {
 }
 const NO_CALENDARS: readonly AcademicCalendar[] = [];
 
-/** Walking distances; null until they load (or when they can't). Kept once loaded. */
-export function useHomeCampus(wanted: boolean): CampusMap | null {
-  return useQuery({ ...homeCampusQuery(), enabled: wanted }).data ?? null;
+/**
+ * Walking distances: undefined until they load (or while they aren't
+ * wanted), null when they can't. Kept once loaded.
+ */
+export function useHomeCampus(wanted: boolean): CampusMap | null | undefined {
+  return useQuery({ ...homeCampusQuery(), enabled: wanted }).data;
 }
 
 /** Todo's list as Home reads it: Todo's own week queries. */

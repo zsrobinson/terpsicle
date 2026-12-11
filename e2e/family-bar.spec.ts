@@ -39,15 +39,19 @@ const crumb = (page: Page) => bar(page).locator("[data-crumb]");
 /** The page's code is running: the account answers once /api/me does. */
 async function hydrated(page: Page) {
   await pageHydrated(page);
+  // Signed out, "Sign in" is a link to /signin and back (docs/AUTH.md).
   await expect(
-    accountArea(page).getByRole("button", { name: /^(Sign in|Account: )/ }),
+    accountArea(page)
+      .getByRole("link", { name: "Sign in" })
+      .or(accountArea(page).getByRole("button", { name: /^Account: / })),
   ).toBeVisible();
 }
 
 async function openNames(page: Page) {
   const names: string[] = [];
+  // A folded name is screen-reader text, a pixel wide.
   for (const name of ["Schedule", "Reviews", "Chat", "Todo"])
-    if ((await nameWidth(tab(page, name))) > 0) names.push(name);
+    if ((await nameWidth(tab(page, name))) > 1) names.push(name);
   return names;
 }
 
@@ -84,6 +88,10 @@ test("every page marks its product in the bar and says where you are", async ({
 test("the products are marks with their names in tooltips", async ({
   page,
 }) => {
+  // Below 1360px, where the tabs are marks (~/components/product-tabs):
+  // wider, every tab shows its name, and a tooltip saying it again would
+  // repeat the visible words (CLAUDE.md, Conventions).
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/privacy");
   await hydrated(page);
   await page.mouse.move(700, 600);
@@ -102,10 +110,12 @@ test("switching products from the bar leaves every product where it was", async 
   await todo.click();
   await expect(page).toHaveURL(/\/todo/);
   await expect(todo).toHaveAttribute("aria-current", "page");
-  expect(await todo.boundingBox()).toEqual(before);
+  // Once Todo's own bar is up: while its route loads, the bar is the
+  // loading frame's, and the page's is hidden.
+  await expect.poll(() => todo.boundingBox()).toEqual(before);
 });
 
-test("every page ends its bar the same way: the bell and the account", async ({
+test("every page ends its bar the same way: Feedback, the bell, Support and the account", async ({
   page,
 }) => {
   // Seven bars, at two widths.
@@ -151,8 +161,12 @@ test("every page ends its bar the same way: the bell and the account", async ({
               el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
           ),
         );
+      // Feedback, the bell, Support, then the account, last
+      // (~/components/account-cluster; docs/PRODUCT-MODEL.md §2.2).
       expect(names, `${path} at ${width}px`).toEqual([
+        expect.stringMatching(/^Feedback/),
         expect.stringMatching(/^Notifications/),
+        expect.stringMatching(/^Support/),
         expect.stringMatching(/^Account: /),
       ]);
       // The last thing in the bar, whatever the page adds.

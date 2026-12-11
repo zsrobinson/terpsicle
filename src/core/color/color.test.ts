@@ -212,13 +212,20 @@ describe("a course's color, once it's added", () => {
         [],
       ),
     );
-    // A course with a color keeps it on every schedule.
+    // A course with a color keeps it where the schedule doesn't use it...
     expect(
       colorForNewCourse("STAT400", [], schedule, {
         ...stored,
-        STAT400: "teal",
+        STAT400: "pink",
       }),
-    ).toBe("blue");
+    ).toBe("pink");
+    // ...and takes an unused one where it does (review round 12): teal
+    // paints blue, CMSC351's.
+    const taken = colorForNewCourse("STAT400", [], schedule, {
+      ...stored,
+      STAT400: "teal",
+    });
+    expect(["blue", "orange"]).not.toContain(taken);
     // One already on the schedule shows its own.
     expect(colorForNewCourse("CMSC330", [], schedule, stored)).toBe("orange");
   });

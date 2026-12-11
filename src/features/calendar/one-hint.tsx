@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { useEffect, useId, useState } from "react";
+import { HintWords } from "~/components/workbench/canvas-hint";
 import {
   chooseHint,
   dismissedHints,
@@ -59,30 +60,45 @@ export function useOneHint(facts: HintFacts | null): HintId | null {
   return chooseHint(facts, new Set([...dismissedHints(prefs), ...done]));
 }
 
-/** What a hint says, in plain words: on the card and to a screen reader. */
-function useHintWords(id: HintId): { words: string; tab?: string } {
+/**
+ * What a hint says, in plain words: on the card and to a screen reader;
+ * and in fewer, for a calendar too narrow for them on one line (768px, a
+ * phone; review round 12), where the card says `short`.
+ */
+function useHintWords(id: HintId): {
+  words: string;
+  short: string;
+  tab?: string;
+} {
   const press = usePressWord();
   const phone = useIsMobile();
   switch (id) {
     case "overlap":
       return {
         words: "Two things on your week overlap. Problems says which.",
+        short: "Two things overlap. See Problems.",
         tab: "3",
       };
     case "walk":
       return {
         words: `The pills between classes are your walks. ${press} one for the route.`,
+        short: "Pills are your walks between classes.",
       };
     case "class":
       // A phone's tap opens the course; elsewhere a click pops its tools.
-      return {
-        words: phone
-          ? "Tap a class to see its other sections."
-          : `${press} a class for its sections, color and more.`,
-      };
+      return phone
+        ? {
+            words: "Tap a class to see its other sections.",
+            short: "Tap a class for its sections.",
+          }
+        : {
+            words: `${press} a class for its sections, color and more.`,
+            short: `${press} a class for its sections.`,
+          };
     case "register":
       return {
         words: "Registered for a class? Check it off in Register.",
+        short: "Registered? Check it off in Register.",
         tab: "7",
       };
   }
@@ -93,7 +109,7 @@ function useHintWords(id: HintId): { words: string; tab?: string } {
  * focus then goes back to the week, not to the page's top.
  */
 export function OneHint({ id }: { id: HintId }) {
-  const { words, tab } = useHintWords(id);
+  const { words, short, tab } = useHintWords(id);
   const wordsId = useId();
   return (
     <div
@@ -107,28 +123,36 @@ export function OneHint({ id }: { id: HintId }) {
           RADIUS.dot,
         )}
       />
-      <span
+      <HintWords
         id={wordsId}
-        className="line-clamp-2 min-w-0 flex-1 leading-snug lg:truncate lg:leading-normal"
-      >
-        {words}
-        {tab ? (
-          // The rail's shortcut, said as one (a bare "3" beside the words
-          // read as a count), only where there's a keyboard to press it:
-          // never on a touch screen or a phone, which get the words alone.
-          <span
-            aria-hidden="true"
-            data-hint-shortcut=""
-            className="ml-1.5 text-muted max-md:hidden pointer-coarse:hidden"
-          >
-            Press <Kbd>{tab}</Kbd>
-          </span>
-        ) : null}
-      </span>
+        words={
+          <>
+            {words}
+            {tab ? (
+              // The rail's shortcut, said as one (a bare "3" beside the
+              // words read as a count), only where there's a keyboard to
+              // press it: never on a touch screen or a phone, which get the
+              // words alone.
+              <span
+                aria-hidden="true"
+                data-hint-shortcut=""
+                className="ml-1.5 text-muted max-md:hidden pointer-coarse:hidden"
+              >
+                Press <Kbd>{tab}</Kbd>
+              </span>
+            ) : null}
+          </>
+        }
+        short={short}
+      />
       <WithTooltip label="Don't show this hint again">
         <Button
           size="xs"
           variant="outline"
+          // Its small size on a phone too, its 44px hit area kept (`hit`):
+          // the phone's 32px button made the one-line hint 42px, 8px past
+          // the room the week holds for it (review round 12).
+          className="max-md:min-h-6"
           aria-describedby={wordsId}
           onClick={(event) => {
             const week = event.currentTarget.closest("section");

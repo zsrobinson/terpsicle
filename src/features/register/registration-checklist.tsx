@@ -165,7 +165,7 @@ function Row({
     >
       <span
         className={cn(
-          "-ml-1.5 flex items-baseline font-semibold text-sm",
+          "-ml-1.5 flex items-baseline gap-1 font-semibold text-sm",
           done && "text-muted",
         )}
       >
@@ -232,10 +232,11 @@ function Row({
 }
 
 /**
- * A code Testudo's Drop/Add asks for; a click copies it. It looks like what
- * it is (review round 11: bold words alone read as a label): a control's
- * fill on hover, and a copy mark that shows on hover or focus in room the
- * button always keeps, so nothing beside it moves (docs/RULES.md, R-A).
+ * A code Testudo's Drop/Add asks for; a click copies it. It looks like a
+ * button at rest, on every device (review round 12: a mark shown only on
+ * hover left a stray gap at rest and nothing at all on a phone): a quiet
+ * fill and a muted copy mark always, which hover and focus strengthen in
+ * the same box, so nothing beside it moves (docs/RULES.md, C5, R-A).
  */
 function CopyCode({
   code,
@@ -252,7 +253,7 @@ function CopyCode({
         data-copy-code=""
         onClick={() => void copyCode(code)}
         className={cn(
-          "group/copy ident inline-flex items-center gap-1 px-1.5 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
+          "group/copy ident inline-flex items-center gap-1 bg-hover-weak px-1.5 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
           RADIUS.control,
         )}
       >
@@ -261,7 +262,7 @@ function CopyCode({
           size={12}
           aria-hidden="true"
           data-copy-mark=""
-          className="shrink-0 text-muted opacity-0 transition-opacity group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 pointer-coarse:opacity-100"
+          className="shrink-0 text-muted transition-colors group-hover/copy:text-fg group-focus-visible/copy:text-fg"
         />
       </button>
     </WithTooltip>

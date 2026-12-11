@@ -27,6 +27,7 @@ import {
 import {
   buildCalendarModel,
   type CalendarInput,
+  clearPillSpot,
   clockLabel,
   ghostGroupLabel,
   ghostLabel,
@@ -1130,5 +1131,63 @@ describe("the plan's hours before the catalog is in", () => {
     const model = buildCalendarModel({ ...input([early]), plan });
     expect([model.fitStartMinute, model.fitEndMinute]).toEqual([480, 1080]);
     expect([model.startMinute, model.endMinute]).toEqual([480, 1080]);
+  });
+});
+
+// A travel pill never covers a block's words (docs/RULES.md, T9; review
+// round 12: "351" and "400" half covered, MATH240's code hidden).
+describe("clearPillSpot", () => {
+  const column = { width: 70, height: 400 };
+  // A 10-minute gap at 108px an hour: the earlier class's place line ends
+  // 6px above the gap's middle, the next one's code starts 6px below it.
+  const words = [
+    { left: 4, right: 30, top: 160, bottom: 173 }, // "STAT" / "400"
+    { left: 4, right: 40, top: 173, bottom: 186 }, // "10am"
+    { left: 4, right: 48, top: 206, bottom: 219 }, // "MATH140"
+    { left: 4, right: 40, top: 219, bottom: 232 }, // "11am"
+  ];
+  const meets = (
+    box: { left: number; right: number; top: number; bottom: number },
+    r: (typeof words)[number],
+  ) =>
+    r.left < box.right &&
+    r.right > box.left &&
+    r.top < box.bottom &&
+    r.bottom > box.top;
+
+  it("stays in its gap when nothing's there", () => {
+    expect(
+      clearPillSpot({ cx: 35, cy: 300, width: 50 }, words, column),
+    ).toEqual({ dx: 0, dy: 0, compact: false });
+  });
+
+  it("moves to a spot clear of every line, never over one", () => {
+    const spot = clearPillSpot({ cx: 35, cy: 196, width: 50 }, words, column);
+    expect(spot).not.toBe("hidden");
+    if (spot === "hidden") return;
+    const w = spot.compact ? 20 : 50;
+    const box = {
+      left: 35 + spot.dx - w / 2,
+      right: 35 + spot.dx + w / 2,
+      top: 196 + spot.dy - 10,
+      bottom: 196 + spot.dy + 10,
+    };
+    for (const r of words) expect(meets(box, r)).toBe(false);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(column.width);
+  });
+
+  it("shows its icon alone at the edge where the whole pill won't clear", () => {
+    const tight = [{ left: 4, right: 40, top: 150, bottom: 260 }];
+    expect(
+      clearPillSpot({ cx: 35, cy: 196, width: 50 }, tight, column),
+    ).toEqual({ dx: 24, dy: 0, compact: true });
+  });
+
+  it("isn't drawn where nothing clears", () => {
+    const full = [{ left: 0, right: 70, top: 100, bottom: 300 }];
+    expect(clearPillSpot({ cx: 35, cy: 196, width: 50 }, full, column)).toBe(
+      "hidden",
+    );
   });
 });

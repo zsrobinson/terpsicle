@@ -14,7 +14,7 @@ import {
   termTagCandidates,
   termTags,
 } from "~/core/catalog/term-tag";
-import { courseColors, planCourseMeetings } from "~/core/color";
+import { planCourseColors } from "~/core/color";
 import { buildFitContext, type FitContext } from "~/core/fit";
 import {
   creditsLabel,
@@ -45,7 +45,7 @@ import { type TermCatalog, useCatalog } from "./catalog-store";
 import { useAcademicCalendars, useCampus } from "./data-hooks";
 import { activePlanId, plansInTerm } from "./plan-ops";
 import { useWatchedSections } from "./query/seat-watches";
-import { useShare } from "./share-store";
+import { sharedPlanColors, useShare } from "./share-store";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
 
@@ -175,21 +175,6 @@ export type CurrentPlan = {
 
 const EPOCH = new Date(0).toISOString();
 
-/**
- * The stored colors, with the plan's courses as they paint (`courseColors`):
- * each its stored color, and one that has none (a shared link without
- * colors) the color adding it would give it.
- */
-function planColors(
-  plan: Plan,
-  stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
-): Readonly<Partial<Record<CourseCode, CourseColor>>> {
-  return {
-    ...stored,
-    ...courseColors(plan.courses.map(planCourseMeetings), stored),
-  };
-}
-
 export function useCurrentPlan(): CurrentPlan | null {
   const { termId } = useActiveTerm();
   const shared = useShare((s) => s.shared);
@@ -223,7 +208,7 @@ export function useCurrentPlan(): CurrentPlan | null {
           id: `shared-block-${i}`,
           termId,
         })),
-        colors: planColors(plan, { ...colors, ...payload.colors }),
+        colors: sharedPlanColors(plan, payload, colors),
       };
     }
     const plan = plans.find((p) => p.id === activeId);
@@ -234,7 +219,7 @@ export function useCurrentPlan(): CurrentPlan | null {
       termId,
       plan,
       blocks: blocks.filter((b) => b.termId === termId),
-      colors: planColors(plan, colors),
+      colors: planCourseColors(plan, colors),
     };
   }, [termId, shared, plans, blocks, colors, activeId, index]);
 }

@@ -53,7 +53,10 @@ export function SettingsPage() {
     : visibleSections({ signedIn: status === "signed-in", seatAlerts });
   return (
     <SitePage>
-      <PageHeader title="Settings" />
+      {/* The page's one h1, for a screen reader: the bar's crumb already
+          says "Settings", and a second title under it said it twice
+          (review round 12). */}
+      <PageHeader title="Settings" className="sr-only" />
       <nav
         aria-label="Settings"
         aria-busy={status === "loading"}

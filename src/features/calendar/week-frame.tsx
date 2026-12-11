@@ -112,40 +112,16 @@ const OVERLAY_GAP = 8;
 /**
  * A one-line hint's room (`CanvasHint`: 34px, a 24px small button or a 20px
  * line in 4px of padding and a 1px border, at least 34) with its gaps: what
- * `holdOverlayRoom` keeps.
+ * `holdOverlayRoom` keeps. A hint is one line at every width, its words in
+ * fewer where the whole don't fit (`HintWords`): two lines at 768px and on
+ * a phone moved the grid as they came (review rounds 11 and 12).
  */
 const ONE_LINE_ROOM = 34 + 2 * OVERLAY_GAP;
 
 /**
- * A hint's words take up to two lines below 1024px (`lg`, where they're cut
- * to one: `HINT_WORDS`, `OneHint`), so there `holdOverlayRoom` keeps two
- * lines' room (`CanvasHint`'s 48px at most): a two-line hint moved the grid
- * 9 to 13px down as it came at 768 and 390px (review round 11).
- */
-const TWO_LINE_ROOM = 48 + 2 * OVERLAY_GAP;
-const ONE_LINE_HINTS = "(min-width: 64rem)";
-
-/** Whether a hint keeps to one line at this width (from `lg`). */
-function useOneLineHints(): boolean {
-  const [one, setOne] = useState(
-    () =>
-      typeof window === "undefined" ||
-      window.matchMedia(ONE_LINE_HINTS).matches,
-  );
-  useLayoutEffect(() => {
-    const query = window.matchMedia(ONE_LINE_HINTS);
-    const change = () => setOne(query.matches);
-    change();
-    query.addEventListener("change", change);
-    return () => query.removeEventListener("change", change);
-  }, []);
-  return one;
-}
-
-/**
  * The room the floating hint takes at the top of the grid: its height and a
- * gap above and below it, or 0 while there's none. Measured, since a hint
- * takes two lines on a phone.
+ * gap above and below it, or 0 while there's none. Measured, since a
+ * hint that isn't the calendar's own (Todo's) can take more than a line.
  */
 function useOverlayRoom(box: HTMLDivElement | null): number {
   const [height, setHeight] = useState(0);
@@ -208,10 +184,7 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const measured = useOverlayRoom(overlayBox);
-  const oneLine = useOneLineHints();
-  const held = holdOverlayRoom
-    ? Math.max(measured, oneLine ? ONE_LINE_ROOM : TWO_LINE_ROOM)
-    : measured;
+  const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
   const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 

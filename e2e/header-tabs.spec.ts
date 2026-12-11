@@ -264,7 +264,9 @@ test("opening a plan's tab moves nothing, and the pointer stays on its tab", {
 }, async ({ page }) => {
   // Review round 7: clicked near its right edge, "Copy of Schedule A" slid 23px
   // left as Schedule A gave up its …, and grew a … under the pointer, so a
-  // second click opened the menu (docs/RULES.md, R-A).
+  // second click opened the menu (docs/RULES.md, R-A). Round 12: every tab
+  // keeps its …'s room, the … showing under the pointer as a browser
+  // tab's close button does, so the tab is pressed beside it.
   const plans = await twoPlans(page, 1280);
   const tabs = plans.locator("li");
   const rects = () =>
@@ -278,7 +280,21 @@ test("opening a plan's tab moves nothing, and the pointer stays on its tab", {
   const copy = tabs.nth(1);
   const box = await copy.boundingBox();
   if (!box) throw new Error("no Copy of Schedule A tab");
-  const at = { x: box.x + box.width - 6, y: box.y + box.height / 2 };
+  /** The name of the button under a point. */
+  const under = (at: { x: number; y: number }) =>
+    page.evaluate(({ x, y }) => {
+      const button = document.elementFromPoint(x, y)?.closest("button");
+      return (
+        button?.getAttribute("aria-label") ??
+        button?.textContent?.trim() ??
+        null
+      );
+    }, at);
+  // Under the pointer, before the click: its … at its end, its name before.
+  const end = { x: box.x + box.width - 6, y: box.y + box.height / 2 };
+  await page.mouse.move(end.x, end.y);
+  await expect.poll(() => under(end)).toBe("Copy of Schedule A options");
+  const at = { x: box.x + box.width - 36, y: end.y };
   await page.mouse.click(at.x, at.y);
   await expect(
     plans.getByRole("button", { name: "Copy of Schedule A", exact: true }),
@@ -294,32 +310,17 @@ test("opening a plan's tab moves nothing, and the pointer stays on its tab", {
       `tab ${i}'s right`,
     ).toBeLessThanOrEqual(0.5);
   });
-  /** The name of the button under the pointer. */
-  const under = () =>
-    page.evaluate(({ x, y }) => {
-      const button = document.elementFromPoint(x, y)?.closest("button");
-      return (
-        button?.getAttribute("aria-label") ??
-        button?.textContent?.trim() ??
-        null
-      );
-    }, at);
-  // Still the tab's own button under the pointer, not its new ….
-  expect(await under()).toBe("Copy of Schedule A");
-  // Once the pointer has been off it, the … is there to press, the strip
-  // still held while the pointer's on it.
-  await page.mouse.move(box.x + 10, at.y);
-  await page.mouse.move(at.x, at.y);
-  await expect.poll(under).toBe("Copy of Schedule A options");
-  // Off the strip, it lays out again: the open tab whole, its … beside.
+  // The tab's own button still under the pointer, its … where it was.
+  expect(await under(at)).toBe("Copy of Schedule A");
+  expect(await under(end)).toBe("Copy of Schedule A options");
+  // Off the strip, nothing lays out again: it was whole all along.
   await page.mouse.move(640, 600);
-  await expect
-    .poll(() =>
-      copy
-        .locator(".truncate")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth),
-    )
-    .toBe(true);
+  expect(await rects()).toEqual(after);
+  expect(
+    await copy
+      .locator(".truncate")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
 });
 
 test("every plan has a tab, or a count in the overflow, at every width", {
@@ -519,9 +520,11 @@ function barControls(page: Page) {
         continue;
       const group = el.closest("[data-slot=account-cluster]")
         ? "cluster"
-        : el.closest("nav")
-          ? "tabs"
-          : "";
+        : el.closest("[data-share-group]")
+          ? "share"
+          : el.closest("nav")
+            ? "tabs"
+            : "";
       out.push({
         name: (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
           .trim()
@@ -541,12 +544,13 @@ function barControls(page: Page) {
   });
 }
 
-test("the save dot sits just before Share, never between two words", {
+test("the save dot sits just before Share, its neighbour, never between two words", {
   tag: "@critical",
 }, async ({ page }) => {
   // Review round 11: "14 problems ● 25 credits" at 1920 read the dot as a
-  // bullet between the two.
-  for (const width of [1920, 1680, 1440]) {
+  // bullet between the two; round 12: "25 credits ●", 8px after the
+  // credits and 8px before Share, still read as the credits' mark.
+  for (const width of [1920, 1680, 1440, 1280]) {
     await demoBar(page, width);
     await expect(
       bar(page).locator("[data-problems-slot] button[aria-label]").first(),
@@ -564,7 +568,7 @@ test("the save dot sits just before Share, never between two words", {
       const x = dot.getBoundingClientRect();
       const parts = [
         ...header.querySelectorAll<HTMLElement>(
-          "[data-problems-slot], [data-credits-slot], [data-share-slot], [data-bar-status] > *, [data-slot=account-cluster] > *",
+          "[data-problems-slot], [data-credits-slot], [data-share-slot], [data-bar-status] > *, [data-share-group] > *, [data-slot=account-cluster] > *",
         ),
       ].filter((el) => shown(el) && !el.contains(dot) && !dot.contains(el));
       const next = parts
@@ -573,12 +577,53 @@ test("the save dot sits just before Share, never between two words", {
           (a, b) =>
             a.getBoundingClientRect().left - b.getBoundingClientRect().left,
         )[0];
-      return next?.closest("[data-share-slot], [data-share-button]") ||
-        next?.querySelector("[data-share-button]")
+      if (
+        !next?.closest("[data-share-slot], [data-share-button]") &&
+        !next?.querySelector("[data-share-button]")
+      )
+        return `before ${next?.textContent?.trim() || next?.getAttribute("aria-label") || next?.tagName}`;
+      // Nearer Share than what's before it: 4px to Share, 8 to the rest.
+      const prev = parts
+        .filter((el) => el.getBoundingClientRect().right <= x.left + 0.5)
+        .sort(
+          (a, b) =>
+            b.getBoundingClientRect().right - a.getBoundingClientRect().right,
+        )[0];
+      const after = Math.round(next.getBoundingClientRect().left - x.right);
+      const before = prev
+        ? Math.round(x.left - prev.getBoundingClientRect().right)
+        : null;
+      return after === 4 && (before === null || before === 8)
         ? "before Share"
-        : `before ${next?.textContent?.trim() || next?.getAttribute("aria-label") || next?.tagName}`;
+        : `${before}px after what's before it, ${after}px before Share`;
     });
     expect(around, `${width}px`).toBe("before Share");
+  }
+});
+
+test("the term picker shows its chevron at every width", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 12: a chevron at 1680 and 1920, none at 1280, where the
+  // tagged term ended at its tag. It's a menu: one rule at every width.
+  await page.goto("/schedule?demo=1");
+  for (const width of [1024, 1280, 1440, 1680, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    const trigger = bar(page).locator("[data-term-slot] button").first();
+    await expect(trigger).toBeVisible({ timeout: LOAD });
+    const chevron = await trigger.evaluate((button) => {
+      const svg = button.querySelector<SVGElement>(
+        ":scope > svg[data-icon=inline-end]",
+      );
+      if (!svg) return "none";
+      const c = svg.getBoundingClientRect();
+      const b = button.getBoundingClientRect();
+      if (c.width < 1 || !svg.checkVisibility({ visibilityProperty: true }))
+        return "hidden";
+      return c.left >= b.left && c.right <= b.right + 0.5 ? "shown" : "outside";
+    });
+    expect(chevron, `${width}px`).toBe("shown");
   }
 });
 
@@ -1571,6 +1616,149 @@ test("the same schedules draw the same bar before and after a reload", {
       .toBe(6);
     expect(await hereNamed(page), `${named}px, reloaded`).toBe(true);
   }
+});
+
+/**
+ * This browser's own three schedules, which a reload keeps: Schedule A
+ * renamed `LONG_NAME`, then Schedule B and Schedule C, the long one open,
+ * the pointer off the bar.
+ */
+async function ownThreeSchedules(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/schedule");
+  await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
+  for (const name of ["Schedule B", "Schedule C"]) {
+    await strip(page).getByRole("button", { name: "New schedule" }).click();
+    await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
+    await expect(
+      strip(page).getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await strip(page)
+    .getByRole("button", { name: "Schedule A", exact: true })
+    .click();
+  await strip(page).getByRole("button", { name: "Schedule A options" }).click();
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(LONG_NAME);
+  await page.keyboard.press("Enter");
+  await expect(
+    strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(width / 2, 600);
+}
+
+/** Each schedule tab's name, width and whether its name is cut. */
+const tabWidths = (page: Page) =>
+  strip(page)
+    .locator("li[data-plan-id]")
+    .evaluateAll((els) =>
+      els.map((li) => {
+        const name = li.querySelector<HTMLElement>(".truncate");
+        return {
+          name: name?.textContent ?? "",
+          width: Math.round(li.getBoundingClientRect().width),
+          cut: name ? name.scrollWidth > name.clientWidth : false,
+        };
+      }),
+    );
+
+test("opening a tab with the pointer left on it resizes no tab and cuts no name", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 12, the owner: most people click a tab and leave the
+  // pointer there, and saw their tab as "Sched… ⋯" (51 of its 73px) beside
+  // 26px of nothing in the tab before it, the strip held as it was before
+  // the click. Every tab keeps its medium name's room and its …'s, so a
+  // click changes no width and nothing needs holding (R-A, R-C).
+  test.setTimeout(150_000);
+  await ownThreeSchedules(page, 1440);
+  for (const width of [1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    await expect
+      .poll(() => lesserThanCutNames(page), { message: `${width}px` })
+      .toEqual([]);
+    const rest = await tabWidths(page);
+    for (const name of ["Schedule B", LONG_NAME, "Schedule C", LONG_NAME]) {
+      // The pointer stays where it clicked.
+      await strip(page).getByRole("button", { name, exact: true }).click();
+      await expect(
+        strip(page).getByRole("button", { name, exact: true }),
+      ).toHaveAttribute("aria-current", "true");
+      await page.waitForTimeout(150);
+      const now = await tabWidths(page);
+      expect(
+        now.map((t) => t.width),
+        `${width}px, ${name}: every tab's width`,
+      ).toEqual(rest.map((t) => t.width));
+      // Cut only where the bar at rest cuts it too.
+      expect(
+        now.filter((t) => t.cut && !rest.find((r) => r.name === t.name)?.cut),
+        `${width}px, ${name}: names cut by the click`,
+      ).toEqual([]);
+    }
+    // A reload draws the same tabs.
+    await page.reload();
+    await expect(
+      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+    ).toBeVisible({ timeout: LOAD });
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(width / 2, 600);
+    await expect
+      .poll(() => tabWidths(page), { message: `${width}px, reloaded` })
+      .toEqual(rest);
+  }
+});
+
+test("a pointer resting on the bar as it loads doesn't hold a stale level", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 12: a real Chrome's first open at 1280 drew the product
+  // marks and "Engineering heavy opti…" (the term at x 332), and ~40s
+  // later, Feedback's and Share's popups having taken the pointer off the
+  // bar, "terpsicle / Schedule" and the whole name (the term at x 262).
+  // The frame snapshot's level was stale, and the load's correction was
+  // held for the pointer on the bar (R-A), which a headless run never has.
+  test.setTimeout(90_000);
+  await ownThreeSchedules(page, 1280);
+  await expect
+    .poll(() => longNameFaults(page), { message: "settled" })
+    .toEqual([]);
+  const settled = await crowdNow(page);
+  const term = async () =>
+    Math.round(
+      (await bar(page).locator("[data-term-slot]").boundingBox())?.x ?? -1,
+    );
+  const termAt = await term();
+  // A snapshot kept before the schedules changed: below 1300px, levels 1
+  // and 2 only, so the first frame folds too little.
+  await page.evaluate((key) => {
+    const frame = JSON.parse(localStorage.getItem(key) ?? "{}");
+    for (const band of Object.keys(frame.bar ?? {}))
+      frame.bar[band] = frame.bar[band].map((_: number, i: number) =>
+        i < 2 ? 1300 : 0,
+      );
+    localStorage.setItem(key, JSON.stringify(frame));
+  }, "terpsicle:frame");
+  await page.reload({ waitUntil: "commit" });
+  // The pointer on the bar, on none of its controls, as the page loads.
+  await bar(page).waitFor({ timeout: LOAD });
+  await page.mouse.move(5, 24);
+  await expect(
+    strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+  ).toBeVisible({ timeout: LOAD });
+  expect(
+    await bar(page).evaluate((el) => el.matches(":hover")),
+    "the pointer on the bar",
+  ).toBe(true);
+  await expect.poll(() => crowdNow(page), { message: "on load" }).toBe(settled);
+  await expect.poll(term).toBe(termAt);
+  await expect
+    .poll(() => longNameFaults(page), { message: "on load" })
+    .toEqual([]);
+  expect(await tabWidths(page).then((t) => t.filter((x) => x.cut))).toEqual([]);
 });
 
 test("the rename field fits the bar and shows a long name from its start", {

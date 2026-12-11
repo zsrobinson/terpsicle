@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAccount } from "~/features/auth/account-store";
+import { kindWord } from "~/features/calendar/entries";
 import { TERM_TRIGGER } from "~/features/schedule/term-slot";
 import { mockCourse } from "~/fixtures";
 import { RADIUS } from "~/ui/radius";
@@ -12,6 +13,7 @@ import { Pieces } from "./pieces";
 import { PLAN_A, START } from "./plan-a";
 import { Screen } from "./screen";
 import { Story } from "./story";
+import { Week } from "./week";
 
 // The story's demos: they work from the keyboard, say what changed in the
 // app's own toast with Undo, and show the mock catalog's real sections.
@@ -170,6 +172,18 @@ describe("the sample scheduler", () => {
     (el?.getAttribute("class") ?? "").split(/\s+/);
   const has = (el: Element | null, cls: string) =>
     cls.split(" ").every((c) => classes(el).includes(c));
+
+  it("says a discussion as the scheduler's narrow blocks do", () => {
+    // One short word on the landing and in the app (review round 12: it was
+    // "Dis" here, "dis" on the scheduler's narrow blocks).
+    const { container } = show(<Week state={START} />);
+    const kinds = [...container.querySelectorAll(".mk-block-kind")].map(
+      (el) => el.textContent,
+    );
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const kind of kinds)
+      expect(kind).toBe(kindWord("discussion", "CMSC330", 90));
+  });
 
   it("is drawn from the kit the scheduler is, with its corners by role", () => {
     show(

@@ -65,11 +65,13 @@ export function HomePage() {
   const { signedIn, known, flags } = useHomeAccount();
   // Laid out from the last answer; asked for once /api/me says so.
   const live = useAccount((s) => s.status === "signed-in");
-  // Walking times are worth the routes file only with classes today.
+  // Walking times are worth the routes file only with a plan for this term
+  // (today's walks) or the next (its problems: a tight connection is one,
+  // so Next counted without them said 14 where the bar said 18; review
+  // round 12).
   const campus = useHomeCampus(
-    local !== null &&
-      tags.now !== null &&
-      local.plans.some((p) => p.termId === tags.now),
+    local?.plans.some((p) => p.termId === tags.now || p.termId === tags.next) ??
+      false,
   );
   // Todo's weeks, Monday to Sunday (docs/decisions.md, "Todo is one week").
   const weekStart = DEFAULT_WEEK_START;
@@ -246,7 +248,7 @@ export function HomePage() {
                   plan={nowPlan}
                   now={tags.now}
                   calendars={calendars}
-                  campus={campus}
+                  campus={campus ?? null}
                   travel={local.travel}
                   signedIn={signedIn}
                   colors={colors}

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { encodeShare } from "../src/core/share/share";
 
 /** A page's first load: a cold dev server in CI is slower than 5s. */
 const LOAD = 20_000;
@@ -369,6 +370,45 @@ test("the bar holds still from its first frame on a term that isn't the default"
     "1440px": { faults: [], terms: ["Summer 2026"] },
   });
 });
+
+// Review round 11 CI (Screens): a first visit whose term never comes (the
+// catalog failed) or comes narrower than the default (a shared link's
+// read-only term) moved the bar: the term slot, sized by its placeholder,
+// collapsed (the slash 127px left at ~7s) or shrank (10px at ~3.5s). The
+// slot keeps the default term's width for the visit (./term-slot).
+for (const [name, path, failTerms] of [
+  ["the catalog fails", "/schedule", true],
+  [
+    "a shared link",
+    `/schedule?plan=${encodeShare({
+      v: 1,
+      termId: "202701",
+      sections: ["GEOL204-0101", "CMSC351-0101"],
+    })}`,
+    false,
+  ],
+] as const)
+  test(`a first visit's bar holds still when ${name}`, {
+    tag: "@critical",
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    if (failTerms) {
+      // Over HTTP, as the Screens state, so the request can fail.
+      await page.addInitScript(() =>
+        localStorage.setItem("terpsicle:mock-data", "http"),
+      );
+      await page.route("**/data/catalog/terms.json*", (route) =>
+        route.abort("failed"),
+      );
+    }
+    await page.addInitScript(recordBar);
+    await page.goto(path);
+    await expect(bar(page)).toBeVisible({ timeout: LOAD });
+    // Past the catalog's retries and the shared plan's arrival.
+    await page.waitForTimeout(8000);
+    const { faults } = await stopRecording(page);
+    expect(faults).toEqual([]);
+  });
 
 for (const width of [1100, 1440, 1680])
   test(`a first visit's bar holds still with its text face late, at ${width}px`, {

@@ -70,12 +70,16 @@ import {
 } from "./entries";
 import { moveFocus, NAV_KEYS, type NavItem, tabStop } from "./keyboard";
 import {
+  type Box,
   type CalendarModel,
   type ClassEntry,
+  clearPillSpot,
   ghostLanesFor,
   ghostScrollDelta,
   MAX_GHOST_LANES,
+  PILL_WIDTH,
   type Pill,
+  type PillSpot,
   packDay,
   pillsWhileComparing,
   planHours,
@@ -696,6 +700,20 @@ function Grid({
   }, []);
   useEffect(() => () => clearTimeout(hintTimer.current), []);
   useScrollToGhosts(ref, model, layout);
+  // Where each travel pill is drawn so it covers no block's words
+  // (docs/RULES.md, T9): measured from the words as drawn, after layout.
+  const [pillSpots, setPillSpots] = useState<Record<string, PillSpot>>({});
+  const pillWidths = useRef(new Map<string, number>());
+  const [fontsTick, setFontsTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) setFontsTick((t) => t + 1);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const n = model.columns.length;
   const colWidth = n > 0 ? width / n : 0;
@@ -801,7 +819,7 @@ function Grid({
   });
 
   // The keyboard (keyboard.ts): one Tab stop, arrows between everything.
-  const days = columns.map((column, col) => ({
+  const placed = columns.map((column, col) => ({
     column,
     col,
     pills: placePills(
@@ -810,6 +828,94 @@ function Grid({
       colWidth,
     ),
   }));
+  const days = placed.map((day) => ({
+    ...day,
+    pills: day.pills.flatMap((p) => {
+      const key = `${day.column.day}:${p.pill.key}`;
+      const spot = pillSpots[key];
+      if (spot === "hidden") return [];
+      return [
+        {
+          ...p,
+          spotKey: key,
+          top: p.top + (spot?.dy ?? 0),
+          dx: spot?.dx ?? 0,
+          compact: spot?.compact ?? false,
+        },
+      ];
+    }),
+  }));
+  // No pill covers a block's words (review round 12: in narrow columns the
+  // pills between back-to-back classes hid "351", "400" and MATH240's
+  // code). Every render: the words move with the blocks, and a spot that
+  // doesn't change sets nothing.
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    if (!grid) return;
+    for (const el of grid.querySelectorAll<HTMLElement>(
+      "[data-pill-key]:not([data-compact])",
+    )) {
+      const drawn = el.firstElementChild;
+      const key = el.dataset.pillKey;
+      if (key && drawn instanceof HTMLElement && drawn.offsetWidth > 0)
+        pillWidths.current.set(key, drawn.offsetWidth);
+    }
+    const next: Record<string, PillSpot> = {};
+    for (const { column, pills } of placed) {
+      if (pills.length === 0) continue;
+      const col = grid.querySelector<HTMLElement>(`[data-day="${column.day}"]`);
+      if (!col) continue;
+      const c = col.getBoundingClientRect();
+      // Not laid out yet (or no layout at all, as in jsdom): left as placed.
+      if (c.width <= 0 || c.height <= 0) continue;
+      const words: Box[] = [];
+      const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const parent = n.parentElement;
+        if (
+          !n.textContent?.trim() ||
+          !parent ||
+          parent.closest("[data-verdict], .sr-only")
+        )
+          continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects())
+          if (r.width > 0 && r.height > 0)
+            words.push({
+              left: r.left - c.left,
+              right: r.right - c.left,
+              top: r.top - c.top,
+              bottom: r.bottom - c.top,
+            });
+      }
+      const order = [...pills].sort((a, b) => a.top - b.top);
+      for (const { pill, top, x } of order) {
+        const key = `${column.day}:${pill.key}`;
+        const width = pillWidths.current.get(key) ?? PILL_WIDTH;
+        const spot = clearPillSpot({ cx: x * c.width, cy: top, width }, words, {
+          width: c.width,
+          height: c.height,
+        });
+        next[key] = spot;
+        if (spot === "hidden") continue;
+        const w = spot.compact ? 20 : width;
+        const cx = x * c.width + spot.dx;
+        // The next pill keeps clear of this one too.
+        words.push({
+          left: cx - w / 2,
+          right: cx + w / 2,
+          top: top + spot.dy - 10,
+          bottom: top + spot.dy + 10,
+        });
+      }
+    }
+    setPillSpots((current) =>
+      JSON.stringify(current) === JSON.stringify(next) ? current : next,
+    );
+  });
+  // The fonts' arrival moves the words: it renders again, and that measures.
+  void fontsTick;
   const navItems: NavItem[] = days.flatMap(({ column, col, pills }) => [
     ...column.entries.map((e) => ({
       key: `c:${e.key}`,
@@ -1023,7 +1129,7 @@ function Grid({
               />
             ),
           });
-        for (const { pill, top, x } of pills)
+        for (const { pill, top, x, dx, compact, spotKey } of pills)
           things.push({
             start: pill.at,
             lane: 0,
@@ -1033,6 +1139,9 @@ function Grid({
                 pill={pill}
                 top={top}
                 x={x}
+                dx={dx}
+                compact={compact}
+                spotKey={spotKey}
                 travel={travel}
                 selected={
                   stackTop?.kind === "connection" &&

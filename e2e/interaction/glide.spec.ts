@@ -101,7 +101,7 @@ test("the bar's start is one list: the fill slides across it, never fading betwe
     start.evaluate((el) =>
       [...el.querySelectorAll<HTMLElement>("[data-glide-fill]")].some(
         (fill) =>
-          !fill.closest("[data-bar-status]") && fill.dataset.shown === "true",
+          !fill.closest("[data-bar-end]") && fill.dataset.shown === "true",
       )
         ? "true"
         : "false",

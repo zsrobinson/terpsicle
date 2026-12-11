@@ -167,33 +167,56 @@ export type ColoredCourse = {
 /**
  * The color a course gets when it's added to a schedule, picked once and
  * stored (review r10: colors worked out afresh on every paint moved when a
- * course joined). `existing` is the schedule's courses in list order, so
- * the last is the one added most recently; `meetings` the new course's.
+ * course joined). `existing` is the schedule's courses as they paint, in
+ * list order, so the last is the one added most recently; `meetings` the
+ * new course's, every section's (what its dot and ghosts show); `placed`
+ * the section it's placed in (defaults to `meetings`: a preview); `stored`
+ * the color it already has elsewhere, if any.
  *
- * 1. The palette color the schedule's courses use least (a retired id
- *    counts as the color it paints as), so six courses get six colors.
- * 2. Among those, the one whose courses meet fewest times beside the
- *    section being placed (`placed`: overlapping, or back to back, on a day
- *    they share), so a course never lands beside one of its own color when
- *    a color that isn't is free (review r11: PSYC100's Friday 9am went blue
- *    above CMSC351's blue 10am, because every color had some course beside
- *    some section of PSYC100's and the tie fell through to the wheel).
- * 3. Then the one whose courses meet fewest times beside any of `meetings`
- *    (every section's, what its dot and ghosts were shown with). A preview
- *    has no `placed`, so it picks by this; an add then keeps the color the
- *    preview showed unless the placed section sits beside a course of it.
- * 4. Then one a quarter turn or more from the last course's hue, then the
- *    one farthest round the wheel from every color the schedule shows, so a
- *    few courses read as far-apart hues (review r8).
- * 5. Then the palette's order.
+ * The owner's rule (review round 12): a new course takes a hue the
+ * schedule doesn't use while one is free; once all six are used, never a
+ * hue a course beside it wears (overlapping, back to back on a shared
+ * day, or side by side at the same time). By rank:
  *
- * Every preview of a course not yet on the schedule (its dot, its ghosts)
- * asks this with the same `meetings` its add will.
+ * 1. A hue no course on the schedule wears (a retired id counts as the
+ *    color it paints as), so six courses get six hues.
+ * 2. The one whose courses meet fewest times beside `placed`: zero, when
+ *    any hue is clear of it (review r11: PSYC100's Friday 9am blue above
+ *    CMSC351's blue 10am; r12: ECON200 blue beside CMSC131's blue).
+ * 3. The one the schedule uses least.
+ * 4. The one whose courses meet fewest times beside any of `meetings`.
+ * 5. One a quarter turn or more from the last course's hue, then the one
+ *    farthest round the wheel from every color the schedule shows, so a few
+ *    courses read as far-apart hues (review r8). Then the palette's order.
+ *
+ * `stored` is kept when it's as good as the best by 1 and 2: unused while a
+ * hue is, and clear of its neighbours. Otherwise the course takes the
+ * best, on this schedule only (round 12: a course colored on another
+ * schedule kept that hue beside its own color here).
+ *
+ * A preview and the add agree: the add keeps the hue the preview showed
+ * (picked against every section) whenever that hue is as good by 1 and 2
+ * for the placed section, which it always is while a hue is free. Every
+ * preview of a course not yet on the schedule (its dot, its ghosts) asks
+ * this with the same `meetings` and `stored` its add will.
  */
 export function nextCourseColor(
   existing: readonly ColoredCourse[],
   meetings: readonly Meeting[] = [],
-  placed: readonly Meeting[] = [],
+  placed: readonly Meeting[] = meetings,
+  stored?: CourseColor,
+): PaletteColor {
+  const shown = pickCourseColor(existing, meetings, meetings, stored);
+  if (placed === meetings) return shown;
+  return pickCourseColor(existing, meetings, placed, shown);
+}
+
+/** `nextCourseColor` for one `placed`, keeping `keep` when it's as good. */
+function pickCourseColor(
+  existing: readonly ColoredCourse[],
+  meetings: readonly Meeting[],
+  placed: readonly Meeting[],
+  keep: CourseColor | undefined,
 ): PaletteColor {
   const used = existing.map((c) => paintedColor(c.color));
   const last = used.at(-1);
@@ -203,8 +226,9 @@ export function nextCourseColor(
     const beside = (ms: readonly Meeting[]) =>
       holders.reduce((n, c) => n + meetingsNextTo(c.meetings, ms), 0);
     return [
-      holders.length,
+      holders.length === 0 ? 0 : 1,
       beside(placed),
+      holders.length,
       beside(meetings),
       last !== undefined && hueGap(color, last) >= NEXT_COURSE_MIN_HUE_GAP
         ? 0
@@ -221,6 +245,11 @@ export function nextCourseColor(
       best = color;
       bestCost = c;
     }
+  }
+  if (keep !== undefined) {
+    const kept = paintedColor(keep);
+    const k = cost(kept);
+    if (k[0] === bestCost[0] && k[1] === bestCost[1]) return kept;
   }
   return best;
 }
@@ -292,11 +321,35 @@ export function courseColors(
 }
 
 /**
+ * The colors a plan's courses paint with: its own hue for a course where
+ * it holds one (`Plan.colors`), else the course's stored color, else the
+ * color adding it would give it (`courseColors`). Every other stored color
+ * comes along, for courses not on the plan (their dots and ghosts).
+ */
+export function planCourseColors(
+  plan: {
+    courses: readonly {
+      courseCode: CourseCode;
+      snapshot: { meetings: readonly Meeting[] } | null;
+    }[];
+    colors?: Readonly<Partial<Record<CourseCode, CourseColor>>> | undefined;
+  },
+  stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
+): Readonly<Partial<Record<CourseCode, CourseColor>>> {
+  const own = plan.colors ? { ...stored, ...plan.colors } : stored;
+  return {
+    ...own,
+    ...courseColors(plan.courses.map(planCourseMeetings), own),
+  };
+}
+
+/**
  * The color a course would get if added to the schedule now, with
- * `meetings` as its add passes them: its stored color if it has one (colors
- * are per course, the same on every schedule), else `nextCourseColor` after
- * the schedule's courses. What its dot and ghosts show. A course already on
- * the schedule gets the color it paints with.
+ * `meetings` as its add passes them: `nextCourseColor` after the
+ * schedule's courses as they paint, keeping its stored color (`stored`,
+ * colors are per course) only where that's unused here while a hue is,
+ * and clear of its neighbours (review round 12). What its dot and ghosts
+ * show. A course already on the schedule gets the color it paints with.
  */
 export function colorForNewCourse(
   courseCode: CourseCode,
@@ -304,8 +357,18 @@ export function colorForNewCourse(
   schedule: readonly CourseMeetings[],
   stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
 ): PaletteColor {
-  const color = courseColors([...schedule, { courseCode, meetings }], stored)[
-    courseCode
-  ];
-  return color ?? nextCourseColor([], meetings);
+  const painted = courseColors(schedule, stored);
+  const own = painted[courseCode];
+  if (own !== undefined) return own;
+  return nextCourseColor(
+    schedule.flatMap((c) => {
+      const color = painted[c.courseCode];
+      return color === undefined
+        ? []
+        : [{ color, meetings: c.placed ?? c.meetings }];
+    }),
+    meetings,
+    meetings,
+    stored[courseCode],
+  );
 }

@@ -892,6 +892,58 @@ for (const code of ["CMSC351", "MATH240"])
     );
   });
 
+// A group's chevron sits right after the instructor's name, on the name's
+// line, whether the facts are beside the name or under it: after the
+// facts, it sat after "GPA 2.96", centred between the two lines (review
+// round 12).
+for (const width of [320, 360, 480])
+  test(`an instructor group's chevron follows the name on its line, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop sidebar's widths");
+    await openAt(page, "/schedule/course/CMSC351?demo=1", width);
+    await expect(
+      page.locator("[data-group] [data-instructor-meta] [data-slot=skeleton]"),
+    ).toHaveCount(0);
+    await expect(page.locator("[data-group-toggle]").first()).toBeVisible();
+    await page.waitForTimeout(300);
+    const heads = await page.evaluate<
+      {
+        name: string;
+        gap: number;
+        centre: number;
+        top: number;
+        bottom: number;
+      }[]
+    >(`[...document.querySelectorAll("[data-group-toggle]")].map((toggle) => {
+      const title = toggle.querySelector("[data-instructor-title]");
+      const name = title?.querySelector(":scope > [data-part]");
+      const walker = document.createTreeWalker(name ?? toggle, NodeFilter.SHOW_TEXT);
+      let text = null;
+      for (let n = walker.nextNode(); n; n = walker.nextNode())
+        if (n.textContent.trim()) { text = n; break; }
+      const range = document.createRange();
+      if (text) range.selectNodeContents(text);
+      const words = range.getBoundingClientRect();
+      const chevron = toggle.querySelector("svg.lucide-chevron-down").getBoundingClientRect();
+      return {
+        name: text ? text.textContent : "",
+        gap: Math.round((chevron.left - words.right) * 10) / 10,
+        centre: chevron.top + chevron.height / 2,
+        top: words.top,
+        bottom: words.bottom,
+      };
+    })`);
+    expect(heads.length).toBeGreaterThan(0);
+    for (const head of heads) {
+      expect(head.gap, head.name).toBeGreaterThanOrEqual(0);
+      expect(head.gap, head.name).toBeLessThanOrEqual(8);
+      expect(head.centre, head.name).toBeGreaterThanOrEqual(head.top);
+      expect(head.centre, head.name).toBeLessThanOrEqual(head.bottom);
+    }
+  });
+
 // Course details paint in their loaded shape (docs/RULES.md, L2): the
 // facts' rows, every instructor's header and the first section sit where
 // they'll stay from the first frame they show in. The facts' rows shrank
@@ -1003,6 +1055,58 @@ for (const width of [768, 1280])
       ).toBeGreaterThanOrEqual(10);
     }
   });
+
+// A block's course code is the whole code, its department over its number,
+// or nothing: never the number alone (docs/RULES.md, T8; owner, round 12).
+// At 320px course details' week read "351", "400", "240" in 15 of its 25
+// blocks, a number that names no course. Every class's and ghost's code
+// lines, at every width from a phone's to a laptop's, windows 640 to 900px
+// tall.
+for (const width of [320, 390, 768, 1024, 1280])
+  for (const [name, path] of [
+    ["CMSC351 in eight courses", `/schedule/course/CMSC351?plan=${EIGHT}`],
+    ["MATH240's sections", "/schedule/course/MATH240?demo=1"],
+  ] as const)
+    test(`no calendar block shows a bare course number: ${name} at ${width}px`, {
+      tag: "@critical",
+    }, async ({ page, isMobile }) => {
+      test.skip(isMobile, "set by the window's width here");
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const week = page.getByRole("region", { name: "Week calendar" });
+      await expect(week.locator("[data-ghost]").first()).toBeVisible({
+        timeout: 30_000,
+      });
+      const found: { code: string; lines: string[]; height: number }[] = [];
+      for (const height of [900, 760, 640]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(400);
+        const codes = await week
+          .locator("button[data-course], [data-ghost]")
+          .evaluateAll((all) =>
+            all.map((block) => ({
+              code:
+                block.getAttribute("data-course") ??
+                block.getAttribute("data-ghost") ??
+                "",
+              lines: [
+                ...block.querySelectorAll(
+                  ":scope [data-ghost-course] [data-code-line], :scope > div > span > [data-code-line]",
+                ),
+              ].map((line) => (line.textContent ?? "").trim()),
+            })),
+          );
+        found.push(...codes.map((c) => ({ ...c, height })));
+      }
+      expect(found.length).toBeGreaterThan(10);
+      for (const { code, lines, height } of found) {
+        const words = lines.join("");
+        expect(
+          lines.length === 0 || /^[A-Z]{4}\d{3}[A-Z]?$/.test(words),
+          `${code} shows ${JSON.stringify(lines)} at ${width}x${height}`,
+        ).toBe(true);
+      }
+    });
 
 // A block shows only whole lines (docs/RULES.md, T8; owner, round 11): no
 // line cut by the block's height or width. At 1280 a three-way split read

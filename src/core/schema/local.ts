@@ -17,6 +17,28 @@ import {
 
 // Everything the browser keeps in IndexedDB (Dexie). Tables and versions: docs/DATA.md §5.
 
+// ---------- course color ids ----------
+
+/**
+ * Every palette id people's prefs may hold; the UI maps each to light and
+ * dark tints. Append only. Pickers offer `COURSE_PALETTE` (~/core/color), six
+ * of these; the other four paint as their nearest of those six.
+ */
+export const COURSE_COLORS = [
+  "blue",
+  "green",
+  "amber",
+  "violet",
+  "cyan",
+  "pink",
+  "lime",
+  "indigo",
+  "orange",
+  "teal",
+] as const;
+export const CourseColorSchema = z.enum(COURSE_COLORS);
+export type CourseColor = z.infer<typeof CourseColorSchema>;
+
 // ---------- plans ----------
 
 /**
@@ -62,6 +84,13 @@ export const PlanSchema = z.object({
    * when nothing is registered); keys of sections no longer placed are
    * dropped on the next change.
    */
+  /**
+   * This plan's own hue for a course, where it isn't the course's global
+   * color: a course added beside its global color's wearer here, or one
+   * a shared link showed in another hue (review round 12). Painting reads
+   * it first. Absent when every course wears its global color.
+   */
+  colors: z.record(CourseCodeSchema, CourseColorSchema).optional(),
   registered: z
     .array(SectionKeySchema)
     .max(40)
@@ -105,26 +134,9 @@ export type Block = z.infer<typeof BlockSchema>;
 // ---------- course colors ----------
 
 /**
- * Every palette id people's prefs may hold; the UI maps each to light and
- * dark tints. Append only. Pickers offer `COURSE_PALETTE` (~/core/color), six
- * of these; the other four paint as their nearest of those six.
+ * Global: a course's color in every plan and term, unless a plan holds its
+ * own for it (`Plan.colors`).
  */
-export const COURSE_COLORS = [
-  "blue",
-  "green",
-  "amber",
-  "violet",
-  "cyan",
-  "pink",
-  "lime",
-  "indigo",
-  "orange",
-  "teal",
-] as const;
-export const CourseColorSchema = z.enum(COURSE_COLORS);
-export type CourseColor = z.infer<typeof CourseColorSchema>;
-
-/** Global: the same course has the same color in every plan and term. */
 export const CourseColorPrefSchema = z.object({
   courseCode: CourseCodeSchema,
   color: CourseColorSchema,

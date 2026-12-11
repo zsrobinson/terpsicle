@@ -94,17 +94,35 @@ test("the hero shows the plain week, and each step puts its product on it as it 
   ).toHaveAttribute("href", "/plan");
 });
 
-test("the page never scrolls sideways on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+// No width scrolls sideways, and no piece ends past the window, at any
+// stage: Chat's card (and 16px more while it slid in) hung past the window
+// at 1024 and 1100px, scrollWidth 1040 and 1116 (review round 12).
+test("the page never scrolls sideways, at any width", async ({
+  page,
+  isMobile,
+}) => {
+  const widths = isMobile ? [390] : [768, 1024, 1100, 1180, 1280, 1440];
+  await page.setViewportSize({ width: widths[0] ?? 390, height: 900 });
   await page.goto("/?stay");
   await ready(page);
-  for (const n of [0, 1, 3, 5]) {
-    await scrollToStep(page, n);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      await scrollToStep(page, n);
+      await expect(stageOf(page)).toHaveAttribute("data-stage", String(n));
+      // The cards' slides settle (0.5s).
+      await page.waitForTimeout(600);
+      const look = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        width: window.innerWidth,
+        pieces: [...document.querySelectorAll(".mk-piece")].map((el) =>
+          Math.ceil(el.getBoundingClientRect().right),
+        ),
+      }));
+      expect(look.scrollWidth, `${width}px, stage ${n}`).toBe(look.width);
+      for (const right of look.pieces)
+        expect(right, `${width}px, stage ${n}`).toBeLessThanOrEqual(look.width);
+    }
   }
 });
 
@@ -153,8 +171,9 @@ test("the screen's bar is one line, its parts side by side, at every width", asy
 // classes side by side show their code, and their start time where it
 // fits), and its cards' rows say their words whole. "9:30a…", "IRB 0…",
 // "Organization of Programming La…" and "Tue 11:59…" were cut at 1024
-// and 1280px (review round 11).
-for (const width of [1024, 1280])
+// and 1280px (review round 11); "9:30a…" stayed at 1280, a fraction of a
+// pixel over, and "CMSC330" ran into the block's padding (review round 12).
+for (const width of [1024, 1100, 1280, 1440])
   test(`no words in the demo are cut short at ${width}px`, async ({
     page,
     isMobile,
@@ -181,6 +200,48 @@ for (const width of [1024, 1280])
           .map((e) => e.innerText.slice(0, 40)),
       );
       expect(cut, `stage ${n}`).toEqual([]);
+      // Every word on a block sits inside its padding, as the scheduler's
+      // blocks keep theirs (6px a side, `px-1.5`): measured by the words'
+      // own box, which a fraction of a pixel over still shows, where the
+      // box's whole-pixel scrollWidth doesn't.
+      const crowded = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".mk-block")].flatMap(
+          (block) => {
+            const box = block.getBoundingClientRect();
+            const style = getComputedStyle(block);
+            const left =
+              box.left +
+              Number.parseFloat(style.borderLeftWidth) +
+              Number.parseFloat(style.paddingLeft);
+            const right =
+              box.right -
+              Number.parseFloat(style.borderRightWidth) -
+              Number.parseFloat(style.paddingRight);
+            const bottom =
+              box.bottom - Number.parseFloat(style.borderBottomWidth);
+            const out: string[] = [];
+            const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+              const words = node.textContent?.trim() ?? "";
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              if (words === "" || range.getClientRects().length === 0) continue;
+              const r = range.getBoundingClientRect();
+              if (
+                Number.parseFloat(style.paddingLeft) < 6 ||
+                r.left < left - 0.01 ||
+                r.right > right + 0.01 ||
+                r.bottom > bottom + 0.01
+              )
+                out.push(
+                  `${block.dataset.course} "${words}": ${(right - r.right).toFixed(1)}px to the padding`,
+                );
+            }
+            return out;
+          },
+        ),
+      );
+      expect(crowded, `stage ${n}`).toEqual([]);
     }
     // Plan's card ends above Todo's, so neither covers the other's words.
     const plan = await page.locator(".mk-piece-plan").boundingBox();

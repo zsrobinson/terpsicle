@@ -7,6 +7,7 @@ import {
   CourseCodeSchema,
   type CourseColor,
   CourseColorPrefSchema,
+  CourseColorSchema,
   IsoDateTimeSchema,
   LOCAL_DB_NAME,
   LocalIdSchema,
@@ -47,6 +48,8 @@ const PlanCoursesRowSchema = z.object({
   order: z.number(),
   createdAt: IsoDateTimeSchema,
   courses: z.array(z.object({ courseCode: CourseCodeSchema })),
+  /** The plan's own hues, where a course doesn't wear its global one. */
+  colors: z.record(CourseCodeSchema, CourseColorSchema).optional(),
 });
 const MainPlansRowSchema = z.object({ value: MainPlansSchema });
 
@@ -114,7 +117,9 @@ export function readSchedulerCourses(
         );
         const planCourses = new Set<CourseCode>();
         const mainPlans: Record<string, TodoMainPlan> = {};
-        for (const termId of new Set(plans.map((p) => p.termId))) {
+        // Later terms last, so a course in two main plans wears the
+        // later one's hue.
+        for (const termId of [...new Set(plans.map((p) => p.termId))].sort()) {
           const main = mainPlanFor(
             termId,
             plans,
@@ -123,6 +128,8 @@ export function readSchedulerCourses(
           if (!main) continue;
           mainPlans[termId] = { id: main.id, name: main.name };
           for (const c of main.courses) planCourses.add(c.courseCode);
+          // A course's hue in its main plan, as Schedule paints it there.
+          Object.assign(colors, main.colors);
         }
         resolve({ colors, planCourses, mainPlans });
       });

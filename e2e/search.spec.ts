@@ -327,6 +327,55 @@ test.describe("desktop", () => {
     );
   });
 
+  // A pick in a chip's menu moves nothing while the menu is open: the chip
+  // keeps the words it opened with, and takes its picks' words as the menu
+  // closes (docs/RULES.md, R-A; review round 12: picking "2 credits" widened
+  // Credits 103 to 113px, rewrapped "300s, 400s" onto a third line and
+  // moved the results 32px under the open menu).
+  test("a chip's row holds still while its menu is open, and says its picks once it closes", async ({
+    page,
+  }) => {
+    await page.keyboard.press("/");
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    await page.getByRole("button", { name: "Level" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "300-level" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Level: 300s, 400s" }),
+    ).toBeVisible();
+    const layout = () =>
+      page.evaluate(`(() => {
+        const row = document.querySelector("[data-testid='search-filters']");
+        const count = document.querySelector("[data-testid='result-count']");
+        const credits = [...row.querySelectorAll("[data-chip]")].find((c) =>
+          (c.getAttribute("aria-label") ?? "").startsWith("Credits"));
+        return {
+          row: Math.round(row.getBoundingClientRect().height),
+          results: Math.round(count.getBoundingClientRect().top),
+          credits: Math.round(credits.getBoundingClientRect().width),
+        };
+      })()`);
+    const before = await layout();
+    await page.getByRole("button", { name: "Credits" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "2 credits" }),
+    ).toBeChecked();
+    expect(await layout(), "one pick, menu open").toEqual(before);
+    await page.getByRole("menuitemcheckbox", { name: "3 credits" }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "3 credits" }),
+    ).toBeChecked();
+    expect(await layout(), "two picks, menu open").toEqual(before);
+    await page.keyboard.press("Escape");
+    const picked = page.getByRole("button", { name: "Credits: 2, 3" });
+    await expect(picked.locator(":scope > :not([aria-hidden])")).toHaveText(
+      "2, 3 credits",
+    );
+  });
+
   // Two lines of chips at the 320px sidebar, never Level alone on a third,
   // and a result line that wraps rather than stopping short ("5 not
   // offered thi…"; review round 8).
@@ -574,9 +623,10 @@ test.describe("phone", () => {
       drawer.getByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
     await expect(drawer.getByTestId("sections")).toBeVisible();
-    // A phone says tap (QA S12).
+    // A phone says tap (QA S12), in the hint's short form: its one line
+    // has no room for the whole words (docs/RULES.md, L9).
     await expect(
-      page.getByText("Showing every section of CMSC351. Tap one to switch."),
+      page.getByText("Every section of CMSC351 · tap one to switch"),
     ).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

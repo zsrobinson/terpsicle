@@ -163,7 +163,12 @@ export function GroupHeader({
   nested = false,
   className,
 }: {
-  title: ReactNode;
+  /**
+   * The group's words. A function places a collapsible group's chevron
+   * itself: right after a name whose facts sit beside or under it
+   * (course details' instructors), never after the facts.
+   */
+  title: ReactNode | ((chevron: ReactNode) => ReactNode);
   /** Muted facts after the title: "★ 4.2 (61) · GPA 3.10". */
   meta?: ReactNode;
   right?: ReactNode;
@@ -187,6 +192,18 @@ export function GroupHeader({
     }
   | { open?: never; onToggle?: never; toggleLabel?: never }
 )) {
+  const chevron = onToggle ? (
+    <ChevronDown
+      size={13}
+      aria-hidden="true"
+      data-group-chevron=""
+      className={cn(
+        "shrink-0 text-muted transition-transform duration-(--dur-slow) ease-out",
+        !open && "-rotate-90",
+      )}
+    />
+  ) : null;
+  const placed = typeof title === "function";
   const label = (
     <>
       {/* A group inside a section is a step under the section's label
@@ -194,7 +211,7 @@ export function GroupHeader({
       <span
         className={cn(nested ? "emph-secondary" : "emph-heading", "truncate")}
       >
-        {title}
+        {placed ? title(chevron) : title}
       </span>
       {/* The title keeps its room; the meta takes what's left and gives it
           up first (QA S8: "Farid Kinc…" beside a whole rating and GPA). */}
@@ -232,14 +249,7 @@ export function GroupHeader({
             className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left"
           >
             {label}
-            <ChevronDown
-              size={13}
-              aria-hidden="true"
-              className={cn(
-                "shrink-0 text-muted transition-transform duration-(--dur-slow) ease-out",
-                !open && "-rotate-90",
-              )}
-            />
+            {placed ? null : chevron}
           </button>
         </WithTooltip>
       ) : (
