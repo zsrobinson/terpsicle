@@ -135,6 +135,7 @@ export function Calendar() {
   // previewed plan are drawn on the grid, so those show the week.
   const mobile = useIsMobile();
   const calendarView = useUi((s) => s.calendarView);
+  const drawerSnap = useUi((s) => s.drawerSnap);
   const weekFits = useWeekFits();
   const catalog = useTermCatalog(current?.termId ?? null);
   // What the plan on screen has marked Registered (not a previewed plan's).
@@ -184,8 +185,11 @@ export function Calendar() {
   // courses), until something's searched, previewed or added. A shared
   // plan can't be added to, so it gets none. Generate's own form is that
   // way in, so with it open the week stays clear for what it previews
-  // (one "Generate plans" on the screen, not two).
-  const onGenerate = sidebarOpen && !place.drill && place.tab === "generate";
+  // (one "Generate plans" on the screen, not two). A phone's drawer at peek
+  // keeps the form out of sight, so there the week keeps its way in until
+  // the drawer is raised to show it.
+  const formShown = mobile ? drawerSnap !== "peek" : sidebarOpen;
+  const onGenerate = formShown && !place.drill && place.tab === "generate";
   const firstVisit =
     empty &&
     current.plan.courses.length === 0 &&

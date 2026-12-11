@@ -51,10 +51,15 @@ export function TermSwitcher() {
   }, [name]);
 
   if (!terms || !term) return <TermPlaceholder failed={failed} />;
+  // A shared plan's term isn't switched, so it's words, not a menu: the
+  // trigger's words, "Spring ’27" until 1536px, on one line.
   if (sharing)
     return (
-      <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">
-        {term.name}
+      <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-1.5 text-sm text-muted">
+        <span aria-hidden="true" className="min-w-0 truncate 2xl:hidden">
+          {shortTermName(term.name)}
+        </span>
+        <span className="min-w-0 truncate max-2xl:sr-only">{term.name}</span>
         <TermTag tag={termTagOf(term.id, tags)} />
       </span>
     );

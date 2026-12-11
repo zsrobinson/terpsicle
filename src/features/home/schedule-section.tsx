@@ -170,6 +170,9 @@ function PlanList({
     [catalog, watches, plan.termId],
   );
   useRememberRows("watches", watching && opened ? opened.length : null);
+  // An empty plan has nothing to check, as in the scheduler's bar: "No
+  // problems" would be noise, and its row opens the plan instead.
+  const empty = plan.courses.length === 0;
 
   return (
     <>
@@ -186,16 +189,18 @@ function PlanList({
           trail={
             catalog === undefined ? (
               <Skeleton className="h-3 w-20" />
-            ) : counts ? (
+            ) : counts && !empty ? (
               // The bar's look for the same count: amber for warnings,
               // quiet when there's nothing to fix.
               <ProblemsCount counts={counts} />
             ) : null
           }
         >
-          <WithTooltip label={`See ${plan.name}'s problems`}>
+          <WithTooltip
+            label={empty ? `Open ${plan.name}` : `See ${plan.name}'s problems`}
+          >
             <Link
-              to="/schedule/problems"
+              to={empty ? "/schedule" : "/schedule/problems"}
               search={{ term: plan.termId, planId: plan.id }}
               onClick={() => homeLinkClicked("schedule")}
               className={ROW_LINK}
