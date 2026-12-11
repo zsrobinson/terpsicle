@@ -162,8 +162,11 @@ export function Screen({
                 Schedule B
               </span>
             </span>
-            <span className="ml-auto flex items-center gap-2">
-              <span className="mk-bar-wide tnum text-muted">
+            <span className="ml-auto flex shrink-0 items-center gap-2">
+              {/* One line, always: where the bar is too narrow for it, it
+                  goes whole (.mk-bar-credits), never "16" over "credits"
+                  (review round 10). */}
+              <span className="mk-bar-wide mk-bar-credits tnum whitespace-nowrap text-muted">
                 <span className="font-medium text-fg">{CREDITS}</span> credits
               </span>
               <LazyTooltip label="See what needs attention">
@@ -183,7 +186,7 @@ export function Screen({
                   <Badge className={cn("tnum", TONE_FILL.warn)}>
                     <TriangleAlert aria-hidden="true" />
                     {problems}
-                    <span className="mk-bar-wide">
+                    <span className="mk-bar-wide mk-bar-problem-word">
                       {problems === 1 ? "problem" : "problems"}
                     </span>
                   </Badge>

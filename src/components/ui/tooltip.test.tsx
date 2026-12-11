@@ -175,28 +175,67 @@ describe("chooseTooltipPlace", () => {
     expect(place?.offset).toBeLessThanOrEqual(6);
   });
 
-  // An instructor's "Reviews" at the right of their header in a 360px
-  // sidebar: the header's toggle beside it, the last section's buttons
-  // above, the first section's below. Above or below, the tooltip lay over
-  // a section's Remove (review round 9); slid left, clear of that column of
-  // buttons, it covers nothing.
-  it("slides along its side, clear of a column of controls, before it covers one", () => {
-    const reviews = { left: 298, top: 477, right: 405, bottom: 505 };
-    const column = [
-      { left: 74, top: 476, right: 236, bottom: 506 },
-      { left: 329, top: 414, right: 353, bottom: 438 },
-      { left: 377, top: 412, right: 405, bottom: 440 },
-      { left: 329, top: 528, right: 353, bottom: 552 },
-      { left: 377, top: 526, right: 405, bottom: 554 },
+  // Travel's "+5 min", the last of three segments at the sidebar's right,
+  // with its two-line tooltip: the Accessible routes row above, the field's
+  // label, "How?" in the line under it. Slid left along its side to a gap
+  // beside "How?", it sat 159px off its segment (review round 10). Every
+  // place it's tried is centred on its trigger: where none is clear, it
+  // takes the one covering least, still centred (and its words go
+  // elsewhere: Travel says them under the field now).
+  it("is never slid along its side off its trigger's centre", () => {
+    const plus5 = { left: 295, top: 323, right: 402, bottom: 349 };
+    const keep = [
+      { left: 70, top: 224, right: 413, bottom: 286 },
+      { left: 78, top: 298, right: 183, bottom: 314 },
+      { left: 81, top: 323, right: 188, bottom: 349 },
+      { left: 188, top: 323, right: 295, bottom: 349 },
+      { left: 311, top: 364, right: 343, bottom: 380 },
     ];
-    const tip = { width: 320, height: 44 };
-    const place = chooseTooltipPlace(reviews, tip, region, column, {});
-    expect(place).toMatchObject({ align: "start" });
-    expect(place?.shift).toBeLessThan(0);
-    // Its right edge clear of the buttons.
-    expect(
-      reviews.left + (place?.shift ?? 0) + (place?.width ?? 0),
-    ).toBeLessThanOrEqual(329.5);
+    const place = chooseTooltipPlace(
+      plus5,
+      { width: 246, height: 44 },
+      region,
+      keep,
+      {},
+    );
+    expect(place?.align).toBe("center");
+    expect(place).not.toHaveProperty("shift");
+  });
+
+  it("takes a centred side that covers nothing when there is one", () => {
+    const plus5 = { left: 295, top: 323, right: 402, bottom: 349 };
+    const keep = [
+      { left: 78, top: 298, right: 183, bottom: 314 },
+      { left: 311, top: 364, right: 343, bottom: 380 },
+    ];
+    const place = chooseTooltipPlace(
+      plus5,
+      { width: 230, height: 28 },
+      region,
+      keep,
+      {},
+    );
+    expect(place).toMatchObject({ side: "top", align: "center", offset: 6 });
+  });
+
+  // Generate's "Only open seats", anchored on its switch: "Days off" above
+  // and "More filters" below are a row away on every side but its left.
+  it("sits beside its trigger when above and below both cover a control or label", () => {
+    const toggle = { left: 373, top: 717, right: 405, bottom: 737 };
+    const keep = [
+      { left: 78, top: 677, right: 135, bottom: 697 },
+      { left: 293, top: 673, right: 405, bottom: 701 },
+      { left: 78, top: 717, right: 183, bottom: 737 },
+      { left: 70, top: 747, right: 413, bottom: 787 },
+    ];
+    const place = chooseTooltipPlace(
+      toggle,
+      { width: 180, height: 28 },
+      region,
+      keep,
+      {},
+    );
+    expect(place).toMatchObject({ side: "left", align: "center" });
   });
 
   it("counts a control it only touches as clear, and one it overlaps by more as covered", () => {

@@ -7,7 +7,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
-import { resolveCourseColors } from "~/core/color";
+import { courseColors } from "~/core/color";
 import {
   draftCourseCodes,
   relaxDraft,
@@ -230,7 +230,13 @@ export function GeneratePanel() {
   const colors = useMemo(
     // One color per course across every row, as adding one would pick them.
     () =>
-      resolveCourseColors(draftCourseCodes(draft.items), current?.colors ?? {}),
+      courseColors(
+        draftCourseCodes(draft.items).map((courseCode) => ({
+          courseCode,
+          meetings: [],
+        })),
+        current?.colors ?? {},
+      ),
     [draft.items, current?.colors],
   );
   const termName = term?.name ?? "this term";

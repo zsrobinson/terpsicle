@@ -54,6 +54,15 @@ export interface WeekFrameProps {
   startMinute: number;
   /** Last hour shown. Rounded up to the hour. */
   endMinute: number;
+  /**
+   * The hours the height fits to, when that's less than what's shown: the
+   * plan's own, while a course's sections (ghosts, which come in later)
+   * widen the grid. The hours keep their height and the grid grows past
+   * the view instead, so nothing on it moves as they arrive; one added
+   * above is scrolled past, so the lines on screen hold still.
+   */
+  fitStartMinute?: number;
+  fitEndMinute?: number;
   minHourHeight?: number;
   /** Strips above the grid that stay while the plan does ("No set time"). */
   top?: ReactNode;
@@ -143,6 +152,8 @@ export function WeekFrame({
   days,
   startMinute,
   endMinute,
+  fitStartMinute = startMinute,
+  fitEndMinute = endMinute,
   minHourHeight = MIN_HOUR_HEIGHT,
   top,
   overlay,
@@ -175,7 +186,25 @@ export function WeekFrame({
   const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 
-  const hourHeight = fitHourHeight(available, hours, minHourHeight);
+  // Fitted to the plan's hours, never to a ghost's beyond them.
+  const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
+  const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
+  const hourHeight = fitHourHeight(
+    available,
+    Math.max(1, (fitEnd - fitStart) / 60),
+    minHourHeight,
+  );
+  // An hour added above what was on screen (a 7am section) would push every
+  // line down by its height: the view scrolls past it instead, and one
+  // taken away scrolls back, before the frame paints.
+  const shownStart = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const before = shownStart.current;
+    shownStart.current = start;
+    if (!el || before === null || before === start) return;
+    el.scrollTop += ((before - start) / 60) * hourHeight;
+  }, [start, hourHeight]);
   const layout = useMemo<CalendarLayout>(
     () => ({
       days,

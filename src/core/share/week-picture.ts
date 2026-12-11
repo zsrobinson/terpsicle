@@ -1,5 +1,5 @@
 import type { SectionRef } from "../catalog/catalog-index";
-import { resolveCourseColors } from "../color";
+import { courseColors } from "../color";
 import type { CourseCode, CourseColor, Day, Minutes } from "../schema";
 import {
   calendarDays,
@@ -102,8 +102,11 @@ export function weekPictureLayout({
   sections: readonly SectionRef[];
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
 }): WeekPictureLayout {
-  const resolved = resolveCourseColors(
-    sections.map((s) => s.course.code),
+  const resolved = courseColors(
+    sections.map((s) => ({
+      courseCode: s.course.code,
+      meetings: s.section.meetings,
+    })),
     colors,
   );
   const items = sections.flatMap((ref) =>

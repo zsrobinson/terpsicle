@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aBlock } from "~/fixtures";
+import { aBlock, aPlan, aPlanCourse } from "~/fixtures";
 import { diffById, TerpsicleDb } from "./db";
 import { EMPTY_DRAFT, useGenerateDrafts } from "./generate-drafts";
 import { hydrate, type Persistence, startPersisting } from "./persist";
@@ -185,6 +185,35 @@ describe("persistence", () => {
     ]);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("stores the colors round 9 painted saved courses with, once", async () => {
+    // Saved before review r10: cyan and teal paint as blue, beside a blue.
+    await db.plans.put(
+      aPlan({
+        termId: SPRING,
+        courses: ["CMSC330", "ECON200", "HIST200"].map((courseCode) =>
+          aPlanCourse({ courseCode }),
+        ),
+      }),
+    );
+    await db.courseColors.bulkPut([
+      { courseCode: "CMSC330", color: "cyan" },
+      { courseCode: "ECON200", color: "blue" },
+      { courseCode: "HIST200", color: "teal" },
+    ]);
+    await reload();
+    const frozen = { CMSC330: "violet", ECON200: "blue", HIST200: "green" };
+    expect(useWorkspace.getState().colors).toEqual(frozen);
+    expect(
+      Object.fromEntries(
+        (await db.courseColors.toArray()).map((r) => [r.courseCode, r.color]),
+      ),
+    ).toEqual(frozen);
+    // Done: a retired id stored later isn't moved again.
+    await db.courseColors.put({ courseCode: "CMSC330", color: "cyan" });
+    await reload();
+    expect(useWorkspace.getState().colors.CMSC330).toBe("cyan");
   });
 
   it("remembers Generate's inputs per term", async () => {

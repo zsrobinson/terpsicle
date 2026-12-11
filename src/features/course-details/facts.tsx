@@ -193,7 +193,17 @@ function Fact({
             PlanetTerp"), so the card is no taller than three columns. */}
         <dd className="mt-0.5 min-w-0 group-data-[facts=rows]/facts:mt-0 group-data-[facts=rows]/facts:flex group-data-[facts=rows]/facts:flex-wrap group-data-[facts=rows]/facts:items-baseline group-data-[facts=rows]/facts:gap-x-1.5">
           {value === null ? (
-            <Skeleton className="my-1 h-3.5 w-12" />
+            // The value's own line (`text-sm leading-5`), with a figure
+            // unseen for its baseline: a row of the card is the height it
+            // will be, and its label sits where it will (review round 10:
+            // each row shrank 2-4px as its value came).
+            <span
+              aria-hidden="true"
+              className="emph-label relative block text-sm leading-5"
+            >
+              <span className="invisible">0</span>
+              <Skeleton className="absolute inset-y-0.75 left-0 w-12" />
+            </span>
           ) : (
             <span
               data-fact-words=""

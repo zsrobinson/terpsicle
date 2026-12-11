@@ -692,7 +692,11 @@ export function EntryBlock({
             // title is medium.
             "menu-open:bg-hover-weak",
             open && "bg-hover-weak",
-            "cursor-grab active:cursor-grabbing",
+            // A click opens the course, so the row shows the pointer, edge
+            // to edge (its button's overlay, C5), never `grab`: there's no
+            // handle, and dragging shows the browser's own (review r10,
+            // docs/RULES.md P1).
+            "relative",
           )}
         >
           <MaybeTooltip label={first ? messageToText(first.title) : null}>
@@ -731,15 +735,19 @@ export function EntryBlock({
               }}
               className={cn(
                 lineClass,
-
                 RADIUS.row,
+                // The whole row opens it: the ⋯ sits above.
+                "after:absolute after:inset-0",
+                RADIUS.rowAfter,
                 done && "text-muted",
               )}
             >
               {line}
             </button>
           </MaybeTooltip>
-          <div className="shrink-0 pr-0.5">
+          {/* Only the ⋯ itself is above the row's overlay: the room
+              round it opens the course, as the rest of the row does. */}
+          <div className="pointer-events-none relative z-10 shrink-0 pr-0.5 [&_button]:pointer-events-auto">
             <BlockMenu entry={entry} />
           </div>
         </li>

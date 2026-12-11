@@ -29,8 +29,6 @@ import {
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
-import { RowSkeleton } from "~/ui/skeleton";
-import { WithTooltip } from "~/ui/tooltip";
 import { openConnection } from "./actions";
 import {
   BACK_TO_BACK_MINUTES,
@@ -42,6 +40,7 @@ import {
 import { HowEstimate } from "./how-estimate";
 import { useTravelSettingsOpen } from "./settings-store";
 import { TravelSettingsForm } from "./travel-settings";
+import { ConnectionsSkeleton } from "./travel-skeleton";
 import { verdictText } from "./verdict";
 import { daysInWords, verdictShort } from "./words";
 
@@ -136,7 +135,8 @@ function Connections() {
     (connections.length > 0 &&
       (campusState === "idle" || campusState === "loading"));
 
-  if (loading) return <RowSkeleton label="Working out travel times" />;
+  // In the shape of what loads: a group's label over connection rows.
+  if (loading) return <ConnectionsSkeleton />;
   if (connections.length === 0)
     return (
       <section aria-label="Connections">
@@ -168,13 +168,11 @@ function Connections() {
             title="Longer breaks"
             count={apart.length}
             right={
-              <WithTooltip
-                label={`The calendar marks breaks of ${BACK_TO_BACK_MINUTES} min or less, and any that are tight`}
-              >
-                <span className="text-muted text-xs">
-                  Over {BACK_TO_BACK_MINUTES} min · not on the calendar
-                </span>
-              </WithTooltip>
+              // No tooltip: its words say it (docs/RULES.md, K3), and
+              // between two rows one had nowhere to go but over them.
+              <span className="text-muted text-xs">
+                Over {BACK_TO_BACK_MINUTES} min · not on the calendar
+              </span>
             }
           />
           <ConnectionRows groups={apart} openId={openId} />

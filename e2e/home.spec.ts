@@ -13,6 +13,10 @@ import { liveToasts } from "./toasts";
 // and staying closed; an empty device's one way in; and signed in, this
 // week's deadlines by class, checked off with Undo.
 
+// Home reads the person's own clock (review r10: one today with the
+// scheduler), so these run as a student in College Park, on New York's.
+test.use({ timezoneId: "America/New_York" });
+
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -110,13 +114,22 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   expect(new Set(tops).size).toBe(3);
 
-  // No product is current on Home: Home is (the desktop sidebar's).
+  // No product is current on Home: Home is, the bar's wordmark (its link
+  // to Home) from md, where the products are tabs beside it.
   await expect(
     page
       .getByRole("navigation", { name: "Products" })
       .locator("[aria-current=page]")
       .filter({ visible: true }),
-  ).toHaveText(isMobile ? [] : ["Home"]);
+  ).toHaveCount(0);
+  if (!isMobile)
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("link", { name: /Terpsicle/ })
+        .filter({ visible: true })
+        .first(),
+    ).toHaveAttribute("aria-current", "page");
 
   await next.getByRole("link", { name: /^Schedule A/ }).click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);

@@ -375,8 +375,15 @@ test.describe("desktop", () => {
         const count = el.querySelector<HTMLElement>(
           "[data-testid=result-count]",
         );
+        // Its first words: the first text in it, its phrases being boxes.
+        const walker = count
+          ? document.createTreeWalker(count, NodeFilter.SHOW_TEXT)
+          : null;
+        let text = walker?.nextNode() ?? null;
+        while (text && !text.textContent?.trim())
+          text = walker?.nextNode() ?? null;
         const range = document.createRange();
-        if (count) range.selectNodeContents(count);
+        if (text) range.selectNodeContents(text);
         const first = [...range.getClientRects()][0];
         return {
           // The middle of the words' first line, and each button's.
@@ -402,6 +409,53 @@ test.describe("desktop", () => {
       await expect(page.getByTestId("result-count")).toHaveText(
         /^\d+ courses?\s· Open seats\s· Level: 400s$/,
       );
+      // Its phrases wrap whole, and no line starts or ends on a "·": the
+      // line read "446 courses · Fits my / schedule · Level: 300s" at
+      // 360px (review round 10).
+      await page.getByRole("button", { name: "Fits my schedule" }).click();
+      await expect(page.getByTestId("result-count")).toContainText(
+        "Fits my schedule",
+      );
+      const found = await page.getByTestId("result-count").evaluate((el) => {
+        // Each phrase's words wherever they are in its text, on how many
+        // lines; and the line's text as it shows, line by line.
+        const lines = (range: Range) =>
+          new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+            .size;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const phrases: { text: string; lines: number }[] = [];
+        const shown = new Map<number, string>();
+        const clip = el.getBoundingClientRect();
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = n.textContent ?? "";
+          for (const phrase of [
+            "Fits my schedule",
+            "Open seats",
+            "Level: 400s",
+          ]) {
+            const at = text.indexOf(phrase);
+            if (at < 0) continue;
+            const range = document.createRange();
+            range.setStart(n, at);
+            range.setEnd(n, at + phrase.length);
+            phrases.push({ text: phrase, lines: lines(range) });
+          }
+          // Every character that shows, by its line.
+          for (let i = 0; i < text.length; i++) {
+            const range = document.createRange();
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            const r = range.getBoundingClientRect();
+            if (r.width === 0 || r.right <= clip.left + 0.5) continue;
+            const top = Math.round(r.top);
+            shown.set(top, (shown.get(top) ?? "") + text[i]);
+          }
+        }
+        return { phrases, lines: [...shown.values()].map((l) => l.trim()) };
+      });
+      expect(found.phrases).toHaveLength(3);
+      for (const p of found.phrases) expect(p.lines, p.text).toBe(1);
+      for (const line of found.lines) expect(line, line).not.toMatch(/^·|·$/);
     });
   }
 

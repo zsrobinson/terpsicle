@@ -91,7 +91,13 @@ describe("Dexie v2", () => {
     const w = useWorkspace.getState();
     expect(w.plans.map((p) => p.id).sort()).toEqual(["planAAAA", "planBBBB"]);
     expect(w.blocks).toHaveLength(1);
-    expect(w.colors).toEqual({ CMSC351: "teal" });
+    // Kept, and frozen as round 9 painted it on the plans (teal paints as
+    // blue: freezeCourseColors, review r10).
+    expect(w.colors).toEqual({ CMSC351: "blue" });
+    expect(await db.courseColors.get("CMSC351")).toEqual({
+      courseCode: "CMSC351",
+      color: "blue",
+    });
     expect(w.travel.pace).toBe("faster");
     expect(w.mainPlans).toEqual({});
 

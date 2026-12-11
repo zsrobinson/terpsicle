@@ -110,11 +110,13 @@ function Dot({ shape }: { shape: SaveShape }) {
 
 /**
  * The bar's save dot. `quietWhenSaved` is a phone's: there the dot sits
- * beside the account and shows only when changes aren't being saved (the
- * hollow ring: offline, a failed save, a full account), and otherwise takes
- * no room at all (review round 9: a 28px slot that drew nothing, and that
- * Tab skipped). Saving comes and goes with every change, so it's quiet
- * too; the account menu's line says it (`SaveLine`).
+ * beside the account and shows where its shape can change, signed in
+ * (`:root[data-boot-account=in]`, ~/lib/boot-hints, so from the first
+ * paint): offline or a failed save turns it hollow in place. Signed out
+ * your changes are always saved in this browser, so it takes no room
+ * then, unless something isn't saved (a browser that won't store them).
+ * Round 9 took the signed-in dot's room away until it went hollow, and the
+ * bar's end moved 32px each time it did (review round 10).
  */
 export function SaveDot({
   state,
@@ -130,7 +132,8 @@ export function SaveDot({
 }) {
   const [open, setOpen] = useState(false);
   const spoken = useAnnouncement(state);
-  const hidden = quietWhenSaved && state.shape !== "unsaved";
+  // Unseen where a phone's dot has nothing to change to: signed out.
+  const quiet = quietWhenSaved && state.shape !== "unsaved";
   return (
     <>
       {/* Out of the bar's flow, and heard whether the dot shows or not. */}
@@ -142,10 +145,10 @@ export function SaveDot({
         // The bar's 28px from the first paint, where it shows.
         className={cn(
           "flex size-7 shrink-0 items-center justify-center",
-          hidden && "hidden",
+          quiet && "hidden [:root[data-boot-account=in]_&]:flex",
         )}
       >
-        <Popover open={open && !hidden} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={setOpen}>
           <WithTooltip label={state.line} side="bottom">
             <PopoverTrigger
               render={

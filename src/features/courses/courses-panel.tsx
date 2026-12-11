@@ -9,8 +9,7 @@ import {
   PanelRightOpen,
   Trash2,
 } from "lucide-react";
-import { Fragment, type ReactElement, type ReactNode, useMemo } from "react";
-import { MessageText } from "~/components/message-text";
+import { type ReactElement, type ReactNode, useMemo } from "react";
 import {
   ListRow,
   PanelBody,
@@ -42,13 +41,13 @@ import { FourYearLine } from "~/features/plan-handoff/four-year-line";
 import { setCourseColor } from "~/features/schedule/actions";
 import { copyText } from "~/features/share/clipboard";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { TONE_TEXT } from "~/lib/emphasis";
 import { useCatalog } from "~/state/catalog-store";
+import { useCampus } from "~/state/data-hooks";
 import {
   useActiveTerm,
   useCreditsLabel,
   useCurrentPlan,
-  usePlanProblems,
+  usePlanProblemsState,
   useTermCatalog,
 } from "~/state/hooks";
 import {
@@ -70,7 +69,8 @@ import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
 import { DraftLine, PlanHeading } from "./main-plan-line";
-import { mostSevere, problemWords, severityTone } from "./problem-words";
+import { ProblemLine } from "./problem-line";
+import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
 import { sectionLine } from "./section-words";
 
@@ -84,8 +84,13 @@ export function CoursesPanel() {
   const { term } = useActiveTerm();
   const credits = useCreditsLabel();
   const phone = useIsMobile();
-  const problems = usePlanProblems();
+  const { problems, checking: problemsChecking } = usePlanProblemsState();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
+  // Connections wait for the campus's routes: until they're in, a row's
+  // problems line is still being worked out, not "No problems".
+  const campus = useCampus(false).state;
+  const checking =
+    problemsChecking || campus === "idle" || campus === "loading";
   const catalogFailed = useCatalog((s) => s.termsState === "error");
   // A course added after the plan has loaded settles in (§5, row 2).
   const arrive = useSettled(current !== null);
@@ -158,6 +163,7 @@ export function CoursesPanel() {
                   seats={seats}
                   color={colors[entry.courseCode] ?? "blue"}
                   problems={flagged.get(entry.courseCode)}
+                  checking={checking}
                   readOnly={readOnly}
                   arrive={arrive}
                 />
@@ -239,6 +245,7 @@ function PlacedRow({
   seats,
   color,
   problems,
+  checking,
   readOnly,
   arrive,
 }: {
@@ -248,6 +255,8 @@ function PlacedRow({
   seats: SeatsMap | null;
   color: CourseColor;
   problems: readonly Problem[] | undefined;
+  /** Its problems are still being worked out. */
+  checking: boolean;
   readOnly: boolean;
   arrive: boolean;
 }) {
@@ -265,8 +274,8 @@ function PlacedRow({
     const words = problemWords(p, courseCode);
     return words ? [{ words, severity: p.severity }] : [];
   });
-  // Each phrase in its own severity's color; the line (separators, the
-  // ellipsis when it truncates) in the most severe one's.
+  // Each phrase in its own severity's color; the line (separators, its
+  // "+2 more") in the most severe one's.
   const worst = mostSevere(problems ?? []);
 
   const row = (
@@ -337,29 +346,14 @@ function PlacedRow({
           sectionKey={key}
           className="mt-1 flex flex-wrap gap-y-1"
         />
-        {/* Whole, wrapping as it needs: never cut short, so nothing
-              (no tooltip over the next row) has to say the rest. */}
-        {said.length > 0 ? (
-          <span
-            data-row-line=""
-            className={cn(
-              "block text-xs",
-              worst && TONE_TEXT[severityTone(worst)],
-            )}
-          >
-            {said.map(({ words, severity }, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: problems keep their order
-              <Fragment key={i}>
-                {/* Held to the phrase before it, so a wrapped line
-                      never starts with one. */}
-                {i > 0 ? "\u00a0· " : null}
-                <span className={TONE_TEXT[severityTone(severity)]}>
-                  <MessageText message={words} />
-                </span>
-              </Fragment>
-            ))}
-          </span>
-        ) : null}
+        {/* One line on every row, there from the first paint: the rows
+            are one height and never grow as problems come in. */}
+        <ProblemLine
+          phrases={said}
+          worst={worst}
+          checking={checking}
+          seatsOnly={(problems ?? []).length > 0}
+        />
       </button>
     </ListRow>
   );

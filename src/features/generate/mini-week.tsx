@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { CatalogIndex } from "~/core/catalog";
-import { resolveCourseColors } from "~/core/color";
+import { courseColors } from "~/core/color";
 import {
   type CourseCode,
   type CourseColor,
@@ -36,11 +36,13 @@ export function MiniWeek({
   marks?: ReadonlyMap<SectionKey, MiniWeekMark>;
   className?: string;
 }) {
-  // Courses without a stored color still come out distinct within the plan.
-  const resolved = resolveCourseColors(
+  // A course without a stored color shows the one adding this plan gives it.
+  const resolved = courseColors(
     sections.flatMap((key) => {
-      const code = index.sections.get(key)?.course.code;
-      return code ? [code] : [];
+      const ref = index.sections.get(key);
+      return ref
+        ? [{ courseCode: ref.course.code, meetings: ref.section.meetings }]
+        : [];
     }),
     colors,
   );

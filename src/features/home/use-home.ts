@@ -16,12 +16,8 @@ import type {
   Plan,
   TodoItem,
 } from "~/core/schema";
-import {
-  courseKey,
-  isHiddenItem,
-  itemCourse,
-  newYorkClock,
-} from "~/core/todo/list";
+import { userClock } from "~/core/time";
+import { courseKey, isHiddenItem, itemCourse } from "~/core/todo/list";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
@@ -57,17 +53,21 @@ import {
 
 export interface HomeClock {
   now: number;
-  /** New York's date and minutes after midnight: the campus's day. */
+  /**
+   * The person's own date and minutes after midnight: the day the
+   * scheduler's agenda calls today too (`userClock`, review r10).
+   */
   today: IsoDate;
   minutes: Minutes;
 }
 
-function clockAt(now: number): HomeClock {
-  const { date, minutes } = newYorkClock(now);
+/** Home's clock at `now`; `timeZone` for tests, else this device's. */
+export function clockAt(now: number, timeZone?: string): HomeClock {
+  const { date, minutes } = userClock(now, timeZone);
   return { now, today: date, minutes };
 }
 
-/** The campus clock, a minute at a time: classes drop off as they end. */
+/** The person's clock, a minute at a time: classes drop off as they end. */
 export function useHomeClock(): HomeClock {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

@@ -191,8 +191,14 @@ function slowDisk() {
   };
 }
 
-/** The demo's schedules, made `n`: Schedule A open, then the others. */
-async function withSchedules(page: Page, n: 1 | 2 | 3) {
+/** The reviewer's 24-letter name (review round 10). */
+const LONG_NAME = "Engineering heavy option";
+
+/**
+ * The demo's schedules, made `n`: Schedule A open, then the others; with
+ * `long`, Schedule A renamed `LONG_NAME`.
+ */
+async function withSchedules(page: Page, n: 1 | 2 | 3, long = false) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/schedule?demo=1");
   const tabs = strip(page).locator("li");
@@ -220,6 +226,18 @@ async function withSchedules(page: Page, n: 1 | 2 | 3) {
     await strip(page)
       .getByRole("button", { name: "Schedule A", exact: true })
       .click();
+  }
+  if (long) {
+    await strip(page)
+      .getByRole("button", { name: "Schedule A options" })
+      .click();
+    await page.getByRole("menuitem", { name: /^Rename/ }).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type(LONG_NAME);
+    await page.keyboard.press("Enter");
+    await expect(
+      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+    ).toBeVisible();
   }
   await page.mouse.move(700, 600);
 }
@@ -256,12 +274,20 @@ async function settled(page: Page) {
   await page.waitForTimeout(1500);
 }
 
-for (const n of [1, 2, 3] as const)
-  test(`the bar holds still from its first frame, ${n} ${n === 1 ? "schedule" : "schedules"}`, {
+// The last: three, one named "Engineering heavy option" (review round 10:
+// at 1100px its term and tabs painted at x = 261, then jumped to 112 as
+// the wordmark and Schedule folded 1.2s in).
+for (const [n, long] of [
+  [1, false],
+  [2, false],
+  [3, false],
+  [3, true],
+] as const)
+  test(`the bar holds still from its first frame, ${n} ${n === 1 ? "schedule" : "schedules"}${long ? ", one with a 24-letter name" : ""}`, {
     tag: "@critical",
   }, async ({ page }) => {
     test.setTimeout(240_000);
-    await withSchedules(page, n);
+    await withSchedules(page, n, long);
     await page.addInitScript(recordBar);
     await page.addInitScript(slowDisk);
     const cdp = await page.context().newCDPSession(page);

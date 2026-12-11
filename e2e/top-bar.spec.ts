@@ -28,9 +28,9 @@ const products = (page: Page) =>
  * frame's marks on <html> stay, as they do between visits.
  */
 async function coldReload(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Network.clearBrowserCache");
-  await cdp.detach();
+  // Routing turns the browser's HTTP cache off, in every browser: WebKit
+  // has no CDP to clear it with (review round 10).
+  await page.route("**/*", (route) => route.continue());
   await page.reload();
 }
 
@@ -217,7 +217,17 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     context,
   }) => {
     const cut = /\/(tab-bar|ui\/tab-bar-item)[^/]*\.(tsx|js)(\?|$)/;
-    await page.route(cut, (route) => route.abort("internetdisconnected"));
+    // Once the code has been asked for and failed: before, "online" could
+    // fire while the first request was still on its way, on a cold server
+    // (CI), and the test was of nothing (review round 10).
+    let failed: () => void = () => {};
+    const asked = new Promise<void>((resolve) => {
+      failed = resolve;
+    });
+    await page.route(cut, async (route) => {
+      await route.abort("internetdisconnected");
+      failed();
+    });
     await page.setViewportSize({ width: 1452, height: 900 });
     await page.goto("/home");
     const heading = page.getByRole("heading", { level: 1 });
@@ -229,6 +239,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
     await expect(products(page).getByRole("link")).toHaveCount(5);
     // Back online, the frame is asked for again and comes alive.
+    await asked;
     await page.unroute(cut);
     await context.setOffline(true);
     await context.setOffline(false);

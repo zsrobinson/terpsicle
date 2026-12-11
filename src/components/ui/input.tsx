@@ -99,12 +99,14 @@ function SearchField({
         </WithTooltip>
       ) : hint ? (
         // A shortcut means nothing without a keyboard (QA S11: Plan's "/" on
-        // a phone), so a touch screen keeps just the edge's spacer.
+        // a phone), so a touch screen, and a phone's layout whatever its
+        // pointer (review round 10, as Problems' "Press 3" in round 7),
+        // keep just the edge's spacer.
         <>
-          <span className="flex shrink-0 items-center pr-2 pointer-coarse:hidden">
+          <span className="flex shrink-0 items-center pr-2 max-md:hidden pointer-coarse:hidden">
             {hint}
           </span>
-          <span className="hidden w-0.5 shrink-0 pointer-coarse:block" />
+          <span className="hidden w-0.5 shrink-0 max-md:block pointer-coarse:block" />
         </>
       ) : (
         // Keeps the text clear of the right edge when there's no button.

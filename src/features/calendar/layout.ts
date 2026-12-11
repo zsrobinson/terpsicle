@@ -10,9 +10,11 @@ import {
   type TimeGroup,
 } from "~/core/catalog";
 import {
-  courseDays,
-  defaultCourseColor,
-  resolveCourseColors,
+  COURSE_PALETTE,
+  colorForNewCourse,
+  courseColors,
+  courseMeetings,
+  planCourseMeetings,
 } from "~/core/color";
 import { type FitContext, fitLabel } from "~/core/fit";
 import type {
@@ -174,6 +176,14 @@ export interface CalendarModel {
   days: Day[];
   startMinute: Minutes;
   endMinute: Minutes;
+  /**
+   * The hours the plan's own classes and blocks span: what the hours'
+   * height fits to. Ghosts (a course's sections, arriving with its
+   * department) widen the grid past them without changing that height,
+   * so the hour lines never move as they come in (docs/RULES.md, L2).
+   */
+  fitStartMinute: Minutes;
+  fitEndMinute: Minutes;
   columns: DayColumn[];
   untimed: UntimedSection[];
   ghost: GhostSummary | null;
@@ -205,26 +215,32 @@ function colorOf(
   code: CourseCode,
   colors: CalendarInput["colors"],
 ): CourseColor {
-  return colors[code] ?? defaultCourseColor(code, []);
+  return colors[code] ?? COURSE_PALETTE[0];
 }
 
 /**
- * Every course on screen gets a color, distinct within the plan even when
- * none is stored (a shared link, a generated plan): the plan's courses in
- * order, then the ghost course.
+ * Every course on screen gets a color: the plan's courses their own
+ * (`courseColors`), and a ghost course not on the plan the one adding it
+ * would give it (`colorForNewCourse`), so its ghosts show that color.
  */
 function withResolvedColors(input: CalendarInput): CalendarInput {
-  const codes = input.plan.courses.map((c) => c.courseCode);
-  if (input.ghostCourse) codes.push(input.ghostCourse.code);
+  const schedule = input.plan.courses.map(planCourseMeetings);
+  const ghost = input.ghostCourse;
   return {
     ...input,
     colors: {
       ...input.colors,
-      ...resolveCourseColors(
-        codes,
-        input.colors,
-        courseDays(input.plan.courses),
-      ),
+      ...courseColors(schedule, input.colors),
+      ...(ghost
+        ? {
+            [ghost.code]: colorForNewCourse(
+              ghost.code,
+              courseMeetings(ghost),
+              schedule,
+              input.colors,
+            ),
+          }
+        : {}),
     },
   };
 }
@@ -747,6 +763,7 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
         (c) => shouldShowPill(c) || c.id === input.selectedConnection,
       );
   const hours = calendarHourRange(everything);
+  const fit = calendarHourRange([...classes, ...blocks]);
   const days = calendarDays(everything);
 
   const columns: DayColumn[] = days.map((day) => {
@@ -780,6 +797,8 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
     days,
     startMinute: hours.start,
     endMinute: hours.end,
+    fitStartMinute: fit.start,
+    fitEndMinute: fit.end,
     columns,
     untimed,
     ghost: summary,

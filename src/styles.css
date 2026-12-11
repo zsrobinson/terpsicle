@@ -294,6 +294,7 @@
  * docs/decisions.md). Weights: 400 body, 500 labels, names and buttons
  * (`font-medium`), 600 titles (`font-semibold`); 700 only in the wordmark.
  *
+ *   text-3xs    8/10  a calendar block's code in its narrowest lane only
  *   text-2xs   10/13  calendar blocks, rail labels, badges only
  *   text-xs    12/16  meta: counts, freshness, footnotes, chips, menu labels
  *   text-sm    14/20  primary text, body, rows, controls, buttons
@@ -320,6 +321,8 @@
   --text-2xl--line-height: 1.75rem;
   --text-3xl: 2rem;
   --text-3xl--line-height: 2.375rem;
+  --text-3xs: 0.5rem;
+  --text-3xs--line-height: 0.625rem;
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.8125rem;
   --text-xs: 0.75rem;
@@ -910,15 +913,18 @@
 
 /*
  * A row's hover is the weak hover (C3), whatever `hover:bg-hover` its caller
- * wrote; a row that asks for no hover (it does nothing) gets none. A current
- * or selected row keeps its own fill.
+ * wrote; a row that asks for no hover (it does nothing) gets none. A
+ * selected row keeps its own fill. A list row's current one (`ListRow`'s
+ * `data-state="current"`, whose fill is the weak hover) keeps it under the
+ * pointer too: its caller's `hover:bg-hover` turned it solid, darker than
+ * a hovered neighbour (Plan's Samples, review r10; C3: hovering a selected
+ * row changes nothing).
  */
 @layer utilities {
   /* Not while it's pressed: a press is the soft gray, at once (the press
      states above), which this outranked, so a tapped row showed only the
      weak hover's fade beginning (review round 9). */
   [data-glide-item][class*="hover:bg-hover"]:not(
-    [data-state="current"],
     [aria-current],
     [aria-selected="true"],
     :active
@@ -1055,6 +1061,17 @@
 
 @utility tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * As wide as its words, rounded up to a whole pixel: a control whose width
+ * is its text's (a name, "Sign in") would otherwise be 70.88px wide and put
+ * every control after it on half pixels, with blurred edges (docs/RULES.md,
+ * L6; review round 10). Where `calc-size` isn't known, plain max-content.
+ */
+@utility w-whole {
+  width: max-content;
+  width: calc-size(max-content, round(up, size, 1px));
 }
 
 /*

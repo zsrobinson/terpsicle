@@ -100,11 +100,12 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc");
     // And how many more it knows that the term doesn't have.
-    expect(
-      await screen.findByText(
+    // Its phrases are one each (whole on a line), so the line is read whole.
+    await waitFor(() =>
+      expect(screen.getByTestId("result-count")).toHaveTextContent(
         new RegExp(`^${matchCount()} courses\\s· \\d not offered this term$`),
       ),
-    ).toBeInTheDocument();
+    );
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 

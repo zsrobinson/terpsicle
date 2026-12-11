@@ -315,8 +315,14 @@ function SwitchSetting({
     // The whole row is its tooltip's trigger: its label presses the switch,
     // so hovering the words says what it does too, not just the switch
     // (review round 9). A disabled switch gets no pointer events; the row
-    // still keeps the tooltip.
-    <WithTooltip label={checked ? `${countTip(count)}${tip}` : tip} card={card}>
+    // still keeps the tooltip. It sits beside the switch, centred on it:
+    // above or below the row it lay over "Days off" or "More filters"
+    // (docs/RULES.md, K3; review round 10).
+    <WithTooltip
+      label={checked ? `${countTip(count)}${tip}` : tip}
+      card={card}
+      anchor="[role=switch]"
+    >
       <div>
         <SettingRow
           label={label}
@@ -416,9 +422,9 @@ export function FilterFields({
       <SwitchSetting
         label="Only open seats"
         checked={mustHaves.openSeatsOnly}
-        // One line, so it fits beside its switch, clear of "Days off" above
-        // and "More filters" below (docs/RULES.md, K3).
-        tip="Every section in it has a seat open"
+        // One line, short enough to sit left of its switch clear of the
+        // row's own label (docs/RULES.md, K3).
+        tip="Every section has a seat open"
         count={count("open-seats-only")}
         card={cardFor("open-seats-only", mustHaves.openSeatsOnly, {
           measure: "safest-seats",
@@ -427,32 +433,30 @@ export function FilterFields({
         })}
         onChange={(on) => set({ openSeatsOnly: on }, "open-seats-only", on)}
       />
-      <WithTooltip
-        label={more ? "Hide the other filters" : "Show the other filters"}
+      {/* No tooltip: "More filters" says what it does (docs/RULES.md, K3),
+          and between two rows of controls one had nowhere to go. */}
+      <button
+        type="button"
+        aria-expanded={more}
+        aria-controls={moreId}
+        onClick={() => setMore((open) => !open)}
+        className={cn(
+          "-mx-2 flex min-h-10 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
+          RADIUS.row,
+        )}
       >
-        <button
-          type="button"
-          aria-expanded={more}
-          aria-controls={moreId}
-          onClick={() => setMore((open) => !open)}
+        <span>More filters</span>
+        {changed > 0 ? (
+          <span className="tnum text-xs">· {changed} changed</span>
+        ) : null}
+        <ChevronDown
+          aria-hidden="true"
           className={cn(
-            "-mx-2 flex min-h-10 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
-            RADIUS.row,
+            "ml-auto size-4 shrink-0 transition-transform",
+            more && "rotate-180",
           )}
-        >
-          <span>More filters</span>
-          {changed > 0 ? (
-            <span className="tnum text-xs">· {changed} changed</span>
-          ) : null}
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "ml-auto size-4 shrink-0 transition-transform",
-              more && "rotate-180",
-            )}
-          />
-        </button>
-      </WithTooltip>
+        />
+      </button>
       <div id={moreId} hidden={!more} className="flex flex-col">
         {more ? (
           <>

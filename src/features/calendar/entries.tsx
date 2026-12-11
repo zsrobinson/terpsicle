@@ -67,7 +67,62 @@ const KIND_SHORT = { discussion: "dis", lab: "lab" } as const;
 
 /** The width in px a course code needs on one line (10px mono, padding and border). */
 function fitsCode(code: string): number {
-  return code.length * 6.1 + 14;
+  return code.length * CODE_CHAR + 14;
+}
+
+/** One letter of the calendar's 10px mono (semibold), and of its 8px, in px. */
+const CODE_CHAR = 6.2;
+const SMALL_CHAR = 4.8;
+
+/**
+ * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
+ * one line where it fits; else its department over its number ("CMSC" /
+ * "330"), each part whole; else its number alone, at 10px or, in the
+ * narrowest lane (a three-way split at 768px leaves 17px inside its
+ * padding), at the scale's 8px (`text-3xs`); else nothing (its name is in
+ * its label and its tooltip). Never a part cut by the block's edge: "CM$ 33(" read as
+ * other characters (review round 10).
+ */
+export function codeLines(
+  code: string,
+  room: number | null,
+): { lines: string[]; small: boolean } {
+  const fits = (text: string, char = CODE_CHAR) =>
+    room === null || text.length * char <= room;
+  if (fits(code)) return { lines: [code], small: false };
+  const dept = code.slice(0, 4);
+  const number = code.slice(4);
+  if (fits(dept) && fits(number))
+    return { lines: [dept, number], small: false };
+  if (fits(number)) return { lines: [number], small: false };
+  if (fits(number, SMALL_CHAR)) return { lines: [number], small: true };
+  return { lines: [], small: false };
+}
+
+/** A code's lines, each whole and on its own line. */
+function CodeLines({
+  code,
+  className,
+}: {
+  code: { lines: string[]; small: boolean };
+  className?: string;
+}) {
+  if (code.lines.length === 0) return null;
+  return (
+    <span
+      className={cn(
+        "ident flex shrink-0 flex-col",
+        code.small && "text-3xs",
+        className,
+      )}
+    >
+      {code.lines.map((line) => (
+        <span key={line} data-code-line="" className="whitespace-nowrap">
+          {line}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -212,7 +267,16 @@ export function ClassBlock({
   // "CMSC" over "330" reads where "CMSC3" wouldn't.
   const stacked = width !== null && width < fitsCode(entry.courseCode);
   const tight = stacked && width !== null && width < 40;
-  const extra = stacked ? 13 : 0;
+  // The narrowest lane (a three-way split at 768px) gives its padding to
+  // the code.
+  const bare = tight && width !== null && width < 24;
+  const code = codeLines(
+    entry.courseCode,
+    // Inside its border, a narrow lane's code may use its 2px padding: the
+    // block clips at its padding's edge, not its words'.
+    width === null ? null : width - (bare ? 2 : tight ? 4 : 14),
+  );
+  const extra = code.lines.length > 1 ? 13 : 0;
   // A lane that stacks the code has no room for a place worth reading.
   const clock = clockLabel(entry.start, entry.end, width, tight ? 6 : 14);
   const where = stacked ? null : place;
@@ -252,7 +316,7 @@ export function ClassBlock({
         className={cn(
           "absolute z-[1] flex flex-col justify-start overflow-hidden border py-1 text-left transition-colors duration-(--dur-quick)",
           RADIUS.block,
-          tight ? "px-0.5" : "px-1.5",
+          bare ? "px-0" : tight ? "px-0.5" : "px-1.5",
           (selected || changed) && "ring-2 ring-fg/70",
         )}
         style={{
@@ -262,21 +326,7 @@ export function ClassBlock({
       >
         <div className="flex items-baseline gap-1 text-2xs">
           {/* The code wins the space; "discussion" gives way on narrow days. */}
-          <span
-            className={cn(
-              "ident shrink-0 font-semibold",
-              stacked && "flex flex-col",
-            )}
-          >
-            {stacked ? (
-              <>
-                <span>{entry.courseCode.slice(0, 4)}</span>
-                <span>{entry.courseCode.slice(4)}</span>
-              </>
-            ) : (
-              entry.courseCode
-            )}
-          </span>
+          <CodeLines code={code} className="font-semibold" />
           {kind ? (
             <span className={cn("min-w-0 truncate font-normal", soft)}>
               {kind}
@@ -398,35 +448,44 @@ export function Ghost({
       ? `Overlaps ${entry.overlapsWith}`
       : "Overlaps";
   const course = parseSectionKey(entry.sectionKey)?.courseCode ?? "";
+  // Its words in whole parts (docs/RULES.md, T8): "PSYC…" and "0301 ×" cut
+  // by the edge read as other words (review round 10).
+  const room = width === null ? null : width - (narrow ? 4 : 15);
+  const whole = (text: string) =>
+    room === null || text.length * CODE_CHAR <= room;
+  const text = whole(label.text) ? label.text : null;
+  const count =
+    text && label.count && whole(`${text} ${label.count}`) ? label.count : null;
   const body = (
     <>
       {/* Its course first, as every block on the calendar: a seventh
-          course shares a colour (~/core/color, `resolveCourseColors`), so
+          course shares a colour (~/core/color, `nextCourseColor`), so
           the colour is never the only cue to whose section this is. */}
-      <div
-        data-ghost-course=""
-        className="ident truncate font-semibold text-2xs"
-      >
-        {course}
+      <div data-ghost-course="" className="font-semibold text-2xs">
+        <CodeLines code={codeLines(course, room)} />
       </div>
-      <div className="ident flex items-baseline gap-1 font-medium text-2xs">
-        {/* The code must read: it never gives way to "×3". */}
-        <span className={label.count ? "shrink-0" : "truncate"}>
-          {label.text}
-        </span>
-        {label.count ? (
-          <span className="min-w-0 overflow-hidden font-normal opacity-75">
-            {label.count}
+      {text ? (
+        <div className="ident flex items-baseline gap-1 font-medium text-2xs">
+          {/* The code must read: it never gives way to "×3". */}
+          <span data-code-line="" className="shrink-0 whitespace-nowrap">
+            {text}
           </span>
-        ) : null}
-      </div>
+          {count ? (
+            <span className="whitespace-nowrap font-normal opacity-75">
+              {count}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {label.instructor && height > 44 ? (
         <div className="truncate text-2xs opacity-80">
           {entry.instructors || "Instructor TBA"}
         </div>
       ) : null}
-      {height > 58 && (entry.full || entry.overlaps) ? (
-        <div className="truncate font-medium text-2xs">
+      {height > 58 &&
+      (entry.full || entry.overlaps) &&
+      whole(entry.full ? "Full" : overlapWords) ? (
+        <div className="whitespace-nowrap font-medium text-2xs">
           {entry.full ? "Full" : overlapWords}
         </div>
       ) : null}

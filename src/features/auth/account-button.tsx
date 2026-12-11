@@ -46,7 +46,8 @@ import { currentPath } from "./sign-in-panel";
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  "max-md:min-h-7",
+  // As wide as its words, on whole pixels, so the bar's end is too (L6).
+  "w-whole max-md:min-h-7",
   // Under 430px it's its icon alone, a square, so a phone's bar has room
   // for the plan's name in full: with the words, "Copy of Plan A" was cut
   // below 390px and fit at 390 with nothing to spare (review round 4), so
@@ -216,8 +217,10 @@ function MoreMenu({
       align="end"
       side={side}
       // At least 300px, and as wide as its widest row (the Theme row), so
-      // nothing in it ever runs past its edge or scrolls it sideways.
-      className="min-w-[300px]"
+      // nothing in it ever runs past its edge or scrolls it sideways; in
+      // whole pixels, so its end-aligned edge isn't on a half pixel
+      // (review round 10: x = 963.5).
+      className="w-whole min-w-[300px]"
       trigger={
         <button type="button" aria-label="More" className={BAR_ICON_BUTTON}>
           <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />

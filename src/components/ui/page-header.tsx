@@ -2,6 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronLeft } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { buttonVariants } from "./button";
 import { WithTooltip } from "./tooltip";
 
 // The top of every page and panel (docs/COHESION.md §1.4): a title, one
@@ -67,8 +68,11 @@ export function BackLink({
 }
 
 /**
- * `BackLink`'s look for a Back that follows history rather than a route (the
- * scheduler's drill-ins go back to wherever you came from).
+ * A sidebar's Back, for one that follows history rather than a route (the
+ * scheduler's drill-ins go back to wherever you came from): the kit's
+ * ghost button at the bar's 28px, a control like the panel header's
+ * others, its words starting where the panel's text does (review round
+ * 10: a 16px line of words at y = 63.5).
  */
 export function BackButton({
   className,
@@ -80,7 +84,15 @@ export function BackButton({
 }) {
   // The rest (and `ref`) reach the button, so a tooltip can wrap it.
   return (
-    <button type="button" {...props} className={cn(BACK, className)}>
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "sm" }),
+        "-ml-2 w-whole justify-start gap-0.5 px-2 text-muted max-md:min-h-7",
+        className,
+      )}
+    >
       <ChevronLeft size={14} className="shrink-0" aria-hidden="true" />
       {children}
     </button>
@@ -105,7 +117,9 @@ export const PAGE_TITLE = {
 export const PANEL_HEADER_HEIGHT = 48;
 
 /** `PANEL_HEADER_HEIGHT` as a class, with the rule under it. */
-export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b";
+// `pb-px`: the rule takes a pixel of the 48, and what's centred in the 46
+// over it sits on whole pixels (a 28px control at y = 9, not 9.5).
+export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
 
 /**
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,

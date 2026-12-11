@@ -121,6 +121,29 @@ describe("the head script", () => {
     expect(root().style.getPropertyValue(BOOT_ATTRS.plansVar)).toBe("230px");
   });
 
+  it("holds the problem count's place on a first visit that brings a plan, and only there (review round 10)", () => {
+    const at = (url: string) => {
+      window.history.replaceState(null, "", url);
+      runHeadScript();
+      const mark = root().getAttribute(BOOT_ATTRS.problems);
+      root().removeAttribute(BOOT_ATTRS.problems);
+      return mark;
+    };
+    // A new, empty plan has nothing to count: no room.
+    expect(at("/schedule")).toBeNull();
+    // The demo or a shared link: a count is coming.
+    expect(at("/schedule?demo=1")).toBe("first");
+    expect(at("/schedule?plan=abc")).toBe("first");
+    // An account's plans might be empty on a new device: no held room,
+    // the count takes free room as it comes.
+    localStorage.setItem(SIGNED_IN_KEY, "1");
+    expect(at("/schedule")).toBeNull();
+    // The width it last had wins, once there is one.
+    rememberFrame({ widths: { "problems-s": 0 } });
+    expect(at("/schedule?demo=1")).toBe("none");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("draws no initials for someone signed out, and a first visit as most are", () => {
     rememberFrame({ initials: "TS" });
     runHeadScript();

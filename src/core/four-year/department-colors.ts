@@ -1,4 +1,4 @@
-import { type PaletteColor, resolveCourseColors } from "../color/color";
+import { courseColors, type PaletteColor } from "../color/color";
 import {
   type CourseCode,
   type CourseColor,
@@ -42,13 +42,11 @@ export function entryDepartment(entry: FourYearEntry): DeptCode | null {
 }
 
 /**
- * A color for every department in the plan. Your picks win, though a pick
- * of a retired color (cyan, teal, lime, indigo) moves off a color another
- * department already shows. Every other department gets a color no other
- * shows while one is free, far round the wheel from theirs, so a legend of
- * four reads as four far-apart colors (`resolveCourseColors`). Ties go
- * by a hash of its name (`defaultCourseColor`), so CMSC tends to be the
- * same color in every plan.
+ * A color for every department in the plan. Your picks win (a retired
+ * color paints as its stand-in). Every other department gets the color a
+ * course added after the ones before it would (`courseColors`): one no
+ * other shows while one is free, far round the wheel from theirs, so a
+ * legend of four reads as four far-apart colors.
  *
  * Departments are colored most blocks first, then alphabetically: the
  * departments a plan is mostly made of claim their colors first, and adding
@@ -69,10 +67,13 @@ export function departmentColors(
   const order = [...blocks].sort(
     ([a, m], [b, n]) => n - m || (a < b ? -1 : a > b ? 1 : 0),
   );
-  // As a schedule paints its courses: your picks, then a retired pick moved
-  // off a color already showing, then the rest (resolveCourseColors).
+  // As a schedule paints its courses: your picks, then each of the rest
+  // after the departments before it (courseColors).
   const depts = order.map(([dept]) => dept);
-  const colors = resolveCourseColors(depts, overrides);
+  const colors = courseColors(
+    depts.map((dept) => ({ courseCode: dept, meetings: [] })),
+    overrides,
+  );
   // Insertion order is the coloring order; callers read by department.
   return new Map(
     depts.flatMap((dept) => {

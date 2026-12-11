@@ -87,7 +87,7 @@ export function DetailsHeader({
   onOpenCourse,
 }: {
   course: DetailsCourse;
-  /** Before the code: Schedule's color dot (or its picker). */
+  /** Before the credits: Schedule's color dot (or its picker). */
   mark?: ReactNode;
   /** The product's one action for this course (§2.6, item 2). */
   action?: ReactNode;
@@ -110,9 +110,10 @@ export function DetailsHeader({
       {/* The course's name, which the row you opened it from grows into
           (~/lib/view-transition). */}
       <div data-vt-course={course.code}>
+        {/* No code here: the drill-in's header names it just above, and
+            said twice it read as two things (review round 10). */}
         <div className="flex items-center gap-2">
           {mark}
-          <span className="ident font-semibold text-sm">{course.code}</span>
           <span className="tnum text-xs text-muted">{creditWords(course)}</span>
           {genEds.map((code) => (
             <span

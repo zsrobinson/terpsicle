@@ -33,6 +33,7 @@ import {
   POPUP_LAYER,
   POSITIONER,
 } from "./popup";
+import { byPointer, focusWithoutRing } from "./popup-focus";
 import { RADIUS } from "./radius";
 import { SEGMENT, SEGMENTS } from "./segmented-control";
 import type { Sheet as SheetComponent } from "./sheet";
@@ -175,7 +176,12 @@ function ActionMenu({
           card={tooltipCard}
           side={side === "right" ? "right" : undefined}
         >
-          <Menu.Trigger render={trigger} />
+          <Menu.Trigger
+            ref={(el: HTMLElement | null) => {
+              triggerRef.current = el;
+            }}
+            render={trigger}
+          />
         </WithTooltip>
         <Menu.Portal>
           <Menu.Positioner
@@ -195,10 +201,27 @@ function ActionMenu({
               aria-labelledby={headingId}
               data-slot="action-menu"
               // A menu handing focus back to its trigger shouldn't pop the
-              // trigger's tooltip over what was just picked.
-              finalFocus={() => {
+              // trigger's tooltip over what was just picked, nor, closed
+              // by a pointer, its focus ring (`handBack`).
+              finalFocus={(type) => {
                 quietTooltips();
-                return finalFocus?.() ?? !focusMovedOn();
+                // The caller's own, where it says one (null: the trigger).
+                const own = finalFocus?.();
+                if (own !== undefined && own !== null) return own;
+                if (focusMovedOn()) return false;
+                // A pointer's close: back to the trigger without the ring
+                // (docs/RULES.md, P4), a frame later, to the trigger as it
+                // is then: what was picked may have redrawn it (Chat's
+                // Leave), and focusing the one it replaced left focus on
+                // the page.
+                if (byPointer(type)) {
+                  requestAnimationFrame(() => {
+                    const trigger = triggerRef.current;
+                    if (trigger?.isConnected) focusWithoutRing(trigger);
+                  });
+                  return false;
+                }
+                return true;
               }}
               className={cn(MENU_POPUP, className)}
             >

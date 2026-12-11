@@ -9,11 +9,13 @@ import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// A workbench's status in the family bar, the same in every product: where
-// its changes are (the save dot, ~/features/sync/save-dot), then its
-// credits, then its problems, which open the Problems view (docs/COHESION.md
-// §4, the bar's order). Each holds its place from the first paint
-// (docs/PRODUCT-MODEL.md §2.2), so nothing beside it moves as data comes.
+// A workbench's status in the family bar, the same in every product: its
+// problems, which open the Problems view, then where its changes are (the
+// save dot, ~/features/sync/save-dot), then its credits (docs/COHESION.md
+// §4, the bar's order). The problems come first because they come last:
+// they wait on the plan's seats and changes, so they stand where they take
+// free room and move nothing (~/components/app-bar, `arriving`). The rest
+// hold their place from the first paint (docs/PRODUCT-MODEL.md §2.2).
 
 /**
  * Todo's ELMS sync slot's look: a ghost button, 28px, muted until hovered
@@ -78,7 +80,8 @@ export function ProblemsSlot({
       data-problems-slot=""
       className={cn(
         "flex min-w-0 shrink-0 justify-start",
-        fill ? SNAPSHOT_FILL.problems[fill] : "w-auto",
+        // As wide as what it holds, on whole pixels (docs/RULES.md, L6).
+        fill ? SNAPSHOT_FILL.problems[fill] : "w-whole",
       )}
     >
       {children}
@@ -89,20 +92,58 @@ export function ProblemsSlot({
 /** A snapshot slot's width for each `SlotFill`, read from <html> by CSS. */
 const SNAPSHOT_FILL = {
   problems: {
+    // A visit that brings a plan (`first`): its `ProblemsSizer`'s width,
+    // the checking count in the same grid cell over it. A grid, not
+    // `absolute`: the bar's glide positions its controls itself.
     loading:
-      "hidden [:root[data-boot-problems=w]_&]:flex [:root[data-boot-problems=w]_&]:w-(--boot-w-problems)",
-    shown: "w-auto",
+      "hidden [:root[data-boot-problems=w]_&]:flex [:root[data-boot-problems=w]_&]:w-(--boot-w-problems) [:root[data-boot-problems=first]_&]:grid",
+    shown: "w-whole",
     none: "hidden",
   },
   credits: {
     // A first visit's: as wide as the "0 credits" its new plan will show
     // (`CreditsPlaceholder`).
     loading:
-      "w-auto [:root[data-boot-credits=w]_&]:w-(--boot-w-credits) [:root[data-boot-credits=none]_&]:hidden",
-    shown: "w-auto",
+      "w-whole [:root[data-boot-credits=w]_&]:w-(--boot-w-credits) [:root[data-boot-credits=none]_&]:hidden",
+    shown: "w-whole",
     none: "hidden",
   },
 } as const satisfies Record<string, Record<SlotFill, string>>;
+
+/**
+ * The problem count's slot's content while it loads on a visit that brings
+ * a plan with no width kept for it yet (`data-boot-problems="first"`,
+ * ~/lib/boot-hints): unseen, a one-digit count in `ProblemsStatus`'s own
+ * shape ("⚠ 5", or "⚠ 5 problems" where it has its words), so the slot is
+ * that wide from the first paint and a count of 1 to 9 lands in place.
+ * Elsewhere, nothing.
+ */
+export function ProblemsSizer({
+  compact,
+  wordsFrom,
+}: {
+  compact: boolean;
+  wordsFrom?: "2xl";
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className="invisible hidden h-7 items-center gap-1.5 px-2.5 text-sm [grid-area:1/1] [:root[data-boot-problems=first]_&]:flex"
+    >
+      <span className="size-3.5 shrink-0" />
+      {compact ? (
+        <span className="tnum">5</span>
+      ) : (
+        <>
+          <span className={cn("tnum", wordsFrom && "2xl:hidden")}>5</span>
+          <span className={cn("tnum", wordsFrom ? "max-2xl:hidden" : "hidden")}>
+            5 problems
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
 
 /**
  * The credits' place in the bar, from the first paint: without `fill`, a
@@ -147,7 +188,7 @@ export function CreditsPlaceholder() {
   return (
     <span
       aria-hidden="true"
-      className="tnum invisible truncate text-sm [:root[data-boot-credits]_&]:hidden"
+      className="tnum invisible w-whole max-w-full truncate text-sm [:root[data-boot-credits]_&]:hidden"
     >
       <span className="font-medium">0</span> credits
     </span>
@@ -159,7 +200,8 @@ export function CreditsStatus({ label }: { label: string | null }) {
   if (!label) return null;
   const [number, ...rest] = label.split(" ");
   return (
-    <span className="tnum truncate text-sm text-muted">
+    // On whole pixels, so the 8px after it is 8 (docs/RULES.md, L6).
+    <span className="tnum w-whole max-w-full truncate text-sm text-muted">
       <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
     </span>
   );
@@ -175,7 +217,7 @@ export function ProblemsPlaceholder() {
   return (
     <span
       aria-hidden="true"
-      className="flex h-7 w-full min-w-0 items-center gap-1.5 px-2.5"
+      className="flex h-7 w-full min-w-0 items-center gap-1.5 px-2.5 [grid-area:1/1]"
     >
       <Skeleton className={cn("size-3.5 shrink-0", RADIUS.dot)} />
     </span>
@@ -219,7 +261,8 @@ export function ProblemsStatus({
           // place of "No problems", so the answer lands where this was.
           // As wide as its slot, which holds the width of the count it
           // stands for (the frame snapshot's): its final size.
-          className="flex h-7 w-full min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 outline-hidden hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30"
+          // Over the slot's sizer where it has one (`ProblemsSizer`).
+          className="flex h-7 w-full min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 outline-hidden [grid-area:1/1] hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30"
         >
           <Skeleton
             data-testid="problems-checking"
@@ -250,7 +293,8 @@ export function ProblemsStatus({
           // Within its slot's fixed width: a long count truncates.
           // The kit's focus ring, as every control in the bar (review
           // round 9: the browser's own outline here, a halo beside it).
-          "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
+          // On whole pixels, as every control in the bar (L6).
+          "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
           TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}

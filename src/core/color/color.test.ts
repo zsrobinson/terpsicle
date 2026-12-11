@@ -1,15 +1,19 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { COURSE_COLORS } from "../schema";
+import { aMeeting } from "~/fixtures";
+import { COURSE_COLORS, type CourseColor, type Meeting } from "../schema";
 import {
   COURSE_COLOR_LABELS,
   COURSE_PALETTE,
+  type ColoredCourse,
+  colorForNewCourse,
+  courseColors,
   courseColorTokens,
-  defaultCourseColor,
+  meetNextTo,
+  nextCourseColor,
   type PaletteColor,
   paintedColor,
   RETIRED_COURSE_COLORS,
-  resolveCourseColors,
 } from "./color";
 
 describe("course colors", () => {
@@ -43,25 +47,14 @@ describe("course colors", () => {
     });
   });
 
-  it("is stable per course code", () => {
-    expect(defaultCourseColor("CMSC351", [])).toBe(
-      defaultCourseColor("CMSC351", []),
-    );
-    const firsts = new Set(
-      ["CMSC131", "CMSC132", "CMSC216", "CMSC250", "CMSC330", "CMSC351"].map(
-        (c) => defaultCourseColor(c, []),
-      ),
-    );
-    expect(firsts.size).toBeGreaterThan(2);
-  });
-
-  it("picks a color the plan uses least", () => {
+  it("picks a color the schedule uses least", () => {
     fc.assert(
       fc.property(
-        fc.stringMatching(/^[A-Z]{4}\d{3}$/),
         fc.array(fc.constantFrom(...COURSE_COLORS), { maxLength: 25 }),
-        (code, used) => {
-          const pick = defaultCourseColor(code, used);
+        (used) => {
+          const pick = nextCourseColor(
+            used.map((color) => ({ color, meetings: [] })),
+          );
           const uses = (c: PaletteColor) =>
             used.filter((u) => paintedColor(u) === c).length;
           expect(COURSE_PALETTE).toContain(pick);
@@ -71,163 +64,150 @@ describe("course colors", () => {
     );
   });
 
-  it("avoids colors already in the plan, counting a retired id as its stand-in", () => {
+  it("avoids colors already in the schedule, counting a retired id as its stand-in", () => {
+    const on = (colors: readonly CourseColor[]) =>
+      nextCourseColor(colors.map((color) => ({ color, meetings: [] })));
     const used = COURSE_PALETTE.filter((c) => c !== "pink");
-    expect(defaultCourseColor("CMSC351", used)).toBe("pink");
+    expect(on(used)).toBe("pink");
     // cyan paints as blue, so blue counts as taken.
-    const withCyan = [...used.filter((c) => c !== "blue"), "cyan" as const];
-    expect(defaultCourseColor("CMSC351", withCyan)).toBe("pink");
+    expect(on([...used.filter((c) => c !== "blue"), "cyan"])).toBe("pink");
   });
 });
 
-describe("resolveCourseColors", () => {
-  it("keeps stored colors and gives every other course a distinct one", () => {
-    const colors = resolveCourseColors(
-      ["ENEE322", "ECON306", "BIOE221", "BMGT220"],
-      { ECON306: "green" },
-    );
-    expect(colors.ECON306).toBe("green");
-    expect(new Set(Object.values(colors)).size).toBe(4);
+const mwf = (start: number, end: number): Meeting =>
+  aMeeting({ days: ["M", "W", "F"], start, end });
+const tuth = (start: number, end: number): Meeting =>
+  aMeeting({ days: ["Tu", "Th"], start, end });
+
+describe("meetNextTo", () => {
+  it("counts overlapping and back-to-back classes on a shared day", () => {
+    expect(meetNextTo([mwf(600, 650)], [mwf(630, 680)])).toBe(true);
+    // 10 minutes between: MWF passing time.
+    expect(meetNextTo([mwf(600, 650)], [mwf(660, 710)])).toBe(true);
+    // 15 minutes between: TuTh passing time.
+    expect(meetNextTo([tuth(570, 645)], [tuth(660, 735)])).toBe(true);
+    expect(meetNextTo([mwf(600, 650)], [mwf(720, 770)])).toBe(false);
+    expect(meetNextTo([mwf(600, 650)], [tuth(600, 650)])).toBe(false);
+    expect(meetNextTo([], [mwf(600, 650)])).toBe(false);
+  });
+});
+
+describe("a course's color, once it's added", () => {
+  // Six courses, one of each color, in the order a schedule gave them out.
+  const six: ColoredCourse[] = [
+    { color: "blue", meetings: [mwf(600, 650)] },
+    { color: "orange", meetings: [mwf(660, 710)] },
+    { color: "green", meetings: [tuth(600, 675)] },
+    { color: "violet", meetings: [mwf(840, 890)] },
+    { color: "amber", meetings: [tuth(690, 765)] },
+    {
+      color: "pink",
+      meetings: [aMeeting({ days: ["Tu"], start: 900, end: 950 })],
+    },
+  ];
+
+  it("gives a schedule's first six courses six far-apart colors", () => {
+    const added: ColoredCourse[] = [];
+    for (const _ of COURSE_PALETTE)
+      added.push({ color: nextCourseColor(added), meetings: [] });
+    expect(added.map((c) => c.color)).toEqual([
+      "blue",
+      "orange",
+      "green",
+      "violet",
+      "amber",
+      "pink",
+    ]);
   });
 
-  it("stays distinct for up to a palette's worth of uncolored courses", () => {
-    fc.assert(
-      fc.property(
-        fc.uniqueArray(fc.stringMatching(/^[A-Z]{4}\d{3}$/), {
-          maxLength: COURSE_PALETTE.length,
-        }),
-        (codes) => {
-          const colors = resolveCourseColors(codes, {});
-          expect(new Set(Object.values(colors)).size).toBe(codes.length);
-        },
-      ),
-    );
+  it("gives a seventh a color whose course isn't beside it on the calendar", () => {
+    // MWF 10am: blue's course is at the same time, orange's right after.
+    // Without the meetings, blue (the palette's first a quarter turn from
+    // pink) would be the pick.
+    expect(nextCourseColor(six)).toBe("blue");
+    expect(nextCourseColor(six, [mwf(600, 650)])).toBe("green");
   });
 
-  it("gives the same answer for the same plan", () => {
-    const codes = ["CMSC351", "CMSC330", "STAT400"];
-    expect(resolveCourseColors(codes, {})).toEqual(
-      resolveCourseColors(codes, {}),
-    );
-  });
-
-  it("moves a saved retired color off a color the schedule already paints", () => {
-    // Saved before review r9: cyan and teal both paint as blue now.
-    const colors = resolveCourseColors(["CMSC330", "ECON200", "HIST200"], {
-      CMSC330: "cyan",
-      ECON200: "blue",
-      HIST200: "teal",
-    });
-    expect(colors.ECON200).toBe("blue");
-    expect(new Set(Object.values(colors)).size).toBe(3);
-    for (const c of Object.values(colors)) expect(COURSE_PALETTE).toContain(c);
-  });
-
-  it("paints a saved plum beside a violet as another color", () => {
-    const colors = resolveCourseColors(["CMSC351", "MATH240"], {
-      CMSC351: "violet",
-      MATH240: "indigo",
-    });
-    expect(colors).toEqual({ CMSC351: "violet", MATH240: expect.any(String) });
-    expect(colors.MATH240).not.toBe("violet");
-  });
-
-  it("keeps a retired color's stand-in when the schedule doesn't use it", () => {
-    expect(resolveCourseColors(["CMSC330"], { CMSC330: "cyan" })).toEqual({
-      CMSC330: "blue",
-    });
-  });
-
-  it("moves no course's color when an uncolored course joins the end", () => {
-    const stored = fc.dictionary(
-      fc.constantFrom("AAAA100", "BBBB100", "CCCC100", "DDDD100", "EEEE100"),
-      fc.constantFrom(...COURSE_COLORS),
-    );
-    fc.assert(
-      fc.property(
-        fc.uniqueArray(
-          fc.constantFrom(
-            "AAAA100",
-            "BBBB100",
-            "CCCC100",
-            "DDDD100",
-            "EEEE100",
-            "FFFF100",
-            "GGGG100",
-          ),
-          { minLength: 1 },
-        ),
-        stored,
-        fc.stringMatching(/^[H-Z]{4}\d{3}$/),
-        (codes, saved, added) => {
-          const before = resolveCourseColors(codes, saved);
-          const after = resolveCourseColors([...codes, added], saved);
-          for (const code of codes) expect(after[code]).toBe(before[code]);
-        },
-      ),
-    );
-  });
-
-  it("gives six courses six colors, and a seventh or eighth no neighbour's", () => {
-    fc.assert(
-      fc.property(
-        fc.uniqueArray(fc.stringMatching(/^[A-Z]{4}\d{3}$/), {
-          minLength: 7,
-          maxLength: 8,
-        }),
-        fc.array(fc.subarray(["M", "Tu", "W", "Th", "F"]), {
-          minLength: 8,
-          maxLength: 8,
-        }),
-        (codes, meetDays) => {
-          const days = Object.fromEntries(
-            codes.map((c, i) => [c, meetDays[i] ?? []]),
-          );
-          const colors = codes.map(
-            (c) => resolveCourseColors(codes, {}, days)[c],
-          );
-          expect(new Set(colors.slice(0, 6)).size).toBe(6);
-          for (let i = 1; i < colors.length; i++)
-            expect(colors[i], `${codes[i - 1]} then ${codes[i]}`).not.toBe(
-              colors[i - 1],
-            );
-        },
-      ),
-    );
-  });
-
-  it("repeats a color on a course that meets on other days", () => {
-    const mwf = ["M", "W", "F"];
-    const tuth = ["Tu", "Th"];
-    const codes = [
-      "CMSC131",
-      "MATH140",
-      "ENGL101",
-      "PHYS161",
-      "HIST200",
-      "ECON200",
-      "STAT400",
-      "BMGT220",
+  it("gives an eighth one of the colors used least, again away from its neighbours", () => {
+    const seven = [
+      ...six,
+      { color: "green" as const, meetings: [mwf(600, 650)] },
     ];
-    const days = {
-      CMSC131: mwf,
-      MATH140: tuth,
-      ENGL101: mwf,
-      PHYS161: tuth,
-      HIST200: mwf,
-      ECON200: tuth,
-      STAT400: tuth,
-      BMGT220: mwf,
-    };
-    // Six saved, as the plan stored them when each was added.
-    const stored = resolveCourseColors(codes.slice(0, 6), {});
-    const colors = resolveCourseColors(codes, stored, days);
-    const holder = (code: string) =>
-      codes.find((c) => c !== code && colors[c] === colors[code]) ?? "";
-    // The TuTh seventh shares with a MWF course; the MWF eighth with a TuTh one.
-    expect(days[holder("STAT400") as keyof typeof days]).toEqual(mwf);
-    expect(days[holder("BMGT220") as keyof typeof days]).toEqual(tuth);
-    expect(colors.STAT400).not.toBe(colors.ECON200);
-    expect(colors.BMGT220).not.toBe(colors.STAT400);
+    // TuTh 10am–11:15: green's first course overlaps (and green is used
+    // twice), amber's starts 15 minutes after it ends.
+    expect(nextCourseColor(seven, [tuth(600, 675)])).toBe("violet");
+  });
+
+  it("paints a schedule's courses from their stored colors, and the rest as adding them would", () => {
+    const courses = ["CMSC351", "MATH240", "ENGL101"].map((courseCode) => ({
+      courseCode,
+      meetings: [],
+    }));
+    expect(courseColors(courses, { CMSC351: "cyan" })).toEqual({
+      CMSC351: "blue",
+      MATH240: "orange",
+      ENGL101: "green",
+    });
+  });
+
+  it("moves no course's color when one joins the end", () => {
+    const codes = [
+      "AAAA100",
+      "BBBB100",
+      "CCCC100",
+      "DDDD100",
+      "EEEE100",
+      "FFFF100",
+      "GGGG100",
+    ];
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.constantFrom(...codes), { minLength: 1 }),
+        fc.dictionary(
+          fc.constantFrom(...codes),
+          fc.constantFrom(...COURSE_COLORS),
+        ),
+        fc.stringMatching(/^[H-Z]{4}\d{3}$/),
+        (list, stored, added) => {
+          const at = (xs: readonly string[]) =>
+            courseColors(
+              xs.map((courseCode) => ({
+                courseCode,
+                meetings: [mwf(600, 650)],
+              })),
+              stored,
+            );
+          const before = at(list);
+          const after = at([...list, added]);
+          for (const code of list) expect(after[code]).toBe(before[code]);
+        },
+      ),
+    );
+  });
+
+  it("previews a course with the color adding it gives it", () => {
+    const schedule = ["CMSC351", "CMSC330"].map((courseCode) => ({
+      courseCode,
+      meetings: [mwf(600, 650)],
+    }));
+    const stored = { CMSC351: "blue", CMSC330: "orange" } as const;
+    expect(colorForNewCourse("STAT400", [], schedule, stored)).toBe(
+      nextCourseColor(
+        [
+          { color: "blue", meetings: [mwf(600, 650)] },
+          { color: "orange", meetings: [mwf(600, 650)] },
+        ],
+        [],
+      ),
+    );
+    // A course with a color keeps it on every schedule.
+    expect(
+      colorForNewCourse("STAT400", [], schedule, {
+        ...stored,
+        STAT400: "teal",
+      }),
+    ).toBe("blue");
+    // One already on the schedule shows its own.
+    expect(colorForNewCourse("CMSC330", [], schedule, stored)).toBe("orange");
   });
 });

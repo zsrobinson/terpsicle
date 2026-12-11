@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Connection, CourseCode, Day } from "~/core/schema";
+import { userClock } from "~/core/time/clock";
 import {
   DAY_LONG_NAMES,
   DAY_SHORT_NAMES,
@@ -89,11 +90,12 @@ export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
   return days[0] ?? "M";
 }
 
-/** The weekday `now` falls on, on this device's clock. */
-export function weekdayAt(now: Date): Day {
-  return (
-    (["Su", "M", "Tu", "W", "Th", "F", "Sa"] as const)[now.getDay()] ?? "M"
-  );
+/**
+ * The weekday `now` falls on, on the person's own clock: Home's today
+ * comes from the same `userClock`, so the two agree. `timeZone` for tests.
+ */
+export function weekdayAt(now: Date, timeZone?: string): Day {
+  return userClock(now.getTime(), timeZone).weekday;
 }
 
 interface AgendaProps {

@@ -96,13 +96,15 @@ export function RailButton({
         onPointerEnter={onPreload}
         onFocus={onPreload}
         className={cn(
-          "relative flex w-[54px] flex-col items-center gap-1 py-2 transition-colors",
+          // 55px in the rail's 61 inside its rule: 3px each side, on
+          // whole pixels (review round 10: 54px put it at x = 3.5).
+          "relative flex w-[55px] flex-col items-center gap-1 py-2 transition-colors",
           RADIUS.row,
           // Selected: the hover's surface, medium weight, and a 2px bar at
           // the rail's edge, the indicator that a hovered tab never has
           // (docs/RULES.md, C3). Hover is the rail's gliding fill.
           selected
-            ? "bg-hover-weak text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-sm before:bg-fg"
+            ? "bg-hover-weak text-fg before:-left-[3px] before:absolute before:inset-y-3 before:w-0.5 before:rounded-sm before:bg-fg"
             : "text-muted hover:text-fg",
           current && !open && "text-fg",
         )}

@@ -6,6 +6,7 @@ import {
   CreditsPlaceholder,
   CreditsSlot,
   CreditsStatus,
+  ProblemsSizer,
   ProblemsSlot,
   ProblemsStatus,
   type SlotFill,
@@ -116,19 +117,17 @@ export function TopBar({
       }
       share={<ScheduleShare />}
       save={(phone) => <ScheduleSaveDot phone={phone} />}
-      status={
-        <>
-          {compact ? null : <Credits />}
-          <ProblemsButton compact={compact} />
-        </>
-      }
+      status={compact ? null : <Credits />}
+      // Last to arrive (it waits on the seats and changes): where it takes
+      // the free room and nothing beside it moves (AppBar's `arriving`).
+      arriving={<ProblemsButton compact={compact} />}
     />
   );
 }
 
 function Slash({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn("text-faint", className)}>
+    <span aria-hidden="true" className={cn("w-whole text-faint", className)}>
       /
     </span>
   );
@@ -202,7 +201,8 @@ function useRememberedWidth(
         .filter((el) => el === content || content.contains(el))
         .reduce((sum, el) => sum + el.scrollWidth - el.clientWidth, 0);
       const width = content.getBoundingClientRect().width;
-      if (width > 0) rememberWidth(key(), width + cut);
+      // Whole pixels up, as the slot draws it (`w-whole`, L6).
+      if (width > 0) rememberWidth(key(), Math.ceil(width + cut - 0.01));
     };
     record();
     if (typeof ResizeObserver === "undefined") return;
@@ -288,6 +288,9 @@ function ProblemsButton({ compact }: { compact: boolean }) {
     // term's plans need the room (as for the credits), and its words are
     // its name and in its tooltip (ProblemsSlot).
     <ProblemsSlot ref={slot} fill={fill}>
+      {fill === "loading" ? (
+        <ProblemsSizer compact={compact} wordsFrom="2xl" />
+      ) : null}
       {empty || failed ? null : (
         <ProblemsStatus
           counts={counts}

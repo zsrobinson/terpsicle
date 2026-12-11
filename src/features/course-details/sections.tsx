@@ -71,6 +71,7 @@ import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { Kbd } from "~/ui/kbd";
 import { OutsideLink } from "~/ui/outside-link";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { hasReviews, InstructorLine, InstructorMeta } from "./reviews";
 import { ReviewsPreviewButton } from "./reviews-preview";
@@ -351,11 +352,25 @@ function InstructorGroupRows({
             </span>
             {instructor ? (
               <span data-part="" className="flex shrink-0 font-normal">
-                <InstructorMeta
-                  name={group.name}
-                  course={course}
-                  planetTerp={planetTerp}
-                />
+                {props.ptLoading ? (
+                  // The facts' room while PlanetTerp loads, "★ 4.3 (84) ·
+                  // GPA 3.32" wide: every header decides beside or under
+                  // its name from the first paint, as it will with them
+                  // (review round 10: a header grew to two lines as they
+                  // came, pushing the sections down).
+                  <span
+                    data-instructor-meta=""
+                    className="flex h-5 items-center"
+                  >
+                    <Skeleton className="h-2.5 w-32" />
+                  </span>
+                ) : (
+                  <InstructorMeta
+                    name={group.name}
+                    course={course}
+                    planetTerp={planetTerp}
+                  />
+                )}
               </span>
             ) : null}
           </span>

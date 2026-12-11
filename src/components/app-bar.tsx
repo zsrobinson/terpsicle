@@ -26,8 +26,9 @@ import { ProductTabs } from "./product-tabs";
 // (the owner, review round 5). Then, after a divider, the product's context (the term and plan, a
 // course, the room), the same way on every page; off the products, Home or
 // Settings › Seat alerts.
-// Then the page's own controls in one order (a workbench's save dot, its
-// status, its tools, then Share), and at the end the account cluster
+// Then the page's own controls in one order (what arrives late, the
+// scheduler's problem count, where it takes free room and moves nothing;
+// a workbench's save dot, its status, its tools, then Share), and at the end the account cluster
 // (./account-cluster): Feedback, the bell, Support and the account, whose
 // menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5). Below
 // 1100px the marks fold into the product menu, whose trigger names the
@@ -65,6 +66,7 @@ export function AppBar({
   bootContext,
   save,
   status,
+  arriving,
   share,
   feedback,
   pathname,
@@ -98,10 +100,18 @@ export function AppBar({
    */
   save?: (phone: boolean) => ReactNode;
   /**
-   * Before Share: the page's status (credits, problems; Todo's ELMS sync),
-   * then its tools (Reviews' search). Each in a slot of its final size.
+   * Before Share: the page's status (credits; Todo's ELMS sync), then its
+   * tools (Reviews' search). Each in a slot of its final size.
    */
   status?: ReactNode;
+  /**
+   * What can only arrive late (the scheduler's problem count, which waits
+   * for the plan's seats and changes): a part of its own between the
+   * bar's start and its end, so as it comes it takes the start's free room
+   * and nothing beside it moves. In the end's group, it pushed the
+   * credits, Share and the account aside as it came (review round 10).
+   */
+  arriving?: ReactNode;
   /** A workbench's Share, an icon before the account cluster (`ShareButton`). */
   share?: ReactNode;
   /** Where feedback is filed; null where there's no Feedback (`/privacy`). */
@@ -161,7 +171,10 @@ export function AppBar({
         titled && !scrolled && "max-md:border-b-transparent",
         // The same right edge as every other bar, so the account cluster
         // sits where it does everywhere (the gate's `frame-same`).
-        compact ? "gap-1 pr-3 pl-2" : "gap-2 px-3",
+        // 8px between its parts at every width, a phone's too: the plans
+        // control, the problem count and the end (review round 10: the
+        // chevron 4px from the count, beside 8px gaps).
+        compact ? "gap-2 pr-3 pl-2" : "gap-2 px-3",
       )}
     >
       <div
@@ -210,7 +223,8 @@ export function AppBar({
             <EarlyAccessChip
               // And not while the scheduler's tabs need its room
               // (~/features/schedule/bar-room).
-              className="max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+              // On whole pixels, as the bar's controls (L6).
+              className="w-whole max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
               Tooltip={WithTooltip}
             />
             <ProductTabs current={current} />
@@ -297,6 +311,13 @@ export function AppBar({
           </div>
         )}
       </div>
+      {arriving ? (
+        // Its slot is the bar's own part (`contents`), so a slot with
+        // nothing to show takes no room and no gap.
+        <div data-bar-arriving="" className="contents">
+          {arriving}
+        </div>
+      ) : null}
       <div
         // Where the bar's status starts, which the context beside it never
         // runs under (e2e/shell.spec.ts).

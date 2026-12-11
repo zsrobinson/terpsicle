@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { COURSE_PALETTE, defaultCourseColor } from "~/core/color";
+import { COURSE_PALETTE, nextCourseColor } from "~/core/color";
 import { DEPARTMENT_COLORS_MAX, SyncedPrefsSchema } from "~/core/schema";
 import type { FourYearEntry } from "~/core/schema/four-year";
 import {
@@ -75,7 +75,7 @@ describe("departmentColors", () => {
   it("colors every department, the biggest first, each its own color", () => {
     const colors = departmentColors(plan, {});
     expect([...colors.keys()]).toEqual(["CMSC", "MATH", "SOCY"]);
-    expect(colors.get("CMSC")).toBe(defaultCourseColor("CMSC", []));
+    expect(colors.get("CMSC")).toBe(nextCourseColor([]));
     expect(new Set(colors.values()).size).toBe(3);
   });
 

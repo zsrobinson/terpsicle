@@ -1,5 +1,6 @@
 import { snapshotOf } from "~/core/catalog";
 import { termLabel } from "~/core/catalog/terms";
+import { courseMeetings } from "~/core/color";
 import { isMainPlan, mainPlansAfterDelete } from "~/core/plans";
 import {
   type Block,
@@ -274,7 +275,15 @@ export function switchSection(
     );
   else {
     w.dispatch(
-      { type: "course/add", planId: plan.id, courseCode, section, now },
+      {
+        type: "course/add",
+        planId: plan.id,
+        courseCode,
+        section,
+        now,
+        // Its color keeps clear of these, as its dot and ghosts showed it.
+        meetings: courseMeetings(ref.course),
+      },
       `Added ${courseCode} ${sectionCode} to ${plan.name}`,
     );
     track("course_added", { via: via === "list" ? "details" : "ghost" });

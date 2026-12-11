@@ -13,6 +13,7 @@ import {
   CreditsPlaceholder,
   CreditsSlot,
   ProblemsPlaceholder,
+  ProblemsSizer,
   ProblemsSlot,
 } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
@@ -152,8 +153,7 @@ function ScheduleBarPlaceholder() {
       status={
         <>
           {/* The save dot's slot, first in the status from md, as AppBar
-              places the real one; a phone's takes no room until there's
-              something unsaved to say (~/features/sync/save-dot). */}
+              places the real one; a phone's is after Share (below). */}
           <span
             aria-hidden="true"
             data-save-dot=""
@@ -168,15 +168,36 @@ function ScheduleBarPlaceholder() {
           >
             <CreditsPlaceholder />
           </CreditsSlot>
-          <ProblemsSlot fill="loading">
-            <ProblemsPlaceholder />
-          </ProblemsSlot>
         </>
       }
-      share={<SharePlaceholder />}
+      arriving={
+        <ProblemsSlot fill="loading">
+          <ProblemsSizer compact={false} wordsFrom="2xl" />
+          <ProblemsPlaceholder />
+        </ProblemsSlot>
+      }
+      share={
+        <>
+          <SharePlaceholder />
+          {/* A phone's save dot, beside the account where AppBar puts it:
+              drawn where this browser was signed in last, as the real one
+              is (~/features/sync/save-dot). */}
+          <span
+            aria-hidden="true"
+            data-save-dot=""
+            className="hidden size-7 shrink-0 max-md:[:root[data-boot-account=in]_&]:block"
+          />
+        </>
+      }
     />
   );
 }
+
+/**
+ * The scheduler's loading frame's last element, which its route's head
+ * waits for before the first paint (src/routes/schedule.tsx).
+ */
+export const SCHEDULE_FIRST_FRAME_END = "schedule-first-frame";
 
 /** Loading: the bar, and a skeleton where the route asks for one. */
 export function RoutePending() {
@@ -197,6 +218,8 @@ export function RoutePending() {
         >
           <DayAgendaSkeleton weekFits />
         </div>
+        {/* The frame's end: the page is drawn once this is parsed. */}
+        <span id={SCHEDULE_FIRST_FRAME_END} hidden />
       </Frame>
     );
   return (

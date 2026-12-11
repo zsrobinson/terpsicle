@@ -24,20 +24,11 @@ const PACES: readonly { pace: Pace; label: string }[] = [
   { pace: "faster", label: "Faster" },
 ];
 
-const EXTRAS: readonly { minutes: ExtraMinutes; label: string; tip: string }[] =
-  [
-    { minutes: 0, label: "None", tip: "No extra time" },
-    {
-      minutes: 2,
-      label: "+2 min",
-      tip: "Add 2 min to every trip, for stairs, crowds or finding the room",
-    },
-    {
-      minutes: 5,
-      label: "+5 min",
-      tip: "Add 5 min to every trip, for stairs, crowds or finding the room",
-    },
-  ];
+const EXTRAS: readonly { minutes: ExtraMinutes; label: string }[] = [
+  { minutes: 0, label: "None" },
+  { minutes: 2, label: "+2 min" },
+  { minutes: 5, label: "+5 min" },
+];
 
 export function TravelSettingsForm({
   travel,
@@ -110,13 +101,19 @@ export function TravelSettingsForm({
             const pick = EXTRAS.find((e) => `${e.minutes}` === next);
             if (pick) setExtraMinutes(pick.minutes);
           }}
-          options={EXTRAS.map(({ minutes, label, tip }) => ({
+          options={EXTRAS.map(({ minutes, label }) => ({
             value: `${minutes}` as const,
             label,
             ...(minutes === 0 ? { ariaLabel: "No extra time" } : {}),
-            hint: tip,
           }))}
         />
+        {/* What it's for, in words under it as the pace's speed is, not in
+            each segment's tooltip: between the field's label and "How?"
+            one had nowhere to sit centred on its segment (RULES K3;
+            review round 10). */}
+        <p className="mt-1.5 text-muted text-xs">
+          Added to every trip, for stairs, crowds or finding the room
+        </p>
       </Field>
     </div>
   );
@@ -138,7 +135,8 @@ function Field({
 }) {
   return (
     <div>
-      <div id={labelId} className="emph-label mb-1.5 text-xs">
+      {/* `data-label`: a tooltip never covers it (docs/RULES.md, K3). */}
+      <div id={labelId} data-label className="emph-label mb-1.5 text-xs">
         {label}
       </div>
       {children}

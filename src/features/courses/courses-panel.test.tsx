@@ -114,18 +114,34 @@ describe("Courses tab", () => {
     expect(words).not.toHaveClass("text-warn");
   });
 
-  it("says a row's problems whole on the row, with no tooltip to cover the next one", async () => {
+  it("says a row's problems in whole phrases on one line, with no tooltip to cover the next one", async () => {
     await renderPlanTab([panels], "courses");
     const row = await screen.findByTestId("course-row-STAT400");
     const words = await within(row).findByText(/^Tight connection to/);
-    // The line wraps instead of cutting them short (review round 6: a
-    // tooltip saying the rest hid the whole row under it).
-    const line = words.closest("span.block");
+    // A phrase is whole or out of sight, never cut short by an ellipsis
+    // (review round 6: a tooltip saying the rest hid the row under it),
+    // and never broken across lines (review round 10).
+    const phrase = words.closest("[data-phrase]");
+    expect(phrase).toHaveClass("whitespace-nowrap");
+    const line = words.closest("[data-problem-line]");
     expect(line).not.toBeNull();
     expect(line).not.toHaveClass("truncate");
     expect(line?.className).not.toMatch(/line-clamp/);
     expect(row.closest("[data-tooltip]")).toBeNull();
     expect(row).not.toHaveAttribute("data-tooltip");
+  });
+
+  it("gives every placed row its problems line, so the rows are one height", async () => {
+    await renderPlanTab([panels], "courses");
+    const list = await screen.findByRole("list", { name: /^Courses in/ });
+    await within(list).findByText(/^Tight connection to/);
+    const rows = within(list).getAllByRole("listitem");
+    for (const row of rows)
+      expect(row.querySelectorAll("[data-problem-line]")).toHaveLength(1);
+    // A row with none says so, rather than going without the line.
+    expect(
+      within(screen.getByTestId("course-row-ECON200")).getByText("No problems"),
+    ).toBeInTheDocument();
   });
 
   it("lists bookmarked courses; clicking one opens its details", async () => {

@@ -233,9 +233,11 @@ export function SearchPanel() {
             {/* Its first line centered on the 28px buttons beside it. */}
             <span
               data-testid="result-count"
-              className="tnum min-w-0 flex-1 py-1.5 leading-4"
+              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 leading-4"
             >
-              {resultWords(courses.length, picks, notOffered.length)}
+              <PhraseLine
+                phrases={resultWords(courses.length, picks, notOffered.length)}
+              />
             </span>
             <span className="flex shrink-0 items-center gap-1">
               {/* Its room is held while no filter's on, so turning one on
@@ -280,21 +282,40 @@ export function SearchPanel() {
 }
 
 /**
- * The line over the results: how many, every filter that's on in its chip's
- * words ("Level: 100s": the chips say only their labels), and how many more
- * aren't offered this term. Each " ·" holds to the words before it, so a wrapped
- * line never starts with one (docs/RULES.md, R-E).
+ * The line over the results' phrases: how many, every filter that's on in
+ * its chip's words ("Level: 100s": the chips say only their labels), and
+ * how many more aren't offered this term.
  */
 export function resultWords(
   count: number,
   picks: readonly string[],
   notOffered: number,
-): string {
+): string[] {
   return [
     `${count} ${count === 1 ? "course" : "courses"}`,
     ...picks,
     ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
-  ].join("\u00a0· ");
+  ];
+}
+
+/**
+ * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md,
+ * R-E): "Fits my / schedule" broke one at the 360px sidebar (review round
+ * 10). Each separator leads its phrase in a 12px slot, and the line is
+ * pulled 12px left inside a box that clips there, so the separator of a
+ * phrase that starts a line is out of sight: no line starts or ends on one.
+ */
+function PhraseLine({ phrases }: { phrases: readonly string[] }) {
+  return (
+    <span className="-ml-3 flex flex-wrap">
+      {phrases.map((phrase, i) => (
+        <span key={phrase} data-phrase="" className="whitespace-nowrap">
+          <span className="inline-block w-3">{i > 0 ? "\u00a0· " : null}</span>
+          {phrase}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 const SORT_NAMES: Record<SearchSort, string> = {

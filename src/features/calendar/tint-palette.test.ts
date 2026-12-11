@@ -1,10 +1,9 @@
-import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   COURSE_COLOR_HUE,
   COURSE_PALETTE,
   courseColorTokens,
-  defaultCourseColor,
+  nextCourseColor,
   type PaletteColor,
   paintedColor,
 } from "~/core/color";
@@ -131,19 +130,12 @@ describe("the course palette on the calendar", () => {
   }
 
   it("gives a schedule's first courses every palette color before repeating one", () => {
-    fc.assert(
-      fc.property(
-        fc.uniqueArray(fc.stringMatching(/^[A-Z]{4}\d{3}$/), {
-          minLength: COURSE_PALETTE.length,
-          maxLength: COURSE_PALETTE.length,
-        }),
-        (codes) => {
-          const added: PaletteColor[] = [];
-          for (const code of codes) added.push(defaultCourseColor(code, added));
-          expect(new Set(added).size).toBe(COURSE_PALETTE.length);
-        },
-      ),
-    );
+    const added: PaletteColor[] = [];
+    for (const _ of COURSE_PALETTE)
+      added.push(
+        nextCourseColor(added.map((color) => ({ color, meetings: [] }))),
+      );
+    expect(new Set(added).size).toBe(COURSE_PALETTE.length);
   });
 
   it("paints every stored id, retired ones too, with a palette color's tokens", () => {

@@ -253,6 +253,8 @@ export function Calendar() {
       days={model.days}
       startMinute={model.startMinute}
       endMinute={model.endMinute}
+      fitStartMinute={model.fitStartMinute}
+      fitEndMinute={model.fitEndMinute}
       bottomInset={bottomInset}
       emptyLabel={empty ? EMPTY_WEEK : undefined}
       // Floating over the grid while there's something to say: no second

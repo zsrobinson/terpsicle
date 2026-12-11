@@ -139,7 +139,9 @@ export function ReviewsPreviewButton({
   if (phone)
     return (
       <>
-        <WithTooltip label={tooltip}>{trigger}</WithTooltip>
+        <WithTooltip label={tooltip} wordless>
+          {trigger}
+        </WithTooltip>
         {/* Mounted from the first open, so its code comes with it. */}
         {open || opened ? (
           <PreviewSheet open={open} onOpenChange={onOpenChange} name={name}>
@@ -150,7 +152,10 @@ export function ReviewsPreviewButton({
     );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <WithTooltip label={tooltip}>
+      {/* Only where it's its mark alone (`wordless`): beside "Reviews" it
+          said little more, and in the instructors' rows it had nowhere to
+          sit clear of a section's buttons (docs/RULES.md, K3). */}
+      <WithTooltip label={tooltip} wordless>
         <PopoverTrigger render={trigger} />
       </WithTooltip>
       <PopoverContent

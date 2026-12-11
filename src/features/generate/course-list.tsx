@@ -18,7 +18,7 @@ import {
   wildcardLabel,
   wildcardNoun,
 } from "~/core/catalog";
-import { defaultCourseColor, resolveCourseColors } from "~/core/color";
+import { COURSE_PALETTE, courseColors } from "~/core/color";
 import {
   addWildcard,
   draftCourseCodes,
@@ -110,12 +110,15 @@ export function CourseList({
     (c) => !listed.has(c.courseCode),
   );
   // Courses without a stored color still come out distinct in the list.
-  const resolved = resolveCourseColors(
-    [...listed, ...fromPlan.map((c) => c.courseCode)],
+  const resolved = courseColors(
+    [...listed, ...fromPlan.map((c) => c.courseCode)].map((courseCode) => ({
+      courseCode,
+      meetings: [],
+    })),
     colors,
   );
   const facts = (code: CourseCode): Facts => ({
-    color: resolved[code] ?? defaultCourseColor(code, []),
+    color: resolved[code] ?? COURSE_PALETTE[0],
     title: index?.courses.get(code)?.title ?? null,
     missing: complete && index !== undefined && !index.courses.has(code),
   });

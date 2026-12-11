@@ -167,11 +167,16 @@ export function useBarRoom(
     const nav = strip.current;
     const parent = nav?.parentElement;
     const bar = nav?.closest<HTMLElement>("[data-slot=app-bar]");
-    // Not before the schedules are in, nor where a plans menu stands for
-    // the tabs (below 1024px).
-    if (!nav || !parent || !bar || paused || nav.offsetWidth === 0) return;
     const width = window.innerWidth;
-    if (barBandOf(width) === null) return;
+    // Below 1024px a plans menu stands for the tabs and no level applies,
+    // as the head script draws it there: a level kept from a wider window
+    // folded a 768px bar's names until the next reload (review round 10).
+    if (barBandOf(width) === null) {
+      if (shownCrowd() !== 0) setCrowd(0);
+      return;
+    }
+    // Not before the schedules are in.
+    if (!nav || !parent || !bar || paused || nav.offsetWidth === 0) return;
     const root = document.documentElement;
 
     // What's shown now of what grows, to add back.

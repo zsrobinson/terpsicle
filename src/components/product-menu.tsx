@@ -74,7 +74,8 @@ export function ProductMenu({
       trigger={
         <button
           type="button"
-          className="-mx-1 flex h-7 shrink-0 items-center gap-2 px-1 transition-colors hover:bg-hover data-popup-open:bg-hover"
+          // As wide as its words, on whole pixels (docs/RULES.md, L6).
+          className="-mx-1 flex h-7 w-whole shrink-0 items-center gap-2 px-1 transition-colors hover:bg-hover data-popup-open:bg-hover"
         >
           <Mark id="umbrella" size={20} label="Terpsicle" />
           {/* The scheduler's phone bar keeps its width for the term and

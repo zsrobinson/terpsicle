@@ -392,7 +392,9 @@ function PlanTab({
       data-plan-id={plan.id}
       style={{
         width,
-        maxWidth: width === undefined ? (cap ?? undefined) : undefined,
+        // On a whole pixel, so the tabs after it are too (L6).
+        maxWidth:
+          width === undefined && cap !== null ? Math.floor(cap) : undefined,
       }}
       // The open tab, raised: the bar's fill slides on under it rather than
       // fading out beside it (docs/RULES.md, M1), hidden by its paper.
@@ -405,7 +407,8 @@ function PlanTab({
       className={cn(
         // Rhea's toggle at the bar's one height, a 28px pill (docs/RULES.md,
         // R1 and L6). The … sits over its end.
-        "relative flex h-7 items-center transition-colors",
+        // As wide as its name, on whole pixels (L6).
+        "relative flex h-7 w-whole items-center transition-colors",
         alone && width === undefined ? "min-w-0 shrink" : "shrink-0",
         RADIUS.control,
         // The open plan: Rhea's active trigger, raised onto paper with a
@@ -440,7 +443,10 @@ function PlanTab({
             // The name truncates, not the button, whose touch area (styles.css)
             // reaches past its edges. It fills its tab, under the open
             // tab's … too, so no strip of a held tab is dead (P1).
-            "flex h-7 min-w-11 max-w-[184px] grow items-center gap-1 text-sm outline-offset-[-2px]",
+            // No cap of its own: a name is cut only where the bar is out
+            // of room (`cap`), never beside room to spare (review round
+            // 10: "Engineering heavy…" at 184px with 100px free).
+            "flex h-7 min-w-11 grow items-center gap-1 text-sm outline-offset-[-2px]",
             RADIUS.control,
             // The mark starts the main plan's tab, so it takes a little less room before it.
             main ? "pl-2" : "pl-2.5",
@@ -508,7 +514,9 @@ function PlanTab({
                   <MainPlanMark />
                 </span>
               }
-              hint={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}.`}
+              // Its tooltip, not a line under it: one 32px item among the
+              // menu's others (review r10; docs/RULES.md, K5).
+              tooltip={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}.`}
               onSelect={() => makeMainPlan(plan.id, "menu")}
             >
               Make main schedule
@@ -562,8 +570,13 @@ export function RenameInput({
             finish(null);
           }
         }}
-        // The kit's field, at the tabs' 28px on phones too.
-        className={cn(FIELD_CLASS, "h-7 w-32 px-2.5")}
+        // The kit's field, at the bar's 28px at every width, as wide as
+        // the name in it, so it shows the name from its start as you type
+        // (review round 10: 128×32 at y = 8, showing "ing heavy option").
+        className={cn(
+          FIELD_CLASS,
+          "h-7 w-32 max-w-[min(100%,24rem)] px-2.5 md:h-7 supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-32 supports-[field-sizing:content]:[field-sizing:content]",
+        )}
       />
     </WithTooltip>
   );

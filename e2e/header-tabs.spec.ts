@@ -1189,3 +1189,267 @@ test("the New schedule menu is as wide as its items, each on its lines", {
   );
   expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
 });
+
+/** The reviewer's long name: 24 letters (review round 10). */
+const LONG_NAME = "Engineering heavy option";
+
+/**
+ * The demo's three schedules with Schedule A renamed `LONG_NAME`: it, then
+ * "Copy of Schedule A" and Schedule B, the long one open.
+ */
+async function longNameBar(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
+  await strip(page).getByRole("button", { name: "Schedule A options" }).click();
+  await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
+  await expect(strip(page).locator("li")).toHaveCount(3);
+  await strip(page)
+    .getByRole("button", { name: "Schedule A", exact: true })
+    .click();
+  await strip(page).getByRole("button", { name: "Schedule A options" }).click();
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(LONG_NAME);
+  await page.keyboard.press("Enter");
+  await expect(
+    strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(720, 600);
+}
+
+/**
+ * What's wrong with the bar's plans at this width: a name or term cut
+ * with no ellipsis, a chevron or a name drawn past its control, a gap of
+ * less than 8px after the phone's plans control, and, from 1024px, a
+ * crowding level the bar didn't need (one level less fits every tab whole)
+ * or a term cut beside free room.
+ */
+function longNameFaults(page: Page) {
+  return bar(page).evaluate((header) => {
+    const faults: string[] = [];
+    const shown = (el: Element) =>
+      el.getBoundingClientRect().width > 0 &&
+      el.checkVisibility({ visibilityProperty: true });
+    const cut = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+    // Every cut name ends in an ellipsis, inside its control.
+    for (const name of header.querySelectorAll<HTMLElement>(
+      "[data-plan-name], li[data-plan-id] .truncate, [data-term-slot] .truncate",
+    )) {
+      if (!shown(name)) continue;
+      const control = name.closest("button")?.getBoundingClientRect();
+      const r = name.getBoundingClientRect();
+      if (cut(name) && getComputedStyle(name).textOverflow !== "ellipsis")
+        faults.push(`"${name.textContent}" cut with no ellipsis`);
+      if (control && r.right > control.right + 0.5)
+        faults.push(`"${name.textContent}" runs past its control`);
+    }
+    // The phone's and narrow desktop's chevron: shown, inside its control.
+    const menu = [
+      ...header.querySelectorAll<HTMLElement>("[data-plan-name]"),
+    ].find(shown);
+    const button = menu?.closest("button");
+    if (button) {
+      const box = button.getBoundingClientRect();
+      const chevron = button.querySelector(":scope > svg");
+      const c = chevron?.getBoundingClientRect();
+      if (!chevron || !c || !shown(chevron))
+        faults.push("the plans control has no chevron");
+      else if (c.right > box.right + 0.5 || c.left < box.left - 0.5)
+        faults.push(`its chevron at ${c.left}–${c.right}, past ${box.right}`);
+      // The next control after it is 8px on (L6) where its name is cut,
+      // as it takes every pixel there is, and at least 8 everywhere.
+      const next = [
+        ...header.querySelectorAll<HTMLElement>(
+          "[data-problems-slot], [data-save-dot], [data-bar-status] button, [data-bar-status] a[href]",
+        ),
+      ]
+        .filter(shown)
+        .map((el) => el.getBoundingClientRect().left)
+        .filter((left) => left >= box.right - 0.5)
+        .sort((a, b) => a - b)[0];
+      const gap = next === undefined ? null : next - box.right;
+      const nameCut = menu ? cut(menu) : false;
+      if (gap !== null && (gap < 7.5 || (nameCut && gap > 8.5)))
+        faults.push(`${gap}px after the plans control, not 8`);
+    }
+    const nav = header.querySelector<HTMLElement>("nav[aria-label=Schedules]");
+    const room = nav?.parentElement;
+    if (!nav || !room || !shown(nav)) return faults;
+    const free = room.clientWidth - nav.scrollWidth;
+    // The term, whole wherever the bar has room for it.
+    for (const name of header.querySelectorAll<HTMLElement>(
+      "[data-term-slot] .truncate",
+    ))
+      if (shown(name) && cut(name) && free > 0)
+        faults.push(`the term "${name.textContent}" cut beside ${free}px`);
+    // The least level that fits: one less, drawn now, doesn't.
+    const root = document.documentElement;
+    const now = root.getAttribute("data-bar-crowd");
+    const level = Math.max(
+      0,
+      ...(now ?? "").split(" ").map((t) => Number(t) || 0),
+    );
+    if (level > 0) {
+      const tokens = Array.from({ length: level - 1 }, (_, i) => i + 1);
+      if (tokens.length > 0)
+        root.setAttribute("data-bar-crowd", tokens.join(" "));
+      else root.removeAttribute("data-bar-crowd");
+      const names = [...nav.querySelectorAll<HTMLElement>("li .truncate")];
+      const fits = nav.scrollWidth + 1 <= room.clientWidth && !names.some(cut);
+      if (now) root.setAttribute("data-bar-crowd", now);
+      if (fits)
+        faults.push(`level ${level}, where ${level - 1} fits (${free}px free)`);
+    }
+    return faults;
+  });
+}
+
+test("a 24-letter schedule name: cut with an ellipsis only where there's no room, at every width", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 10, with "Engineering heavy option": at 320px the name cut
+  // hard with no chevron; at 768 the chevron drawn past the control over
+  // the save dot; at 1100 the wordmark and Schedule folded to marks beside
+  // 143px free; at 1280 and 1440 the tab cut at 133 of its 167px with
+  // ~100px free; at 1920 the term cut ("Spring 20…") with 88px free.
+  test.setTimeout(120_000);
+  await longNameBar(page);
+  for (const width of [1920, 1440, 1280, 1100, 1024, 768, 390, 375, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px` })
+      .toEqual([]);
+    expect(await barFaults(page), `${width}px`).toEqual([]);
+    if (width >= 1024)
+      await expect
+        .poll(() => lesserThanCutNames(page), { message: `${width}px` })
+        .toEqual([]);
+  }
+  // Wide enough, the name is whole.
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(
+        () =>
+          strip(page)
+            .locator("li .truncate")
+            .evaluateAll(
+              (els) =>
+                els.filter((el) => el.scrollWidth > el.clientWidth).length,
+            ),
+        { message: `${width}px` },
+      )
+      .toBe(0);
+  }
+});
+
+test("the rename field fits the bar and shows a long name from its start", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 10: at 1024px a 128×32 field at y = 8 in the 28px bar,
+  // showing "ing heavy option".
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
+  await strip(page).getByRole("button", { name: "Schedule A options" }).click();
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  const field = bar(page).getByRole("textbox", { name: "Schedule name" });
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(LONG_NAME);
+  await expect(field).toHaveValue(LONG_NAME);
+  const box = await field.evaluate((el: HTMLInputElement) => {
+    const r = el.getBoundingClientRect();
+    return {
+      top: r.top,
+      height: r.height,
+      scrollLeft: el.scrollLeft,
+      hidden: el.scrollWidth - el.clientWidth,
+    };
+  });
+  expect(box).toEqual({ top: 10, height: 28, scrollLeft: 0, hidden: 0 });
+  await page.keyboard.press("Enter");
+});
+
+/**
+ * The bar's, the rail's and a drill-in's Back's boxes, and an open menu's,
+ * that aren't on whole pixels (a hundredth's give).
+ */
+function halfPixels(page: Page, selector: string) {
+  return page.evaluate((selector) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || !el.checkVisibility({ visibilityProperty: true }))
+        continue;
+      const off = (n: number) => Math.abs(n - Math.round(n)) > 0.01;
+      const bad = (["x", "y", "width"] as const).filter((k) => off(r[k]));
+      if (bad.length > 0)
+        out.push(
+          `${(el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
+            .trim()
+            .replace(/\s+/g, " ")
+            .slice(0, 24)}: ${bad.map((k) => `${k} ${r[k]}`).join(", ")}`,
+        );
+    }
+    return out;
+  }, selector);
+}
+
+/** The bar's controls: whatever has a box of its own in it. */
+const BAR_BOXES =
+  "[data-slot=app-bar] :is(a[href], button, input, li[data-plan-id], [data-term-slot], [data-problems-slot], [data-credits-slot], [data-save-dot], [data-testid=early-access])";
+
+test("no control in the bar, the rail, a drill-in's Back or the More menu is on a half pixel", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 10: the bar's controls at x = 130.45 and 331.45, 125.5
+  // and 116.5 wide; the rail's at x = 3.5; the sidebar's Back at y = 63.5
+  // and 16px tall; the More menu at x = 963.5.
+  test.setTimeout(120_000);
+  await longNameBar(page);
+  for (const width of [1440, 1280, 1920, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    await expect(
+      bar(page).getByRole("button", { name: "Checking for problems" }),
+    ).toHaveCount(0, { timeout: LOAD });
+    await expect
+      .poll(() => halfPixels(page, BAR_BOXES), { message: `${width}px bar` })
+      .toEqual([]);
+  }
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // A course's details: the rail, and the drill-in's Back.
+    await page.goto("/schedule/course/CMSC351?demo=1");
+    const back = page.locator("[data-panel-header=drill] button").first();
+    await expect(back).toBeVisible({ timeout: LOAD });
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await halfPixels(page, "nav[aria-label='Sidebar tabs'] button"),
+      `${width}px rail`,
+    ).toEqual([]);
+    expect(
+      await back.evaluate((el) => el.getBoundingClientRect().height),
+      `${width}px Back's height`,
+    ).toBe(28);
+    expect(
+      await halfPixels(page, "[data-panel-header=drill] button"),
+      `${width}px Back`,
+    ).toEqual([]);
+    // The More menu, open.
+    await bar(page).getByRole("button", { name: "More" }).click();
+    const menu = page.locator("[data-slot=action-menu]");
+    await expect(menu).toBeVisible();
+    // Past its opening motion.
+    await page.waitForTimeout(400);
+    expect(
+      await halfPixels(page, "[data-slot=action-menu]"),
+      `${width}px More menu`,
+    ).toEqual([]);
+    await page.keyboard.press("Escape");
+  }
+});

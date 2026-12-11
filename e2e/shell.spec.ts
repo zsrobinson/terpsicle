@@ -485,3 +485,21 @@ test.describe("phone", () => {
     ).toBeInViewport();
   });
 });
+
+// Every product's start page sits in one column, at one x (docs/RULES.md,
+// L8): Chat's signed-out page sat in the reading width, 200px right of
+// Plan's, Todo's and Reviews' at 1280px (review round 10).
+test("every product's start page starts at one x", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "one column on a phone already");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const xs: Record<string, number> = {};
+  for (const path of ["/plan", "/chat", "/todo", "/reviews"]) {
+    await page.goto(path);
+    const heading = page.getByRole("main").getByRole("heading", { level: 1 });
+    await expect(heading).toBeVisible();
+    xs[path] = Math.round((await heading.boundingBox())?.x ?? -1);
+  }
+  expect(new Set(Object.values(xs)).size, JSON.stringify(xs)).toBe(1);
+});

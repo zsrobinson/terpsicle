@@ -242,12 +242,15 @@ test("every icon in Notifications has a tooltip and none repeats its control", {
 });
 
 /**
- * What an open sidebar tooltip does wrong: leaving the sidebar, or covering
- * a control on screen other than its trigger, or what its
+ * What an open sidebar tooltip does wrong: leaving the sidebar, covering a
+ * control or a label on screen other than its trigger's own, or what its
  * trigger acts on (`aria-controls`: the description "More about this
- * course" opens). Its own row's controls count too (the "Remove 0101"
+ * course" opens), or sitting off its trigger's centre where the sidebar's
+ * edge doesn't make it. Its own row's controls count too (the "Remove 0101"
  * tooltip lay over its row's bell; review round 9), all but the one as big
- * as half its row: that's the row.
+ * as half its row: that's the row. A label is a form's (Generate's "Days
+ * off", under the "Only open seats" switch's tooltip; review round 10) or
+ * a field's (`data-label`), measured by its words.
  */
 function coverage(trigger: Locator): Promise<string[]> {
   return trigger.evaluate((el) => {
@@ -259,6 +262,7 @@ function coverage(trigger: Locator): Promise<string[]> {
     const layer = tipEl.closest<HTMLElement>("[data-floating]") ?? tipEl;
     const t = tipEl.getBoundingClientRect();
     const r = region.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
     const out: string[] = [];
     const name = (el.getAttribute("data-tooltip") || el.textContent || "")
       .trim()
@@ -270,16 +274,42 @@ function coverage(trigger: Locator): Promise<string[]> {
       t.bottom > r.bottom + 0.5
     )
       out.push(`"${name}" leaves the sidebar`);
+    // Centred on its trigger, along the side it's on, unless the sidebar's
+    // edge holds it in: Travel's "+5 min" sat 159px left of its segment.
+    const above = t.bottom <= e.top + 0.5 || t.top >= e.bottom - 0.5;
+    const off = above
+      ? (t.left + t.right) / 2 - (e.left + e.right) / 2
+      : (t.top + t.bottom) / 2 - (e.top + e.bottom) / 2;
+    const held = above
+      ? t.left <= r.left + 8 || t.right >= r.right - 8
+      : t.top <= r.top + 8 || t.bottom >= r.bottom - 8;
+    if (Math.abs(off) > 2 && !held)
+      out.push(`"${name}" sits ${Math.round(off)}px off its trigger's centre`);
     // Over it at all: the "Remove 0101" tooltip ran 6px over "Switch to
     // 0201" below it. Touching is fine.
     const near = (b: DOMRect) =>
       Math.min(t.right, b.right) - Math.max(t.left, b.left) > 0.5 &&
       Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 0.5;
+    const shown = (c: Element, b: DOMRect) => {
+      // On screen where it is: the top thing at its middle, tooltip aside.
+      layer.style.visibility = "hidden";
+      const hit = document.elementFromPoint(
+        b.left + b.width / 2,
+        b.top + b.height / 2,
+      );
+      layer.style.visibility = "";
+      return hit !== null && (c.contains(hit) || hit.contains(c));
+    };
+    const CONTROLS =
+      "button, a[href], [role=button], [role=tab], [role=switch], input, select";
+    // Its own label ("Days off" beside its menu) is a part of it.
+    const own = (c: Element) =>
+      c.contains(el) ||
+      el.contains(c) ||
+      (c instanceof HTMLLabelElement && c.control === el);
     const row = el.closest("li, [data-glide-item]")?.getBoundingClientRect();
-    for (const c of document.querySelectorAll<HTMLElement>(
-      "button, a[href], [role=button], [role=tab], [role=switch], input, select",
-    )) {
-      if (c.contains(el) || el.contains(c)) continue;
+    for (const c of document.querySelectorAll<HTMLElement>(CONTROLS)) {
+      if (own(c)) continue;
       const b = c.getBoundingClientRect();
       if (b.width === 0 || b.height === 0) continue;
       if (
@@ -288,17 +318,22 @@ function coverage(trigger: Locator): Promise<string[]> {
         b.width * b.height >= (row.width * row.height) / 2
       )
         continue;
-      // On screen where it is: the top thing at its middle, tooltip aside.
-      layer.style.visibility = "hidden";
-      const hit = document.elementFromPoint(
-        b.left + b.width / 2,
-        b.top + b.height / 2,
-      );
-      layer.style.visibility = "";
-      if (!hit || !(c.contains(hit) || hit.contains(c))) continue;
-      if (near(b))
+      if (shown(c, b) && near(b))
         out.push(
           `"${name}" covers "${(c.getAttribute("aria-label") || c.textContent || "").trim().slice(0, 30)}"`,
+        );
+    }
+    for (const c of region.querySelectorAll<HTMLElement>(
+      "label, legend, [data-label]",
+    )) {
+      if (own(c) || c.closest(CONTROLS)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(c);
+      const b = range.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0) continue;
+      if (shown(c, b) && near(b))
+        out.push(
+          `"${name}" covers the label "${(c.textContent ?? "").trim().slice(0, 30)}"`,
         );
     }
     for (const id of (el.getAttribute("aria-controls") ?? "").split(/\s+/)) {
@@ -351,9 +386,13 @@ const SIDEBAR_VIEWS: readonly {
   path: string;
   tab?: string;
   about?: boolean;
+  /** A button to press first: Travel's settings open in place. */
+  press?: RegExp;
 }[] = [
   { path: "/schedule/courses?demo=1" },
   { path: "/schedule/courses?demo=1", tab: "Generate" },
+  // "+5 min": centred on its segment, clear of the field's label and "How?".
+  { path: "/schedule/courses?demo=1", tab: "Travel", press: /Change$/ },
   { path: "/schedule/course/CMSC351?demo=1" },
   // "Less about this course": its tooltip clear of what it opened.
   { path: "/schedule/course/CMSC351?demo=1", about: true },
@@ -376,6 +415,11 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       await openScheduleTool(page, false, view.tab);
       await settle(page);
     }
+    if (view.press)
+      await page
+        .getByRole("complementary", { name: "Sidebar" })
+        .getByRole("button", { name: view.press })
+        .click();
     if (view.about)
       await page
         .getByRole("button", { name: "More about this course" })
@@ -440,6 +484,6 @@ test("a Generate switch's tooltip opens on its label too", {
   await page.mouse.move(1270, 890);
   await label.hover();
   await expect(page.getByRole("tooltip")).toContainText(
-    "Every section in it has a seat open",
+    "Every section has a seat open",
   );
 });

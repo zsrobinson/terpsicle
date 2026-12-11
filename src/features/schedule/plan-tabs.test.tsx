@@ -157,11 +157,13 @@ describe("plan tabs", () => {
     expect(
       screen.getByRole("button", { name: "Schedule A" }),
     ).toHaveAccessibleDescription("Your main schedule");
-    await user.click(
-      within(await openPlanMenu(user)).getByRole("menuitem", {
-        name: /Make main schedule/,
-      }),
-    );
+    const makeMain = within(await openPlanMenu(user)).getByRole("menuitem", {
+      name: /Make main schedule/,
+    });
+    // One line, a 32px item like the menu's others: what it does is its
+    // tooltip, not a two-line hint under it (review r10; RULES K5).
+    expect(makeMain.querySelector("[data-item-hint]")).toBeNull();
+    await user.click(makeMain);
     expect(marked()).toEqual(["Schedule B"]);
     expect(track).toHaveBeenCalledWith("plan_made_main", { via: "menu" });
     expect(

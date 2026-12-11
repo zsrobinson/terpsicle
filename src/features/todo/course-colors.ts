@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { resolveCourseColors } from "~/core/color";
+import { courseColors } from "~/core/color";
 import { mainPlanFor } from "~/core/plans/main-plan";
 import {
   type CourseCode,
@@ -151,5 +151,8 @@ export function todoCourseColors(
   codes: Iterable<CourseCode>,
   stored: SchedulerCourses["colors"],
 ): Record<CourseCode, CourseColor> {
-  return resolveCourseColors([...codes].sort(), stored);
+  return courseColors(
+    [...codes].sort().map((courseCode) => ({ courseCode, meetings: [] })),
+    stored,
+  );
 }

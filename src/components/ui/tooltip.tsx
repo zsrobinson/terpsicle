@@ -26,6 +26,7 @@ function TooltipContent({
   alignOffset,
   collisionPadding = 8,
   collisionBoundary,
+  anchor,
   card = false,
   children,
   ...props
@@ -38,6 +39,7 @@ function TooltipContent({
     | "alignOffset"
     | "collisionPadding"
     | "collisionBoundary"
+    | "anchor"
   > & {
     /** A tooltip with more to say (`WithTooltip`'s `card`): a popover's card. */
     card?: boolean;
@@ -51,6 +53,7 @@ function TooltipContent({
         alignOffset={alignOffset}
         collisionPadding={collisionPadding}
         collisionBoundary={collisionBoundary}
+        anchor={anchor}
         {...POSITIONER}
         className={POPUP_LAYER}
       >
@@ -168,11 +171,6 @@ interface Place {
   align: Align;
   /** From its control: the usual 6px, or 2px to clear a neighbour. */
   offset?: number;
-  /**
-   * Along its side, from where `align` puts it (Base UI's `alignOffset`,
-   * with `align: "start"`): slid clear of a column of controls.
-   */
-  shift?: number;
   width?: number;
 }
 interface Box {
@@ -181,22 +179,6 @@ interface Box {
   right: number;
   bottom: number;
 }
-
-/** Where a region's tooltip may sit, in the order it's tried. */
-const PLACES: readonly { side: Side; align: Align }[] = [
-  { side: "top", align: "center" },
-  { side: "bottom", align: "center" },
-  { side: "bottom", align: "start" },
-  { side: "bottom", align: "end" },
-  { side: "top", align: "start" },
-  { side: "top", align: "end" },
-  { side: "left", align: "center" },
-  { side: "right", align: "center" },
-  { side: "left", align: "start" },
-  { side: "left", align: "end" },
-  { side: "right", align: "start" },
-  { side: "right", align: "end" },
-];
 
 /**
  * A tooltip's gap from its control, and the closer it comes to clear one:
@@ -229,22 +211,21 @@ function narrowedHeight(
 }
 
 /**
- * Where a tooltip of `size` would land beside `trigger` on `side`, lined up
- * by `align` (and `shift`) and then slid into `region` as Base UI's
- * collision handling slides it; null when it doesn't fit on that side.
+ * Where a tooltip of `size` would land beside `trigger` on `side`, centred
+ * on it (or lined up by `align`) and then slid into `region` as Base UI's
+ * collision handling slides it at the region's edge; null when it doesn't
+ * fit on that side.
  */
 export function tooltipBox(
   trigger: Box,
   size: { width: number; height: number },
   region: Box,
-  { side, align, offset = OFFSETS[0], shift = 0, width: narrowed }: Place,
+  { side, align, offset = OFFSETS[0] }: Place,
 ): Box | null {
   const clamp = (v: number, lo: number, hi: number) =>
     Math.max(lo, Math.min(v, hi));
   if (side === "top" || side === "bottom") {
-    // Narrowed to clear a column of controls, it wraps its words.
-    const w = Math.min(narrowed ?? size.width, size.width);
-    const h = narrowedHeight(size, w);
+    const { width: w, height: h } = size;
     const top =
       side === "top" ? trigger.top - offset - h : trigger.bottom + offset;
     if (
@@ -253,11 +234,11 @@ export function tooltipBox(
     )
       return null;
     const x =
-      (align === "start"
+      align === "start"
         ? trigger.left
         : align === "end"
           ? trigger.right - w
-          : (trigger.left + trigger.right - w) / 2) + shift;
+          : (trigger.left + trigger.right - w) / 2;
     const left = clamp(x, region.left + PADDING, region.right - PADDING - w);
     return { left, top, right: left + w, bottom: top + h };
   }
@@ -281,146 +262,83 @@ export function tooltipBox(
       : align === "end"
         ? trigger.bottom - height
         : (trigger.top + trigger.bottom - height) / 2;
-  const top = clamp(
-    y + shift,
-    region.top + PADDING,
-    region.bottom - PADDING - height,
-  );
+  const top = clamp(y, region.top + PADDING, region.bottom - PADDING - height);
   return { left, top, right: left + width, bottom: top + height };
 }
 
-/** Whether `box` lies over `c`, by more than rounding. */
-function covers(box: Box, c: Box): boolean {
-  return (
-    Math.min(box.right, c.right) - Math.max(box.left, c.left) > OVERLAP &&
-    Math.min(box.bottom, c.bottom) - Math.max(box.top, c.top) > OVERLAP
-  );
+/** How much of `box` lies over `c`: 0 when it only touches it. */
+function overlap(box: Box, c: Box): number {
+  const x = Math.min(box.right, c.right) - Math.max(box.left, c.left);
+  const y = Math.min(box.bottom, c.bottom) - Math.max(box.top, c.top);
+  return x > OVERLAP && y > OVERLAP ? x * y : 0;
 }
 
 /**
- * Above or below its control, slid along to a gap in the controls there
- * and narrowed to fit it, still beside its control: an instructor's
- * "Reviews" tooltip, under its header, clear of the column of section
- * buttons on the right (review round 9).
- */
-function slidPlaces(
-  trigger: Box,
-  size: { width: number; height: number },
-  region: Box,
-  controls: readonly Box[],
-  sides: readonly Side[],
-): Place[] {
-  const out: Place[] = [];
-  const lo = region.left + PADDING;
-  const hi = region.right - PADDING;
-  const mid = (trigger.left + trigger.right) / 2;
-  for (const offset of OFFSETS)
-    for (const side of sides) {
-      let width = size.width;
-      // Twice: narrowing it makes it taller, which can bring more controls
-      // into its band.
-      for (let pass = 0; pass < 2; pass++) {
-        const h = narrowedHeight(size, width);
-        const top =
-          side === "top" ? trigger.top - offset - h : trigger.bottom + offset;
-        const inBand = controls
-          .filter(
-            (c) => Math.min(top + h, c.bottom) - Math.max(top, c.top) > OVERLAP,
-          )
-          .map((c) => [c.left + OVERLAP, c.right - OVERLAP] as const)
-          .sort((a, b) => a[0] - b[0]);
-        // The gaps between them, nearest the control first.
-        const gaps: [number, number][] = [];
-        let from = lo;
-        for (const [l, r] of inBand) {
-          if (l > from) gaps.push([from, Math.min(l, hi)]);
-          from = Math.max(from, r);
-        }
-        if (from < hi) gaps.push([from, hi]);
-        const usable = gaps
-          .filter(([l, r]) => r - l >= Math.min(size.width, MIN_BESIDE))
-          .sort(
-            (a, b) =>
-              Math.abs((a[0] + a[1]) / 2 - mid) -
-              Math.abs((b[0] + b[1]) / 2 - mid),
-          );
-        const gap = usable[0];
-        if (!gap) break;
-        width = Math.min(width, gap[1] - gap[0] - 1);
-        const left = Math.max(
-          gap[0],
-          Math.min(mid - width / 2, gap[1] - width),
-        );
-        // Still beside its control, not off across the panel.
-        if (left >= trigger.right || left + width <= trigger.left) break;
-        out.push({
-          side,
-          align: "start",
-          offset,
-          shift: left - trigger.left,
-          width,
-        });
-      }
-    }
-  return out;
-}
-
-/**
- * The first place, from the preferred one on, where a tooltip covers none of
- * `controls`; the one covering fewest when every place covers one. With an
- * `area` (the card its trigger is a part of), it may also sit just above or
- * below the whole of it, before it slides along its side or sits beside it.
+ * The first place, from the preferred side on, where a tooltip covers none
+ * of `keep` (the controls and labels around its trigger); the one covering
+ * fewest, then least of them, when every place covers one. Every place is
+ * on one of its trigger's four sides and centred on it, moved only as far
+ * as the region's edge makes it: never slid along its side to a gap, where
+ * it pointed at a neighbour (Travel's "+5 min" sat 159px left of its
+ * segment; review round 10). With an `area` (the card its trigger is a
+ * part of), it may also sit just above or below the whole of it.
  */
 export function chooseTooltipPlace(
   trigger: Box,
   size: { width: number; height: number },
   region: Box,
-  controls: readonly Box[],
-  preferred?: { side?: Side; align?: Align },
+  keep: readonly Box[],
+  preferred?: { side?: Side },
   area?: Box,
 ): Place | null {
-  const first = preferred?.side
-    ? [{ side: preferred.side, align: preferred.align ?? "center" }]
-    : [];
-  let best: Place | null = null;
-  let fewest = Number.POSITIVE_INFINITY;
-  const at = (offset: number) =>
-    [...first, ...PLACES].map((p) => ({ ...p, offset }));
-  const beside = (p: Place) => p.side === "left" || p.side === "right";
+  const beside = (s: Side) => s === "left" || s === "right";
+  const pref = preferred?.side;
   const vertical: Side[] =
-    preferred?.side === "bottom" ? ["bottom", "top"] : ["top", "bottom"];
+    pref === "bottom" ? ["bottom", "top"] : ["top", "bottom"];
+  const sideways: Side[] =
+    pref === "right" ? ["right", "left"] : ["left", "right"];
+  const order: Side[] =
+    pref && beside(pref)
+      ? [...sideways, ...vertical]
+      : [...vertical, ...sideways];
   const places: Place[] = [
-    // Beside it first, when that's where it's asked to go (a row's button).
-    ...OFFSETS.flatMap((o) =>
-      first.filter(beside).map((p) => ({ ...p, offset: o })),
+    ...OFFSETS.flatMap((offset) =>
+      order
+        .filter((s) => !beside(s) || (pref !== undefined && beside(pref)))
+        .map((side) => ({ side, align: "center" as const, offset })),
     ),
-    ...OFFSETS.flatMap((o) => at(o).filter((p) => !beside(p))),
     // Clear of the whole card: below it first, then above it.
     ...(area
-      ? (["bottom", "top"] as const).flatMap((side) =>
-          (["center", "start", "end"] as const).map((align) => ({
-            side,
-            align,
-            offset:
-              OFFSETS[0] +
-              (side === "bottom"
-                ? area.bottom - trigger.bottom
-                : trigger.top - area.top),
-          })),
-        )
+      ? (["bottom", "top"] as const).map((side) => ({
+          side,
+          align: "center" as const,
+          offset:
+            OFFSETS[0] +
+            (side === "bottom"
+              ? area.bottom - trigger.bottom
+              : trigger.top - area.top),
+        }))
       : []),
-    ...slidPlaces(trigger, size, region, controls, vertical),
-    ...OFFSETS.flatMap((o) => at(o).filter(beside)),
+    ...(pref && beside(pref)
+      ? []
+      : OFFSETS.flatMap((offset) =>
+          sideways.map((side) => ({ side, align: "center" as const, offset })),
+        )),
   ];
+  let best: Place | null = null;
+  let fewest = Number.POSITIVE_INFINITY;
+  let least = Number.POSITIVE_INFINITY;
   for (const place of places) {
     const box = tooltipBox(trigger, size, region, place);
     if (!box) continue;
-    const covered = controls.filter((c) => covers(box, c)).length;
+    const over = keep.map((c) => overlap(box, c)).filter((a) => a > 0);
     // Its width, so a narrowed one is that narrow.
     const found = { ...place, width: box.right - box.left };
-    if (covered === 0) return found;
-    if (covered < fewest) {
-      fewest = covered;
+    if (over.length === 0) return found;
+    const area = over.reduce((a, b) => a + b, 0);
+    if (over.length < fewest || (over.length === fewest && area < least)) {
+      fewest = over.length;
+      least = area;
       best = found;
     }
   }
@@ -429,6 +347,12 @@ export function chooseTooltipPlace(
 
 const CONTROLS =
   "button, a[href], input, select, textarea, [role=button], [role=tab], [role=link], [role=checkbox], [role=radio], [role=switch]";
+/**
+ * A control's name where it's written beside it: a form's label ("Days
+ * off", under Generate's "Only open seats" switch; review round 10), or a
+ * field's (`data-label`: Travel's "Extra time per trip").
+ */
+const LABELS = "label, legend, [data-label]";
 
 /**
  * The region a trigger's tooltip stays in (docs/RULES.md, K3): the sidebar
@@ -440,15 +364,24 @@ function regionOf(trigger: Element): HTMLElement | null {
   return trigger.closest<HTMLElement>("aside");
 }
 
+/** Where an element's words are: a label's box often runs the row's width. */
+function wordsBox(el: Element): Box | null {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const b = range.getBoundingClientRect();
+  return b.width > 0 && b.height > 0 ? b : null;
+}
+
 /**
- * What a tooltip mustn't cover: the region's controls on screen but its
- * trigger, and what its trigger acts on (`aria-controls`: the description
- * "More about this course" opens). Its own row's controls count too (the
- * "Remove 0101" tooltip lay over its row's bell; review round 9), all but
- * one that is the row (a control as big as half its row): a row is one
- * target, and its own tooltip may lie over the rest of it.
+ * What a tooltip mustn't cover: the region's controls and labels on screen
+ * but its trigger (and its own label), and what its trigger acts on (`aria-controls`: the
+ * description "More about this course" opens). Its own row's controls
+ * count too (the "Remove 0101" tooltip lay over its row's bell; review
+ * round 9), all but one that is the row (a control as big as half its
+ * row): a row is one target, and its own tooltip may lie over the rest of
+ * it.
  */
-function controlBoxes(
+function keepBoxes(
   region: HTMLElement,
   trigger: Element,
   popup: Element,
@@ -462,17 +395,31 @@ function controlBoxes(
   // course's Remove and Bookmark, under the facts' tooltips) went uncounted
   // (review round 8).
   const layer = popup.closest("[data-floating]") ?? popup;
+  const onScreen = (c: Element, b: Box) => {
+    const hit = document
+      .elementsFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)
+      .find((e) => !layer.contains(e));
+    // Scrolled out of its panel or under a sticky bar: not there to cover.
+    return hit !== undefined && (c.contains(hit) || hit.contains(c));
+  };
+  // A label naming its trigger ("Days off" beside its menu) is a part of
+  // it, as its own row is: its tooltip may lie over it. Another control's
+  // label is a neighbour.
+  const own = (c: Element) =>
+    c.contains(trigger) ||
+    trigger.contains(c) ||
+    (c instanceof HTMLLabelElement && c.control === trigger);
   for (const c of region.querySelectorAll<HTMLElement>(CONTROLS)) {
-    if (c.contains(trigger) || trigger.contains(c)) continue;
+    if (own(c)) continue;
     const b = c.getBoundingClientRect();
     if (b.width === 0 || b.height === 0) continue;
     if (row?.contains(c) && b.width * b.height >= rowArea / 2) continue;
-    const hit = document
-      .elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2)
-      .find((e) => !layer.contains(e));
-    // Scrolled out of its panel or under a sticky bar: not there to cover.
-    if (!hit || !(c.contains(hit) || hit.contains(c))) continue;
-    out.push(b);
+    if (onScreen(c, b)) out.push(b);
+  }
+  for (const c of region.querySelectorAll<HTMLElement>(LABELS)) {
+    if (own(c) || c.closest(CONTROLS)) continue;
+    const b = wordsBox(c);
+    if (b && onScreen(c, b)) out.push(b);
   }
   const r = region.getBoundingClientRect();
   for (const id of (trigger.getAttribute("aria-controls") ?? "").split(/\s+/)) {
@@ -498,6 +445,8 @@ function WithTooltip({
   card,
   hover = true,
   disabled = false,
+  anchor,
+  wordless = false,
   children,
 }: {
   label: React.ReactNode;
@@ -519,6 +468,18 @@ function WithTooltip({
    * nothing opens.
    */
   disabled?: boolean;
+  /**
+   * The part of its trigger it sits beside, when the trigger is a whole
+   * row: Generate's "Only open seats" opens on the row's words too, and
+   * sits beside the switch, clear of the rows above and below it.
+   */
+  anchor?: string;
+  /**
+   * Opens only while its control shows no words of its own (an icon, where
+   * the panel is narrow) or they're cut short (docs/RULES.md, K3): an
+   * instructor's "Reviews" says what it is wherever its word shows.
+   */
+  wordless?: boolean;
   placement?: Pick<
     TooltipPrimitive.Positioner.Props,
     "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
@@ -568,7 +529,7 @@ function WithTooltip({
         frame = requestAnimationFrame(choose);
         return;
       }
-      const t = trigger.getBoundingClientRect();
+      const t = anchorOf(trigger, anchor).getBoundingClientRect();
       const p = popup.getBoundingClientRect();
       const r = region.getBoundingClientRect();
       setPlace(
@@ -577,15 +538,15 @@ function WithTooltip({
             t,
             { width: p.width, height: p.height },
             r,
-            controlBoxes(region, trigger, popup),
-            { side: preferred, align: placement?.align },
+            keepBoxes(region, anchorOf(trigger, anchor), popup),
+            { side: preferred },
             trigger.closest("[data-tooltip-area]")?.getBoundingClientRect(),
           )) || { side: preferred, align: placement?.align ?? "center" },
       );
     };
     frame = requestAnimationFrame(choose);
     return () => cancelAnimationFrame(frame);
-  }, [placing, region, preferred, placement?.align]);
+  }, [placing, region, preferred, placement?.align, anchor]);
   const hold = useLongPress(card ? () => setOpen(true) : null);
   return (
     <Tooltip
@@ -597,6 +558,8 @@ function WithTooltip({
         if (details.reason === "escape-key") details.allowPropagation();
         if (next) {
           if (!hover && details.reason === "trigger-hover") return;
+          if (wordless && triggerRef.current && showsWords(triggerRef.current))
+            return;
           const now = performance.now();
           if (now < quietUntil) return;
           if (now - touchedAt < TOUCH_FOCUS_MS) return;
@@ -642,6 +605,12 @@ function WithTooltip({
       <TooltipContent
         id={id}
         ref={popupRef}
+        anchor={
+          anchor
+            ? () =>
+                triggerRef.current ? anchorOf(triggerRef.current, anchor) : null
+            : undefined
+        }
         // A card is tall: under its control, where a list or a panel has
         // room, rather than over the bar above.
         side={side ?? (card === undefined ? undefined : "bottom")}
@@ -652,7 +621,6 @@ function WithTooltip({
               align: place?.align ?? placement?.align,
               collisionBoundary: region,
               sideOffset: place?.offset ?? OFFSETS[0],
-              alignOffset: place?.shift ?? 0,
               // A little inside the edges it was chosen for, so Base UI
               // never flips it over a hair it reckons differently.
               collisionPadding: PADDING - 2,
@@ -681,6 +649,19 @@ function WithTooltip({
         )}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/** The part of `trigger` a tooltip sits beside: `anchor`, or all of it. */
+function anchorOf(trigger: HTMLElement, anchor: string | undefined): Element {
+  return (anchor && trigger.querySelector(anchor)) || trigger;
+}
+
+/** Whether a control shows words of its own, whole: none cut short. */
+function showsWords(el: HTMLElement): boolean {
+  if (el.innerText.trim() === "") return false;
+  return ![el, ...el.querySelectorAll<HTMLElement>("*")].some(
+    (e) => e.scrollWidth > e.clientWidth + 1,
   );
 }
 

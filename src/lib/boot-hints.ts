@@ -211,6 +211,16 @@ function applyBootHints(
       root.setAttribute(attrs.seatAlerts, "");
     const signedIn = window.localStorage.getItem(signedInKey);
     root.setAttribute(attrs.account, signedIn === "1" ? "in" : "out");
+    // A visit whose address brings a plan (the demo, a shared link) has a
+    // problem count coming, snapshot or not: its slot holds a one-digit
+    // count's width from the first paint (review round 10). Not where it
+    // only might (an account's plans on a new device): a held slot that
+    // turns out empty is a hole, and the count, arriving late, takes free
+    // room beside the bar's end and moves nothing (~/components/app-bar,
+    // `arriving`). The snapshot's width, below, wins where there is one.
+    const params = new URL(window.location.href).searchParams;
+    if (params.has("demo") || params.has("plan"))
+      root.setAttribute(attrs.problems, "first");
     // The snapshot's words go into CSS's `content`, quoted: only what
     // SNAPSHOT_TEXT allows, so a string can't close itself.
     const safe = new RegExp(text, "u");

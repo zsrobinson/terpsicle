@@ -125,10 +125,14 @@ const BAR_ICON_BUTTON = cn(
   "text-muted max-md:size-7",
 );
 
-/** A bar's labeled button ("Sign in", "Feedback"): Rhea's small ghost. */
+/**
+ * A bar's labeled button ("Feedback", the account): Rhea's small ghost, as
+ * wide as its words rounded up to a whole pixel, so nothing after it sits
+ * on a half pixel (docs/RULES.md, L6).
+ */
 const BAR_BUTTON = cn(
   buttonVariants({ variant: "ghost", size: "sm" }),
-  "px-2 text-muted max-md:min-h-7",
+  "w-whole px-2 text-muted max-md:min-h-7",
 );
 
 export { BAR_BUTTON, BAR_ICON_BUTTON, Button, buttonVariants };

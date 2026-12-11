@@ -185,7 +185,12 @@ function useTriggerWidth() {
       const level = crowdLevel(
         document.documentElement.getAttribute(BAR_CROWD_ATTR),
       );
-      rememberWidth(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`, width);
+      // Whole pixels up, as the picker draws itself (`w-whole`), so the
+      // slot it holds on the next first paint puts nothing on a half pixel.
+      rememberWidth(
+        `term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`,
+        Math.ceil(width - 0.01),
+      );
     });
     observer.observe(button);
     // Its parts too: where the box is the slot's, the tag giving way

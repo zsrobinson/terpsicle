@@ -29,25 +29,30 @@ export const SEGMENTS =
 export const SEGMENT = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
-  // Rhea's tabs trigger: 1px short of the track, its corner the track's
-  // less the track's padding (concentric: 18 - 3 = 15px). `px-3`, not
+  // Rhea's tabs trigger, its corner the track's less the track's padding
+  // (concentric: 18 - 3 = 15px). The track's full inner height, not
+  // Rhea's 1px short of it: centred, 1px short put every segment on a
+  // half pixel (y = 161.5 in Travel, review r10; L6's whole pixels). `px-3`, not
   // Rhea's `px-1.5`, so the widest word ("System") still has room at its
   // sides in columns of equal width (C4). One size of words, `text-sm`, in
   // every segmented control.
-  "relative inline-flex h-[calc(100%-1px)] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
   // Its own hover, in every segmented control (review r9: Travel's Slower,
   // Faster and "+2 min" lit nothing under the pointer): a step darker than
   // the track, in both themes, as the menu's Theme row draws its
   // highlighted segment. The current one stays raised (C3: never darker
-  // than hovered).
-  "hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
+  // than hovered). In dark both are lighter than the track, so the hover
+  // stays nearer it (4% toward ink, L +0.03 on the 0.27 track) and the
+  // current one goes further (14%, L +0.10): at 6% and 10% the hover
+  // (0.316) read as the current one (0.345) (review r10).
+  "hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)] dark:hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_4%)]",
   // The current one is Rhea's active trigger, raised off the track: paper
   // with a small shadow in light; in dark, a step lighter than the track
   // with the field's edge. Its words go medium and ink (C3, C4). Columns
   // are equal, so the weight never moves a neighbour.
-  "aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:shadow-sm dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_10%)]",
-  "aria-checked:bg-raised aria-checked:font-medium aria-checked:text-fg aria-checked:shadow-sm dark:aria-checked:border-input dark:aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_10%)]",
+  "aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:shadow-sm dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_14%)]",
+  "aria-checked:bg-raised aria-checked:font-medium aria-checked:text-fg aria-checked:shadow-sm dark:aria-checked:border-input dark:aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_14%)]",
   // Neighbors paint over an outline drawn outside the box.
   "focus-visible:z-10",
 );

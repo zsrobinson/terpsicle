@@ -68,3 +68,20 @@ describe("SearchField", () => {
     ).toBeNull();
   });
 });
+
+describe("SearchField's shortcut hint", () => {
+  it("shows only where there's a keyboard: never on a touch screen or a phone's layout (review round 10)", () => {
+    render(
+      <TooltipProvider>
+        <SearchField
+          aria-label="Search courses"
+          value=""
+          readOnly
+          hint={<kbd>/</kbd>}
+        />
+      </TooltipProvider>,
+    );
+    const hint = screen.getByText("/").parentElement;
+    expect(hint).toHaveClass("pointer-coarse:hidden", "max-md:hidden");
+  });
+});

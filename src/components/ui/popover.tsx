@@ -3,7 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import * as React from "react";
 import { POPUP_CARD, POPUP_LAYER, POPUP_MOTION, POSITIONER } from "./popup";
-import { focusBackQuietly, focusQuietly } from "./popup-focus";
+import { focusBackQuietly, noteOpener } from "./popup-focus";
 
 // The kit's popover, on Base UI, in Ink: a raised card with a hairline and
 // the same quick pop-in as menus. A press outside closes it (`pressedOn`
@@ -100,6 +100,7 @@ function PopoverContent({
 }: ContentProps) {
   const shared = React.useContext(PopoverShared);
   const popup = React.useRef<HTMLDivElement>(null);
+  const opener = React.useRef<HTMLElement>(null);
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
@@ -118,8 +119,8 @@ function PopoverContent({
           data-slot="popover-content"
           // Opening moves focus inside, and closing moves it back. A tooltip
           // opening on that focus would sit on top and take the first Esc.
-          initialFocus={focusQuietly(initialFocus)}
-          finalFocus={focusBackQuietly(finalFocus, popup)}
+          initialFocus={noteOpener(initialFocus, opener)}
+          finalFocus={focusBackQuietly(finalFocus, popup, opener)}
           // Rhea's popover surface and spacing, at the app's 14px panel corner.
           className={cn(
             POPUP_CARD,

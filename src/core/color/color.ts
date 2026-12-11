@@ -91,16 +91,6 @@ export function courseColorTokens(color: CourseColor): CourseColorTokens {
   };
 }
 
-/** FNV-1a: a small, stable string hash. */
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
 /**
  * Each color's hue in OKLCH degrees: its bar's (`-border`, src/styles.css),
  * which its fill and ring share. Only for keeping neighbours apart.
@@ -131,150 +121,76 @@ export function hueGap(a: CourseColor, b: CourseColor): number {
 export const NEXT_COURSE_MIN_HUE_GAP = 90;
 
 /**
- * The color a course gets when first added to a plan (DATA §5): the palette
- * color least used by the plan's other courses (a retired id counts as the
- * color it paints as) (`colorsInPlan`, in plan
- * order, so the last is the course added most recently). Among those, one a
- * quarter turn or more from the last course's hue, then the one farthest
- * from every color in the plan, so a plan's few courses read as far-apart
- * hues. Ties start from a spot picked by hashing the course code, so the
- * same course tends to get the same color.
+ * Minutes between one class's end and the next's start that still count as
+ * back to back: UMD's passing time is 10 minutes (MWF) or 15 (TuTh).
  */
-export function defaultCourseColor(
-  courseCode: CourseCode,
-  colorsInPlan: Iterable<CourseColor>,
-): PaletteColor {
-  const used = [...colorsInPlan].map(paintedColor);
-  const uses = new Map<PaletteColor, number>();
-  for (const c of used) uses.set(c, (uses.get(c) ?? 0) + 1);
-  const last = used.at(-1);
-  const n = COURSE_PALETTE.length;
-  const startAt = hash(courseCode) % n;
-  let best: PaletteColor = COURSE_PALETTE[startAt] ?? "blue";
-  let bestUses = Number.POSITIVE_INFINITY;
-  let bestScore = -1;
-  for (let k = 0; k < n; k++) {
-    const color = COURSE_PALETTE[(startAt + k) % n] ?? "blue";
-    const u = uses.get(color) ?? 0;
-    const score =
-      last === undefined
-        ? 0
-        : (hueGap(color, last) >= NEXT_COURSE_MIN_HUE_GAP ? 360 : 0) +
-          Math.min(...used.map((c) => hueGap(color, c)));
-    if (u < bestUses || (u === bestUses && score > bestScore)) {
-      best = color;
-      bestUses = u;
-      bestScore = score;
-    }
-  }
-  return best;
-}
+export const BACK_TO_BACK_MINUTES = 15;
 
-/**
- * The colors one schedule paints its courses (or one four-year plan its
- * departments) with, every one a palette color. `keys` are in list order;
- * `days`, when known, are each one's meeting days. In three passes, so a
- * course's color doesn't move when an unrelated course joins later:
- *
- * 1. Stored palette colors, as picked.
- * 2. Stored retired ids (cyan, teal, lime, indigo), by key: the color it
- *    stands in for if this schedule isn't painting that yet, else the
- *    nearest by hue that it isn't, so a saved cyan beside a blue doesn't
- *    turn into a second blue (review r9).
- * 3. The rest (nothing stored: a shared link, a generated plan, or a
- *    seventh course), in list order: `defaultCourseColor`'s pick while a
- *    color is free.
- *
- * Only past six do two keys share a color (`repeatColor`), and then never
- * neighbours in the list, and as few shared meeting days as can be.
- */
-export function resolveCourseColors<K extends string>(
-  keys: Iterable<K>,
-  stored: Readonly<Partial<Record<K, CourseColor>>>,
-  days?: Readonly<Partial<Record<K, readonly string[]>>>,
-): Record<K, PaletteColor> {
-  const order = [...new Set(keys)];
-  const out = {} as Record<K, PaletteColor>;
-  const claimed = new Set<PaletteColor>();
-  const take = (key: K, color: PaletteColor) => {
-    out[key] = color;
-    claimed.add(color);
-  };
-  for (const key of order) {
-    const color = stored[key];
-    if (color && isPaletteColor(color)) take(key, color);
-  }
-  const retired = order
-    .filter((key) => {
-      const color = stored[key];
-      return color !== undefined && !isPaletteColor(color);
-    })
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  for (const key of retired) {
-    const want = paintedColor(stored[key] ?? "blue");
-    const free = COURSE_PALETTE.filter((c) => !claimed.has(c)).sort(
-      (a, b) => hueGap(a, want) - hueGap(b, want),
-    );
-    take(
-      key,
-      free.includes(want)
-        ? want
-        : (free[0] ?? repeatColor(key, order, out, days, want)),
-    );
-  }
-  for (const key of order) {
-    if (out[key] !== undefined) continue;
-    const placed = order.flatMap((k) => (out[k] === undefined ? [] : [out[k]]));
-    take(
-      key,
-      claimed.size < COURSE_PALETTE.length
-        ? defaultCourseColor(key, placed)
-        : repeatColor(key, order, out, days, null),
-    );
-  }
-  return out;
-}
-
-/**
- * A seventh course's color, or later's, when all six are taken: not the
- * color of either neighbour in the list (so two rows side by side never
- * match), then the one whose courses share the fewest meeting days with
- * this one (so the two are seldom on the calendar at once), then the one
- * used least, then `prefer` (a retired id's stand-in), then by hash.
- */
-function repeatColor<K extends string>(
-  key: K,
-  order: readonly K[],
-  out: Readonly<Partial<Record<K, PaletteColor>>>,
-  days: Readonly<Partial<Record<K, readonly string[]>>> | undefined,
-  prefer: PaletteColor | null,
-): PaletteColor {
-  const at = order.indexOf(key);
-  const neighbours = new Set(
-    [order[at - 1], order[at + 1]].flatMap((k) =>
-      k === undefined || out[k] === undefined ? [] : [out[k]],
-    ),
+/** Whether two courses meet at overlapping or back-to-back times on a day. */
+export function meetNextTo(
+  a: readonly Meeting[],
+  b: readonly Meeting[],
+): boolean {
+  return a.some(
+    (m) =>
+      m.timed &&
+      b.some(
+        (n) =>
+          n.timed &&
+          m.days.some((d) => n.days.includes(d)) &&
+          m.start <= n.end + BACK_TO_BACK_MINUTES &&
+          n.start <= m.end + BACK_TO_BACK_MINUTES,
+      ),
   );
-  const mine = new Set(days?.[key] ?? []);
-  const cost = (color: PaletteColor): [number, number, number, number] => {
-    const holders = order.filter((k) => k !== key && out[k] === color);
-    const shared = holders.reduce(
-      (n, k) => n + (days?.[k] ?? []).filter((d) => mine.has(d)).length,
-      0,
-    );
+}
+
+/** A course on a schedule, as its color is picked: its color and meetings. */
+export type ColoredCourse = {
+  readonly color: CourseColor;
+  readonly meetings: readonly Meeting[];
+};
+
+/**
+ * The color a course gets when it's added to a schedule, picked once and
+ * stored (review r10: colors worked out afresh on every paint moved when a
+ * course joined). `existing` is the schedule's courses in list order, so
+ * the last is the one added most recently; `meetings` the new course's.
+ *
+ * 1. The palette color the schedule's courses use least (a retired id
+ *    counts as the color it paints as), so six courses get six colors.
+ * 2. Among those, the one worn by the fewest courses that meet beside the
+ *    new one (overlapping, or back to back, on a day they share), so two
+ *    courses of one color are seldom side by side on the calendar.
+ * 3. Then one a quarter turn or more from the last course's hue, then the
+ *    one farthest round the wheel from every color the schedule shows, so a
+ *    few courses read as far-apart hues (review r8).
+ * 4. Then the palette's order.
+ *
+ * Every preview of a course not yet on the schedule (its dot, its ghosts)
+ * asks this with the same arguments its add will, so it shows the color
+ * the course will get.
+ */
+export function nextCourseColor(
+  existing: readonly ColoredCourse[],
+  meetings: readonly Meeting[] = [],
+): PaletteColor {
+  const used = existing.map((c) => paintedColor(c.color));
+  const last = used.at(-1);
+  const cost = (color: PaletteColor): readonly number[] => {
+    const holders = existing.filter((c) => paintedColor(c.color) === color);
+    const gap = Math.min(360, ...used.map((c) => hueGap(color, c)));
     return [
-      neighbours.has(color) ? 1 : 0,
-      shared,
       holders.length,
-      color === prefer ? 0 : 1,
+      holders.filter((c) => meetNextTo(c.meetings, meetings)).length,
+      last !== undefined && hueGap(color, last) >= NEXT_COURSE_MIN_HUE_GAP
+        ? 0
+        : 1,
+      -gap,
     ];
   };
-  const n = COURSE_PALETTE.length;
-  const startAt = hash(key) % n;
-  let best: PaletteColor = COURSE_PALETTE[startAt] ?? "blue";
+  let best: PaletteColor = COURSE_PALETTE[0];
   let bestCost = cost(best);
-  for (let k = 1; k < n; k++) {
-    const color = COURSE_PALETTE[(startAt + k) % n] ?? "blue";
+  for (const color of COURSE_PALETTE.slice(1)) {
     const c = cost(color);
     const i = c.findIndex((v, j) => v !== bestCost[j]);
     if (i >= 0 && (c[i] ?? 0) < (bestCost[i] ?? 0)) {
@@ -285,24 +201,82 @@ function repeatColor<K extends string>(
   return best;
 }
 
+/** A course with its meetings, for `courseColors`. */
+export type CourseMeetings = {
+  readonly courseCode: CourseCode;
+  readonly meetings: readonly Meeting[];
+};
+
+/** A plan's course as `courseColors` takes it: its placed section's meetings. */
+export function planCourseMeetings(course: {
+  courseCode: CourseCode;
+  snapshot: { meetings: readonly Meeting[] } | null;
+}): CourseMeetings {
+  return {
+    courseCode: course.courseCode,
+    meetings: course.snapshot?.meetings ?? [],
+  };
+}
+
 /**
- * Each placed course's meeting days, for `resolveCourseColors`: a saved
- * course, or one that meets at no set time, has none.
+ * A course's meetings for its color before it's on the schedule: every
+ * section's, as its ghosts show them. Adding it from Search or its details
+ * passes these too, so its dot and ghosts show the color it gets.
  */
-export function courseDays(
-  courses: readonly {
-    courseCode: CourseCode;
-    snapshot: { meetings: readonly Meeting[] } | null;
-  }[],
-): Record<CourseCode, readonly string[]> {
-  return Object.fromEntries(
-    courses.map((c) => [
-      c.courseCode,
-      [
-        ...new Set(
-          (c.snapshot?.meetings ?? []).flatMap((m) => (m.timed ? m.days : [])),
-        ),
-      ],
-    ]),
+export function courseMeetings(course: {
+  sections: readonly { meetings: readonly Meeting[] }[];
+}): readonly Meeting[] {
+  return course.sections.flatMap((s) => s.meetings);
+}
+
+/**
+ * The colors a list of courses paints with: a stored color as it paints
+ * (`paintedColor`), and for a course with none (a shared link, a generated
+ * schedule, a course being added) the color adding it gives it: in list
+ * order, `nextCourseColor` against the stored colors and the courses before
+ * it. A course with a stored color never moves, so on a person's own
+ * schedules, where every course has one, nothing does.
+ */
+export function courseColors(
+  courses: Iterable<CourseMeetings>,
+  stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
+): Record<CourseCode, PaletteColor> {
+  const list = [...new Map([...courses].map((c) => [c.courseCode, c]))].map(
+    ([, c]) => c,
   );
+  const out: Record<CourseCode, PaletteColor> = {};
+  for (const { courseCode } of list) {
+    const own = stored[courseCode];
+    if (own) out[courseCode] = paintedColor(own);
+  }
+  for (const { courseCode, meetings } of list) {
+    if (out[courseCode] !== undefined) continue;
+    out[courseCode] = nextCourseColor(
+      list.flatMap((c) => {
+        const color = out[c.courseCode];
+        return color === undefined ? [] : [{ color, meetings: c.meetings }];
+      }),
+      meetings,
+    );
+  }
+  return out;
+}
+
+/**
+ * The color a course would get if added to the schedule now, with
+ * `meetings` as its add passes them: its stored color if it has one (colors
+ * are per course, the same on every schedule), else `nextCourseColor` after
+ * the schedule's courses. What its dot and ghosts show. A course already on
+ * the schedule gets the color it paints with.
+ */
+export function colorForNewCourse(
+  courseCode: CourseCode,
+  meetings: readonly Meeting[],
+  schedule: readonly CourseMeetings[],
+  stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
+): PaletteColor {
+  const color = courseColors([...schedule, { courseCode, meetings }], stored)[
+    courseCode
+  ];
+  return color ?? nextCourseColor([], meetings);
 }

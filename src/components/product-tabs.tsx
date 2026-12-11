@@ -76,8 +76,8 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
           "data-product-tab": p.id,
           className: cn(
             // Rhea's tabs trigger at the bar's one height, a 28px pill,
-            // `px-1.5` (docs/RULES.md, R1 and L6).
-            "flex h-7 shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+            // `px-1.5` (docs/RULES.md, R1 and L6), on whole pixels.
+            "flex h-7 w-whole shrink-0 items-center px-1.5 font-medium text-sm text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
             RADIUS.control,
             CURRENT[p.id],
             listed.has(p.id) ? null : "hidden [:root[data-boot-plan]_&]:flex",

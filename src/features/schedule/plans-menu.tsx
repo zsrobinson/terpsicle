@@ -102,14 +102,16 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           aria-label={`${term.name}, ${active?.name ?? "no schedule yet"}`}
           // One control of the bar's one height, 28px, on one line
           // (docs/RULES.md, L6; review round 9: two lines made it 36px
-          // beside 28px controls). The schedule's name is whole at every
-          // width (review round 4: "Pl…" at 320px), so what comes after it
+          // beside 28px controls). What comes after the schedule's name
           // gives way first, by wrapping out of the control's one line:
           // the term's tag, then the term (both are in the sheet, and in
-          // the control's name). Its container is the bar's plans slot
-          // (./top-bar).
+          // the control's name); then the name, with an ellipsis, and the
+          // chevron always stays (review round 10: a 24-letter name cut
+          // hard at 320px, and at 768px its chevron drawn past the control
+          // over the save dot). Its container is the bar's plans slot
+          // (./top-bar). As wide as its words, on whole pixels (L6).
           className={cn(
-            "flex h-7 min-w-0 items-center gap-1 whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
+            "flex h-7 w-whole min-w-0 max-w-full items-center gap-1 whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
             // A phone's bar gives a schedule's name every pixel it can:
             // "Copy of Schedule A" whole at 375px.
             "max-[400px]:gap-0.5 max-[400px]:px-1",
@@ -119,14 +121,17 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           {active && active.id === marked ? <MainPlanMark /> : null}
           <span
             data-plan-name=""
-            // Gives way only once what's after it has gone.
-            className="emph-label min-w-0 shrink-[0.001] truncate text-sm"
+            // Gives way only once what's after it has gone: the term's
+            // line shrinks a million times faster. A factor under 1 here
+            // gave way by only that fraction of what it had to (CSS's
+            // flex rule), so the name ran out of the control instead.
+            className="emph-label min-w-0 truncate text-sm"
           >
             {active?.name ?? "No schedule yet"}
           </span>
           {/* One line, as tall as the control, giving way before the
               name: a part that doesn't fit wraps below it, out of sight. */}
-          <span className="flex h-5 min-w-0 shrink-[100] flex-wrap items-center gap-x-1 overflow-hidden">
+          <span className="flex h-5 min-w-0 shrink-[1000000] flex-wrap items-center gap-x-1 overflow-hidden">
             {/* First on the line, so the term after it can wrap away
                 whole rather than be cut. */}
             <span className="h-5 w-0" />
@@ -138,14 +143,11 @@ export function PlansMenu({ termId }: { termId: TermId }) {
             </span>
             <TermTag tag={termTagOf(term.id, tags)} className="my-px" />
           </span>
-          {/* Not on the narrowest phones: there the schedule's whole name
-              takes its room ("Schedule A" at 320px; review round 4's rule:
-              the name, never cut). The control still opens the sheet, and
-              says so to a screen reader. */}
+          {/* At every width: it says the control opens a sheet. */}
           <ChevronDown
             size={14}
             aria-hidden="true"
-            className="shrink-0 text-muted max-[359px]:hidden"
+            className="shrink-0 text-muted"
           />
         </button>
       }
@@ -216,7 +218,9 @@ export function PlansMenu({ termId }: { termId: TermId }) {
                   <MainPlanMark />
                 </span>
               }
-              hint={`Chat, Plan, Todo and your calendar will use it for ${termLabel(active.termId)}.`}
+              // Its tooltip in a menu (one 32px item, docs/RULES.md K5);
+              // a phone's sheet shows it as its line.
+              tooltip={`Chat, Plan, Todo and your calendar will use it for ${termLabel(active.termId)}.`}
               onSelect={() => makeMainPlan(active.id, "menu")}
             >
               Make main schedule

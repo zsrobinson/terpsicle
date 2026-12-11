@@ -270,3 +270,46 @@ test("Generate's labels and the open plan's tab show the pointer edge to edge", 
   });
   expect(dead).toEqual([]);
 });
+
+// Review r10 (docs/RULES.md, P1): Plan's course rows showed `grab` though a
+// click opens the course's details. A row that opens on click shows the
+// pointer across it, round its ⋯ too; there's no drag handle to grab.
+test("Plan's course rows show the pointer, never grab", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a pointer's cursor, on a desktop");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
+  await page.goto("/plan");
+  await page.getByLabel("I started at UMD in").click();
+  await page.getByRole("option", { name: "Fall 2025" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page.locator("[data-sample=cmsc-2026]").click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
+  const rows = page.locator("li[data-entry-id]");
+  await expect(rows.first()).toBeVisible();
+  const off = await rows.evaluateAll((lis) =>
+    lis.slice(0, 6).flatMap((li) => {
+      const box = li.getBoundingClientRect();
+      const out: string[] = [];
+      // Inside the row's 10px corners, every 2px.
+      for (const dy of [-6, 0, 6])
+        for (let x = Math.ceil(box.left) + 4; x < box.right - 4; x += 2) {
+          const hit = document.elementFromPoint(
+            x,
+            box.top + box.height / 2 + dy,
+          );
+          const cursor = hit ? getComputedStyle(hit).cursor : "none";
+          if (cursor !== "pointer")
+            out.push(`${Math.round(x - box.left)},${dy}: ${cursor}`);
+        }
+      if (getComputedStyle(li).cursor.startsWith("grab"))
+        out.push(`row: ${getComputedStyle(li).cursor}`);
+      return out;
+    }),
+  );
+  expect(off).toEqual([]);
+});

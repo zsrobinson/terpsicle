@@ -335,6 +335,9 @@
 }
 .mk-bar {
   height: var(--mk-bar);
+  /* Its parts give way as the real bar's do (the problem count's word,
+     then the credits), whole, so none wraps or runs under another. */
+  container-type: inline-size;
 }
 .mk-bar-wide,
 .mk-rail,
@@ -350,6 +353,18 @@
   }
   .mk-bar-term {
     display: inline-flex;
+  }
+}
+/* The bar's content box, with every part: 636px; without the count's
+   word, 578px; without the credits too, 506px. */
+@container (max-width: 639px) {
+  .mk-bar-wide.mk-bar-problem-word {
+    display: none;
+  }
+}
+@container (max-width: 584px) {
+  .mk-bar-wide.mk-bar-credits {
+    display: none;
   }
 }
 @media (min-width: 1024px) {

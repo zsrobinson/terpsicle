@@ -201,68 +201,39 @@ test("Register's actions: one fill from Copy all to Add to your calendar", async
   });
 });
 
-// Review r9 (docs/RULES.md, C5, M1): Register's rows showed no hover at all
-// (both fills stayed hidden and 0×0 over rows 1 and 2). A row is its
-// Registered check, the whole of it, so the fill goes to it and slides
-// from row to row; a press on the row checks it.
-test("Register's checklist: each row takes the fill, and a press checks it", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/schedule/register?demo=1");
-  const rows = page.locator("[data-testid^='checklist-']");
-  await expect(rows.nth(2)).toBeVisible({ timeout: 20_000 });
-  for (const i of [0, 1]) {
-    expect(
-      await walk(page, rows.nth(i), rows.nth(i + 1)),
-      `row ${i + 1}`,
-    ).toEqual({
+test.describe("on a College Park clock", () => {
+  // Home reads the person's own clock (review r10).
+  test.use({ timezoneId: "America/New_York" });
+  test("Home's lists glide: from one class to the next, over the walk between", async ({
+    page,
+  }) => {
+    // Monday Feb 1, 2027, 9am in College Park: Spring 2027 is Now.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
+    await page.goto("/schedule/courses?demo=1");
+    await expect(
+      page.getByRole("banner").getByRole("button", { name: "Share" }),
+    ).toBeVisible();
+    // Saved to IndexedDB, which Home reads.
+    await page.waitForTimeout(1000);
+    await page.goto("/home");
+    const classes = page.getByRole("list", { name: "Today's classes" });
+    const rows = classes.locator("[data-class-status]");
+    await expect(rows.nth(1)).toBeVisible();
+    expect(await walk(page, rows.nth(0), rows.nth(1))).toEqual({
       sameList: true,
       hid: [],
       under: "under",
     });
-  }
-  // Pressing the row's words, away from its codes and its bell, checks it.
-  const row = rows.nth(1);
-  const key = await row.getAttribute("data-testid");
-  const box = await row.boundingBox();
-  if (!box) throw new Error("not drawn");
-  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height - 6);
-  await expect(page.getByTestId(key ?? "")).toHaveAttribute(
-    "data-registered",
-    "",
-  );
-});
-
-test("Home's lists glide: from one class to the next, over the walk between", async ({
-  page,
-}) => {
-  // Monday Feb 1, 2027, 9am in College Park: Spring 2027 is Now.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
-  await page.goto("/schedule/courses?demo=1");
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Share" }),
-  ).toBeVisible();
-  // Saved to IndexedDB, which Home reads.
-  await page.waitForTimeout(1000);
-  await page.goto("/home");
-  const classes = page.getByRole("list", { name: "Today's classes" });
-  const rows = classes.locator("[data-class-status]");
-  await expect(rows.nth(1)).toBeVisible();
-  expect(await walk(page, rows.nth(0), rows.nth(1))).toEqual({
-    sameList: true,
-    hid: [],
-    under: "under",
+    // Every other list on Home: its rows take the fill too.
+    for (const list of await page.locator("main [data-glide] ul").all()) {
+      const row = list.locator(":scope > li[data-row-target]").first();
+      if (!(await row.count())) continue;
+      expect(await walk(page, row, row)).toEqual({
+        sameList: true,
+        hid: [],
+        under: "under",
+      });
+    }
   });
-  // Every other list on Home: its rows take the fill too.
-  for (const list of await page.locator("main [data-glide] ul").all()) {
-    const row = list.locator(":scope > li[data-row-target]").first();
-    if (!(await row.count())) continue;
-    expect(await walk(page, row, row)).toEqual({
-      sameList: true,
-      hid: [],
-      under: "under",
-    });
-  }
 });

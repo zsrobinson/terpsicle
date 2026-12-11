@@ -10,7 +10,12 @@ import {
 } from "react";
 import { PanelBody } from "~/components/panel";
 import { groupSectionsByInstructor } from "~/core/catalog";
-import { defaultCourseColor, resolveCourseColors } from "~/core/color";
+import {
+  COURSE_PALETTE,
+  colorForNewCourse,
+  courseMeetings,
+  planCourseMeetings,
+} from "~/core/color";
 import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import type {
   Course,
@@ -143,15 +148,16 @@ function Details({
   const entry = current?.plan.courses.find((c) => c.courseCode === course.code);
   const inPlan = Boolean(entry);
   const readOnly = current?.readOnly ?? true;
-  // As the calendar picks it for the course's ghosts: away from the plan's
-  // own colors, so the dot here and the sections there agree.
-  const color =
-    (current
-      ? resolveCourseColors(
-          [...current.plan.courses.map((c) => c.courseCode), course.code],
-          current.colors,
-        )[course.code]
-      : undefined) ?? defaultCourseColor(course.code, []);
+  // The color it has, or the one adding it gives it, as its ghosts show
+  // (`colorForNewCourse`, with the meetings its add passes).
+  const color = current
+    ? colorForNewCourse(
+        course.code,
+        courseMeetings(course),
+        current.plan.courses.map(planCourseMeetings),
+        current.colors,
+      )
+    : COURSE_PALETTE[0];
   const ptLoading =
     planetTerp.state === "loading" || planetTerp.state === "idle";
   const [openReviews, setOpenReviews] = useState<ReadonlySet<string>>(
@@ -266,12 +272,20 @@ function ChatWayIn({
   inPlan: boolean;
 }) {
   const chatTermId = useChatTerm();
+  const known = useAccount((s) => s.status !== "loading");
   const chatOn =
     useAccount((s) => s.flags.chat !== "off") && chatTermId === termId;
+  // Its room from the first paint, as a skeleton of its button while the
+  // account says whether Chat is on and its code comes in: it arrived
+  // 0.5s after the rest and pushed the facts and sections down 36px
+  // (docs/RULES.md, L2; review round 10).
+  const pending = <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
+  if (!known && chatTermId === termId)
+    return <div className="mt-2">{pending}</div>;
   if (!chatOn) return null;
   return (
     <div className="mt-2">
-      <Suspense fallback={null}>
+      <Suspense fallback={pending}>
         <CourseChatEntry
           termId={termId}
           courseCode={courseCode}
@@ -336,12 +350,11 @@ function Actions({
     );
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <WithTooltip
-        label={`Remove ${course.code} from ${name}. You can undo this`}
-        shortcut="⌘Z"
-      >
+      {/* One short line, whatever the plan's name: above the button, a
+          longer one lay over the course's color (docs/RULES.md, K3). */}
+      <WithTooltip label="You can undo this" shortcut="⌘Z">
         {/* "Remove" on screen, so it and "Bookmark instead" share a line
-            in the sidebar; the plan is in its name and tooltip. */}
+            in the sidebar; the plan is in its name. */}
         <Button
           variant="outline"
           size="sm"

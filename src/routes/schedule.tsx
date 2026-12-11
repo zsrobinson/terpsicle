@@ -1,9 +1,10 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { type JSX, useCallback, useEffect, useState } from "react";
 // Not the barrel: the route tree carries this schema to every page.
 import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
 import { scheduleHead } from "~/core/seo/products";
 import { App } from "~/features/schedule/app";
+import { SCHEDULE_FIRST_FRAME_END } from "~/features/site/route-states";
 import { initAnalytics, track } from "~/lib/analytics";
 import { clientConfig } from "~/lib/config";
 import { routeHead } from "~/lib/route-head";
@@ -14,6 +15,20 @@ import { routeHead } from "~/lib/route-head";
 // view keeps: the term, the open plan, `?plan=` for a shared plan (DATA.md
 // §8) and `?demo=1`. Old-style `/schedule?tab=&course=` links redirect in
 // schedule.index.tsx. src/features/schedule/README.md, "URL state".
+/**
+ * The browser paints nothing of the page until its loading frame is all
+ * parsed (`blocking="render"` on an expected element, the platform's own
+ * way): the server streams it, and a slow phone painted the bar with no
+ * day under it for a frame or two (review round 10,
+ * e2e/phone-first-load.spec.ts). Where the browser doesn't know `expect`,
+ * it's ignored.
+ */
+const FIRST_FRAME_LINK = {
+  rel: "expect",
+  href: `#${SCHEDULE_FIRST_FRAME_END}`,
+  blocking: "render",
+} as JSX.IntrinsicElements["link"];
+
 export const Route = createFileRoute("/schedule")({
   // Everything lives in the browser (IndexedDB, web worker); the Worker only
   // serves the shell (BUILD.md §4).
@@ -22,13 +37,15 @@ export const Route = createFileRoute("/schedule")({
   // what crawlers and link previews read. The children have none of their
   // own (it wouldn't reach the server), so this one decides for them: one
   // canonical page, and noindex wherever the URL carries someone's plan.
-  head: ({ match, matches }) =>
-    routeHead(
+  head: ({ match, matches }) => {
+    const head = routeHead(
       scheduleHead({
         routeId: matches.at(-1)?.routeId,
         shared: match.search.plan !== undefined,
       }),
-    ),
+    );
+    return { ...head, links: [...head.links, FIRST_FRAME_LINK] };
+  },
   // While it loads, the scheduler's own bar, not the family bar's other shape.
   staticData: { pending: "schedule" },
   validateSearch: ScheduleSearchSchema,

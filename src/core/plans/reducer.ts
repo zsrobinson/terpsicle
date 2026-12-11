@@ -1,10 +1,11 @@
-import { courseDays, resolveCourseColors } from "../color/color";
+import { courseColors, planCourseMeetings } from "../color/color";
 import type {
   Block,
   CourseCode,
   CourseColor,
   IsoDateTime,
   LocalId,
+  Meeting,
   Plan,
   PlanCourse,
   SectionCode,
@@ -61,6 +62,12 @@ export type PlanAction =
       courseCode: CourseCode;
       section: PlacedSection | null;
       now: IsoDateTime;
+      /**
+       * Every section's meetings (`courseMeetings`), which picking its color
+       * keeps clear of: what its dot and ghosts were shown with. Without
+       * them (an MCP client, Plan's handoff), its placed section's.
+       */
+      meetings?: readonly Meeting[];
     }
   | {
       type: "course/remove";
@@ -195,19 +202,28 @@ function setRegistered(
   };
 }
 
+/**
+ * Gives a course its color if it has none yet, once, as it joins a plan:
+ * the one the plan paints it with (`courseColors`, so `nextCourseColor`
+ * against the courses before it), which is what its dot and ghosts showed.
+ * Colors are per course, so one it already has stays, and no other
+ * course's color moves.
+ */
 function withColor(
   state: PlansState,
   planId: LocalId,
   courseCode: CourseCode,
+  meetings?: readonly Meeting[],
 ): PlansState {
   if (state.colors[courseCode]) return state;
   const courses = state.plans.find((p) => p.id === planId)?.courses ?? [];
-  // As the plan paints its courses (resolveCourseColors): a free color
-  // while one is, and past six, one no neighbour in the list wears.
-  const color = resolveCourseColors(
-    courses.map((c) => c.courseCode),
+  const color = courseColors(
+    courses.map((c) =>
+      c.courseCode === courseCode && meetings
+        ? { courseCode, meetings }
+        : planCourseMeetings(c),
+    ),
     state.colors,
-    courseDays(courses),
   )[courseCode];
   if (!color) return state;
   return {
@@ -345,7 +361,12 @@ export function plansReducer(
         ...cs,
         entry,
       ]);
-      return withColor(added, action.planId, action.courseCode);
+      return withColor(
+        added,
+        action.planId,
+        action.courseCode,
+        action.meetings,
+      );
     }
     case "course/remove":
       return updatePlan(state, action.planId, action.now, (cs) =>

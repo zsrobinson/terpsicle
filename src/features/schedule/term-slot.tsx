@@ -40,7 +40,9 @@ export function TermSlot({
       data-filled={filled ? "" : undefined}
       {...data}
       className={cn(
-        "flex h-7 w-[126px] min-w-0 shrink items-center 2xl:w-[158px]",
+        // The default term's drawn width, whole pixels up: "Spring 2027
+        // Next ▾" is 160.47px from 1536px, and cut at 158 (review round 10).
+        "flex h-7 w-[126px] min-w-0 shrink items-center 2xl:w-[161px]",
         filled
           ? "[:root[data-boot-term-w]_&]:w-auto"
           : "[:root[data-boot-term-w]_&]:w-(--boot-w-term)",
@@ -58,7 +60,7 @@ export function TermSlot({
  * the kit's focus ring, at most its slot's width.
  */
 export const TERM_TRIGGER = cn(
-  "flex h-7 min-w-0 max-w-full items-center gap-1 px-2.5 [:root:not([data-boot-term-w])_[data-term-slot]_&]:w-full has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
+  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1 px-2.5 [:root:not([data-boot-term-w])_[data-term-slot]_&]:w-full has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
   RADIUS.control,
 );
 

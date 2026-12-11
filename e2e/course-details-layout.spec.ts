@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { encodeShare } from "../src/core/share/share";
 import { openScheduleTool } from "./sidebar";
 
 // Course details and the Courses tab at the sidebar's narrowest and default
@@ -297,13 +298,19 @@ for (const width of [320, 360, 480]) {
   });
 }
 
-test("the course's code never moves as a section goes in and out", {
+// The code is the drill-in's header's alone: said again 50px under it, it
+// read as two things (review round 10). The line it was on (its color dot
+// once placed, the credits) holds still.
+test("the course's line never moves as a section goes in and out", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the desktop sidebar");
   await openAt(page, "/schedule/course/CMSC132?demo=1", 360);
-  const code = page.locator("header [data-vt-course] .ident").first();
-  await expect(code).toHaveText("CMSC132");
+  await expect(page.locator("header [data-vt-course]")).not.toContainText(
+    "CMSC132",
+  );
+  const code = page.locator("header [data-vt-course] .tnum").first();
+  await expect(code).toHaveText(/credits?$/);
   const x = async () => (await code.boundingBox())?.x ?? -1;
   const before = await x();
 
@@ -677,3 +684,191 @@ for (const width of [320, 360, 480]) {
       }
   });
 }
+
+// A list's rows are one height and paint at it (docs/RULES.md, R-E and
+// L2): every placed row has its problems line from the first frame (a
+// skeleton while they're worked out, "No problems" when there are none),
+// on one line of whole phrases, the rest behind "+N more". They painted at
+// 88px and grew to 104-136px as problems came in, wrapped mid-phrase
+// ("Tight / connection from CMSC330") and ended a line on "·" (review
+// round 10). Eight courses with several problems each, in a shared link.
+const EIGHT = encodeShare({
+  v: 1,
+  termId: "202701",
+  sections: [
+    "CMSC351-0301",
+    "CMSC330-0103",
+    "STAT400-0101",
+    "ENGL393-0101",
+    "ECON200-0101",
+    "PSYC100-0101",
+    "HIST200-0101",
+    "MATH240-0101",
+  ],
+});
+
+for (const width of [1100, 1280, 1920]) {
+  test(`the Courses tab's rows paint at one height and keep it, at ${width}px`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await page.setViewportSize({ width, height: 900 });
+    // Every frame's row heights, from the first.
+    await page.addInitScript(() => {
+      const seen: number[][] = [];
+      (window as unknown as { rowHeights: number[][] }).rowHeights = seen;
+      const tick = () => {
+        const rows = [
+          ...document.querySelectorAll('ul[aria-label^="Courses in"] > li'),
+        ].map((li) => Math.round(li.getBoundingClientRect().height));
+        if (rows.length > 0) seen.push(rows);
+        if (seen.length < 600) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.goto(`/schedule/courses?plan=${EIGHT}`);
+    const lines = page.locator("[data-problem-line]");
+    await expect(lines).toHaveCount(8);
+    await expect(
+      page.locator("[data-problem-line] [data-slot=skeleton]"),
+    ).toHaveCount(0);
+    await expect(page.getByTestId("course-row-STAT400")).toContainText(
+      "Overlaps",
+    );
+    await page.waitForTimeout(500);
+    const frames = await page.evaluate(
+      () => (window as unknown as { rowHeights: number[][] }).rowHeights,
+    );
+    const last = frames.at(-1) ?? [];
+    expect(last).toHaveLength(8);
+    // One height for every row.
+    expect(new Set(last).size, JSON.stringify(last)).toBe(1);
+    // And that height in every frame they showed in.
+    for (const frame of frames)
+      if (frame.length === 8)
+        expect(frame, JSON.stringify(frames.slice(0, 3))).toEqual(last);
+
+    // Every problems line one line high, of whole phrases, none ending on "·".
+    const found = await lines.evaluateAll((els) =>
+      els.map((line) => {
+        const box = line.getBoundingClientRect();
+        const shown = [...line.querySelectorAll<HTMLElement>("[data-phrase]")]
+          .filter((p) => p.getBoundingClientRect().top < box.bottom - 1)
+          .map((p) => ({
+            text: p.textContent ?? "",
+            lines: new Set(
+              [...p.getClientRects()].map((r) => Math.round(r.top)),
+            ).size,
+          }));
+        return {
+          height: Math.round(box.height),
+          shown,
+          words: shown.map((p) => p.text).join(" "),
+        };
+      }),
+    );
+    for (const line of found) {
+      expect(line.height, line.words).toBe(16);
+      expect(line.words, line.words).not.toMatch(/·\s*$/);
+      for (const phrase of line.shown)
+        expect(phrase.lines, phrase.text).toBe(1);
+    }
+  });
+}
+
+// Course details paint in their loaded shape (docs/RULES.md, L2): the
+// facts' rows, every instructor's header and the first section sit where
+// they'll stay from the first frame they show in. The facts' rows shrank
+// 2-4px as their values came, a header grew from one line to two as its
+// PlanetTerp facts came, and Chat's way in arrived 36px tall above them
+// (review round 10).
+for (const code of ["PSYC100", "CMSC351"])
+  test(`course details hold their shape as ${code}'s data comes in`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { shapes: string[] }).shapes = seen;
+      const tick = () => {
+        const facts = ["usually-offered", "average-gpa", "open-seats"].map(
+          (id) => {
+            const el = document.querySelector(`[data-testid=${id}]`);
+            return el ? Math.round(el.getBoundingClientRect().height) : null;
+          },
+        );
+        const heads = [
+          ...document.querySelectorAll("[data-group] [data-instructor-title]"),
+        ].map((el) => Math.round(el.getBoundingClientRect().height));
+        const first = document.querySelector("[data-section]");
+        const top = first
+          ? Math.round(first.getBoundingClientRect().top)
+          : null;
+        // From the first frame the sections show in.
+        if (top !== null) {
+          const key = JSON.stringify({ facts, heads, top });
+          if (seen.at(-1) !== key) seen.push(key);
+        }
+        if (seen.length < 50) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.goto(`/schedule/course/${code}?demo=1`);
+    await expect(page.locator("[data-section]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByTestId("average-gpa")).toContainText(/\d|None/);
+    await expect(
+      page.locator("[data-group] [data-instructor-meta] [data-slot=skeleton]"),
+    ).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    const shapes = await page.evaluate(
+      () => (window as unknown as { shapes: string[] }).shapes,
+    );
+    expect(shapes, shapes.join(" | ")).toHaveLength(1);
+  });
+
+// A calendar block's code is whole in a split column (docs/RULES.md, T8):
+// at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
+// ×", parts cut by the block's edge (review round 10). Every code line on
+// the week sits inside its block's padding edge, where the block clips.
+for (const width of [768, 1280])
+  test(`every calendar block's code is whole in a split column, at ${width}px`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop week");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/schedule/course/CMSC131?plan=${EIGHT}`);
+    const week = page.getByRole("region", { name: "Week calendar" });
+    await expect(week.locator("[data-ghost]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.waitForTimeout(800);
+    const found = await week
+      .locator("button[data-course], [data-ghost]")
+      .evaluateAll((blocks) =>
+        blocks.flatMap((block) => {
+          const box = block.getBoundingClientRect();
+          const style = getComputedStyle(block);
+          const right = box.right - Number.parseFloat(style.borderRightWidth);
+          return [...block.querySelectorAll("[data-code-line]")].map((line) => {
+            const range = document.createRange();
+            range.selectNodeContents(line);
+            return {
+              words: line.textContent ?? "",
+              width: Math.round(box.width),
+              over: range.getBoundingClientRect().right - right,
+            };
+          });
+        }),
+      );
+    expect(found.length).toBeGreaterThan(10);
+    // The split lanes are there: three-way at 768px, two-way at 1280.
+    expect(found.some((f) => f.width < (width < 1000 ? 24 : 60))).toBe(true);
+    for (const line of found)
+      expect(
+        line.over,
+        `"${line.words}" in ${line.width}px`,
+      ).toBeLessThanOrEqual(0.5);
+  });

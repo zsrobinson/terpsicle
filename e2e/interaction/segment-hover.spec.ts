@@ -44,3 +44,83 @@ for (const scheme of ["light", "dark"] as const) {
     }
   });
 }
+
+// Review r10 (docs/RULES.md, C4): in dark, a hovered segment (L 0.316 on
+// the 0.27 track) sat so near the current one (0.345) that hover read as
+// selected. Hover is the weaker step: its lightness is at most half as far
+// from the track's as the current segment's is (OKLab L, measured on the
+// painted colour).
+const OKLAB_L = `(colour) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const g = canvas.getContext("2d");
+  g.fillStyle = colour;
+  g.fillRect(0, 0, 1, 1);
+  const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [R, G, B] = [lin(r), lin(gr), lin(b)];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787995 * B);
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+}`;
+
+test("Travel's segments in dark: hover is clearly weaker than the current one", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a pointer's hover, on a desktop");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/schedule/travel?demo=1");
+  await page
+    .getByRole("button", { name: /Typical pace · no extra time/ })
+    .click();
+  const segment = page.getByRole("radio", { name: /^Slower/ }).first();
+  await expect(segment).toBeVisible();
+  const box = await segment.boundingBox();
+  if (!box) throw new Error("not drawn");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(300);
+  const { track, hover, current } = (await page.evaluate(`(() => {
+    const L = ${OKLAB_L};
+    const hovered = [...document.querySelectorAll("[role=radio]")].find((e) => e.matches(":hover"));
+    const group = hovered.closest("[role=radiogroup]");
+    const chosen = group.querySelector("[role=radio][aria-checked=true]");
+    const bg = (e) => L(getComputedStyle(e).backgroundColor);
+    return { track: bg(group), hover: bg(hovered), current: bg(chosen) };
+  })()`)) as { track: number; hover: number; current: number };
+  const hoverStep = Math.abs(hover - track);
+  const currentStep = Math.abs(current - track);
+  expect(hoverStep, "the hover shows").toBeGreaterThan(0.015);
+  expect(
+    hoverStep,
+    `hover ${hover.toFixed(3)}, current ${current.toFixed(3)}, track ${track.toFixed(3)}`,
+  ).toBeLessThanOrEqual(currentStep / 2);
+});
+
+// Review r10 (docs/RULES.md, L6): segments sat on half pixels (y = 161.5),
+// 1px short of the track's inner height and centred in it.
+test("segments sit on whole pixels", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Travel's pace on a desktop");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/schedule/travel?demo=1");
+  await page
+    .getByRole("button", { name: /Typical pace · no extra time/ })
+    .click();
+  const segments = page.getByRole("radio");
+  await expect(segments.first()).toBeVisible();
+  const tops = await segments.evaluateAll((els) =>
+    els
+      .filter((e) => e.getClientRects().length > 0)
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.top, r.height];
+      }),
+  );
+  expect(tops.length).toBeGreaterThan(0);
+  for (const [top, height] of tops) {
+    expect(Number.isInteger(top), `top ${top}`).toBe(true);
+    expect(Number.isInteger(height), `height ${height}`).toBe(true);
+  }
+});

@@ -108,6 +108,47 @@ test("the page never scrolls sideways on a phone", async ({ page }) => {
   }
 });
 
+test("the screen's bar is one line, its parts side by side, at every width", async ({
+  page,
+}) => {
+  await page.goto("/?stay");
+  await ready(page);
+  for (const width of [640, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    // "16" over "credits" beside one-line neighbours at 1280, and the
+    // tabs under the credits at 1024 (review round 10).
+    const bar = await page.evaluate(() => {
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, height: r.height };
+      };
+      const shown = (el: Element) => el.getClientRects().length > 0;
+      const root = document.querySelector(".mk-bar");
+      return {
+        parts: [...(root?.children ?? [])].filter(shown).map(box),
+        tabs: [...document.querySelectorAll(".mk-bar [data-plan-tab]")].map(
+          box,
+        ),
+        credits: [...document.querySelectorAll(".mk-bar-credits")]
+          .filter(shown)
+          .map(box),
+      };
+    });
+    for (const credits of bar.credits)
+      expect(credits.height, `${width}px`).toBeLessThan(24);
+    const lastTab = bar.tabs.at(-1);
+    const end = bar.parts.at(-1);
+    expect(lastTab && end && lastTab.right <= end.left, `${width}px`).toBe(
+      true,
+    );
+    for (let i = 1; i < bar.parts.length; i++)
+      expect(
+        (bar.parts[i]?.left ?? 0) >= (bar.parts[i - 1]?.right ?? 0) - 0.5,
+        `${width}px, part ${i}`,
+      ).toBe(true);
+  }
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
