@@ -153,13 +153,6 @@ function ScheduleBarPlaceholder() {
       }
       status={
         <>
-          {/* The save dot's slot, first in the status from md, as AppBar
-              places the real one; a phone's is after Share (below). */}
-          <span
-            aria-hidden="true"
-            data-save-dot=""
-            className="size-7 shrink-0 max-md:hidden"
-          />
           {/* At the widths the frame snapshot kept, and gone where the
               scheduler's tabs need the room (data-bar-crowd), as the
               scheduler's own slots are. */}
@@ -169,6 +162,13 @@ function ScheduleBarPlaceholder() {
           >
             <CreditsPlaceholder />
           </CreditsSlot>
+          {/* The save dot's slot, after the status from md, as AppBar
+              places the real one; a phone's is after Share (below). */}
+          <span
+            aria-hidden="true"
+            data-save-dot=""
+            className="size-7 shrink-0 max-md:hidden"
+          />
         </>
       }
       arriving={

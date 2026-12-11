@@ -149,6 +149,47 @@ test("the screen's bar is one line, its parts side by side, at every width", asy
   }
 });
 
+// Nothing in the demo is cut short: its blocks fit what they show (two
+// classes side by side show their code, and their start time where it
+// fits), and its cards' rows say their words whole. "9:30a…", "IRB 0…",
+// "Organization of Programming La…" and "Tue 11:59…" were cut at 1024
+// and 1280px (review round 11).
+for (const width of [1024, 1280])
+  test(`no words in the demo are cut short at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop's demo");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/?stay");
+    await ready(page);
+    for (const n of [0, 5]) {
+      await scrollToStep(page, n);
+      await expect(stageOf(page)).toHaveAttribute("data-stage", String(n));
+      await page.waitForTimeout(600);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".mk-screen *")]
+          .filter(
+            (e) =>
+              e instanceof HTMLElement &&
+              e.getClientRects().length > 0 &&
+              getComputedStyle(e).display !== "inline" &&
+              getComputedStyle(e).overflowX !== "visible" &&
+              e.innerText.trim() !== "" &&
+              e.scrollWidth > e.clientWidth + 1,
+          )
+          .map((e) => e.innerText.slice(0, 40)),
+      );
+      expect(cut, `stage ${n}`).toEqual([]);
+    }
+    // Plan's card ends above Todo's, so neither covers the other's words.
+    const plan = await page.locator(".mk-piece-plan").boundingBox();
+    const todo = await page.locator(".mk-piece-todo").boundingBox();
+    expect((plan?.y ?? 0) + (plan?.height ?? 0)).toBeLessThanOrEqual(
+      todo?.y ?? 0,
+    );
+  });
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 

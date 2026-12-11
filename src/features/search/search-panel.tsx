@@ -56,12 +56,7 @@ import {
   CourseResultRow,
   CourseSearchField,
 } from "~/ui/course-search";
-import {
-  FilterChips,
-  type FilterName,
-  filterPickWords,
-  TOKEN_CHIP,
-} from "~/ui/filter-chips";
+import { FilterChips, type FilterName, TOKEN_CHIP } from "~/ui/filter-chips";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ROW_GAP_PX } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
@@ -101,7 +96,6 @@ export function SearchPanel() {
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
   const notOffered = useNotOffered(termId, query, filters);
-  const picks = filterPickWords(filters);
   const rowCount = courses.length + notOffered.length;
 
   useSearchAnalytics(query, filters, results);
@@ -236,7 +230,7 @@ export function SearchPanel() {
               className="tnum min-w-0 flex-1 overflow-hidden py-1.5 leading-4"
             >
               <PhraseLine
-                phrases={resultWords(courses.length, picks, notOffered.length)}
+                phrases={resultWords(courses.length, notOffered.length)}
               />
             </span>
             <span className="flex shrink-0 items-center gap-1">
@@ -282,18 +276,14 @@ export function SearchPanel() {
 }
 
 /**
- * The line over the results' phrases: how many, every filter that's on in
- * its chip's words ("Level: 100s": the chips say only their labels), and
- * how many more aren't offered this term.
+ * The line over the results' phrases: how many, and how many more aren't
+ * offered this term. Not the filters that are on: their chips say what
+ * they picked ("400s"), and the line naming them again only repeated them
+ * (the owner, review round 11).
  */
-export function resultWords(
-  count: number,
-  picks: readonly string[],
-  notOffered: number,
-): string[] {
+export function resultWords(count: number, notOffered: number): string[] {
   return [
     `${count} ${count === 1 ? "course" : "courses"}`,
-    ...picks,
     ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
   ];
 }

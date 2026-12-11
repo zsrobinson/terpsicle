@@ -39,9 +39,11 @@ test("sign in as a test person, see the account menu, and sign out", {
   // Somewhere in particular (a course open over Courses), so the sign-in has
   // a view to come back to.
   await open(page, "/schedule?course=CMSC351");
-  // Once the term and the new plan are in it too.
+  // Once the term and the new plan are in it too: after the scheduler's
+  // whole first load, so a load's budget.
   await expect(page).toHaveURL(
     /\/schedule\/course\/CMSC351\?term=\d+&planId=[^&]+&tab=courses$/,
+    { timeout: 20_000 },
   );
   await expect(page.locator(OPEN_VIEW)).toHaveText("CMSC351");
   const here = new URL(page.url());

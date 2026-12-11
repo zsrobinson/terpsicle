@@ -44,6 +44,7 @@ import {
   formatDays,
   formatTime,
   formatTimeRange,
+  type HourRange,
   hasSetTimes,
   type Lane,
   type MeetingItem,
@@ -692,6 +693,29 @@ function clusters<T>(packed: readonly Lane<T & Timed>[]): Lane<T & Timed>[][] {
   return groups;
 }
 
+/**
+ * The hours the plan's own classes and blocks span, from what it saved
+ * (each placed section's snapshot), so the week can paint at its fitted
+ * hours before the catalog is in (docs/RULES.md, L2). Null while a placed
+ * course has no snapshot yet (a shared link's, until its department loads).
+ * The loaded model's `fitStartMinute`/`fitEndMinute` agree with it.
+ */
+export function planHours(
+  plan: Pick<Plan, "courses">,
+  blocks: readonly Block[],
+): HourRange | null {
+  const items: { start: Minutes; end: Minutes }[] = [];
+  for (const course of plan.courses) {
+    if (course.sectionCode === null) continue;
+    if (!course.snapshot) return null;
+    for (const m of course.snapshot.meetings)
+      if (m.timed && m.days.length > 0)
+        items.push({ start: m.start, end: m.end });
+  }
+  for (const block of blocks) items.push(...blockWeekItems(block));
+  return calendarHourRange(items);
+}
+
 /** Everything the calendar draws for one plan state. */
 export function buildCalendarModel(given: CalendarInput): CalendarModel {
   const input = withResolvedColors(given);
@@ -762,8 +786,20 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
     : input.connections.filter(
         (c) => shouldShowPill(c) || c.id === input.selectedConnection,
       );
-  const hours = calendarHourRange(everything);
-  const fit = calendarHourRange([...classes, ...blocks]);
+  // A placed course whose department isn't in yet holds its saved hours,
+  // so the week doesn't fit to the departments that came first and then
+  // refit as the last arrives (review r11: 8am–5pm, then 8am–6pm).
+  const pending = input.plan.courses.flatMap((c) =>
+    c.sectionCode !== null &&
+    c.snapshot &&
+    !input.index.courses.has(c.courseCode)
+      ? c.snapshot.meetings.flatMap((m) =>
+          m.timed && m.days.length > 0 ? [{ start: m.start, end: m.end }] : [],
+        )
+      : [],
+  );
+  const hours = calendarHourRange([...everything, ...pending]);
+  const fit = calendarHourRange([...classes, ...blocks, ...pending]);
   const days = calendarDays(everything);
 
   const columns: DayColumn[] = days.map((day) => {

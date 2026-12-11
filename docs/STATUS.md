@@ -104,6 +104,7 @@ What's live on terpsicle.com and what state each part is in, as of 2026-12-06 (m
 - PlanetTerp's reviews stopped on 2026-05-01 and its grades end at Spring 2025; the preview says "No new PlanetTerp reviews since …".
 - A catalog schema bump republishes on the next crawl (up to 2 h); run `pnpm tsx scripts/ingest.ts catalog --target r2` after deploying one (DATA.md §2.3).
 - Local Playwright: agent sandboxes ship an older Chromium; `playwright.config.ts` falls back to it. CI installs the matching browser.
+- The scheduler takes about 7s to show a plan at 4× CPU slowdown (Chromium 153, a cold `?demo=1` load: the shell at ~3.5s, then the term, the plan tabs and Share together ~3.3s later), on main's code as on PR 429's. For the interaction PR (product model's PR 2): measure what runs between the first paint and the plan arriving (hydrating local data, the catalog's terms, the demo's load, the bar's first measures) and cut it. Found in review round 10's CI, where slower runners took six tests' first loads past their 5s waits.
 
 ## Owner actions open
 

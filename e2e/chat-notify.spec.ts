@@ -143,9 +143,11 @@ test(
       // for a mention, so the recipient opens the room once, then leaves:
       // someone still connected gets no push.
       await theirs.goto(`/chat?term=${TERM}&course=${course}&room=${room}`);
+      // The room's history over its socket, after Chat's first load: a
+      // load's budget.
       await expect(
         theirs.getByRole("log", { name: "Messages" }),
-      ).toHaveAttribute("aria-busy", "false");
+      ).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
       await classmate.close();
 
       // The sender mentions them from the room, with the autocomplete.

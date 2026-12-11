@@ -41,6 +41,13 @@
  * set (they do set data-popup-open); a row that is its own right-click menu's
  * target carries the kit's data-menu-open (~/ui/action-menu).
  */
+/*
+ * Pressed: `:active`, or a finger's press the page marked on the frame it
+ * touched (`data-touch-press`, ~/lib/press-state), since browsers hold
+ * `:active` back from a touch (docs/RULES.md, P6). `group-active:` follows.
+ */
+@custom-variant active (&:is(:active, [data-touch-press]));
+
 @custom-variant menu-open (
   &:is([data-menu-open], :has([aria-haspopup][aria-expanded="true"]))
 );
@@ -895,16 +902,16 @@
  * buttons press into their shadow instead (~/ui/button).
  */
 @layer utilities {
-  .hover\:bg-hover:active,
-  .hover\:bg-hover\/50:active {
+  .hover\:bg-hover:is(:active, [data-touch-press]),
+  .hover\:bg-hover\/50:is(:active, [data-touch-press]) {
     background-color: var(--hover);
     transition-duration: 0s;
   }
-  .hover\:text-fg:active {
+  .hover\:text-fg:is(:active, [data-touch-press]) {
     color: var(--fg);
     transition-duration: 0s;
   }
-  .hover\:underline:active {
+  .hover\:underline:is(:active, [data-touch-press]) {
     text-decoration-line: underline;
   }
 }
@@ -925,7 +932,8 @@
   [data-glide-item][class*="hover:bg-hover"]:not(
     [aria-current],
     [aria-selected="true"],
-    :active
+    :active,
+    [data-touch-press]
   ):hover {
     background-color: var(--color-hover-weak);
   }
@@ -1070,6 +1078,31 @@
 @utility w-whole {
   width: max-content;
   width: calc-size(max-content, round(up, size, 1px));
+}
+
+/*
+ * At least as wide as its words, rounded up to a whole pixel, and free to
+ * stretch: a segment in a track of equal columns (`auto-cols-fr`), whose
+ * columns then come out whole (review round 11: three 67.25px segments
+ * at x 1057.25, 1124.5 and 1191.75).
+ */
+@utility min-w-whole {
+  min-width: max-content;
+  min-width: calc-size(max-content, round(up, size, 1px));
+}
+
+/*
+ * A popup's width, rounded up to a whole pixel: as wide as its words, no
+ * wider than the room it has (`fit-content`, what it is anyway), so it's
+ * never a fraction wide and, placed by an edge, its rows and segments land
+ * on whole pixels (docs/RULES.md, L6; review round 11: the term menu
+ * 244.17px wide, the theme's segments at x 1057.25). Every kit popup
+ * (`POSITIONER`'s `data-floating`); a width of its own, any utility, wins.
+ */
+@layer components {
+  :where([data-floating]) > :where(*) {
+    width: calc-size(fit-content, round(up, size, 1px));
+  }
 }
 
 /*

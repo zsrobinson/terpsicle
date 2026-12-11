@@ -126,22 +126,36 @@ export const NEXT_COURSE_MIN_HUE_GAP = 90;
  */
 export const BACK_TO_BACK_MINUTES = 15;
 
+/**
+ * How many times two courses meet side by side: each pair of their meetings
+ * counted once per day they share where they overlap or are back to back.
+ */
+export function meetingsNextTo(
+  a: readonly Meeting[],
+  b: readonly Meeting[],
+): number {
+  let count = 0;
+  for (const m of a) {
+    if (!m.timed) continue;
+    for (const n of b) {
+      if (
+        !n.timed ||
+        m.start > n.end + BACK_TO_BACK_MINUTES ||
+        n.start > m.end + BACK_TO_BACK_MINUTES
+      )
+        continue;
+      count += m.days.filter((d) => n.days.includes(d)).length;
+    }
+  }
+  return count;
+}
+
 /** Whether two courses meet at overlapping or back-to-back times on a day. */
 export function meetNextTo(
   a: readonly Meeting[],
   b: readonly Meeting[],
 ): boolean {
-  return a.some(
-    (m) =>
-      m.timed &&
-      b.some(
-        (n) =>
-          n.timed &&
-          m.days.some((d) => n.days.includes(d)) &&
-          m.start <= n.end + BACK_TO_BACK_MINUTES &&
-          n.start <= m.end + BACK_TO_BACK_MINUTES,
-      ),
-  );
+  return meetingsNextTo(a, b) > 0;
 }
 
 /** A course on a schedule, as its color is picked: its color and meetings. */
@@ -158,30 +172,40 @@ export type ColoredCourse = {
  *
  * 1. The palette color the schedule's courses use least (a retired id
  *    counts as the color it paints as), so six courses get six colors.
- * 2. Among those, the one worn by the fewest courses that meet beside the
- *    new one (overlapping, or back to back, on a day they share), so two
- *    courses of one color are seldom side by side on the calendar.
- * 3. Then one a quarter turn or more from the last course's hue, then the
+ * 2. Among those, the one whose courses meet fewest times beside the
+ *    section being placed (`placed`: overlapping, or back to back, on a day
+ *    they share), so a course never lands beside one of its own color when
+ *    a color that isn't is free (review r11: PSYC100's Friday 9am went blue
+ *    above CMSC351's blue 10am, because every color had some course beside
+ *    some section of PSYC100's and the tie fell through to the wheel).
+ * 3. Then the one whose courses meet fewest times beside any of `meetings`
+ *    (every section's, what its dot and ghosts were shown with). A preview
+ *    has no `placed`, so it picks by this; an add then keeps the color the
+ *    preview showed unless the placed section sits beside a course of it.
+ * 4. Then one a quarter turn or more from the last course's hue, then the
  *    one farthest round the wheel from every color the schedule shows, so a
  *    few courses read as far-apart hues (review r8).
- * 4. Then the palette's order.
+ * 5. Then the palette's order.
  *
  * Every preview of a course not yet on the schedule (its dot, its ghosts)
- * asks this with the same arguments its add will, so it shows the color
- * the course will get.
+ * asks this with the same `meetings` its add will.
  */
 export function nextCourseColor(
   existing: readonly ColoredCourse[],
   meetings: readonly Meeting[] = [],
+  placed: readonly Meeting[] = [],
 ): PaletteColor {
   const used = existing.map((c) => paintedColor(c.color));
   const last = used.at(-1);
   const cost = (color: PaletteColor): readonly number[] => {
     const holders = existing.filter((c) => paintedColor(c.color) === color);
     const gap = Math.min(360, ...used.map((c) => hueGap(color, c)));
+    const beside = (ms: readonly Meeting[]) =>
+      holders.reduce((n, c) => n + meetingsNextTo(c.meetings, ms), 0);
     return [
       holders.length,
-      holders.filter((c) => meetNextTo(c.meetings, meetings)).length,
+      beside(placed),
+      beside(meetings),
       last !== undefined && hueGap(color, last) >= NEXT_COURSE_MIN_HUE_GAP
         ? 0
         : 1,
@@ -205,6 +229,8 @@ export function nextCourseColor(
 export type CourseMeetings = {
   readonly courseCode: CourseCode;
   readonly meetings: readonly Meeting[];
+  /** Its placed section's meetings, when `meetings` are every section's. */
+  readonly placed?: readonly Meeting[];
 };
 
 /** A plan's course as `courseColors` takes it: its placed section's meetings. */
@@ -249,14 +275,17 @@ export function courseColors(
     const own = stored[courseCode];
     if (own) out[courseCode] = paintedColor(own);
   }
-  for (const { courseCode, meetings } of list) {
+  for (const { courseCode, meetings, placed } of list) {
     if (out[courseCode] !== undefined) continue;
     out[courseCode] = nextCourseColor(
       list.flatMap((c) => {
         const color = out[c.courseCode];
-        return color === undefined ? [] : [{ color, meetings: c.meetings }];
+        return color === undefined
+          ? []
+          : [{ color, meetings: c.placed ?? c.meetings }];
       }),
       meetings,
+      placed ?? meetings,
     );
   }
   return out;

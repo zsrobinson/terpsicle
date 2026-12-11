@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { frameHydrated, pageHydrated } from "./account";
+import { pageHydrated } from "./account";
 import { scan } from "./axe";
 import { signInNewUser } from "./test-user";
 
@@ -28,9 +28,11 @@ const products = (page: Page) =>
  * frame's marks on <html> stay, as they do between visits.
  */
 async function coldReload(page: Page) {
-  // Routing turns the browser's HTTP cache off, in every browser: WebKit
-  // has no CDP to clear it with (review round 10).
-  await page.route("**/*", (route) => route.continue());
+  // Any route turns the page's HTTP cache off, in every browser (WebKit
+  // has no CDP to clear it with), so the font comes over the network again.
+  // The font's alone: passing every module script through a route made
+  // WebKit fail one ("Importing a module script failed", review round 10).
+  await page.route("**/*.woff2", (route) => route.continue());
   await page.reload();
 }
 
@@ -212,7 +214,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     expect(hydration).toEqual([]);
   });
 
-  test("a tab bar whose code doesn't arrive leaves the page standing, and comes back online", async ({
+  test("a tab bar whose code doesn't arrive leaves the page standing, its tabs plain links that still go", async ({
     page,
     context,
   }) => {
@@ -238,14 +240,23 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     // The page stands, not the router's failure state, with its products.
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
     await expect(products(page).getByRole("link")).toHaveCount(5);
-    // Back online, the frame is asked for again and comes alive.
+    // Back online, the page still stands, and its tabs still go where they
+    // say, as plain links if need be. The frame is asked for again, but a
+    // browser may keep the failed fetch for the page's life (Chromium 153
+    // does), so nothing here waits on it coming alive: no reload to force
+    // it, which could lose what's being typed (owner, review round 10;
+    // docs/decisions.md, "A frame whose code didn't arrive stays as served").
     await asked;
     await page.unroute(cut);
     await context.setOffline(true);
     await context.setOffline(false);
-    await frameHydrated(page);
     await expect(heading).toBeVisible();
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
+    await products(page).getByRole("link", { name: "Schedule" }).click();
+    await expect(page).toHaveURL(/\/schedule/);
+    await expect(
+      products(page).getByRole("link", { name: "Schedule" }),
+    ).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
   });
 
   test("sends Reviews to PlanetTerp while our pages are off", async ({

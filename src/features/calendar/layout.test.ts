@@ -15,6 +15,7 @@ import {
   aPlan,
   aPlanCourse,
   aSection,
+  aSectionSnapshot,
   aTimedMeeting,
   demoBlocks,
   demoPlan,
@@ -34,6 +35,7 @@ import {
   PILL_CLEARANCE,
   packDay,
   pillsWhileComparing,
+  planHours,
   previewOrder,
   spreadPills,
   stepPreview,
@@ -1062,5 +1064,71 @@ describe("ghostScrollDelta", () => {
     expect(
       ghostScrollDelta([{ top: 500, bottom: 900 }], view, { whole: true }),
     ).toBe(500 - 100 - 8);
+  });
+});
+
+// Review r11 (docs/RULES.md, L2): the week painted 8am–5pm while the
+// schedule loaded, then 8am–6pm once the catalog was in, and fitted to the
+// departments that came first before the last one arrived: the hour lines
+// moved twice. The plan's saved sections give its hours from the start.
+describe("the plan's hours before the catalog is in", () => {
+  const late = aCourse({
+    code: "ECON200",
+    sections: [
+      aSection({
+        code: "0201",
+        meetings: [aTimedMeeting({ days: ["M"], start: 960, end: 1035 })],
+      }),
+    ],
+  });
+  const early = aCourse({
+    code: "MATH240",
+    sections: [
+      aSection({
+        code: "0101",
+        meetings: [aTimedMeeting({ days: ["M"], start: 480, end: 530 })],
+      }),
+    ],
+  });
+  const plan = aPlan({
+    courses: [early, late].map((c) =>
+      aPlanCourse({
+        courseCode: c.code,
+        sectionCode: c.sections[0]?.code ?? null,
+        snapshot: aSectionSnapshot({ meetings: c.sections[0]?.meetings }),
+      }),
+    ),
+  });
+
+  it("fits the saved sections and blocks, as the loaded week does", () => {
+    expect(planHours(plan, [])).toEqual({ start: 480, end: 1080 });
+    const model = buildCalendarModel({
+      ...input([early, late]),
+      plan,
+    });
+    expect([model.fitStartMinute, model.fitEndMinute]).toEqual([480, 1080]);
+    expect(
+      planHours(aPlan({ courses: [] }), [
+        aBlock({ days: ["F"], start: 1140, end: 1200 }),
+      ]),
+    ).toEqual({ start: 480, end: 1200 });
+  });
+
+  it("waits for a placed course with nothing saved (a shared link's)", () => {
+    expect(
+      planHours(
+        aPlan({
+          courses: [aPlanCourse({ courseCode: "ECON200", snapshot: null })],
+        }),
+        [],
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps a course's saved hours while its department is still loading", () => {
+    // Only MATH's department is in: the week still runs to ECON200's 6pm.
+    const model = buildCalendarModel({ ...input([early]), plan });
+    expect([model.fitStartMinute, model.fitEndMinute]).toEqual([480, 1080]);
+    expect([model.startMinute, model.endMinute]).toEqual([480, 1080]);
   });
 });

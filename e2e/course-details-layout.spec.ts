@@ -273,6 +273,9 @@ for (const width of [320, 360, 480]) {
           (e) => {
             // Words only: not the screen reader's copy or the meter's bar.
             if (e.closest(".sr-only, [aria-hidden=true], svg")) return false;
+            // The title alone is one line with an ellipsis, said whole in
+            // its tooltip (review round 11; the test below).
+            if (e.closest("[data-course-title]")) return false;
             if (getComputedStyle(e).display === "inline") return false;
             // Words: an icon button's negative margin isn't a line cut short.
             if (e.innerText.trim() === "") return false;
@@ -331,6 +334,9 @@ test("course details fit the 320px sidebar beside a classic scrollbar", {
   tag: "@critical",
 }, async ({ playwright, launchOptions, baseURL, isMobile }) => {
   test.skip(isMobile, "the desktop sidebar");
+  // Three first loads of the demo (768, 1280, 1920), each allowed 20s: 30s
+  // for all three ran out on a slow runner while the page was still loading.
+  test.setTimeout(90_000);
   const browser = await playwright.chromium.launch({
     ...launchOptions,
     ignoreDefaultArgs: ["--hide-scrollbars"],
@@ -776,6 +782,116 @@ for (const width of [1100, 1280, 1920]) {
   });
 }
 
+// A long title is one line with an ellipsis, its whole words in a tooltip
+// (docs/RULES.md, R-E and K3), so the rows stay one height at every
+// sidebar width: wrapped, HIST200's "…Beginnings to / 1877" made its row
+// 120px beside 104s at the 320px sidebar (review round 11). GEOL204's is
+// the mock catalog's longest.
+const LONG = encodeShare({
+  v: 1,
+  termId: "202701",
+  sections: ["CMSC351-0301", "GEOL204-0101", "STAT400-0101", "ENGL393-0101"],
+});
+const GEOL204 =
+  "Dinosaurs, Early Humans, Ancestors, and Evolution; The Fossil Record of Vanished Worlds of the Prehistoric Past";
+
+for (const [window, side] of [
+  [1280, 320],
+  [1280, 360],
+  [1280, 480],
+  [768, null],
+  [1280, null],
+] as const)
+  test(`every Courses row is one height, its title one line, at a ${window}px window${side ? ` and the ${side}px sidebar` : ""}`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await page.setViewportSize({ width: window, height: 900 });
+    await page.goto(`/schedule/courses?plan=${LONG}`);
+    await expect(page.locator("[data-problem-line]")).toHaveCount(4);
+    await expect(
+      page.locator("[data-problem-line] [data-slot=skeleton]"),
+    ).toHaveCount(0);
+    if (side) await sidebarTo(page, side);
+    await page.waitForTimeout(300);
+    const rows = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          'ul[aria-label^="Courses in"] > li',
+        ),
+      ].map((li) => {
+        const title = li.querySelector<HTMLElement>("[data-course-title]");
+        return {
+          height: Math.round(li.getBoundingClientRect().height),
+          title: Math.round(title?.getBoundingClientRect().height ?? 0),
+          cut: title ? title.scrollWidth > title.clientWidth + 1 : false,
+        };
+      }),
+    );
+    expect(rows).toHaveLength(4);
+    expect(new Set(rows.map((r) => r.height)).size, JSON.stringify(rows)).toBe(
+      1,
+    );
+    for (const row of rows) expect(row.title, JSON.stringify(row)).toBe(16);
+
+    // Cut short, its tooltip says it whole; whole, it has none (K3).
+    const long = page
+      .getByTestId("course-row-GEOL204")
+      .locator("[data-course-title]");
+    expect(rows[1]?.cut).toBe(true);
+    await long.hover();
+    await expect(page.getByRole("tooltip")).toHaveText(GEOL204);
+    await page.mouse.move(window - 20, 880);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await page
+      .getByTestId("course-row-CMSC351")
+      .locator("[data-course-title]")
+      .hover();
+    await page.waitForTimeout(800);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+  });
+
+// An instructor's name starts where its sections' codes do, whether it
+// heads a group that collapses (its chevron after the words) or is a
+// single instructor's line: a group's chevron before its name set it 15px
+// in from the codes (review round 11).
+for (const code of ["CMSC351", "MATH240"])
+  test(`${code}'s instructor names line up with its section codes`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/schedule/course/${code}?demo=1`);
+    await expect(
+      page.getByTestId("sections").locator("li").first(),
+    ).toBeVisible();
+    await page.waitForTimeout(300);
+    const xs = await page.getByTestId("sections").evaluate((list) => {
+      const textLeft = (el: Element) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          return Math.round(range.getBoundingClientRect().left);
+        }
+        return -1;
+      };
+      const names = [
+        ...list.querySelectorAll(
+          "[data-instructor-title] > [data-part]:first-child, [data-instructor-line]",
+        ),
+      ].map(textLeft);
+      const codes = [...list.querySelectorAll("li")].map(textLeft);
+      return { names, codes };
+    });
+    expect(xs.names.length, JSON.stringify(xs)).toBeGreaterThan(0);
+    expect(new Set([...xs.names, ...xs.codes]).size, JSON.stringify(xs)).toBe(
+      1,
+    );
+  });
+
 // Course details paint in their loaded shape (docs/RULES.md, L2): the
 // facts' rows, every instructor's header and the first section sit where
 // they'll stay from the first frame they show in. The facts' rows shrank
@@ -887,3 +1003,109 @@ for (const width of [768, 1280])
       ).toBeGreaterThanOrEqual(10);
     }
   });
+
+// A block shows only whole lines (docs/RULES.md, T8; owner, round 11): no
+// line cut by the block's height or width. At 1280 a three-way split read
+// "CMSC" / "330" over a time line cut in half, at 1024 and 768 nearly every
+// split block did, and MATH240's preview showed "MATH" / "240" / "0221"
+// with a fourth line's letter tops under it. Every text line in every
+// class, block and ghost on course details' week sits inside its block's
+// content box (inside its border and padding), on both axes: a line with
+// an ellipsis by its own box, any other by its words.
+for (const width of [390, 768, 1024, 1280])
+  for (const [name, path] of [
+    ["MATH240's sections", "/schedule/course/MATH240?demo=1"],
+    ["a three-way split", `/schedule/course/CMSC131?plan=${EIGHT}`],
+  ] as const)
+    test(`every calendar block shows whole lines only: ${name} at ${width}px`, {
+      tag: "@critical",
+    }, async ({ page, isMobile }) => {
+      test.skip(isMobile, "set by the window's width here");
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const week = page.getByRole("region", { name: "Week calendar" });
+      await expect(week.locator("[data-ghost]").first()).toBeVisible({
+        timeout: 30_000,
+      });
+      // Windows of several heights: the hours fit the window, so each gives
+      // the blocks other heights (a 50-minute class 44-50px tall had room
+      // for two whole lines and drew a third cut in half).
+      const found: {
+        words: string;
+        block: string;
+        over: number;
+        height: number;
+      }[] = [];
+      for (const height of [900, 820, 760, 700, 640]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(400);
+        found.push(
+          ...(await week
+            .locator(
+              "button[data-course], [data-ghost], button.stripes, [data-calendar-grid] > * [aria-hidden=true].absolute",
+            )
+            .evaluateAll((all) =>
+              all.flatMap((block) => {
+                const b = block.getBoundingClientRect();
+                const s = getComputedStyle(block);
+                const px = (v: string) => Number.parseFloat(v) || 0;
+                const box = {
+                  top: b.top + px(s.borderTopWidth) + px(s.paddingTop),
+                  bottom:
+                    b.bottom - px(s.borderBottomWidth) - px(s.paddingBottom),
+                  left: b.left + px(s.borderLeftWidth) + px(s.paddingLeft),
+                  right: b.right - px(s.borderRightWidth) - px(s.paddingRight),
+                };
+                const out: {
+                  words: string;
+                  block: string;
+                  over: number;
+                }[] = [];
+                const walker = document.createTreeWalker(
+                  block,
+                  NodeFilter.SHOW_TEXT,
+                );
+                for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                  const words = (n.textContent ?? "").trim();
+                  const parent = n.parentElement;
+                  if (!words || !parent || parent.closest(".sr-only")) continue;
+                  // Its line: the nearest box that isn't inline.
+                  let line: Element = parent;
+                  while (
+                    line !== block &&
+                    getComputedStyle(line).display === "inline" &&
+                    line.parentElement
+                  )
+                    line = line.parentElement;
+                  const ellipsis =
+                    getComputedStyle(line).textOverflow === "ellipsis";
+                  const range = document.createRange();
+                  range.selectNodeContents(n);
+                  const across = ellipsis
+                    ? line.getBoundingClientRect()
+                    : range.getBoundingClientRect();
+                  const down = line.getBoundingClientRect();
+                  out.push({
+                    words,
+                    block: `${block.getAttribute("data-course") ?? block.getAttribute("data-ghost") ?? "block"} ${Math.round(b.width)}x${Math.round(b.height)}`,
+                    over: Math.max(
+                      box.top - down.top,
+                      down.bottom - box.bottom,
+                      box.left - across.left,
+                      across.right - box.right,
+                    ),
+                  });
+                }
+                return out;
+              }),
+            )
+            .then((lines) => lines.map((l) => ({ ...l, height })))),
+        );
+      }
+      expect(found.length).toBeGreaterThan(10);
+      for (const line of found)
+        expect(
+          line.over,
+          `"${line.words}" in ${line.block} at ${width}x${line.height}`,
+        ).toBeLessThanOrEqual(0.5);
+    });

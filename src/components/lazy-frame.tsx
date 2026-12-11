@@ -28,8 +28,12 @@ import { tabBarAt } from "~/core/routing/tab-bar";
  * or one that failed after "online" had already fired, which nothing would
  * have asked again: review round 10), after a wait that doubles up to 30s.
  * Until then the frame waits. Its server HTML stays as it is meanwhile,
- * with links that work as plain links. A failed `lazy()` reached the
- * router's failure state instead and took the page with it.
+ * with links that work as plain links, and that's where it rests where a
+ * browser keeps the failed fetch for the page's life (Chromium 153 does):
+ * never a reload to force it, which could lose what's being typed
+ * (docs/decisions.md, "A frame whose code didn't arrive stays as served").
+ * A failed `lazy()` reached the router's failure state instead and took
+ * the page with it.
  */
 function untilLoaded<T>(load: () => Promise<T>, wait = 1000): Promise<T> {
   return load().catch(

@@ -72,6 +72,19 @@ describe("frameSnapshotOf", () => {
     expect(frameSnapshotOf("TS")).toEqual({});
     expect(frameSnapshotOf(null)).toEqual({});
   });
+
+  it("keeps the week's hours only on the hour, in a day, in order", () => {
+    expect(frameSnapshotOf({ hours: { start: 480, end: 1080 } })).toEqual({
+      hours: { start: 480, end: 1080 },
+    });
+    for (const hours of [
+      { start: 490, end: 1080 },
+      { start: 1080, end: 480 },
+      { start: 480, end: 1500 },
+      { start: "480", end: 1080 },
+    ])
+      expect(frameSnapshotOf({ hours })).toEqual({});
+  });
 });
 
 describe("the head script", () => {
@@ -166,7 +179,7 @@ describe("the head script", () => {
   it("draws the scheduler's bar at the level it settled on at this width, each level named", () => {
     // 1440px is band "n": levels 1 to 3 below 1500, 4 below 1450.
     window.innerWidth = 1440;
-    rememberFrame({ bar: { n: [1500, 1500, 1500, 1450, 1400, 0] } });
+    rememberFrame({ bar: { n: [1500, 1500, 1500, 1450, 1400, 0, 0] } });
     runHeadScript();
     expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3 4");
   });
@@ -174,7 +187,7 @@ describe("the head script", () => {
   it("holds the bar's slots at the widths they last had, and none that held nothing", () => {
     window.innerWidth = 1440;
     rememberFrame({
-      bar: { n: [1500, 1500, 1500, 1500, 1500, 0] },
+      bar: { n: [1500, 1500, 1500, 1500, 1500, 0, 0] },
       widths: {
         "term-s": 125.3,
         "term-s5": 98.5,

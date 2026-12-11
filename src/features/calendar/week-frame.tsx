@@ -117,6 +117,32 @@ const OVERLAY_GAP = 8;
 const ONE_LINE_ROOM = 34 + 2 * OVERLAY_GAP;
 
 /**
+ * A hint's words take up to two lines below 1024px (`lg`, where they're cut
+ * to one: `HINT_WORDS`, `OneHint`), so there `holdOverlayRoom` keeps two
+ * lines' room (`CanvasHint`'s 48px at most): a two-line hint moved the grid
+ * 9 to 13px down as it came at 768 and 390px (review round 11).
+ */
+const TWO_LINE_ROOM = 48 + 2 * OVERLAY_GAP;
+const ONE_LINE_HINTS = "(min-width: 64rem)";
+
+/** Whether a hint keeps to one line at this width (from `lg`). */
+function useOneLineHints(): boolean {
+  const [one, setOne] = useState(
+    () =>
+      typeof window === "undefined" ||
+      window.matchMedia(ONE_LINE_HINTS).matches,
+  );
+  useLayoutEffect(() => {
+    const query = window.matchMedia(ONE_LINE_HINTS);
+    const change = () => setOne(query.matches);
+    change();
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  return one;
+}
+
+/**
  * The room the floating hint takes at the top of the grid: its height and a
  * gap above and below it, or 0 while there's none. Measured, since a hint
  * takes two lines on a phone.
@@ -182,7 +208,10 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const measured = useOverlayRoom(overlayBox);
-  const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
+  const oneLine = useOneLineHints();
+  const held = holdOverlayRoom
+    ? Math.max(measured, oneLine ? ONE_LINE_ROOM : TWO_LINE_ROOM)
+    : measured;
   const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 

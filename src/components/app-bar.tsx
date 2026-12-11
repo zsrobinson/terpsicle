@@ -28,7 +28,7 @@ import { ProductTabs } from "./product-tabs";
 // Settings › Seat alerts.
 // Then the page's own controls in one order (what arrives late, the
 // scheduler's problem count, where it takes free room and moves nothing;
-// a workbench's save dot, its status, its tools, then Share), and at the end the account cluster
+// a workbench's status, its tools, its save dot, then Share), and at the end the account cluster
 // (./account-cluster): Feedback, the bell, Support and the account, whose
 // menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5). Below
 // 1100px the marks fold into the product menu, whose trigger names the
@@ -96,7 +96,8 @@ export function AppBar({
   bootContext?: ReactNode;
   /**
    * A workbench's save dot (~/features/sync/save-dot), given where it sits:
-   * first in the status from `md`; on a phone (`phone`), beside the account.
+   * after the status, just before Share, from `md`; on a phone (`phone`),
+   * beside the account.
    */
   save?: (phone: boolean) => ReactNode;
   /**
@@ -205,9 +206,12 @@ export function AppBar({
                 <Link
                   to="/home"
                   // A control of the bar's one height (docs/RULES.md, L6),
-                  // with its pill for the gliding fill.
+                  // with its pill for the gliding fill, a whole number of
+                  // pixels wide: the word's width in whichever font the
+                  // page has put every control after it on .95 (CI, round
+                  // 10: 109.95px in the fallback font).
                   className={cn(
-                    "flex h-7 items-center gap-2 px-1.5",
+                    "flex h-7 w-whole items-center gap-2 px-1.5",
                     RADIUS.control,
                   )}
                 >
@@ -334,8 +338,12 @@ export function AppBar({
             the fill glides from the status to Share to the account cluster,
             which draw none of their own (M1). */}
         <GlideFill deep />
-        {save && !crowded ? save(false) : null}
         {status}
+        {/* After the status, beside Share: between the problem count and
+            the credits it read as a bullet between two words ("14 problems
+            ● 25 credits", review round 11). And what the status holds can
+            change width without moving it (docs/RULES.md, L6). */}
+        {save && !crowded ? save(false) : null}
         {share}
         {save && crowded ? save(true) : null}
         <AccountCluster

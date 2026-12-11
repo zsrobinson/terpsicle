@@ -407,7 +407,10 @@ function GroupNote({
   const one = group.instructors.length === 1 ? group.name : null;
   const open = one !== null && props.openReviews.has(one);
   return (
-    <div className="mx-2 flex min-h-9 items-center gap-2 px-2 py-1 text-xs text-muted">
+    <div
+      data-instructor-line=""
+      className="mx-2 flex min-h-9 items-center gap-2 px-2 py-1 text-xs text-muted"
+    >
       {group.name ? (
         <InstructorLine
           name={group.name}

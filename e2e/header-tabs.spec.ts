@@ -541,6 +541,47 @@ function barControls(page: Page) {
   });
 }
 
+test("the save dot sits just before Share, never between two words", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 11: "14 problems ● 25 credits" at 1920 read the dot as a
+  // bullet between the two.
+  for (const width of [1920, 1680, 1440]) {
+    await demoBar(page, width);
+    await expect(
+      bar(page).locator("[data-problems-slot] button[aria-label]").first(),
+    ).not.toHaveAttribute("aria-label", "Checking for problems", {
+      timeout: LOAD,
+    });
+    const around = await bar(page).evaluate((header) => {
+      const shown = (el: Element) =>
+        el.getBoundingClientRect().width > 1 &&
+        el.checkVisibility({ visibilityProperty: true });
+      const dot = [
+        ...header.querySelectorAll<HTMLElement>("[data-save-dot]"),
+      ].find(shown);
+      if (!dot) return "no save dot";
+      const x = dot.getBoundingClientRect();
+      const parts = [
+        ...header.querySelectorAll<HTMLElement>(
+          "[data-problems-slot], [data-credits-slot], [data-share-slot], [data-bar-status] > *, [data-slot=account-cluster] > *",
+        ),
+      ].filter((el) => shown(el) && !el.contains(dot) && !dot.contains(el));
+      const next = parts
+        .filter((el) => el.getBoundingClientRect().left >= x.right - 0.5)
+        .sort(
+          (a, b) =>
+            a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+        )[0];
+      return next?.closest("[data-share-slot], [data-share-button]") ||
+        next?.querySelector("[data-share-button]")
+        ? "before Share"
+        : `before ${next?.textContent?.trim() || next?.getAttribute("aria-label") || next?.tagName}`;
+    });
+    expect(around, `${width}px`).toBe("before Share");
+  }
+});
+
 test("every control in the bar is one height, 28px, 4px apart in a group and 8px between", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -693,6 +734,20 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
       // (review round 9: one 28px line, not two).
       if (width < 1024)
         for (const part of ["data-plan-name", "data-term-name"]) {
+          // A term the line dropped is gone from it whole, and stays gone
+          // at this width (review round 11, ./plans-menu).
+          if (
+            part === "data-term-name" &&
+            (await bar(page)
+              .locator("[data-term-name][data-dropped]")
+              .count()) > 0
+          ) {
+            await expect(
+              bar(page).locator("[data-term-name]").filter({ visible: true }),
+              `${part} at ${width}px`,
+            ).toHaveCount(0);
+            continue;
+          }
           const text = bar(page).locator(`[${part}]`).filter({ visible: true });
           await expect(text, `${part} at ${width}px`).toHaveCount(1);
           expect(
@@ -927,6 +982,49 @@ test("Schedule and Plan draw the sidebar's line with one element, the handle on 
   }
   // The same line on both.
   expect(seen.plan).toBe(seen.schedule);
+});
+
+test("a phone's plans control never brings back the term's tag it dropped", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // CI's Screens, review round 11 (/schedule/generate, "run fails", 390):
+  // "Next" wrapped out of the one-line control beside the problem count's
+  // slot, came in as the failed catalog gave the slot's room up, and went
+  // and came again as it was tried again, the chevron moving each time.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem("terpsicle:mock-data", "http");
+    const seen: string[] = [];
+    (window as unknown as { __tagSeen: string[] }).__tagSeen = seen;
+    const tick = () => {
+      const line = document.querySelector(
+        "[data-slot=app-bar] button [data-term-name]",
+      )?.parentElement;
+      const tag = line?.querySelector("[data-term-tag]");
+      if (line && tag) {
+        const r = tag.getBoundingClientRect();
+        const shown =
+          r.width > 0 && r.top < line.getBoundingClientRect().bottom - 1;
+        const now = shown ? "shown" : "dropped";
+        if (seen.at(-1) !== now) seen.push(now);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.route("**/data/catalog/*/manifest.json*", (route) =>
+    route.abort("failed"),
+  );
+  await page.goto("/schedule/generate?demo=1");
+  await expect(
+    bar(page).getByRole("button", { name: /^Spring 2027, / }),
+  ).toBeVisible({ timeout: LOAD });
+  // Past the catalog's failure and a try again.
+  await page.waitForTimeout(9000);
+  const seen = await page.evaluate(
+    () => (window as unknown as { __tagSeen: string[] }).__tagSeen,
+  );
+  expect(seen.length, `the tag ${seen.join(", then ")}`).toBeLessThanOrEqual(1);
 });
 
 test("a phone's bar names a long plan in full, and its days never touch", {
@@ -1346,6 +1444,135 @@ test("a 24-letter schedule name: cut with an ellipsis only where there's no room
   }
 });
 
+/** The bar's level on <html> (~/features/schedule/bar-room), 0 for none. */
+const crowdNow = (page: Page) =>
+  page.evaluate(() =>
+    Math.max(
+      0,
+      ...(document.documentElement.getAttribute("data-bar-crowd") ?? "")
+        .split(" ")
+        .map((t) => Number(t) || 0),
+    ),
+  );
+
+test("a resized bar takes the new width's level with the pointer on it", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 11: the bar, resized with the pointer on it, kept the
+  // last width's level, cutting "Engineering heavy option" at 1100 beside
+  // Feedback's word, and drew another level than the same schedules did
+  // after a reload.
+  test.setTimeout(120_000);
+  await longNameBar(page);
+  for (const width of [1100, 1280, 1024, 1440, 1920, 1280]) {
+    // The pointer on the bar, on none of its controls, as the window
+    // changes: the level is decided for the new width all the same.
+    await page.mouse.move(4, 24);
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px, hovered` })
+      .toEqual([]);
+    await expect
+      .poll(() => lesserThanCutNames(page), { message: `${width}px, hovered` })
+      .toEqual([]);
+    const hovered = await crowdNow(page);
+    await page.mouse.move(width / 2, 600);
+    await page.waitForTimeout(300);
+    expect(await crowdNow(page), `${width}px, off the bar`).toBe(hovered);
+  }
+});
+
+/** The product menu shows the product you're in by name ("Schedule"). */
+const hereNamed = (page: Page) =>
+  page
+    .locator("[data-bar-menu] [data-menu-name=here]")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().width > 1);
+
+test("the same schedules draw the same bar before and after a reload", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 11: at 1280 the same three schedules drew the product
+  // marks before a reload and "terpsicle / Schedule" after. This
+  // browser's own schedules, which a reload keeps: the level after it is
+  // the level before, at every band.
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule");
+  await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
+  for (const name of ["Schedule B", "Schedule C"]) {
+    await strip(page).getByRole("button", { name: "New schedule" }).click();
+    await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
+    await expect(
+      strip(page).getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await strip(page)
+    .getByRole("button", { name: "Schedule A", exact: true })
+    .click();
+  await strip(page).getByRole("button", { name: "Schedule A options" }).click();
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(LONG_NAME);
+  await page.keyboard.press("Enter");
+  await expect(
+    strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+  ).toBeVisible();
+  for (const width of [1024, 1100, 1280, 1440, 1680]) {
+    await page.mouse.move(4, 24);
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px` })
+      .toEqual([]);
+    const before = await crowdNow(page);
+    // At 1100, the room for one name and not both: the product you're in
+    // keeps its name, the wordmark's goes (review round 11: both folded
+    // beside 104px free).
+    if (width === 1100) expect(await hereNamed(page), `${width}px`).toBe(true);
+    await page.reload();
+    await expect(
+      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+    ).toBeVisible({ timeout: LOAD });
+    await page.mouse.move(width / 2, 600);
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px, reloaded` })
+      .toEqual([]);
+    expect(await crowdNow(page), `${width}px, reloaded`).toBe(before);
+    if (width === 1100)
+      expect(await hereNamed(page), `${width}px, reloaded`).toBe(true);
+  }
+  // Where the wordmark's name has given way (level 6), the product's stays:
+  // the names fold one at a time, never both while one would fit (review
+  // round 11: both folded at 1100px beside 104px free). Swept, since where
+  // level 6 falls depends on the type the bar is drawn in.
+  let named: number | null = null;
+  for (let width = 1024; width <= 1100; width += 2) {
+    await page.mouse.move(4, 24);
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px` })
+      .toEqual([]);
+    if ((await crowdNow(page)) === 6) {
+      expect(await hereNamed(page), `${width}px, level 6`).toBe(true);
+      named ??= width;
+    }
+  }
+  expect(named, "a width between 1024 and 1100px at level 6").not.toBeNull();
+  // And the same after a reload there.
+  if (named !== null) {
+    await page.setViewportSize({ width: named, height: 900 });
+    await page.reload();
+    await expect(
+      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+    ).toBeVisible({ timeout: LOAD });
+    await page.mouse.move(named / 2, 600);
+    await expect
+      .poll(() => crowdNow(page), { message: `${named}px, reloaded` })
+      .toBe(6);
+    expect(await hereNamed(page), `${named}px, reloaded`).toBe(true);
+  }
+});
+
 test("the rename field fits the bar and shows a long name from its start", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -1378,38 +1605,54 @@ test("the rename field fits the bar and shows a long name from its start", {
  * The bar's, the rail's and a drill-in's Back's boxes, and an open menu's,
  * that aren't on whole pixels (a hundredth's give).
  */
-function halfPixels(page: Page, selector: string) {
-  return page.evaluate((selector) => {
-    const out: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || !el.checkVisibility({ visibilityProperty: true }))
-        continue;
-      const off = (n: number) => Math.abs(n - Math.round(n)) > 0.01;
-      const bad = (["x", "y", "width"] as const).filter((k) => off(r[k]));
-      if (bad.length > 0)
-        out.push(
-          `${(el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
-            .trim()
-            .replace(/\s+/g, " ")
-            .slice(0, 24)}: ${bad.map((k) => `${k} ${r[k]}`).join(", ")}`,
-        );
-    }
-    return out;
-  }, selector);
+function halfPixels(
+  page: Page,
+  selector: string,
+  keys: readonly ("x" | "y" | "width" | "height")[] = ["x", "y", "width"],
+) {
+  return page.evaluate(
+    ({ selector, keys }) => {
+      const out: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || !el.checkVisibility({ visibilityProperty: true }))
+          continue;
+        const off = (n: number) => Math.abs(n - Math.round(n)) > 0.01;
+        const bad = keys.filter((k) => off(r[k]));
+        if (bad.length > 0)
+          out.push(
+            `${(el.getAttribute("aria-label") ?? el.textContent ?? el.tagName)
+              .trim()
+              .replace(/\s+/g, " ")
+              .slice(0, 24)}: ${bad.map((k) => `${k} ${r[k]}`).join(", ")}`,
+          );
+      }
+      return out;
+    },
+    { selector, keys },
+  );
 }
+
+/** A popup's box and its rows', segments' and buttons', all four sides. */
+const POPUP_BOXES = (popup: string) =>
+  `${popup}, ${popup} :is([role^=menuitem], [data-menu-segments], [role=group], [role=toolbar], button, a[href])`;
+const WHOLE = ["x", "y", "width", "height"] as const;
 
 /** The bar's controls: whatever has a box of its own in it. */
 const BAR_BOXES =
   "[data-slot=app-bar] :is(a[href], button, input, li[data-plan-id], [data-term-slot], [data-problems-slot], [data-credits-slot], [data-save-dot], [data-testid=early-access])";
 
-test("no control in the bar, the rail, a drill-in's Back or the More menu is on a half pixel", {
+test("no control in the bar, the rail, a drill-in's Back, a menu or a popover is on a half pixel", {
   tag: "@critical",
 }, async ({ page }) => {
   // Review round 10: the bar's controls at x = 130.45 and 331.45, 125.5
   // and 116.5 wide; the rail's at x = 3.5; the sidebar's Back at y = 63.5
-  // and 16px tall; the More menu at x = 963.5.
-  test.setTimeout(120_000);
+  // and 16px tall; the More menu at x = 963.5. Round 11: More's theme
+  // segments at x = 1057.25, 1124.5 and 1191.75, 67.25 wide; a block's
+  // tools at y = 190.5, 27 × 28; "Install app" at x = 16.5; the term menu
+  // 244.17 wide and New schedule's 241.52; the phone's sheet's segments
+  // at x = 145.25 and its rows 52.5 tall.
+  test.setTimeout(180_000);
   await longNameBar(page);
   for (const width of [1440, 1280, 1920, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -1440,16 +1683,158 @@ test("no control in the bar, the rail, a drill-in's Back or the More menu is on 
       await halfPixels(page, "[data-panel-header=drill] button"),
       `${width}px Back`,
     ).toEqual([]);
-    // The More menu, open.
+    // The More menu, open, with its theme's segments.
     await bar(page).getByRole("button", { name: "More" }).click();
     const menu = page.locator("[data-slot=action-menu]");
     await expect(menu).toBeVisible();
     // Past its opening motion.
     await page.waitForTimeout(400);
     expect(
-      await halfPixels(page, "[data-slot=action-menu]"),
+      await halfPixels(page, POPUP_BOXES("[data-slot=action-menu]"), WHOLE),
       `${width}px More menu`,
     ).toEqual([]);
     await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    // The term's menu, and New schedule's: as wide as their words.
+    for (const opener of [
+      bar(page).locator("[data-term-slot] button").first(),
+      strip(page).getByRole("button", { name: "New schedule" }),
+    ]) {
+      await opener.click();
+      await expect(menu).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(
+        await halfPixels(page, POPUP_BOXES("[data-slot=action-menu]"), WHOLE),
+        `${width}px ${await opener.getAttribute("aria-label")}'s menu`,
+      ).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    }
+    // A block's tools, under a block whose foot is between pixels, as its
+    // times put it: 28px buttons on whole pixels.
+    const blocks = page
+      .getByRole("region", { name: "Week calendar" })
+      .getByRole("button", { name: /^[A-Z]{4}\d+[A-Z]? \d+/ });
+    await expect(blocks.first()).toBeVisible();
+    const feet = await blocks.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().bottom % 1),
+    );
+    const at = feet.findIndex((f) => f > 0.01);
+    expect(at, "a block whose foot is between pixels").toBeGreaterThan(-1);
+    await blocks.nth(at).click();
+    const tools = page.getByRole("toolbar", { name: /tools$/ });
+    await expect(tools).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(
+      await halfPixels(page, POPUP_BOXES("[data-floating] > *"), WHOLE),
+      `${width}px a block's tools`,
+    ).toEqual([]);
+    const sizes = await tools.getByRole("button").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${r.width}×${r.height}`;
+      }),
+    );
+    expect(
+      sizes.filter((size) => size !== "28×28"),
+      `${width}px a block's tools' size`,
+    ).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(tools).toHaveCount(0);
+    // The rail's foot, where installing works.
+    await page.evaluate(() => {
+      const offer = Object.assign(
+        new Event("beforeinstallprompt", { cancelable: true }),
+        { prompt: async () => {}, userChoice: new Promise(() => {}) },
+      );
+      window.dispatchEvent(offer);
+    });
+    const install = page.getByRole("button", { name: "Install app" });
+    await expect(install).toBeVisible();
+    expect(
+      await halfPixels(page, "button[aria-label='Install app']", WHOLE),
+      `${width}px the rail's foot`,
+    ).toEqual([]);
   }
+  // A phone's More sheet: every row, and the theme's segments.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/schedule?demo=1");
+  await bar(page).getByRole("button", { name: "More" }).first().click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("group", { name: "Theme" })).toBeVisible();
+  // Past the sheet's rise.
+  await page.waitForTimeout(800);
+  expect(
+    await halfPixels(
+      page,
+      "[role=dialog] :is([role^=menuitem], [data-menu-segments], [role=group])",
+      WHOLE,
+    ),
+    "390px More sheet",
+  ).toEqual([]);
+});
+
+test("a block's tools sit on whole pixels on a 2× screen too", {
+  tag: "@critical",
+}, async ({ browser }) => {
+  // Review round 11: at 1280 on a 2× screen the strip at y = 190.5, its
+  // place rounded to the screen's half pixels under a block whose foot is
+  // between them.
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 1280, height: 900 },
+    deviceScaleFactor: 2,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/schedule?demo=1");
+    const blocks = page
+      .getByRole("region", { name: "Week calendar" })
+      .getByRole("button", { name: /^[A-Z]{4}\d+[A-Z]? \d+/ });
+    await expect(blocks.first()).toBeVisible({ timeout: LOAD });
+    const feet = await blocks.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().bottom % 1),
+    );
+    // One the screen's rounding would put on a half pixel, as 190.5 was.
+    const at = feet.findIndex((f) => f >= 0.25 && f < 0.75);
+    expect(at, "a block whose foot is between pixels").toBeGreaterThan(-1);
+    await blocks.nth(at).click();
+    await expect(page.getByRole("toolbar", { name: /tools$/ })).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(
+      await halfPixels(page, POPUP_BOXES("[data-floating] > *"), WHOLE),
+    ).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a phone's More sheet starts every row's words at one x, the theme's too", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 11: "Theme" at x 40, every other row's label at 44.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/schedule?demo=1");
+  await bar(page).getByRole("button", { name: "More" }).first().click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("group", { name: "Theme" })).toBeVisible();
+  await page.waitForTimeout(800);
+  const starts = await sheet.evaluate((dialog) => {
+    const out: Record<string, number> = {};
+    for (const row of dialog.querySelectorAll(
+      ":is([role^=menuitem], [data-menu-segments]):not([data-menu-segments] *)",
+    )) {
+      // The row's first words.
+      const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      let text = walk.nextNode();
+      while (text && !text.textContent?.trim()) text = walk.nextNode();
+      if (!text) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      out[text.textContent?.trim() ?? ""] = range.getBoundingClientRect().x;
+    }
+    return out;
+  });
+  expect(Object.keys(starts)).toContain("Theme");
+  expect(new Set(Object.values(starts)).size, JSON.stringify(starts)).toBe(1);
 });

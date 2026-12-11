@@ -15,11 +15,13 @@ import { Skeleton } from "~/ui/skeleton";
  * snapshot kept the picker's width (~/lib/boot-hints, `data-boot-term-w`),
  * that, and once the picker is in (`filled`) the picker's own, so there's
  * no hole beside it and it gives its tag's room back when the schedule
- * tabs need it (./bar-room). On a first visit, with no snapshot, a fixed
- * size for the visit, the default term's ("Spring ’27 Next" until 1536px,
- * "Spring 2027 Next" from there), which the picker fills (`TERM_TRIGGER`),
- * so it's neither a hole nor a move (review round 9). It gives way only when the bar runs out of room: it
- * truncates rather than run under the status after it.
+ * tabs need it (./bar-room). On a first visit, with no snapshot, the
+ * width of the default term as the picker draws it, set in the page's own
+ * font (`TermPlaceholder`'s unseen sizer), so the picker lands at its own
+ * size whichever font the page has: a fixed 161px, measured in Geist, cut
+ * "Spring 2027" beside free room where a first visit drew its fallback
+ * font (review rounds 9 and 10). It gives way only when the bar runs out
+ * of room: it truncates rather than run under the status after it.
  */
 export function TermSlot({
   className,
@@ -40,9 +42,7 @@ export function TermSlot({
       data-filled={filled ? "" : undefined}
       {...data}
       className={cn(
-        // The default term's drawn width, whole pixels up: "Spring 2027
-        // Next ▾" is 160.47px from 1536px, and cut at 158 (review round 10).
-        "flex h-7 w-[126px] min-w-0 shrink items-center 2xl:w-[161px]",
+        "flex h-7 w-whole min-w-0 shrink items-center",
         filled
           ? "[:root[data-boot-term-w]_&]:w-auto"
           : "[:root[data-boot-term-w]_&]:w-(--boot-w-term)",
@@ -63,6 +63,17 @@ export const TERM_TRIGGER = cn(
   "flex h-7 w-whole min-w-0 max-w-full items-center gap-1 px-2.5 [:root:not([data-boot-term-w])_[data-term-slot]_&]:w-full has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
   RADIUS.control,
 );
+
+/**
+ * The term a first visit's picker draws, for its slot's size before the
+ * terms arrive: the term students are registering for. Kept beside the
+ * slot it sizes; when the registering term moves on, so does this.
+ */
+const DEFAULT_TERM = {
+  name: "Spring 2027",
+  short: "Spring ’27",
+  tag: "Next",
+} as const;
 
 /**
  * The term before the terms arrive: the frame snapshot's, drawn by CSS from
@@ -104,7 +115,40 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
           className="[:root[data-boot-term-tag]:not([data-bar-crowd~='5'])_&]:max-2xl:hidden"
         />
       </span>
-      <Skeleton className="h-4 w-20 [:root[data-boot-term]_&]:hidden" />
+      {/* A first visit's: the default term as the picker will draw it,
+          unseen, under the skeleton, so the slot is that wide in this
+          page's font (TermSlot). Its words are `DEFAULT_TERM`'s. */}
+      <span className="grid items-center [:root[data-boot-term]_&]:hidden">
+        <span
+          aria-hidden="true"
+          data-testid="term-sizer"
+          className={cn(TERM_TRIGGER, "invisible [grid-area:1/1]")}
+        >
+          <span className="whitespace-nowrap 2xl:hidden">
+            {DEFAULT_TERM.short}
+          </span>
+          <span className="hidden whitespace-nowrap 2xl:inline">
+            {DEFAULT_TERM.name}
+          </span>
+          <span
+            className={cn(
+              "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none [:root[data-bar-crowd~='5']_&]:hidden",
+              RADIUS.control,
+            )}
+          >
+            {DEFAULT_TERM.tag}
+          </span>
+          <ChevronDown
+            data-icon="inline-end"
+            aria-hidden="true"
+            className="max-2xl:hidden [:root[data-bar-crowd~='5']_&]:block"
+          />
+        </span>
+        {/* At the picker's own padding, where its words will be. */}
+        <span className="flex items-center px-2.5 [grid-area:1/1]">
+          <Skeleton className="h-4 w-20" />
+        </span>
+      </span>
     </>
   );
 }

@@ -12,7 +12,9 @@ import { severityTone } from "./problem-words";
 // (104/120/136px beside each other; review round 10), broke inside a
 // phrase ("Tight / connection from CMSC330") and could end on its "·".
 // Now each phrase is whole or not shown: the ones that don't fit give way
-// to "+2 more", and stay where a screen reader still reads them.
+// to "+2 more", and stay where a screen reader still reads them. Register's
+// rows say their overlaps on the same line (review round 11: listed one a
+// line there, its rows were 68, 84 and 100px beside each other).
 
 export interface Phrase {
   words: Message;
@@ -24,6 +26,8 @@ export function ProblemLine({
   worst,
   checking,
   seatsOnly = false,
+  empty,
+  quiet = false,
 }: {
   phrases: readonly Phrase[];
   /** Its only problems are its seats', which its seat line says in color. */
@@ -32,6 +36,10 @@ export function ProblemLine({
   worst: Severity | null;
   /** Still working them out: a line of text's skeleton, the same height. */
   checking: boolean;
+  /** What it says with no problems, if not "No problems". */
+  empty?: string;
+  /** All muted: what it says no longer needs doing (a registered section). */
+  quiet?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const moreRef = useRef<HTMLSpanElement>(null);
@@ -81,7 +89,7 @@ export function ProblemLine({
         data-problem-line=""
         className="block h-4 text-faint text-xs"
       >
-        {seatsOnly ? "No other problems" : "No problems"}
+        {empty ?? (seatsOnly ? "No other problems" : "No problems")}
       </span>
     );
   return (
@@ -93,7 +101,7 @@ export function ProblemLine({
       // whole, never cut, and still read by a screen reader.
       className={cn(
         "relative flex h-4 flex-wrap overflow-hidden text-xs",
-        worst && TONE_TEXT[severityTone(worst)],
+        quiet ? "text-muted" : worst && TONE_TEXT[severityTone(worst)],
       )}
       style={{ paddingRight: room }}
     >
@@ -106,7 +114,9 @@ export function ProblemLine({
           className={cn("whitespace-nowrap", i > 0 && "ml-1")}
         >
           {i > 0 ? "· " : null}
-          <span className={TONE_TEXT[severityTone(severity)]}>
+          <span
+            className={quiet ? undefined : TONE_TEXT[severityTone(severity)]}
+          >
             <MessageText message={words} />
           </span>
         </span>

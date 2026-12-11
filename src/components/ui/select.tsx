@@ -15,6 +15,7 @@ import {
   POSITIONER,
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
+import { useDismissOnly } from "./popup-press";
 
 // The kit's select, on Base UI, in Ink: a 32px filled trigger (28px small), and
 // the same raised card as our dropdown menus for the list, under the trigger.
@@ -144,6 +145,8 @@ function SelectContent({
     "side" | "align" | "sideOffset" | "collisionPadding"
   >) {
   const popup = React.useRef<HTMLDivElement>(null);
+  // A press outside only closes it (docs/RULES.md, P5).
+  useDismissOnly(popup);
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner

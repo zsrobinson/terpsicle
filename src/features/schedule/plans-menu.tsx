@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronDown, Copy, Layers, Pencil, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
@@ -57,6 +57,8 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   const marked = useHasDrafts(termId) ? mainId : undefined;
   const catalog = useTermCatalog(termId);
   const [renaming, setRenaming] = useState(false);
+  const line = useRef<HTMLSpanElement>(null);
+  useDroppedStays(line);
   // An item that sends focus somewhere else (the rename field, Generate's
   // course field): the sheet leaves it there as it closes.
   const sentFocus = useRef(false);
@@ -130,8 +132,12 @@ export function PlansMenu({ termId }: { termId: TermId }) {
             {active?.name ?? "No schedule yet"}
           </span>
           {/* One line, as tall as the control, giving way before the
-              name: a part that doesn't fit wraps below it, out of sight. */}
-          <span className="flex h-5 min-w-0 shrink-[1000000] flex-wrap items-center gap-x-1 overflow-hidden">
+              name: a part that doesn't fit wraps below it, out of sight,
+              and stays out of sight at this width (`useDroppedStays`). */}
+          <span
+            ref={line}
+            className="flex h-5 min-w-0 shrink-[1000000] flex-wrap items-center gap-x-1 overflow-hidden [&>[data-dropped]]:hidden"
+          >
             {/* First on the line, so the term after it can wrap away
                 whole rather than be cut. */}
             <span className="h-5 w-0" />
@@ -248,4 +254,51 @@ export function PlansMenu({ termId }: { termId: TermId }) {
       <ViewFourYearItem termId={term.id} />
     </ActionMenu>
   );
+}
+
+/**
+ * Keeps what the plans control's line dropped (the term's tag, then the
+ * term, wrapped out of sight for want of room) dropped at this window
+ * width, so it never comes back as the bar's room changes after the first
+ * paint: the problem count's slot giving its room up as a failed catalog
+ * is tried again, then taking it back, put "Next" in and out of the bar
+ * three times, moving the chevron with it (CI's Screens, review round 11;
+ * docs/RULES.md, L6). A wider window decides again. Measured before the
+ * paint (a layout effect, and a ResizeObserver's callback, which runs
+ * before it too), and marked on the element, as the room changes with no
+ * render of this one.
+ */
+function useDroppedStays(line: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = line.current;
+    if (!el) return;
+    let width = window.innerWidth;
+    const mark = () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        for (const part of el.querySelectorAll(":scope > [data-dropped]"))
+          part.removeAttribute("data-dropped");
+      }
+      const top = el.getBoundingClientRect().top;
+      for (const part of el.children)
+        if (part.getBoundingClientRect().top > top + 1)
+          part.setAttribute("data-dropped", "");
+    };
+    mark();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(mark);
+    observer.observe(el);
+    for (const part of el.children) observer.observe(part);
+    const parts = new MutationObserver(() => {
+      for (const part of el.children) observer.observe(part);
+      mark();
+    });
+    parts.observe(el, { childList: true });
+    window.addEventListener("resize", mark);
+    return () => {
+      observer.disconnect();
+      parts.disconnect();
+      window.removeEventListener("resize", mark);
+    };
+  }, [line]);
 }

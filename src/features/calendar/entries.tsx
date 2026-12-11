@@ -83,15 +83,65 @@ const CODE_CHAR = 6.2;
  * no words rather than smaller ones. Never a part cut by the block's edge: "CM$ 33(" read as
  * other characters (review round 10).
  */
-export function codeLines(code: string, room: number | null): string[] {
+export function codeLines(
+  code: string,
+  room: number | null,
+  rows = Number.POSITIVE_INFINITY,
+): string[] {
   const fits = (text: string) =>
     room === null || text.length * CODE_CHAR <= room;
+  if (rows < 1) return [];
   if (fits(code)) return [code];
   const dept = code.slice(0, 4);
   const number = code.slice(4);
-  if (fits(dept) && fits(number)) return [dept, number];
+  if (rows >= 2 && fits(dept) && fits(number)) return [dept, number];
   if (fits(number)) return [number];
   return [];
+}
+
+/** The calendar's 10px text's line, in rem: `text-2xs`'s 13px at 16px. */
+const BLOCK_LINE_REM = 0.8125;
+
+/** One line of a block's 10px text in px, at the person's text size. */
+export function blockLinePx(): number {
+  if (typeof document === "undefined") return BLOCK_LINE_REM * 16;
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  return BLOCK_LINE_REM * (rem > 0 ? rem : 16);
+}
+
+/**
+ * How many whole lines of `line` px a block `height` px tall holds inside
+ * its `border` and its 4px of padding top and bottom (docs/RULES.md, T8).
+ * A block draws 2px shorter than its time (`laneStyle`), never under 8px.
+ * A line that wouldn't fit whole isn't drawn: the block clips at its
+ * padding's edge, and half a line showed letter tops (review round 11).
+ */
+export function blockRows(
+  height: number,
+  border: number,
+  line: number,
+): number {
+  const box = Math.max(8, height - 2) - 2 * border - 8;
+  return Math.max(0, Math.floor((box + 0.5) / line));
+}
+
+/**
+ * Which of a block's lines it draws, top to bottom, in `rows` lines: each
+ * whole, in order, the lower ones dropped whole where they don't fit. A
+ * line with nothing to say (null) takes no row. Same positions as given.
+ */
+export function wholeLines<T>(
+  lines: readonly (T | null)[],
+  rows: number,
+): (T | null)[] {
+  let left = rows;
+  return lines.map((line) => {
+    if (line === null || left < 1) return null;
+    left -= 1;
+    return line;
+  });
 }
 
 /** A code's lines, each whole and on its own line. */
@@ -259,16 +309,27 @@ export function ClassBlock({
   // The narrowest lane (a three-way split at 768px) gives its padding to
   // the code.
   const bare = tight && width !== null && width < 24;
+  // Whole lines only (docs/RULES.md, T8): the code first, then its time,
+  // then its place, each drawn only where the block's height holds it.
+  const rows = blockRows(height, 1, blockLinePx());
   const code = codeLines(
     entry.courseCode,
     // Inside its border, a narrow lane's code may use its 2px padding: the
     // block clips at its padding's edge, not its words'.
     width === null ? null : width - (bare ? 2 : tight ? 4 : 14),
+    rows,
   );
-  const extra = code.length > 1 ? 13 : 0;
   // A lane that stacks the code has no room for a place worth reading.
-  const clock = clockLabel(entry.start, entry.end, width, tight ? 6 : 14);
-  const where = stacked ? null : place;
+  const [clock = null, where = null] = wholeLines(
+    [
+      clockLabel(entry.start, entry.end, width, tight ? 6 : 14),
+      stacked ? null : place || null,
+    ],
+    // The code's lines hold "discussion" and the marks beside them.
+    rows - code.length,
+  );
+  // Without a code line, the row of "discussion" and marks goes too.
+  const head = code.length > 0;
   return (
     <WithTooltip
       label={
@@ -313,34 +374,36 @@ export function ClassBlock({
           ...(dimmed ? dimmedStyle(entry.color) : tintStyle(entry.color)),
         }}
       >
-        <div className="flex items-baseline gap-1 text-2xs">
-          {/* The code wins the space; "discussion" gives way on narrow days. */}
-          <CodeLines code={code} className="font-semibold" />
-          {kind ? (
-            <span className={cn("min-w-0 truncate font-normal", soft)}>
-              {kind}
-            </span>
-          ) : null}
-          {registered && !tight ? (
-            <CircleCheck
-              size={10}
-              strokeWidth={2.5}
-              aria-hidden
-              className="ml-auto shrink-0 self-center"
-            />
-          ) : watching && !tight ? (
-            <Bell
-              size={9}
-              fill="currentColor"
-              aria-hidden
-              className="ml-auto shrink-0 self-center"
-            />
-          ) : null}
-        </div>
-        {height > 30 + extra && clock ? (
+        {head ? (
+          <div className="flex items-baseline gap-1 text-2xs">
+            {/* The code wins the space; "discussion" gives way on narrow days. */}
+            <CodeLines code={code} className="font-semibold" />
+            {kind ? (
+              <span className={cn("min-w-0 truncate font-normal", soft)}>
+                {kind}
+              </span>
+            ) : null}
+            {registered && !tight ? (
+              <CircleCheck
+                size={10}
+                strokeWidth={2.5}
+                aria-hidden
+                className="ml-auto shrink-0 self-center"
+              />
+            ) : watching && !tight ? (
+              <Bell
+                size={9}
+                fill="currentColor"
+                aria-hidden
+                className="ml-auto shrink-0 self-center"
+              />
+            ) : null}
+          </div>
+        ) : null}
+        {clock ? (
           <div className={cn("tnum truncate text-2xs", soft)}>{clock}</div>
         ) : null}
-        {height > 46 + extra && where ? (
+        {where ? (
           <div className={cn("truncate text-2xs", soft)}>{where}</div>
         ) : null}
       </button>
@@ -364,7 +427,11 @@ export function BusyBlock({
   /** Its width in px, for what the time line can fit; null before it's measured. */
   width?: number | null;
 }) {
-  const clock = clockLabel(entry.start, entry.end, width, 14);
+  // Whole lines only (docs/RULES.md, T8): its label, then its time.
+  const [label = null, clock = null] = wholeLines(
+    [entry.label, clockLabel(entry.start, entry.end, width, 14)],
+    blockRows(height, 1, blockLinePx()),
+  );
   return (
     <WithTooltip label="Edit in Blocks" shortcut="5">
       <button
@@ -385,10 +452,10 @@ export function BusyBlock({
         )}
         style={style}
       >
-        <div className="truncate font-semibold text-2xs">{entry.label}</div>
-        {height > 30 && clock ? (
-          <div className="tnum truncate text-2xs">{clock}</div>
+        {label ? (
+          <div className="truncate font-semibold text-2xs">{label}</div>
         ) : null}
+        {clock ? <div className="tnum truncate text-2xs">{clock}</div> : null}
       </button>
     </WithTooltip>
   );
@@ -442,7 +509,23 @@ export function Ghost({
   const room = width === null ? null : width - (narrow ? 4 : 15);
   const whole = (text: string) =>
     room === null || text.length * CODE_CHAR <= room;
-  const text = whole(label.text) ? label.text : null;
+  // Whole lines only (docs/RULES.md, T8): its course, its section, its
+  // instructor, then Full or Overlaps, each where the height holds it.
+  const rows = blockRows(height, 1.5, blockLinePx());
+  const code = codeLines(course, room, rows);
+  const [text = null, instructor = null, flag = null] = wholeLines(
+    [
+      whole(label.text) ? label.text : null,
+      label.instructor ? entry.instructors || "Instructor TBA" : null,
+      (entry.full || entry.overlaps) &&
+      whole(entry.full ? "Full" : overlapWords)
+        ? entry.full
+          ? "Full"
+          : overlapWords
+        : null,
+    ],
+    rows - code.length,
+  );
   const count =
     text && label.count && whole(`${text} ${label.count}`) ? label.count : null;
   const body = (
@@ -451,12 +534,16 @@ export function Ghost({
           course shares a colour (~/core/color, `nextCourseColor`), so
           the colour is never the only cue to whose section this is. */}
       <div data-ghost-course="" className="font-semibold text-2xs">
-        <CodeLines code={codeLines(course, room)} />
+        <CodeLines code={code} />
       </div>
       {text ? (
         <div className="ident flex items-baseline gap-1 font-medium text-2xs">
           {/* The code must read: it never gives way to "×3". */}
-          <span data-code-line="" className="shrink-0 whitespace-nowrap">
+          <span
+            data-code-line=""
+            data-ghost-section=""
+            className="shrink-0 whitespace-nowrap"
+          >
             {text}
           </span>
           {count ? (
@@ -466,17 +553,11 @@ export function Ghost({
           ) : null}
         </div>
       ) : null}
-      {label.instructor && height > 44 ? (
-        <div className="truncate text-2xs opacity-80">
-          {entry.instructors || "Instructor TBA"}
-        </div>
+      {instructor ? (
+        <div className="truncate text-2xs opacity-80">{instructor}</div>
       ) : null}
-      {height > 58 &&
-      (entry.full || entry.overlaps) &&
-      whole(entry.full ? "Full" : overlapWords) ? (
-        <div className="whitespace-nowrap font-medium text-2xs">
-          {entry.full ? "Full" : overlapWords}
-        </div>
+      {flag ? (
+        <div className="whitespace-nowrap font-medium text-2xs">{flag}</div>
       ) : null}
     </>
   );

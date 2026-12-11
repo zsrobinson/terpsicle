@@ -141,9 +141,12 @@ function focusTarget(item: Element): HTMLElement | null {
 export function GlideFill({
   items = ITEMS,
   deep = false,
+  className,
 }: {
   items?: string;
   deep?: boolean;
+  /** Its fill, where the weak hover isn't a step off the surface (a segmented control's track). */
+  className?: string;
 }) {
   const fillRef = useRef<HTMLSpanElement | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
@@ -493,6 +496,7 @@ export function GlideFill({
         // in docs/RULES.md, M1).
         "transition-[transform,width,height,opacity] duration-[calc(var(--dur-quick)*0.8)] ease-out",
         "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
+        className,
       )}
     />
   );

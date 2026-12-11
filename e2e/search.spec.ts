@@ -70,6 +70,18 @@ const chipFits = (page: Page) =>
         style.borderLeftWidth,
         style.borderRightWidth,
       ].reduce((sum, v) => sum + Number.parseFloat(v), 0);
+      // What medium words take over regular ones, in the font the page is
+      // drawn in (Geist, or its fallback on a first visit): the room an off
+      // chip keeps for its "on" face (docs/RULES.md, R-C).
+      const probe = (weight: string) => {
+        const span = document.createElement("span");
+        span.textContent = face?.textContent ?? "";
+        span.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(face ?? chip).font};font-weight:${weight}`;
+        document.body.append(span);
+        const w = span.getBoundingClientRect().width;
+        span.remove();
+        return w;
+      };
       return {
         name: chip.getAttribute("aria-label") ?? chip.textContent ?? "",
         width: Math.round(box.width * 10) / 10,
@@ -78,6 +90,7 @@ const chipFits = (page: Page) =>
         // to the chip's width.
         slack:
           Math.round((box.width - inner - (contents?.width ?? 0)) * 10) / 10,
+        medium: Math.round((probe("500") - probe("400")) * 10) / 10,
       };
     }),
   );
@@ -261,11 +274,13 @@ test.describe("desktop", () => {
     expect(lines.size).toBeLessThanOrEqual(2);
   });
 
-  // A chip holds no blank room for a check or a count it isn't showing,
+  // A chip holds no blank room for a check or a word it isn't showing,
   // and toggling it changes no chip's size (docs/RULES.md, R-C). Off,
   // "Open" was 73px for 36px of words, with room for a check and " 0"
-  // (review round 8).
-  test("filter chips hug their words and keep their size as they toggle", async ({
+  // (review round 8). A pick-many chip says its picks instead of its label
+  // (C1; review round 11: "Level" alone said nothing), so it alone takes
+  // its words' new width, and the summary line says only the count.
+  test("filter chips hug their words, say their picks, and the toggles keep their size", async ({
     page,
   }) => {
     await page.keyboard.press("/");
@@ -273,27 +288,42 @@ test.describe("desktop", () => {
     await expect(results(page)).toBeVisible();
     const before = await chipFits(page);
     expect(before).toHaveLength(5);
-    // Only the few pixels medium words take over regular ones.
+    // Only the pixels medium words take over regular ones, in the page's
+    // font (Geist's 3px; more in the fallback a first visit can draw).
     for (const chip of before)
-      expect(chip.slack, chip.name).toBeLessThanOrEqual(3);
+      expect(chip.slack, chip.name).toBeLessThanOrEqual(chip.medium + 1);
 
     await page.getByRole("button", { name: "Open seats" }).click();
     await page.getByRole("button", { name: "Fits my schedule" }).click();
+    expect((await chipFits(page)).map((c) => c.width)).toEqual(
+      before.map((c) => c.width),
+    );
     await page.getByRole("button", { name: "Level" }).click();
     await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+    await page.keyboard.press("Escape");
+    const one = page.getByRole("button", { name: "Level: 400s" });
+    await expect(one).toBeVisible();
+    await expect(one.locator(":scope > :not([aria-hidden])")).toHaveText(
+      "400s",
+    );
+    await one.click();
     await page.getByRole("menuitemcheckbox", { name: "300-level" }).click();
     await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("button", { name: "Level: 300s, 400s" }),
-    ).toBeVisible();
+    const two = page.getByRole("button", { name: "Level: 300s, 400s" });
+    await expect(two).toBeVisible();
+    await expect(two.locator(":scope > :not([aria-hidden])")).toHaveText(
+      "300s, 400s",
+    );
     const after = await chipFits(page);
-    expect(after.map((c) => c.width)).toEqual(before.map((c) => c.width));
+    // Every chip but Level the width it was; Level its words'.
+    expect(after.slice(0, 4).map((c) => c.width)).toEqual(
+      before.slice(0, 4).map((c) => c.width),
+    );
     for (const chip of after)
-      expect(chip.slack, chip.name).toBeLessThanOrEqual(3);
-    // What they picked, on the summary line in the chips' words, instead of
-    // on the chip.
-    await expect(page.getByTestId("result-count")).toContainText(
-      "Fits my schedule · Open seats · Level: 300s, 400s",
+      expect(chip.slack, chip.name).toBeLessThanOrEqual(chip.medium + 1);
+    // The count alone: the chips say what's on.
+    await expect(page.getByTestId("result-count")).toHaveText(
+      /^\d+ courses?(\s· \d+ not offered this term)?$/,
     );
   });
 
@@ -335,8 +365,7 @@ test.describe("desktop", () => {
     }
   });
 
-  // The result line names what's on in the chips' own words ("Level 1"
-  // beside a chip that says "Level" named neither), and Sort and Clear
+  // Sort and Clear
   // filters keep to the count's line at every width: they sat on a second
   // line of their own, and at 360px the line took exactly its 327px. Where
   // the words don't fit beside them, the words wrap (review round 9).
@@ -406,56 +435,10 @@ test.describe("desktop", () => {
       const line = await resultLine(page);
       expect(line.cut, line.text).toBe(false);
       expect(line.overflows, line.text).toBe(false);
+      // The count alone: the chips say what's on (review round 11).
       await expect(page.getByTestId("result-count")).toHaveText(
-        /^\d+ courses?\s· Open seats\s· Level: 400s$/,
+        /^\d+ courses?(\s· \d+ not offered this term)?$/,
       );
-      // Its phrases wrap whole, and no line starts or ends on a "·": the
-      // line read "446 courses · Fits my / schedule · Level: 300s" at
-      // 360px (review round 10).
-      await page.getByRole("button", { name: "Fits my schedule" }).click();
-      await expect(page.getByTestId("result-count")).toContainText(
-        "Fits my schedule",
-      );
-      const found = await page.getByTestId("result-count").evaluate((el) => {
-        // Each phrase's words wherever they are in its text, on how many
-        // lines; and the line's text as it shows, line by line.
-        const lines = (range: Range) =>
-          new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
-            .size;
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        const phrases: { text: string; lines: number }[] = [];
-        const shown = new Map<number, string>();
-        const clip = el.getBoundingClientRect();
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-          const text = n.textContent ?? "";
-          for (const phrase of [
-            "Fits my schedule",
-            "Open seats",
-            "Level: 400s",
-          ]) {
-            const at = text.indexOf(phrase);
-            if (at < 0) continue;
-            const range = document.createRange();
-            range.setStart(n, at);
-            range.setEnd(n, at + phrase.length);
-            phrases.push({ text: phrase, lines: lines(range) });
-          }
-          // Every character that shows, by its line.
-          for (let i = 0; i < text.length; i++) {
-            const range = document.createRange();
-            range.setStart(n, i);
-            range.setEnd(n, i + 1);
-            const r = range.getBoundingClientRect();
-            if (r.width === 0 || r.right <= clip.left + 0.5) continue;
-            const top = Math.round(r.top);
-            shown.set(top, (shown.get(top) ?? "") + text[i]);
-          }
-        }
-        return { phrases, lines: [...shown.values()].map((l) => l.trim()) };
-      });
-      expect(found.phrases).toHaveLength(3);
-      for (const p of found.phrases) expect(p.lines, p.text).toBe(1);
-      for (const line of found.lines) expect(line, line).not.toMatch(/^·|·$/);
     });
   }
 

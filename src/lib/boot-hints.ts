@@ -70,6 +70,13 @@ export type FrameSnapshot = {
    * (~/features/schedule/bar-room).
    */
   widths?: Partial<Record<SlotWidth, number>>;
+  /**
+   * The week's hours as the open schedule last fitted them, minutes on the
+   * hour: the loading week paints at these when the schedule isn't read
+   * yet, so its hour lines are where the loaded week keeps them
+   * (docs/RULES.md, L2; review r11: 8am–5pm, then the plan's 8am–6pm).
+   */
+  hours?: { start: number; end: number };
 };
 
 /** The slots whose widths the snapshot keeps (`FrameSnapshot.widths`). */
@@ -88,13 +95,14 @@ export const SLOT_WIDTHS = [
   "bar-marks",
   "bar-menu",
   "bar-menu-names",
+  "bar-menu-here",
   "bar-feedback",
   "bar-tag",
 ] as const;
 export type SlotWidth = (typeof SLOT_WIDTHS)[number];
 
 /** How many levels the scheduler's bar has (~/features/schedule/bar-room). */
-export const BAR_LEVELS = 6;
+export const BAR_LEVELS = 7;
 
 /**
  * The bands where the bar's growing parts differ (CSS's breakpoints):
@@ -379,6 +387,17 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
     }
     if (Object.keys(kept).length > 0) out.widths = kept;
   }
+  const hours = record.hours as Record<string, unknown> | undefined;
+  const onTheHour = (n: unknown): n is number =>
+    number(n) && n >= 0 && n <= 24 * 60 && n % 60 === 0;
+  if (
+    hours &&
+    typeof hours === "object" &&
+    onTheHour(hours.start) &&
+    onTheHour(hours.end) &&
+    hours.start < hours.end
+  )
+    out.hours = { start: hours.start, end: hours.end };
   return out;
 }
 

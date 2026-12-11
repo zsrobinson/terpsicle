@@ -283,16 +283,15 @@ describe("Search tab", () => {
       await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
     );
     await user.keyboard("{Escape}");
-    // The chip says its label and is on; its name and the summary line say
-    // which, in its words (RULES R-C: the chip never says more, so it holds
-    // no room for it).
+    // The chip says what it picked and is on; the summary line says only
+    // how many (RULES C1: review round 11, it repeated the chips).
     const level = screen.getByRole("button", { name: "Level: 400s" });
     expect(
       level.querySelector(":scope > :not([aria-hidden])"),
-    ).toHaveTextContent(/^Level$/);
+    ).toHaveTextContent(/^400s$/);
     expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
     expect(screen.getByTestId("result-count")).toHaveTextContent(
-      /^\d+ courses\s· Level: 400s$/,
+      /^\d+ courses$/,
     );
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
@@ -306,9 +305,9 @@ describe("Search tab", () => {
     await user.click(openSeats);
     expect(openSeats).toHaveAttribute("aria-pressed", "true");
     expect(matchCount()).toBeLessThanOrEqual(narrowed);
-    // The count, then every filter that's on, in the chips' words and order.
+    // The count alone: the chips say what's on.
     expect(screen.getByTestId("result-count")).toHaveTextContent(
-      new RegExp(`^${matchCount()} courses?\\s· Open seats\\s· Level: 400s$`),
+      new RegExp(`^${matchCount()} courses?$`),
     );
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));

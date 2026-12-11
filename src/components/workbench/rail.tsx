@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -36,7 +36,14 @@ export function WorkbenchRail({
         <GlideFill />
         {children}
       </nav>
-      <div className="mt-auto flex flex-col items-center gap-1">{footer}</div>
+      <div
+        // Its 28px buttons 16px in, on a whole pixel: centred in the rail's
+        // 61px they sat at x 16.5, with blurred edges (docs/RULES.md, L6;
+        // review round 11).
+        className="mt-auto flex flex-col gap-1 self-stretch pl-4"
+      >
+        {footer}
+      </div>
     </div>
   );
 }
@@ -78,7 +85,7 @@ export function RailButton({
   open: boolean;
   /** The sidebar panel's id, while this view is in it. */
   controls: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Loads the view's code on intent, so it's usually there by the click. */
   onPreload?: () => void;
   badge?: ReactNode;

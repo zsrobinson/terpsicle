@@ -8,7 +8,7 @@ import {
   paintedColor,
   planCourseMeetings,
 } from "../color";
-import type { Meeting, PlanCourse } from "../schema";
+import type { Day, Meeting, PlanCourse } from "../schema";
 import { type PlanAction, type PlansState, plansReducer } from "./reducer";
 
 // Review r10: a course gets its color when it's added and keeps it. Adding
@@ -169,5 +169,113 @@ describe("course colors stay put", () => {
     });
     for (const [code, color] of Object.entries(paint(removed)))
       expect(color, code).toBe(before[code]);
+  });
+});
+
+// Review r11: with six hues the seventh course repeats one, and Friday's
+// PSYC100 9–9:50 went blue right above CMSC351's blue 10am (and COMM107's
+// 8am violet above CMSC330's violet 9am). Every hue had some course beside
+// some section of PSYC100's, so the tie fell through to the wheel.
+describe("a repeated hue lands away from its own color", () => {
+  const day = (days: Day[], start: number, end: number) =>
+    aMeeting({ days, start, end });
+  // The reviewer's Schedule A, in the order it was built, colors as it got.
+  const r11 = aPlan({
+    id: "plan_r11",
+    courses: [
+      placed("CMSC351", [mwf(600, 650)]),
+      placed("MATH240", [mwf(660, 710), day(["Th"], 720, 770)]),
+      placed("ENGL393", [mwf(480, 530)]),
+      placed("CMSC330", [tuth(570, 645), day(["F"], 540, 590)]),
+      placed("STAT400", [mwf(600, 650)]),
+      placed("HIST200", [tuth(840, 890), day(["Th"], 570, 620)]),
+    ],
+  });
+  const r11Colors = {
+    CMSC351: "blue",
+    MATH240: "orange",
+    ENGL393: "green",
+    CMSC330: "violet",
+    STAT400: "amber",
+    HIST200: "pink",
+  } as const;
+  const start: PlansState = { plans: [r11], blocks: [], colors: r11Colors };
+
+  // PSYC100's sections as its ghosts showed them; 0101 is the one placed.
+  const psyc0101 = [day(["M"], 930, 1030), day(["F"], 540, 590)];
+  const psycAll = [
+    ...psyc0101,
+    day(["F"], 600, 650),
+    day(["F"], 660, 710),
+    day(["F"], 720, 770),
+    day(["F"], 780, 830),
+    day(["F"], 840, 890),
+    day(["Tu"], 750, 850),
+    day(["W"], 720, 770),
+    day(["W"], 780, 830),
+    day(["Tu"], 930, 1030),
+  ];
+  // COMM107: MWF 8am, every section in the morning.
+  const comm0101 = [mwf(480, 530)];
+  const commAll = [...comm0101, tuth(480, 555), mwf(540, 590)];
+  const econ0101 = [tuth(570, 645)];
+
+  function addSection(
+    s: PlansState,
+    courseCode: string,
+    section: Meeting[],
+    all: Meeting[],
+  ): PlansState {
+    return plansReducer(s, {
+      type: "course/add",
+      planId: r11.id,
+      courseCode,
+      section: {
+        code: "0101",
+        snapshot: aSectionSnapshot({ meetings: section }),
+      },
+      now: T,
+      meetings: all,
+    });
+  }
+
+  /** Courses that share `code`'s hue and meet beside it. */
+  function besideSameHue(s: PlansState, code: string): string[] {
+    const p = s.plans.find((x) => x.id === r11.id);
+    const courses = (p?.courses ?? []).map(planCourseMeetings);
+    const own = courses.find((c) => c.courseCode === code);
+    const colors = courseColors(courses, s.colors);
+    return courses
+      .filter(
+        (c) =>
+          c.courseCode !== code &&
+          colors[c.courseCode] === colors[code] &&
+          meetNextTo(c.meetings, own?.meetings ?? []),
+      )
+      .map((c) => c.courseCode);
+  }
+
+  it("gives PSYC100 and COMM107 hues no back-to-back neighbour wears", () => {
+    let s = addSection(start, "PSYC100", psyc0101, psycAll);
+    expect(besideSameHue(s, "PSYC100")).toEqual([]);
+    s = addSection(s, "ECON200", econ0101, [...econ0101, tuth(660, 735)]);
+    s = addSection(s, "COMM107", comm0101, commAll);
+    expect(besideSameHue(s, "COMM107")).toEqual([]);
+    expect(besideSameHue(s, "ECON200")).toEqual([]);
+    // Nobody else's color moved.
+    for (const [code, color] of Object.entries(r11Colors))
+      expect(s.colors[code]).toBe(color);
+  });
+
+  it("keeps the color the preview showed when the placed section is clear of it", () => {
+    const shown = colorForNewCourse(
+      "PSYC100",
+      psycAll,
+      r11.courses.map(planCourseMeetings),
+      r11Colors,
+    );
+    // 0201 (Tu 3:30) sits beside nothing, so the add keeps the preview's.
+    const s = addSection(start, "PSYC100", [day(["Tu"], 930, 1030)], psycAll);
+    expect(s.colors.PSYC100).toBe(shown);
   });
 });

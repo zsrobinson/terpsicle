@@ -1,6 +1,5 @@
 import { cn } from "cn";
-import { Check } from "lucide-react";
-import { MessageText } from "~/components/message-text";
+import { Check, Copy } from "lucide-react";
 import { MetaSep } from "~/components/panel";
 import type { SectionRef } from "~/core/catalog";
 import type { FitContext } from "~/core/fit";
@@ -14,6 +13,7 @@ import {
 } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { SeatBell } from "~/features/course-details/seat-bell";
+import { ProblemLine } from "~/features/courses/problem-line";
 import { problemWords } from "~/features/courses/problem-words";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { instructorsLabel } from "~/features/courses/section-words";
@@ -114,7 +114,8 @@ function Row({
     );
     if (!mine) return [];
     const words = problemWords(p, ref.course.code);
-    return words ? [words] : [];
+    // In the warning's color, as it always was here.
+    return words ? [{ words, severity: "warning" as const }] : [];
   });
   return (
     <ListRow
@@ -164,7 +165,7 @@ function Row({
     >
       <span
         className={cn(
-          "-ml-1 flex items-baseline font-semibold text-sm",
+          "-ml-1.5 flex items-baseline font-semibold text-sm",
           done && "text-muted",
         )}
       >
@@ -187,21 +188,20 @@ function Row({
         )}
       </div>
       {/* Testudo refuses a class that overlaps one you have: said here,
-          where the order is, as Courses says it on the course's row. Kept
-          once it's registered, quieter, so the row keeps its height. */}
-      {overlaps.length > 0 ? (
-        <div
-          className={cn("text-xs", done ? "text-muted" : "text-warn")}
-          data-testid={`overlap-${ref.key}`}
-        >
-          {overlaps.map((words, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list per render
-            <span key={i} className="block">
-              <MessageText message={words} />
-            </span>
-          ))}
-        </div>
-      ) : null}
+          where the order is, on one line as Courses says a row's problems
+          (`ProblemLine`: "+1 more" for the ones that don't fit), and on
+          every row, so the rows are one height (review round 11: listed
+          one a line, they were 68, 84 and 100px). Kept once it's
+          registered, quieter, so the row keeps its height. */}
+      <div data-testid={overlaps.length > 0 ? `overlap-${ref.key}` : undefined}>
+        <ProblemLine
+          phrases={overlaps}
+          worst={overlaps.length > 0 ? "warning" : null}
+          checking={false}
+          empty="No overlaps"
+          quiet={done}
+        />
+      </div>
       <div className="truncate text-muted text-xs">
         {ref.course.sections.length === 1 ? (
           // "No backup fits" would read as a scheduling problem.
@@ -231,7 +231,12 @@ function Row({
   );
 }
 
-/** A code Testudo's Drop/Add asks for; a click copies it. */
+/**
+ * A code Testudo's Drop/Add asks for; a click copies it. It looks like what
+ * it is (review round 11: bold words alone read as a label): a control's
+ * fill on hover, and a copy mark that shows on hover or focus in room the
+ * button always keeps, so nothing beside it moves (docs/RULES.md, R-A).
+ */
 function CopyCode({
   code,
   what,
@@ -244,13 +249,20 @@ function CopyCode({
       <button
         type="button"
         aria-label={`Copy ${code}`}
+        data-copy-code=""
         onClick={() => void copyCode(code)}
         className={cn(
-          "ident px-1 transition-colors hover:bg-hover",
-          RADIUS.mark,
+          "group/copy ident inline-flex items-center gap-1 px-1.5 outline-hidden transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30",
+          RADIUS.control,
         )}
       >
         {code}
+        <Copy
+          size={12}
+          aria-hidden="true"
+          data-copy-mark=""
+          className="shrink-0 text-muted opacity-0 transition-opacity group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 pointer-coarse:opacity-100"
+        />
       </button>
     </WithTooltip>
   );

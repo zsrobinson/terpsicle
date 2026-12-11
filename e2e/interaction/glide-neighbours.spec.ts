@@ -175,6 +175,42 @@ test("Travel's Accessible routes row: a list of one, under the gliding fill", as
   expect(result).toEqual({ sameList: true, hid: [], under: "under" });
 });
 
+// Review r11 (docs/RULES.md, C4, M1): Travel's segmented controls had no
+// sliding fill, each segment lighting on its own. The track's one fill
+// slides from segment to segment, under the current one too, never hiding.
+test("Travel's segments: one fill slides across each track", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/schedule/travel?demo=1");
+  await page
+    .getByRole("button", { name: /Typical pace · no extra time/ })
+    .click();
+  for (const [name, first, last] of [
+    ["Your pace", /^Slower/, /^Faster/],
+    ["Extra time per trip", /^No extra time/, /^\+5 min/],
+  ] as const) {
+    const track = page.getByRole("radiogroup", { name });
+    await expect(track).toBeVisible();
+    expect(
+      await track.locator(":scope > [data-glide-fill]").count(),
+      `${name}: one fill`,
+    ).toBe(1);
+    const from = track.getByRole("radio", { name: first });
+    const to = track.getByRole("radio", { name: last });
+    expect(await walk(page, from, to), name).toEqual({
+      sameList: true,
+      hid: [],
+      under: "under",
+    });
+    expect(await walk(page, to, from), name).toEqual({
+      sameList: true,
+      hid: [],
+      under: "under",
+    });
+  }
+});
+
 test("Register's actions: one fill from Copy all to Add to your calendar", async ({
   page,
 }) => {

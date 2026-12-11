@@ -509,11 +509,26 @@
   }
 }
 
+/* Two classes side by side are a third of a day wide: their code, and
+   their start time once it fits whole (from 1280px), never a room or a
+   kind cut short ("9:30a…", "IRB 0…"; review round 11). The code first,
+   then the time, as the scheduler's narrow blocks give way. */
+@media (min-width: 1024px) {
+  .mk-block[data-lanes="2"] .mk-block-place,
+  .mk-block[data-lanes="2"] .mk-block-kind,
+  .mk-block[data-lanes="2"] .mk-block-time {
+    display: none;
+  }
+}
+
 /* Two classes side by side fit their codes on one line only once the week
    is wide; until then, as on a phone, the number goes under the letters. */
 @media (min-width: 1280px) {
   .mk-block[data-lanes="2"] .mk-code {
     flex-direction: row;
+  }
+  .mk-block[data-lanes="2"]:not([data-size="s"]) .mk-block-time {
+    display: block;
   }
 }
 
@@ -671,8 +686,10 @@
   .mk-piece-plan li:nth-child(n + 4) {
     display: flex;
   }
+  /* Under Plan's card, whose titles wrap whole ("Organization of
+     Programming / Languages" was cut, review round 11). */
   .mk-piece-todo {
-    top: 420px;
+    top: 456px;
     left: -32px;
     width: 336px;
     translate: 0 16px;

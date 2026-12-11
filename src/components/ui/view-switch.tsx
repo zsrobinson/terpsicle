@@ -1,7 +1,13 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
+import { GLIDE_GROUP, GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
-import { Hinted, SEGMENT, SEGMENTS } from "./segmented-control";
+import {
+  GLIDING_SEGMENT,
+  Hinted,
+  SEGMENT_HOVER,
+  SEGMENTS,
+} from "./segmented-control";
 
 // The one sub-navigation pattern (docs/COHESION.md §1.8): ways to look at the
 // same thing, as a row of text labels. Every view is a URL, so each is a
@@ -42,7 +48,9 @@ export function ViewSwitch({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={cn(SEGMENTS, className)}>
+    <nav aria-label={label} className={cn(SEGMENTS, GLIDE_GROUP, className)}>
+      {/* The track's one hover, sliding (docs/RULES.md, C4, M1). */}
+      <GlideFill className={SEGMENT_HOVER} />
       {views.map((view) => (
         <Hinted key={view.id} hint={view.hint} shortcut={view.shortcut}>
           <Link
@@ -55,7 +63,7 @@ export function ViewSwitch({
             // adding a second, wrong aria-current.
             activeOptions={{ exact: true, includeSearch: true }}
             aria-current={view.id === current ? "page" : undefined}
-            className={SEGMENT}
+            className={GLIDING_SEGMENT}
           >
             {view.label}
             {/* Tapping the current view goes nowhere: no tick. */}

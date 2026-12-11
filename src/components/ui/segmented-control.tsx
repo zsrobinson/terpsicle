@@ -2,6 +2,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "cn";
 import type { ReactElement, ReactNode } from "react";
+import { GLIDE_GROUP, GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import { WithTooltip } from "./tooltip";
 
@@ -26,7 +27,7 @@ export const SEGMENTS =
  * One segment. The current one is `aria-current` (a view) or
  * `aria-checked` (a choice); both draw the same.
  */
-export const SEGMENT = cn(
+const SEGMENT_BASE = cn(
   // The last of its type, not the last child: Base UI keeps a hidden input
   // after each radio. `relative` holds an iPhone's haptic overlay (./haptic).
   // Rhea's tabs trigger, its corner the track's less the track's padding
@@ -38,15 +39,6 @@ export const SEGMENT = cn(
   // every segmented control.
   "relative inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
-  // Its own hover, in every segmented control (review r9: Travel's Slower,
-  // Faster and "+2 min" lit nothing under the pointer): a step darker than
-  // the track, in both themes, as the menu's Theme row draws its
-  // highlighted segment. The current one stays raised (C3: never darker
-  // than hovered). In dark both are lighter than the track, so the hover
-  // stays nearer it (4% toward ink, L +0.03 on the 0.27 track) and the
-  // current one goes further (14%, L +0.10): at 6% and 10% the hover
-  // (0.316) read as the current one (0.345) (review r10).
-  "hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)] dark:hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_4%)]",
   // The current one is Rhea's active trigger, raised off the track: paper
   // with a small shadow in light; in dark, a step lighter than the track
   // with the field's edge. Its words go medium and ink (C3, C4). Columns
@@ -56,6 +48,35 @@ export const SEGMENT = cn(
   // Neighbors paint over an outline drawn outside the box.
   "focus-visible:z-10",
 );
+
+/**
+ * The hover, a step darker than the track, in both themes. The current one
+ * stays raised over it (C3: never darker than hovered). In dark both are
+ * lighter than the track, so the hover stays nearer it (4% toward ink,
+ * L +0.03 on the 0.27 track) and the current one goes further (14%,
+ * L +0.10): at 6% and 10% the hover (0.316) read as the current one (0.345)
+ * (review r10).
+ */
+export const SEGMENT_HOVER =
+  "bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)] dark:bg-[color-mix(in_oklab,var(--hover),var(--fg)_4%)]";
+
+/**
+ * A segment that draws its own hover: a menu's Theme row, whose row takes
+ * the menu's gliding fill (docs/RULES.md, M1).
+ */
+export const SEGMENT = cn(
+  SEGMENT_BASE,
+  "hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)] dark:hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_4%)]",
+);
+
+/**
+ * A segment of a track with a gliding fill (`SegmentedControl`,
+ * `ViewSwitch`): the track's one fill is its hover (C4, M1), sliding from
+ * segment to segment under the pointer, as every other list's does (review
+ * r11: Travel's pace had a fill per segment that blinked from one to the
+ * next). The current one is raised over it.
+ */
+export const GLIDING_SEGMENT = SEGMENT_BASE;
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -96,8 +117,9 @@ export function SegmentedControl<T extends string>({
         const option = options.find((o) => o.value === next);
         if (option) onValueChange(option.value);
       }}
-      className={cn(SEGMENTS, className)}
+      className={cn(SEGMENTS, GLIDE_GROUP, className)}
     >
+      <GlideFill className={SEGMENT_HOVER} />
       {options.map((option) => (
         <Hinted key={option.value} hint={option.hint}>
           <Radio.Root
@@ -106,7 +128,7 @@ export function SegmentedControl<T extends string>({
             // A real button, as before: it presses like one.
             nativeButton
             render={<button type="button" />}
-            className={SEGMENT}
+            className={GLIDING_SEGMENT}
           >
             {option.label}
             {/* Tapping the current segment changes nothing: no tick. */}

@@ -34,6 +34,7 @@ import {
   POSITIONER,
 } from "./popup";
 import { byPointer, focusWithoutRing } from "./popup-focus";
+import { useDismissOnly } from "./popup-press";
 import { RADIUS } from "./radius";
 import { SEGMENT, SEGMENTS } from "./segmented-control";
 import type { Sheet as SheetComponent } from "./sheet";
@@ -160,6 +161,10 @@ function ActionMenu({
   };
   const triggerRef = useRef<HTMLElement>(null);
   const headingId = useId();
+  // A press outside the desktop menu only closes it (docs/RULES.md, P5);
+  // the phone's sheet has a backdrop of its own.
+  const popup = useRef<HTMLDivElement>(null);
+  useDismissOnly(popup);
 
   if (!phone)
     return (
@@ -196,6 +201,7 @@ function ActionMenu({
             collisionPadding={8}
           >
             <Menu.Popup
+              ref={popup}
               // Named by its title, as the phone's sheet is, not by the
               // trigger's words (a plan's name, an avatar).
               aria-labelledby={headingId}
@@ -459,6 +465,8 @@ function ActionContextMenu({
   const headingId = useId();
   // Typed as Base UI types its trigger (a div, unless `target` is another).
   const row = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  useDismissOnly(popup);
   const backToPage = () => {
     quietTooltips();
     return !focusMovedOn();
@@ -495,6 +503,7 @@ function ActionContextMenu({
               collisionPadding={8}
             >
               <ContextMenu.Popup
+                ref={popup}
                 aria-labelledby={headingId}
                 data-slot="action-menu"
                 finalFocus={backToPage}
@@ -626,7 +635,9 @@ function ItemText({
           id={note.id}
           aria-hidden="true"
           data-item-hint=""
-          className="block text-muted text-xs leading-snug"
+          // text-xs's own 16px a line: `leading-snug`'s 16.5 put every row
+          // after it on a half pixel (review round 11; docs/RULES.md, L6).
+          className="block text-muted text-xs leading-4"
         >
           {note.text}
         </span>
@@ -1072,7 +1083,13 @@ function ActionMenuSegments<T extends string>({
     >
       <span
         id={labelId}
-        className="flex items-center gap-2 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0"
+        className={cn(
+          "flex items-center [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+          // The items' own gap beside their icon, so the label starts
+          // where theirs do: a sheet's rows have 12px (review round 11:
+          // "Theme" at x 40 beside every other label at 44).
+          shape.kind === "menu" ? "gap-2" : "gap-3",
+        )}
       >
         {icon}
         {label}
@@ -1116,8 +1133,12 @@ function ActionMenuSegments<T extends string>({
             // chosen one stays raised.
             className={cn(
               SEGMENT,
-              // Rhea's own tab padding: the three fit a menu's width.
-              "px-2",
+              // Rhea's own tab padding: the three fit a menu's width. Each
+              // at least a whole pixel wide, so the equal columns are whole
+              // and every segment sits on a whole pixel (L6; review round
+              // 11: x 1057.25, 1124.5 and 1191.75, 67.25 wide), over the
+              // segment's own `min-w-0`.
+              "min-w-whole! px-2",
               "data-highlighted:text-fg data-highlighted:not-aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
             )}
           >
@@ -1137,7 +1158,8 @@ function ActionMenuSegments<T extends string>({
           role="menuitemradio"
           aria-checked={option.value === value}
           onClick={() => pick(option.value)}
-          className={SEGMENT}
+          // Whole columns, as the menu's (above).
+          className={cn(SEGMENT, "min-w-whole!")}
         >
           {option.label}
           {option.value === value ? null : <HapticTap />}

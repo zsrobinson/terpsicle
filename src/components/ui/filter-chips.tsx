@@ -27,10 +27,11 @@ import { WithTooltip } from "./tooltip";
 // toggles, the kit's chips (./chip), selected while they're narrowing the
 // results. A product shows the ones its data can answer: Plan has no
 // sections, so no Fits my schedule or Open seats. Each has its own icon,
-// which its check takes the place of while it's on, and says only its
-// label: what it picked is in the search's summary line
-// (`filterPickWords`), so a chip holds no room for words it isn't showing
-// (docs/RULES.md, R-C).
+// which its check takes the place of while it's on. A pick-many chip says
+// what it picked in place of its label ("400s", "300s, 400s", "3 levels";
+// the owner, review round 11: "Level" alone said nothing of the pick, and
+// the summary line under the chips that named them only repeated them), so
+// a chip holds no room for words it isn't showing (docs/RULES.md, C1, R-C).
 
 export type FilterName =
   | "gen-eds"
@@ -101,6 +102,7 @@ export function FilterChips({
           icon={<GraduationCap />}
           tooltip="Only courses that count for these GenEds. Typing one, like DSNS, picks it too"
           picked={filters.genEds}
+          many="gen-eds"
           options={GEN_EDS.map((code) => ({
             value: code,
             label: (
@@ -128,6 +130,8 @@ export function FilterChips({
           tooltip="Only courses worth these credits. Typing 3cr picks one too"
           picked={filters.credits}
           format={creditWords}
+          shown={creditChipWords}
+          many="credit counts"
           options={CREDIT_OPTIONS.map((n) => ({
             value: n,
             label:
@@ -165,6 +169,7 @@ export function FilterChips({
           tooltip="Only courses at these levels. Typing 400s picks one too"
           picked={filters.levels}
           format={levelWords}
+          many="levels"
           options={LEVEL_OPTIONS.map((n) => ({
             value: n,
             label: `${n}-level`,
@@ -217,6 +222,8 @@ function MultiChip<T extends string | number>({
   options,
   onToggle,
   format = String,
+  shown,
+  many,
   heading,
 }: {
   label: string;
@@ -227,6 +234,10 @@ function MultiChip<T extends string | number>({
   onToggle: (value: T) => void;
   /** A pick as its accessible name says it ("400s", "5+"). */
   format?: (value: T) => string;
+  /** One or two picks as the chip says them, if not joined by ", ". */
+  shown?: (picks: readonly string[]) => string;
+  /** Three picks or more, counted: "3 levels". */
+  many: string;
   heading?: string;
 }) {
   const active = picked.length > 0;
@@ -234,9 +245,13 @@ function MultiChip<T extends string | number>({
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
-  // Its label alone, on or off (docs/RULES.md, R-C): its check says it's
-  // narrowing, and its name, its menu and the search's summary line say to
-  // what.
+  // Its label while off; on, what it picked (docs/RULES.md, C1): one or
+  // two by name, more counted, so a chip never grows past a few words.
+  const words = !active
+    ? label
+    : ordered.length > 2
+      ? `${ordered.length} ${many}`
+      : (shown ?? ((p) => p.join(", ")))(ordered);
   return (
     <ActionMenu
       title={label}
@@ -248,7 +263,7 @@ function MultiChip<T extends string | number>({
           icon={icon}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
         >
-          {label}
+          {words}
           {/* Rhea's inline-end icon: the chip's end tightens around it. */}
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>
@@ -269,53 +284,11 @@ function MultiChip<T extends string | number>({
   );
 }
 
-/** A credits pick as its chip's name and the summary say it: "3", "5+". */
+/** A credits pick as its chip and its name say it: "3", "5+". */
 const creditWords = (n: number) =>
   n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n);
 /** A level pick: "400s". */
 const levelWords = (n: number) => `${n}s`;
-
-/** `picked`, in its menu's order, as its chip's name says them. */
-function pickWords<T>(
-  options: readonly T[],
-  picked: readonly T[],
-  format: (v: T) => string,
-): string {
-  return options
-    .filter((o) => picked.includes(o))
-    .map(format)
-    .join(", ");
-}
-
-/**
- * Every filter that's on, for the search's summary line, in the chips' own
- * words and order: "Fits my schedule", "Gen-eds: DSNS, DSHU", "Level:
- * 100s", "Open seats". The chips say only their labels; the line names
- * them ("Level 1" beside a chip that says "Level" named neither; review
- * round 9).
- */
-export function filterPickWords(
-  filters: SearchFilters,
-  show: readonly FilterName[] = ALL_FILTERS,
-): string[] {
-  const words: Record<FilterName, string | null> = {
-    fits: filters.fitsMyPlan ? "Fits my schedule" : null,
-    "gen-eds":
-      filters.genEds.length > 0
-        ? `Gen-eds: ${pickWords(GEN_EDS, filters.genEds, String)}`
-        : null,
-    credits:
-      filters.credits.length > 0
-        ? `Credits: ${pickWords(CREDIT_OPTIONS, filters.credits, creditWords)}`
-        : null,
-    "open-seats": filters.openSeats ? "Open seats" : null,
-    level:
-      filters.levels.length > 0
-        ? `Level: ${pickWords(LEVEL_OPTIONS, filters.levels, levelWords)}`
-        : null,
-  };
-  return ALL_FILTERS.flatMap((name) => {
-    const w = words[name];
-    return w && show.includes(name) ? [w] : [];
-  });
-}
+/** Credits on their chip: "3 credits", "1 credit", "3, 5+ credits". */
+const creditChipWords = (picks: readonly string[]) =>
+  `${picks.join(", ")} ${picks.length === 1 && picks[0] === "1" ? "credit" : "credits"}`;

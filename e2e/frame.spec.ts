@@ -207,7 +207,9 @@ test.describe("Share", { tag: "@critical" }, () => {
 
   async function openSchedule(page: Page) {
     await page.goto("/schedule/courses?demo=1");
-    await expect(shareButton(page)).toBeVisible();
+    // Share comes with the demo's plan: a whole first load, slower on a
+    // slow runner, not the 5s a control already on screen gets.
+    await expect(shareButton(page)).toBeVisible({ timeout: 20_000 });
   }
 
   test("a phone's popover hands the link to the share sheet; a desktop's copies it", async ({

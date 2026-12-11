@@ -16,7 +16,12 @@ import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
 import { parseSectionKey } from "~/core/schema";
 import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
-import { DAY_LONG_NAMES } from "~/core/time";
+import {
+  DAY_LONG_NAMES,
+  type HourRange,
+  MIN_CALENDAR_END,
+  MIN_CALENDAR_START,
+} from "~/core/time";
 import { CourseContextMenu } from "~/features/courses/courses-panel";
 import { FirstVisit } from "~/features/courses/first-visit";
 import { switchSection, undo } from "~/features/schedule/actions";
@@ -33,6 +38,7 @@ import {
 import { useTermSearch } from "~/features/search/search-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
+import { readFrame, rememberFrame } from "~/lib/boot-hints";
 import {
   peekHeight,
   snapHeights,
@@ -72,6 +78,7 @@ import {
   type Pill,
   packDay,
   pillsWhileComparing,
+  planHours,
   previewOrder,
   spreadPills,
   stepPreview,
@@ -148,6 +155,7 @@ export function Calendar() {
   const watched = useWatchedSections(
     current && !current.readOnly ? current.termId : null,
   );
+  const hours = useWeekHours(current);
   const problems = usePlanProblemsState();
   // One hint at a time, and only while the canvas has nothing else to say
   // (the hints below): ./one-hint.
@@ -185,8 +193,11 @@ export function Calendar() {
     ) : (
       <WeekFrame
         days={WEEKDAYS}
-        startMinute={8 * 60}
-        endMinute={17 * 60}
+        // The plan's own hours, as the loaded week fits them, so the hour
+        // lines paint where they stay (review r11: 8am–5pm at 74px an
+        // hour, then the plan's 8am–6pm at 67px).
+        startMinute={hours.start}
+        endMinute={hours.end}
         emptyLabel={EMPTY_WEEK}
         // The hint's room from the first paint, as the loaded week holds
         // it (review r9: the grid dropped 36px as the plan came in).
@@ -292,6 +303,30 @@ export function Calendar() {
         />
       )}
     </WeekFrame>
+  );
+}
+
+/**
+ * The hours the week fits to before its model is built: the open plan's,
+ * from its saved sections (`planHours`), else the hours this browser last
+ * fitted (the frame snapshot, for a schedule not read yet or a shared
+ * link's before its sections load), else 8am–5pm. Keeps the snapshot to
+ * the open plan's (docs/RULES.md, L2).
+ */
+function useWeekHours(current: CalendarView["current"]): HourRange {
+  const [remembered] = useState(() => readFrame().hours);
+  const own = useMemo(
+    () => (current ? planHours(current.plan, current.blocks) : null),
+    [current],
+  );
+  const start = own?.start;
+  const end = own?.end;
+  useEffect(() => {
+    if (start !== undefined && end !== undefined)
+      rememberFrame({ hours: { start, end } });
+  }, [start, end]);
+  return (
+    own ?? remembered ?? { start: MIN_CALENDAR_START, end: MIN_CALENDAR_END }
   );
 }
 

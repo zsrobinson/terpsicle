@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NO_FILTERS, type SearchFilters } from "~/core/search/filters";
-import { FilterChips, filterPickWords } from "./filter-chips";
+import { FilterChips } from "./filter-chips";
 
-// A filter's chip says its label alone, on or off; its icon turns into the
-// check while it's on, in the same box. How many picks it has is on the
-// search's summary line (`filterPickWords`). So it holds no room for words
-// or a check it isn't showing, and never changes size (RULES R-C).
+// A filter's chip says its label while off and what it picked while on
+// ("400s", "300s, 400s", "3 levels"; the owner, review round 11); its icon
+// turns into the check while it's on, in the same box. It holds no room
+// for words or a check it isn't showing (RULES C1, R-C).
 
 function chip(name: string, filters: Partial<SearchFilters>) {
   const { unmount } = render(
@@ -21,14 +21,24 @@ function chip(name: string, filters: Partial<SearchFilters>) {
 }
 
 describe("FilterChips' chips", () => {
-  it("say their label alone, on or off, with picks in their name", () => {
+  it("say their label while off and their picks while on, with picks in their name", () => {
     for (const [name, filters, words] of [
       ["Level", {}, "Level"],
-      ["Level: 400s", { levels: [400] }, "Level"],
-      ["Level: 300s, 400s", { levels: [400, 300] }, "Level"],
+      ["Level: 400s", { levels: [400] }, "400s"],
+      ["Level: 300s, 400s", { levels: [400, 300] }, "300s, 400s"],
+      ["Level: 100s, 200s, 400s", { levels: [400, 100, 200] }, "3 levels"],
       ["Credits", {}, "Credits"],
-      ["Credits: 5+", { credits: [5] }, "Credits"],
-      ["Gen-eds: DSNS, DSHU", { genEds: ["DSHU", "DSNS"] }, "Gen-eds"],
+      ["Credits: 1", { credits: [1] }, "1 credit"],
+      ["Credits: 5+", { credits: [5] }, "5+ credits"],
+      ["Credits: 3, 4", { credits: [4, 3] }, "3, 4 credits"],
+      ["Credits: 1, 2, 3", { credits: [1, 2, 3] }, "3 credit counts"],
+      ["Gen-eds: DSNS", { genEds: ["DSNS"] }, "DSNS"],
+      ["Gen-eds: DSNS, DSHU", { genEds: ["DSHU", "DSNS"] }, "DSNS, DSHU"],
+      [
+        "Gen-eds: DSNL, DSNS, DSHU",
+        { genEds: ["DSHU", "DSNS", "DSNL"] },
+        "3 gen-eds",
+      ],
       ["Open seats", { openSeats: true }, "Open"],
       ["Fits my schedule", {}, "Fits my schedule"],
     ] as const) {
@@ -39,13 +49,13 @@ describe("FilterChips' chips", () => {
   });
 
   it("hold no room for what they don't show: one unseen copy, of their own words", () => {
-    // The only unseen face is the "on" one (medium words), which is the
-    // label the chip shows: no count, no pick, no extra check.
+    // The only unseen face is the "on" one (medium words), of the words
+    // the chip shows: no room for another pick, no extra check.
     for (const [name, filters, words] of [
       ["Level", {}, "Level"],
-      ["Level: 400s", { levels: [400] }, "Level"],
+      ["Level: 400s", { levels: [400] }, "400s"],
       ["Gen-eds", {}, "Gen-eds"],
-      ["Credits: 1, 3", { credits: [1, 3] }, "Credits"],
+      ["Credits: 1, 3", { credits: [1, 3] }, "1, 3 credits"],
       ["Open seats", {}, "Open"],
     ] as const) {
       const { unseen, unmount } = chip(name, filters);
@@ -71,32 +81,5 @@ describe("FilterChips' chips", () => {
       expect(lead?.querySelectorAll("svg"), name).toHaveLength(2);
       unmount();
     }
-  });
-});
-
-describe("filterPickWords", () => {
-  it("names every filter that's on in the chips' own words, for the summary line", () => {
-    expect(filterPickWords(NO_FILTERS)).toEqual([]);
-    expect(
-      filterPickWords({
-        ...NO_FILTERS,
-        genEds: ["DSHU", "DSNS"],
-        levels: [400, 100],
-        credits: [5, 3],
-        openSeats: true,
-        fitsMyPlan: true,
-      }),
-    ).toEqual([
-      "Fits my schedule",
-      // In the menus' order, as the chips' names say them.
-      "Gen-eds: DSNS, DSHU",
-      "Credits: 3, 5+",
-      "Open seats",
-      "Level: 100s, 400s",
-    ]);
-    // Only the chips a product shows.
-    expect(
-      filterPickWords({ ...NO_FILTERS, credits: [3] }, ["gen-eds", "level"]),
-    ).toEqual([]);
   });
 });

@@ -130,8 +130,11 @@ export function Week({
                         <span>{e.course.code.slice(4)}</span>
                       </span>
                       {e.kind ? (
-                        <span className="mk-block-line min-w-0 truncate opacity-80">
-                          {e.kind}
+                        // Testudo's "Dis", as course details says a
+                        // meeting's kind: "discussion" beside the code was
+                        // cut short in a day's column (review round 11).
+                        <span className="mk-block-line mk-block-kind min-w-0 truncate opacity-80">
+                          {e.kind === "discussion" ? "Dis" : e.kind}
                         </span>
                       ) : null}
                       {watched ? (
@@ -143,7 +146,7 @@ export function Week({
                         />
                       ) : null}
                     </span>
-                    <span className="mk-block-line tnum truncate text-2xs opacity-80">
+                    <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
                       {e.lanes > 1
                         ? clock(e.start)
                         : clockRange(e.start, e.end)}

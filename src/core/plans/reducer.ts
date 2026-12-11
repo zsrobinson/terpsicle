@@ -63,9 +63,10 @@ export type PlanAction =
       section: PlacedSection | null;
       now: IsoDateTime;
       /**
-       * Every section's meetings (`courseMeetings`), which picking its color
-       * keeps clear of: what its dot and ghosts were shown with. Without
-       * them (an MCP client, Plan's handoff), its placed section's.
+       * Every section's meetings (`courseMeetings`): what its dot and ghosts
+       * were shown with. Its color keeps clear of its placed section's
+       * neighbours first, then of these (`nextCourseColor`). Without them
+       * (an MCP client, Plan's handoff), its placed section's.
        */
       meetings?: readonly Meeting[];
     }
@@ -220,7 +221,7 @@ function withColor(
   const color = courseColors(
     courses.map((c) =>
       c.courseCode === courseCode && meetings
-        ? { courseCode, meetings }
+        ? { courseCode, meetings, placed: planCourseMeetings(c).meetings }
         : planCourseMeetings(c),
     ),
     state.colors,

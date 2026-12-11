@@ -136,10 +136,15 @@ export function BlockTools({
       <PopoverAnchor virtualRef={anchor} />
       <PopoverContent
         side="bottom"
-        sideOffset={4}
+        // 4px under the block, to the next whole pixel, and from its start's
+        // next whole pixel: a block's edges fall where its times do, and the
+        // strip and its buttons sat on half pixels (y 190.5, review round
+        // 11; docs/RULES.md, L6).
+        sideOffset={() => 4 + toWhole(anchor.current, "bottom")}
+        alignOffset={() => toWhole(anchor.current, "left")}
         aria-label={`${courseCode} tools`}
         finalFocus={anchor}
-        className="w-auto p-1"
+        className="p-1"
       >
         {palette ? (
           <div className="flex items-center gap-1">
@@ -179,6 +184,12 @@ export function BlockTools({
       </PopoverContent>
     </Popover>
   );
+}
+
+/** How far `el`'s `edge` is from the next whole pixel. */
+function toWhole(el: Element | null, edge: "bottom" | "left"): number {
+  const at = el?.getBoundingClientRect()[edge] ?? 0;
+  return Math.ceil(at - 0.001) - at;
 }
 
 /**
@@ -253,7 +264,9 @@ function Strip({
                   : "text-muted hover:text-fg",
               )}
             >
-              <Icon size={15} aria-hidden />
+              {/* 16px, in its 6px each side: 28px square, as every icon
+                  button (review round 11: 27 × 28). */}
+              <Icon size={16} aria-hidden />
               {/* Clipped, never hidden: it's still the button's name. */}
               <span
                 data-tool-name=""
@@ -265,7 +278,7 @@ function Strip({
                 )}
               >
                 <span className="overflow-hidden">
-                  <span className="block whitespace-nowrap pr-0.5 pl-1.5">
+                  <span className="block w-whole whitespace-nowrap pr-0.5 pl-1.5">
                     {tool.label}
                   </span>
                 </span>

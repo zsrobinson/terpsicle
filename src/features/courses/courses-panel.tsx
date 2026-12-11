@@ -17,6 +17,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
 import type { CatalogIndex } from "~/core/catalog";
 import {
   COURSE_COLOR_LABELS,
@@ -63,8 +64,8 @@ import { useSettled } from "~/ui/collapse";
 import { Digits } from "~/ui/digits";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
-import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
+import { WithTooltip } from "~/ui/tooltip";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
@@ -106,14 +107,8 @@ export function CoursesPanel() {
     );
   }
 
-  if (!current) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <PanelHeader title="Courses" />
-        <RowSkeleton label="Loading your courses" />
-      </div>
-    );
-  }
+  // The shape of what loads, where its rows will be (docs/RULES.md, L2).
+  if (!current) return <CoursesSkeleton />;
 
   const { plan, readOnly, colors } = current;
   const placed = plan.courses.filter((c) => c.sectionCode !== null);
@@ -330,13 +325,29 @@ function PlacedRow({
             </span>
           ) : null}
         </span>
-        {/* Every line whole, wrapping as it needs, never cut short: no
-              instructor or days lost to an ellipsis. Wrapped where the
-              width runs out, not earlier for a prettier last line, so rows
-              of one width wrap alike. */}
-        <span data-row-line="" className="block text-xs">
-          {course?.title ?? "\u00a0"}
-        </span>
+        {/* The title on one line, cut short with an ellipsis where the row
+            runs out, its whole words in a tooltip only then (docs/RULES.md,
+            R-E and K3): wrapped, a long one made its row 16px taller than
+            the rest ("…Beginnings to / 1877"; review round 11). Above the
+            row's cover so the pointer reaches it; a click still opens the
+            course, and the button's name says it whole. */}
+        <WithTooltip
+          label={course?.title ?? ""}
+          wordless
+          disabled={!course?.title}
+        >
+          <span
+            data-row-line=""
+            data-course-title=""
+            className="relative z-10 block truncate text-xs"
+          >
+            {course?.title ?? "\u00a0"}
+          </span>
+        </WithTooltip>
+        {/* Every line under it whole, wrapping as it needs, never cut
+            short: no instructor or days lost to an ellipsis. Wrapped where
+            the width runs out, not earlier for a prettier last line, so
+            rows of one width wrap alike. */}
         <span data-row-line="" className="block text-muted text-xs">
           {sectionLine(section)}
         </span>

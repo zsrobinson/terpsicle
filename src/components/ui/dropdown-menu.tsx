@@ -14,6 +14,7 @@ import {
   POSITIONER,
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
+import { useDismissOnly } from "./popup-press";
 
 // The kit's dropdown menu, on Base UI's Menu, in Ink: a raised card with a
 // hairline, 14px items and a quick pop-in (reference prototype `Menu`).
@@ -54,6 +55,8 @@ function DropdownMenuContent({
   ...props
 }: ContentProps) {
   const popup = React.useRef<HTMLDivElement>(null);
+  // A press outside only closes it (docs/RULES.md, P5).
+  useDismissOnly(popup);
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner

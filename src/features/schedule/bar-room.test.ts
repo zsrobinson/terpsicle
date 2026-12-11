@@ -4,8 +4,9 @@ import { barCrowd, crowdThresholds } from "./bar-room";
 
 describe("barCrowd", () => {
   // The chip and the credits give 200, the names 250, the marks 60,
-  // Feedback's word 75, the term's tag 30, the product menu's names 150.
-  const grows = [200, 250, 60, 75, 30, 150];
+  // Feedback's word 75, the term's tag 30, the wordmark's name 80, the
+  // product's name 70.
+  const grows = [200, 250, 60, 75, 30, 80, 70];
   const at = (room: number, now = 0) =>
     barCrowd({ room, need: 300, grows, now });
 
@@ -13,7 +14,7 @@ describe("barCrowd", () => {
     expect(at(1065)).toBe(0);
   });
 
-  it("gives way in turn: the chip and credits, the names, the marks, Feedback's word, the tag, the menu's names", () => {
+  it("gives way in turn: the chip and credits, the names, the marks, Feedback's word, the tag, the wordmark's name, the product's", () => {
     expect(at(1064)).toBe(1);
     expect(at(865)).toBe(1);
     expect(at(864)).toBe(2);
@@ -25,7 +26,11 @@ describe("barCrowd", () => {
     expect(at(479)).toBe(5);
     expect(at(450)).toBe(5);
     expect(at(449)).toBe(6);
-    expect(at(100)).toBe(6);
+    // Room for the product's name but not the wordmark's: it keeps its
+    // name (review round 11, 104px free where both need 148).
+    expect(at(370)).toBe(6);
+    expect(at(369)).toBe(7);
+    expect(at(100)).toBe(7);
   });
 
   it("decides from room that doesn't depend on it, a pixel's give on the way back", () => {
@@ -35,13 +40,23 @@ describe("barCrowd", () => {
 
   it("skips what isn't there at this width", () => {
     expect(
-      barCrowd({ room: 400, need: 300, grows: [0, 0, 0, 0, 30, 150], now: 0 }),
+      barCrowd({
+        room: 400,
+        need: 300,
+        grows: [0, 0, 0, 0, 30, 80, 70],
+        now: 0,
+      }),
     ).toBe(6);
     expect(
-      barCrowd({ room: 100, need: 300, grows: [0, 250, 60, 0, 0, 0], now: 0 }),
+      barCrowd({
+        room: 100,
+        need: 300,
+        grows: [0, 250, 60, 0, 0, 0, 0],
+        now: 0,
+      }),
     ).toBe(3);
     expect(
-      barCrowd({ room: 100, need: 300, grows: [0, 0, 0, 0, 0, 0], now: 0 }),
+      barCrowd({ room: 100, need: 300, grows: [0, 0, 0, 0, 0, 0, 0], now: 0 }),
     ).toBe(0);
   });
 });
@@ -54,7 +69,7 @@ describe("crowdThresholds", () => {
   });
 
   it("agrees with barCrowd: the head script's level is the one the bar settles on", () => {
-    const grows = [0, 250, 60, 75, 30, 150];
+    const grows = [0, 250, 60, 75, 30, 80, 70];
     // The window less the strip's room is 700; the tabs need 300.
     const at = crowdThresholds(700 + 300, grows);
     for (let width = 900; width <= 1700; width += 7) {
@@ -85,13 +100,16 @@ describe("the bar's bands and snapshot", () => {
     expect(
       frameSnapshotOf({
         bar: {
-          n: [1531, 1531, 1300, 1200, 0, 0],
-          w: ["x", 2, 3, 4, 5, 6],
+          n: [1531, 1531, 1300, 1200, 0, 0, 0],
+          w: ["x", 2, 3, 4, 5, 6, 7],
           x: [1, 2, 3],
-          z: [1, 2, 3, 4, 5, 6],
+          // Six levels: a snapshot from before the product's name had a
+          // level of its own (review round 11), dropped and measured again.
+          m: [1, 2, 3, 4, 5, 6],
+          z: [1, 2, 3, 4, 5, 6, 7],
         },
       }),
-    ).toEqual({ bar: { n: [1531, 1531, 1300, 1200, 0, 0] } });
+    ).toEqual({ bar: { n: [1531, 1531, 1300, 1200, 0, 0, 0] } });
   });
 
   it("keeps only the slots' widths it knows, in range", () => {

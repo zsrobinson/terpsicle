@@ -100,3 +100,65 @@ for (const course of ["ENGL101", "ECON200"])
     const seen = (await page.evaluate("window.__hours")) as string[];
     expect(seen, seen.join(" | ")).toHaveLength(1);
   });
+
+// Review r11 (docs/RULES.md, L2): at 1280 every Schedule load painted 9am
+// at y200 and 12pm at y422, then ~0.5s later 192 and 393: the loading week
+// drew 8am–5pm at its own hour height, and the plan's fitted hours came in
+// with the catalog. The first frame takes the plan's hours. 9am's and
+// 12pm's y, every frame, on Courses, a course's details and Travel, first
+// visit and reload.
+const HOUR_YS = `(() => {
+  const seen = [];
+  window.__hourYs = seen;
+  const tick = () => {
+    const grid = document.querySelector("[data-hour-height]");
+    if (grid) {
+      const y = (label) => {
+        const span = [...grid.querySelectorAll("span")].find(
+          (s) => s.textContent === label,
+        );
+        return span ? Math.round(span.getBoundingClientRect().top) : "-";
+      };
+      const key = y("9am") + "/" + y("12pm");
+      if (seen[seen.length - 1] !== key) seen.push(key);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})()`;
+
+for (const [name, path] of [
+  ["Courses", "/schedule/courses"],
+  ["a course's details", "/schedule/course/MATH240"],
+  ["Travel", "/schedule/travel"],
+] as const)
+  test(`the hour lines paint where they stay: ${name}, opened and reloaded`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the week's grid on a desktop");
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const week = page.getByRole("region", { name: "Week calendar" });
+    // The demo's Schedule A with ECON200 in 0201, Monday 4–5:15pm: its
+    // hours run 8am–6pm, not the loading week's 8–5.
+    await page.goto("/schedule/course/ECON200?demo=1");
+    await page
+      .getByRole("complementary", { name: "Sidebar" })
+      .getByRole("button", { name: /^Switch to 0201/ })
+      .click();
+    await expect(week.getByText(/^ECON200/).first()).toBeVisible();
+    await expect(week.locator("[data-hour-height]")).toContainText("5pm");
+    await page.waitForTimeout(800);
+    await page.addInitScript(HOUR_YS);
+    for (const visit of ["opened", "reloaded"]) {
+      if (visit === "opened") await page.goto(path);
+      else await page.reload();
+      await expect(week.locator("button[data-course]").first()).toBeVisible({
+        timeout: 30_000,
+      });
+      await page.waitForTimeout(1500);
+      const seen = (await page.evaluate("window.__hourYs")) as string[];
+      expect(seen, `${visit}: ${seen.join(" | ")}`).toHaveLength(1);
+    }
+  });

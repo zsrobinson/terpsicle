@@ -220,12 +220,18 @@ export function GroupHeader({
     >
       {onToggle ? (
         <WithTooltip label={toggleLabel}>
+          {/* The chevron after the words, so the name starts where its
+              rows' codes and a single instructor's line do: before them, it
+              set a collapsible group's name 15px in from both (review
+              round 11). */}
           <button
             type="button"
             aria-expanded={open}
+            data-group-toggle=""
             onClick={onToggle}
-            className="-ml-1 flex h-full min-w-0 flex-1 items-center gap-1.5 text-left"
+            className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left"
           >
+            {label}
             <ChevronDown
               size={13}
               aria-hidden="true"
@@ -234,7 +240,6 @@ export function GroupHeader({
                 !open && "-rotate-90",
               )}
             />
-            {label}
           </button>
         </WithTooltip>
       ) : (

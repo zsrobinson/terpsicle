@@ -571,7 +571,7 @@ function PlanPiece() {
                 </Badge>
               ) : null}
             </span>
-            <span className="mk-plan-title truncate text-muted text-xs">
+            <span className="mk-plan-title text-pretty text-muted text-xs">
               {c.title}
             </span>
           </li>
@@ -683,13 +683,15 @@ function TodoCard({
   return (
     <li
       className={cn(
-        "flex min-w-0 flex-col gap-0.5 border p-1.5 text-xs",
+        // Its padding and the check's gap tight enough for "Thu 11:59pm"
+        // whole in a third of the card (review round 11: "Tue 11:59…").
+        "flex min-w-0 flex-col gap-0.5 border px-1 py-1.5 text-xs",
         RADIUS.row,
         checked && "border-hairline-strong bg-panel text-muted",
       )}
       style={checked ? undefined : tintStyle(item.course.color)}
     >
-      <span className="flex items-center gap-1.5">
+      <span className="flex items-center gap-1">
         <Checkbox
           id={id}
           tooltip={checked ? "Mark as not done" : "Mark done"}

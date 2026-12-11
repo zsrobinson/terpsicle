@@ -39,7 +39,11 @@ import { LegalMenuItems } from "./legal-menu-items";
  * The trigger's names, the wordmark and the product's: words for a screen
  * reader alone where the scheduler's tabs need their room (level 6).
  */
-const MENU_NAME = "flex [:root[data-bar-crowd~='6']_&]:sr-only";
+// The scheduler's bar folds the wordmark's name first (level 6), then the
+// product's (level 7), so the product you're in keeps its name the longest
+// (~/features/schedule/bar-room; docs/RULES.md, R-A).
+const WORDMARK_NAME = "flex [:root[data-bar-crowd~='6']_&]:sr-only";
+const HERE_NAME = "flex [:root[data-bar-crowd~='7']_&]:sr-only";
 
 /** What Home holds, as each product's line says what it's for. */
 const HOME_HINT = "Today's classes and what's due";
@@ -81,10 +85,10 @@ export function ProductMenu({
           {/* The scheduler's phone bar keeps its width for the term and
               the plan's name: the umbrella alone opens the menu there. So
               does a scheduler's bar whose schedule tabs need the room
-              (level 6, ~/features/schedule/bar-room): the marks alone,
-              their names in the menu they open. */}
+              (levels 6 and 7, ~/features/schedule/bar-room): the wordmark's
+              name gives way first, then the product's. */}
           {compact ? null : (
-            <span data-menu-name="" className={MENU_NAME}>
+            <span data-menu-name="wordmark" className={WORDMARK_NAME}>
               <Wordmark />
             </span>
           )}
@@ -95,8 +99,8 @@ export function ProductMenu({
               </span>
               <Mark id={here.id} size={20} />
               <span
-                data-menu-name=""
-                className={cn("font-semibold text-sm", MENU_NAME)}
+                data-menu-name="here"
+                className={cn("font-semibold text-sm", HERE_NAME)}
               >
                 {here.label}
               </span>

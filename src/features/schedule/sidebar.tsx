@@ -16,6 +16,7 @@ import {
   PanelLoadBoundary,
 } from "~/components/panel-load-boundary";
 import { DrillBackBar } from "~/components/workbench/back-bar";
+import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
 import { TravelSkeleton } from "~/components/workbench/travel-skeleton";
 import {
   CONNECTION_PATH,
@@ -294,9 +295,11 @@ function Layer({
 
 /**
  * A tab's own loading shape, where the generic one (rows of dots) isn't
- * what loads (review r10: Travel's sat 64px above its connections).
+ * what loads (review r10: Travel's sat 64px above its connections; r11:
+ * Courses' rows came in 28px lower and 62px further apart).
  */
 const TAB_SKELETONS: Partial<Record<RailTab, () => ReactNode>> = {
+  courses: () => <CoursesSkeleton />,
   travel: TravelSkeleton,
 };
 

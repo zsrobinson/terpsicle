@@ -9,6 +9,7 @@ import {
   colorForNewCourse,
   courseColors,
   courseColorTokens,
+  meetingsNextTo,
   meetNextTo,
   nextCourseColor,
   type PaletteColor,
@@ -89,6 +90,17 @@ describe("meetNextTo", () => {
     expect(meetNextTo([mwf(600, 650)], [mwf(720, 770)])).toBe(false);
     expect(meetNextTo([mwf(600, 650)], [tuth(600, 650)])).toBe(false);
     expect(meetNextTo([], [mwf(600, 650)])).toBe(false);
+  });
+
+  it("counts each side-by-side meeting once per shared day", () => {
+    expect(meetingsNextTo([mwf(600, 650)], [mwf(660, 710)])).toBe(3);
+    expect(
+      meetingsNextTo(
+        [mwf(600, 650), tuth(570, 645)],
+        [aMeeting({ days: ["F", "Th"], start: 540, end: 590 })],
+      ),
+    ).toBe(2);
+    expect(meetingsNextTo([mwf(600, 650)], [tuth(600, 650)])).toBe(0);
   });
 });
 

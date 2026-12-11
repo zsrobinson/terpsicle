@@ -4,7 +4,22 @@ import { expect, test } from "@playwright/test";
 // segment hover. Travel's Slower, Faster and "+2 min" matched :hover but
 // stayed transparent: the kit's segment had no hover fill at all, only
 // darker words. A hovered segment is a step off the track within a frame,
-// in both themes; the current one stays raised.
+// in both themes; the current one stays raised. Since review r11 that step
+// is the track's gliding fill (M1), shown under the segment: what's
+// measured is the fill there.
+
+/**
+ * The fill under `el` in its track: its colour once shown there, or what
+ * the segment paints itself when the track has no fill.
+ */
+const FILL_UNDER = `(el) => {
+  const fill = el.closest("[data-glide]")?.querySelector(":scope > [data-glide-fill]");
+  if (!fill) return getComputedStyle(el).backgroundColor;
+  const f = fill.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const under = fill.dataset.shown === "true" && Math.abs(f.left - r.left) <= 1 && Math.abs(f.top - r.top) <= 1;
+  return under ? getComputedStyle(fill).backgroundColor : "rgba(0, 0, 0, 0)";
+}`;
 
 for (const scheme of ["light", "dark"] as const) {
   test(`Travel's segments light under the pointer (${scheme})`, async ({
@@ -22,8 +37,11 @@ for (const scheme of ["light", "dark"] as const) {
       const segment = page.getByRole("radio", { name }).first();
       await expect(segment).toBeVisible();
       await expect(segment).not.toHaveAttribute("aria-checked", "true");
-      const rest = await segment.evaluate(
-        (el) => getComputedStyle(el).backgroundColor,
+      await page.evaluate(`window.__fillUnder = ${FILL_UNDER}`);
+      const rest = await segment.evaluate((el) =>
+        (
+          window as unknown as { __fillUnder: (el: Element) => string }
+        ).__fillUnder(el),
       );
       const box = await segment.boundingBox();
       if (!box) throw new Error("not drawn");
@@ -34,7 +52,13 @@ for (const scheme of ["light", "dark"] as const) {
           new Promise<string>((done) =>
             requestAnimationFrame(() =>
               requestAnimationFrame(() =>
-                done(getComputedStyle(el).backgroundColor),
+                done(
+                  (
+                    window as unknown as {
+                      __fillUnder: (el: Element) => string;
+                    }
+                  ).__fillUnder(el),
+                ),
               ),
             ),
           ),
@@ -84,11 +108,12 @@ test("Travel's segments in dark: hover is clearly weaker than the current one", 
   await page.waitForTimeout(300);
   const { track, hover, current } = (await page.evaluate(`(() => {
     const L = ${OKLAB_L};
+    const under = ${FILL_UNDER};
     const hovered = [...document.querySelectorAll("[role=radio]")].find((e) => e.matches(":hover"));
     const group = hovered.closest("[role=radiogroup]");
     const chosen = group.querySelector("[role=radio][aria-checked=true]");
     const bg = (e) => L(getComputedStyle(e).backgroundColor);
-    return { track: bg(group), hover: bg(hovered), current: bg(chosen) };
+    return { track: bg(group), hover: L(under(hovered)), current: bg(chosen) };
   })()`)) as { track: number; hover: number; current: number };
   const hoverStep = Math.abs(hover - track);
   const currentStep = Math.abs(current - track);

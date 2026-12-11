@@ -641,8 +641,9 @@ function NewPlanMenu({
       tooltip="New schedule"
       // As wide as its items need, each hint on one line (review round 9:
       // at 220px "Copy of …"'s hint ran to three lines beside items of
-      // one), never wider than the window.
-      className="w-max min-w-[220px] max-w-[calc(100vw-2rem)]"
+      // one), never wider than the window, and a whole pixel wide
+      // (docs/RULES.md, L6; review round 11: 241.52px).
+      className="w-whole min-w-[220px] max-w-[calc(100vw-2rem)]"
       // Generate's course field takes focus instead of the + button, once
       // the menu has let go of it.
       finalFocus={() => {

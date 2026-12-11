@@ -73,3 +73,86 @@ test("Register: the check works from the keyboard, and the row takes no fill", a
     "pointer",
   );
 });
+
+// Review round 11: Register's rows were 84, 84, 84, 100, 84, 84, 68 and
+// 84px, its overlaps listed one a line (none on a row without one). Now
+// they're on one line on every row, as Courses says a row's problems
+// (docs/RULES.md, R-E), so every row is one height.
+for (const side of [320, 360, 480] as const)
+  test(`Register: every row is one height at the ${side}px sidebar`, async ({
+    page,
+  }) => {
+    const handle = page.getByRole("separator", { name: "Sidebar width" });
+    if (side === 360) await handle.dblclick();
+    else {
+      await handle.focus();
+      await page.keyboard.press(side === 320 ? "Home" : "End");
+    }
+    await page.mouse.move(1200, 880);
+    await page.waitForTimeout(300);
+    const heights = (await rowBoxes(page)) as { height: number }[];
+    expect(heights.length).toBeGreaterThan(4);
+    expect(
+      new Set(heights.map((r) => Math.round(r.height))).size,
+      JSON.stringify(heights.map((r) => Math.round(r.height))),
+    ).toBe(1);
+  });
+
+// The codes are copy buttons, and look it (review round 11: bold words
+// alone): a fill on hover and a copy mark on hover or focus, in room the
+// button always keeps, so nothing moves.
+test("Register: a code shows it copies on hover and focus, and nothing moves", async ({
+  page,
+  isMobile,
+}) => {
+  const code = page.locator("[data-copy-code]").first();
+  const look = () =>
+    code.evaluate((el) => {
+      const mark = el.querySelector<SVGElement>("[data-copy-mark]");
+      const b = el.getBoundingClientRect();
+      return {
+        fill: getComputedStyle(el).backgroundColor,
+        mark: mark ? Number(getComputedStyle(mark).opacity) : -1,
+        box: [b.x, b.y, b.width, b.height].map(Math.round),
+      };
+    });
+  const rest = await look();
+  // A finger can't hover: there the mark is always shown.
+  if (isMobile) {
+    expect(rest.mark).toBe(1);
+    return;
+  }
+  expect(rest.mark).toBe(0);
+  expect(rest.fill).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  await code.hover();
+  await expect.poll(async () => (await look()).mark).toBe(1);
+  const hovered = await look();
+  expect(hovered.fill).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(hovered.box).toEqual(rest.box);
+  await page.mouse.move(1200, 880);
+  await expect.poll(async () => (await look()).mark).toBe(0);
+  await code.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect.poll(async () => (await look()).mark).toBe(1);
+});
+
+// Unchecked, the Registered check is an outline on the row, not a grey
+// fill that reads as disabled (review round 11).
+test("Register: an unchecked check is an outline, not a grey fill", async ({
+  page,
+}) => {
+  const box = page.getByRole("checkbox", { name: /^Registered for / }).first();
+  await page.mouse.move(1200, 880);
+  const style = await box.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      fill: s.backgroundColor,
+      border: s.borderTopColor,
+      opacity: s.opacity,
+    };
+  });
+  expect(style.fill).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(style.border).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(style.opacity).toBe("1");
+});
