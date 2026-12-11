@@ -1,4 +1,3 @@
-import { weekdayOf } from "../ics/dates";
 import type { Day, IsoDate, Minutes } from "../schema";
 
 // "Today" for the person looking: their date and time on their own clock.
@@ -6,6 +5,15 @@ import type { Day, IsoDate, Minutes } from "../schema";
 // so they never disagree (review r10: a browser on UTC at Fri 00:45 had
 // Home on Thursday, New York's date, and the agenda on Friday, the
 // device's). Time comes in as an argument (core takes no `Date.now()`).
+
+// Its own, not the .ics helpers': they load with Register, and the
+// scheduler reads this from its first paint (scripts/check-bundle.ts).
+const WEEKDAYS: readonly Day[] = ["Su", "M", "Tu", "W", "Th", "F", "Sa"];
+
+/** 0 for Sunday: `date`'s day of the week, on no clock but its own. */
+function weekdayIndex(date: IsoDate): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
 
 export interface UserClock {
   date: IsoDate;
@@ -43,5 +51,5 @@ export function userClock(ms: number, timeZone?: string): UserClock {
   for (const p of formatIn(timeZone).formatToParts(ms)) parts[p.type] = p.value;
   const date = `${parts.year}-${parts.month}-${parts.day}`;
   const minutes = Number(parts.hour) * 60 + Number(parts.minute);
-  return { date, minutes, weekday: weekdayOf(date) };
+  return { date, minutes, weekday: WEEKDAYS[weekdayIndex(date)] ?? "M" };
 }

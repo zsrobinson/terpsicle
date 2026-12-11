@@ -24,6 +24,7 @@ import {
 } from "~/features/schedule/term-slot";
 import { SharePlaceholder } from "~/features/share/share-button";
 import { logError } from "~/lib/activity-log";
+import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
@@ -192,12 +193,6 @@ function ScheduleBarPlaceholder() {
     />
   );
 }
-
-/**
- * The scheduler's loading frame's last element, which its route's head
- * waits for before the first paint (src/routes/schedule.tsx).
- */
-export const SCHEDULE_FIRST_FRAME_END = "schedule-first-frame";
 
 /** Loading: the bar, and a skeleton where the route asks for one. */
 export function RoutePending() {

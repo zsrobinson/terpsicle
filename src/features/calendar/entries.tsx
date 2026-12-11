@@ -70,33 +70,28 @@ function fitsCode(code: string): number {
   return code.length * CODE_CHAR + 14;
 }
 
-/** One letter of the calendar's 10px mono (semibold), and of its 8px, in px. */
+/** One letter of the calendar's 10px mono (semibold), in px. */
 const CODE_CHAR = 6.2;
-const SMALL_CHAR = 4.8;
 
 /**
  * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
  * one line where it fits; else its department over its number ("CMSC" /
- * "330"), each part whole; else its number alone, at 10px or, in the
- * narrowest lane (a three-way split at 768px leaves 17px inside its
- * padding), at the scale's 8px (`text-3xs`); else nothing (its name is in
- * its label and its tooltip). Never a part cut by the block's edge: "CM$ 33(" read as
+ * "330"), each part whole; else its number alone; else nothing: the block
+ * keeps its colour, and its label and tooltip name it. Always at 10px, the
+ * type scale's floor (owner, round 10: smaller is below anything he'd
+ * accept), so the narrowest lane a three-way split leaves at 768px shows
+ * no words rather than smaller ones. Never a part cut by the block's edge: "CM$ 33(" read as
  * other characters (review round 10).
  */
-export function codeLines(
-  code: string,
-  room: number | null,
-): { lines: string[]; small: boolean } {
-  const fits = (text: string, char = CODE_CHAR) =>
-    room === null || text.length * char <= room;
-  if (fits(code)) return { lines: [code], small: false };
+export function codeLines(code: string, room: number | null): string[] {
+  const fits = (text: string) =>
+    room === null || text.length * CODE_CHAR <= room;
+  if (fits(code)) return [code];
   const dept = code.slice(0, 4);
   const number = code.slice(4);
-  if (fits(dept) && fits(number))
-    return { lines: [dept, number], small: false };
-  if (fits(number)) return { lines: [number], small: false };
-  if (fits(number, SMALL_CHAR)) return { lines: [number], small: true };
-  return { lines: [], small: false };
+  if (fits(dept) && fits(number)) return [dept, number];
+  if (fits(number)) return [number];
+  return [];
 }
 
 /** A code's lines, each whole and on its own line. */
@@ -104,19 +99,13 @@ function CodeLines({
   code,
   className,
 }: {
-  code: { lines: string[]; small: boolean };
+  code: string[];
   className?: string;
 }) {
-  if (code.lines.length === 0) return null;
+  if (code.length === 0) return null;
   return (
-    <span
-      className={cn(
-        "ident flex shrink-0 flex-col",
-        code.small && "text-3xs",
-        className,
-      )}
-    >
-      {code.lines.map((line) => (
+    <span className={cn("ident flex shrink-0 flex-col", className)}>
+      {code.map((line) => (
         <span key={line} data-code-line="" className="whitespace-nowrap">
           {line}
         </span>
@@ -276,7 +265,7 @@ export function ClassBlock({
     // block clips at its padding's edge, not its words'.
     width === null ? null : width - (bare ? 2 : tight ? 4 : 14),
   );
-  const extra = code.lines.length > 1 ? 13 : 0;
+  const extra = code.length > 1 ? 13 : 0;
   // A lane that stacks the code has no room for a place worth reading.
   const clock = clockLabel(entry.start, entry.end, width, tight ? 6 : 14);
   const where = stacked ? null : place;

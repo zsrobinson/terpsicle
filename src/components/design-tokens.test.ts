@@ -1250,6 +1250,11 @@ const BODY = TYPE_SCALE.sm ?? 0;
 const PROSE = TYPE_SCALE.prose ?? 0;
 
 describe("a reading page's hierarchy", () => {
+  it("has no step under 10px: text-2xs is the floor (owner, review round 10)", () => {
+    const small = Object.entries(TYPE_SCALE).filter(([, px]) => px < 10);
+    expect(small).toEqual([]);
+  });
+
   it("sizes every step of the type scale in rem, so text follows the person's setting", () => {
     const steps = [...STYLES.matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)].map(
       (m) => m[1],

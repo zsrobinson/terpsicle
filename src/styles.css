@@ -294,8 +294,8 @@
  * docs/decisions.md). Weights: 400 body, 500 labels, names and buttons
  * (`font-medium`), 600 titles (`font-semibold`); 700 only in the wordmark.
  *
- *   text-3xs    8/10  a calendar block's code in its narrowest lane only
- *   text-2xs   10/13  calendar blocks, rail labels, badges only
+ *   text-2xs   10/13  calendar blocks, rail labels, badges only; the floor:
+ *                     nothing is set smaller (owner, review round 10)
  *   text-xs    12/16  meta: counts, freshness, footnotes, chips, menu labels
  *   text-sm    14/20  primary text, body, rows, controls, buttons
  *   text-base  16/24  the drill-in title, a page's section titles (PageSection)
@@ -321,8 +321,6 @@
   --text-2xl--line-height: 1.75rem;
   --text-3xl: 2rem;
   --text-3xl--line-height: 2.375rem;
-  --text-3xs: 0.5rem;
-  --text-3xs--line-height: 0.625rem;
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.8125rem;
   --text-xs: 0.75rem;

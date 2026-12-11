@@ -10,6 +10,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { ConnectionsSkeleton } from "~/components/workbench/travel-skeleton";
 import {
   type Connection,
   parseSectionKey,
@@ -40,7 +41,6 @@ import {
 import { HowEstimate } from "./how-estimate";
 import { useTravelSettingsOpen } from "./settings-store";
 import { TravelSettingsForm } from "./travel-settings";
-import { ConnectionsSkeleton } from "./travel-skeleton";
 import { verdictText } from "./verdict";
 import { daysInWords, verdictShort } from "./words";
 

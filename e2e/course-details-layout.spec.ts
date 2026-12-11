@@ -832,7 +832,8 @@ for (const code of ["PSYC100", "CMSC351"])
 // A calendar block's code is whole in a split column (docs/RULES.md, T8):
 // at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
 // ×", parts cut by the block's edge (review round 10). Every code line on
-// the week sits inside its block's padding edge, where the block clips.
+// the week sits inside its block's padding edge, where the block clips,
+// at 10px or more; a lane too narrow for that shows none.
 for (const width of [768, 1280])
   test(`every calendar block's code is whole in a split column, at ${width}px`, {
     tag: "@critical",
@@ -845,30 +846,44 @@ for (const width of [768, 1280])
       timeout: 30_000,
     });
     await page.waitForTimeout(800);
-    const found = await week
+    const blocks = await week
       .locator("button[data-course], [data-ghost]")
-      .evaluateAll((blocks) =>
-        blocks.flatMap((block) => {
+      .evaluateAll((all) =>
+        all.map((block) => {
           const box = block.getBoundingClientRect();
           const style = getComputedStyle(block);
           const right = box.right - Number.parseFloat(style.borderRightWidth);
-          return [...block.querySelectorAll("[data-code-line]")].map((line) => {
-            const range = document.createRange();
-            range.selectNodeContents(line);
-            return {
-              words: line.textContent ?? "",
-              width: Math.round(box.width),
-              over: range.getBoundingClientRect().right - right,
-            };
-          });
+          return {
+            width: Math.round(box.width),
+            lines: [...block.querySelectorAll("[data-code-line]")].map(
+              (line) => {
+                const range = document.createRange();
+                range.selectNodeContents(line);
+                return {
+                  words: line.textContent ?? "",
+                  over: range.getBoundingClientRect().right - right,
+                  size: Number.parseFloat(getComputedStyle(line).fontSize),
+                };
+              },
+            ),
+          };
         }),
       );
+    const found = blocks.flatMap((b) =>
+      b.lines.map((line) => ({ ...line, width: b.width })),
+    );
     expect(found.length).toBeGreaterThan(10);
     // The split lanes are there: three-way at 768px, two-way at 1280.
-    expect(found.some((f) => f.width < (width < 1000 ? 24 : 60))).toBe(true);
-    for (const line of found)
+    expect(blocks.some((b) => b.width < (width < 1000 ? 24 : 60))).toBe(true);
+    for (const line of found) {
       expect(
         line.over,
         `"${line.words}" in ${line.width}px`,
       ).toBeLessThanOrEqual(0.5);
+      // Never under the type scale's 10px (owner, round 10).
+      expect(
+        line.size,
+        `"${line.words}" in ${line.width}px`,
+      ).toBeGreaterThanOrEqual(10);
+    }
   });

@@ -4,9 +4,9 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
 import { scheduleHead } from "~/core/seo/products";
 import { App } from "~/features/schedule/app";
-import { SCHEDULE_FIRST_FRAME_END } from "~/features/site/route-states";
 import { initAnalytics, track } from "~/lib/analytics";
 import { clientConfig } from "~/lib/config";
+import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { routeHead } from "~/lib/route-head";
 
 // The scheduler (`SCHEDULE_PATH` in ~/core/routing). Each rail tab and each

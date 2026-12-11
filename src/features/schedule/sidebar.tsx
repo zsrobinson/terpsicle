@@ -16,6 +16,7 @@ import {
   PanelLoadBoundary,
 } from "~/components/panel-load-boundary";
 import { DrillBackBar } from "~/components/workbench/back-bar";
+import { TravelSkeleton } from "~/components/workbench/travel-skeleton";
 import {
   CONNECTION_PATH,
   COURSE_PATH,
@@ -24,7 +25,6 @@ import {
 } from "~/core/routing/schedule-location";
 import type { RailTab } from "~/core/schema";
 import { ScheduleHistoryStateSchema } from "~/core/schema/schedule-url";
-import { TravelSkeleton } from "~/features/travel/travel-skeleton";
 import { useShortcut } from "~/lib/shortcuts";
 import type { DrillEntry, DrillKind } from "~/state/drill";
 import { goBack } from "./actions";

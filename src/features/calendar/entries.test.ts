@@ -18,33 +18,24 @@ describe("kindWord", () => {
 
 describe("codeLines", () => {
   it("keeps the code on one line where it fits", () => {
-    expect(codeLines("CMSC351", null)).toEqual({
-      lines: ["CMSC351"],
-      small: false,
-    });
-    expect(codeLines("CMSC351", 44)).toEqual({
-      lines: ["CMSC351"],
-      small: false,
-    });
+    expect(codeLines("CMSC351", null)).toEqual(["CMSC351"]);
+    expect(codeLines("CMSC351", 44)).toEqual(["CMSC351"]);
   });
 
   // Review round 10: a three-way split at 768px read "CM$ 33(", the parts
   // cut by the block's edge.
-  it("gives way in whole parts: department over number, then the number, then smaller", () => {
-    expect(codeLines("CMSC351", 26)).toEqual({
-      lines: ["CMSC", "351"],
-      small: false,
-    });
-    expect(codeLines("CMSC351", 20)).toEqual({ lines: ["351"], small: false });
-    // The 17px a three-way split at 768px leaves inside its padding.
-    expect(codeLines("CMSC330", 17)).toEqual({ lines: ["330"], small: true });
-    expect(codeLines("CMSC250H", 20)).toEqual({ lines: ["250H"], small: true });
-    expect(codeLines("CMSC351", 10)).toEqual({ lines: [], small: false });
+  it("gives way in whole parts: department over number, then the number, then nothing", () => {
+    expect(codeLines("CMSC351", 26)).toEqual(["CMSC", "351"]);
+    expect(codeLines("CMSC351", 20)).toEqual(["351"]);
+    // The 17px a three-way split at 768px leaves inside its padding: no
+    // words, never smaller ones (10px is the floor).
+    expect(codeLines("CMSC330", 17)).toEqual([]);
+    expect(codeLines("CMSC250H", 20)).toEqual([]);
   });
 
   it("never gives a part wider than its room", () => {
     for (let room = 0; room < 60; room++)
-      for (const line of codeLines("ENGL101", room).lines)
-        expect(line.length * 4.8).toBeLessThanOrEqual(room);
+      for (const line of codeLines("ENGL101", room))
+        expect(line.length * 6.2).toBeLessThanOrEqual(room);
   });
 });
