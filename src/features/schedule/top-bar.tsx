@@ -353,6 +353,7 @@ function ProblemsButton({ compact }: { compact: boolean }) {
           <ProblemsSizer compact={compact} wordsFrom="2xl" always />
           {shows ? (
             <ProblemsStatus
+              held
               counts={counts}
               checking={checking}
               compact={compact}

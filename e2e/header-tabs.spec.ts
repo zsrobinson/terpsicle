@@ -363,9 +363,25 @@ test("one … after the tabs acts on the open schedule, and a tab's right click 
     .getByRole("button", { name: "Copy of Schedule A", exact: true })
     .click();
   await expect(options).toHaveAccessibleName("Copy of Schedule A options");
+  // The … is the right click's visible twin (docs/COHESION.md, "Click
+  // first, right-click as a shortcut"): on the open schedule both name it
+  // and offer the same items, by the same names, in the same order.
+  const items = async () => {
+    const open = page.getByRole("menu");
+    await expect(open).toContainText("Copy of Schedule A");
+    const names = await open.getByRole("menuitem").allInnerTexts();
+    await page.keyboard.press("Escape");
+    await expect(open).toHaveCount(0);
+    return names.map((n) => n.replace(/\s+/g, " ").trim());
+  };
   await options.click();
   await expect(page.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
-  await page.keyboard.press("Escape");
+  const fromMenu = await items();
+  await plans
+    .getByRole("button", { name: "Copy of Schedule A", exact: true })
+    .click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
+  expect(await items(), "the right click's items, the …'s").toEqual(fromMenu);
   // A right click on Schedule A, not the open one, offers its actions:
   // Rename renames that tab, in place.
   await plans
