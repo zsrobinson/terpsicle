@@ -211,13 +211,15 @@ describe("Courses tab", () => {
     await user.keyboard("{ArrowDown}{ArrowDown}");
     await waitFor(() => expect(change).toHaveFocus());
     await user.keyboard("{ArrowRight}");
-    const teal = await screen.findByRole("menuitemradio", { name: "Teal" });
+    const orange = await screen.findByRole("menuitemradio", {
+      name: "Orange",
+    });
     await waitFor(() =>
       expect(screen.getAllByRole("menuitemradio")[0]).toHaveFocus(),
     );
-    teal.focus();
+    orange.focus();
     await user.keyboard("{Enter}");
-    expect(useWorkspace.getState().colors.STAT400).toBe("teal");
+    expect(useWorkspace.getState().colors.STAT400).toBe("orange");
   });
 
   it("bookmarks a placed course instead, off the calendar", async () => {

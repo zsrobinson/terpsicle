@@ -14,7 +14,7 @@ import {
   termTagCandidates,
   termTags,
 } from "~/core/catalog/term-tag";
-import { resolveCourseColors } from "~/core/color";
+import { courseDays, resolveCourseColors } from "~/core/color";
 import { buildFitContext, type FitContext } from "~/core/fit";
 import {
   creditsLabel,
@@ -176,9 +176,10 @@ export type CurrentPlan = {
 const EPOCH = new Date(0).toISOString();
 
 /**
- * The stored colors plus one for every course in the plan that has none (a
- * shared link without colors, a plan made by Generate), distinct within the
- * plan.
+ * The stored colors, with the plan's courses as the plan paints them
+ * (`resolveCourseColors`): one for every course that has none (a shared
+ * link without colors, a plan made by Generate), and a retired color moved
+ * off a color the plan already paints, so courses stay distinct.
  */
 function planColors(
   plan: Plan,
@@ -189,6 +190,7 @@ function planColors(
     ...resolveCourseColors(
       plan.courses.map((c) => c.courseCode),
       stored,
+      courseDays(plan.courses),
     ),
   };
 }

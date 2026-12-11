@@ -175,7 +175,7 @@ describe("buildCalendarModel", () => {
     const model = buildCalendarModel(
       input([a, b], {
         blocks: [aBlock({ days: ["F"], start: 780, end: 960 })],
-        colors: { CMSC330: "teal" },
+        colors: { CMSC330: "pink" },
       }),
     );
     const monday = model.columns.find((c) => c.day === "M");
@@ -189,7 +189,7 @@ describe("buildCalendarModel", () => {
       ["CMSC330", 0, 2],
       ["ENGL393", 1, 2],
     ]);
-    expect(monday?.entries[0]).toMatchObject({ color: "teal" });
+    expect(monday?.entries[0]).toMatchObject({ color: "pink" });
     const friday = model.columns.find((c) => c.day === "F");
     expect(friday?.entries.some((e) => e.kind === "block")).toBe(true);
   });

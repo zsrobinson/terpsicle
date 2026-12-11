@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_COLORS } from "~/core/schema";
+import { COURSE_PALETTE } from "~/core/color";
 import { DAY_SHADES, type Shade } from "~/features/todo/day-shade";
 import { readTokens, type Theme } from "~/lib/brand/css-tokens";
 import { hasKeyline, MARK_IDS, type MarkId } from "~/lib/brand/marks";
@@ -1137,7 +1137,7 @@ describe("the palette", () => {
   it("puts a course's ink and the muted words on its tint at 4.5:1", () => {
     expect(
       lowContrast(
-        COURSE_COLORS.flatMap((id): [string, string][] => [
+        COURSE_PALETTE.flatMap((id): [string, string][] => [
           [`course-${id}-fg`, `course-${id}-bg`],
           ["muted", `course-${id}-bg`],
           ["faint", `course-${id}-bg`],
@@ -1151,7 +1151,7 @@ describe("the palette", () => {
     const low = MODES.flatMap((mode) => {
       const t = THEMES[mode];
       const page = t.bg ?? "";
-      return COURSE_COLORS.flatMap((id) => {
+      return COURSE_PALETTE.flatMap((id) => {
         const fill = t[`course-${id}-bg`] ?? "";
         const fg = t[`course-${id}-fg`] ?? "";
         // src/features/calendar/tint.ts: ghosts 55% fill, dimmed 40% + muted.
@@ -1175,15 +1175,15 @@ describe("the palette", () => {
     expect(low).toEqual([]);
   });
 
-  it("keeps the ten course colors at least 20° of hue apart", () => {
-    const hues = COURSE_COLORS.map((id) => ({
+  it("keeps the six course colors at least 40° of hue apart", () => {
+    const hues = COURSE_PALETTE.map((id) => ({
       id,
       h: hue(THEMES.light[`course-${id}-border`] ?? ""),
     })).sort((a, b) => a.h - b.h);
     const close = hues.flatMap((c, i) => {
       const next = hues[(i + 1) % hues.length] ?? c;
       const gap = (next.h - c.h + 360) % 360;
-      return gap < 20 ? [`${c.id}–${next.id} ${gap.toFixed(0)}°`] : [];
+      return gap < 40 ? [`${c.id}–${next.id} ${gap.toFixed(0)}°`] : [];
     });
     expect(close).toEqual([]);
   });

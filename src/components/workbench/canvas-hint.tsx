@@ -22,7 +22,11 @@ export function CanvasHint({
     <div
       data-canvas-hint=""
       className={cn(
-        "@container/canvas pointer-events-auto flex w-[min(100%,44rem)] items-center rounded-2xl border border-keyline bg-raised px-3 py-1.5 text-xs shadow-pop max-md:px-2.5",
+        // One line is 34px whatever it holds, words alone or words and a
+        // small button: the room the calendar holds for it from its first
+        // paint (review r9: a hint with a button was 38px and moved the
+        // grid 4px down as it came).
+        "@container/canvas pointer-events-auto flex min-h-8.5 w-[min(100%,44rem)] items-center rounded-2xl border border-keyline bg-raised px-3 py-1 text-xs shadow-pop max-md:px-2.5",
         className,
       )}
     >

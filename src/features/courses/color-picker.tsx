@@ -1,12 +1,12 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { COURSE_COLOR_LABELS } from "~/core/color";
 import {
-  COURSE_COLORS,
-  type CourseCode,
-  type CourseColor,
-} from "~/core/schema";
+  COURSE_COLOR_LABELS,
+  COURSE_PALETTE,
+  paintedColor,
+} from "~/core/color";
+import type { CourseCode, CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { setCourseColor } from "~/features/schedule/actions";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
@@ -58,12 +58,12 @@ export function CourseColorPicker({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent className="w-auto p-2" aria-label="Course colors">
-        <div className="grid grid-cols-5 gap-1.5">
-          {COURSE_COLORS.map((c) => (
+        <div className="grid grid-cols-6 gap-1.5">
+          {COURSE_PALETTE.map((c) => (
             <Swatch
               key={c}
               color={c}
-              selected={c === color}
+              selected={c === paintedColor(color)}
               onPick={() => {
                 setCourseColor(courseCode, c);
                 setOpen(false);

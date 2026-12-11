@@ -8,9 +8,17 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
+import { rememberWidth } from "~/lib/boot-hints";
 import {
   useActivePlanId,
   useHasDrafts,
@@ -35,6 +43,7 @@ import {
   renamePlan,
 } from "./actions";
 import { useBarRoom } from "./bar-room";
+import { PlanTabsPlaceholder } from "./term-slot";
 
 // Plan tabs in the top bar (SPEC §2, §3.1): the open tab has a … menu
 // (Rename, Duplicate, Make main plan, Delete), double-click renames in
@@ -178,6 +187,9 @@ export function PlanTabs({
     plans.map((p) => p.name).join("\n"),
     held,
   );
+  useThawOffStrip(room.ref, frozen !== null, () => setFrozen(null));
+  // The tabs' width, for their placeholder's on the next first paint.
+  const tabsWidth = useRememberedTabsWidth(held);
   // What grows in the bar gives way before a tab does (./bar-room).
   useBarRoom(
     room.ref,
@@ -224,6 +236,7 @@ export function PlanTabs({
                 );
               setFrozen(widths);
             }}
+            ref={tabsWidth}
             className={cn("flex items-center gap-1", alone && "min-w-0")}
           >
             {visible.map((plan) =>
@@ -234,6 +247,9 @@ export function PlanTabs({
                     onDone={(name) => {
                       if (name !== null) renamePlan(plan.id, name, editing.via);
                       setEditing(null);
+                      // A new name lays the strip out again, and the bar
+                      // weighs its room anew (./bar-room).
+                      setFrozen(null);
                     }}
                   />
                 </li>
@@ -267,9 +283,56 @@ export function PlanTabs({
             Your main schedule
           </span>
         </>
-      ) : null}
+      ) : (
+        <PlanTabsPlaceholder />
+      )}
     </nav>
   );
+}
+
+/**
+ * Keeps the tabs' width in the frame snapshot (~/lib/boot-hints,
+ * `plans`), for the placeholder the next first paint draws in their place
+ * (./term-slot): not while they're held or being renamed.
+ */
+function useRememberedTabsWidth(held: boolean) {
+  const ref = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    const list = ref.current;
+    if (!list || held || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const width = list.getBoundingClientRect().width;
+      if (width > 0) rememberWidth("plans", width);
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [held]);
+  return ref;
+}
+
+/**
+ * Lets a frozen strip go once the pointer is off it (`thaw`). The strip's
+ * own pointerleave can't be counted on: a tab's menu is the strip's in
+ * React's tree, so moving onto it isn't leaving, and once it closes under
+ * the pointer the strip never hears that it's gone (review round 9: after
+ * Rename, the tabs stayed held, and the bar's level with them, with 165px
+ * free). So the document's pointer, measured against the strip's box.
+ */
+function useThawOffStrip(
+  strip: RefObject<HTMLElement | null>,
+  frozen: boolean,
+  thaw: () => void,
+) {
+  const latest = useRef(thaw);
+  latest.current = thaw;
+  useEffect(() => {
+    if (!frozen) return;
+    const move = (event: PointerEvent) => {
+      if (!over(strip.current, event.clientX, event.clientY)) latest.current();
+    };
+    document.addEventListener("pointermove", move);
+    return () => document.removeEventListener("pointermove", move);
+  }, [strip, frozen]);
 }
 
 /** Whether (x, y) is inside `el`'s box. */
@@ -334,7 +397,6 @@ function PlanTab({
       // The open tab, raised: the bar's fill slides on under it rather than
       // fading out beside it (docs/RULES.md, M1), hidden by its paper.
       data-state={active ? "current" : undefined}
-      data-glide-under={active ? "" : undefined}
       onPointerMove={(event) => {
         if (through && !over(options.current, event.clientX, event.clientY))
           setThrough(false);
@@ -564,7 +626,10 @@ function NewPlanMenu({
     <ActionMenu
       title="New schedule"
       tooltip="New schedule"
-      className="w-[220px]"
+      // As wide as its items need, each hint on one line (review round 9:
+      // at 220px "Copy of …"'s hint ran to three lines beside items of
+      // one), never wider than the window.
+      className="w-max min-w-[220px] max-w-[calc(100vw-2rem)]"
       // Generate's course field takes focus instead of the + button, once
       // the menu has let go of it.
       finalFocus={() => {

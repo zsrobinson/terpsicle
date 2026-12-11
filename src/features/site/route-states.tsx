@@ -5,20 +5,28 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
-import { CreditsSlot, ProblemsSlot } from "~/components/workbench/status";
+import {
+  CreditsPlaceholder,
+  CreditsSlot,
+  ProblemsPlaceholder,
+  ProblemsSlot,
+} from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
-import { TermPlaceholder, TermSlot } from "~/features/schedule/term-slot";
+import {
+  PlanTabsPlaceholder,
+  TermPlaceholder,
+  TermSlot,
+} from "~/features/schedule/term-slot";
+import { SharePlaceholder } from "~/features/share/share-button";
 import { logError } from "~/lib/activity-log";
-import { BAR_ICON_BUTTON } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
-import { PageSkeleton, Skeleton } from "~/ui/skeleton";
+import { PageSkeleton } from "~/ui/skeleton";
 import { TooltipProvider } from "~/ui/tooltip";
 import { SiteHeader } from "./site-page";
 
@@ -122,15 +130,6 @@ function Frame({
  * anything looking for the bar.
  */
 function ScheduleBarPlaceholder() {
-  // The save dot's slot: first in the status from md, beside the account
-  // on a phone, as AppBar places the real one.
-  const saveSlot = (className: string) => (
-    <span
-      aria-hidden="true"
-      data-save-dot=""
-      className={cn("size-7 shrink-0", className)}
-    />
-  );
   return (
     <AppBar
       current="schedule"
@@ -146,33 +145,35 @@ function ScheduleBarPlaceholder() {
             /
           </span>
           <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
-            <Skeleton className="h-4 w-16 shrink-0" />
+            <PlanTabsPlaceholder />
           </div>
         </>
       }
       status={
         <>
-          {saveSlot("max-md:hidden")}
+          {/* The save dot's slot, first in the status from md, as AppBar
+              places the real one; a phone's takes no room until there's
+              something unsaved to say (~/features/sync/save-dot). */}
+          <span
+            aria-hidden="true"
+            data-save-dot=""
+            className="size-7 shrink-0 max-md:hidden"
+          />
           {/* At the widths the frame snapshot kept, and gone where the
               scheduler's tabs need the room (data-bar-crowd), as the
               scheduler's own slots are. */}
           <CreditsSlot
             fill="loading"
-            className="w-24 max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
-          />
-          <ProblemsSlot compact={false} wordsFrom="2xl" fill="loading" />
+            className="max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+          >
+            <CreditsPlaceholder />
+          </CreditsSlot>
+          <ProblemsSlot fill="loading">
+            <ProblemsPlaceholder />
+          </ProblemsSlot>
         </>
       }
-      share={
-        <>
-          <span
-            aria-hidden="true"
-            data-share-slot=""
-            className={cn(BAR_ICON_BUTTON, "pointer-events-none invisible")}
-          />
-          {saveSlot("md:hidden")}
-        </>
-      }
+      share={<SharePlaceholder />}
     />
   );
 }

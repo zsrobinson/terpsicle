@@ -40,8 +40,8 @@ import { currentPath } from "./sign-in-panel";
 //
 // While /api/me answers it draws what this browser last saw, from the frame
 // snapshot the head script read before the first paint (~/lib/boot-hints):
-// the initials in their circle, or "Sign in" and ⋯, unseen. Nothing moves
-// when the answer comes.
+// the initials in their circle, or "Sign in" and ⋯. Nothing moves when
+// the answer comes.
 
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 const SIGN_IN_CLASS = cn(
@@ -121,7 +121,7 @@ export function AccountButton({
 /**
  * The control's box while /api/me answers, from the frame snapshot: the
  * initials where this browser was last signed in, else "Sign in" and ⋯,
- * unseen. A placeholder, so nothing in it can be pressed.
+ * drawn as they'll be. A placeholder, so nothing in it can be pressed.
  */
 function AccountPlaceholder() {
   return (
@@ -145,7 +145,9 @@ function AccountPlaceholder() {
           )}
         />
       </span>
-      <span className="invisible hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
+      {/* Drawn, as they'll be: the bar's end is its final shape from the
+          first frame, not filled in after the rest (review round 9). */}
+      <span className="pointer-events-none hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
         <span
           className={cn(
             SIGN_IN_CLASS,
@@ -155,7 +157,7 @@ function AccountPlaceholder() {
           <SignInFace />
         </span>
         <span className={BAR_ICON_BUTTON}>
-          <Ellipsis size={16} />
+          <Ellipsis size={16} strokeWidth={1.75} />
         </span>
       </span>
     </span>

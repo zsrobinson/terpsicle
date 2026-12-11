@@ -508,13 +508,12 @@ function barControls(page: Page) {
       group: string;
       left: number;
       right: number;
+      top: number;
       height: number;
     }[] = [];
     for (const el of header.querySelectorAll<HTMLElement>(SELECTOR)) {
-      // A control inside another is the outer one's; a phone's plans
-      // control is the bar's title, two lines (docs/RULES.md, L6).
+      // A control inside another is the outer one's.
       if (el.parentElement?.closest(SELECTOR)) continue;
-      if (el.querySelector("[data-plan-name]")) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || !el.checkVisibility({ visibilityProperty: true }))
         continue;
@@ -534,6 +533,7 @@ function barControls(page: Page) {
         group,
         left: r.left,
         right: r.right,
+        top: r.top,
         height: Math.round(r.height * 10) / 10,
       });
     }
@@ -551,7 +551,9 @@ test("every control in the bar is one height, 28px, 4px apart in a group and 8px
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/schedule?demo=1");
   await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
-  for (const width of [1280, 1440, 1680, 390]) {
+  // Review round 9: a phone's and a tablet's plans control was 36px, two
+  // lines, beside 28px controls, and every control sat at y = 9.5.
+  for (const width of [320, 375, 768, 1010, 1280, 1440, 1680, 390]) {
     await page.setViewportSize({ width, height: 900 });
     // A second visit, as most are: slots at the widths the snapshot kept.
     await page.goto("/schedule");
@@ -575,8 +577,16 @@ test("every control in the bar is one height, 28px, 4px apart in a group and 8px
         .map((c) => `${c.name} ${c.height}`),
       `${width}px: heights`,
     ).toEqual([]);
-    // A phone's bar is its title, the save dot, Share and the account.
-    if (width < 768) continue;
+    // On whole pixels, so their edges are sharp.
+    expect(
+      controls
+        .filter((c) => !c.text && !Number.isInteger(c.top))
+        .map((c) => `${c.name} at y ${c.top}`),
+      `${width}px: whole pixels`,
+    ).toEqual([]);
+    // A phone's and a tablet's bar have one control for the term and the
+    // plans; the rhythm's checked where the bar has them all.
+    if (width < 1280) continue;
     const gaps: string[] = [];
     for (let i = 1; i < controls.length; i++) {
       const a = controls[i - 1];
@@ -677,19 +687,34 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
       await page.evaluate(() => document.fonts.ready);
       await page.mouse.move(width / 2, 600);
       expect(await barFaults(page), `${width}px, ${colorScheme}`).toEqual([]);
-      // Below 1024px one control holds the plan and its term: both read in
-      // full, never "Pl…" (review round 4).
+      // Below 1024px one control holds the plan and its term, on one line:
+      // the plan's name in full, never "Pl…" (review round 4), and its term
+      // in full where there's room for it, else gone from the line whole
+      // (review round 9: one 28px line, not two).
       if (width < 1024)
         for (const part of ["data-plan-name", "data-term-name"]) {
           const text = bar(page).locator(`[${part}]`).filter({ visible: true });
           await expect(text, `${part} at ${width}px`).toHaveCount(1);
           expect(
-            await text.evaluate((el) => ({
-              text: el.textContent,
-              clipped: el.scrollWidth > el.clientWidth,
-            })),
+            await text.evaluate((el, part) => {
+              const control = el.closest("button")?.getBoundingClientRect();
+              const r = el.getBoundingClientRect();
+              const line = (r.top + r.bottom) / 2;
+              const shown =
+                control !== undefined &&
+                line > control.top &&
+                line < control.bottom;
+              return {
+                text: el.textContent,
+                // Its words, all of them, inside the control, or none.
+                clipped:
+                  el.scrollWidth > el.clientWidth ||
+                  (shown && r.right > (control?.right ?? 0) + 0.5),
+                shown: shown || part === "data-term-name",
+              };
+            }, part),
             `${part} at ${width}px, ${colorScheme}`,
-          ).toMatchObject({ clipped: false });
+          ).toMatchObject({ clipped: false, shown: true });
         }
     }
 });
@@ -956,4 +981,211 @@ test("a phone's bar names a long plan in full, and its days never touch", {
       );
       expect(tight, `the days at ${at}`).toEqual([]);
     }
+});
+
+/**
+ * The bar's slots and parts that are wider than what they draw, or draw
+ * nothing at all (docs/RULES.md, L6: no holes). A part is each of the
+ * status's and the account cluster's children, and every slot held for
+ * what loads; what it draws is the union of its visible controls, glyphs,
+ * words and bordered or filled boxes.
+ */
+function holes(page: Page) {
+  return bar(page).evaluate((header) => {
+    const seen = (el: Element) =>
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    const parts = new Set<HTMLElement>([
+      ...header.querySelectorAll<HTMLElement>(
+        "[data-bar-status] > *, [data-slot=account-cluster] > *, [data-problems-slot], [data-credits-slot], [data-term-slot], [data-save-dot], [data-share-slot]",
+      ),
+    ]);
+    const out: string[] = [];
+    for (const part of parts) {
+      const box = part.getBoundingClientRect();
+      if (box.width === 0 || part.matches("[data-glide-fill], .sr-only"))
+        continue;
+      if (part.matches("[data-slot=account-cluster]")) continue;
+      let left = Number.POSITIVE_INFINITY;
+      let right = Number.NEGATIVE_INFINITY;
+      const take = (r: DOMRect) => {
+        if (r.width === 0 || r.height === 0) return;
+        left = Math.min(left, r.left);
+        right = Math.max(right, r.right);
+      };
+      for (const el of [part, ...part.querySelectorAll<HTMLElement>("*")]) {
+        if (!seen(el)) continue;
+        const style = getComputedStyle(el);
+        if (
+          el.matches("a[href], button, svg") ||
+          style.borderTopWidth !== "0px" ||
+          (style.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+            style.backgroundColor !== "transparent")
+        )
+          take(el.getBoundingClientRect());
+        for (const node of el.childNodes)
+          if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            take(range.getBoundingClientRect());
+          }
+      }
+      const name =
+        Object.keys(part.dataset)[0] ??
+        part.getAttribute("aria-label") ??
+        part.tagName;
+      if (right < left) out.push(`${name}: ${Math.round(box.width)}px, empty`);
+      else if (box.width - (right - left) > 1)
+        out.push(
+          `${name}: ${Math.round(box.width)}px holding ${Math.round(right - left)}`,
+        );
+    }
+    return out;
+  });
+}
+
+test("no slot in the bar is wider than what it holds, first visit and after", {
+  tag: "@critical",
+}, async ({ browser }) => {
+  // Review round 9: a first visit's 72px beside the save dot (8px after a
+  // reload, so the two visits differed), Plan's "4 notes" 34px in a 56px
+  // slot, and a phone's 28px between Share and "Sign in" that drew
+  // nothing and that Tab skipped.
+  test.setTimeout(180_000);
+  const found: Record<string, string[]> = {};
+  for (const path of ["/schedule", "/plan"])
+    for (const width of [1440, 1680, 320, 375, 390]) {
+      // A browser that's never been here: nothing saved, no snapshot.
+      const context = await browser.newContext({
+        viewport: { width, height: 800 },
+      });
+      try {
+        const page = await context.newPage();
+        for (const visit of ["first visit", "reload"]) {
+          if (visit === "first visit") {
+            await page.goto(path);
+            // Plan starts at its setup: its sample, a plan with notes.
+            if (path === "/plan")
+              await page
+                .getByRole("button", { name: "Start from a sample" })
+                .click({ timeout: LOAD });
+          } else await page.reload();
+          await expect(
+            bar(page).locator("[data-share-button]").first(),
+          ).toBeVisible({ timeout: LOAD });
+          await expect(
+            bar(page).getByRole("button", { name: "Checking for problems" }),
+          ).toHaveCount(0, { timeout: LOAD });
+          await page.evaluate(() => document.fonts.ready);
+          await page.mouse.move(width / 2, 600);
+          await page.waitForTimeout(500);
+          found[`${path} ${width}px, ${visit}`] = await holes(page);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  expect(
+    Object.fromEntries(Object.entries(found).filter(([, h]) => h.length > 0)),
+  ).toEqual({});
+});
+
+test("every control in the bar takes the kit's one focus ring", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 9: at 320px the first two controls drew the browser's dark
+  // 2px outline and the next three the kit's grey halo. Tab walks the bar;
+  // each control, focused, draws what the kit's buttons draw.
+  test.setTimeout(90_000);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/schedule?demo=1");
+    await expect(
+      bar(page)
+        .getByRole("button", { name: /Schedule A/ })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible({ timeout: LOAD });
+    await expect(
+      bar(page).getByRole("button", { name: "Checking for problems" }),
+    ).toHaveCount(0, { timeout: LOAD });
+    await page.mouse.move(width / 2, 600);
+    // From the page's start.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    const rings = new Map<string, string[]>();
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("Tab");
+      // Past the ring's fade in.
+      await page.waitForTimeout(250);
+      const focused = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el?.closest('[data-slot="app-bar"]')) return null;
+        const style = getComputedStyle(el);
+        // The ring's look: the outline (none) and the halo's shadow.
+        return {
+          name: (el.getAttribute("aria-label") ?? el.textContent ?? "")
+            .trim()
+            .slice(0, 24),
+          ring: `outline ${style.outlineStyle}; shadow ${style.boxShadow}`,
+        };
+      });
+      if (focused === null) {
+        if (rings.size > 0) break;
+        continue;
+      }
+      rings.set(focused.ring, [
+        ...(rings.get(focused.ring) ?? []),
+        focused.name,
+      ]);
+    }
+    expect(rings.size, `${width}px: ${JSON.stringify([...rings])}`).toBe(1);
+    expect([...rings.keys()][0], `${width}px`).toContain("outline none");
+  }
+});
+
+test("a renamed schedule's tab gets the room the bar has", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 9: at 1024px, renaming a schedule to a longer name left
+  // the bar's level as it was while the strip was held (the wordmark
+  // folded, 165px empty), and the new name cut beside room to spare.
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
+  await page.evaluate(() => document.fonts.ready);
+  await strip(page)
+    .getByRole("button", { name: "Schedule B", exact: true })
+    .click();
+  await strip(page).getByRole("button", { name: "Schedule B options" }).click();
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Morning-free version");
+  await page.keyboard.press("Enter");
+  await page.mouse.move(512, 600);
+  await expect
+    .poll(() => lesserThanCutNames(page), { message: "after the rename" })
+    .toEqual([]);
+  await expect(
+    strip(page).getByRole("button", {
+      name: "Morning-free version",
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
+test("the New schedule menu is as wide as its items, each on its lines", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 9: at 220px "Copy of Schedule A"'s hint ran to three
+  // lines (64px) beside items of 48.
+  await demoBar(page, 1440);
+  await strip(page).getByRole("button", { name: "New schedule" }).click();
+  const items = page.getByRole("menuitem");
+  await expect(items).toHaveCount(3);
+  const heights = await items.evaluateAll((els) =>
+    els.map((el) => Math.round(el.getBoundingClientRect().height)),
+  );
+  expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
 });

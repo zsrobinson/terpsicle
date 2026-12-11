@@ -174,14 +174,14 @@ test("change a course's color from its block's tool strip, then undo it", async 
   // The block keeps the sidebar as it was: no course opened under you.
   await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
   await strip.getByRole("button", { name: "Color" }).click();
-  await page.getByRole("button", { name: "Teal", exact: true }).click();
+  await page.getByRole("button", { name: "Green", exact: true }).click();
   await expect(page.getByText("Changed CMSC351's color")).toBeVisible();
   await expect(strip).toHaveCount(0);
   await expect(block).toBeFocused();
   await expect(
     page
       .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("button", { name: "CMSC351 color: Teal" }),
+      .getByRole("button", { name: "CMSC351 color: Green" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Undo", exact: true }).click();

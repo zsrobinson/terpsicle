@@ -986,7 +986,7 @@ describe("the semesters, a year to a row", () => {
     };
     const before = dot();
     expect(before).toBeTruthy();
-    const pick = before === "teal" ? "Pink" : "Teal";
+    const pick = before === "orange" ? "Pink" : "Orange";
     await user.click(button);
     await user.click(await screen.findByRole("menuitemradio", { name: pick }));
     await waitFor(() => expect(dot()).toBe(pick.toLowerCase()));

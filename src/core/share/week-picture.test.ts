@@ -74,7 +74,7 @@ describe("weekPictureLayout", () => {
   it("puts each meeting in its day's column, at its time, in its course color", () => {
     const week = layout([ref(cmsc351), ref(engl393)], {
       CMSC351: "green",
-      ENGL393: "purple",
+      ENGL393: "violet",
     });
     // MWF for CMSC351, TuTh for ENGL393.
     expect(week.classes).toHaveLength(5);
@@ -92,7 +92,7 @@ describe("weekPictureLayout", () => {
     const tenAm = week.grid.y + 2 * WEEK_PICTURE.hourHeight;
     expect(cmsc?.y).toBeCloseTo(tenAm + 1);
     const engl = week.classes.filter((c) => c.code === "ENGL393");
-    expect(engl.map((c) => c.color)).toEqual(["purple", "purple"]);
+    expect(engl.map((c) => c.color)).toEqual(["violet", "violet"]);
     expect(engl[0]?.time).toBe("2pm–3:15pm");
     // Every box stays inside the grid.
     for (const c of week.classes) {

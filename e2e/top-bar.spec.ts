@@ -57,7 +57,7 @@ async function recordShifts(page: Page, selector: string) {
     page.evaluate(() => (window as unknown as { shifts: string[] }).shifts);
 }
 
-test.describe("on a desktop", () => {
+test.describe("on a desktop", { tag: "@critical" }, () => {
   test.skip(({ isMobile }) => isMobile, "A phone has the tab bar");
 
   test("has the products as marks, says where you are, and ends with the account", async ({
@@ -88,14 +88,18 @@ test.describe("on a desktop", () => {
         .locator("[data-tab-name]"),
     ).toBeVisible();
     await expect(bar(page).locator("[data-crumb]")).toHaveCount(0);
-    // The bar's end is the account alone (signed out, Sign in): Feedback
-    // and the rest are its menu's (7B), and there's no sidebar.
-    await expect(
-      bar(page).getByRole("button", { name: /^Sign in/ }),
-    ).toBeVisible();
-    await expect(
+    // The bar's end: Feedback, then the account (signed out, "Sign in"
+    // and its More menu), and there's no sidebar.
+    const end = [
       page.getByTestId("feedback-button").filter({ visible: true }),
-    ).toHaveCount(0);
+      bar(page).getByRole("link", { name: /^Sign in/ }),
+      bar(page).getByRole("button", { name: "More" }),
+    ];
+    for (const control of end) await expect(control).toBeVisible();
+    const xs = await Promise.all(
+      end.map(async (c) => (await c.boundingBox())?.x ?? -1),
+    );
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
     await expect(
       page.getByRole("complementary", { name: "Terpsicle" }),
     ).toHaveCount(0);
@@ -105,9 +109,11 @@ test.describe("on a desktop", () => {
     }
   });
 
-  test("a product's name slides open on hover and keeps its tooltip", async ({
+  test("a product's name shows from 1360px; narrower, its tooltip says it", async ({
     page,
   }) => {
+    // The products are named where the bar has the room, and marks alone
+    // below it, their names unseen but read (docs/RULES.md, L6).
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     await pageHydrated(page);
@@ -115,10 +121,10 @@ test.describe("on a desktop", () => {
     const name = chat.locator("[data-tab-name]");
     const width = async () =>
       Math.round((await name.boundingBox())?.width ?? 0);
-    await expect.poll(width).toBe(0);
-    await chat.hover();
-    await expect(chat).toHaveAttribute("data-open", "");
     await expect.poll(width).toBeGreaterThan(20);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect.poll(width).toBeLessThanOrEqual(1);
+    await chat.hover();
     await expect(page.getByRole("tooltip")).toHaveText("View chat");
   });
 
@@ -163,11 +169,16 @@ test.describe("on a desktop", () => {
 
   test("is the keyboard's first stop, before the page", async ({ page }) => {
     await page.goto("/home");
-    await expect(bar(page)).toBeVisible();
+    // Until the page's code is in, the bar is its loading placeholder,
+    // which takes no focus (~/features/site/route-states): a menu opened
+    // there would vanish as the page's own bar takes its place.
+    await pageHydrated(page);
     await page.keyboard.press("Tab");
+    // The wordmark the bar shows: it keeps another for its crowded widths.
     await expect(
       bar(page)
         .getByRole("link", { name: /Terpsicle/ })
+        .filter({ visible: true })
         .first(),
     ).toBeFocused();
   });
@@ -191,7 +202,7 @@ test.describe("on a desktop", () => {
     const row = page.locator('main a[href^="/schedule"]').first();
     await expect(row).toBeVisible();
     await expect(
-      bar(page).getByRole("button", { name: /^Sign in/, includeHidden: true }),
+      bar(page).getByRole("link", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
     await row.click();
     await expect(page).toHaveURL(/\/schedule/);
@@ -212,7 +223,7 @@ test.describe("on a desktop", () => {
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible();
     await expect(
-      bar(page).getByRole("button", { name: /^Sign in/, includeHidden: true }),
+      bar(page).getByRole("link", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
     // The page stands, not the router's failure state, with its products.
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
@@ -242,7 +253,7 @@ test.describe("on a desktop", () => {
   });
 });
 
-test.describe("on a phone", () => {
+test.describe("on a phone", { tag: "@phone" }, () => {
   test.skip(
     ({ isMobile }) => !isMobile,
     "A desktop has the top bar's products",

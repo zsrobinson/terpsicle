@@ -64,20 +64,27 @@ const CONTROLS =
   "button, a[href], input, select, [role^='menuitem'], [role='radio']";
 
 /**
- * A selected item: it draws the hover's own fill (docs/RULES.md, C3), so the
- * gliding fill, which is that fill too, steps aside over it: hovering a
- * selected row changes nothing.
+ * An item that wears the hover's own fill as its selected look (a rail tab,
+ * a current row, a chosen chip: docs/RULES.md, C3). The gliding fill slides
+ * on under every selected item rather than fading around it (review r9:
+ * crossing the open product or rail tab faded out and back in), so over one
+ * of these the item lets go of its own copy (`data-glide-covered`,
+ * styles.css) and the fill stands in for it: one layer, the same look, and
+ * hovering it changes nothing. A selected item on a surface of its own (a
+ * tinted product tab, the bar's open plan tab on paper) covers the fill.
  */
-const SELECTED =
-  "[data-state='current'], [aria-current]:not([aria-current='false']), [aria-pressed='true'], [role='radio'][aria-checked='true'], [aria-haspopup][data-popup-open], [aria-haspopup][aria-expanded='true']";
+const SAME_AS_FILL = ".bg-hover-weak";
 
-/**
- * A selected item raised on a surface of its own (the bar's open plan tab):
- * the fill slides on under it rather than stepping aside, so moving from
- * its neighbour to it never fades (docs/RULES.md, M1), and its paper
- * covers the fill.
- */
-const UNDER = "[data-glide-under]";
+/** The attributes that say an item is selected, or isn't any more. */
+const SELECTION = [
+  "class",
+  "aria-current",
+  "aria-pressed",
+  "aria-checked",
+  "aria-expanded",
+  "data-state",
+  "data-popup-open",
+];
 
 /** What focus can land on. */
 const FOCUSABLE =
@@ -169,6 +176,25 @@ export function GlideFill({
         return `${box.left},${box.top},${box.width},${box.height}`;
       };
 
+      // The item the fill stands in for, while it's over one that wears
+      // the fill's own look; checked again when the item's state changes
+      // under it (a rail tab clicked while the pointer rests on it).
+      let covered: HTMLElement | null = null;
+      const cover = (item: Element | null) => {
+        const next =
+          item instanceof HTMLElement && item.matches(SAME_AS_FILL)
+            ? item
+            : null;
+        if (next === covered) return;
+        if (covered) delete covered.dataset.glideCovered;
+        covered = next;
+        if (covered) covered.dataset.glideCovered = "";
+      };
+      const selection =
+        typeof MutationObserver === "undefined"
+          ? null
+          : new MutationObserver(() => cover(shown));
+
       // Clears at once (docs/RULES.md, R-B): nothing holds it. An item whose
       // submenu is open draws its own fill (`data-popup-open`), as Rhea's
       // open sub-trigger does, so it stays lit without the glide.
@@ -176,6 +202,8 @@ export function GlideFill({
         const fill = fillRef.current;
         if (shown) follow?.unobserve(shown);
         shown = null;
+        selection?.disconnect();
+        cover(null);
         if (fill) fill.dataset.shown = "false";
       };
       /** Puts the fill over `item`: in a slide, or at once. */
@@ -202,9 +230,6 @@ export function GlideFill({
         fill.style.height = `${box.height}px`;
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
         placed = rect(item);
-        if (item.matches(SELECTED) && !item.matches(UNDER))
-          fill.dataset.onSelected = "";
-        else delete fill.dataset.onSelected;
         if (instant) {
           // Lands in place before the next change, which slides from there.
           void fill.offsetWidth;
@@ -221,6 +246,12 @@ export function GlideFill({
         if (shown) follow?.unobserve(shown);
         follow?.observe(item);
         shown = item;
+        cover(item);
+        selection?.disconnect();
+        selection?.observe(item, {
+          attributes: true,
+          attributeFilter: SELECTION,
+        });
       };
 
       /**
@@ -433,6 +464,8 @@ export function GlideFill({
         window.removeEventListener("keydown", onKeyDown);
         follow?.disconnect();
         highlights?.disconnect();
+        selection?.disconnect();
+        cover(null);
         delete group.dataset.glide;
         delete group.dataset.glideDeep;
         group.removeEventListener("pointermove", onMove);
@@ -459,7 +492,7 @@ export function GlideFill({
         // move even when the browser holds the event for a frame (measured
         // in docs/RULES.md, M1).
         "transition-[transform,width,height,opacity] duration-[calc(var(--dur-quick)*0.8)] ease-out",
-        "data-[shown=false]:opacity-0 data-[on-selected]:opacity-0 data-[instant]:transition-opacity",
+        "data-[shown=false]:opacity-0 data-[instant]:transition-opacity",
       )}
     />
   );

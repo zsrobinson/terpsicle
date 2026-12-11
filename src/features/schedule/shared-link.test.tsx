@@ -7,7 +7,7 @@ import { track } from "~/lib/analytics";
 import { plansInTerm } from "~/state/plan-ops";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { renderShell } from "./test-utils";
+import { renderShell, restoreLocalState } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -24,6 +24,7 @@ describe("shared link view", () => {
   it("shows the pill in place of the plan tabs, and changes nothing", async () => {
     const onClearShared = vi.fn();
     await renderShell({ sharedParam: await sharedLink(), onClearShared });
+    await restoreLocalState();
     expect(await screen.findByText("Shared schedule")).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "Schedules" })).toBeNull();
     // The link's term shows, but the person's last term isn't changed.

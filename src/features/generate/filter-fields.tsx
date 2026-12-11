@@ -312,18 +312,18 @@ function SwitchSetting({
 }) {
   const id = useId();
   return (
-    <SettingRow
-      label={label}
-      htmlFor={id}
-      disabled={disabled}
-      note={note ?? (checked ? hiddenNote(count) : null)}
-    >
-      <WithTooltip
-        label={checked ? `${countTip(count)}${tip}` : tip}
-        card={card}
-      >
-        {/* A disabled switch gets no pointer events; the span keeps the tooltip. */}
-        <span className="flex">
+    // The whole row is its tooltip's trigger: its label presses the switch,
+    // so hovering the words says what it does too, not just the switch
+    // (review round 9). A disabled switch gets no pointer events; the row
+    // still keeps the tooltip.
+    <WithTooltip label={checked ? `${countTip(count)}${tip}` : tip} card={card}>
+      <div>
+        <SettingRow
+          label={label}
+          htmlFor={id}
+          disabled={disabled}
+          note={note ?? (checked ? hiddenNote(count) : null)}
+        >
           <Switch
             id={id}
             checked={checked}
@@ -331,9 +331,9 @@ function SwitchSetting({
             disabled={disabled}
             onCheckedChange={onChange}
           />
-        </span>
-      </WithTooltip>
-    </SettingRow>
+        </SettingRow>
+      </div>
+    </WithTooltip>
   );
 }
 

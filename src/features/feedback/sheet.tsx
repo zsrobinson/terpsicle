@@ -171,8 +171,8 @@ function KindPicker({ admin }: { admin: boolean }) {
               type="button"
               role="radio"
               aria-checked={checked}
-              // The glide steps aside over the chosen one, which already
-              // wears the hover's fill: hovering it changes nothing.
+              // The glide slides on under the chosen one and stands in for
+              // its fill (data-glide-covered): hovering it changes nothing.
               data-state={checked ? "current" : undefined}
               data-glide-item=""
               tabIndex={checked ? 0 : -1}

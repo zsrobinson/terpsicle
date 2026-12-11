@@ -7,7 +7,7 @@ import {
   DataError,
   type DataSource,
 } from "~/state/data-source";
-import { renderShell } from "./test-utils";
+import { renderShell, restoreLocalState } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -42,6 +42,7 @@ describe("catalog load failures", () => {
 
   it("with nothing saved, says what went wrong in place of the calendar, and retries", async () => {
     const { user, queryClient } = await renderShell();
+    await restoreLocalState();
     const flaky = flakySource();
     await act(async () => {
       useCatalog.getState().connect(queryClient, flaky.source);

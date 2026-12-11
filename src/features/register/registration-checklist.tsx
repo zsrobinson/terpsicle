@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
+import { useId } from "react";
 import { MessageText } from "~/components/message-text";
 import { MetaSep } from "~/components/panel";
 import type { SectionRef } from "~/core/catalog";
@@ -51,13 +52,13 @@ export function RegistrationChecklist({
   readOnly: boolean;
 }) {
   const ordered = registrationOrder(sections, seats);
-  // No row fill: a row isn't a button (its codes, its check and its bell
-  // are), so only those fill under the pointer (docs/RULES.md, C5). The
-  // list is a glide group with no items, as Progress's credit rows are:
-  // inside one, a row draws no hover of its own (styles.css).
+  // A row is its Registered check (review r9: rows showed no hover at
+  // all): the whole row toggles it, so the gliding fill goes from row to
+  // row (docs/RULES.md, C5, M1). Its codes and its bell sit above the
+  // row's cover. A read-only plan's rows do nothing, and take no fill.
   return (
     <div className={GLIDE_GROUP}>
-      <GlideFill items={NO_ITEMS} />
+      <GlideFill items={CHECK_ROWS} />
       <ol aria-label="Registration checklist">
         {ordered.map((ref, i) => (
           <Row
@@ -77,8 +78,8 @@ export function RegistrationChecklist({
   );
 }
 
-/** What the checklist's fill goes to: nothing, since no row is pressable. */
-const NO_ITEMS = "[data-glide-item][data-row-target]";
+/** What the checklist's fill goes to: a row you can check, the whole of it. */
+const CHECK_ROWS = "[data-glide-item][data-row-target]";
 
 function Row({
   index,
@@ -108,6 +109,7 @@ function Row({
   // bell, so "Watching" stays where it was set.
   const bell = !readOnly && !done && (canWatchSeats(counts) || watching);
   const name = `${ref.course.code} ${ref.section.code}`;
+  const checkId = useId();
   const problems = usePlanProblems();
   const overlaps = problems.flatMap((p) => {
     if (p.kind !== "overlap") return [];
@@ -128,18 +130,34 @@ function Row({
       align="start"
       data-testid={`checklist-${ref.key}`}
       data-registered={done ? "" : undefined}
+      data-row-target={readOnly ? undefined : ""}
+      className={readOnly ? undefined : "relative"}
       lead={
         // Fixed width, so codes line up with or without the checkbox.
         <span className="flex w-9 items-center gap-2 pt-1">
           {readOnly ? null : (
-            // The kit's check, so it draws itself like Todo's (§5, row 4).
-            <Checkbox
-              tooltip={done ? "Mark as not registered" : "Mark as registered"}
-              aria-label={`Registered for ${name}`}
-              checked={done}
-              onChange={(e) => setRegistered(planId, ref.key, e.target.checked)}
-              haptic
-            />
+            <>
+              {/* The row's cover: a press anywhere on the row checks it
+                  (C5). The check names itself; this adds no words. */}
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: the check's second label, a hidden cover; the check has its own name */}
+              <label
+                htmlFor={checkId}
+                aria-hidden="true"
+                className={cn("absolute inset-0", RADIUS.row)}
+              />
+              {/* The kit's check, so it draws itself like Todo's (§5, row 4). */}
+              <Checkbox
+                id={checkId}
+                tooltip={done ? "Mark as not registered" : "Mark as registered"}
+                aria-label={`Registered for ${name}`}
+                checked={done}
+                onChange={(e) =>
+                  setRegistered(planId, ref.key, e.target.checked)
+                }
+                haptic
+                className="relative z-10"
+              />
+            </>
           )}
           <span className="tnum ml-auto text-faint text-xs">{index + 1}</span>
         </span>
@@ -149,7 +167,7 @@ function Row({
         // up whether a row has a bell or not ("2 left" stopped at the bell,
         // "12 of 36 open" ran to the edge).
         readOnly ? undefined : (
-          <span className="flex w-6 items-center justify-center pt-0.5">
+          <span className="relative z-10 flex w-6 items-center justify-center pt-0.5">
             {bell ? (
               <SeatBell
                 termId={termId}
@@ -169,7 +187,8 @@ function Row({
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span
           className={cn(
-            "-ml-1 flex items-baseline font-semibold text-sm",
+            // Above the row's cover: each code copies itself.
+            "relative z-10 -ml-1 flex items-baseline font-semibold text-sm",
             done && "text-muted",
           )}
         >
@@ -206,10 +225,11 @@ function Row({
         ) : backup ? (
           // "Also fits" is in the intro above, so the row leads with
           // what differs; the instructor gives way when it's narrow.
+          // Above the row's cover, so its tooltip shows the cut words.
           <WithTooltip
             label={`Backup: ${backup.code}, ${instructorsLabel(backup)}. It also fits your schedule.`}
           >
-            <span>
+            <span className="relative z-10">
               Backup: <span className="ident">{backup.code}</span>
               <MetaSep />
               {backup.instructors.length > 1

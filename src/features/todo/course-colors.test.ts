@@ -77,9 +77,9 @@ describe("readSchedulerCourses and main plans", () => {
 describe("todoCourseColors", () => {
   it("keeps the scheduler's colors and gives the rest distinct ones", () => {
     const colors = todoCourseColors(["MATH240", "CMSC216", "ENGL101"], {
-      CMSC216: "teal",
+      CMSC216: "pink",
     });
-    expect(colors.CMSC216).toBe("teal");
+    expect(colors.CMSC216).toBe("pink");
     expect(new Set(Object.values(colors)).size).toBe(3);
   });
 });

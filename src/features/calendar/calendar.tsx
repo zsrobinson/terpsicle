@@ -188,6 +188,9 @@ export function Calendar() {
         startMinute={8 * 60}
         endMinute={17 * 60}
         emptyLabel={EMPTY_WEEK}
+        // The hint's room from the first paint, as the loaded week holds
+        // it (review r9: the grid dropped 36px as the plan came in).
+        holdOverlayRoom
       />
     );
   const empty = model.columns.every(

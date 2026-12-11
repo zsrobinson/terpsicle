@@ -290,8 +290,11 @@ test.describe("desktop", () => {
     expect(after.map((c) => c.width)).toEqual(before.map((c) => c.width));
     for (const chip of after)
       expect(chip.slack, chip.name).toBeLessThanOrEqual(3);
-    // How many picks, on the summary line instead of the chip.
-    await expect(page.getByTestId("result-count")).toContainText("Level 2");
+    // What they picked, on the summary line in the chips' words, instead of
+    // on the chip.
+    await expect(page.getByTestId("result-count")).toContainText(
+      "Fits my schedule · Open seats · Level: 300s, 400s",
+    );
   });
 
   // Two lines of chips at the 320px sidebar, never Level alone on a third,
@@ -331,6 +334,76 @@ test.describe("desktop", () => {
       expect(line.overflows, line.text).toBe(false);
     }
   });
+
+  // The result line names what's on in the chips' own words ("Level 1"
+  // beside a chip that says "Level" named neither), and Sort and Clear
+  // filters keep to the count's line at every width: they sat on a second
+  // line of their own, and at 360px the line took exactly its 327px. Where
+  // the words don't fit beside them, the words wrap (review round 9).
+  for (const width of [320, 360, 480]) {
+    test(`at the ${width}px sidebar, Sort and Clear stay on the line the result words name`, async ({
+      page,
+    }) => {
+      const handle = page.getByRole("separator", { name: "Sidebar width" });
+      if (width === 360) await handle.dblclick();
+      else {
+        await handle.focus();
+        await page.keyboard.press(width === 320 ? "Home" : "End");
+      }
+      await expect
+        .poll(async () =>
+          Math.round(
+            (
+              await page
+                .getByRole("complementary", { name: "Sidebar" })
+                .boundingBox()
+            )?.width ?? 0,
+          ),
+        )
+        .toBe(width);
+      await page.keyboard.press("/");
+      await searchBox(page).fill("cmsc");
+      await expect(results(page)).toBeVisible();
+      await page.getByRole("button", { name: "Level" }).click();
+      await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Open seats" }).click();
+      await expect(
+        page.getByRole("button", { name: "Clear filters" }),
+      ).toBeVisible();
+      const bar = await page.getByTestId("results-bar").evaluate((el) => {
+        const count = el.querySelector<HTMLElement>(
+          "[data-testid=result-count]",
+        );
+        const range = document.createRange();
+        if (count) range.selectNodeContents(count);
+        const first = [...range.getClientRects()][0];
+        return {
+          // The middle of the words' first line, and each button's.
+          words: first ? first.top + first.height / 2 : -1,
+          buttons: [...el.querySelectorAll("button")].map((b) => {
+            const r = b.getBoundingClientRect();
+            return {
+              name: b.getAttribute("aria-label") ?? "",
+              middle: r.top + r.height / 2,
+            };
+          }),
+        };
+      });
+      expect(bar.buttons.map((b) => b.name)).toEqual([
+        "Clear filters",
+        expect.stringMatching(/^Sort: /),
+      ]);
+      for (const b of bar.buttons)
+        expect(Math.abs(b.middle - bar.words), b.name).toBeLessThanOrEqual(2);
+      const line = await resultLine(page);
+      expect(line.cut, line.text).toBe(false);
+      expect(line.overflows, line.text).toBe(false);
+      await expect(page.getByTestId("result-count")).toHaveText(
+        /^\d+ courses?\s· Open seats\s· Level: 400s$/,
+      );
+    });
+  }
 
   test("a professor's name stays whole beside their rating", async ({
     page,

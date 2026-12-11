@@ -954,8 +954,8 @@ export const SCREENS: readonly ScreenState[] = [
     ready: (page) => demoPlanOnScreen(page, LOAD.timeout),
   },
   // The save dot (docs/PRODUCT-MODEL.md §6.1): saved, saving and not saved
-  // to your account yet, and its popover. A phone's saved dot keeps its
-  // place unseen.
+  // to your account yet, and its popover. A phone's shows only when not
+  // saved, and takes no room otherwise.
   {
     route: "/schedule/courses",
     state: "save dot saved",
@@ -979,7 +979,7 @@ export const SCREENS: readonly ScreenState[] = [
     },
     ready: async (page) => {
       await demoPlanOnScreen(page, LOAD.timeout);
-      await expect(saveDot(page, "saving")).toBeVisible(LOAD);
+      await expect(saveDot(page, "saving")).toBeAttached(LOAD);
     },
   },
   {

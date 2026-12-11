@@ -678,7 +678,8 @@ export function EntryBlock({
             dragging = null;
           }}
           // The semester's gliding fill goes to the whole row (~/ui/glide),
-          // and steps aside over the open course, which draws it itself.
+          // and slides on under the open course, standing in for its own
+          // fill while it's there (data-glide-covered).
           data-glide-item=""
           data-state={open ? "current" : undefined}
           className={cn(

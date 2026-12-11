@@ -19,7 +19,11 @@ import {
   SectionHeader,
 } from "~/components/panel";
 import type { CatalogIndex } from "~/core/catalog";
-import { COURSE_COLOR_LABELS } from "~/core/color";
+import {
+  COURSE_COLOR_LABELS,
+  COURSE_PALETTE,
+  paintedColor,
+} from "~/core/color";
 import type {
   CourseCode,
   CourseColor,
@@ -29,7 +33,7 @@ import type {
   SectionKey,
   TermId,
 } from "~/core/schema";
-import { COURSE_COLORS, parseSectionKey, sectionKey } from "~/core/schema";
+import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { dotStyle } from "~/features/calendar/tint";
@@ -282,21 +286,21 @@ function PlacedRow({
           />
         </span>
       }
-      // Only the ⋯ menu beside the words, the same width on every row, so
-      // every row's words get the same width and wrap alike: the seats
-      // beside them took a different share of each row ("Seats 140 · Open
-      // 76" left MATH240's title wrapping and its days cut off while its
-      // seat line had room to spare; the owner, Dec 9).
-      trail={
-        readOnly ? undefined : (
-          <RowMenu
-            courseCode={courseCode}
-            placed={{ sectionCode, color }}
-            className={cn("-mr-1", ABOVE_COVER)}
-          />
-        )
-      }
     >
+      {/* Only the ⋯ menu beside the words, in the row's top corner, the
+          same on every row: the code's line leaves it room, and every line
+          under it runs the row's whole width, so every row's words get one
+          width and wrap alike. The seats beside them took a different share
+          of each row ("Seats 140 · Open 76" left MATH240's title wrapping
+          while its seat line had room to spare; the owner, Dec 9), and a
+          column for the ⋯ beside every line wrapped the problems 36px
+          short of the row's edge (review round 9). 4px from the row's
+          top, it ends where the code's line does, clear of the title. */}
+      {readOnly ? null : (
+        <span className={cn(ABOVE_COVER, "absolute top-1 right-1")}>
+          <RowMenu courseCode={courseCode} placed={{ sectionCode, color }} />
+        </span>
+      )}
       {/* No tooltip: the row's words say what it is (RULES K3), its
           problems whole on the row. One under it covered the next row. */}
       <button
@@ -307,7 +311,7 @@ function PlacedRow({
         // Grows into course details' header (~/lib/view-transition).
         data-vt-course={courseCode}
       >
-        <span className="flex items-baseline gap-2">
+        <span className={cn("flex items-baseline gap-2", !readOnly && "pr-7")}>
           <span className="ident font-semibold text-sm">{courseCode}</span>
           <span className="ident text-muted text-xs">{sectionCode}</span>
           <WatchingMark termId={termId} sectionKey={key} />
@@ -318,11 +322,13 @@ function PlacedRow({
           ) : null}
         </span>
         {/* Every line whole, wrapping as it needs, never cut short: no
-              instructor or days lost to an ellipsis. */}
-        <span className="block text-pretty text-xs">
+              instructor or days lost to an ellipsis. Wrapped where the
+              width runs out, not earlier for a prettier last line, so rows
+              of one width wrap alike. */}
+        <span data-row-line="" className="block text-xs">
           {course?.title ?? "\u00a0"}
         </span>
-        <span className="block text-pretty text-muted text-xs">
+        <span data-row-line="" className="block text-muted text-xs">
           {sectionLine(section)}
         </span>
         {/* The seats on a line of their own, as every row has them. */}
@@ -335,8 +341,9 @@ function PlacedRow({
               (no tooltip over the next row) has to say the rest. */}
         {said.length > 0 ? (
           <span
+            data-row-line=""
             className={cn(
-              "block text-pretty text-xs",
+              "block text-xs",
               worst && TONE_TEXT[severityTone(worst)],
             )}
           >
@@ -580,13 +587,13 @@ function MenuItems({
             icon={<Palette aria-hidden className={ICON} />}
           >
             <ActionMenuRadioGroup
-              value={placed.color}
+              value={paintedColor(placed.color)}
               onValueChange={(next) => {
-                const color = COURSE_COLORS.find((c) => c === next);
+                const color = COURSE_PALETTE.find((c) => c === next);
                 if (color) setCourseColor(courseCode, color);
               }}
             >
-              {COURSE_COLORS.map((c) => (
+              {COURSE_PALETTE.map((c) => (
                 <ActionMenuRadioItem
                   key={c}
                   value={c}

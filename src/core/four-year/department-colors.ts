@@ -1,4 +1,4 @@
-import { defaultCourseColor } from "../color/color";
+import { type PaletteColor, resolveCourseColors } from "../color/color";
 import {
   type CourseCode,
   type CourseColor,
@@ -11,7 +11,7 @@ import type { FourYearDoc, FourYearEntry } from "../schema/four-year";
 
 // Plan colors blocks by department, as people color a four-year spreadsheet:
 // every CMSC course one tint, every SOCY another. The tints are the course
-// palette (`COURSE_COLORS`, contrast-checked in both themes). A department
+// palette (`COURSE_PALETTE`, contrast-checked in both themes). A department
 // you pick a color for keeps it everywhere (synced prefs' `plan` key); the
 // rest get a default worked out from the plan, never stored.
 
@@ -42,10 +42,11 @@ export function entryDepartment(entry: FourYearEntry): DeptCode | null {
 }
 
 /**
- * A color for every department in the plan. Your picks win. Every other
- * department gets the palette color least used by those already colored,
- * and among those the hue farthest from theirs (`distinctColor`), so a
- * legend of four reads as four colors, not violet beside indigo. Ties go
+ * A color for every department in the plan. Your picks win, though a pick
+ * of a retired color (cyan, teal, lime, indigo) moves off a color another
+ * department already shows. Every other department gets a color no other
+ * shows while one is free, far round the wheel from theirs, so a legend of
+ * four reads as four far-apart colors (`resolveCourseColors`). Ties go
  * by a hash of its name (`defaultCourseColor`), so CMSC tends to be the
  * same color in every plan.
  *
@@ -59,7 +60,7 @@ export function entryDepartment(entry: FourYearEntry): DeptCode | null {
 export function departmentColors(
   doc: Pick<FourYearDoc, "entries">,
   overrides: Readonly<Partial<Record<DeptCode, CourseColor>>>,
-): Map<DeptCode, CourseColor> {
+): Map<DeptCode, PaletteColor> {
   const blocks = new Map<DeptCode, number>();
   for (const entry of doc.entries) {
     const dept = entryDepartment(entry);
@@ -68,22 +69,17 @@ export function departmentColors(
   const order = [...blocks].sort(
     ([a, m], [b, n]) => n - m || (a < b ? -1 : a > b ? 1 : 0),
   );
-  const out = new Map<DeptCode, CourseColor>();
-  const used: CourseColor[] = [];
-  for (const [dept] of order) {
-    const picked = overrides[dept];
-    if (picked === undefined) continue;
-    out.set(dept, picked);
-    used.push(picked);
-  }
-  for (const [dept] of order) {
-    if (out.has(dept)) continue;
-    const color = defaultCourseColor(dept, used);
-    out.set(dept, color);
-    used.push(color);
-  }
+  // As a schedule paints its courses: your picks, then a retired pick moved
+  // off a color already showing, then the rest (resolveCourseColors).
+  const depts = order.map(([dept]) => dept);
+  const colors = resolveCourseColors(depts, overrides);
   // Insertion order is the coloring order; callers read by department.
-  return out;
+  return new Map(
+    depts.flatMap((dept) => {
+      const color = colors[dept];
+      return color ? [[dept, color] as const] : [];
+    }),
+  );
 }
 
 /** The department colors you've picked in Plan. */

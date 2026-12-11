@@ -75,16 +75,25 @@ describe("FilterChips' chips", () => {
 });
 
 describe("filterPickWords", () => {
-  it("says how many picks each pick-many filter has, for the summary line", () => {
+  it("names every filter that's on in the chips' own words, for the summary line", () => {
     expect(filterPickWords(NO_FILTERS)).toEqual([]);
     expect(
       filterPickWords({
         ...NO_FILTERS,
         genEds: ["DSHU", "DSNS"],
-        levels: [400],
+        levels: [400, 100],
+        credits: [5, 3],
         openSeats: true,
+        fitsMyPlan: true,
       }),
-    ).toEqual(["Gen-eds 2", "Level 1"]);
+    ).toEqual([
+      "Fits my schedule",
+      // In the menus' order, as the chips' names say them.
+      "Gen-eds: DSNS, DSHU",
+      "Credits: 3, 5+",
+      "Open seats",
+      "Level: 100s, 400s",
+    ]);
     // Only the chips a product shows.
     expect(
       filterPickWords({ ...NO_FILTERS, credits: [3] }, ["gen-eds", "level"]),

@@ -383,7 +383,7 @@ function RemoveButton({
     <WithTooltip label={label}>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label={label}
         onClick={onRemove}
         className="text-muted"
@@ -624,7 +624,7 @@ function PickGroup({
         <WithTooltip label="One fewer">
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label="One fewer"
             disabled={count <= 1}
             onClick={() => setCount(count - 1)}
@@ -636,7 +636,7 @@ function PickGroup({
         <WithTooltip label="One more">
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label="One more"
             disabled={count >= max}
             onClick={() => setCount(count + 1)}

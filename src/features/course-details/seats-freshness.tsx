@@ -40,7 +40,9 @@ function seatsTip(
     case "loading":
       return "";
     case "live":
-      return `Testudo's own seat counts, from ${at}, checked every few minutes`;
+      // One line, so it fits under the card's foot, clear of "Check
+      // Testudo" beside it and the description below (review round 9).
+      return `Testudo's own counts, from ${at}`;
     case "behind":
       return `Testudo didn't answer for ${dept ?? "this department"} on the last check, so these are its counts from ${at}`;
     case "offline":

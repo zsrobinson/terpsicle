@@ -22,6 +22,7 @@ import {
 } from "~/state/four-year-link";
 import { useActiveTerm, useTermTags } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
+import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import {
   ActionMenu,
@@ -48,16 +49,31 @@ export function TermSwitcher() {
   const plans = useWorkspace((s) => s.plans);
   const mainPlans = useWorkspace((s) => s.mainPlans);
   const failed = useCatalog((s) => s.termsState === "error");
+  // This browser's saved term is read with its prefs, which can come after
+  // the term list: until then the active term is the default one, which
+  // the picker must not draw, nor the snapshot keep (review round 9: on
+  // another term, "Spring 2027" for a moment, then "Fall 2026" 20px
+  // narrower). The snapshot's term holds the slot meanwhile.
+  const restored = useUi((s) => s.restored);
 
-  // The frame snapshot's term for the next first paint (~/lib/boot-hints).
-  const name = term?.name;
+  // The frame snapshot's term for the next first paint (~/lib/boot-hints),
+  // as the picker draws it: its names and its tag.
+  const name = restored ? term?.name : undefined;
+  const tag = term ? termTagOf(term.id, tags) : null;
   useEffect(() => {
-    if (name) rememberFrame({ term: { name, short: shortTermName(name) } });
-  }, [name]);
+    if (name)
+      rememberFrame({
+        term: {
+          name,
+          short: shortTermName(name),
+          ...(tag ? { tag } : {}),
+        },
+      });
+  }, [name, tag]);
 
   const trigger = useTriggerWidth();
 
-  if (!terms || !term) return <TermPlaceholder failed={failed} />;
+  if (!terms || !term || !restored) return <TermPlaceholder failed={failed} />;
   if (sharing)
     return (
       <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">
@@ -130,13 +146,37 @@ export function TermSwitcher() {
  * holds its slot at that width (./term-slot): no hole beside it, and
  * nothing moves as it arrives. Not while its slot cuts it short.
  */
+/**
+ * The picker's width as it draws itself: its name, tag and chevron and its
+ * padding. Not its box's: on a first visit the box fills the slot's fixed
+ * width (./term-slot), wider than its words once the tag gives way, and
+ * the snapshot kept that, so the next visit held the slot 25px too wide,
+ * then let it go (review round 9, 3 schedules at 1100px).
+ */
+function drawnWidth(button: HTMLElement): number {
+  const shown = [...button.children]
+    .map((child) => child.getBoundingClientRect())
+    .filter((box) => box.width > 0);
+  const first = shown[0];
+  if (!first) return button.getBoundingClientRect().width;
+  const left = Math.min(...shown.map((box) => box.left));
+  const right = Math.max(...shown.map((box) => box.right));
+  const style = getComputedStyle(button);
+  return (
+    right -
+    left +
+    Number.parseFloat(style.paddingLeft) +
+    Number.parseFloat(style.paddingRight)
+  );
+}
+
 function useTriggerWidth() {
   const ref = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const button = ref.current;
     if (!button || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      const width = button.getBoundingClientRect().width;
+      const width = drawnWidth(button);
       const cut = [...button.querySelectorAll<HTMLElement>(".truncate")].some(
         (name) => name.scrollWidth > name.clientWidth,
       );
@@ -148,6 +188,9 @@ function useTriggerWidth() {
       rememberWidth(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`, width);
     });
     observer.observe(button);
+    // Its parts too: where the box is the slot's, the tag giving way
+    // changes them alone.
+    for (const part of button.children) observer.observe(part);
     return () => observer.disconnect();
   });
   return ref;

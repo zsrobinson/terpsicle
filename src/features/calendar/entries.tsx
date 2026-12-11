@@ -397,9 +397,19 @@ export function Ghost({
     (width === null || (entry.overlapsWith.length + 9) * 6.1 + 16 <= width)
       ? `Overlaps ${entry.overlapsWith}`
       : "Overlaps";
+  const course = parseSectionKey(entry.sectionKey)?.courseCode ?? "";
   const body = (
     <>
-      <div className="ident flex items-baseline gap-1 font-semibold text-2xs">
+      {/* Its course first, as every block on the calendar: a seventh
+          course shares a colour (~/core/color, `resolveCourseColors`), so
+          the colour is never the only cue to whose section this is. */}
+      <div
+        data-ghost-course=""
+        className="ident truncate font-semibold text-2xs"
+      >
+        {course}
+      </div>
+      <div className="ident flex items-baseline gap-1 font-medium text-2xs">
         {/* The code must read: it never gives way to "×3". */}
         <span className={label.count ? "shrink-0" : "truncate"}>
           {label.text}
@@ -410,12 +420,12 @@ export function Ghost({
           </span>
         ) : null}
       </div>
-      {label.instructor && height > 30 ? (
+      {label.instructor && height > 44 ? (
         <div className="truncate text-2xs opacity-80">
           {entry.instructors || "Instructor TBA"}
         </div>
       ) : null}
-      {height > 44 && (entry.full || entry.overlaps) ? (
+      {height > 58 && (entry.full || entry.overlaps) ? (
         <div className="truncate font-medium text-2xs">
           {entry.full ? "Full" : overlapWords}
         </div>

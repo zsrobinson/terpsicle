@@ -86,7 +86,7 @@ function WatchRow({
         <WithTooltip label={`Stop watching ${label}. You can undo this.`}>
           <Button
             variant="ghost"
-            size="row"
+            size="sm"
             disabled={stop.isPending}
             onClick={() =>
               stop.mutate({

@@ -96,13 +96,25 @@ for (const width of [320, 360]) {
           ].map((e) => e.innerText.trim()),
         }),
       );
-      return { facts, rows };
+      const factsAs = document
+        .querySelector("[data-testid=course-facts]")
+        ?.getAttribute("data-facts");
+      return { facts, rows, factsAs };
     });
 
-    // The facts' labels: all on one line, one top; their values one top.
+    // The facts' labels: all on one line. Side by side, one top for the
+    // labels and one for the values; as rows, each label on its value's
+    // line (`factsLayout` checks the rest).
     for (const fact of layout.facts) expect(fact.labelLines).toBe(1);
-    expect(new Set(layout.facts.map((f) => f.labelTop)).size).toBe(1);
-    expect(new Set(layout.facts.map((f) => f.valueTop)).size).toBe(1);
+    if (layout.rows.length && layout.factsAs === "columns") {
+      expect(new Set(layout.facts.map((f) => f.labelTop)).size).toBe(1);
+      expect(new Set(layout.facts.map((f) => f.valueTop)).size).toBe(1);
+    }
+    // On one baseline: the label's 12px line a few pixels into the
+    // value's 20px one, never under it.
+    else
+      for (const fact of layout.facts)
+        expect(Math.abs(fact.labelTop - fact.valueTop)).toBeLessThanOrEqual(8);
 
     expect(layout.rows.length).toBeGreaterThan(0);
     for (const row of layout.rows) {
@@ -149,7 +161,7 @@ for (const width of [320, 360]) {
       };
     });
     expect(fit.cut).toBe(false);
-    // Inside the row's words, never under its ⋯.
+    // Inside the row, whole.
     expect(fit.over).toBeLessThanOrEqual(0.5);
   });
 }
@@ -421,5 +433,247 @@ for (const width of [320, 360]) {
     );
     expect(await rows.count()).toBeGreaterThan(2);
     expect(found).toEqual([]);
+  });
+}
+
+/**
+ * The facts card's words: any that wraps, and how the card lays out its
+ * facts ("columns" or "rows").
+ */
+async function factsLayout(page: Page) {
+  const card = page.locator("[data-testid=course-facts]").first();
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator("[data-testid=average-gpa] dd > span")).toHaveCount(
+    2,
+  );
+  // A frame for the card to measure itself.
+  await page.waitForTimeout(300);
+  return card.evaluate((el) => ({
+    as: el.getAttribute("data-facts"),
+    wrapped: [...el.querySelectorAll<HTMLElement>("dt, dd > span")].flatMap(
+      (words) => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const lines = new Set(
+          [...range.getClientRects()].map((r) => Math.round(r.top)),
+        ).size;
+        return lines > 1 ? [`"${words.textContent?.trim()}" in ${lines}`] : [];
+      },
+    ),
+  }));
+}
+
+// The facts card's cells wrap together or none do (docs/RULES.md, R-E): at
+// the 360px sidebar "Fall and / spring", "from / PlanetTerp" and "of 580 in
+// 4 / sections" wrapped in 109px columns, and at a 375px phone "from
+// PlanetTerp" wrapped where at 390 it didn't while its neighbours still did
+// (review round 9). The card decides for all three: side by side where
+// every fact's words fit on one line each, else a row each. No word wraps.
+for (const width of [320, 360, 480]) {
+  test(`the facts card wraps no fact alone at the ${width}px sidebar`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop sidebar's widths");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const code of ["CMSC351", "CMSC131"]) {
+      await page.goto(`/schedule/course/${code}?demo=1`);
+      await sidebarTo(page, width);
+      const facts = await factsLayout(page);
+      expect(facts.wrapped, `${code} as ${facts.as}`).toEqual([]);
+    }
+  });
+}
+
+for (const width of [375, 390]) {
+  test(`the facts card wraps no fact alone on a ${width}px phone`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a phone's width");
+    await page.setViewportSize({ width, height: 800 });
+    for (const code of ["CMSC351", "CMSC131"]) {
+      await page.goto(`/schedule/course/${code}?demo=1`);
+      const facts = await factsLayout(page);
+      expect(facts.wrapped, `${code} as ${facts.as}`).toEqual([]);
+    }
+  });
+}
+
+/** The sidebar set to 320, 360 or 480px from its handle's keys. */
+async function sidebarTo(page: Page, width: 320 | 360 | 480 | number) {
+  const handle = page.getByRole("separator", { name: "Sidebar width" });
+  if (width === 360) await handle.dblclick();
+  else {
+    await handle.focus();
+    await page.keyboard.press(width === 320 ? "Home" : "End");
+  }
+  await expect.poll(() => widthOf(page)).toBe(width);
+  // Off the handle, so nothing over the sidebar is hovered.
+  await page.mouse.move(1200, 880);
+}
+
+/**
+ * Each instructor's header: the facts it shows whole (its name, its rating
+ * with its count, its GPA), and any of them cut off or out of sight.
+ */
+async function instructorFacts(page: Page) {
+  await expect(page.locator("[data-group]").first()).toBeVisible();
+  await page.waitForTimeout(300);
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-group]")].map((group) => {
+      const header = group.firstElementChild as HTMLElement;
+      // Shown whole: inside every box between it and the header that
+      // clips what overflows it.
+      const whole = (e: Range) => {
+        const r = e.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        for (
+          let up = e.startContainer.parentElement;
+          up && up !== header.parentElement;
+          up = up.parentElement
+        ) {
+          const style = getComputedStyle(up);
+          if (style.overflowX === "visible" && style.overflowY === "visible")
+            continue;
+          const box = up.getBoundingClientRect();
+          if (
+            r.left < box.left - 0.5 ||
+            r.right > box.right + 0.5 ||
+            r.top < box.top - 0.5 ||
+            r.bottom > box.bottom + 0.5
+          )
+            return false;
+        }
+        return true;
+      };
+      // Its words, piece by piece: the name, the rating and its count,
+      // the GPA (not the screen reader's copy, or the dot between).
+      const toggle = header.querySelector("button[aria-expanded]");
+      const facts: { words: string; whole: boolean }[] = [];
+      if (toggle) {
+        const walker = document.createTreeWalker(toggle, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const words = n.textContent?.replace(/[\s()·]+/g, " ").trim();
+          if (!words || n.parentElement?.closest(".sr-only")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          facts.push({ words, whole: whole(range) });
+        }
+      }
+      return {
+        group: group.dataset.group ?? "",
+        shown: facts.filter((f) => f.whole).map((f) => f.words),
+        hidden: facts.filter((f) => !f.whole).map((f) => f.words),
+      };
+    }),
+  );
+}
+
+// Every instructor's header shows the same facts at every width: their
+// name, their rating with its count and their GPA when PlanetTerp has it,
+// all whole. At the 360px sidebar one header showed "★3.1 (36)" while the
+// next had its rating cut off, and at 320 one showed its GPA and the next
+// didn't (review round 9): where they don't fit beside the name, every
+// header puts them under it, so a narrower sidebar never shows less.
+test("every instructor's header shows the same facts, whole, at every width", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the desktop sidebar's widths");
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const code of ["CMSC351", "CMSC131"]) {
+    const seen = new Map<string, string>();
+    await page.goto(`/schedule/course/${code}?demo=1`);
+    for (const width of [480, 360, 320]) {
+      await sidebarTo(page, width);
+      for (const header of await instructorFacts(page)) {
+        expect(header.hidden, `${code} ${header.group} at ${width}`).toEqual(
+          [],
+        );
+        const facts = JSON.stringify(header.shown);
+        // The widest's, at every width.
+        if (!seen.has(header.group)) seen.set(header.group, facts);
+        expect(facts, `${code} ${header.group} at ${width}`).toBe(
+          seen.get(header.group),
+        );
+      }
+    }
+    expect(seen.size, code).toBeGreaterThan(0);
+  }
+  // And at a wider page, the sidebar at its usual width.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const header of await instructorFacts(page))
+    expect(header.hidden, `1440: ${header.group}`).toEqual([]);
+});
+
+// The Courses tab's rows hold one layout (review round 9): every line under
+// a row's code runs the row's whole width, under its ⋯ (a column for it
+// beside every line wrapped the problems 36px short of the edge), and no
+// line wraps before the width runs out (`text-wrap: pretty` wrapped one at
+// 245px of 271), so rows of one width wrap alike.
+for (const width of [320, 360, 480]) {
+  test(`every Courses row's lines run the row's width at ${width}px`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop sidebar's widths");
+    await openAt(page, "/schedule/courses?demo=1", width);
+    await expect(page.getByTestId("course-row-STAT400")).toContainText(
+      "Tight connection",
+    );
+    const found = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>("[data-testid^=course-row-]"),
+      ].map((button) => {
+        const row = button.closest("[data-glide-item]") as HTMLElement;
+        const style = getComputedStyle(row);
+        // The row's content edge: inside its own padding.
+        const edge =
+          row.getBoundingClientRect().right -
+          Number.parseFloat(style.paddingRight);
+        // Every line under the code's: the title, the section's, the
+        // seats and the problems.
+        const lines = [
+          ...button.querySelectorAll<HTMLElement>(
+            ":scope > :not(:first-child):not(.sr-only)",
+          ),
+        ].map((line) => {
+          const box = line.getBoundingClientRect();
+          // Its words on one line, measured as a copy beside it.
+          const copy = line.cloneNode(true) as HTMLElement;
+          copy.style.cssText =
+            "position:absolute;visibility:hidden;white-space:nowrap;width:max-content";
+          line.after(copy);
+          const natural = copy.getBoundingClientRect().width;
+          copy.remove();
+          // Its lines of words: text a line's height apart (the seat
+          // meter's bar beside its words is on theirs).
+          const tops: number[] = [];
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!n.textContent?.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            for (const r of range.getClientRects()) tops.push(r.top);
+          }
+          tops.sort((a, b) => a - b);
+          const count = tops.filter(
+            (t, i) => i === 0 || t - (tops[i - 1] ?? t) > 8,
+          ).length;
+          return {
+            words: line.textContent?.slice(0, 30),
+            short: Math.round(edge - box.right),
+            early: count > 1 && natural <= box.width,
+          };
+        });
+        return { code: button.dataset.testid, lines };
+      }),
+    );
+    expect(found.length).toBeGreaterThan(1);
+    for (const row of found)
+      for (const line of row.lines) {
+        expect(line.short, `${row.code}: "${line.words}"`).toBeLessThanOrEqual(
+          1,
+        );
+        expect(line.early, `${row.code}: "${line.words}"`).toBe(false);
+      }
   });
 }

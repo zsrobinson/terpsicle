@@ -698,8 +698,7 @@ describe("syncing, in the bar", () => {
       const region = within(bar)
         .getAllByRole("status")
         .find(
-          (el) =>
-            (el.closest("[data-save-dot]") !== null) === (which === "save"),
+          (el) => el.hasAttribute("data-save-status") === (which === "save"),
         );
       if (!region) throw new Error(`no ${which} status`);
       return region;

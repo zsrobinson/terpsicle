@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { ArrowDown, ArrowRightLeft, Check, Minus, Plus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ChartColumn,
+  Check,
+  Minus,
+  Plus,
+} from "lucide-react";
 import {
   memo,
   type ReactNode,
@@ -77,7 +84,7 @@ import {
   saysMeetingKinds,
   sectionNoteParts,
 } from "./words";
-import { meetingsWrap } from "./wrap-together";
+import { instructorsWrap, meetingsWrap } from "./wrap-together";
 
 // Sections (SPEC §3.4): one list for every course, whether it has one
 // section or ninety. One level of grouping, by professor, and only when
@@ -137,7 +144,7 @@ function GradesJump({ onJump }: { onJump: () => void }) {
           a toggle, so a button rather than a chip; every jump and menu in
           course details is this button ("Reviews" too). Where the bar is
           narrow (the 320px sidebar beside a classic scrollbar) it's its
-          arrow alone, and the bar fits (review round 8). */}
+          mark alone, and the bar fits (review round 8). */}
       <Button
         variant="outline"
         size="sm"
@@ -149,7 +156,17 @@ function GradesJump({ onJump }: { onJump: () => void }) {
         <span aria-hidden="true" className="@max-[21rem]/sections:hidden">
           Grades
         </span>
-        <ArrowDown aria-hidden="true" />
+        <ArrowDown
+          aria-hidden="true"
+          className="@max-[21rem]/sections:hidden"
+        />
+        {/* Alone, a bare arrow read as sort or download: a chart of grades
+            says what it jumps to (review round 9). */}
+        <ChartColumn
+          aria-hidden="true"
+          data-icon="grades"
+          className="hidden @max-[21rem]/sections:block"
+        />
       </Button>
     </WithTooltip>
   );
@@ -321,13 +338,27 @@ function InstructorGroupRows({
         open={!closed}
         onToggle={onToggle}
         toggleLabel={`${closed ? "Show" : "Hide"} ${group.name ? `${group.name}'s sections` : "the TBA sections"}`}
-        title={group.name || "Professor TBA"}
-        meta={
-          <InstructorMeta
-            name={instructor ? group.name : ""}
-            course={course}
-            planetTerp={planetTerp}
-          />
+        // Two lines where any instructor's facts don't fit beside their
+        // name: every header then (`useMeetingsLayout`), never one alone.
+        className="h-auto min-h-(--band-height) group-data-[instructors=stacked]/meetings:py-1"
+        title={
+          <span
+            data-instructor-title=""
+            className="flex min-w-0 items-center gap-x-1.5 group-data-[instructors=stacked]/meetings:flex-col group-data-[instructors=stacked]/meetings:items-start"
+          >
+            <span data-part="" className="shrink-0">
+              {group.name || "Professor TBA"}
+            </span>
+            {instructor ? (
+              <span data-part="" className="flex shrink-0 font-normal">
+                <InstructorMeta
+                  name={group.name}
+                  course={course}
+                  planetTerp={planetTerp}
+                />
+              </span>
+            ) : null}
+          </span>
         }
         right={
           <>
@@ -436,6 +467,14 @@ function useMeetingsLayout(): RefCallback<HTMLElement> {
       box.setAttribute(
         "data-meetings",
         meetingsWrap(box.querySelectorAll<HTMLElement>("[data-meeting-lines]"))
+          ? "stacked"
+          : "inline",
+      );
+      box.setAttribute(
+        "data-instructors",
+        instructorsWrap(
+          box.querySelectorAll<HTMLElement>("[data-instructor-title]"),
+        )
           ? "stacked"
           : "inline",
       );
@@ -818,7 +857,7 @@ function RowAction({
   const kind = code === placedCode ? "remove" : placedCode ? "switch" : "add";
   const words =
     kind === "remove"
-      ? `Remove ${course.code} ${code} from ${planName}`
+      ? `Remove ${code} from ${planName}`
       : kind === "switch"
         ? `Switch to ${code} (replaces ${placedCode})`
         : `Add ${course.code} ${code} to ${planName}`;
@@ -834,6 +873,8 @@ function RowAction({
       // button, over its own row, never the row above. A button that covers
       // its row shows it to the keyboard only: under the pointer it would
       // sit over the row's times, and the row's ↵ says the rest.
+      // One line in the 320px sidebar, so it fits under its row clear of
+      // the next row's button (review round 9).
       label={`${words}${kind === "remove" ? ". You can undo this." : ""}`}
       side="left"
       hover={!cover}

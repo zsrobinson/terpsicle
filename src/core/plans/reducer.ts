@@ -1,4 +1,4 @@
-import { defaultCourseColor } from "../color/color";
+import { courseDays, resolveCourseColors } from "../color/color";
 import type {
   Block,
   CourseCode,
@@ -201,18 +201,18 @@ function withColor(
   courseCode: CourseCode,
 ): PlansState {
   if (state.colors[courseCode]) return state;
-  const plan = state.plans.find((p) => p.id === planId);
-  const used = (plan?.courses ?? []).flatMap((c) => {
-    const color =
-      c.courseCode === courseCode ? undefined : state.colors[c.courseCode];
-    return color ? [color] : [];
-  });
+  const courses = state.plans.find((p) => p.id === planId)?.courses ?? [];
+  // As the plan paints its courses (resolveCourseColors): a free color
+  // while one is, and past six, one no neighbour in the list wears.
+  const color = resolveCourseColors(
+    courses.map((c) => c.courseCode),
+    state.colors,
+    courseDays(courses),
+  )[courseCode];
+  if (!color) return state;
   return {
     ...state,
-    colors: {
-      ...state.colors,
-      [courseCode]: defaultCourseColor(courseCode, used),
-    },
+    colors: { ...state.colors, [courseCode]: color },
   };
 }
 

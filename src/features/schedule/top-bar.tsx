@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { AppBar } from "~/components/app-bar";
 import {
+  CreditsPlaceholder,
   CreditsSlot,
   CreditsStatus,
   ProblemsSlot,
@@ -26,6 +27,7 @@ import {
 import { changesQuery, seatsQuery } from "~/state/query/catalog";
 import { usePublishedSource } from "~/state/query/published";
 import { useShare } from "~/state/share-store";
+import { useUi } from "~/state/ui-store";
 import { openTab } from "./actions";
 import { useCatalogFailure } from "./catalog-error";
 import { PlansMenu } from "./plans-menu";
@@ -57,6 +59,7 @@ export function TopBar({
   compact?: boolean;
 }) {
   const { term: activeTerm, termId } = useActiveTerm();
+  const restored = useUi((s) => s.restored);
   // Where the shell gave the plan tabs (not a phone's menu, nor a shared
   // plan's pill), a narrow desktop has the one control instead.
   const sharing = useShare((s) => s.shared !== null);
@@ -73,7 +76,12 @@ export function TopBar({
         <>
           {term === null ? null : (
             <TermSlot
-              filled={activeTerm !== undefined}
+              // The picker drawn: the terms in, and this browser's own
+              // term read (./term-switcher).
+              filled={activeTerm !== undefined && restored}
+              // The term list is in (e2e/header-first-paint.spec.ts holds
+              // this browser's saved term back until it is).
+              data-terms={activeTerm !== undefined ? "" : undefined}
               className={narrow ? "max-lg:hidden" : undefined}
             >
               {/* Its hover is the bar's start's one gliding fill, which
@@ -147,8 +155,9 @@ function Credits() {
   // and Share fill the bar (e2e/header-tabs.spec.ts), and the Courses
   // panel's header already says "N courses · N credits"
   // (QA2; docs/decisions.md, "Crowded bars give their context the room").
-  // From there, a slot that paints at the width the snapshot kept, or one
-  // "18 credits" fits, held while the plan loads.
+  // From there, a slot that paints at the width the snapshot kept, or, on
+  // a first visit, the "0 credits" a new plan shows, held while the plan
+  // loads.
   const label = useCreditsLabel();
   const slot = useRef<HTMLDivElement>(null);
   const fill: SlotFill = label === null ? "loading" : "shown";
@@ -157,9 +166,13 @@ function Credits() {
     <CreditsSlot
       ref={slot}
       fill={fill}
-      className="w-24 max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+      className="max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
     >
-      <CreditsStatus label={label} />
+      {label === null ? (
+        <CreditsPlaceholder />
+      ) : (
+        <CreditsStatus label={label} />
+      )}
     </CreditsSlot>
   );
 }
@@ -203,9 +216,17 @@ function useRememberedWidth(
   });
 }
 
-/** Which of the problem count's shapes the window shows: words from 1536px. */
+/**
+ * Which of the problem count's shapes the window shows: a phone's (below
+ * 768px, the head script's too), the glyph and number, or words from
+ * 1536px.
+ */
 const problemsKey = (): SlotWidth =>
-  window.innerWidth >= 1536 ? "problems-l" : "problems-s";
+  window.innerWidth < 768
+    ? "problems-c"
+    : window.innerWidth >= 1536
+      ? "problems-l"
+      : "problems-s";
 
 /**
  * Whether what the problem count stands on is all in: the plan's seats
@@ -258,20 +279,15 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   const fill: SlotFill =
     empty || failed ? "none" : checking ? "loading" : "shown";
   const slot = useRef<HTMLDivElement>(null);
-  useRememberedWidth(slot, problemsKey, compact ? "loading" : fill);
+  useRememberedWidth(slot, problemsKey, fill);
   return (
     // Its place is the width it last had, from the first paint (the frame
-    // snapshot; a first visit's is "No problems" at its widest), so
+    // snapshot; on a first visit none, its plan new and empty), so
     // nothing moves as the count comes, and no room where there's nothing
     // to show (docs/RULES.md, L6). The glyph's below 1536px, where the
     // term's plans need the room (as for the credits), and its words are
     // its name and in its tooltip (ProblemsSlot).
-    <ProblemsSlot
-      ref={slot}
-      compact={compact}
-      wordsFrom="2xl"
-      fill={compact ? undefined : fill}
-    >
+    <ProblemsSlot ref={slot} fill={fill}>
       {empty || failed ? null : (
         <ProblemsStatus
           counts={counts}

@@ -7,14 +7,19 @@ import {
   useContext,
   useMemo,
 } from "react";
-import { COURSE_COLOR_LABELS, courseColorTokens } from "~/core/color";
+import {
+  COURSE_COLOR_LABELS,
+  COURSE_PALETTE,
+  courseColorTokens,
+  paintedColor,
+} from "~/core/color";
 import {
   departmentColorOverrides,
   departmentColors,
   entryDepartment,
   withDepartmentColor,
 } from "~/core/four-year/department-colors";
-import { COURSE_COLORS, type CourseColor, type DeptCode } from "~/core/schema";
+import type { CourseColor, DeptCode } from "~/core/schema";
 import type { FourYearEntry } from "~/core/schema/four-year";
 import { saveSyncedPrefs, useSyncedPrefs } from "~/features/prefs/synced-prefs";
 import {
@@ -135,7 +140,7 @@ export function ColorDot({ color }: { color: CourseColor }) {
 }
 
 /**
- * The ten palette colors and "Reset to automatic", for an action menu (the
+ * The palette colors and "Reset to automatic", for an action menu (the
  * legend's) or a submenu (a row's "Color for CMSC").
  */
 export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
@@ -144,13 +149,13 @@ export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
   return (
     <>
       <ActionMenuRadioGroup
-        value={current ?? ""}
+        value={current === undefined ? "" : paintedColor(current)}
         onValueChange={(value) => {
-          const color = COURSE_COLORS.find((c) => c === value);
+          const color = COURSE_PALETTE.find((c) => c === value);
           if (color) setDepartmentColor(dept, color);
         }}
       >
-        {COURSE_COLORS.map((color) => (
+        {COURSE_PALETTE.map((color) => (
           <ActionMenuRadioItem
             key={color}
             value={color}

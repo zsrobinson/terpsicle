@@ -95,6 +95,32 @@ describe("the head script", () => {
     expect(bootSidebarOpen()).toBe(false);
   });
 
+  it("paints the term picked, with its tag, or none (review round 9)", () => {
+    rememberFrame({
+      term: { name: "Spring 2027", short: "Spring ’27", tag: "next" },
+    });
+    expect(readFrame().term?.tag).toBe("next");
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.termTag)).toBe("next");
+    root().removeAttribute(BOOT_ATTRS.termTag);
+    rememberFrame({ term: { name: "Fall 2026", short: "Fall ’26" } });
+    runHeadScript();
+    expect(root().style.getPropertyValue(BOOT_ATTRS.termName)).toBe(
+      '"Fall 2026"',
+    );
+    expect(root().hasAttribute(BOOT_ATTRS.termTag)).toBe(false);
+  });
+
+  it("holds a phone's problem count at its own width, and the tabs' placeholder at theirs", () => {
+    window.innerWidth = 390;
+    rememberFrame({
+      widths: { "problems-c": 56, "problems-s": 34, plans: 230 },
+    });
+    runHeadScript();
+    expect(root().style.getPropertyValue(BOOT_ATTRS.problemsVar)).toBe("56px");
+    expect(root().style.getPropertyValue(BOOT_ATTRS.plansVar)).toBe("230px");
+  });
+
   it("draws no initials for someone signed out, and a first visit as most are", () => {
     rememberFrame({ initials: "TS" });
     runHeadScript();

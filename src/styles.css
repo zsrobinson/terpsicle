@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+/* Geist, and the stand-in that holds its room until it's in. */
+@import "./styles/fonts.css";
 @import "@fontsource-variable/geist-mono";
 /* Navigations' push, pop and tab (docs/decisions.md, "Motion through view
    transitions"). */
@@ -46,8 +47,8 @@
 
 @theme inline {
   --font-sans:
-    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+    "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-bg: var(--bg);
@@ -592,133 +593,92 @@
 }
 
 /*
- * Course tints, one set per COURSE_COLORS id (src/core/schema/local.ts),
- * named as `courseColorTokens()` in ~/core/color names them. A soft tint
- * with a readable ink and a bar (docs/design/hybrid.md §1):
- *   -bg      the fill: oklch(0.905 0.06 h) (dark: oklch(0.28 0.06 h)),
+ * Course tints, one set per COURSE_PALETTE color (~/core/color), named as
+ * `courseColorTokens()` names them; the four retired ids paint with their
+ * stand-in's tokens (`RETIRED_COURSE_COLORS`). A soft tint with a readable
+ * ink and a bar (docs/design/hybrid.md §1):
+ *   -bg      the fill: oklch(0.895 0.085 h) (dark: oklch(0.295 0.09 h)),
  *            h the hue of the course's -border, sRGB-clipped. One
- *            lightness for all ten, so every course weighs the same; light
- *            enough to stand 1.25:1 off the page and chroma enough that
- *            neighbouring hues sit a visible deltaEOK 0.025 apart
+ *            lightness for all six, so every course weighs the same; light
+ *            enough to stand 1.25:1 off the page under 4.5:1 words, with
+ *            the chroma that keeps every two fills deltaEOK 0.06 apart
  *            (src/features/calendar/tint-palette.test.ts)
- *   -ring    a placed block's 1px ring: oklch(0.82 0.08 h) (dark:
- *            oklch(0.37 0.075 h)), louder than the grid's hairlines
- *   -fg      the code and words on it: 900 (dark: 100), 11:1 or better
- *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark: 400)
+ *   -ring    a placed block's 1px ring: oklch(0.81 0.095 h) (dark:
+ *            oklch(0.43 0.1 h)), louder than the grid's hairlines, every
+ *            two 0.07 apart
+ *   -fg      the code and words on it: 900 (dark: 100), 10:1 or better
+ *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark:
+ *            400), every two 0.10 apart
  *   -dot     the course dot in lists: the bar's color
- * Flexoki has eight hues and red means an error here, so three ids are the
- * oklab mix of two neighbors, placed in Flexoki's widest hue gaps; the ten
- * sit at least 26° of hue apart, every two fills deltaEOK 0.025 apart (the
- * most ten tints at this lightness allow in sRGB), rings 0.03, bars 0.05.
- *   orange  orange          teal    cyan
- *   amber   yellow          cyan    cyan + blue (55/45)
- *   lime    green           blue    blue
- *   green   green + cyan    violet  purple
- *   indigo  purple + magenta (55/45; labelled Plum: it sat between blue
- *           and violet, matching both, until review r8)
- *   pink    magenta
+ * Six hues, not more: at a fill's lightness sRGB has too little chroma
+ * round blue, violet, pink and orange for a seventh to stay 0.06 from its
+ * neighbours (review r9). Red means an error here; the rest are Flexoki's,
+ * four of them oklab mixes nudged to even out the gaps:
+ *   orange  orange                  blue    cyan + blue (45/55)
+ *   amber   yellow + green (75/25)  violet  purple + blue (90/10)
+ *   green   green + cyan (60/40)    pink    magenta
  */
 :root {
-  --course-orange-bg: #ffd4be;
-  --course-orange-ring: #f0b598;
+  --course-orange-bg: #ffd1bb;
+  --course-orange-ring: #f4ae8c;
   --course-orange-fg: #40200d;
   --course-orange-border: #cb6120;
   --course-orange-dot: #cb6120;
-  --course-amber-bg: #f1deb3;
-  --course-amber-ring: #dbc188;
-  --course-amber-fg: #3a2d04;
-  --course-amber-border: #be9207;
-  --course-amber-dot: #be9207;
-  --course-lime-bg: #d9e6ba;
-  --course-lime-ring: #bccd92;
-  --course-lime-fg: #252d09;
-  --course-lime-border: #768d21;
-  --course-lime-dot: #768d21;
-  --course-green-bg: #c6ebc9;
-  --course-green-ring: #a2d3a6;
-  --course-green-fg: #1d2e1d;
-  --course-green-border: #5a9361;
-  --course-green-dot: #5a9361;
-  --course-teal-bg: #b3ede6;
-  --course-teal-ring: #85d5cc;
-  --course-teal-fg: #122f2c;
-  --course-teal-border: #2f968d;
-  --course-teal-dot: #2f968d;
-  --course-cyan-bg: #b4eafc;
-  --course-cyan-ring: #88d1e8;
-  --course-cyan-fg: #122b33;
-  --course-cyan-border: #2e869f;
-  --course-cyan-dot: #2e869f;
-  --course-blue-bg: #c3e3ff;
-  --course-blue-ring: #9ec8f7;
-  --course-blue-fg: #12253b;
-  --course-blue-border: #3171b2;
-  --course-blue-dot: #3171b2;
-  --course-indigo-bg: #f3d3f8;
-  --course-indigo-ring: #dcb4e4;
-  --course-indigo-fg: #2f1a33;
-  --course-indigo-border: #93569f;
-  --course-indigo-dot: #93569f;
-  --course-violet-bg: #e0d9ff;
-  --course-violet-ring: #c5bbf4;
-  --course-violet-fg: #261c39;
-  --course-violet-border: #735eb5;
-  --course-violet-dot: #735eb5;
-  --course-pink-bg: #ffd0e5;
-  --course-pink-ring: #edafcc;
+  --course-amber-bg: #eedc9c;
+  --course-amber-ring: #d4c178;
+  --course-amber-fg: #2e2604; /* past 900, so a 70% line clears 4.5:1 */
+  --course-amber-border: #ad9112;
+  --course-amber-dot: #ad9112;
+  --course-green-bg: #beebb6;
+  --course-green-ring: #a0d197;
+  --course-green-fg: #1e2e1a;
+  --course-green-border: #609257;
+  --course-green-dot: #609257;
+  --course-blue-bg: #ade6ff;
+  --course-blue-ring: #7acef0;
+  --course-blue-fg: #122a35;
+  --course-blue-border: #2f83a2;
+  --course-blue-dot: #2f83a2;
+  --course-violet-bg: #dad7ff;
+  --course-violet-ring: #beb7fb;
+  --course-violet-fg: #241d39;
+  --course-violet-border: #6e60b5;
+  --course-violet-dot: #6e60b5;
+  --course-pink-bg: #ffcbe3;
+  --course-pink-ring: #f0a8ca;
   --course-pink-fg: #39172b;
   --course-pink-border: #b74583;
   --course-pink-dot: #b74583;
 }
 
 .dark {
-  --course-orange-bg: #401f0b;
-  --course-orange-ring: #5f3218;
+  --course-orange-bg: #4c1c00;
+  --course-orange-ring: #7b3c18;
   --course-orange-fg: #fed3af;
   --course-orange-border: #da702c;
   --course-orange-dot: #da702c;
-  --course-amber-bg: #352600;
-  --course-amber-ring: #503d01;
-  --course-amber-fg: #f6e2a0;
-  --course-amber-border: #d0a215;
-  --course-amber-dot: #d0a215;
-  --course-lime-bg: #262d05;
-  --course-lime-ring: #3b4511;
-  --course-lime-fg: #dde2b2;
-  --course-lime-border: #879a39;
-  --course-lime-dot: #879a39;
-  --course-green-bg: #0f3118;
-  --course-green-ring: #1f4a29;
-  --course-green-fg: #cee5c6;
-  --course-green-border: #68a373;
-  --course-green-dot: #68a373;
-  --course-teal-bg: #00322e;
-  --course-teal-ring: #004c46;
-  --course-teal-fg: #bfe8d9;
-  --course-teal-border: #3aa99f;
-  --course-teal-dot: #3aa99f;
-  --course-cyan-bg: #00303b;
-  --course-cyan-ring: #004959;
-  --course-cyan-fg: #c2e3e0;
-  --course-cyan-border: #3e99ae;
-  --course-cyan-dot: #3e99ae;
-  --course-blue-bg: #0b2b45;
-  --course-blue-ring: #194365;
-  --course-blue-fg: #c6dde8;
-  --course-blue-border: #4385be;
-  --course-blue-dot: #4385be;
-  --course-indigo-bg: #371e3a;
-  --course-indigo-ring: #533156;
-  --course-indigo-fg: #eed5e2;
-  --course-indigo-border: #ac72b2;
-  --course-indigo-dot: #ac72b2;
-  --course-violet-bg: #292344;
-  --course-violet-ring: #403864;
-  --course-violet-fg: #e2d9e9;
-  --course-violet-border: #8b7ec8;
-  --course-violet-dot: #8b7ec8;
-  --course-pink-bg: #3e1b2d;
-  --course-pink-ring: #5d2e45;
+  --course-amber-bg: #362c00;
+  --course-amber-ring: #5f4e00;
+  --course-amber-fg: #f0e2a5;
+  --course-amber-border: #bea023;
+  --course-amber-dot: #bea023;
+  --course-green-bg: #0c3704;
+  --course-green-ring: #2e5d25;
+  --course-green-fg: #d1e5c2;
+  --course-green-border: #6fa169;
+  --course-green-dot: #6fa169;
+  --course-blue-bg: #003242;
+  --course-blue-ring: #005873;
+  --course-blue-fg: #c3e2e1;
+  --course-blue-border: #3f96b1;
+  --course-blue-dot: #3f96b1;
+  --course-violet-bg: #2c2256;
+  --course-violet-ring: #4f4583;
+  --course-violet-fg: #dfd9e9;
+  --course-violet-border: #857fc7;
+  --course-violet-dot: #857fc7;
+  --course-pink-bg: #4b1533;
+  --course-pink-ring: #773658;
   --course-pink-fg: #fccfda;
   --course-pink-border: #ce5d97;
   --course-pink-dot: #ce5d97;
@@ -954,10 +914,14 @@
  * or selected row keeps its own fill.
  */
 @layer utilities {
+  /* Not while it's pressed: a press is the soft gray, at once (the press
+     states above), which this outranked, so a tapped row showed only the
+     weak hover's fade beginning (review round 9). */
   [data-glide-item][class*="hover:bg-hover"]:not(
     [data-state="current"],
     [aria-current],
-    [aria-selected="true"]
+    [aria-selected="true"],
+    :active
   ):hover {
     background-color: var(--color-hover-weak);
   }
@@ -1001,6 +965,20 @@
     [data-popup-open]
   ):hover {
     background-color: transparent;
+  }
+}
+
+/*
+ * A selected item whose look is the hover's own fill (C3), with the gliding
+ * fill over it (~/ui/glide, `data-glide-covered`): the fill stands in for
+ * the item's copy, so the two never stack into a darker one. At once, so
+ * the fill sliding in never meets a copy fading out; the item's own
+ * transition brings its copy back once the fill moves on.
+ */
+@layer utilities {
+  [data-glide] [data-glide-covered] {
+    background-color: transparent;
+    transition-duration: 0s;
   }
 }
 
@@ -1254,6 +1232,16 @@
   select {
     font-size: max(16px, 1rem);
   }
+}
+
+/*
+ * One focus ring for every control in the family bar: the kit's buttons'
+ * (~/ui/button), on the wordmark, the tabs, the term, the plans and the
+ * status too (review round 9: the browser's dark outline on some, the
+ * kit's halo on the rest).
+ */
+[data-slot="app-bar"] :is(a[href], button):focus-visible {
+  @apply outline-hidden ring-3 ring-ring/30;
 }
 
 /*

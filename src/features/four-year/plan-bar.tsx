@@ -490,8 +490,10 @@ export function PlanBar({
       status={
         // The glyph's width below 1536px, as the scheduler's (./top-bar):
         // at 768px the words' slot left the plan's name "My pl…" (review
-        // round 4). Its words are its name and in its tooltip.
-        <ProblemsSlot compact={compact} wordsFrom="2xl">
+        // round 4). Its words are its name and in its tooltip. The slot
+        // fits the count (review round 9: "4 notes" in 34px of a 56px
+        // slot).
+        <ProblemsSlot>
           <ProblemsStatus
             counts={counts}
             checking={checking}

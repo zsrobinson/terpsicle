@@ -221,21 +221,23 @@ export function SearchPanel() {
       ) : (
         <>
           {/* Always there with results, so the list never jumps when a filter
-              goes on. Its words wrap rather than stop short ("5 not offered
-              thi…", review round 8): where the sidebar is too narrow for
-              them beside the buttons (the 320px one), the buttons take a
-              line of their own under them. */}
+              goes on. Sort and Clear filters keep to the count's line, its
+              top right; where the words don't fit beside them, the words
+              wrap under themselves, never cut short ("5 not offered thi…",
+              review round 8) and never pushing the buttons onto a line of
+              their own (review round 9). */}
           <div
             data-testid="results-bar"
-            className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 py-0.5 text-muted text-xs"
+            className="flex min-h-8 shrink-0 items-start gap-x-2 px-4 py-0.5 text-muted text-xs"
           >
+            {/* Its first line centered on the 28px buttons beside it. */}
             <span
               data-testid="result-count"
-              className="tnum mr-auto min-w-0 grow basis-36 text-pretty"
+              className="tnum min-w-0 flex-1 py-1.5 leading-4"
             >
               {resultWords(courses.length, picks, notOffered.length)}
             </span>
-            <span className="ml-auto flex items-center gap-1">
+            <span className="flex shrink-0 items-center gap-1">
               {/* Its room is held while no filter's on, so turning one on
                   never moves Sort or rewraps the line. */}
               {isFiltering(filters) ? (
@@ -278,9 +280,9 @@ export function SearchPanel() {
 }
 
 /**
- * The line over the results: how many, how many picks each filter chip has
- * ("Gen-eds 2": the chips say only their labels), and how many more aren't
- * offered this term. Each " ·" holds to the words before it, so a wrapped
+ * The line over the results: how many, every filter that's on in its chip's
+ * words ("Level: 100s": the chips say only their labels), and how many more
+ * aren't offered this term. Each " ·" holds to the words before it, so a wrapped
  * line never starts with one (docs/RULES.md, R-E).
  */
 export function resultWords(

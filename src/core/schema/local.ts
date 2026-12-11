@@ -104,7 +104,11 @@ export type Block = z.infer<typeof BlockSchema>;
 
 // ---------- course colors ----------
 
-/** Preset palette ids; the UI maps each to light and dark tints. Append only. */
+/**
+ * Every palette id people's prefs may hold; the UI maps each to light and
+ * dark tints. Append only. Pickers offer `COURSE_PALETTE` (~/core/color), six
+ * of these; the other four paint as their nearest of those six.
+ */
 export const COURSE_COLORS = [
   "blue",
   "green",

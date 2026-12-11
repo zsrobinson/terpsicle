@@ -152,7 +152,10 @@ export function AppBar({
         // reach past the screen's edge from the last one, which made the
         // page scroll sideways on a phone (round 8). Menus and tooltips
         // render outside it, so nothing of theirs is cut.
-        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center overflow-x-clip border-hairline border-b pt-(--safe-top)",
+        // A pixel over the rule at its foot, so its 28px controls sit on
+        // whole pixels, 10px from its top (review round 9: 9.5px, and
+        // blurred edges).
+        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center overflow-x-clip border-hairline border-b pt-[calc(var(--safe-top)+1px)]",
         borderOnScroll && !scrolled && "border-b-transparent",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",

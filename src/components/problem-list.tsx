@@ -158,7 +158,7 @@ export function ProblemAction({
     // Beside the button, inside its own row: over it, it would cover the
     // problem's title; under, the next problem.
     <WithTooltip label={tooltip} side="right">
-      <Button variant="outline" size="row" onClick={onClick}>
+      <Button variant="outline" size="sm" onClick={onClick}>
         {children}
       </Button>
     </WithTooltip>

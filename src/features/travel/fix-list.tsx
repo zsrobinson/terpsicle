@@ -67,7 +67,7 @@ export function FixList({
                 >
                   <Button
                     variant="outline"
-                    size="row"
+                    size="sm"
                     className="w-14 px-0"
                     onClick={() => applyConnectionFix(fix.key)}
                     aria-label={`Switch ${fix.courseCode} to ${fix.section.code}`}

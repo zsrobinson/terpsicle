@@ -67,7 +67,7 @@ export const PLAN_A: readonly SampleCourse[] = [
     code: "CMSC330",
     title: "Organization of Programming Languages",
     credits: 3,
-    color: "indigo",
+    color: "blue",
     sections: [
       {
         code: "0103",

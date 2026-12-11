@@ -9,7 +9,11 @@ import {
   placedSections,
   type TimeGroup,
 } from "~/core/catalog";
-import { defaultCourseColor, resolveCourseColors } from "~/core/color";
+import {
+  courseDays,
+  defaultCourseColor,
+  resolveCourseColors,
+} from "~/core/color";
 import { type FitContext, fitLabel } from "~/core/fit";
 import type {
   Block,
@@ -214,7 +218,14 @@ function withResolvedColors(input: CalendarInput): CalendarInput {
   if (input.ghostCourse) codes.push(input.ghostCourse.code);
   return {
     ...input,
-    colors: { ...input.colors, ...resolveCourseColors(codes, input.colors) },
+    colors: {
+      ...input.colors,
+      ...resolveCourseColors(
+        codes,
+        input.colors,
+        courseDays(input.plan.courses),
+      ),
+    },
   };
 }
 

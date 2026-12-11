@@ -55,3 +55,55 @@ export function meetingsWrap(boxes: Iterable<HTMLElement>): boolean {
   }
   return false;
 }
+
+/**
+ * Whether every instructor's header puts their rating and GPA under their
+ * name: when any one's name and facts don't fit side by side in the room
+ * its header leaves them (R-E: "Ting Jiang ★3.1 (36)" whole beside
+ * "Clyde Kruskal" with its rating gone; review round 9). The parts never
+ * wrap or shrink, so they measure the same in either layout.
+ */
+export function instructorsWrap(titles: Iterable<HTMLElement>): boolean {
+  for (const title of titles) {
+    // The header's toggle: the title starts after its chevron and ends with it.
+    const room = title.closest("button") ?? title.parentElement;
+    if (!room) continue;
+    const width =
+      room.getBoundingClientRect().right - title.getBoundingClientRect().left;
+    const parts = [
+      ...title.querySelectorAll<HTMLElement>(":scope > [data-part]"),
+    ];
+    const line = {
+      widths: parts.map((p) => p.getBoundingClientRect().width),
+      gap: Number.parseFloat(getComputedStyle(title).columnGap) || 0,
+    };
+    if (width > 0 && wrapsTogether([line], width)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the facts card lays its three facts out as rows: when any of
+ * their words (a label, a value, its sub) wouldn't fit its third of the
+ * card on one line. Each is measured at its own width on one line, as a
+ * copy outside the list (so watching the list for new words never sees
+ * it), so it measures the same in either layout.
+ */
+export function factsStack(
+  list: HTMLElement,
+  words: readonly HTMLElement[],
+): boolean {
+  // A fact's column: its third of the card, inside its 12px each side.
+  const column = list.clientWidth / 3 - 24;
+  if (column <= 0) return false;
+  return words.some((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.style.cssText =
+      "position:absolute;visibility:hidden;white-space:nowrap;width:max-content;max-width:none";
+    copy.removeAttribute("data-fact-words");
+    (list.parentElement ?? list).append(copy);
+    const width = copy.getBoundingClientRect().width;
+    copy.remove();
+    return wrapsTogether([{ widths: [width], gap: 0 }], column);
+  });
+}

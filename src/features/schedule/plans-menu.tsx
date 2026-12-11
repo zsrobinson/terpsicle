@@ -95,53 +95,53 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         return sent ? false : null;
       }}
       trigger={
-        // The open plan over its term, "Plan A ▾ / Spring ’27 [Next]".
+        // The open plan, then its term: "Schedule A  Spring ’27 [Next] ▾".
         <button
           type="button"
           // Named in full: "Spring 2027, Plan A".
           aria-label={`${term.name}, ${active?.name ?? "no schedule yet"}`}
-          // One control, always inside the bar's 3rem (review round 3: at
-          // 320px it wrapped to three lines, 74px tall). Both the plan and
-          // its term show at every width (review round 4: at 768px it read
-          // only "Plan A", and at 320px "Pl…"): stacked, as a bar's title
-          // and its line (`BarTitle`), so it needs only the wider of the
-          // two. With little room the term's tag goes first (it's in the
-          // sheet), and a long plan name truncates last. Its container is
-          // the bar's plans slot (./top-bar).
+          // One control of the bar's one height, 28px, on one line
+          // (docs/RULES.md, L6; review round 9: two lines made it 36px
+          // beside 28px controls). The schedule's name is whole at every
+          // width (review round 4: "Pl…" at 320px), so what comes after it
+          // gives way first, by wrapping out of the control's one line:
+          // the term's tag, then the term (both are in the sheet, and in
+          // the control's name). Its container is the bar's plans slot
+          // (./top-bar).
           className={cn(
-            "flex h-9 min-w-0 items-center gap-1 whitespace-nowrap px-2 text-left transition-colors hover:bg-hover data-popup-open:bg-hover",
+            "flex h-7 min-w-0 items-center gap-1 whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
             // A phone's bar gives a schedule's name every pixel it can:
             // "Copy of Schedule A" whole at 375px.
             "max-[400px]:gap-0.5 max-[400px]:px-1",
             RADIUS.control,
           )}
         >
-          <span className="flex min-w-0 flex-col">
-            {/* The plan you're in is the Label; its term, the plan's
-                parent, the line under it (docs/DESIGN.md §7.8). */}
-            <span className="flex min-w-0 items-center gap-1">
-              {active && active.id === marked ? <MainPlanMark /> : null}
-              <span
-                data-plan-name=""
-                className="emph-label min-w-0 truncate text-sm leading-tight"
-              >
-                {active?.name ?? "No schedule yet"}
-              </span>
+          {active && active.id === marked ? <MainPlanMark /> : null}
+          <span
+            data-plan-name=""
+            // Gives way only once what's after it has gone.
+            className="emph-label min-w-0 shrink-[0.001] truncate text-sm"
+          >
+            {active?.name ?? "No schedule yet"}
+          </span>
+          {/* One line, as tall as the control, giving way before the
+              name: a part that doesn't fit wraps below it, out of sight. */}
+          <span className="flex h-5 min-w-0 shrink-[100] flex-wrap items-center gap-x-1 overflow-hidden">
+            {/* First on the line, so the term after it can wrap away
+                whole rather than be cut. */}
+            <span className="h-5 w-0" />
+            <span
+              data-term-name=""
+              className="emph-meta h-5 leading-5 whitespace-nowrap"
+            >
+              {shortTermName(term.name)}
             </span>
-            <span className="flex min-w-0 items-center gap-1">
-              <span data-term-name="" className="emph-meta min-w-0 truncate">
-                {shortTermName(term.name)}
-              </span>
-              <TermTag
-                tag={termTagOf(term.id, tags)}
-                className="h-4 @max-[15rem]:hidden"
-              />
-            </span>
+            <TermTag tag={termTagOf(term.id, tags)} className="my-px" />
           </span>
           {/* Not on the narrowest phones: there the schedule's whole name
               takes its room ("Schedule A" at 320px; review round 4's rule:
-              the name and its term in full, never cut). The control still
-              opens the sheet, and says so to a screen reader. */}
+              the name, never cut). The control still opens the sheet, and
+              says so to a screen reader. */}
           <ChevronDown
             size={14}
             aria-hidden="true"

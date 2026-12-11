@@ -11,7 +11,6 @@ import { useActiveTerm, useCurrentPlan } from "~/state/hooks";
 import { saveSharedCopy, useShare } from "~/state/share-store";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { Skeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { openTab, redo, undo } from "./actions";
 import { CalendarRegion } from "./calendar-region";
@@ -26,6 +25,7 @@ import { SharedPill } from "./shared-pill";
 import { SidebarContent } from "./sidebar";
 import { SidebarStackProvider } from "./sidebar-stack";
 import { CALENDAR_MAIN_ID, SkipLinks } from "./skip-links";
+import { PlanTabsPlaceholder } from "./term-slot";
 
 /** The desktop sidebar's element, which its resize handle controls. */
 const SIDEBAR_ID = "sidebar";
@@ -300,7 +300,7 @@ function useSharedLink(
       <PlanTabs termId={termId} maxVisible={5} />
     )
   ) : catalogFailed ? null : (
-    <Skeleton className="h-4 w-16" />
+    <PlanTabsPlaceholder />
   );
   return { plans, pill: shared !== null };
 }

@@ -116,14 +116,21 @@ jobs:
         run: pnpm vitest run --project ingest --project scripts --project ui --project worker --shard=${{ matrix.shard }}/2
 
   e2e:
-    name: Critical browser journeys
+    name: Critical browser journeys (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
     runs-on: ubuntu-24.04
-    # The journeys take about 7 minutes; WebKit's system packages take apt 1
-    # to 7 more, so 12 cut runs off mid-test on a slow mirror.
+    # Sharded as Screens is: one job outgrew its 20 minutes at 158 journeys
+    # (the bar's first-paint checks alone take minutes at 4x CPU), and tests
+    # near their own limits failed on the crowded runner (round 8). Each
+    # shard's journeys take about 6 minutes; WebKit's system packages take
+    # apt 1 to 7 more.
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -132,11 +139,11 @@ jobs:
         with:
           browser: webkit
       - name: Desktop journeys and phone smoke on Chromium and WebKit
-        run: pnpm test:e2e:ci
+        run: pnpm test:e2e:ci --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report
             test-results

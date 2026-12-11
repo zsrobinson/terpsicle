@@ -83,7 +83,7 @@ export function SeatBell({
     variant === "button" ? (
       <Button
         variant="outline"
-        size="row"
+        size="sm"
         data-alert={state.kind}
         aria-label={watching ? tooltip : `${words}, ${label}`}
         aria-pressed={state.kind === "signed-out" ? undefined : watching}

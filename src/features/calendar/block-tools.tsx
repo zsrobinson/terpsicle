@@ -8,11 +8,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import {
-  COURSE_COLORS,
-  type CourseCode,
-  type CourseColor,
-} from "~/core/schema";
+import { COURSE_PALETTE, paintedColor } from "~/core/color";
+import type { CourseCode, CourseColor } from "~/core/schema";
 import { COURSE_ACTIONS } from "~/features/courses/action-names";
 import { bookmarkInstead, removeCourse } from "~/features/courses/actions";
 import { Swatch } from "~/features/courses/color-picker";
@@ -163,11 +160,11 @@ export function BlockTools({
               aria-label={`${courseCode} colors`}
               className="flex items-center gap-1 pr-1"
             >
-              {COURSE_COLORS.map((c) => (
+              {COURSE_PALETTE.map((c) => (
                 <Swatch
                   key={c}
                   color={c}
-                  selected={c === color}
+                  selected={c === paintedColor(color)}
                   onPick={() => {
                     setCourseColor(courseCode, c);
                     closeBack();

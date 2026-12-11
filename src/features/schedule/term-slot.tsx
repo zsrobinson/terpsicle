@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
@@ -14,18 +15,22 @@ import { Skeleton } from "~/ui/skeleton";
  * snapshot kept the picker's width (~/lib/boot-hints, `data-boot-term-w`),
  * that, and once the picker is in (`filled`) the picker's own, so there's
  * no hole beside it and it gives its tag's room back when the schedule
- * tabs need it (./bar-room); on a first visit a fixed size, room for
- * "Spring ’27" until 1536px and "Spring 2027" from there, with its tag,
- * kept for the visit. It gives way only when the bar runs out of room: it
+ * tabs need it (./bar-room). On a first visit, with no snapshot, a fixed
+ * size for the visit, the default term's ("Spring ’27 Next" until 1536px,
+ * "Spring 2027 Next" from there), which the picker fills (`TERM_TRIGGER`),
+ * so it's neither a hole nor a move (review round 9). It gives way only when the bar runs out of room: it
  * truncates rather than run under the status after it.
  */
 export function TermSlot({
   className,
   filled = false,
   children,
+  ...data
 }: {
   className?: string;
-  /** The picker is in: its own width, where the snapshot had it. */
+  /** The term list is in, for tests. */
+  "data-terms"?: string;
+  /** The picker is in: its own width. */
   filled?: boolean;
   children: ReactNode;
 }) {
@@ -33,8 +38,9 @@ export function TermSlot({
     <div
       data-term-slot=""
       data-filled={filled ? "" : undefined}
+      {...data}
       className={cn(
-        "flex h-7 w-32 min-w-0 shrink items-center 2xl:w-44",
+        "flex h-7 w-[126px] min-w-0 shrink items-center 2xl:w-[158px]",
         filled
           ? "[:root[data-boot-term-w]_&]:w-auto"
           : "[:root[data-boot-term-w]_&]:w-(--boot-w-term)",
@@ -48,19 +54,20 @@ export function TermSlot({
 
 /**
  * The switcher's look (./term-switcher): Rhea's toggle at `sm` (a 28px
- * pill, `px-2.5`, `pr-1.5` beside its chevron; docs/RULES.md, R1), at most
- * its slot's width.
+ * pill, `px-2.5`, `pr-1.5` beside its chevron; docs/RULES.md, R1), with
+ * the kit's focus ring, at most its slot's width.
  */
 export const TERM_TRIGGER = cn(
-  "flex h-7 min-w-0 max-w-full items-center gap-1 px-2.5 has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
+  "flex h-7 min-w-0 max-w-full items-center gap-1 px-2.5 [:root:not([data-boot-term-w])_[data-term-slot]_&]:w-full has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
   RADIUS.control,
 );
 
 /**
  * The term before the terms arrive: the frame snapshot's, drawn by CSS from
- * what the head script read before the first paint (~/lib/boot-hints), in
- * the switcher's own type, or a skeleton on a first visit. Nothing to
- * press yet, so not a button.
+ * what the head script read before the first paint (~/lib/boot-hints), as
+ * the switcher draws it: its name, its Now or Next tag and the chevron,
+ * each where the switcher has them, so it's the picker's own size; or a
+ * skeleton on a first visit. Nothing to press yet, so not a button.
  */
 export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
   // The catalog didn't load (the canvas says so, with Try again): the slot
@@ -74,10 +81,45 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
         className={cn(
           TERM_TRIGGER,
           "pointer-events-none hidden [:root[data-boot-term]_&]:flex",
-          "before:truncate before:content-(--boot-term-short) 2xl:before:content-(--boot-term)",
         )}
-      />
+      >
+        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term-short) 2xl:before:content-(--boot-term)" />
+        {/* TermTag's look, its word from the snapshot; gone at level 5,
+            as the switcher's (./bar-room). */}
+        <span
+          className={cn(
+            "hidden h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs leading-none",
+            RADIUS.control,
+            "[:root[data-boot-term-tag]:not([data-bar-crowd~='5'])_&]:inline-flex",
+            "[:root[data-boot-term-tag=now]_&]:border-fg [:root[data-boot-term-tag=now]_&]:text-fg",
+            "[:root[data-boot-term-tag=now]_&]:before:content-['Now'] [:root[data-boot-term-tag=next]_&]:before:content-['Next']",
+          )}
+        />
+        {/* Below 1536px a tagged term ends at its tag, as the switcher. */}
+        <ChevronDown
+          data-icon="inline-end"
+          aria-hidden="true"
+          className="[:root[data-boot-term-tag]:not([data-bar-crowd~='5'])_&]:max-2xl:hidden"
+        />
+      </span>
       <Skeleton className="h-4 w-20 [:root[data-boot-term]_&]:hidden" />
     </>
+  );
+}
+
+/**
+ * The schedule tabs before this browser's schedules are read: one tab's
+ * box, 28px tall and as wide as the tabs last were (the frame snapshot's
+ * `--boot-w-plans`), or on a first visit as wide as its one new "Schedule
+ * A" tab, so what replaces it is its own size (review round 9: a 64×16
+ * bar, then a 117×28 tab). The scheduler's bar's (./plan-tabs) and the
+ * router's loading bar's.
+ */
+export function PlanTabsPlaceholder() {
+  return (
+    <Skeleton
+      data-testid="plan-tabs-placeholder"
+      className="h-7 w-[var(--boot-w-plans,117px)] max-w-full shrink-0"
+    />
   );
 }

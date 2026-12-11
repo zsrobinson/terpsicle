@@ -36,6 +36,12 @@ export const SEGMENT = cn(
   // every segmented control.
   "relative inline-flex h-[calc(100%-1px)] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-2xl)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
+  // Its own hover, in every segmented control (review r9: Travel's Slower,
+  // Faster and "+2 min" lit nothing under the pointer): a step darker than
+  // the track, in both themes, as the menu's Theme row draws its
+  // highlighted segment. The current one stays raised (C3: never darker
+  // than hovered).
+  "hover:not-aria-checked:not-aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
   // The current one is Rhea's active trigger, raised off the track: paper
   // with a small shadow in light; in dark, a step lighter than the track
   // with the field's edge. Its words go medium and ink (C3, C4). Columns

@@ -8,7 +8,8 @@
 // `:root[data-boot-plan]`, `:root[data-boot-account="out"]`,
 // `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
 // `:root[data-boot-term]` with
-// `var(--boot-term)`, `:root[data-boot-sidebar="closed"]` and
+// `var(--boot-term)` and `:root[data-boot-term-tag]`,
+// `:root[data-boot-sidebar="closed"]` and
 // `var(--boot-initials)`; and the scheduler's bar, at the level it last
 // settled on at this width (`:root[data-bar-crowd~='3']`), its slots at the
 // widths they last held (`:root[data-boot-term-w]` with
@@ -41,8 +42,13 @@ export const FRAME_KEY = "terpsicle:frame";
 export type FrameSnapshot = {
   /** The account's initials, while signed in (~/core/auth/initials). */
   initials?: string;
-  /** The scheduler's term: "Spring 2027", and "Spring ’27" below 1536px. */
-  term?: { name: string; short: string };
+  /**
+   * The scheduler's term as its picker draws it: "Spring 2027", "Spring
+   * ’27" below 1536px, and its Now or Next tag, if it has one. The one
+   * picked, not the default, so a browser on another term paints that one
+   * from the first frame (review round 9).
+   */
+  term?: { name: string; short: string; tag?: "now" | "next" };
   /** The scheduler's sidebar, where it was last closed. */
   sidebar?: "closed";
   /**
@@ -57,7 +63,8 @@ export type FrameSnapshot = {
    * from the first frame and never leave a hole (docs/RULES.md, L6): the
    * term picker's (`term-s` below 1536px, `term-l` from it, `5` where the
    * bar had hidden its tag), the problem count's (`problems-s`, glyph and
-   * number; `problems-l`, words) and the credits'. 0 where it held nothing.
+   * number; `problems-l`, words; `problems-c`, a phone's), the credits'
+   * and the schedule tabs' (`plans`, for their placeholder). 0 where it held nothing.
    * And the widths of the bar's parts that give way (`bar-…`), for the
    * bar to weigh one it can't measure while it's folded away
    * (~/features/schedule/bar-room).
@@ -71,9 +78,11 @@ export const SLOT_WIDTHS = [
   "term-s5",
   "term-l",
   "term-l5",
+  "problems-c",
   "problems-s",
   "problems-l",
   "credits",
+  "plans",
   "bar-chip",
   "bar-credits",
   "bar-marks",
@@ -144,6 +153,7 @@ export const BOOT_ATTRS = {
   term: "data-boot-term",
   termName: "--boot-term",
   termShort: "--boot-term-short",
+  termTag: "data-boot-term-tag",
   sidebar: "data-boot-sidebar",
   crowd: BAR_CROWD_ATTR,
   /** The term picker's, the problem count's and the credits' first widths. */
@@ -153,6 +163,8 @@ export const BOOT_ATTRS = {
   problemsVar: "--boot-w-problems",
   credits: "data-boot-credits",
   creditsVar: "--boot-w-credits",
+  /** The schedule tabs' width, for their placeholder's. */
+  plansVar: "--boot-w-plans",
 } as const;
 
 /**
@@ -216,6 +228,8 @@ function applyBootHints(
       root.setAttribute(attrs.term, "");
       root.style.setProperty(attrs.termName, name);
       root.style.setProperty(attrs.termShort, short);
+      if (term.tag === "now" || term.tag === "next")
+        root.setAttribute(attrs.termTag, term.tag);
     }
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
     // The scheduler's bar, collapsed as far as it last settled at this
@@ -260,11 +274,16 @@ function applyBootHints(
       root.setAttribute(attrs.termWidth, "");
       root.style.setProperty(attrs.termWidthVar, `${picker}px`);
     }
-    const problems = px(`problems-${long ? "l" : "s"}`);
+    const problems = px(
+      width < 768 ? "problems-c" : `problems-${long ? "l" : "s"}`,
+    );
     if (problems !== null) {
       root.setAttribute(attrs.problems, problems > 0 ? "w" : "none");
       root.style.setProperty(attrs.problemsVar, `${problems}px`);
     }
+    const plans = px("plans");
+    if (plans !== null && plans > 0)
+      root.style.setProperty(attrs.plansVar, `${plans}px`);
     const credits = px("credits");
     if (credits !== null) {
       root.setAttribute(attrs.credits, credits > 0 ? "w" : "none");
@@ -323,7 +342,10 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
     out.initials = record.initials;
   const term = record.term as Record<string, unknown> | undefined;
   if (term && text(term.name) && text(term.short))
-    out.term = { name: term.name, short: term.short };
+    out.term =
+      term.tag === "now" || term.tag === "next"
+        ? { name: term.name, short: term.short, tag: term.tag }
+        : { name: term.name, short: term.short };
   if (record.sidebar === "closed") out.sidebar = "closed";
   const bar = record.bar as Record<string, unknown> | undefined;
   const number = (n: unknown): n is number =>

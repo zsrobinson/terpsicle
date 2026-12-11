@@ -101,10 +101,11 @@ export function hourLabel(minute: number): string {
 const OVERLAY_GAP = 8;
 
 /**
- * A one-line hint's room (`CanvasHint`: a 20px line, 6px padding above and
- * below, a 1px border) with its gaps: what `holdOverlayRoom` keeps.
+ * A one-line hint's room (`CanvasHint`: 34px, a 24px small button or a 20px
+ * line in 4px of padding and a 1px border, at least 34) with its gaps: what
+ * `holdOverlayRoom` keeps.
  */
-const ONE_LINE_ROOM = 20 + 2 * 6 + 2 + 2 * OVERLAY_GAP;
+const ONE_LINE_ROOM = 34 + 2 * OVERLAY_GAP;
 
 /**
  * The room the floating hint takes at the top of the grid: its height and a

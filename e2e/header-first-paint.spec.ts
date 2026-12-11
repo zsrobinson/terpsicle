@@ -9,9 +9,14 @@ const LOAD = 20_000;
 // this browser's saved schedules read after the term list, as a slow disk
 // does), no control in the bar moves or changes size from the frame it's
 // first drawn in, with one, two or three schedules, at every band of
-// widths. Text arriving inside a box that's already there is fine; the box
-// moving isn't. And the problem count never shows a number it then
-// changes (review round 8: "4 problems", then "5" 90ms later).
+// widths, and on a term that isn't the default one (review round 9:
+// "Spring 2027", then "Fall 2026" 20px narrower). Text arriving inside a
+// box that's already there is fine; the box moving isn't. And the problem
+// count never shows a number it then changes (review round 8: "4
+// problems", then "5" 90ms later). A first visit holds still too, with
+// nothing saved and the text face late (review round 9: the wordmark 121px,
+// then 110, and every label after it), with Share, "Sign in" and ⋯ drawn
+// from the first frame where they'll be.
 
 test.beforeEach(({ isMobile }) => {
   test.skip(isMobile, "the desktop's bar");
@@ -34,9 +39,15 @@ const WIDTHS = [1100, 1360, 1440, 1680];
 function recordBar() {
   type Box = [number, number, number, number];
   const w = window as unknown as {
-    __bar: { faults: string[]; counts: string[]; stop: boolean };
+    __bar: {
+      faults: string[];
+      counts: string[];
+      terms: string[];
+      first: Box[];
+      stop: boolean;
+    };
   };
-  w.__bar = { faults: [], counts: [], stop: false };
+  w.__bar = { faults: [], counts: [], terms: [], first: [], stop: false };
   const UNITS =
     "[data-term-slot], [data-problems-slot], [data-credits-slot], [data-save-dot], li[data-plan-id], [data-bar-menu], [data-testid=early-access]";
   const CONTROLS = `${UNITS}, a[href], button`;
@@ -104,6 +115,34 @@ function recordBar() {
           fault(`${key} went`);
           seen.delete(key);
         }
+      // The first frame's drawn boxes at the bar's end: each with
+      // something to see (a glyph, words, a border), for what arrives
+      // later to be drawn where they were.
+      if (w.__bar.first.length === 0)
+        for (const el of header.querySelectorAll<HTMLElement>(
+          "[data-bar-status] *",
+        )) {
+          const r = el.getBoundingClientRect();
+          const drawn =
+            el.querySelector(":scope > svg") !== null ||
+            [...el.childNodes].some(
+              (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+            ) ||
+            getComputedStyle(el).borderTopWidth !== "0px";
+          if (
+            drawn &&
+            r.width > 0 &&
+            el.checkVisibility({
+              visibilityProperty: true,
+              opacityProperty: true,
+            })
+          )
+            w.__bar.first.push([r.left, r.top, r.width, r.height]);
+        }
+      const term = header
+        .querySelector("[data-term-slot] button")
+        ?.getAttribute("aria-label");
+      if (term && term !== w.__bar.terms.at(-1)) w.__bar.terms.push(term);
       const count = header
         .querySelector("[data-problems-slot] button")
         ?.getAttribute("aria-label");
@@ -131,13 +170,17 @@ function slowDisk() {
     if (!first) return db.close();
     const tx = db.transaction(stores, "readwrite");
     const store = tx.objectStore(first);
-    // Until the term picker is in, and a little after: then the
-    // schedules, as a slow disk gives them.
+    // Until the term list is in, and a little after: then the schedules
+    // and this browser's saved term, as a slow disk gives them.
     const start = performance.now();
     let termAt: number | null = null;
     const spin = () => {
       const now = performance.now();
-      if (termAt === null && document.querySelector("[data-term-slot] button"))
+      // The term list is in: the slot holds the term picker's place.
+      if (
+        termAt === null &&
+        document.querySelector("[data-term-slot][data-terms]")
+      )
         termAt = now;
       const done =
         now - start > 20_000 || (termAt !== null && now - termAt > 1000);
@@ -181,6 +224,28 @@ async function withSchedules(page: Page, n: 1 | 2 | 3) {
   await page.mouse.move(700, 600);
 }
 
+/** What `recordBar` saw, and it stops. */
+function stopRecording(page: Page) {
+  return page.evaluate(() => {
+    const w = window as unknown as {
+      __bar: {
+        faults: string[];
+        counts: string[];
+        terms: string[];
+        first: [number, number, number, number][];
+        stop: boolean;
+      };
+    };
+    w.__bar.stop = true;
+    return {
+      faults: w.__bar.faults,
+      counts: w.__bar.counts,
+      terms: w.__bar.terms,
+      first: w.__bar.first,
+    };
+  });
+}
+
 /** Waits for the problem count's answer, then a moment more. */
 async function settled(page: Page) {
   await expect(
@@ -219,13 +284,7 @@ for (const n of [1, 2, 3] as const)
       } finally {
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       }
-      found[`${width}px`] = await page.evaluate(() => {
-        const w = window as unknown as {
-          __bar: { faults: string[]; counts: string[]; stop: boolean };
-        };
-        w.__bar.stop = true;
-        return { faults: w.__bar.faults, counts: w.__bar.counts };
-      });
+      found[`${width}px`] = await stopRecording(page);
     }
     // Nothing in the bar moved after its first frame, at any width.
     expect(
@@ -236,4 +295,118 @@ for (const n of [1, 2, 3] as const)
     // The count's first number is its last.
     for (const [at, r] of Object.entries(found))
       expect(r.counts.length, `${at}: ${r.counts.join(" | ")}`).toBe(1);
+  });
+
+test("the bar holds still from its first frame on a term that isn't the default", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 9: on Fall 2026, the picker painted "Spring 2027" (127px),
+  // the default term, until this browser's saved term was read, then "Fall
+  // 2026" (107px), and the slash after it moved 20px. The mock's other
+  // term is Summer 2026.
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/schedule?demo=1");
+  const picker = bar(page).locator("[data-term-slot] button");
+  await picker.click({ timeout: LOAD });
+  await page.getByRole("menuitemradio", { name: /^Summer 2026/ }).click();
+  await expect(picker).toHaveAttribute("aria-label", "Summer 2026");
+  await page.mouse.move(700, 600);
+  await page.addInitScript(recordBar);
+  await page.addInitScript(slowDisk);
+  const cdp = await page.context().newCDPSession(page);
+  const found: Record<string, { faults: string[]; terms: string[] }> = {};
+  for (const width of [1024, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/schedule");
+    await expect(picker).toHaveAttribute("aria-label", "Summer 2026", {
+      timeout: LOAD,
+    });
+    await settled(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    try {
+      await page.reload();
+      await expect(picker).toHaveAttribute("aria-label", "Summer 2026", {
+        timeout: 60_000,
+      });
+      await settled(page);
+    } finally {
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    }
+    const { faults, terms } = await stopRecording(page);
+    found[`${width}px`] = { faults, terms };
+  }
+  // Nothing moved, and the picker only ever named the term picked.
+  expect(found).toEqual({
+    "1024px": { faults: [], terms: ["Summer 2026"] },
+    "1100px": { faults: [], terms: ["Summer 2026"] },
+    "1440px": { faults: [], terms: ["Summer 2026"] },
+  });
+});
+
+for (const width of [1100, 1440, 1680])
+  test(`a first visit's bar holds still with its text face late, at ${width}px`, {
+    tag: "@critical",
+  }, async ({ browser }) => {
+    // Review round 9: a throttled first visit drew the bar in the fallback
+    // face and moved every label when Geist came (the wordmark 121px wide,
+    // then 110; Feedback 1182, then 1184), and drew "Sign in", ⋯ and Share
+    // only once they were in, into empty room. Nothing saved (a new
+    // browser), the CPU at a quarter speed, and Geist held back 5 seconds.
+    test.setTimeout(120_000);
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.route(/\.woff2(\?|$)/, async (route) => {
+        await new Promise((done) => setTimeout(done, 5000));
+        await route.continue();
+      });
+      await page.addInitScript(recordBar);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      try {
+        await page.goto("/schedule");
+        await expect(strip(page).locator("li")).toHaveCount(1, {
+          timeout: 60_000,
+        });
+        await expect(
+          bar(page).locator("[data-share-button]").first(),
+        ).toBeVisible({ timeout: 30_000 });
+        // Past the font's arrival, and a moment more.
+        await page.waitForTimeout(6000);
+      } finally {
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      }
+      const { faults, first } = await stopRecording(page);
+      expect(faults).toEqual([]);
+      // Share, "Sign in" and ⋯ each stand where something was drawn in
+      // the first frame, the same size.
+      const boxes = await bar(page)
+        .locator(
+          "[data-share-button], [data-account-entry] > a, button[aria-label=More]",
+        )
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              name: el.getAttribute("aria-label") ?? el.textContent?.trim(),
+              box: [r.left, r.top, r.width, r.height],
+            };
+          }),
+        );
+      expect(boxes.map((b) => b.name)).toEqual(["Share", "Sign in", "More"]);
+      const undrawn = boxes
+        .filter(
+          ({ box }) =>
+            !first.some((f) =>
+              f.every((v, i) => Math.abs(v - (box[i] ?? 0)) <= 0.5),
+            ),
+        )
+        .map((b) => b.name);
+      expect(undrawn, "drawn from the first frame").toEqual([]);
+    } finally {
+      await context.close();
+    }
   });

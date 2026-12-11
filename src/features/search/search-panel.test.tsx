@@ -43,7 +43,7 @@ function findResultsStatus(): Promise<HTMLElement> {
   return waitFor(() => {
     const status = screen
       .getAllByRole("status")
-      .find((s) => !s.closest("[data-save-dot]"));
+      .find((s) => !s.hasAttribute("data-save-status"));
     if (!status) throw new Error("No results status yet");
     return status;
   });
@@ -282,16 +282,16 @@ describe("Search tab", () => {
       await screen.findByRole("menuitemcheckbox", { name: "400-level" }),
     );
     await user.keyboard("{Escape}");
-    // The chip says its label and is on; its name says which, and the
-    // summary line how many (RULES R-C: the chip never says more, so it
-    // holds no room for it).
+    // The chip says its label and is on; its name and the summary line say
+    // which, in its words (RULES R-C: the chip never says more, so it holds
+    // no room for it).
     const level = screen.getByRole("button", { name: "Level: 400s" });
     expect(
       level.querySelector(":scope > :not([aria-hidden])"),
     ).toHaveTextContent(/^Level$/);
     expect(level.querySelector("[data-chip-check='on']")).not.toBeNull();
     expect(screen.getByTestId("result-count")).toHaveTextContent(
-      /^\d+ courses\s· Level 1/,
+      /^\d+ courses\s· Level: 400s$/,
     );
     const narrowed = matchCount();
     expect(narrowed).toBeGreaterThan(0);
@@ -305,9 +305,9 @@ describe("Search tab", () => {
     await user.click(openSeats);
     expect(openSeats).toHaveAttribute("aria-pressed", "true");
     expect(matchCount()).toBeLessThanOrEqual(narrowed);
-    // The count, with the Level chip's one pick after it.
+    // The count, then every filter that's on, in the chips' words and order.
     expect(screen.getByTestId("result-count")).toHaveTextContent(
-      new RegExp(`^${matchCount()} courses?\\s· Level 1$`),
+      new RegExp(`^${matchCount()} courses?\\s· Open seats\\s· Level: 400s$`),
     );
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));

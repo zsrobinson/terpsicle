@@ -174,4 +174,49 @@ describe("chooseTooltipPlace", () => {
     const place = chooseTooltipPlace(cell, size, region, controls, {});
     expect(place?.offset).toBeLessThanOrEqual(6);
   });
+
+  // An instructor's "Reviews" at the right of their header in a 360px
+  // sidebar: the header's toggle beside it, the last section's buttons
+  // above, the first section's below. Above or below, the tooltip lay over
+  // a section's Remove (review round 9); slid left, clear of that column of
+  // buttons, it covers nothing.
+  it("slides along its side, clear of a column of controls, before it covers one", () => {
+    const reviews = { left: 298, top: 477, right: 405, bottom: 505 };
+    const column = [
+      { left: 74, top: 476, right: 236, bottom: 506 },
+      { left: 329, top: 414, right: 353, bottom: 438 },
+      { left: 377, top: 412, right: 405, bottom: 440 },
+      { left: 329, top: 528, right: 353, bottom: 552 },
+      { left: 377, top: 526, right: 405, bottom: 554 },
+    ];
+    const tip = { width: 320, height: 44 };
+    const place = chooseTooltipPlace(reviews, tip, region, column, {});
+    expect(place).toMatchObject({ align: "start" });
+    expect(place?.shift).toBeLessThan(0);
+    // Its right edge clear of the buttons.
+    expect(
+      reviews.left + (place?.shift ?? 0) + (place?.width ?? 0),
+    ).toBeLessThanOrEqual(329.5);
+  });
+
+  it("counts a control it only touches as clear, and one it overlaps by more as covered", () => {
+    // Generate's rows: exactly a tooltip's height between one row's chip
+    // and the next row's, the Remove beside each.
+    const remove = { left: 377, top: 228, right: 405, bottom: 256 };
+    const rows = [
+      { left: 276, top: 172, right: 373, bottom: 200 },
+      { left: 377, top: 172, right: 405, bottom: 200 },
+      { left: 276, top: 228, right: 373, bottom: 256 },
+      { left: 276, top: 284, right: 373, bottom: 312 },
+      { left: 377, top: 284, right: 405, bottom: 312 },
+    ];
+    const place = chooseTooltipPlace(
+      remove,
+      { width: 126, height: 28 },
+      region,
+      rows,
+      {},
+    );
+    expect(place).toMatchObject({ side: "top", offset: 0 });
+  });
 });
