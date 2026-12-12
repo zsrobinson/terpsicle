@@ -78,17 +78,19 @@ describe("PageHeader at panel size", () => {
     renderInRouter(
       <PageHeader
         size="panel"
-        title="Plan A"
+        title="Schedule A"
         status="5 courses · 16 credits"
-        actions={<button type="button">Plan options</button>}
+        actions={<button type="button">Schedule options</button>}
       />,
     );
     const h2 = await screen.findByRole("heading", { level: 2 });
-    expect(h2).toHaveTextContent("Plan A");
+    expect(h2).toHaveTextContent("Schedule A");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     const bar = h2.parentElement?.parentElement;
-    expect(bar).toHaveClass("min-h-12", "border-b", "px-4");
-    expect(bar).toHaveTextContent("Plan A5 courses · 16 creditsPlan options");
+    expect(bar).toHaveClass("h-12", "border-b", "px-4");
+    expect(bar).toHaveTextContent(
+      "Schedule A5 courses · 16 creditsSchedule options",
+    );
   });
 
   it("puts Back in the bar and the view switch under it", async () => {

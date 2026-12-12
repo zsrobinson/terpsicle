@@ -40,7 +40,7 @@ describe("readSchedulerCourses", () => {
 });
 
 describe("readSchedulerCourses and main plans", () => {
-  it("reads only each term's main plan: drafts stay in Schedule", async () => {
+  it("reads only each term's main schedule: drafts stay in Schedule", async () => {
     const name = `todo-colors-${++dbCount}`;
     const db = new TerpsicleDb(name);
     const planA = aPlan({
@@ -49,7 +49,7 @@ describe("readSchedulerCourses and main plans", () => {
     });
     const planB = aPlan({
       id: "plan_b_000001",
-      name: "Plan B",
+      name: "Schedule B",
       order: 1,
       courses: [aPlanCourse({ courseCode: "MATH240" })],
     });
@@ -68,7 +68,7 @@ describe("readSchedulerCourses and main plans", () => {
     const read = await readSchedulerCourses(name);
     expect([...read.planCourses].sort()).toEqual(["CMSC131", "MATH240"]);
     expect(read.mainPlans).toEqual({
-      [planB.termId]: { id: planB.id, name: "Plan B" },
+      [planB.termId]: { id: planB.id, name: "Schedule B" },
       "202608": { id: fall.id, name: "Fall plan" },
     });
   });
@@ -77,9 +77,9 @@ describe("readSchedulerCourses and main plans", () => {
 describe("todoCourseColors", () => {
   it("keeps the scheduler's colors and gives the rest distinct ones", () => {
     const colors = todoCourseColors(["MATH240", "CMSC216", "ENGL101"], {
-      CMSC216: "teal",
+      CMSC216: "pink",
     });
-    expect(colors.CMSC216).toBe("teal");
+    expect(colors.CMSC216).toBe("pink");
     expect(new Set(Object.values(colors)).size).toBe(3);
   });
 });

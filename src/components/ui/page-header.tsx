@@ -2,6 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronLeft } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { buttonVariants } from "./button";
 import { WithTooltip } from "./tooltip";
 
 // The top of every page and panel (docs/COHESION.md §1.4): a title, one
@@ -67,8 +68,11 @@ export function BackLink({
 }
 
 /**
- * `BackLink`'s look for a Back that follows history rather than a route (the
- * scheduler's drill-ins go back to wherever you came from).
+ * A sidebar's Back, for one that follows history rather than a route (the
+ * scheduler's drill-ins go back to wherever you came from): the kit's
+ * ghost button at the bar's 28px, a control like the panel header's
+ * others, its words starting where the panel's text does (review round
+ * 10: a 16px line of words at y = 63.5).
  */
 export function BackButton({
   className,
@@ -80,7 +84,15 @@ export function BackButton({
 }) {
   // The rest (and `ref`) reach the button, so a tooltip can wrap it.
   return (
-    <button type="button" {...props} className={cn(BACK, className)}>
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "sm" }),
+        "-ml-2 w-whole justify-start gap-0.5 px-2 text-muted max-md:min-h-7",
+        className,
+      )}
+    >
       <ChevronLeft size={14} className="shrink-0" aria-hidden="true" />
       {children}
     </button>
@@ -97,12 +109,25 @@ export const PAGE_TITLE = {
 } as const;
 
 /**
+ * Every sidebar header's height, in px: a tab's `PanelHeader`, a drill-in's
+ * Back bar, Plan's Progress. One height, so going from a tab to a detail
+ * moves nothing, and the canvas's header (the calendar's day names) takes
+ * the same, so their rules line up across the window (review round 4).
+ */
+export const PANEL_HEADER_HEIGHT = 48;
+
+/** `PANEL_HEADER_HEIGHT` as a class, with the rule under it. */
+// `pb-px`: the rule takes a pixel of the 48, and what's centred in the 46
+// over it sits on whole pixels (a 28px control at y = 9, not 9.5).
+export const PANEL_HEADER_ROW = "h-12 shrink-0 border-hairline border-b pb-px";
+
+/**
  * - `page`: the page's `h1` at 18/24 semibold, a 12px status line under it,
  *   the view switch and actions at the right, a hairline under it all. On
  *   phones it stacks: title and status, then the switch and actions in a row.
  * - `panel`: the 48px panel header (`PanelHeader`): an `h2` at 14/20 over a
- *   12px line, actions at the right, and a view switch under it. With a
- *   line it's 52px on desktop; the phone's tighter padding keeps it at 48.
+ *   12px line, actions at the right, and a view switch under it. 48px with
+ *   or without the line (`PANEL_HEADER_HEIGHT`).
  * - `display`: a public reading page's (Reviews): a small label over an
  *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
  *   under it, so the page reads as one piece. The views go under it all.
@@ -173,15 +198,20 @@ export function PageHeader({
           // holds it to 48px on phones (docs/QUALITY-GATE.md).
           data-panel-header=""
           className={cn(
-            // On phones the title and its line sit tighter, so a header
-            // with a status line stays 48px rather than 52px.
-            "flex min-h-12 shrink-0 items-center gap-2 border-hairline border-b px-4 py-2 max-md:py-1",
+            // One height with a status line or without, at every size.
+            "flex items-center gap-2 px-4",
+            PANEL_HEADER_ROW,
             className,
           )}
         >
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
-          <div className="min-w-0 flex-1">
+          {/*
+            The title and its status line's room (20 + 16px): a header with
+            no status keeps its title on the same line as one with, so
+            switching tabs never moves it (design review r7).
+          */}
+          <div className="min-h-9 min-w-0 flex-1">
             <h2 className="emph-heading truncate text-sm">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}
           </div>

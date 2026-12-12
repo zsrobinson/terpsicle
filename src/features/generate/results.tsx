@@ -32,7 +32,8 @@ import type {
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
-import { CHIP_ROWS, chipClass } from "~/ui/chip";
+import { CHIP_ROWS, Chip } from "~/ui/chip";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
 import {
@@ -157,7 +158,8 @@ export function Results({
     const buttons = [
       ...e.currentTarget.querySelectorAll<HTMLElement>("[data-result-open]"),
     ];
-    const at = buttons.findIndex((b) => b === document.activeElement);
+    const focused = document.activeElement;
+    const at = focused instanceof HTMLElement ? buttons.indexOf(focused) : -1;
     if (at === -1) return;
     const next = buttons[at + (e.key === "ArrowDown" ? 1 : -1)];
     e.preventDefault();
@@ -183,7 +185,7 @@ export function Results({
             label="All"
             count={rows.length}
             active={filter === null}
-            tip="Show every plan"
+            tip="Show every schedule"
             onClick={() => setFilter(null)}
           />
           {choices.map(([key, count]) => (
@@ -195,8 +197,8 @@ export function Results({
               active={filter === key}
               tip={
                 key === NONE
-                  ? "Only plans without the optional courses"
-                  : `Only plans with ${key}`
+                  ? "Only schedules without the optional courses"
+                  : `Only schedules with ${key}`
               }
               onClick={() => setFilter(filter === key ? null : key)}
             />
@@ -205,8 +207,8 @@ export function Results({
       ) : null}
       {unfit.length > 0 ? (
         <p className="px-4 pt-2 pb-2 text-muted text-xs">
-          No plan fits <span className="ident">{unfit.join(", ")}</span> with
-          the rest of your courses.
+          No schedule fits <span className="ident">{unfit.join(", ")}</span>{" "}
+          with the rest of your courses.
         </p>
       ) : null}
       {notes.map(({ id, note }) => (
@@ -218,36 +220,40 @@ export function Results({
           {note}
         </p>
       ))}
-      <ul
-        aria-label="Generated plans"
-        aria-busy={refreshing}
-        onKeyDown={onKeyDown}
-        className={cn(
-          "transition-opacity",
-          // The last results stay put, dimmed, while a re-run finishes:
-          // the list never blinks empty.
-          refreshing && "opacity-60",
-        )}
-      >
-        {visible.slice(0, shown).map((row, i, all) => (
-          <ResultRow
-            key={row.result.id}
-            row={row}
-            top={top}
-            prev={all[i - 1]?.result}
-            showChoices={
-              hasChoices(request.items) || result.wildcards.length > 0
-            }
-            request={request}
-            index={index}
-            colors={colors}
-            plan={plan}
-            ranked={ranked}
-            nextName={nextName}
-            arrowing={arrowing}
-          />
-        ))}
-      </ul>
+      {/* Hover glides from result to result (~/ui/glide). */}
+      <div className={GLIDE_GROUP}>
+        <GlideFill />
+        <ul
+          aria-label="Generated schedules"
+          aria-busy={refreshing}
+          onKeyDown={onKeyDown}
+          className={cn(
+            "transition-opacity",
+            // The last results stay put, dimmed, while a re-run finishes:
+            // the list never blinks empty.
+            refreshing && "opacity-60",
+          )}
+        >
+          {visible.slice(0, shown).map((row, i, all) => (
+            <ResultRow
+              key={row.result.id}
+              row={row}
+              top={top}
+              prev={all[i - 1]?.result}
+              showChoices={
+                hasChoices(request.items) || result.wildcards.length > 0
+              }
+              request={request}
+              index={index}
+              colors={colors}
+              plan={plan}
+              ranked={ranked}
+              nextName={nextName}
+              arrowing={arrowing}
+            />
+          ))}
+        </ul>
+      </div>
       {more > 0 ? (
         <div className="px-4 py-2">
           <WithTooltip label="The list is best first">
@@ -283,7 +289,7 @@ export function BestOf({
     <WithTooltip
       label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
     >
-      <span className="tnum cursor-default whitespace-nowrap text-muted text-xs">
+      <span className="tnum whitespace-nowrap text-muted text-xs">
         Best of {result.totalFound.toLocaleString()}
         {result.truncated ? "+" : ""}
       </span>
@@ -319,17 +325,12 @@ function FilterChip({
 }) {
   return (
     <WithTooltip label={tip}>
-      <button
-        type="button"
-        aria-pressed={active}
-        onClick={onClick}
-        className={cn(chipClass(active), "gap-1.5 px-2 text-xs")}
-      >
+      <Chip on={active} aria-pressed={active} onClick={onClick}>
         <span className={cn(mono && "ident")}>{label}</span>
         <span className={cn("tnum", active ? "text-muted" : "text-faint")}>
           {count}
         </span>
-      </button>
+      </Chip>
     </WithTooltip>
   );
 }
@@ -422,7 +423,7 @@ function ResultRow({
     result.equivalents.count > 1 ? (
       <WithTooltip label={equivalentsTip(result.equivalents)} side="top">
         {/* Words, not "×2": a bare multiplier said nothing until hovered. */}
-        <span className="relative z-10 shrink-0 cursor-default whitespace-nowrap text-faint">
+        <span className="relative z-10 shrink-0 whitespace-nowrap text-faint">
           {result.equivalents.count} ways
         </span>
       </WithTooltip>

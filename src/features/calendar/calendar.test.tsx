@@ -145,6 +145,27 @@ describe("calendar", () => {
     expect(await screen.findByText("Switched CMSC351 to 0201")).toBeVisible();
   });
 
+  it("every ghost names its course, so a shared colour is never the only cue", async () => {
+    const { calendar, user } = await renderDemo();
+    const [block] = within(calendar).getAllByRole("button", {
+      name: /^CMSC351 0301/,
+    });
+    if (!block) throw new Error("no CMSC351 block");
+    await user.click(block);
+    await user.click(
+      within(screen.getByRole("toolbar", { name: "CMSC351 tools" })).getByRole(
+        "button",
+        { name: /Sections/ },
+      ),
+    );
+    const ghosts = [...calendar.querySelectorAll("[data-ghost]")];
+    expect(ghosts.length).toBeGreaterThan(0);
+    for (const ghost of ghosts)
+      expect(ghost.querySelector("[data-ghost-course]")).toHaveTextContent(
+        "CMSC351",
+      );
+  });
+
   it("removing a class leaves an outline in its slot with Undo, not a toast", async () => {
     const { calendar, user } = await renderDemo();
     const [block] = within(calendar).getAllByRole("button", {
@@ -282,7 +303,7 @@ describe("calendar", () => {
     ).toBeNull();
     // Nor has Generate's form: there's no plan to hover until it has results.
     act(() => goTo({ tab: "generate", drill: null }));
-    expect(screen.queryByText("Hover a plan to see it here.")).toBeNull();
+    expect(screen.queryByText("Hover a schedule to see it here.")).toBeNull();
     expect(document.querySelector("[data-canvas-hint]")).toBeNull();
   });
 
@@ -332,8 +353,8 @@ describe("calendar", () => {
     await user.click(
       screen.getByRole("button", { name: "CMSC351 color: Violet" }),
     );
-    await user.click(await screen.findByRole("button", { name: "Teal" }));
-    expect(useWorkspace.getState().colors.CMSC351).toBe("teal");
+    await user.click(await screen.findByRole("button", { name: "Orange" }));
+    expect(useWorkspace.getState().colors.CMSC351).toBe("orange");
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(useWorkspace.getState().colors.CMSC351).toBe("violet");
   });

@@ -1,5 +1,6 @@
 import { snapshotOf } from "~/core/catalog";
 import { termLabel } from "~/core/catalog/terms";
+import { courseMeetings } from "~/core/color";
 import { isMainPlan, mainPlansAfterDelete } from "~/core/plans";
 import {
   type Block,
@@ -34,7 +35,7 @@ export function createEmptyPlan(termId: TermId): void {
     .getState()
     .dispatch(
       { type: "plan/create", id: newLocalId(), termId, now: nowIso() },
-      "Created an empty plan",
+      "Created an empty schedule",
     );
   track("plan_created", { source: "empty" });
 }
@@ -53,7 +54,7 @@ export function createPlanFrom(
     .getState()
     .dispatch(
       { type: "plan/create", id, termId, name, courses, now: nowIso() },
-      name ? `Added ${name}` : "Added a new plan",
+      name ? `Added ${name}` : "Added a new schedule",
     );
   track("plan_created", { source });
   return id;
@@ -111,7 +112,7 @@ export function deletePlan(planId: LocalId): void {
     `Deleted ${plan.name}`,
     heir
       ? {
-          description: `${heir.name} is your main plan for ${termLabel(plan.termId)} now.`,
+          description: `${heir.name} is your main schedule for ${termLabel(plan.termId)} now.`,
         }
       : undefined,
   );
@@ -130,7 +131,7 @@ export function makeMainPlan(planId: LocalId, via: "menu" | "panel"): void {
     .getState()
     .dispatch(
       { type: "plan/make-main", planId },
-      `${plan.name} is your main plan for ${termLabel(plan.termId)}`,
+      `${plan.name} is your main schedule for ${termLabel(plan.termId)}`,
       { description: "Chat, Plan, Todo and your calendar use it now." },
     );
   track("plan_made_main", { via });
@@ -171,9 +172,11 @@ export { goBack } from "./schedule-nav";
 /**
  * A click on a rail tab (SPEC §2): another tab opens it; the open tab
  * collapses the sidebar, or first goes back to the tab's own view if drilled
- * in; a collapsed sidebar reopens.
+ * in; a collapsed sidebar reopens. Search comes up with its field focused,
+ * so typing goes there (docs/RULES.md, F1), except under a finger
+ * (`touch`), where a focused field would pop the keyboard over the panel.
  */
-export function clickRailTab(tab: RailTab): void {
+export function clickRailTab(tab: RailTab, touch = false): void {
   const ui = useUi.getState();
   const view = currentView();
   if (tab !== view.tab || !ui.sidebarOpen) {
@@ -184,7 +187,9 @@ export function clickRailTab(tab: RailTab): void {
   else {
     ui.setSidebarOpen(false);
     track("sidebar_collapsed", {});
+    return;
   }
+  if (tab === "search" && !touch) ui.requestFocus("search");
 }
 
 export function switchTerm(term: Term): void {
@@ -274,7 +279,15 @@ export function switchSection(
     );
   else {
     w.dispatch(
-      { type: "course/add", planId: plan.id, courseCode, section, now },
+      {
+        type: "course/add",
+        planId: plan.id,
+        courseCode,
+        section,
+        now,
+        // Its color keeps clear of these, as its dot and ghosts showed it.
+        meetings: courseMeetings(ref.course),
+      },
       `Added ${courseCode} ${sectionCode} to ${plan.name}`,
     );
     track("course_added", { via: via === "list" ? "details" : "ghost" });
@@ -283,19 +296,25 @@ export function switchSection(
   return true;
 }
 
-/** Course colors are global: the same in every plan and term (SPEC §3.2). */
+/**
+ * Course colors are global: the same in every plan and term (SPEC §3.2),
+ * except where the open plan holds its own hue for the course (review
+ * round 12): then that hue changes, and no other plan's.
+ */
 export function setCourseColor(
   courseCode: CourseCode,
   color: CourseColor,
 ): void {
-  const before = useWorkspace.getState().colors;
+  const before = useWorkspace.getState();
+  const planId = editablePlan()?.plan.id;
   useWorkspace
     .getState()
     .dispatch(
-      { type: "color/set", courseCode, color },
+      { type: "color/set", courseCode, color, ...(planId ? { planId } : {}) },
       `Changed ${courseCode}'s color`,
     );
-  if (useWorkspace.getState().colors !== before)
+  const after = useWorkspace.getState();
+  if (after.colors !== before.colors || after.plans !== before.plans)
     track("course_color_changed", {});
 }
 

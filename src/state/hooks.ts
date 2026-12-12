@@ -7,13 +7,14 @@ import {
   placedSections,
   type SectionRef,
 } from "~/core/catalog";
+import { courseDept } from "~/core/catalog/plan-diff";
 import {
   chatTerm,
   type TermTags,
   termTagCandidates,
   termTags,
 } from "~/core/catalog/term-tag";
-import { resolveCourseColors } from "~/core/color";
+import { planCourseColors } from "~/core/color";
 import { buildFitContext, type FitContext } from "~/core/fit";
 import {
   creditsLabel,
@@ -44,7 +45,7 @@ import { type TermCatalog, useCatalog } from "./catalog-store";
 import { useAcademicCalendars, useCampus } from "./data-hooks";
 import { activePlanId, plansInTerm } from "./plan-ops";
 import { useWatchedSections } from "./query/seat-watches";
-import { useShare } from "./share-store";
+import { sharedPlanColors, useShare } from "./share-store";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
 
@@ -174,24 +175,6 @@ export type CurrentPlan = {
 
 const EPOCH = new Date(0).toISOString();
 
-/**
- * The stored colors plus one for every course in the plan that has none (a
- * shared link without colors, a plan made by Generate), distinct within the
- * plan.
- */
-function planColors(
-  plan: Plan,
-  stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
-): Readonly<Partial<Record<CourseCode, CourseColor>>> {
-  return {
-    ...stored,
-    ...resolveCourseColors(
-      plan.courses.map((c) => c.courseCode),
-      stored,
-    ),
-  };
-}
-
 export function useCurrentPlan(): CurrentPlan | null {
   const { termId } = useActiveTerm();
   const shared = useShare((s) => s.shared);
@@ -225,7 +208,7 @@ export function useCurrentPlan(): CurrentPlan | null {
           id: `shared-block-${i}`,
           termId,
         })),
-        colors: planColors(plan, { ...colors, ...payload.colors }),
+        colors: sharedPlanColors(plan, payload, colors),
       };
     }
     const plan = plans.find((p) => p.id === activeId);
@@ -236,7 +219,7 @@ export function useCurrentPlan(): CurrentPlan | null {
       termId,
       plan,
       blocks: blocks.filter((b) => b.termId === termId),
-      colors: planColors(plan, colors),
+      colors: planCourseColors(plan, colors),
     };
   }, [termId, shared, plans, blocks, colors, activeId, index]);
 }
@@ -356,19 +339,46 @@ export function usePlanConnections(): readonly Connection[] {
   return connectionsFor(sections, travel, campus);
 }
 
-/** "16 credits" for the plan on screen, or null before it exists. */
+/**
+ * The plan's credits in words ("16 credits"), or null while they'd be wrong:
+ * no plan, or a placed course whose department hasn't loaded yet (it would
+ * count as nothing, "0 credits" then "16"). An empty plan is "0 credits".
+ * The top bar, the Courses panel and a phone's drawer all show this one.
+ */
 export function useCreditsLabel(): string | null {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(current?.termId ?? null);
-  return useMemo(
-    () =>
-      current && catalog
-        ? creditsLabel(planCredits(current.plan, catalog.index))
-        : current
-          ? creditsLabel({ min: 0, max: 0 })
-          : null,
-    [current, catalog],
-  );
+  return useMemo(() => {
+    if (!current) return null;
+    if (current.plan.courses.every((c) => c.sectionCode === null))
+      return creditsLabel({ min: 0, max: 0 });
+    if (!catalog || !placedDeptsLoaded(current.plan, catalog)) return null;
+    return creditsLabel(planCredits(current.plan, catalog.index));
+  }, [current, catalog]);
+}
+
+/**
+ * Whether every placed course's department has loaded (or failed to, or
+ * isn't listed any more), so what the plan shows from them is whole: its
+ * credits, and its classes on the calendar. Before, a placed section draws
+ * nothing and counts nothing ("Nothing on Thursday.", "0 credits").
+ */
+export function placedDeptsLoaded(
+  plan: Pick<Plan, "courses">,
+  catalog: TermCatalog,
+): boolean {
+  if (plan.courses.every((c) => c.sectionCode === null)) return true;
+  if (!catalog.manifest) return false;
+  const listed = new Set(catalog.manifest.departments.map((d) => d.code));
+  return plan.courses.every((c) => {
+    if (c.sectionCode === null) return true;
+    // Its course is in the index: known, even while a poll refetches its
+    // department (its state says "loading" again, its data is still here).
+    if (catalog.index.courses.has(c.courseCode)) return true;
+    const dept = courseDept(c.courseCode);
+    const state = catalog.depts[dept];
+    return !listed.has(dept) || state === "ready" || state === "error";
+  });
 }
 
 const NO_PROBLEMS: readonly Problem[] = [];
@@ -397,13 +407,21 @@ const CHECKING: PlanProblemsState = { problems: NO_PROBLEMS, checking: true };
  */
 export function usePlanProblemsState(): PlanProblemsState {
   const current = useCurrentPlan();
+  // Before the plans (this browser's) or the terms have loaded, there's no
+  // plan yet to check: checking, never "no problems" (review round 6, a
+  // slow phone showed the no-problems check for 2.6s, then 13).
+  const plansLoaded = useWorkspace((s) => s.hydrated);
+  const termsLoaded = useCatalog(
+    (s) => s.terms !== null || s.termsState === "error",
+  );
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();
   // A watched full section is a note, not a problem (withWatches).
   const watched = useWatchedSections(current?.termId ?? null);
   // Memoized on the result's inputs, so consumers get a stable object.
   const inputs = (() => {
-    if (!current) return null;
+    if (!current)
+      return plansLoaded && termsLoaded ? null : ("checking" as const);
     if (current.plan.courses.length === 0) return deptSet("");
     if (!catalog?.manifest) return "checking" as const;
     const depts = catalog.depts;

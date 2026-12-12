@@ -37,6 +37,7 @@ import { Input, Textarea } from "~/ui/input";
 import { GroupHeader } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 import { importTranscript } from "./actions";
@@ -280,7 +281,12 @@ function Row({
             {line.code ?? title}
           </span>
           {kind ? (
-            <span className="shrink-0 rounded-md border border-hairline px-1 text-2xs text-muted">
+            <span
+              className={cn(
+                "shrink-0 border border-hairline px-1 text-2xs text-muted",
+                RADIUS.control,
+              )}
+            >
               {kind}
             </span>
           ) : null}
@@ -626,20 +632,19 @@ function ImportSteps() {
             />
           </WithTooltip>
           {text !== "" ? (
-            <WithTooltip label="Clear the paste">
-              <Button
-                variant="ghost"
-                size="row"
-                onClick={() => {
-                  setTranscriptText("");
-                  input.current?.focus();
-                }}
-                className="ml-auto flex"
-              >
-                <X aria-hidden="true" />
-                Clear the paste
-              </Button>
-            </WithTooltip>
+            // No tooltip: it would only repeat the button's words.
+            <Button
+              variant="ghost"
+              size="row"
+              onClick={() => {
+                setTranscriptText("");
+                input.current?.focus();
+              }}
+              className="ml-auto flex"
+            >
+              <X aria-hidden="true" />
+              Clear the paste
+            </Button>
           ) : null}
         </div>
         {parse && !recognized ? (

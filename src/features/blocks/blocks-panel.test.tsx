@@ -46,7 +46,7 @@ describe("Blocks tab", () => {
     expect(screen.queryByRole("form", { name: "Add block" })).toBeNull();
     expect(
       screen.getByText(
-        /count as busy time for Fits my plan, Problems and Generate/,
+        /count as busy time for Fits my schedule, Problems and Generate/,
       ),
     ).toBeInTheDocument();
     // No place field, ever.
@@ -62,7 +62,7 @@ describe("Blocks tab", () => {
       "aria-pressed",
       "true",
     );
-    await user.click(within(form).getByRole("button", { name: "Gym" }));
+    await user.click(within(form).getByRole("radio", { name: "Gym" }));
     await user.click(within(form).getByRole("button", { name: "Fri" }));
     await pickTime(user, form, "Starts", "5pm");
     await pickTime(user, form, "Ends", "6:30pm");

@@ -176,7 +176,7 @@ export function Composer({
 
   // A Card: one thing that opens in place, with its own action.
   return (
-    <Card className="p-4">
+    <Card size="sm">
       <form
         aria-label={existing ? "Edit your review" : "Write a review"}
         className="flex flex-col gap-4"

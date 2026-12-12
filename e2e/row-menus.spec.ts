@@ -17,11 +17,30 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-/** Its background once its color transition has run. */
-function background(el: Locator) {
+/**
+ * Whether the row shows a fill, once its transitions have run: its own
+ * (while its menu is open, the `menu-open` variant), or its list's gliding
+ * fill resting under it (~/ui/glide: a hovered row's fill is the list's one
+ * gliding fill, not its own background).
+ */
+function lit(el: Locator) {
   return el.evaluate(async (node) => {
-    await Promise.all(node.getAnimations().map((a) => a.finished));
-    return getComputedStyle(node).backgroundColor;
+    const group = node.closest("[data-glide]");
+    const fill = group?.querySelector<HTMLElement>(
+      ":scope > [data-glide-fill]",
+    );
+    const animations = [
+      ...node.getAnimations(),
+      ...(fill?.getAnimations() ?? []),
+    ];
+    await Promise.all(animations.map((a) => a.finished));
+    const own = getComputedStyle(node).backgroundColor;
+    if (own !== "rgba(0, 0, 0, 0)" && own !== "transparent") return true;
+    if (!fill) return false;
+    if (fill.dataset.shown !== "true") return false;
+    const a = fill.getBoundingClientRect();
+    const b = node.getBoundingClientRect();
+    return Math.abs(a.top - b.top) < 2 && Math.abs(a.height - b.height) < 2;
   });
 }
 
@@ -48,10 +67,9 @@ test("a Courses row stays lit while its menu is open", async ({ page }) => {
 
   const away = await awayFromRows(page);
   await away();
-  const rest = await background(row);
+  expect(await lit(row)).toBe(false);
   await row.hover();
-  const lit = await background(row);
-  expect(lit).not.toBe(rest);
+  await expect.poll(() => lit(row)).toBe(true);
 
   // Its ⋯ menu, with the pointer gone from the row.
   await page.getByRole("button", { name: "Actions for STAT400" }).click();
@@ -59,19 +77,25 @@ test("a Courses row stays lit while its menu is open", async ({ page }) => {
   await expect(menu).toBeVisible();
   await away();
   await expect(menu).toBeVisible();
-  await expect.poll(() => background(row)).toBe(lit);
-  await page.keyboard.press("Escape");
+  await expect.poll(() => lit(row)).toBe(true);
+  // Closed by the pointer (a press away only closes it): the keyboard's
+  // Escape hands focus, and its ring and the list's fill, back to ⋯.
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(menu).toBeHidden();
-  await expect.poll(() => background(row)).toBe(rest);
+  await expect.poll(() => lit(row)).toBe(false);
 
   // Its right-click menu.
   await name.click({ button: "right" });
   await expect(menu).toBeVisible();
   await away();
-  await expect.poll(() => background(row)).toBe(lit);
-  await page.keyboard.press("Escape");
+  await expect.poll(() => lit(row)).toBe(true);
+  // Closed by the pointer (a press away only closes it): the keyboard's
+  // Escape hands focus, and its ring and the list's fill, back to ⋯.
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(menu).toBeHidden();
-  await expect.poll(() => background(row)).toBe(rest);
+  await expect.poll(() => lit(row)).toBe(false);
 
   // Another row stays as it was.
   const other = page
@@ -80,6 +104,6 @@ test("a Courses row stays lit while its menu is open", async ({ page }) => {
   await page.getByRole("button", { name: "Actions for STAT400" }).click();
   await expect(menu).toBeVisible();
   await away();
-  await expect.poll(() => background(other)).toBe(rest);
+  await expect.poll(() => lit(other)).toBe(false);
   await page.keyboard.press("Escape");
 });

@@ -1,10 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+/* Geist, and the stand-in that holds its room until it's in. */
+@import "./styles/fonts.css";
 @import "@fontsource-variable/geist-mono";
 /* Navigations' push, pop and tab (docs/decisions.md, "Motion through view
    transitions"). */
 @import "./styles/transitions.css";
+
+/* reference/ is read-only material (shadcn's Rhea source, the prototype):
+   its class strings mustn't reach the app's CSS. */
+@source not "../reference";
 
 /*
  * Design tokens: the hybrid (docs/DESIGN.md §7, docs/design/hybrid.md):
@@ -36,14 +41,21 @@
  * set (they do set data-popup-open); a row that is its own right-click menu's
  * target carries the kit's data-menu-open (~/ui/action-menu).
  */
+/*
+ * Pressed: `:active`, or a finger's press the page marked on the frame it
+ * touched (`data-touch-press`, ~/lib/press-state), since browsers hold
+ * `:active` back from a touch (docs/RULES.md, P6). `group-active:` follows.
+ */
+@custom-variant active (&:is(:active, [data-touch-press]));
+
 @custom-variant menu-open (
   &:is([data-menu-open], :has([aria-haspopup][aria-expanded="true"]))
 );
 
 @theme inline {
   --font-sans:
-    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+    "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-bg: var(--bg);
@@ -51,7 +63,14 @@
   --color-band: var(--band);
   --color-band-soft: var(--band-soft);
   --color-raised: var(--raised);
+  --color-popover: var(--popover);
   --color-hover: var(--hover);
+  /*
+   * Hover at 60% (docs/RULES.md, C3): what's under the pointer, and the
+   * gliding fill, sit lighter than what's current, which takes the full
+   * hover surface and a medium weight. Never darker than `hover`.
+   */
+  --color-hover-weak: color-mix(in oklab, var(--hover) 60%, transparent);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
   --color-keyline: var(--keyline);
@@ -72,6 +91,7 @@
   --color-shared: var(--shared);
   --color-shared-soft: var(--shared-soft);
   --color-grid: var(--grid);
+  --color-scrim: var(--scrim);
   /*
    * The product you're in (`data-product` on <html>, src/routes/__root.tsx):
    * its hue fills primary actions and current things, with `primary-fg` on
@@ -281,7 +301,8 @@
  * docs/decisions.md). Weights: 400 body, 500 labels, names and buttons
  * (`font-medium`), 600 titles (`font-semibold`); 700 only in the wordmark.
  *
- *   text-2xs   10/13  calendar blocks, rail labels, badges only
+ *   text-2xs   10/13  calendar blocks, rail labels, badges only; the floor:
+ *                     nothing is set smaller (owner, review round 10)
  *   text-xs    12/16  meta: counts, freshness, footnotes, chips, menu labels
  *   text-sm    14/20  primary text, body, rows, controls, buttons
  *   text-base  16/24  the drill-in title, a page's section titles (PageSection)
@@ -338,6 +359,13 @@
   --band: #f2f0e5; /* base-50 */
   --band-soft: #f8f6ea;
   --raised: #fffcf0; /* paper */
+  /*
+   * Menus, selects, popovers and dialogs: Rhea's popover surface, a step
+   * off the page so a floating layer's edge reads against it (docs/RULES.md,
+   * R3). Rhea's is white on a white page, lifted by its ring and shadow;
+   * ours is white on paper.
+   */
+  --popover: #ffffff;
   --hover: #e6e4d9; /* base-100 */
   --hairline: #dad8ce; /* base-150 */
   --hairline-strong: #b7b5ac; /* base-300 */
@@ -386,6 +414,11 @@
   --shared: #af3029; /* red-600 */
   --shared-soft: #ffe1d5; /* red-50 */
   --grid: #e6e4d9; /* base-100 */
+  /*
+   * What a sheet dims the page with: black, in both themes, so the page
+   * behind goes darker, never grayer (Rhea's overlay is black too).
+   */
+  --scrim: rgb(0 0 0 / 0.2);
   /* Behind a page scaled back under a sheet: ink, in both themes, as iOS. */
   --indent: #100f0f; /* black */
 
@@ -475,6 +508,7 @@
   --band: #232221;
   --band-soft: #1a1918;
   --raised: #1c1b1a; /* base-950 */
+  --popover: #1c1b1a; /* base-950, over the page's black */
   --hover: #282726; /* base-900 */
   --hairline: #343331; /* base-850 */
   --hairline-strong: #575653; /* base-700 */
@@ -498,6 +532,7 @@
   --shared: #e8705f; /* red-300 */
   --shared-soft: #3e1715; /* red-900 */
   --grid: #282726; /* base-900 */
+  --scrim: rgb(0 0 0 / 0.5);
 
   --shadow-ink: rgb(0 0 0 / 0.5);
 
@@ -566,125 +601,92 @@
 }
 
 /*
- * Course tints, one set per COURSE_COLORS id (src/core/schema/local.ts),
- * named as `courseColorTokens()` in ~/core/color names them. A soft tint
- * with a readable ink and a bar (docs/design/hybrid.md §1):
- *   -bg      the fill: the 50 step (dark: the 950 step, 70% into black)
- *   -ring    a placed block's 1px ring: 150 (dark: 900)
- *   -fg      the code and words on it: 900 (dark: 100), 11:1 or better
- *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark: 400)
+ * Course tints, one set per COURSE_PALETTE color (~/core/color), named as
+ * `courseColorTokens()` names them; the four retired ids paint with their
+ * stand-in's tokens (`RETIRED_COURSE_COLORS`). A soft tint with a readable
+ * ink and a bar (docs/design/hybrid.md §1):
+ *   -bg      the fill: oklch(0.895 0.085 h) (dark: oklch(0.295 0.09 h)),
+ *            h the hue of the course's -border, sRGB-clipped. One
+ *            lightness for all six, so every course weighs the same; light
+ *            enough to stand 1.25:1 off the page under 4.5:1 words, with
+ *            the chroma that keeps every two fills deltaEOK 0.06 apart
+ *            (src/features/calendar/tint-palette.test.ts)
+ *   -ring    a placed block's 1px ring: oklch(0.81 0.095 h) (dark:
+ *            oklch(0.43 0.1 h)), louder than the grid's hairlines, every
+ *            two 0.07 apart
+ *   -fg      the code and words on it: 900 (dark: 100), 10:1 or better
+ *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark:
+ *            400), every two 0.10 apart
  *   -dot     the course dot in lists: the bar's color
- * Flexoki has eight hues and red means an error here, so three ids are the
- * oklab midpoint of two neighbors, placed in Flexoki's widest hue gaps; the
- * ten sit at least 20° of hue apart.
- *   orange  orange          teal    cyan
- *   amber   yellow          cyan    cyan + blue
- *   lime    green           blue    blue
- *   green   green + cyan    indigo  blue + purple (52/48, so it sits
- *                                  20° from each)
- *   violet  purple          pink    magenta
+ * Six hues, not more: at a fill's lightness sRGB has too little chroma
+ * round blue, violet, pink and orange for a seventh to stay 0.06 from its
+ * neighbours (review r9). Red means an error here; the rest are Flexoki's,
+ * four of them oklab mixes nudged to even out the gaps:
+ *   orange  orange                  blue    cyan + blue (45/55)
+ *   amber   yellow + green (75/25)  violet  purple + blue (90/10)
+ *   green   green + cyan (60/40)    pink    magenta
  */
 :root {
-  --course-orange-bg: #ffe7ce;
-  --course-orange-ring: #fcc192;
+  --course-orange-bg: #ffd1bb;
+  --course-orange-ring: #f4ae8c;
   --course-orange-fg: #40200d;
   --course-orange-border: #cb6120;
   --course-orange-dot: #cb6120;
-  --course-amber-bg: #faeec6;
-  --course-amber-ring: #f1d67e;
-  --course-amber-fg: #3a2d04;
-  --course-amber-border: #be9207;
-  --course-amber-dot: #be9207;
-  --course-lime-bg: #edeecf;
-  --course-lime-ring: #cdd597;
-  --course-lime-fg: #252d09;
-  --course-lime-border: #768d21;
-  --course-lime-dot: #768d21;
-  --course-green-bg: #e5f0da;
-  --course-green-ring: #b9dab4;
-  --course-green-fg: #1d2e1d;
-  --course-green-border: #5a9361;
-  --course-green-dot: #5a9361;
-  --course-teal-bg: #ddf1e4;
-  --course-teal-ring: #a2dece;
-  --course-teal-fg: #122f2c;
-  --course-teal-border: #2f968d;
-  --course-teal-dot: #2f968d;
-  --course-cyan-bg: #dfefe8;
-  --course-cyan-ring: #a7d7d8;
-  --course-cyan-fg: #122a34;
-  --course-cyan-border: #2e84a1;
-  --course-cyan-dot: #2e84a1;
-  --course-blue-bg: #e1eceb;
-  --course-blue-ring: #abcfe2;
-  --course-blue-fg: #12253b;
-  --course-blue-border: #3171b2;
-  --course-blue-dot: #3171b2;
-  --course-indigo-bg: #e8ebeb;
-  --course-indigo-ring: #bfcde4;
-  --course-indigo-fg: #1d213a;
-  --course-indigo-border: #5769b3;
-  --course-indigo-dot: #5769b3;
-  --course-violet-bg: #f0eaec;
-  --course-violet-ring: #d3cae6;
-  --course-violet-fg: #261c39;
-  --course-violet-border: #735eb5;
-  --course-violet-dot: #735eb5;
-  --course-pink-bg: #fee4e5;
-  --course-pink-ring: #f9b9cf;
+  --course-amber-bg: #eedc9c;
+  --course-amber-ring: #d4c178;
+  --course-amber-fg: #2e2604; /* past 900, so a 70% line clears 4.5:1 */
+  --course-amber-border: #ad9112;
+  --course-amber-dot: #ad9112;
+  --course-green-bg: #beebb6;
+  --course-green-ring: #a0d197;
+  --course-green-fg: #1e2e1a;
+  --course-green-border: #609257;
+  --course-green-dot: #609257;
+  --course-blue-bg: #ade6ff;
+  --course-blue-ring: #7acef0;
+  --course-blue-fg: #122a35;
+  --course-blue-border: #2f83a2;
+  --course-blue-dot: #2f83a2;
+  --course-violet-bg: #dad7ff;
+  --course-violet-ring: #beb7fb;
+  --course-violet-fg: #241d39;
+  --course-violet-border: #6e60b5;
+  --course-violet-dot: #6e60b5;
+  --course-pink-bg: #ffcbe3;
+  --course-pink-ring: #f0a8ca;
   --course-pink-fg: #39172b;
   --course-pink-border: #b74583;
   --course-pink-dot: #b74583;
 }
 
 .dark {
-  --course-orange-bg: #20150f;
-  --course-orange-ring: #40200d;
+  --course-orange-bg: #4c1c00;
+  --course-orange-ring: #7b3c18;
   --course-orange-fg: #fed3af;
   --course-orange-border: #da702c;
   --course-orange-dot: #da702c;
-  --course-amber-bg: #1e190b;
-  --course-amber-ring: #3a2d04;
-  --course-amber-fg: #f6e2a0;
-  --course-amber-border: #d0a215;
-  --course-amber-dot: #d0a215;
-  --course-lime-bg: #17190d;
-  --course-lime-ring: #252d09;
-  --course-lime-fg: #dde2b2;
-  --course-lime-border: #879a39;
-  --course-lime-dot: #879a39;
-  --course-green-bg: #141a13;
-  --course-green-ring: #1d2e1d;
-  --course-green-fg: #cee5c6;
-  --course-green-border: #68a373;
-  --course-green-dot: #68a373;
-  --course-teal-bg: #111a19;
-  --course-teal-ring: #122f2c;
-  --course-teal-fg: #bfe8d9;
-  --course-teal-border: #3aa99f;
-  --course-teal-dot: #3aa99f;
-  --course-cyan-bg: #10191b;
-  --course-cyan-ring: #122a34;
-  --course-cyan-fg: #c3e3e1;
-  --course-cyan-border: #3e98af;
-  --course-cyan-dot: #3e98af;
-  --course-blue-bg: #10171e;
-  --course-blue-ring: #12253b;
-  --course-blue-fg: #c6dde8;
-  --course-blue-border: #4385be;
-  --course-blue-dot: #4385be;
-  --course-indigo-bg: #13151e;
-  --course-indigo-ring: #1d213a;
-  --course-indigo-fg: #d4dbe8;
-  --course-indigo-border: #6b82c3;
-  --course-indigo-dot: #6b82c3;
-  --course-violet-bg: #17141d;
-  --course-violet-ring: #261c39;
-  --course-violet-fg: #e2d9e9;
-  --course-violet-border: #8b7ec8;
-  --course-violet-dot: #8b7ec8;
-  --course-pink-bg: #1e1219;
-  --course-pink-ring: #39172b;
+  --course-amber-bg: #362c00;
+  --course-amber-ring: #5f4e00;
+  --course-amber-fg: #f0e2a5;
+  --course-amber-border: #bea023;
+  --course-amber-dot: #bea023;
+  --course-green-bg: #0c3704;
+  --course-green-ring: #2e5d25;
+  --course-green-fg: #d1e5c2;
+  --course-green-border: #6fa169;
+  --course-green-dot: #6fa169;
+  --course-blue-bg: #003242;
+  --course-blue-ring: #005873;
+  --course-blue-fg: #c3e2e1;
+  --course-blue-border: #3f96b1;
+  --course-blue-dot: #3f96b1;
+  --course-violet-bg: #2c2256;
+  --course-violet-ring: #4f4583;
+  --course-violet-fg: #dfd9e9;
+  --course-violet-border: #857fc7;
+  --course-violet-dot: #857fc7;
+  --course-pink-bg: #4b1533;
+  --course-pink-ring: #773658;
   --course-pink-fg: #fccfda;
   --course-pink-border: #ce5d97;
   --course-pink-dot: #ce5d97;
@@ -779,6 +781,68 @@
     touch-action: manipulation;
   }
   /*
+   * The pointer cursor on everything you can press (docs/RULES.md, P1):
+   * shadcn create's `pointer` option, widened to every interactive role.
+   * A tooltip alone doesn't make words pressable: a tooltip's trigger gets
+   * the pointer only when it's a control by its own tag or role.
+   * Zero specificity, so a control's own cursor (a grab handle, a resize
+   * edge) wins. Text fields keep the text cursor.
+   */
+  :where(
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    a[href],
+    select,
+    summary,
+    label[for],
+    label:has(input[type="checkbox"], input[type="radio"]),
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    input[type="file"],
+    input[type="color"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="link"],
+    [data-slot$="trigger"]:not([data-slot="tooltip-trigger"])
+  ) {
+    cursor: pointer;
+  }
+  /* A field you type in keeps the text cursor, even as a tooltip's trigger. */
+  :where(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="color"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    ),
+    textarea,
+    [contenteditable="true"]
+  ) {
+    cursor: text;
+  }
+  /*
+   * What can't be pressed right now says so, and so does a tooltip's
+   * wrapper around it (a disabled button can't show its own tooltip).
+   */
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled],
+  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]),
+  [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) * {
+    cursor: not-allowed;
+  }
+  /*
    * Each is its own stacking context, so it paints in the positioned layer
    * in DOM order: the page's wrapper (`data-sheet-indent`, ui/sheet-indent)
    * covers the fixed ink layer behind it that shows when a sheet scales the
@@ -838,17 +902,95 @@
  * buttons press into their shadow instead (~/ui/button).
  */
 @layer utilities {
-  .hover\:bg-hover:active,
-  .hover\:bg-hover\/50:active {
+  .hover\:bg-hover:is(:active, [data-touch-press]),
+  .hover\:bg-hover\/50:is(:active, [data-touch-press]) {
     background-color: var(--hover);
     transition-duration: 0s;
   }
-  .hover\:text-fg:active {
+  .hover\:text-fg:is(:active, [data-touch-press]) {
     color: var(--fg);
     transition-duration: 0s;
   }
-  .hover\:underline:active {
+  .hover\:underline:is(:active, [data-touch-press]) {
     text-decoration-line: underline;
+  }
+}
+
+/*
+ * A row's hover is the weak hover (C3), whatever `hover:bg-hover` its caller
+ * wrote; a row that asks for no hover (it does nothing) gets none. A
+ * selected row keeps its own fill. A list row's current one (`ListRow`'s
+ * `data-state="current"`, whose fill is the weak hover) keeps it under the
+ * pointer too: its caller's `hover:bg-hover` turned it solid, darker than
+ * a hovered neighbour (Plan's Samples, review r10; C3: hovering a selected
+ * row changes nothing).
+ */
+@layer utilities {
+  /* Not while it's pressed: a press is the soft gray, at once (the press
+     states above), which this outranked, so a tapped row showed only the
+     weak hover's fade beginning (review round 9). */
+  [data-glide-item][class*="hover:bg-hover"]:not(
+    [aria-current],
+    [aria-selected="true"],
+    :active,
+    [data-touch-press]
+  ):hover {
+    background-color: var(--color-hover-weak);
+  }
+}
+
+/*
+ * Inside a gliding group (~/ui/glide), the group's one fill is the hover:
+ * an item's own `hover:bg-hover` would paint a second one, a beat ahead of
+ * the slide. A current or selected item keeps its fill, above the glide's.
+ */
+@layer utilities {
+  [data-glide]
+    [data-glide-item]:not(
+      [data-state="current"],
+      [aria-current],
+      [aria-selected="true"]
+    ):hover,
+  /* An item the keyboard highlights (a listbox's active option) is the
+     glide's too: one layer, never its own fill on top. */
+  [data-glide] [data-glide-item][data-state="previewed"],
+  [data-glide]
+    > :is(button, a[href]):not(
+      [data-state="current"],
+      [aria-current],
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-checked="true"],
+      [aria-expanded="true"],
+      [data-popup-open]
+    ):hover,
+  /* A group whose controls sit inside wrappers (the bar's right end):
+     every one of its controls, at any depth. */
+  [data-glide][data-glide-deep]
+  :is(button, a[href]):not(
+    [data-state="current"],
+    [aria-current],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [aria-expanded="true"],
+    [data-popup-open]
+  ):hover {
+    background-color: transparent;
+  }
+}
+
+/*
+ * A selected item whose look is the hover's own fill (C3), with the gliding
+ * fill over it (~/ui/glide, `data-glide-covered`): the fill stands in for
+ * the item's copy, so the two never stack into a darker one. At once, so
+ * the fill sliding in never meets a copy fading out; the item's own
+ * transition brings its copy back once the fill moves on.
+ */
+@layer utilities {
+  [data-glide] [data-glide-covered] {
+    background-color: transparent;
+    transition-duration: 0s;
   }
 }
 
@@ -928,6 +1070,42 @@
 }
 
 /*
+ * As wide as its words, rounded up to a whole pixel: a control whose width
+ * is its text's (a name, "Sign in") would otherwise be 70.88px wide and put
+ * every control after it on half pixels, with blurred edges (docs/RULES.md,
+ * L6; review round 10). Where `calc-size` isn't known, plain max-content.
+ */
+@utility w-whole {
+  width: max-content;
+  width: calc-size(max-content, round(up, size, 1px));
+}
+
+/*
+ * At least as wide as its words, rounded up to a whole pixel, and free to
+ * stretch: a segment in a track of equal columns (`auto-cols-fr`), whose
+ * columns then come out whole (review round 11: three 67.25px segments
+ * at x 1057.25, 1124.5 and 1191.75).
+ */
+@utility min-w-whole {
+  min-width: max-content;
+  min-width: calc-size(max-content, round(up, size, 1px));
+}
+
+/*
+ * A popup's width, rounded up to a whole pixel: as wide as its words, no
+ * wider than the room it has (`fit-content`, what it is anyway), so it's
+ * never a fraction wide and, placed by an edge, its rows and segments land
+ * on whole pixels (docs/RULES.md, L6; review round 11: the term menu
+ * 244.17px wide, the theme's segments at x 1057.25). Every kit popup
+ * (`POSITIONER`'s `data-floating`); a width of its own, any utility, wins.
+ */
+@layer components {
+  :where([data-floating]) > :where(*) {
+    width: calc-size(fit-content, round(up, size, 1px));
+  }
+}
+
+/*
  * Emphasis (docs/DESIGN.md §7.8): more important is darker and bolder, and
  * a heading is never lighter than what it heads. The kit's slots set it;
  * these are for words the kit has no slot for. They set ink and weight; the
@@ -985,11 +1163,13 @@
   --sidebar-max: 480px;
 }
 
-/* A tablet keeps the calendar wide enough: the default is the minimum there
-   (COMPACT_SIDEBAR_QUERY in sidebar-width.ts). A saved width is set inline. */
+/* A tablet keeps the calendar wide enough: the sidebar is the minimum there,
+   a saved width (set inline) included (COMPACT_SIDEBAR_QUERY in
+   sidebar-width.ts; owner, review round 14). */
 @media (max-width: 1023px) {
   :root {
     --sidebar-width: 320px;
+    --sidebar-max: 320px;
   }
 }
 
@@ -1048,6 +1228,40 @@
   scrollbar-color: var(--hairline-strong) transparent;
 }
 
+/*
+ * A popup that scrolls says so (MENU_POPUP, the select's list): a shade and
+ * a hairline at each edge with more past it. The shades stay put (`scroll`) while two
+ * covers in the popup's own color ride the content's ends (`local`): at an
+ * end the cover hides its shade, and once that end scrolls away the shade
+ * shows. Pure CSS, so it holds in every browser and costs no listener; the
+ * items are transparent and the gliding fill sits above the background.
+ */
+@utility scroll-cue {
+  --scroll-cue-shade: light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.9));
+  background:
+    linear-gradient(var(--popover) 30%, transparent) top / 100% 2.5rem no-repeat
+    local,
+    linear-gradient(transparent, var(--popover) 70%) bottom / 100% 2.5rem
+    no-repeat local,
+    radial-gradient(
+      farthest-side at 50% 0,
+      var(--scroll-cue-shade),
+      transparent
+    )
+    top / 100% 0.875rem no-repeat scroll,
+    radial-gradient(
+      farthest-side at 50% 100%,
+      var(--scroll-cue-shade),
+      transparent
+    )
+    bottom / 100% 0.875rem no-repeat scroll,
+    linear-gradient(var(--hairline), var(--hairline)) top / 100% 1px no-repeat
+    scroll,
+    linear-gradient(var(--hairline), var(--hairline)) bottom / 100% 1px
+    no-repeat scroll,
+    var(--popover);
+}
+
 /* Blocks on the calendar: neutral diagonal hatching (the prototype's "stripes"). */
 @utility stripes {
   background-image: repeating-linear-gradient(
@@ -1068,6 +1282,16 @@
   select {
     font-size: max(16px, 1rem);
   }
+}
+
+/*
+ * One focus ring for every control in the family bar: the kit's buttons'
+ * (~/ui/button), on the wordmark, the tabs, the term, the plans and the
+ * status too (review round 9: the browser's dark outline on some, the
+ * kit's halo on the rest).
+ */
+[data-slot="app-bar"] :is(a[href], button):focus-visible {
+  @apply outline-hidden ring-3 ring-ring/30;
 }
 
 /*
@@ -1092,7 +1316,10 @@
   }
   [data-slot="app-bar"] :is(a[href], button) {
     position: relative;
-    min-width: 32px;
+    /* The bar's one control size (docs/RULES.md, L6); the 44px target
+       below reaches past it. 32px left a real button 4px wider than its
+       first paint's placeholder span (the gate's frame-same, round 8). */
+    min-width: 28px;
   }
   [data-slot="app-bar"] :is(a[href], button)::after {
     content: "";
@@ -1130,6 +1357,7 @@
   /* Pressed, current and selected controls: rail tabs, plan tabs, chips,
      day toggles, the current section row and a list's highlighted option. */
   button[aria-pressed="true"],
+  button[role="radio"][aria-checked="true"],
   [aria-current]:not([aria-current="false"]):is(button, li, a),
   [role="option"][aria-selected="true"],
   [data-state="current"],

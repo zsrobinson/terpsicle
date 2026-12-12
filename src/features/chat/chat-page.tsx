@@ -29,6 +29,7 @@ import { chatTabTitle } from "~/core/seo/chat-title";
 import { useAccount } from "~/features/auth/account-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
+import { bootSignedIn } from "~/lib/boot-hints";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { type BackTo, PageHeader } from "~/ui/page-header";
@@ -110,7 +111,14 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
         current="chat"
         feedback={feedbackProduct(path)}
         pathname={path}
-        context={app ? <ChatTermLabel /> : null}
+        // While the account answers, a browser signed in last time draws
+        // the signed-in bar from the first frame (~/lib/boot-hints), rather
+        // than a bare bar that changes when it answers (review round 7).
+        context={
+          app || (status === "loading" && bootSignedIn()) ? (
+            <ChatTermLabel />
+          ) : null
+        }
       />
       {status === "loading" ? (
         <ProductPage width="full" className="md:flex-row">
@@ -369,10 +377,10 @@ function NoClasses({
       className={className}
       mark={<Mark id="chat" size={40} />}
       title="Your rooms come from your schedule"
-      line="Add classes to a plan in Schedule, or find any course to open its room."
+      line="Add classes to a schedule in Schedule, or find any course to open its room."
       primary={{
         label: <IntegrationLabel product="schedule" />,
-        hint: "Add classes to a plan",
+        hint: "Add classes to a schedule",
         to: SCHEDULE_PATH,
       }}
       secondary={{

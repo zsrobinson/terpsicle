@@ -118,31 +118,43 @@ describe("SidebarResizeHandle", () => {
     });
     afterEach(() => vi.restoreAllMocks());
 
-    it("draws the default at the minimum, so the calendar keeps its room", async () => {
+    it("draws the sidebar at the minimum, with no edge to drag", () => {
       // An 820px iPad: 360px left the calendar about 400px.
-      const handle = renderHandle();
+      render(
+        <TooltipProvider>
+          <SchedulerHandle />
+        </TooltipProvider>,
+      );
       expect(cssWidth()).toBe("320px");
-      expect(handle).toHaveAttribute("aria-valuenow", "320");
+      expect(screen.queryByRole("separator")).toBeNull();
       // Nothing saved: a desktop visit still gets 360.
       expect(window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)).toBeNull();
-      // Keys step from what's on screen.
-      handle.focus();
-      await userEvent.setup().keyboard("{ArrowRight}");
-      expect(useUi.getState().sidebarWidth).toBe(336);
     });
 
-    it("keeps a width the user chose", () => {
+    it("holds a width chosen on a wider screen to the minimum, and keeps it for there", () => {
+      // Review round 14: a saved 367px left a 768px window's days 54px.
       useUi.getState().setSidebarWidth(400);
-      renderHandle();
-      expect(cssWidth()).toBe("400px");
+      render(
+        <TooltipProvider>
+          <SchedulerHandle />
+        </TooltipProvider>,
+      );
+      expect(cssWidth()).toBe("320px");
+      expect(useUi.getState().sidebarWidth).toBe(400);
+      expect(window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)).toBe(
+        "400",
+      );
     });
   });
 });
 
 describe("shownSidebarWidth", () => {
-  it("swaps only the default, only when compact", () => {
+  it("caps any width at the minimum on a tablet, and only there", () => {
     expect(shownSidebarWidth(360, true)).toBe(320);
     expect(shownSidebarWidth(360, false)).toBe(360);
-    expect(shownSidebarWidth(400, true)).toBe(400);
+    // Review round 14: a saved 367px left a 768px window's days 54px.
+    expect(shownSidebarWidth(367, true)).toBe(320);
+    expect(shownSidebarWidth(400, true)).toBe(320);
+    expect(shownSidebarWidth(400, false)).toBe(400);
   });
 });

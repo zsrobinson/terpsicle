@@ -13,6 +13,15 @@ import {
 import { quietTooltips, TooltipProvider } from "~/ui/tooltip";
 import { Grades } from "./grades";
 
+/** A chip's words: the face you see, not the unseen copy that sets its width. */
+function chipNames(group: HTMLElement): string[] {
+  return within(group)
+    .getAllByRole("radio")
+    .map(
+      (r) => r.querySelector(":scope > :not([aria-hidden])")?.textContent ?? "",
+    );
+}
+
 // Three instructors in PlanetTerp's history; only Ada Brandt teaches this term.
 const course = aCourse({
   sections: [aSection({ instructors: ["Ada Brandt"] })],
@@ -48,11 +57,10 @@ describe("Grades", () => {
     const user = userEvent.setup();
     renderGrades();
     const chips = screen.getByRole("radiogroup", { name: "Whose grades" });
+    expect(chipNames(chips)).toEqual(["All instructors", "Ada Brandt"]);
     expect(
-      within(chips)
-        .getAllByRole("radio")
-        .map((r) => r.textContent),
-    ).toEqual(["All instructors", "Ada Brandt"]);
+      within(chips).getByRole("radio", { name: "All instructors" }),
+    ).toHaveAttribute("aria-checked", "true");
     const sentence = () => screen.getByText(/got an A or B/).textContent;
     const everyone = sentence();
 
@@ -63,9 +71,15 @@ describe("Grades", () => {
       screen.getAllByRole("menuitemradio").map((i) => i.textContent),
     ).toEqual(["Ben Cole", "Cy Ames"]);
     await user.click(screen.getByRole("menuitemradio", { name: "Ben Cole" }));
+    // The menu's chip keeps its words (R-C) and names the pick; no chip
+    // is checked, and the line under the bars says whose grades these are.
     expect(
-      within(chips).getByRole("button", { name: /Ben Cole/ }),
+      within(chips).getByRole("button", { name: "Past instructors: Ben Cole" }),
     ).toBeInTheDocument();
+    expect(
+      within(chips).getByRole("radio", { name: "All instructors" }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText(/^Ben Cole: /)).toBeInTheDocument();
     expect(sentence()).not.toBe(everyone);
   });
 
@@ -102,11 +116,7 @@ describe("Grades", () => {
       </TooltipProvider>,
     );
     const chips = screen.getByRole("radiogroup", { name: "Whose grades" });
-    expect(
-      within(chips)
-        .getAllByRole("radio")
-        .map((r) => r.textContent),
-    ).toEqual(["All instructors"]);
+    expect(chipNames(chips)).toEqual(["All instructors"]);
     await user.click(
       within(chips).getByRole("button", { name: /This term's 6/ }),
     );
@@ -116,8 +126,15 @@ describe("Grades", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "Di Lee" }));
     // The menu's button names who's shown.
     expect(
-      within(chips).getByRole("button", { name: /Di Lee/ }),
+      within(chips).getByRole("button", { name: "This term's 6: Di Lee" }),
     ).toBeInTheDocument();
+  });
+
+  it("draws no tooltip on a chip whose words are whole", () => {
+    renderGrades();
+    const chips = screen.getByRole("radiogroup", { name: "Whose grades" });
+    for (const chip of within(chips).getAllByRole("radio"))
+      expect(chip).not.toHaveAttribute("data-tooltip");
   });
 
   it("draws the bars under the sentence", () => {

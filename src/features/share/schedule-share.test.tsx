@@ -35,7 +35,9 @@ describe("Share, over the calendar", () => {
     const { user } = await renderPlanTab([], "courses");
     stubClipboard();
     await user.click(screen.getByRole("button", { name: "Share" }));
-    const popover = await screen.findByRole("dialog", { name: "Share Plan A" });
+    const popover = await screen.findByRole("dialog", {
+      name: "Share Schedule A",
+    });
     const field = within(popover).getByRole("textbox", { name: "Share link" });
     expect(field).toHaveAttribute("readonly");
     const url = new URL((field as HTMLInputElement).value);
@@ -43,7 +45,7 @@ describe("Share, over the calendar", () => {
     const decoded = decodeShare(url.searchParams.get(SHARE_PARAM) ?? "");
     expect(decoded.ok && decoded.payload).toMatchObject({
       termId: fixtureTermId,
-      name: "Plan A",
+      name: "Schedule A",
       sections: [
         "CMSC351-0301",
         "CMSC330-0103",
@@ -55,7 +57,7 @@ describe("Share, over the calendar", () => {
     });
     // It says what the link is: a copy in the URL, not a live view.
     expect(popover).toHaveTextContent(
-      "The link holds a copy of this plan in the URL itself, so it won't change when you edit the plan later.",
+      "The link holds a copy of this schedule in the URL itself, so it won't change when you edit the schedule later.",
     );
 
     await user.click(
@@ -110,7 +112,7 @@ describe("Share, over the calendar", () => {
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       // Nothing goes anywhere until they press a button in it.
       expect(share).not.toHaveBeenCalled();
@@ -139,7 +141,7 @@ describe("Share, over the calendar", () => {
       stubClipboard();
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       await user.click(
         within(popover).getByRole("button", { name: "Share link" }),
@@ -155,7 +157,7 @@ describe("Share, over the calendar", () => {
       stubClipboard();
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       await user.click(
         within(popover).getByRole("button", { name: "Share link" }),
@@ -168,7 +170,7 @@ describe("Share, over the calendar", () => {
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       const button = within(popover).getByRole("button", {
         name: "Share picture",
@@ -185,7 +187,7 @@ describe("Share, over the calendar", () => {
         }),
       );
       const [file] = share.mock.calls[0]?.[0].files ?? [];
-      expect(file?.name).toBe("Plan A week.png");
+      expect(file?.name).toBe("Schedule A week.png");
       expect(file?.type).toBe("image/png");
     });
 
@@ -194,7 +196,7 @@ describe("Share, over the calendar", () => {
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       expect(
         within(popover).getByRole("button", { name: "Share link" }),
@@ -215,7 +217,7 @@ describe("Share, over the calendar", () => {
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
       expect(
-        await screen.findByRole("dialog", { name: "Share Plan A" }),
+        await screen.findByRole("dialog", { name: "Share Schedule A" }),
       ).toBeVisible();
       expect(share).not.toHaveBeenCalled();
     } finally {
@@ -228,7 +230,9 @@ describe("Share, over the calendar", () => {
     const { user } = await renderPlanTab([], "courses");
     stubClipboard();
     await user.click(screen.getByRole("button", { name: "Share" }));
-    const popover = await screen.findByRole("dialog", { name: "Share Plan A" });
+    const popover = await screen.findByRole("dialog", {
+      name: "Share Schedule A",
+    });
     await user.click(
       within(popover).getByRole("button", { name: "Copy link" }),
     );
@@ -288,10 +292,10 @@ describe("Share, over the calendar", () => {
       stubPictureClipboard();
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       expect(
-        within(popover).getByRole("img", { name: "Plan A's week" }),
+        within(popover).getByRole("img", { name: "Schedule A's week" }),
       ).toBeVisible();
       await user.click(
         within(popover).getByRole("button", { name: "Copy picture" }),
@@ -316,15 +320,15 @@ describe("Share, over the calendar", () => {
       stubClipboard();
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       await user.click(
         within(popover).getByRole("button", { name: "Copy picture" }),
       );
       expect(
-        await screen.findByText("Downloaded Plan A week.png"),
+        await screen.findByText("Downloaded Schedule A week.png"),
       ).toBeVisible();
-      expect(names).toEqual(["Plan A week.png"]);
+      expect(names).toEqual(["Schedule A week.png"]);
       expect(track).toHaveBeenCalledWith("share_picture_made", {
         via: "download",
       });
@@ -337,15 +341,15 @@ describe("Share, over the calendar", () => {
       stubPictureClipboard();
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       await user.click(
         within(popover).getByRole("button", { name: "Copy picture" }),
       );
       expect(
-        await screen.findByText("Downloaded Plan A week.png"),
+        await screen.findByText("Downloaded Schedule A week.png"),
       ).toBeVisible();
-      expect(names).toEqual(["Plan A week.png"]);
+      expect(names).toEqual(["Schedule A week.png"]);
     });
 
     it("adds the plan to a calendar with the term's .ics", async () => {
@@ -353,7 +357,7 @@ describe("Share, over the calendar", () => {
       const { user } = await renderPlanTab([], "courses");
       await user.click(screen.getByRole("button", { name: "Share" }));
       const popover = await screen.findByRole("dialog", {
-        name: "Share Plan A",
+        name: "Share Schedule A",
       });
       const button = within(popover).getByRole("button", {
         name: "Add to calendar",

@@ -143,8 +143,8 @@ describe("ProblemRow", () => {
 
 describe("ProblemsClear", () => {
   it("says so calmly, with a check", () => {
-    render(<ProblemsClear>Nothing to fix. This plan works.</ProblemsClear>);
-    const note = screen.getByText("Nothing to fix. This plan works.");
+    render(<ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>);
+    const note = screen.getByText("Nothing to fix. This schedule works.");
     expect(note.parentElement?.querySelector("svg")).toHaveClass("text-ok");
   });
 });

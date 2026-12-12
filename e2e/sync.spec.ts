@@ -40,7 +40,7 @@ function newUser(): string {
 }
 
 const planTabs = (page: Page) =>
-  page.getByRole("navigation", { name: "Plans" }).getByRole("listitem");
+  page.getByRole("navigation", { name: "Schedules" }).getByRole("listitem");
 const syncStatus = (page: Page) =>
   page.getByRole("banner").locator("[data-sync-status]");
 const accountButton = (page: Page) =>
@@ -109,17 +109,17 @@ test("the first sign-in with plans here uploads them, and another device gets th
   await openDemo(laptop);
   await signIn(laptop, user);
   await expect(
-    laptop.getByText("Your 3 plans are saved to your account"),
+    laptop.getByText("Your 3 schedules are saved to your account"),
   ).toBeVisible();
   await saved(laptop);
-  await expect(planTabs(laptop)).toHaveText(["Plan A", "Plan B"]);
+  await expect(planTabs(laptop)).toHaveText(["Schedule A", "Schedule B"]);
 
   const phone = await device(browser, baseURL);
   await openScheduler(phone);
   await signIn(phone, user);
   await saved(phone);
-  // The app's own empty "Plan A" gives way to the account's plans.
-  await expect(planTabs(phone)).toHaveText(["Plan A", "Plan B"]);
+  // The app's own empty "Schedule A" gives way to the account's plans.
+  await expect(planTabs(phone)).toHaveText(["Schedule A", "Schedule B"]);
   await expect(phone.getByTestId("course-row-ENGL393")).toBeVisible();
 });
 
@@ -169,19 +169,27 @@ test("the same plan changed on two devices, one offline, keeps both", {
 
   await b.context().setOffline(false);
   await expect(
-    b.getByText("Your changes are kept as Plan A (copy)"),
+    b.getByText("Your changes are kept as Schedule A (copy)"),
   ).toBeVisible();
   await saved(b);
-  await expect(planTabs(b)).toHaveText(["Plan A", "Plan B", "Plan A (copy)"]);
+  await expect(planTabs(b)).toHaveText([
+    "Schedule A",
+    "Schedule B",
+    "Schedule A (copy)",
+  ]);
   // The plan itself is the other device's version.
   await planTabs(b)
-    .filter({ hasText: /^Plan A$/ })
+    .filter({ hasText: /^Schedule A$/ })
     .click();
   await expect(b.getByTestId("course-row-ENGL393")).toHaveCount(0);
   await expect(b.getByTestId("course-row-CMSC351")).toBeVisible();
 
   await pull(a);
-  await expect(planTabs(a)).toHaveText(["Plan A", "Plan B", "Plan A (copy)"]);
+  await expect(planTabs(a)).toHaveText([
+    "Schedule A",
+    "Schedule B",
+    "Schedule A (copy)",
+  ]);
 });
 
 test("signing out keeps this device's plans", async ({ browser, baseURL }) => {
@@ -200,7 +208,7 @@ test("signing out keeps this device's plans", async ({ browser, baseURL }) => {
   await expect(page.getByTestId("course-row-ENGL393")).toBeVisible();
 
   await openScheduler(page);
-  await expect(planTabs(page)).toHaveText(["Plan A", "Plan B"]);
+  await expect(planTabs(page)).toHaveText(["Schedule A", "Schedule B"]);
   await expect(page.getByTestId("course-row-ENGL393")).toBeVisible();
 });
 
@@ -227,12 +235,12 @@ test("signing out and removing clears this device, and the account keeps everyth
   ).toBeNull();
   await openScheduler(page);
   await expect(page.getByTestId("first-visit")).toBeVisible();
-  await expect(planTabs(page)).toHaveText(["Plan A"]);
+  await expect(planTabs(page)).toHaveText(["Schedule A"]);
 
   // Nothing was lost: the account has the change made just before.
   const other = await device(browser, baseURL);
   await signIn(other, user);
-  await expect(planTabs(other)).toHaveText(["Plan A", "Plan B"]);
+  await expect(planTabs(other)).toHaveText(["Schedule A", "Schedule B"]);
   await expect(other.getByTestId("course-row-CMSC351")).toBeVisible();
   await expect(other.getByTestId("course-row-ENGL393")).toHaveCount(0);
 });

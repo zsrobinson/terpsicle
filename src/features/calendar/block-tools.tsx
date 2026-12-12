@@ -8,11 +8,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import {
-  COURSE_COLORS,
-  type CourseCode,
-  type CourseColor,
-} from "~/core/schema";
+import { COURSE_PALETTE, paintedColor } from "~/core/color";
+import type { CourseCode, CourseColor } from "~/core/schema";
 import { COURSE_ACTIONS } from "~/features/courses/action-names";
 import { bookmarkInstead, removeCourse } from "~/features/courses/actions";
 import { Swatch } from "~/features/courses/color-picker";
@@ -24,6 +21,7 @@ import {
   PopoverContent,
   pressedOn,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 
 // A class block's tool strip (8B, the owner's pick, 2026-12-07): a click on
@@ -138,10 +136,15 @@ export function BlockTools({
       <PopoverAnchor virtualRef={anchor} />
       <PopoverContent
         side="bottom"
-        sideOffset={4}
+        // 4px under the block, to the next whole pixel, and from its start's
+        // next whole pixel: a block's edges fall where its times do, and the
+        // strip and its buttons sat on half pixels (y 190.5, review round
+        // 11; docs/RULES.md, L6).
+        sideOffset={() => 4 + toWhole(anchor.current, "bottom")}
+        alignOffset={() => toWhole(anchor.current, "left")}
         aria-label={`${courseCode} tools`}
         finalFocus={anchor}
-        className="w-auto p-1"
+        className="p-1"
       >
         {palette ? (
           <div className="flex items-center gap-1">
@@ -150,7 +153,10 @@ export function BlockTools({
                 type="button"
                 aria-label="Back to the tools"
                 onClick={() => setPalette(false)}
-                className="flex size-7 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+                className={cn(
+                  "flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-fg",
+                  RADIUS.control,
+                )}
               >
                 <ChevronLeft size={14} aria-hidden />
               </button>
@@ -159,11 +165,11 @@ export function BlockTools({
               aria-label={`${courseCode} colors`}
               className="flex items-center gap-1 pr-1"
             >
-              {COURSE_COLORS.map((c) => (
+              {COURSE_PALETTE.map((c) => (
                 <Swatch
                   key={c}
                   color={c}
-                  selected={c === color}
+                  selected={c === paintedColor(color)}
                   onPick={() => {
                     setCourseColor(courseCode, c);
                     closeBack();
@@ -178,6 +184,12 @@ export function BlockTools({
       </PopoverContent>
     </Popover>
   );
+}
+
+/** How far `el`'s `edge` is from the next whole pixel. */
+function toWhole(el: Element | null, edge: "bottom" | "left"): number {
+  const at = el?.getBoundingClientRect()[edge] ?? 0;
+  return Math.ceil(at - 0.001) - at;
 }
 
 /**
@@ -245,13 +257,16 @@ function Strip({
                 if (e.currentTarget.matches(":focus-visible")) point(index);
               }}
               className={cn(
-                "flex h-7 items-center rounded-md px-1.5 font-medium text-xs transition-colors",
+                "flex h-7 items-center px-1.5 font-medium text-xs transition-colors",
+                RADIUS.control,
                 tool.danger
                   ? "text-muted hover:text-error"
                   : "text-muted hover:text-fg",
               )}
             >
-              <Icon size={15} aria-hidden />
+              {/* 16px, in its 6px each side: 28px square, as every icon
+                  button (review round 11: 27 × 28). */}
+              <Icon size={16} aria-hidden />
               {/* Clipped, never hidden: it's still the button's name. */}
               <span
                 data-tool-name=""
@@ -263,7 +278,7 @@ function Strip({
                 )}
               >
                 <span className="overflow-hidden">
-                  <span className="block whitespace-nowrap pr-0.5 pl-1.5">
+                  <span className="block w-whole whitespace-nowrap pr-0.5 pl-1.5">
                     {tool.label}
                   </span>
                 </span>

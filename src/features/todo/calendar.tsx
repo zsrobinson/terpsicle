@@ -24,7 +24,7 @@ import {
   weekStartOf,
 } from "~/core/todo";
 import { tintStyle } from "~/features/calendar/tint";
-import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
+import { DAY_NAMES_HEIGHT } from "~/features/calendar/week-frame";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { Button } from "~/ui/button";
 import {
@@ -33,6 +33,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
 import { dayKind, dayShade } from "./day-shade";
@@ -330,7 +331,8 @@ function WeekCard({ item, props }: { item: TodoItem; props: ViewProps }) {
         data-testid="todo-chip"
         style={!done && color ? tintStyle(color) : undefined}
         className={cn(
-          "flex items-start rounded-lg border text-xs",
+          "flex items-start border text-xs",
+          RADIUS.block,
           (done || !color) && "border-hairline-strong bg-panel",
           done && "text-muted",
         )}
@@ -435,7 +437,9 @@ function DayHead({
         isToday ? "emph-heading" : "emph-label",
         dayShade(date, today).head.className,
       )}
-      style={{ height: DAY_HEADER_HEIGHT }}
+      // Its own 34px: Todo's week holds no hint room to take a taller row
+      // out of, so the panels' 48px would only add space above it.
+      style={{ height: DAY_NAMES_HEIGHT }}
     >
       <span aria-hidden="true">{weekdayShort(date)}</span>
       <span aria-hidden="true" className={cn("tnum", isToday && TODAY_MARK)}>
@@ -539,8 +543,6 @@ export function WeekAgenda({
             id={`day-${date}`}
             data-day={dayKind(date, props.today)}
             aria-labelledby={`todo-day-${date}`}
-            // Under the sticky composer when the list scrolls to it.
-            className="scroll-mt-(--todo-sticky,0px)"
           >
             <div className="flex min-h-11 items-center gap-2 pl-1">
               <h2
@@ -578,7 +580,8 @@ export function WeekAgenda({
             {items.length === 0 ? null : (
               <ul
                 className={cn(
-                  "rounded-2xl bg-panel px-4 ring-1 ring-hairline",
+                  "bg-panel px-4 ring-1 ring-hairline",
+                  RADIUS.denseContainer,
                   isToday && "ring-2 ring-primary",
                 )}
               >

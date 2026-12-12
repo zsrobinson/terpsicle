@@ -282,7 +282,7 @@ test.describe("install prompt", () => {
       // The new account's first sync has its own toast, about a second
       // after the watch's: let it come first, or a scan reads it entering.
       await expect(
-        page.getByText("Your plan is saved to your account"),
+        page.getByText("Your schedule is saved to your account"),
       ).toBeVisible();
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });

@@ -13,6 +13,10 @@ import { liveToasts } from "./toasts";
 // and staying closed; an empty device's one way in; and signed in, this
 // week's deadlines by class, checked off with Undo.
 
+// Home reads the person's own clock (review r10: one today with the
+// scheduler), so these run as a student in College Park, on New York's.
+test.use({ timezoneId: "America/New_York" });
+
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -85,7 +89,7 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
     "No schedule for Fall 2026 on this device.",
   );
   const next = section(page, "Spring 2027 Next");
-  await expect(next).toContainText("Plan A");
+  await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
   await expect(next).toContainText(/\d+ problems?|No problems/);
   // Todo and Chat need an account: one callout says what signing in adds,
@@ -110,16 +114,49 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   expect(new Set(tops).size).toBe(3);
 
-  // No product is current on Home: Home is (the desktop sidebar's).
+  // No product is current on Home: Home is, the bar's wordmark (its link
+  // to Home) from md, where the products are tabs beside it.
   await expect(
     page
       .getByRole("navigation", { name: "Products" })
       .locator("[aria-current=page]")
       .filter({ visible: true }),
-  ).toHaveText(isMobile ? [] : ["Home"]);
+  ).toHaveCount(0);
+  if (!isMobile)
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("link", { name: /Terpsicle/ })
+        .filter({ visible: true })
+        .first(),
+    ).toHaveAttribute("aria-current", "page");
 
-  await next.getByRole("link", { name: /^Plan A/ }).click();
+  await next.getByRole("link", { name: /^Schedule A/ }).click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
+});
+
+// Home's count is the bar's: the same problems from the same inputs, the
+// walks between buildings included (review round 12: Home said 14 where
+// the bar said 18; it counted Next without the campus map).
+test("Next's problem count is the scheduler's", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  const words = /^\d+ problems?$|^No problems$/;
+  const bar = page
+    .getByRole("banner")
+    .getByRole("button", { name: words })
+    .filter({ visible: true })
+    .first();
+  await expect(bar).toBeVisible();
+  // Settled: the walks between buildings in.
+  await page.waitForTimeout(1500);
+  const barCount = await bar.getAttribute("aria-label");
+  await page.goto("/home");
+  const next = section(page, "Spring 2027 Next");
+  await expect(next.getByText(words)).toHaveText(barCount ?? "");
+  // And it stays so: no smaller number first, no change after.
+  await page.waitForTimeout(1500);
+  await expect(next.getByText(words)).toHaveText(barCount ?? "");
 });
 
 test("in the term: today's classes, the next one marked, with the walk between buildings", async ({
@@ -153,7 +190,7 @@ test("in the term: today's classes, the next one marked, with the walk between b
   );
   // Next is Fall 2027, which the demo has no plan for: its section says so.
   await expect(section(page, "Fall 2027 Next")).toContainText(
-    "No plan for Fall 2027 yet.",
+    "No schedule for Fall 2027 yet.",
   );
 });
 

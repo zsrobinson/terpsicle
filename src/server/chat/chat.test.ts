@@ -1910,7 +1910,7 @@ describe("chat_members", () => {
         .all()
     ).results;
 
-  it("follows the main plan: the first tab, or the settings doc's choice", async () => {
+  it("follows the main schedule: the first tab, or the settings doc's choice", async () => {
     const student = await signIn("tstudent");
     const planA = aPlan({
       id: "plan_a_000001",
@@ -1922,7 +1922,7 @@ describe("chat_members", () => {
     });
     const planB = aPlan({
       id: "plan_b_000001",
-      name: "Plan B",
+      name: "Schedule B",
       order: 1,
       courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0201" })],
     });
@@ -1944,7 +1944,7 @@ describe("chat_members", () => {
       ),
     );
 
-    // Making Plan B main moves this term only.
+    // Making Schedule B main moves this term only.
     await student.push([], aSettingsDoc({ mainPlans: { [TERM]: planB.id } }));
     expect(await members("tstudent")).toEqual([
       { term_id: "202608", course_code: "ENGL101", section_code: "0303" },
@@ -1966,7 +1966,7 @@ describe("chat_members", () => {
     ]);
   });
 
-  it("reads the main plan from a build that still calls it chatPlans", async () => {
+  it("reads the main schedule from a build that still calls it chatPlans", async () => {
     const student = await signIn("tstudent");
     const planA = aPlan({
       id: "plan_a_000001",
@@ -1974,7 +1974,7 @@ describe("chat_members", () => {
     });
     const planB = aPlan({
       id: "plan_b_000001",
-      name: "Plan B",
+      name: "Schedule B",
       order: 1,
       courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0201" })],
     });

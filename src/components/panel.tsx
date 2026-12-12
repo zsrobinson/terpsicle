@@ -21,8 +21,9 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 //   PanelFooter (optional): sticky at the bottom, the panel's primary action
 //
 // Labels and space carry the hierarchy (docs/DESIGN.md §7.8), never tinted
-// bands. At most two sticky levels inside a PanelBody: a section, then a
-// group.
+// bands. One rule (docs/RULES.md, R-D): a 1px hairline between sections,
+// drawn by every SectionHeader but the first, and never inside a section.
+// At most two sticky levels inside a PanelBody: a section, then a group.
 
 /**
  * The 48px header at the top of a tab panel: a title, an optional muted line,
@@ -81,6 +82,10 @@ export function PanelBody({
         : undefined)}
       className={cn(
         "scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain",
+        // No reserved scrollbar gutter: it cost every row 11px with classic
+        // scrollbars (rows wrapped, rules stopped short of the header's). A
+        // panel that comes to scroll (Generate's "More filters") narrows once
+        // instead (the owner, review round 5).
         focusable &&
           "outline-none focus-visible:outline-2 focus-visible:outline-fg focus-visible:-outline-offset-2",
         className,
@@ -97,6 +102,16 @@ export function PanelBody({
     </div>
   );
 }
+
+/**
+ * The one rule between a panel's sections (docs/RULES.md, R-D): a 1px
+ * hairline in the pixel above a section's label. It sits outside the label,
+ * so the first section at the top of a PanelBody, and any label stuck to its
+ * top, puts it above the scroll area, where the body clips it: no rule under
+ * the panel's header, which has its own, and none ever doubled.
+ */
+export const SECTION_RULE =
+  "relative before:pointer-events-none before:absolute before:inset-x-0 before:-top-px before:h-px before:bg-hairline";
 
 /**
  * A section's heading inside a panel: the kit's label (`SECTION_BAND`), the
@@ -132,9 +147,11 @@ export function SectionHeader({
   const Heading = level === 2 ? "h2" : "h3";
   const bar = (
     <div
+      data-section-header={description === undefined ? "" : undefined}
       className={cn(
         SECTION_BAND,
         "whitespace-nowrap",
+        description === undefined && SECTION_RULE,
         description === undefined && sticky && "sticky top-0 z-20",
         description === undefined && className,
       )}
@@ -148,7 +165,15 @@ export function SectionHeader({
   );
   if (description === undefined) return bar;
   return (
-    <div className={cn("bg-bg pb-2", sticky && "sticky top-0 z-20", className)}>
+    <div
+      data-section-header=""
+      className={cn(
+        "bg-bg pb-2",
+        SECTION_RULE,
+        sticky && "sticky top-0 z-20",
+        className,
+      )}
+    >
       {bar}
       <p className="-mt-1.5 px-4 text-muted text-xs">{description}</p>
     </div>

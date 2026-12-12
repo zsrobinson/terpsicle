@@ -8,6 +8,11 @@ import base from "./playwright.config";
 const isCI = Boolean(process.env.CI);
 const servers = Array.isArray(base.webServer) ? base.webServer : [];
 
+// The states' clocks are College Park's (`clock` in the registry), and Home
+// reads today on the person's own clock (review round 10, docs/RULES.md D1):
+// on CI's UTC, Monday 9am was 2pm and Home's day of classes was over.
+const CAMPUS_TIME = "America/New_York";
+
 export default defineConfig({
   ...base,
   testIgnore: ["live/**", "build/**"],
@@ -31,6 +36,7 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
+        timezoneId: CAMPUS_TIME,
       },
     },
     {
@@ -42,6 +48,7 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,
+        timezoneId: CAMPUS_TIME,
       },
     },
   ],

@@ -7,7 +7,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
-import { resolveCourseColors } from "~/core/color";
+import { courseColors } from "~/core/color";
 import {
   draftCourseCodes,
   relaxDraft,
@@ -79,7 +79,7 @@ function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {
   );
 }
 
-const plans = (n: number) => (n === 1 ? "1 plan" : `${n} plans`);
+const plans = (n: number) => (n === 1 ? "1 schedule" : `${n} schedules`);
 
 /**
  * Form or results: the URL's while the tab is on screen
@@ -230,7 +230,13 @@ export function GeneratePanel() {
   const colors = useMemo(
     // One color per course across every row, as adding one would pick them.
     () =>
-      resolveCourseColors(draftCourseCodes(draft.items), current?.colors ?? {}),
+      courseColors(
+        draftCourseCodes(draft.items).map((courseCode) => ({
+          courseCode,
+          meetings: [],
+        })),
+        current?.colors ?? {},
+      ),
     [draft.items, current?.colors],
   );
   const termName = term?.name ?? "this term";
@@ -269,10 +275,10 @@ export function GeneratePanel() {
           }
           title={
             busy
-              ? "Generating plans"
+              ? "Generating schedules"
               : done && done.result.results.length > 0
                 ? plans(done.result.results.length)
-                : "No plans"
+                : "No schedules"
           }
           right={
             busy ? (
@@ -291,10 +297,10 @@ export function GeneratePanel() {
       )}
       <p role="status" className="sr-only">
         {refreshing
-          ? "Updating the plans…"
+          ? "Updating the schedules…"
           : done && showResults
             ? done.result.results.length === 0
-              ? "No plans fit."
+              ? "No schedules fit."
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>
@@ -302,8 +308,8 @@ export function GeneratePanel() {
         <div ref={topRef} />
         {shared ? (
           <PanelNote className="pt-4">
-            You're looking at a shared plan. Close it to generate plans of your
-            own.
+            You're looking at a shared schedule. Close it to generate schedules
+            of your own.
           </PanelNote>
         ) : showResults ? (
           <>
@@ -321,7 +327,7 @@ export function GeneratePanel() {
                 : null}
             </p>
             {busy || !catalog || !done ? (
-              <RowSkeleton rows={5} label="Generating plans" />
+              <RowSkeleton rows={5} label="Generating schedules" />
             ) : done.result.results.length > 0 ? (
               <Results
                 request={done.request}
@@ -376,7 +382,7 @@ export function GeneratePanel() {
               needsCourse={needsCourse}
               inputRef={inputRef}
             />
-            <SectionHeader title="Filters" className="mt-4" />
+            <SectionHeader title="Filters" />
             <div className="px-4">
               <FilterFields
                 mustHaves={draft.mustHaves}
@@ -397,7 +403,9 @@ export function GeneratePanel() {
                 message={mine.message}
                 reload={mine.reload}
                 onRetry={runnable ? generate : undefined}
-                retryTooltip={mine.reload ? undefined : "Generate plans again"}
+                retryTooltip={
+                  mine.reload ? undefined : "Generate schedules again"
+                }
               />
             ) : null}
             <div className="h-4" />
@@ -414,7 +422,7 @@ export function GeneratePanel() {
             }
           >
             <Button className="flex-1" disabled={!termId} onClick={generate}>
-              Generate plans
+              Generate schedules
             </Button>
           </WithTooltip>
         </PanelFooter>

@@ -18,6 +18,9 @@ import {
   snapHeights,
   topBarHeight,
 } from "~/lib/drawer-heights";
+import { RADIUS } from "~/ui/radius";
+import { SHEET_SURFACE } from "~/ui/sheet";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
 // A workbench on a phone (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the same
@@ -217,8 +220,11 @@ function usePainted(): boolean {
 export interface DrawerPeek {
   /** "Courses", "CMSC351". */
   name: string;
-  /** One line of facts: "4 courses, 14 credits". */
-  status?: string;
+  /**
+   * One line of facts: "4 courses, 14 credits". `null` while they're still
+   * being counted: a skeleton in their place, never a number that's wrong.
+   */
+  status?: string | null;
 }
 
 export function WorkbenchDrawer({
@@ -416,7 +422,13 @@ export function WorkbenchDrawer({
                     // Its edge is a ring, as a sheet's is, not a border: a
                     // border's pixel took room inside, so the panel, sized
                     // to end on the tab bar, ran 1px under it.
-                    "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col rounded-t-3xl bg-raised shadow-drawer outline-none ring-1 ring-keyline",
+                    "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col bg-raised shadow-drawer outline-none ring-1 ring-keyline",
+                    // One surface: the panels inside paint the page's color
+                    // (`bg-bg`, the sidebar's on a desktop), so in here the
+                    // page is the sheet. Without it, dark's panes were a
+                    // step darker than the sheet around them (review r7).
+                    SHEET_SURFACE,
+                    RADIUS.sheetTop,
                     // Where it rests, plus the finger's drag.
                     "[transform:translateY(calc(var(--workbench-offset)+var(--drawer-swipe-movement-y,0px)))]",
                     painted &&
@@ -533,9 +545,9 @@ function Grabber({
         type="button"
         aria-label={next === "peek" ? "Lower the panel" : "Raise the panel"}
         onClick={() => onSnap(next)}
-        className="mx-auto flex h-6 w-16 shrink-0 items-center justify-center rounded-full"
+        className="mx-auto flex h-6 w-16 shrink-0 items-center justify-center rounded-2xl"
       >
-        <span className="h-1 w-8 rounded-full bg-hairline-strong" />
+        <span className={cn("h-1 w-8 bg-hairline-strong", RADIUS.dot)} />
       </button>
     </WithTooltip>
   );
@@ -582,10 +594,20 @@ function PeekRow({ peek, onRaise }: { peek: DrawerPeek; onRaise: () => void }) {
       >
         <span
           aria-hidden="true"
-          className="-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 rounded-full bg-hairline-strong"
+          className={cn(
+            "-translate-x-1/2 absolute top-2 left-1/2 h-1 w-8 bg-hairline-strong",
+            RADIUS.dot,
+          )}
         />
         <span className="emph-heading min-w-0 truncate">{peek.name}</span>
-        {peek.status ? (
+        {peek.status === null ? (
+          <>
+            <span aria-hidden="true" className="text-faint">
+              ·
+            </span>
+            <Skeleton className="h-3 w-32 shrink" />
+          </>
+        ) : peek.status ? (
           <>
             <span aria-hidden="true" className="text-faint">
               ·

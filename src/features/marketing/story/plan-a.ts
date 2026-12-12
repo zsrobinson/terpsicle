@@ -67,7 +67,7 @@ export const PLAN_A: readonly SampleCourse[] = [
     code: "CMSC330",
     title: "Organization of Programming Languages",
     credits: 3,
-    color: "indigo",
+    color: "blue",
     sections: [
       {
         code: "0103",
@@ -281,8 +281,13 @@ export function layOut<T extends { day: number; start: number; end: number }>(
 /** The walk the scheduler flags: STAT400 in ESJ to CMSC351 in CSI. */
 export interface Walk {
   day: Weekday;
-  /** Where the pill sits: halfway through the gap. */
-  at: number;
+  /**
+   * The class it goes to, where its badge sits: the scheduler draws a tight
+   * walk whose pill doesn't fit its gap as a badge in that class's top
+   * right corner (docs/RULES.md, T9), and Plan A's 10-minute gap is far
+   * too small for a pill.
+   */
+  to: { code: string; start: number };
   minutes: number;
 }
 
@@ -291,7 +296,11 @@ const WALK_MINUTES = 8;
 
 export function walksOf(state: DemoState): Walk[] {
   if (state.STAT400 !== "0101") return [];
-  return MWF.map((day) => ({ day, at: t(10, 55), minutes: WALK_MINUTES }));
+  return MWF.map((day) => ({
+    day,
+    to: { code: "CMSC351", start: t(11, 0) },
+    minutes: WALK_MINUTES,
+  }));
 }
 
 /** What a problem's button does. */

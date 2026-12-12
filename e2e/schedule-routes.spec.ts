@@ -164,6 +164,9 @@ test.describe("old-style URLs redirect to their routes, replacing the entry", ()
 
 test.describe("history", () => {
   test.skip(({ isMobile }) => isMobile, "desktop layout");
+  // Its walks open from their pills: a week tall enough to draw them
+  // whole in their 10-minute gaps (docs/RULES.md, T9).
+  test.use({ viewport: { width: 1280, height: 1300 } });
 
   test("Back and Forward go across tabs and drill-ins", async ({ page }) => {
     await arrive(page, "/schedule?demo=1");
@@ -175,7 +178,9 @@ test.describe("history", () => {
       .click();
     await expect(openView(page)).toHaveText("Connection");
     await expect(page).toHaveURL(/\/schedule\/connection\//);
-    await block(page, "CMSC330").click();
+    // A click opens a block's tool strip on a desktop; a double click, its
+    // course (e2e/calendar.spec.ts).
+    await block(page, "CMSC330").dblclick();
     await expect(openView(page)).toHaveText("CMSC330");
     await railTab(page, "Search").click();
     await expect(page).toHaveURL(/\/schedule\/search\?/);
@@ -234,10 +239,13 @@ test("a tab's route loads on hover, before the click", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "the rail is desktop's");
+  // A week tall enough to draw the demo's walk pills (docs/RULES.md, T9).
+  await page.setViewportSize({ width: 1280, height: 1300 });
   // The tab's component, split out of its route file by the router: in dev,
   // the route file with `?tsr-split=component`; in a build, its own chunk.
   const travelChunk =
-    /schedule\.travel\.tsx\?tsr-split=component|\/schedule\.travel-[\w-]+\.js/;
+    // (Vite adds `t=` before it to a file edited since the server started.)
+    /schedule\.travel\.tsx\?(?:[^#\s]*&)?tsr-split=component|\/schedule\.travel-[\w-]+\.js/;
   const requested: string[] = [];
   page.on("request", (request) => requested.push(request.url()));
   await arrive(page, "/schedule?demo=1");
@@ -256,7 +264,7 @@ test("a tab's route loads on hover, before the click", async ({
 
   // Connection details load on hovering a travel pill, before its click.
   const connectionChunk =
-    /schedule\.connection\.(\$|%24)connectionId\.tsx\?tsr-split=component|\/schedule\.connection\._connectionId-[\w-]+\.js/;
+    /schedule\.connection\.(\$|%24)connectionId\.tsx\?(?:[^#\s]*&)?tsr-split=component|\/schedule\.connection\._connectionId-[\w-]+\.js/;
   expect(requested.filter((url) => connectionChunk.test(url))).toEqual([]);
   const details = page.waitForRequest(connectionChunk);
   await calendar(page).locator('[data-day="M"] [data-verdict]').first().hover();

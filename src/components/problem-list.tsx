@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 // scheduler's problem detection.
 import { SEVERITY_ORDER, type Severity } from "~/core/schema/problems";
 import { Button } from "~/ui/button";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { PanelNote, SectionHeader } from "./panel";
@@ -45,20 +46,27 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
   problems: readonly P[];
   row: (problem: P) => ReactNode;
 }) {
-  return SEVERITY_ORDER.map((severity) => {
-    const group = problems.filter((p) => p.severity === severity);
-    if (group.length === 0) return null;
-    return (
-      <section key={severity} aria-label={PROBLEM_GROUP_LABEL[severity]}>
-        <SectionHeader
-          sticky
-          title={PROBLEM_GROUP_LABEL[severity]}
-          count={group.length}
-        />
-        <ul>{group.map(row)}</ul>
-      </section>
-    );
-  });
+  return (
+    // One list, bands and all: hover glides from problem to problem
+    // (~/ui/glide), waiting over a band.
+    <div className={GLIDE_GROUP}>
+      <GlideFill />
+      {SEVERITY_ORDER.map((severity) => {
+        const group = problems.filter((p) => p.severity === severity);
+        if (group.length === 0) return null;
+        return (
+          <section key={severity} aria-label={PROBLEM_GROUP_LABEL[severity]}>
+            <SectionHeader
+              sticky
+              title={PROBLEM_GROUP_LABEL[severity]}
+              count={group.length}
+            />
+            <ul>{group.map(row)}</ul>
+          </section>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -68,7 +76,6 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
 export function ProblemRow({
   severity,
   title,
-  openLabel,
   onOpen,
   detail,
   extra,
@@ -78,8 +85,11 @@ export function ProblemRow({
   severity: Severity;
   /** Its title, as plain text (`MessageText`): it's inside a button. */
   title: ReactNode;
-  /** The title's tooltip: what opening it shows ("Open CMSC351"). */
-  openLabel: string;
+  /**
+   * What opening it shows ("Open CMSC351"). Unused: the title has no
+   * tooltip, since its words are the row's own (docs/RULES.md, K3).
+   */
+  openLabel?: string;
   onOpen: () => void;
   detail?: ReactNode;
   /** Anything a product adds under the detail (Plan's offering strip). */
@@ -92,25 +102,26 @@ export function ProblemRow({
     <ListRow
       as="li"
       align="start"
-      className="relative py-3 hover:bg-hover"
+      // The list's gliding fill is its hover.
+      className="relative py-3"
       data-testid={testId}
       lead={MARK[severity]}
     >
-      <WithTooltip label={openLabel}>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="block text-left font-medium text-sm after:absolute after:inset-0"
-        >
-          {title}
-        </button>
-      </WithTooltip>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block text-left font-medium text-sm after:absolute after:inset-0"
+      >
+        {title}
+      </button>
       {detail ? (
         <div className="emph-secondary mt-0.5 text-xs">{detail}</div>
       ) : null}
-      {extra ? <div className="relative z-10 mt-1.5">{extra}</div> : null}
+      {/* Each control sits above the row's cover, not the line it's on:
+          the space beside them still opens the problem (RULES C5). */}
+      {extra ? <div className="mt-1.5 *:relative *:z-10">{extra}</div> : null}
       {actions ? (
-        <div className="relative z-10 mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 *:relative *:z-10">
           {actions}
         </div>
       ) : null}
@@ -144,8 +155,10 @@ export function ProblemAction({
   children: ReactNode;
 }) {
   return (
-    <WithTooltip label={tooltip}>
-      <Button variant="outline" size="row" onClick={onClick}>
+    // Beside the button, inside its own row: over it, it would cover the
+    // problem's title; under, the next problem.
+    <WithTooltip label={tooltip} side="right">
+      <Button variant="outline" size="sm" onClick={onClick}>
         {children}
       </Button>
     </WithTooltip>

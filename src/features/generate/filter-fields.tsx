@@ -29,6 +29,7 @@ import {
   ActionMenuGroup,
 } from "~/ui/action-menu";
 import { Input } from "~/ui/input";
+import { RADIUS } from "~/ui/radius";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "~/ui/select";
 import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
@@ -86,7 +87,13 @@ function SettingRow({
       )}
     >
       <div className="min-w-0 flex-1">
-        <label htmlFor={htmlFor} className="block text-sm">
+        {/* Its cursor follows its control's: not-allowed while that's
+            disabled (styles.css, `[data-disabled]`). */}
+        <label
+          htmlFor={htmlFor}
+          data-disabled={disabled ? "" : undefined}
+          className="block text-sm"
+        >
           {label}
         </label>
         {note ? (
@@ -98,10 +105,10 @@ function SettingRow({
   );
 }
 
-/** "Hides 38 plans" under a filter that's on, from the last run. */
+/** "Hides 38 schedules" under a filter that's on, from the last run. */
 function hiddenNote(count: FilterCount | undefined): string | null {
   const n = countText(count);
-  return n ? `${n.charAt(0).toUpperCase()}${n.slice(1)} plans` : null;
+  return n ? `${n.charAt(0).toUpperCase()}${n.slice(1)} schedules` : null;
 }
 
 function TimeSetting({
@@ -125,14 +132,16 @@ function TimeSetting({
   onChange: (value: number | null) => void;
 }) {
   const on = value !== null;
+  const id = useId();
   return (
-    <SettingRow label={label} note={on ? hiddenNote(count) : null}>
+    <SettingRow label={label} htmlFor={id} note={on ? hiddenNote(count) : null}>
       <Select
         value={value === null ? ANY : String(value)}
         onValueChange={(v) => onChange(v === ANY ? null : Number(v))}
       >
         <WithTooltip label={on ? `${countTip(count)}${tip}` : tip} card={card}>
           <SelectTrigger
+            id={id}
             size="sm"
             aria-label={`No classes ${word}: ${on ? formatTime(value) : "any time"}`}
             className="tnum w-28"
@@ -156,8 +165,10 @@ function TimeSetting({
 }
 
 /** The select's look on a menu's trigger, for a choice of several. */
-const SELECT_LOOK =
-  "flex h-7 w-28 items-center justify-between gap-1.5 whitespace-nowrap rounded-2xl bg-input/50 px-2.5 text-sm outline-hidden transition-colors hover:bg-input/80 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 max-md:hit max-md:h-9";
+const SELECT_LOOK = cn(
+  "flex h-7 w-28 items-center justify-between gap-1.5 whitespace-nowrap bg-input/50 px-2.5 text-sm outline-hidden transition-colors hover:bg-input/80 focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-input/80 max-md:hit max-md:h-9",
+  RADIUS.control,
+);
 
 function DaysOffSetting({
   days,
@@ -173,12 +184,17 @@ function DaysOffSetting({
   const on = days.length > 0;
   const value = on ? daysOffLabel(days).replace(/^No /, "") : "None";
   const tip = on
-    ? `Only plans with no class on ${sortDays(days)
+    ? `Only schedules with no class on ${sortDays(days)
         .map((d) => `${DAY_LONG_NAMES[d]}s`)
         .join(" or ")}`
-    : "Only plans that keep the days you pick free";
+    : "Only schedules that keep the days you pick free";
+  const id = useId();
   return (
-    <SettingRow label="Days off" note={on ? hiddenNote(count) : null}>
+    <SettingRow
+      label="Days off"
+      htmlFor={id}
+      note={on ? hiddenNote(count) : null}
+    >
       <ActionMenu
         title="No classes on"
         tooltip={on ? `${countTip(count)}${tip}` : tip}
@@ -187,6 +203,7 @@ function DaysOffSetting({
         className="min-w-[160px]"
         trigger={
           <button
+            id={id}
             type="button"
             aria-label={on ? `Days off: ${value}` : "Days off"}
             className={SELECT_LOOK}
@@ -295,18 +312,24 @@ function SwitchSetting({
 }) {
   const id = useId();
   return (
-    <SettingRow
-      label={label}
-      htmlFor={id}
-      disabled={disabled}
-      note={note ?? (checked ? hiddenNote(count) : null)}
+    // The whole row is its tooltip's trigger: its label presses the switch,
+    // so hovering the words says what it does too, not just the switch
+    // (review round 9). A disabled switch gets no pointer events; the row
+    // still keeps the tooltip. It sits beside the switch, centred on it:
+    // above or below the row it lay over "Days off" or "More filters"
+    // (docs/RULES.md, K3; review round 10).
+    <WithTooltip
+      label={checked ? `${countTip(count)}${tip}` : tip}
+      card={card}
+      anchor="[role=switch]"
     >
-      <WithTooltip
-        label={checked ? `${countTip(count)}${tip}` : tip}
-        card={card}
-      >
-        {/* A disabled switch gets no pointer events; the span keeps the tooltip. */}
-        <span className="flex">
+      <div>
+        <SettingRow
+          label={label}
+          htmlFor={id}
+          disabled={disabled}
+          note={note ?? (checked ? hiddenNote(count) : null)}
+        >
           <Switch
             id={id}
             checked={checked}
@@ -314,9 +337,9 @@ function SwitchSetting({
             disabled={disabled}
             onCheckedChange={onChange}
           />
-        </span>
-      </WithTooltip>
-    </SettingRow>
+        </SettingRow>
+      </div>
+    </WithTooltip>
   );
 }
 
@@ -374,8 +397,8 @@ export function FilterFields({
         options={START_OPTIONS}
         tip={
           mustHaves.earliestStart === null
-            ? "Only plans with no class before a time you pick"
-            : `Only plans with no class before ${formatTime(mustHaves.earliestStart)}`
+            ? "Only schedules with no class before a time you pick"
+            : `Only schedules with no class before ${formatTime(mustHaves.earliestStart)}`
         }
         count={count("earliest-start")}
         card={cardFor("earliest-start", mustHaves.earliestStart !== null, {
@@ -399,7 +422,9 @@ export function FilterFields({
       <SwitchSetting
         label="Only open seats"
         checked={mustHaves.openSeatsOnly}
-        tip="Only plans where every section has a seat open"
+        // One line, short enough to sit left of its switch clear of the
+        // row's own label (docs/RULES.md, K3).
+        tip="Every section has a seat open"
         count={count("open-seats-only")}
         card={cardFor("open-seats-only", mustHaves.openSeatsOnly, {
           measure: "safest-seats",
@@ -408,29 +433,30 @@ export function FilterFields({
         })}
         onChange={(on) => set({ openSeatsOnly: on }, "open-seats-only", on)}
       />
-      <WithTooltip
-        label={more ? "Hide the other filters" : "Show the other filters"}
+      {/* No tooltip: "More filters" says what it does (docs/RULES.md, K3),
+          and between two rows of controls one had nowhere to go. */}
+      <button
+        type="button"
+        aria-expanded={more}
+        aria-controls={moreId}
+        onClick={() => setMore((open) => !open)}
+        className={cn(
+          "-mx-2 flex min-h-10 items-center gap-1.5 px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11",
+          RADIUS.row,
+        )}
       >
-        <button
-          type="button"
-          aria-expanded={more}
-          aria-controls={moreId}
-          onClick={() => setMore((open) => !open)}
-          className="-mx-2 flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-left text-muted text-sm outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 max-md:min-h-11"
-        >
-          <span>More filters</span>
-          {changed > 0 ? (
-            <span className="tnum text-xs">· {changed} changed</span>
-          ) : null}
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "ml-auto size-4 shrink-0 transition-transform",
-              more && "rotate-180",
-            )}
-          />
-        </button>
-      </WithTooltip>
+        <span>More filters</span>
+        {changed > 0 ? (
+          <span className="tnum text-xs">· {changed} changed</span>
+        ) : null}
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "ml-auto size-4 shrink-0 transition-transform",
+            more && "rotate-180",
+          )}
+        />
+      </button>
       <div id={moreId} hidden={!more} className="flex flex-col">
         {more ? (
           <>
@@ -441,8 +467,8 @@ export function FilterFields({
               options={END_OPTIONS}
               tip={
                 mustHaves.latestEnd === null
-                  ? "Only plans with no class after a time you pick"
-                  : `Only plans with no class after ${formatTime(mustHaves.latestEnd)}`
+                  ? "Only schedules with no class after a time you pick"
+                  : `Only schedules with no class after ${formatTime(mustHaves.latestEnd)}`
               }
               count={count("latest-end")}
               card={cardFor("latest-end", mustHaves.latestEnd !== null, {
@@ -468,7 +494,7 @@ export function FilterFields({
             <SwitchSetting
               label="Time to walk between classes"
               checked={mustHaves.enoughTravelTime}
-              tip="Only plans with time to get between classes, at your pace in Travel"
+              tip="Only schedules with time to get between classes, at your pace in Travel"
               count={count("enough-travel-time")}
               card={cardFor("enough-travel-time", mustHaves.enoughTravelTime)}
               onChange={(on) =>
@@ -486,7 +512,7 @@ export function FilterFields({
               note={blocks ? undefined : "Add a block in Blocks first"}
               tip={
                 blocks
-                  ? "Only plans that keep classes out of the time you blocked off"
+                  ? "Only schedules that keep classes out of the time you blocked off"
                   : "You have no blocks this term. Add them in Blocks."
               }
               count={count("respect-blocks")}
@@ -521,6 +547,7 @@ export function PreferSetting({
   plans?: readonly GeneratedPlan[] | null;
 }) {
   const factor = preferenceOf(rankBy);
+  const preferId = useId();
   const spread = useMemo(
     () => (plans ? planSpread(factor, plans) : null),
     [factor, plans],
@@ -538,7 +565,7 @@ export function PreferSetting({
     />
   ) : undefined;
   return (
-    <SettingRow label="Prefer">
+    <SettingRow label="Prefer" htmlFor={preferId}>
       <Select
         value={factor}
         onValueChange={(v) => {
@@ -548,6 +575,7 @@ export function PreferSetting({
       >
         <WithTooltip label={`${PREFERENCE_TIPS[factor]} first`} card={card}>
           <SelectTrigger
+            id={preferId}
             size="sm"
             aria-label={`Prefer: ${PREFERENCE_LABELS[factor]}`}
             data-testid="gen-prefer"

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RADIUS } from "~/ui/radius";
 import { Toaster } from "~/ui/sonner";
 import { dismissToast, noteToast, UNDO_MS, undoToast } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -220,5 +221,23 @@ describe("noteToast", () => {
     await userEvent.click(button);
     expect(reload).toHaveBeenCalledOnce();
     reload.mockRestore();
+  });
+});
+
+describe("Toaster's shape", () => {
+  // Review r8: toasts were 24px pills, and a two-line one wrapped inside a
+  // pill. A toast is a small card: the container's corner (R3).
+  it("gives every toast the container's corner, and no other", async () => {
+    renderToaster();
+    act(() => {
+      noteToast("Deleted Schedule B");
+    });
+    await screen.findByText("Deleted Schedule B");
+    const el = document.querySelector("[data-sonner-toast]");
+    const corners = [...(el?.classList ?? [])].filter((c) =>
+      /^rounded/.test(c),
+    );
+    expect(corners).toEqual([RADIUS.containerForced]);
+    expect(RADIUS.containerForced).toBe(`${RADIUS.container}!`);
   });
 });

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { fourYearTermLabel, semesterIds } from "~/core/four-year/terms";
 import type { TermId } from "~/core/schema";
+import { RADIUS } from "~/ui/radius";
 
 // The first visit's picture of Plan (as Todo's front door shows a week): the
 // first two years of the Computer Science sample, drawn like the board's
@@ -113,7 +114,8 @@ function Block({ block }: { block: ExampleBlock }) {
   return (
     <li
       className={cn(
-        "space-y-0.5 rounded-lg border bg-raised px-2 py-1.5",
+        "space-y-0.5 border bg-raised px-2 py-1.5",
+        RADIUS.row,
         block.kind === "placeholder"
           ? "border-hairline-strong border-dashed"
           : "border-hairline",
@@ -139,7 +141,10 @@ function Block({ block }: { block: ExampleBlock }) {
           {block.genEds.map((code) => (
             <span
               key={code}
-              className="ident rounded-sm border border-hairline px-1 text-2xs text-muted leading-[14px]"
+              className={cn(
+                "ident border border-hairline px-1 text-2xs text-muted leading-[14px]",
+                RADIUS.control,
+              )}
             >
               {code}
             </span>
@@ -167,7 +172,8 @@ export function ExamplePlan({ first }: { first: TermId }) {
           <li
             key={term}
             className={cn(
-              "flex min-w-0 flex-col rounded-xl border border-hairline bg-panel",
+              "flex min-w-0 flex-col border border-hairline bg-panel",
+              RADIUS.denseContainer,
               i > 1 && "max-sm:hidden",
             )}
           >

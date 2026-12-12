@@ -9,7 +9,13 @@ import {
   placedSections,
   type TimeGroup,
 } from "~/core/catalog";
-import { defaultCourseColor, resolveCourseColors } from "~/core/color";
+import {
+  COURSE_PALETTE,
+  colorForNewCourse,
+  courseColors,
+  courseMeetings,
+  planCourseMeetings,
+} from "~/core/color";
 import { type FitContext, fitLabel } from "~/core/fit";
 import type {
   Block,
@@ -38,6 +44,7 @@ import {
   formatDays,
   formatTime,
   formatTimeRange,
+  type HourRange,
   hasSetTimes,
   type Lane,
   type MeetingItem,
@@ -170,6 +177,14 @@ export interface CalendarModel {
   days: Day[];
   startMinute: Minutes;
   endMinute: Minutes;
+  /**
+   * The hours the plan's own classes and blocks span: what the hours'
+   * height fits to. Ghosts (a course's sections, arriving with its
+   * department) widen the grid past them without changing that height,
+   * so the hour lines never move as they come in (docs/RULES.md, L2).
+   */
+  fitStartMinute: Minutes;
+  fitEndMinute: Minutes;
   columns: DayColumn[];
   untimed: UntimedSection[];
   ghost: GhostSummary | null;
@@ -201,20 +216,33 @@ function colorOf(
   code: CourseCode,
   colors: CalendarInput["colors"],
 ): CourseColor {
-  return colors[code] ?? defaultCourseColor(code, []);
+  return colors[code] ?? COURSE_PALETTE[0];
 }
 
 /**
- * Every course on screen gets a color, distinct within the plan even when
- * none is stored (a shared link, a generated plan): the plan's courses in
- * order, then the ghost course.
+ * Every course on screen gets a color: the plan's courses their own
+ * (`courseColors`), and a ghost course not on the plan the one adding it
+ * would give it (`colorForNewCourse`), so its ghosts show that color.
  */
 function withResolvedColors(input: CalendarInput): CalendarInput {
-  const codes = input.plan.courses.map((c) => c.courseCode);
-  if (input.ghostCourse) codes.push(input.ghostCourse.code);
+  const schedule = input.plan.courses.map(planCourseMeetings);
+  const ghost = input.ghostCourse;
   return {
     ...input,
-    colors: { ...input.colors, ...resolveCourseColors(codes, input.colors) },
+    colors: {
+      ...input.colors,
+      ...courseColors(schedule, input.colors),
+      ...(ghost
+        ? {
+            [ghost.code]: colorForNewCourse(
+              ghost.code,
+              courseMeetings(ghost),
+              schedule,
+              input.colors,
+            ),
+          }
+        : {}),
+    },
   };
 }
 
@@ -625,8 +653,30 @@ export function ghostLabel(
   return { text: first, count: times, instructor: false };
 }
 
-/** About one character of the calendar's 10px text, in px (digits and "am" run widest). */
-const CLOCK_CHAR = 6;
+/**
+ * A time's width in the calendar's 10px text, in px: a little over each
+ * character's drawn width ("10am" 26.25px, "12pm" 26.6, "9:30am" 35.2,
+ * "10am–10:50am" about 74; the "m" is widest), so a time that's drawn is never
+ * cut (review round 13: "10am" cut in a 30px lane at 390px, at 6px a
+ * character).
+ */
+function clockWidth(text: string): number {
+  let width = 0;
+  for (const ch of text)
+    width +=
+      ch === "m"
+        ? 9.6
+        : ch === ":"
+          ? 3.4
+          : ch === "–"
+            ? 7
+            : /\d/.test(ch)
+              ? 5.6
+              : 5.8;
+  // Text renders a few percent wider in some browsers (51px for a "MTH
+  // 0303" measured at 48.75 elsewhere): room to spare.
+  return width * 1.06 + 0.5;
+}
 
 /**
  * A class or block's time line for its width: the range when it fits, else
@@ -640,7 +690,7 @@ export function clockLabel(
   pad: number,
 ): string | null {
   const fits = (text: string) =>
-    width === null || text.length * CLOCK_CHAR + pad <= width;
+    width === null || clockWidth(text) + pad <= width;
   const range = formatTimeRange(start, end);
   if (fits(range)) return range;
   const first = formatTime(start);
@@ -663,6 +713,29 @@ function clusters<T>(packed: readonly Lane<T & Timed>[]): Lane<T & Timed>[][] {
     }
   }
   return groups;
+}
+
+/**
+ * The hours the plan's own classes and blocks span, from what it saved
+ * (each placed section's snapshot), so the week can paint at its fitted
+ * hours before the catalog is in (docs/RULES.md, L2). Null while a placed
+ * course has no snapshot yet (a shared link's, until its department loads).
+ * The loaded model's `fitStartMinute`/`fitEndMinute` agree with it.
+ */
+export function planHours(
+  plan: Pick<Plan, "courses">,
+  blocks: readonly Block[],
+): HourRange | null {
+  const items: { start: Minutes; end: Minutes }[] = [];
+  for (const course of plan.courses) {
+    if (course.sectionCode === null) continue;
+    if (!course.snapshot) return null;
+    for (const m of course.snapshot.meetings)
+      if (m.timed && m.days.length > 0)
+        items.push({ start: m.start, end: m.end });
+  }
+  for (const block of blocks) items.push(...blockWeekItems(block));
+  return calendarHourRange(items);
 }
 
 /** Everything the calendar draws for one plan state. */
@@ -735,7 +808,20 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
     : input.connections.filter(
         (c) => shouldShowPill(c) || c.id === input.selectedConnection,
       );
-  const hours = calendarHourRange(everything);
+  // A placed course whose department isn't in yet holds its saved hours,
+  // so the week doesn't fit to the departments that came first and then
+  // refit as the last arrives (review r11: 8am–5pm, then 8am–6pm).
+  const pending = input.plan.courses.flatMap((c) =>
+    c.sectionCode !== null &&
+    c.snapshot &&
+    !input.index.courses.has(c.courseCode)
+      ? c.snapshot.meetings.flatMap((m) =>
+          m.timed && m.days.length > 0 ? [{ start: m.start, end: m.end }] : [],
+        )
+      : [],
+  );
+  const hours = calendarHourRange([...everything, ...pending]);
+  const fit = calendarHourRange([...classes, ...blocks, ...pending]);
   const days = calendarDays(everything);
 
   const columns: DayColumn[] = days.map((day) => {
@@ -769,6 +855,8 @@ export function buildCalendarModel(given: CalendarInput): CalendarModel {
     days,
     startMinute: hours.start,
     endMinute: hours.end,
+    fitStartMinute: fit.start,
+    fitEndMinute: fit.end,
     columns,
     untimed,
     ghost: summary,
@@ -808,14 +896,6 @@ export function stepPreview(
 }
 
 /**
- * Pills closer than this, in px, would cover each other: a pill's target is
- * 24px tall (WCAG 2.5.8), around the 19px pill drawn.
- */
-export const PILL_CLEARANCE = 24;
-/** About the widest pill ("18 min" with its icon), in px. */
-export const PILL_WIDTH = 56;
-
-/**
  * The pills to draw while a course's sections show as ghosts: only those
  * touching that course. The rest join two dimmed classes, and would sit on
  * top of the sections being compared, covering part of each one's target.
@@ -831,43 +911,6 @@ export function pillsWhileComparing(
       touches(p.connection.from.sectionKey) ||
       touches(p.connection.to.sectionKey),
   );
-}
-
-/**
- * Where each of a day's pills goes, from their natural tops in px: `x`
- * across the column (0.5 centered) and the `top` to draw at. A class that
- * leads into two overlapping classes (or two into one) gives two pills at
- * the same spot, and the one drawn last would hide the other, even when
- * that one says "Not enough time". Pills that close sit side by side when
- * the column fits them, and stack otherwise (a phone's narrow days).
- */
-export function spreadPills(
-  tops: readonly number[],
-  colWidth: number,
-): { x: number; top: number }[] {
-  const order = tops
-    .map((top, i) => ({ top, i }))
-    .sort((a, b) => a.top - b.top || a.i - b.i);
-  const out = tops.map((top) => ({ x: 0.5, top }));
-  let cluster: typeof order = [];
-  const flush = () => {
-    const n = cluster.length;
-    const sideBySide = colWidth <= 0 || colWidth >= n * PILL_WIDTH;
-    const first = cluster[0]?.top ?? 0;
-    cluster.forEach(({ i, top }, k) => {
-      out[i] = sideBySide
-        ? { x: (k + 0.5) / n, top }
-        : { x: 0.5, top: first + (k - (n - 1) / 2) * PILL_CLEARANCE };
-    });
-    cluster = [];
-  };
-  for (const item of order) {
-    const last = cluster.at(-1);
-    if (last && item.top - last.top >= PILL_CLEARANCE) flush();
-    cluster.push(item);
-  }
-  flush();
-  return out;
 }
 
 /** A vertical span on screen, in px. */
@@ -904,4 +947,351 @@ export function ghostScrollDelta(
   if (whole && first.top > top && first.bottom - first.top <= bottom - top)
     return first.bottom - bottom;
   return first.top - top;
+}
+
+/** A box on a day's column, in px from its top left. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The drawn pill's height at 16px text, in px (inside its 24px target). */
+export const PILL_HEIGHT = 20;
+
+/**
+ * About a pill's drawn width with its minutes at 16px text, in px: its
+ * icon, gap, padding and border, and a little over the widest 10px digit
+ * a letter ("8 min" draws 53.5px, "15 min" 59.5px), so the room it's
+ * weighed for is never less than it takes.
+ */
+export function pillWidth(walkMinutes: number | null): number {
+  return walkMinutes === null ? 28 : 26 + 6 * `${walkMinutes} min`.length;
+}
+
+/**
+ * Where an item in a lane is drawn on its day's column, in px: as
+ * `laneStyle` (entries.tsx) draws it, 1px in from its time at the top and
+ * bottom, never under 8px tall, and 2px in from its lane's sides.
+ */
+export function laneBox(
+  item: Lane<Timed>,
+  yOf: (minute: number) => number,
+  colWidth: number,
+): Box {
+  const top = yOf(item.start) + 1;
+  return {
+    left: (item.lane / item.lanes) * colWidth + 2,
+    right: ((item.lane + 1) / item.lanes) * colWidth - 2,
+    top,
+    bottom: top + Math.max(8, yOf(item.end) - top - 1),
+  };
+}
+
+/**
+ * A walk as the column draws it: a pill in its gap (`x` across the column,
+ * 0.5 centred, and `top` its centre in px), or, for the tight and
+ * not-enough walks into one class whose pills don't fit, one warning badge
+ * in that class's top-right corner (`box`, in px on the column): the worst
+ * of them shows, and its name lists them all.
+ */
+export type PlacedWalk =
+  | { form: "pill"; pill: Pill; x: number; top: number }
+  | {
+      form: "badge";
+      key: string;
+      /** Worst first, then in the day's order. */
+      walks: readonly Pill[];
+      /** The block it sits in: a class's key, or a "+N" block's. */
+      target: string;
+      verdict: "tight" | "insufficient";
+      box: Box;
+    };
+
+/** A walk badge's box, in px: its button, inside its class's corner. */
+export const BADGE_SIZE = 16;
+
+const meets = (a: Box, b: Box) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+const WORSE = { insufficient: 2, tight: 1 } as const;
+
+/** A walk the grid draws: tight, or not enough time (T9). */
+const worrying = (c: Connection) =>
+  c.verdict === "tight" || c.verdict === "insufficient";
+
+/**
+ * The walks a day's column draws, and where (docs/RULES.md, T9; the owner,
+ * review rounds 13 and 14). Only a tight or not-enough walk is drawn. Its
+ * pill goes only in the gap between the
+ * two classes it joins: below the earlier one's box, above the later
+ * one's, and across the part of the column both span, at least 1px from
+ * each, meeting no block and nothing drawn before it. Two classes in lanes
+ * that don't overlap have no such part: a pill centred between them sat
+ * over a third class's lane (review round 14: ECON200 to CMSC298C, over
+ * MATH240's discussion). A tight or not-enough walk whose pill doesn't fit
+ * is a warning badge in the later class's top-right corner (one per class,
+ * its worst walk showing; a class folded into a "+N" block, T8, badges
+ * that block). A walk with time to spare (or no walk time yet) draws
+ * nothing on the grid, pill or badge, at any width: Travel lists it. The
+ * 2px gap marks are gone: they read as gridlines (owner, review round 14). In a long gap the pill sits just
+ * under the earlier class, so it reads as leaving it. Pure. A column not
+ * laid out yet (`colWidth` 0: no layout at all, as in a test's DOM) can't
+ * be weighed, and draws each such walk's pill; the grid measures its width before its
+ * first paint.
+ */
+export function placePills(
+  pills: readonly Pill[],
+  entries: readonly Lane<ClassEntry | BlockEntry>[],
+  yOf: (minute: number) => number,
+  colWidth: number,
+  scale = 1,
+  /** The column's "+N" blocks (`foldLanes`): a walk to a class folded into one goes to it. */
+  others: readonly Lane<MoreEntry>[] = [],
+): PlacedWalk[] {
+  const boxes = [...entries, ...others].map((e) => laneBox(e, yOf, colWidth));
+  const height = PILL_HEIGHT * scale;
+  const end = (
+    side: "from" | "to",
+    pill: Pill,
+  ): Lane<ClassEntry | BlockEntry | MoreEntry> | undefined => {
+    const at = pill.connection[side];
+    const is = (e: ClassEntry | BlockEntry) =>
+      e.kind === "class" &&
+      e.sectionKey === at.sectionKey &&
+      (side === "from" ? e.end : e.start) === at.time;
+    return entries.find(is) ?? others.find((m) => m.items.some(is));
+  };
+  const drawn: Box[] = [];
+  const out: PlacedWalk[] = [];
+  const badges = new Map<string, Pill[]>();
+  const badgeOf = new Map<string, Lane<Timed>>();
+  // Only the walks worth a look: tight, or not enough time. One with time
+  // to spare draws nothing on the grid; Travel lists it (owner, review
+  // round 14).
+  const order = pills
+    .filter((p) => worrying(p.connection))
+    .sort((a, b) => a.connection.from.time - b.connection.from.time);
+  for (const pill of order) {
+    const from = end("from", pill);
+    const to = end("to", pill);
+    if (!from || !to) continue;
+    const a = laneBox(from, yOf, colWidth);
+    const b = laneBox(to, yOf, colWidth);
+    const room = { top: a.bottom + 1, bottom: b.top - 1 };
+    // The part of the column both classes span.
+    const lo = (e: Lane<Timed>) => e.lane / e.lanes;
+    const hi = (e: Lane<Timed>) => (e.lane + 1) / e.lanes;
+    const left = Math.max(lo(from), lo(to));
+    const right = Math.min(hi(from), hi(to));
+    const x = right > left ? (left + right) / 2 : (lo(to) + hi(to)) / 2;
+    const top = Math.min(
+      (room.top + room.bottom) / 2,
+      room.top + height / 2 + 2,
+    );
+    if (colWidth <= 0) {
+      out.push({ form: "pill", pill, x, top });
+      continue;
+    }
+    const width = pillWidth(pill.connection.walkMinutes) * scale;
+    const box = {
+      left: x * colWidth - width / 2,
+      right: x * colWidth + width / 2,
+      top: top - height / 2,
+      bottom: top + height / 2,
+    };
+    if (
+      right > left &&
+      room.bottom - room.top >= height &&
+      width <= (right - left) * colWidth - 4 &&
+      !boxes.some((r) => meets(box, r)) &&
+      !drawn.some((r) => meets(box, r))
+    ) {
+      drawn.push(box);
+      out.push({ form: "pill", pill, x, top });
+      continue;
+    }
+    const list = badges.get(to.key);
+    if (list) list.push(pill);
+    else {
+      badges.set(to.key, [pill]);
+      badgeOf.set(to.key, to);
+    }
+  }
+  for (const [target, list] of badges) {
+    const to = badgeOf.get(target);
+    if (!to) continue;
+    const b = laneBox(to, yOf, colWidth);
+    // Inside its border, in the corner; a block too small to hold it
+    // keeps its walks in Travel and Problems.
+    if (b.right - b.left < BADGE_SIZE + 2 || b.bottom - b.top < BADGE_SIZE + 2)
+      continue;
+    const walks = [...list].sort(
+      (p, q) =>
+        WORSE[q.connection.verdict as keyof typeof WORSE] -
+        WORSE[p.connection.verdict as keyof typeof WORSE],
+    );
+    out.push({
+      form: "badge",
+      key: `badge:${target}`,
+      walks,
+      target,
+      verdict: walks.some((p) => p.connection.verdict === "insufficient")
+        ? "insufficient"
+        : "tight",
+      box: {
+        left: b.right - 1 - BADGE_SIZE,
+        right: b.right - 1,
+        top: b.top + 1,
+        bottom: b.top + 1 + BADGE_SIZE,
+      },
+    });
+  }
+  return out;
+}
+
+/**
+ * The narrowest lane, in px inside its 2px margins, whose block can show a
+ * course code: department over number ("CMSC" / "330", 4 letters of the
+ * 10px mono and the block's 2px padding a side; `codeLines` in entries.tsx).
+ */
+export const MIN_READABLE_LANE = 29;
+
+/** Classes and blocks folded into one "+N" block, where their lanes are too narrow to name them. */
+export interface MoreEntry extends Timed {
+  kind: "more";
+  key: string;
+  /** What it stands for, in time order. */
+  items: readonly (ClassEntry | BlockEntry)[];
+  /** It's all its cluster: nothing beside it names a class. */
+  alone: boolean;
+}
+
+/**
+ * Side-by-side classes in lanes too narrow to name them fold into one
+ * "+N" block (docs/RULES.md, T8; review round 13: three blank coloured
+ * lozenges at Thursday 9:30 at 768px, and four at Friday 10am at 1024).
+ * A cluster keeps as many lanes as are each at least
+ * `MIN_READABLE_LANE` wide, less one: the last lane holds a "+N" for
+ * every class in that lane or past it, one per run of them that overlap.
+ * Where even two lanes don't read, the whole cluster is one block that
+ * counts them. A column not laid out yet (`colWidth` 0) folds nothing.
+ */
+export function foldLanes(
+  entries: readonly Lane<ClassEntry | BlockEntry>[],
+  colWidth: number,
+): {
+  entries: Lane<ClassEntry | BlockEntry>[];
+  more: Lane<MoreEntry>[];
+} {
+  if (colWidth <= 0) return { entries: [...entries], more: [] };
+  const fit = Math.max(1, Math.floor(colWidth / (MIN_READABLE_LANE + 4)));
+  const kept: Lane<ClassEntry | BlockEntry>[] = [];
+  const more: Lane<MoreEntry>[] = [];
+  for (const cluster of clusters(entries)) {
+    const lanes = cluster[0]?.lanes ?? 1;
+    if (lanes <= fit) {
+      kept.push(...cluster);
+      continue;
+    }
+    // One lane each for all but the last, which says how many more.
+    const keep = fit - 1;
+    const alone = keep === 0;
+    for (const e of cluster) if (e.lane < keep) kept.push({ ...e, lanes: fit });
+    const folded = cluster.filter((e) => e.lane >= keep);
+    for (const run of clusters(folded)) {
+      const items = [...run]
+        .sort((a, b) => a.start - b.start || a.lane - b.lane)
+        .map(
+          ({ lane: _lane, lanes: _lanes, ...e }) =>
+            e as ClassEntry | BlockEntry,
+        );
+      const first = items[0];
+      if (!first) continue;
+      more.push({
+        kind: "more",
+        key: `more:${items.map((e) => e.key).join("+")}`,
+        day: first.day,
+        start: Math.min(...items.map((e) => e.start)),
+        end: Math.max(...items.map((e) => e.end)),
+        items,
+        alone,
+        lane: keep,
+        lanes: fit,
+      });
+    }
+  }
+  return { entries: kept, more };
+}
+
+/**
+ * A day as its column draws it at `colWidth`: the classes and blocks in
+ * lanes, the "+N" blocks for those too narrow to name (`foldLanes`), and
+ * the course's sections being compared. While sections show, the plan's
+ * other classes take lanes beside them (`packDay`) wherever every lane
+ * still names what's in it; in a column too narrow for that (a phone's
+ * course details at 320px: about 14 blank blocks, review round 14), the
+ * sections keep their lanes, and the plan's classes lie under them,
+ * folded as without sections (the course's own class named first), each
+ * section naming what it overlaps (`overlapsWith`). Never a blank block.
+ */
+export function foldColumn(
+  column: Pick<DayColumn, "entries" | "ghosts" | "entryItems" | "ghostItems">,
+  colWidth: number,
+  maxGhostLanes: number,
+  ownCourse: CourseCode | null,
+): {
+  entries: Lane<ClassEntry | BlockEntry>[];
+  ghosts: Lane<GhostEntry>[];
+  more: Lane<MoreEntry>[];
+} {
+  if (column.ghosts.length === 0)
+    return { ...foldLanes(column.entries, colWidth), ghosts: [] };
+  const reads = (e: Lane<Timed>) =>
+    colWidth <= 0 || colWidth / e.lanes - 4 >= MIN_READABLE_LANE;
+  if (column.entries.every(reads) && column.ghosts.every(reads))
+    return { entries: column.entries, ghosts: column.ghosts, more: [] };
+  const own = (e: ClassEntry | BlockEntry) =>
+    e.kind === "class" && e.courseCode === ownCourse;
+  const under = foldLanes(packLanes(column.entryItems), colWidth);
+  return {
+    entries: under.entries,
+    ghosts: packDay([], column.ghostItems, maxGhostLanes, ownCourse).ghosts,
+    more: under.more.map((m) => ({
+      ...m,
+      items: [...m.items.filter(own), ...m.items.filter((e) => !own(e))],
+    })),
+  };
+}
+
+/**
+ * How much of a class's (or a block's, or a "+N" block's) height its
+ * words may use, in px, where a course's section is drawn over it
+ * (`foldColumn`'s narrow days): down to where the first section over it
+ * starts, so no word is drawn under one (review round 14: "ENGL" / "393"
+ * under GEOL204's "×6" at 390px). A section over its top leaves it no
+ * words; it's named by the section ("Overlaps ENGL393") and by its own
+ * label. Null when nothing covers it.
+ */
+export function textRoom(
+  entry: Lane<Timed>,
+  ghosts: readonly Lane<GhostEntry>[],
+  yOf: (minute: number) => number,
+  colWidth: number,
+): number | null {
+  const box = laneBox(entry, yOf, colWidth);
+  let room: number | null = null;
+  for (const ghost of ghosts) {
+    const g = laneBox(ghost, yOf, colWidth);
+    const across =
+      colWidth <= 0
+        ? ghost.lane / ghost.lanes < (entry.lane + 1) / entry.lanes &&
+          (ghost.lane + 1) / ghost.lanes > entry.lane / entry.lanes
+        : g.left < box.right && g.right > box.left;
+    if (!across || g.bottom <= box.top || g.top >= box.bottom) continue;
+    const above = Math.max(0, g.top - box.top);
+    room = room === null ? above : Math.min(room, above);
+  }
+  return room;
 }

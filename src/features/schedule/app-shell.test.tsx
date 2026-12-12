@@ -233,8 +233,11 @@ describe("AppShell", () => {
 
   it("the problem count opens Problems", async () => {
     const { user } = await renderShell();
-    // An empty plan has no count: nothing to check yet.
-    expect(screen.queryByRole("button", { name: "No problems" })).toBeNull();
+    // An empty plan's slot is never blank: its quiet check, which opens
+    // Problems too (the owner, review round 14).
+    expect(
+      await screen.findByRole("button", { name: "No problems" }),
+    ).toBeVisible();
     await act(async () => {
       await switchSection("CMSC131", "0101", "list");
     });
@@ -324,7 +327,7 @@ describe("Tabs whose route loads on first use", () => {
       await user.click(railTab("Register"));
       // The kit's inline error: a quiet status in the panel, never an alert.
       const words = await screen.findByText(
-        "Couldn't load Register. Check your connection, then reload. Your plans are saved.",
+        "Couldn't load Register. Check your connection, then reload. Your schedules and plans are saved.",
       );
       expect(words.closest("[role=status]")).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();

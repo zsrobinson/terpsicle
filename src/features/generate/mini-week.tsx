@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { CatalogIndex } from "~/core/catalog";
-import { resolveCourseColors } from "~/core/color";
+import { courseColors } from "~/core/color";
 import {
   type CourseCode,
   type CourseColor,
@@ -10,6 +10,7 @@ import {
 } from "~/core/schema";
 import { sectionWeekItems } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
+import { RADIUS } from "~/ui/radius";
 
 // A plan's week at thumbnail size: one column per weekday, a bar per class
 // in the course color. Changed sections get a ring; conflicting ones (near-
@@ -35,11 +36,13 @@ export function MiniWeek({
   marks?: ReadonlyMap<SectionKey, MiniWeekMark>;
   className?: string;
 }) {
-  // Courses without a stored color still come out distinct within the plan.
-  const resolved = resolveCourseColors(
+  // A course without a stored color shows the one adding this plan gives it.
+  const resolved = courseColors(
     sections.flatMap((key) => {
-      const code = index.sections.get(key)?.course.code;
-      return code ? [code] : [];
+      const ref = index.sections.get(key);
+      return ref
+        ? [{ courseCode: ref.course.code, meetings: ref.section.meetings }]
+        : [];
     }),
     colors,
   );
@@ -67,7 +70,7 @@ export function MiniWeek({
       style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
     >
       {days.map((day) => (
-        <div key={day} className="relative rounded-[2px] bg-panel">
+        <div key={day} className={cn("relative bg-panel", RADIUS.mark)}>
           {items
             .filter((i) => i.day === day)
             .map((i) => {
@@ -76,7 +79,8 @@ export function MiniWeek({
                 <div
                   key={`${i.key}-${i.source.meetingIndex}`}
                   className={cn(
-                    "forced-fill absolute inset-x-px rounded-[1px]",
+                    "forced-fill absolute inset-x-px",
+                    RADIUS.mark,
                     mark === "changed" && "ring-1 ring-fg",
                     mark === "conflict" && "ring-1 ring-warn",
                   )}

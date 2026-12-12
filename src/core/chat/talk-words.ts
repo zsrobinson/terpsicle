@@ -176,7 +176,7 @@ export function chatErrorWords(
     case "read-only":
       return "This room is read-only now, so it can't take new messages.";
     case "not-a-member":
-      return "This room is for people with its sections in a plan.";
+      return "This room is for people with its sections in a schedule.";
     case "not-found":
       return "That message isn't there anymore.";
     case "not-yours":

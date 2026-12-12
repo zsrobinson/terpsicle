@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { MessageText } from "~/components/message-text";
 import { PanelBody, PanelHeader, PanelNote } from "~/components/panel";
 import {
@@ -25,6 +26,7 @@ import {
   usePlanProblemsState,
   useTermCatalog,
 } from "~/state/hooks";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { applyFix, openProblem } from "./actions";
 import { LinkedMessage } from "./linked-message";
@@ -72,7 +74,7 @@ export function ProblemsPanel() {
         ) : problems.length === 0 ? (
           <ProblemsClear>
             {hasPlaced
-              ? "Nothing to fix. This plan works."
+              ? "Nothing to fix. This schedule works."
               : "Nothing to check yet. Problems show up here as you add courses."}
           </ProblemsClear>
         ) : (
@@ -186,12 +188,12 @@ function Checking() {
   return (
     <div
       role="status"
-      aria-label="Checking your plan"
+      aria-label="Checking your schedule"
       className="flex flex-col"
     >
       {[0.7, 0.55].map((w) => (
-        <div key={w} className="flex gap-3 border-hairline border-b px-4 py-3">
-          <Skeleton className="size-4 rounded-full" />
+        <div key={w} className="flex gap-3 px-4 py-3">
+          <Skeleton className={cn("size-4", RADIUS.dot)} />
           <div className="flex flex-1 flex-col gap-1.5">
             <Skeleton className="h-3" style={{ width: `${w * 100}%` }} />
             <Skeleton className="h-2.5 w-1/2" />

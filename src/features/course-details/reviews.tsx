@@ -80,34 +80,39 @@ export function InstructorMeta({
   const gpa = courseGrades(planetTerp, course, pt)?.averageGpa ?? null;
   if (!rating?.rating && gpa === null) return null;
   const parts = combined ? combinedRatingWords(combined) : null;
-  // A row of one line: what doesn't fit (the GPA first) wraps out of sight,
-  // so a narrow header keeps the professor's name whole (QA S8). The GPA is
-  // under Grades too.
+  // Every fact, always: the rating with its count, then the GPA. Where
+  // they don't fit beside the name, they go under it (the group header
+  // decides that for every instructor at once, ./sections), and where they
+  // don't fit on one line, the GPA takes the next: never out of sight, so
+  // a narrower sidebar never shows less (review round 9). The separator
+  // stays with the rating, so no line starts with it (docs/RULES.md, R-E).
   return (
-    <span className="tnum flex h-5 min-w-0 flex-wrap items-center gap-x-1 overflow-hidden text-muted">
-      {/* Nothing, a line tall, first: so the rating, too, wraps out of
-          sight whole when a long name leaves it no room, instead of reading
-          "★4.8(8". (A 0px-tall line would let the wrapped rating show.) */}
-      <span aria-hidden="true" className="-mr-1 h-5 w-0" />
+    <span
+      data-instructor-meta=""
+      className="tnum inline-flex min-w-0 flex-wrap items-center gap-x-1 text-muted"
+    >
       {rating?.rating && parts ? (
-        <WithTooltip label={parts}>
-          <span className="inline-flex h-5 shrink-0 items-center gap-0.5">
-            <StarMark />
-            {/* "★ 4.2 (61)" on screen; "rated 4.2 of 5, 61 reviews" read out. */}
-            <span className="sr-only">
-              {` rated ${rating.rating} of 5, ${combined?.reviewCount} reviews`}
-            </span>
-            <span aria-hidden="true">
-              <span className="text-fg">{rating.rating}</span> (
-              {combined?.reviewCount})
-            </span>
-          </span>
-        </WithTooltip>
-      ) : null}
-      {gpa !== null ? (
         // Not inline-flex: that would drop the spaces around the dot.
         <span className="shrink-0 whitespace-nowrap leading-5">
-          {rating?.rating ? <MetaSep /> : null}GPA {formatGpa(gpa)}
+          <WithTooltip label={parts}>
+            <span className="inline-flex h-5 items-center gap-0.5 align-top">
+              <StarMark />
+              {/* "★ 4.2 (61)" on screen; "rated 4.2 of 5, 61 reviews" read out. */}
+              <span className="sr-only">
+                {` rated ${rating.rating} of 5, ${combined?.reviewCount} reviews`}
+              </span>
+              <span aria-hidden="true">
+                <span className="text-fg">{rating.rating}</span> (
+                {combined?.reviewCount})
+              </span>
+            </span>
+          </WithTooltip>
+          {gpa !== null ? <MetaSep /> : null}
+        </span>
+      ) : null}
+      {gpa !== null ? (
+        <span className="shrink-0 whitespace-nowrap leading-5">
+          GPA {formatGpa(gpa)}
         </span>
       ) : null}
     </span>
@@ -125,7 +130,8 @@ export function InstructorLine({
   planetTerp: PlanetTerpDept | null;
 }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
+    // The facts under the name where they don't fit beside it, never cut.
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
       <span className="truncate font-medium">{name || "Instructor TBA"}</span>
       <InstructorMeta name={name} course={course} planetTerp={planetTerp} />
     </span>

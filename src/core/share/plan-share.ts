@@ -91,7 +91,7 @@ export function sharedViewPlan(
   return {
     id,
     termId: payload.termId,
-    name: payload.name ?? "Shared plan",
+    name: payload.name ?? "Shared schedule",
     order: 0,
     createdAt: now,
     updatedAt: now,

@@ -26,6 +26,8 @@ afterEach(() => {
   for (const name of root().getAttributeNames())
     if (name.startsWith("data-boot-")) root().removeAttribute(name);
   root().removeAttribute("style");
+  root().removeAttribute(BOOT_ATTRS.crowd);
+  window.innerWidth = 1024;
 });
 
 describe("rememberFrame", () => {
@@ -70,6 +72,19 @@ describe("frameSnapshotOf", () => {
     expect(frameSnapshotOf("TS")).toEqual({});
     expect(frameSnapshotOf(null)).toEqual({});
   });
+
+  it("keeps the week's hours only on the hour, in a day, in order", () => {
+    expect(frameSnapshotOf({ hours: { start: 480, end: 1080 } })).toEqual({
+      hours: { start: 480, end: 1080 },
+    });
+    for (const hours of [
+      { start: 490, end: 1080 },
+      { start: 1080, end: 480 },
+      { start: 480, end: 1500 },
+      { start: "480", end: 1080 },
+    ])
+      expect(frameSnapshotOf({ hours })).toEqual({});
+  });
 });
 
 describe("the head script", () => {
@@ -93,6 +108,57 @@ describe("the head script", () => {
     expect(bootSidebarOpen()).toBe(false);
   });
 
+  it("paints the term picked, with its tag, or none (review round 9)", () => {
+    rememberFrame({
+      term: { name: "Spring 2027", short: "Spring ’27", tag: "next" },
+    });
+    expect(readFrame().term?.tag).toBe("next");
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.termTag)).toBe("next");
+    root().removeAttribute(BOOT_ATTRS.termTag);
+    rememberFrame({ term: { name: "Fall 2026", short: "Fall ’26" } });
+    runHeadScript();
+    expect(root().style.getPropertyValue(BOOT_ATTRS.termName)).toBe(
+      '"Fall 2026"',
+    );
+    expect(root().hasAttribute(BOOT_ATTRS.termTag)).toBe(false);
+  });
+
+  it("holds a phone's problem count at its own width, and the tabs' placeholder at theirs", () => {
+    window.innerWidth = 390;
+    rememberFrame({
+      widths: { "problems-c": 56, "problems-s": 34, plans: 230 },
+    });
+    runHeadScript();
+    expect(root().style.getPropertyValue(BOOT_ATTRS.problemsVar)).toBe("56px");
+    expect(root().style.getPropertyValue(BOOT_ATTRS.plansVar)).toBe("230px");
+  });
+
+  it("holds the problem count's place on every first visit: it's never blank (review round 14)", () => {
+    const at = (url: string) => {
+      window.history.replaceState(null, "", url);
+      runHeadScript();
+      const mark = root().getAttribute(BOOT_ATTRS.problems);
+      root().removeAttribute(BOOT_ATTRS.problems);
+      return mark;
+    };
+    // A new, empty plan: the room of its quiet "No problems"; the demo or
+    // a shared link, a count's.
+    expect(at("/schedule")).toBe("empty");
+    expect(at("/schedule?demo=1")).toBe("first");
+    expect(at("/schedule?plan=abc")).toBe("first");
+    localStorage.setItem(SIGNED_IN_KEY, "1");
+    expect(at("/schedule")).toBe("empty");
+    // The width it last had wins, once there is one.
+    rememberFrame({ widths: { "problems-s": 60 } });
+    expect(at("/schedule")).toBe("w");
+    // An older visit's 0, from when an empty schedule held nothing: a
+    // first visit's room.
+    rememberFrame({ widths: { "problems-s": 0 } });
+    expect(at("/schedule?demo=1")).toBe("first");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("draws no initials for someone signed out, and a first visit as most are", () => {
     rememberFrame({ initials: "TS" });
     runHeadScript();
@@ -110,6 +176,41 @@ describe("the head script", () => {
     localStorage.setItem(FLAGS_KEY, JSON.stringify({ seatAlerts: false }));
     runHeadScript();
     expect(root().hasAttribute(BOOT_ATTRS.seatAlerts)).toBe(false);
+  });
+
+  it("draws the scheduler's bar at the level it settled on at this width, each level named", () => {
+    // 1440px is band "n": levels 1 and 2 below 1500, 3 below 1450.
+    window.innerWidth = 1440;
+    rememberFrame({ bar: { n: [1500, 1500, 1450, 1400] } });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3");
+  });
+
+  it("holds the bar's slots at the widths they last had", () => {
+    window.innerWidth = 1440;
+    rememberFrame({
+      bar: { n: [1500, 1500, 1500, 1500] },
+      widths: {
+        "term-s": 125.3,
+        "term-s5": 98.5,
+        "problems-s": 0,
+        "problems-l": 111.8,
+        credits: 70,
+      },
+    });
+    runHeadScript();
+    // Level 4: the term without its tag.
+    expect(root().hasAttribute(BOOT_ATTRS.termWidth)).toBe(true);
+    expect(root().style.getPropertyValue(BOOT_ATTRS.termWidthVar)).toBe(
+      "98.5px",
+    );
+    // The glyph's shape below 1536px, which held nothing on an older
+    // visit: a first visit's room (never blank).
+    expect(root().getAttribute(BOOT_ATTRS.problems)).toBe("empty");
+    // The credits' too, though they show only from 1680px: a window made
+    // wider finds their slot fitting them.
+    expect(root().getAttribute(BOOT_ATTRS.credits)).toBe("w");
+    expect(root().style.getPropertyValue(BOOT_ATTRS.creditsVar)).toBe("70px");
   });
 
   it("paints nothing from a snapshot something else wrote badly", () => {

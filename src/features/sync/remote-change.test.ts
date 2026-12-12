@@ -13,8 +13,8 @@ import { applyRemoteChange, rebaseHistory } from "./remote-change";
 // A change from the account isn't undoable, and undo never brings back what
 // it replaced (V2 §5.4: a replaced plan's undo history is cleared).
 
-const planA = aPlan({ id: "plan_a_0001", name: "Plan A" });
-const planB = aPlan({ id: "plan_b_0001", name: "Plan B", order: 1 });
+const planA = aPlan({ id: "plan_a_0001", name: "Schedule A" });
+const planB = aPlan({ id: "plan_b_0001", name: "Schedule B", order: 1 });
 
 const store = () => useWorkspace.getState();
 const names = () => store().plans.map((p) => p.name);
@@ -41,11 +41,11 @@ describe("a change from the account", () => {
     applyRemoteChange(useWorkspace, { plans: [[planA.id, theirs]] });
     expect(names()).toEqual(["Theirs", "Other"]);
     expect(store().notice?.label).toBe("Renamed to Other");
-    // The step that only renamed Plan A is gone; Plan B's stays.
+    // The step that only renamed Schedule A is gone; Schedule B's stays.
     expect(store().past.map((e) => e.label)).toEqual(["Renamed to Other"]);
 
     store().undo();
-    expect(names()).toEqual(["Theirs", "Plan B"]);
+    expect(names()).toEqual(["Theirs", "Schedule B"]);
     expect(store().undo()).toBe(false);
     store().redo();
     expect(names()).toEqual(["Theirs", "Other"]);
@@ -53,17 +53,17 @@ describe("a change from the account", () => {
 
   it("removes a plan deleted elsewhere for good, and adds new ones", () => {
     rename(planA.id, "Mine");
-    const copy = aPlan({ id: "plan_copy_01", name: "Plan A (copy)" });
+    const copy = aPlan({ id: "plan_copy_01", name: "Schedule A (copy)" });
     applyRemoteChange(useWorkspace, {
       plans: [
         [planA.id, null],
         [copy.id, copy],
       ],
     });
-    expect(names()).toEqual(["Plan B", "Plan A (copy)"]);
+    expect(names()).toEqual(["Schedule B", "Schedule A (copy)"]);
     expect(store().past).toEqual([]);
     expect(store().undo()).toBe(false);
-    expect(names()).toEqual(["Plan B", "Plan A (copy)"]);
+    expect(names()).toEqual(["Schedule B", "Schedule A (copy)"]);
   });
 
   it("applies the settings doc: blocks, colors, travel and main plans", () => {
@@ -88,11 +88,15 @@ describe("a change from the account", () => {
   });
 
   it("drops only the untouched plans storage never saw, in the terms the account's plans arrived in", () => {
-    const theirs = aPlan({ id: "plan_acct_01", name: "Plan A" });
-    const unseen = aPlan({ id: "plan_auto_01", name: "Plan A", courses: [] });
+    const theirs = aPlan({ id: "plan_acct_01", name: "Schedule A" });
+    const unseen = aPlan({
+      id: "plan_auto_01",
+      name: "Schedule A",
+      courses: [],
+    });
     const savedEmpty = aPlan({
       id: "plan_auto_02",
-      name: "Plan C",
+      name: "Schedule C",
       courses: [],
     });
     const elsewhere = aPlan({

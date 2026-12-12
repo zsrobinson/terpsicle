@@ -105,8 +105,8 @@ export function saveState(input: SaveInput): SaveState {
       return state(
         "unsaved",
         "full",
-        "Your account is full. New plans stay on this device.",
-        `Your account holds ${SYNC_MAX_PLANS} plans. New plans stay on this device until you delete one.`,
+        "Your account is full. New schedules stay on this device.",
+        `Your account holds ${SYNC_MAX_PLANS} schedules. New schedules stay on this device until you delete one.`,
       );
     case "full-four-year":
       return state(

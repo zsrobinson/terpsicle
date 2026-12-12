@@ -10,6 +10,7 @@ import { searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
 import { POPUP_CARD, POPUP_LAYER, POPUP_MOTION, POSITIONER } from "~/ui/popup";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -215,7 +216,8 @@ export function SearchBox({
                   onClick={pick(hit)}
                   render={<Link {...hitLink(hit)} />}
                   className={cn(
-                    "flex min-h-9 w-full cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none data-highlighted:bg-hover max-md:min-h-11",
+                    "flex min-h-9 w-full select-none items-center gap-2 px-2 py-1.5 text-left outline-none data-highlighted:bg-hover max-md:min-h-11",
+                    RADIUS.row,
                     variant === "page" ? "text-base" : "text-sm",
                   )}
                 >

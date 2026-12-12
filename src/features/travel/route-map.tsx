@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import {
   Component,
   lazy,
@@ -11,6 +12,7 @@ import { track } from "~/lib/analytics";
 import { clientConfig } from "~/lib/config";
 import { useRouteGeometry } from "~/state/data-hooks";
 import { usePublishedSource } from "~/state/query/published";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { RouteDrawing } from "./route-drawing";
 
@@ -64,9 +66,14 @@ export function RouteMap({ connection }: { connection: Connection }) {
     );
 
   return (
-    <div className="relative aspect-[8/5] w-full overflow-hidden rounded-lg border border-hairline bg-panel">
+    <div
+      className={cn(
+        "relative aspect-[8/5] w-full overflow-hidden border border-hairline bg-panel",
+        RADIUS.inset,
+      )}
+    >
       {!geometry ? (
-        <Skeleton className="absolute inset-0 rounded-none" />
+        <Skeleton className={cn("absolute inset-0", RADIUS.none)} />
       ) : live ? (
         <IfMapFails
           fallback={
@@ -78,7 +85,9 @@ export function RouteMap({ connection }: { connection: Connection }) {
           }
         >
           <Suspense
-            fallback={<Skeleton className="absolute inset-0 rounded-none" />}
+            fallback={
+              <Skeleton className={cn("absolute inset-0", RADIUS.none)} />
+            }
           >
             <LiveRouteMap
               route={geometry}

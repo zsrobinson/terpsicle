@@ -36,7 +36,9 @@ describe("AgentsPage", () => {
     expect(await navigator.clipboard.readText()).toBe(MCP_URL);
     expect(screen.getByText(/personal Google account/)).toBeVisible();
     expect(screen.queryByText(/Codex|Claude Code|VS Code|Grok/)).toBeNull();
-    expect(screen.getByText(/can't\s+see or change your plans/)).toBeVisible();
+    expect(
+      screen.getByText(/can't\s+see or change your schedules and plans/),
+    ).toBeVisible();
   });
 
   it("signs in at the same address, and says what it never sees", async () => {

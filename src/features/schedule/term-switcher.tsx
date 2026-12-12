@@ -1,13 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
-import { useEffect } from "react";
+import { cn } from "cn";
+import { CalendarDays, ChevronDown } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
-import { rememberFrame } from "~/lib/boot-hints";
+import {
+  BAR_CROWD_ATTR,
+  crowdLevel,
+  rememberFrame,
+  rememberWidth,
+} from "~/lib/boot-hints";
 import { crossLinkClicked } from "~/lib/cross-link";
 import { useCatalog } from "~/state/catalog-store";
 import {
@@ -17,6 +23,7 @@ import {
 } from "~/state/four-year-link";
 import { useActiveTerm, useTermTags } from "~/state/hooks";
 import { useShare } from "~/state/share-store";
+import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import {
   ActionMenu,
@@ -43,19 +50,39 @@ export function TermSwitcher() {
   const plans = useWorkspace((s) => s.plans);
   const mainPlans = useWorkspace((s) => s.mainPlans);
   const failed = useCatalog((s) => s.termsState === "error");
+  // This browser's saved term is read with its prefs, which can come after
+  // the term list: until then the active term is the default one, which
+  // the picker must not draw, nor the snapshot keep (review round 9: on
+  // another term, "Spring 2027" for a moment, then "Fall 2026" 20px
+  // narrower). The snapshot's term holds the slot meanwhile.
+  const restored = useUi((s) => s.restored);
 
-  // The frame snapshot's term for the next first paint (~/lib/boot-hints).
-  const name = term?.name;
+  // The frame snapshot's term for the next first paint (~/lib/boot-hints),
+  // as the picker draws it: its names and its tag.
+  const name = restored ? term?.name : undefined;
+  const tag = term ? termTagOf(term.id, tags) : null;
   useEffect(() => {
-    if (name) rememberFrame({ term: { name, short: shortTermName(name) } });
-  }, [name]);
+    if (name)
+      rememberFrame({
+        term: {
+          name,
+          short: shortTermName(name),
+          ...(tag ? { tag } : {}),
+        },
+      });
+  }, [name, tag]);
 
-  if (!terms || !term) return <TermPlaceholder failed={failed} />;
+  const trigger = useTriggerWidth();
+
+  if (!terms || !term || !restored) return <TermPlaceholder failed={failed} />;
+  // A shared plan's term, read-only: the picker's own shape without its
+  // chevron, so it lands at its slot's width (./term-slot, sized for a
+  // shared link's read-only term) and nothing beside it moves (review
+  // round 11: its full name and its own padding grew the slot 10px).
   if (sharing)
     return (
-      <span className="flex items-center gap-1.5 px-1.5 text-sm text-muted">
-        {term.name}
-        <TermTag tag={termTagOf(term.id, tags)} />
+      <span className={cn(TERM_TRIGGER, "pointer-events-none")}>
+        <TermFace term={term} tag={termTagOf(term.id, tags)} readOnly />
       </span>
     );
 
@@ -65,25 +92,13 @@ export function TermSwitcher() {
       tooltip="Switch term"
       className="min-w-[240px]"
       trigger={
-        <button type="button" aria-label={term.name} className={TERM_TRIGGER}>
-          {/* "Spring ’27" until the bar is wide (1536px, where the Early
-              access chip comes back), so the tag and the plans' names fit. */}
-          <span className="hidden min-w-0 truncate 2xl:inline">
-            {term.name}
-          </span>
-          <span
-            aria-hidden="true"
-            className="min-w-0 truncate whitespace-nowrap 2xl:hidden"
-          >
-            {shortTermName(term.name)}
-          </span>
-          <TermTag tag={termTagOf(term.id, tags)} />
-          {/* Until 1536px a tagged term ends at its tag: the plan tabs need the room. */}
-          <ChevronDown
-            size={12}
-            aria-hidden="true"
-            className={termTagOf(term.id, tags) ? "max-2xl:hidden" : undefined}
-          />
+        <button
+          ref={trigger}
+          type="button"
+          aria-label={term.name}
+          className={TERM_TRIGGER}
+        >
+          <TermFace term={term} tag={termTagOf(term.id, tags)} />
         </button>
       }
     >
@@ -97,6 +112,67 @@ export function TermSwitcher() {
       <ViewFourYearItem termId={term.id} />
     </ActionMenu>
   );
+}
+
+/**
+ * Keeps the picker's width in the frame snapshot, for each of its shapes
+ * (the short name or the long, its tag or not), so the next first paint
+ * holds its slot at that width (./term-slot): no hole beside it, and
+ * nothing moves as it arrives. Not while its slot cuts it short.
+ */
+/**
+ * The picker's width as it draws itself: its name, tag and chevron and its
+ * padding. Not its box's: on a first visit the box fills the slot's fixed
+ * width (./term-slot), wider than its words once the tag gives way, and
+ * the snapshot kept that, so the next visit held the slot 25px too wide,
+ * then let it go (review round 9, 3 schedules at 1100px).
+ */
+function drawnWidth(button: HTMLElement): number {
+  const shown = [...button.children]
+    .map((child) => child.getBoundingClientRect())
+    .filter((box) => box.width > 0);
+  const first = shown[0];
+  if (!first) return button.getBoundingClientRect().width;
+  const left = Math.min(...shown.map((box) => box.left));
+  const right = Math.max(...shown.map((box) => box.right));
+  const style = getComputedStyle(button);
+  return (
+    right -
+    left +
+    Number.parseFloat(style.paddingLeft) +
+    Number.parseFloat(style.paddingRight)
+  );
+}
+
+function useTriggerWidth() {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const button = ref.current;
+    if (!button || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const width = drawnWidth(button);
+      const cut = [...button.querySelectorAll<HTMLElement>(".truncate")].some(
+        (name) => name.scrollWidth > name.clientWidth,
+      );
+      if (width === 0 || cut) return;
+      const long = window.innerWidth >= 1536;
+      const level = crowdLevel(
+        document.documentElement.getAttribute(BAR_CROWD_ATTR),
+      );
+      // Whole pixels up, as the picker draws itself (`w-whole`), so the
+      // slot it holds on the next first paint puts nothing on a half pixel.
+      rememberWidth(
+        `term-${long ? "l" : "s"}${level >= 4 ? "5" : ""}`,
+        Math.ceil(width - 0.01),
+      );
+    });
+    observer.observe(button);
+    // Its parts too: where the box is the slot's, the tag giving way
+    // changes them alone.
+    for (const part of button.children) observer.observe(part);
+    return () => observer.disconnect();
+  });
+  return ref;
 }
 
 /**
@@ -189,7 +265,7 @@ export function ViewFourYearItem({ termId }: { termId: string }) {
   );
 }
 
-/** "Plan A, main · 3 plans", "Plan A · 5 courses" or "No plans yet". */
+/** "Schedule A, main · 3 schedules", "Schedule A · 5 courses" or "No schedules yet". */
 export function termPlansWords(
   plans: readonly Plan[],
   mainPlans: Readonly<MainPlans>,
@@ -197,9 +273,12 @@ export function termPlansWords(
 ): { words: string; marked: boolean } {
   const tabs = tabsInTerm(plans, termId);
   const main = mainPlanFor(termId, plans, mainPlans);
-  if (!main) return { words: "No plans yet", marked: false };
+  if (!main) return { words: "No schedules yet", marked: false };
   if (tabs.length > 1)
-    return { words: `${main.name}, main · ${tabs.length} plans`, marked: true };
+    return {
+      words: `${main.name}, main · ${tabs.length} schedules`,
+      marked: true,
+    };
   const placed = main.courses.filter((c) => c.sectionCode !== null).length;
   return {
     words: `${main.name} · ${placed} ${placed === 1 ? "course" : "courses"}`,
@@ -223,6 +302,9 @@ function TermItem({
   return (
     <ActionMenuRadioItem
       value={term.id}
+      // An icon on every item, so the four-year plan's mark below stands
+      // in the same column (docs/RULES.md, K5).
+      icon={<CalendarDays aria-hidden="true" className="text-muted" />}
       hint={
         <span className="flex items-center gap-1.5">
           {marked ? <MainPlanMark className="size-1.5" /> : null}
@@ -235,5 +317,66 @@ function TermItem({
         <TermTag tag={termTagOf(term.id, tags)} />
       </span>
     </ActionMenuRadioItem>
+  );
+}
+
+/**
+ * What the term picker draws, and a shared plan's read-only term: its name
+ * ("Spring ’27" until 1536px, where the Early access chip comes back, so
+ * the tag and the plans' names fit), its Now or Next tag, which gives way
+ * at level 4 (./bar-room), and the chevron, at every width. Read-only, no
+ * chevron and no room for one: its slot fits it (./term-slot).
+ */
+function TermFace({
+  term,
+  tag,
+  readOnly = false,
+}: {
+  term: { name: string };
+  tag: ReturnType<typeof termTagOf>;
+  readOnly?: boolean;
+}) {
+  return (
+    <>
+      {readOnly ? (
+        // Read-only, nothing names it (the picker's button has its name as
+        // its label): the full name, said once, its drawn words unseen to
+        // a screen reader (review round 12: "Summer 2026" was in the page
+        // only from 1536px, the short name being aria-hidden).
+        <>
+          <span className="sr-only">{term.name}</span>
+          <span
+            aria-hidden="true"
+            data-words={term.name}
+            className="hidden min-w-0 truncate whitespace-nowrap before:content-[attr(data-words)] 2xl:inline"
+          />
+        </>
+      ) : (
+        <span className="hidden min-w-0 truncate 2xl:inline">{term.name}</span>
+      )}
+      <span
+        aria-hidden="true"
+        className="min-w-0 truncate whitespace-nowrap 2xl:hidden"
+      >
+        {shortTermName(term.name)}
+      </span>
+      {tag ? (
+        <span
+          data-term-tag=""
+          // And below 1024px on a shared link, for the shared pill's room
+          // (./shared-pill).
+          className="flex [:root[data-bar-crowd~='4']_&]:hidden max-lg:[:root[data-boot-shared]_&]:hidden"
+        >
+          <TermTag tag={tag} />
+        </span>
+      ) : null}
+      {/* At every width: it's a menu, and one rule for the term at every
+          width (review round 12: none at 1280, one at 1680). Read-only,
+          none, and no room for one: a hidden chevron's room was a 34px
+          hole before the slash (the owner, review round 13). */}
+      {readOnly ? null : (
+        <ChevronDown data-icon="inline-end" aria-hidden="true" />
+      )}
+    </>
   );
 }

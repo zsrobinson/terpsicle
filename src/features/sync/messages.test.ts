@@ -18,33 +18,33 @@ const firstSignIn = (
 describe("syncToast", () => {
   it("says what the first sign-in did, in plain words", () => {
     expect(syncToast(firstSignIn({ uploaded: 2 }))).toEqual({
-      title: "Your 2 plans are saved to your account",
+      title: "Your 2 schedules are saved to your account",
     });
     expect(syncToast(firstSignIn({ uploaded: 1, fromAccount: 3 }))).toEqual({
-      title: "Your plan is saved to your account",
-      description: "Your account's 3 other plans are here too.",
+      title: "Your schedule is saved to your account",
+      description: "Your account's 3 other schedules are here too.",
     });
     expect(syncToast(firstSignIn({ fromAccount: 1 }))).toEqual({
-      title: "Your account's plan is here",
+      title: "Your account's schedule is here",
     });
-    // Once "your", not twice ("Your 7 plans from your account are here").
+    // Once "your", not twice ("Your 7 schedules from your account are here").
     expect(syncToast(firstSignIn({ fromAccount: 7 }))).toEqual({
-      title: "Your account's 7 plans are here",
+      title: "Your account's 7 schedules are here",
     });
     expect(syncToast(firstSignIn({ uploaded: 3, fromAccount: 1 }))).toEqual({
-      title: "Your 3 plans are saved to your account",
-      description: "Your account's other plan is here too.",
+      title: "Your 3 schedules are saved to your account",
+      description: "Your account's other schedule is here too.",
     });
     expect(
       syncToast(
         firstSignIn({
           uploaded: 1,
-          renamed: [{ from: "Plan A", to: "Plan A (copy)" }],
+          renamed: [{ from: "Schedule A", to: "Schedule A (copy)" }],
         }),
       ),
     ).toEqual({
       // One story: what was saved, under what name, and why (QA P4).
-      title: "Plan A from this device is saved as Plan A (copy)",
+      title: "Schedule A from this device is saved as Schedule A (copy)",
       description: "Your account already had one by that name.",
     });
     expect(
@@ -53,16 +53,16 @@ describe("syncToast", () => {
           uploaded: 0,
           fromAccount: 1,
           copies: [
-            { from: "Plan A", to: "Plan A (copy)" },
-            { from: "Plan B", to: "Plan B (copy)" },
+            { from: "Schedule A", to: "Schedule A (copy)" },
+            { from: "Schedule B", to: "Schedule B (copy)" },
           ],
         }),
       ),
     ).toEqual({
       title:
-        "Plan A from this device is saved as Plan A (copy) (and 1 more plan the same way)",
+        "Schedule A from this device is saved as Schedule A (copy) (and 1 more the same way)",
       description:
-        "Your account had a different version, and you have both now. Your account's other plan is here too.",
+        "Your account had a different version, and you have both now. Your account's other schedule is here too.",
     });
   });
 
@@ -73,10 +73,10 @@ describe("syncToast", () => {
         fourYear: { uploaded: fourYear, fromAccount: 0, open: null },
       });
     expect(syncToast(both(3, 1))?.title).toBe(
-      "Your 3 plans and your four-year plan are saved to your account",
+      "Your 3 schedules and your four-year plan are saved to your account",
     );
     expect(syncToast(both(1, 2))?.title).toBe(
-      "Your plan and your 2 four-year plans are saved to your account",
+      "Your schedule and your 2 four-year plans are saved to your account",
     );
     expect(syncToast(both(0, 1))?.title).toBe(
       "Your four-year plan is saved to your account",
@@ -89,7 +89,9 @@ describe("syncToast", () => {
           fourYear: { uploaded: 0, fromAccount: 1, open: null },
         }),
       )?.description,
-    ).toBe("Your account's 2 other plans and its four-year plan are here too.");
+    ).toBe(
+      "Your account's 2 other schedules and its four-year plan are here too.",
+    );
     expect(
       syncToast(
         firstSignIn({ fourYear: { uploaded: 0, fromAccount: 1, open: null } }),
@@ -163,11 +165,15 @@ describe("syncToast", () => {
 
   it("names both versions after a conflict", () => {
     expect(
-      syncToast({ kind: "conflict-copy", from: "Plan A", to: "Plan A (copy)" }),
+      syncToast({
+        kind: "conflict-copy",
+        from: "Schedule A",
+        to: "Schedule A (copy)",
+      }),
     ).toEqual({
-      title: "Your changes are kept as Plan A (copy)",
+      title: "Your changes are kept as Schedule A (copy)",
       description:
-        "Plan A changed on another device too, so you have both versions.",
+        "Schedule A changed on another device too, so you have both versions.",
     });
   });
 

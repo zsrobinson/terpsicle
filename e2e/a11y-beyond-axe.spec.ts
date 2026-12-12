@@ -63,6 +63,8 @@ test.describe("desktop", () => {
   test("the calendar is one Tab stop, with arrows between days and times", {
     tag: "@critical",
   }, async ({ page }) => {
+    // Tall enough that Monday's 10-minute walk draws its pill (T9).
+    await page.setViewportSize({ width: 1280, height: 1300 });
     await open(page);
     // Skip to the calendar; the next Tab lands on the week's first class
     // (Share is in the family bar).
@@ -210,8 +212,8 @@ test.describe("desktop", () => {
       ).toContainText(code);
       await field.press("Enter");
     }
-    await page.getByRole("button", { name: "Generate plans" }).click();
-    const results = page.getByRole("list", { name: "Generated plans" });
+    await page.getByRole("button", { name: "Generate schedules" }).click();
+    const results = page.getByRole("list", { name: "Generated schedules" });
     await expect(results.getByRole("listitem").first()).toBeVisible();
     await results.getByRole("button").first().focus();
     for (let i = 0; i < 40; i++) {
@@ -226,17 +228,17 @@ test.describe("desktop", () => {
 
   test("the page title says where you are", async ({ page }) => {
     await open(page);
-    await expect(page).toHaveTitle("Plan A · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Schedule A · Spring 2027 · Terpsicle");
     await page
-      .getByRole("navigation", { name: "Plans" })
-      .getByRole("button", { name: "Plan B", exact: true })
+      .getByRole("navigation", { name: "Schedules" })
+      .getByRole("button", { name: "Schedule B", exact: true })
       .click();
-    await expect(page).toHaveTitle("Plan B · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Schedule B · Spring 2027 · Terpsicle");
     await openCourse(page, "cmsc 351", "CMSC351");
     await expect(page).toHaveTitle("CMSC351 · Terpsicle");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
-    await expect(page).toHaveTitle("Plan B · Spring 2027 · Terpsicle");
+    await expect(page).toHaveTitle("Schedule B · Spring 2027 · Terpsicle");
   });
 
   test("an undo toast waits while its button has focus", async ({ page }) => {
@@ -356,7 +358,10 @@ test.describe("reflow", () => {
     await expect(level).toBeInViewport({ ratio: 1 });
     expect(await noSidewaysScroll(page)).toBe(true);
     await page.locator('[data-course-result="CMSC330"]').click();
-    await expect(page.getByTestId("sections")).toBeVisible();
+    // The drawer's details are the same Sections list, test id and all
+    // (course-details/sections.tsx); a cold CI page takes longer than the
+    // default 5s to bring the course's department in.
+    await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
     expect(await noSidewaysScroll(page)).toBe(true);
   });
 

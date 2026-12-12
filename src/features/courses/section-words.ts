@@ -26,12 +26,15 @@ export function instructorsLabel(
     : "Instructor TBA";
 }
 
-/** Both, as the Courses row's third line. */
+/**
+ * Both, as the Courses row's third line, the " · " held to the instructor
+ * by a no-break space, so a wrapped line never starts with it.
+ */
 export function sectionLine(
   section: Pick<
     Section | SectionSnapshot,
     "meetings" | "delivery" | "instructors"
   >,
 ): string {
-  return `${instructorsLabel(section)} · ${meetingDaysLabel(section)}`;
+  return `${instructorsLabel(section)}\u00a0· ${meetingDaysLabel(section)}`;
 }

@@ -1,10 +1,17 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openScheduleTool } from "./sidebar";
 
-// Every control has a tooltip (CLAUDE.md), and the kit's `WithTooltip` is
-// the one way to give it one: it marks its trigger with `data-tooltip`. This
+// Tooltips where they add something (docs/RULES.md, K3): every control with
+// no words of its own (an icon) has one, and no tooltip only repeats its
+// control's visible words. The kit's `WithTooltip` is the one way to give
+// one: it marks its trigger with `data-tooltip`, holding its words. This
 // walks each product's pages, signed out and signed in, and lists the
-// visible controls that have none.
+// visible controls that break either half.
+//
+// A row's tooltip counts as a repeat too when its words are already on the
+// row (the nearest `[data-glide-item]` or `li`): "Open CMSC351" on a row
+// that says CMSC351's name and problem covered the row above and said
+// nothing new. A tooltip with a shortcut, or on words cut short, keeps it.
 //
 // Items inside an open menu or listbox (`menuitem`, `option`) are the
 // exception: their text is their whole label, the menu's trigger has the
@@ -76,7 +83,10 @@ const CONTROLS = [
   ].map((role) => `[role=${role}]`),
 ].join(", ");
 
-/** Visible controls on the page with no tooltip, as "tag "name"". */
+/**
+ * Visible controls with no words and no tooltip, and tooltips that only
+ * repeat their control's words, as "tag "name"".
+ */
 async function untipped(page: Page): Promise<string[]> {
   return page.evaluate((selector) => {
     const out: string[] = [];
@@ -87,9 +97,40 @@ async function untipped(page: Page): Promise<string[]> {
       if (el.closest("[aria-hidden=true], [inert]")) continue;
       // The exception above: an open menu's items and a listbox's options.
       if (el.closest("[role=menu], [role=listbox]")) continue;
+      const norm = (text: string | undefined) =>
+        (text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+      const words = (el.innerText ?? "").trim().replace(/\s+/g, " ");
+      const tip = el.closest<HTMLElement>("[data-tooltip]");
+      const label = norm(tip?.dataset.tooltip);
+      // Words cut short keep a tooltip that says them whole.
+      const cut =
+        tip !== null &&
+        [tip, ...tip.querySelectorAll<HTMLElement>("*")].some(
+          (e) => e.scrollWidth > e.clientWidth + 1,
+        );
+      if (tip && !tip.dataset.shortcut && !cut && label !== "") {
+        // A tooltip that only says the control's own words adds nothing
+        // (one that shows a shortcut does).
+        if (words !== "" && label === norm(words)) {
+          out.push(
+            `${el.tagName.toLowerCase()} "${words.slice(0, 60)}" repeats its words`,
+          );
+          continue;
+        }
+        // Nor one whose words are already on its row.
+        const row = tip.closest<HTMLElement>("[data-glide-item], li");
+        if (row && norm(row.innerText).includes(label)) {
+          out.push(
+            `${el.tagName.toLowerCase()} "${(tip.dataset.tooltip ?? "").slice(0, 60)}" repeats its row`,
+          );
+          continue;
+        }
+      }
       // Its own tooltip, or its label's (a checkbox inside one, or a hidden
       // file input whose label is the box you press).
-      if (el.closest("[data-tooltip]")) continue;
+      if (tip) continue;
+      // Words of its own say what it is: no tooltip needed.
+      if (words !== "" || (el as HTMLInputElement).placeholder) continue;
       const labels = (el as HTMLInputElement).labels;
       if (labels && [...labels].some((l) => l.closest("[data-tooltip]")))
         continue;
@@ -125,13 +166,14 @@ async function audit(page: Page, paths: readonly string[]) {
     for (const control of await untipped(page))
       missing.push(`${path}: ${control}`);
   }
-  expect(missing, "controls without a tooltip").toEqual([]);
+  expect(missing, "icons without a tooltip, or tooltips that repeat").toEqual(
+    [],
+  );
 }
 
-test("every control in the scheduler has a tooltip, on every tab", async ({
-  page,
-  isMobile,
-}) => {
+test("every icon in the scheduler has a tooltip and none repeats its control, on every tab", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
   const missing: string[] = [];
   await page.goto("/schedule?demo=1");
   await settle(page);
@@ -142,14 +184,20 @@ test("every control in the scheduler has a tooltip, on every tab", async ({
     for (const control of await untipped(page))
       missing.push(`${tab}: ${control}`);
   }
-  expect(missing, "controls without a tooltip").toEqual([]);
+  expect(missing, "icons without a tooltip, or tooltips that repeat").toEqual(
+    [],
+  );
 });
 
-test("every control has a tooltip, signed out", async ({ page }) => {
+test("every icon has a tooltip and none repeats its control, signed out", {
+  tag: "@critical",
+}, async ({ page }) => {
   await audit(page, SIGNED_OUT);
 });
 
-test("every control has a tooltip, signed in", async ({ page, isMobile }) => {
+test("every icon has a tooltip and none repeats its control, signed in", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
   // Each project is its own person, as in the other signed-in specs.
   const userId = isMobile ? "tadmin" : "tstudent";
   await page.goto("/privacy");
@@ -165,10 +213,9 @@ test("every control has a tooltip, signed in", async ({ page, isMobile }) => {
   await audit(page, SIGNED_IN);
 });
 
-test("every control in Notifications has a tooltip", async ({
-  page,
-  isMobile,
-}) => {
+test("every icon in Notifications has a tooltip and none repeats its control", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
   const userId = isMobile ? "tadmin" : "tstudent";
   await page.goto("/privacy");
   const status = await page.evaluate(async (id) => {
@@ -192,4 +239,251 @@ test("every control in Notifications has a tooltip", async ({
   ).toBeVisible();
   await settle(page);
   expect(await untipped(page), "controls without a tooltip").toEqual([]);
+});
+
+/**
+ * What an open sidebar tooltip does wrong: leaving the sidebar, covering a
+ * control or a label on screen other than its trigger's own, or what its
+ * trigger acts on (`aria-controls`: the description "More about this
+ * course" opens), or sitting off its trigger's centre where the sidebar's
+ * edge doesn't make it. Its own row's controls count too (the "Remove 0101"
+ * tooltip lay over its row's bell; review round 9), all but the one as big
+ * as half its row: that's the row. A label is a form's (Generate's "Days
+ * off", under the "Only open seats" switch's tooltip; review round 10) or
+ * a field's (`data-label`), measured by its words.
+ */
+function coverage(trigger: Locator): Promise<string[]> {
+  return trigger.evaluate((el) => {
+    const tipEl = document.querySelector<HTMLElement>("[role=tooltip]");
+    const region = el.closest("aside");
+    if (!tipEl || !region) return ["no tooltip or sidebar"];
+    // Its positioner too: it's as big as the tooltip, and would hide
+    // what's under it from the hit test below.
+    const layer = tipEl.closest<HTMLElement>("[data-floating]") ?? tipEl;
+    const t = tipEl.getBoundingClientRect();
+    const r = region.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    const out: string[] = [];
+    const name = (el.getAttribute("data-tooltip") || el.textContent || "")
+      .trim()
+      .slice(0, 40);
+    if (
+      t.left < r.left - 0.5 ||
+      t.right > r.right + 0.5 ||
+      t.top < r.top - 0.5 ||
+      t.bottom > r.bottom + 0.5
+    )
+      out.push(`"${name}" leaves the sidebar`);
+    // Centred on its trigger, along the side it's on, unless the sidebar's
+    // edge holds it in: Travel's "+5 min" sat 159px left of its segment.
+    const above = t.bottom <= e.top + 0.5 || t.top >= e.bottom - 0.5;
+    const off = above
+      ? (t.left + t.right) / 2 - (e.left + e.right) / 2
+      : (t.top + t.bottom) / 2 - (e.top + e.bottom) / 2;
+    const held = above
+      ? t.left <= r.left + 8 || t.right >= r.right - 8
+      : t.top <= r.top + 8 || t.bottom >= r.bottom - 8;
+    if (Math.abs(off) > 2 && !held)
+      out.push(`"${name}" sits ${Math.round(off)}px off its trigger's centre`);
+    // Over it at all: the "Remove 0101" tooltip ran 6px over "Switch to
+    // 0201" below it. Touching is fine.
+    const near = (b: DOMRect) =>
+      Math.min(t.right, b.right) - Math.max(t.left, b.left) > 0.5 &&
+      Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 0.5;
+    const shown = (c: Element, b: DOMRect) => {
+      // On screen where it is: the top thing at its middle, tooltip aside.
+      layer.style.visibility = "hidden";
+      const hit = document.elementFromPoint(
+        b.left + b.width / 2,
+        b.top + b.height / 2,
+      );
+      layer.style.visibility = "";
+      return hit !== null && (c.contains(hit) || hit.contains(c));
+    };
+    const CONTROLS =
+      "button, a[href], [role=button], [role=tab], [role=switch], input, select";
+    // Its own label ("Days off" beside its menu) is a part of it.
+    const own = (c: Element) =>
+      c.contains(el) ||
+      el.contains(c) ||
+      (c instanceof HTMLLabelElement && c.control === el);
+    const row = el.closest("li, [data-glide-item]")?.getBoundingClientRect();
+    for (const c of document.querySelectorAll<HTMLElement>(CONTROLS)) {
+      if (own(c)) continue;
+      const b = c.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0) continue;
+      if (
+        row &&
+        el.closest("li, [data-glide-item]")?.contains(c) &&
+        b.width * b.height >= (row.width * row.height) / 2
+      )
+        continue;
+      if (shown(c, b) && near(b))
+        out.push(
+          `"${name}" covers "${(c.getAttribute("aria-label") || c.textContent || "").trim().slice(0, 30)}"`,
+        );
+    }
+    for (const c of region.querySelectorAll<HTMLElement>(
+      "label, legend, [data-label]",
+    )) {
+      if (own(c) || c.closest(CONTROLS)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(c);
+      const b = range.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0) continue;
+      if (shown(c, b) && near(b))
+        out.push(
+          `"${name}" covers the label "${(c.textContent ?? "").trim().slice(0, 30)}"`,
+        );
+    }
+    for (const id of (el.getAttribute("aria-controls") ?? "").split(/\s+/)) {
+      const target = id ? document.getElementById(id) : null;
+      if (target && near(target.getBoundingClientRect()))
+        out.push(`"${name}" covers what it opens`);
+    }
+    return out;
+  });
+}
+
+// The facts card's tooltips where they first show, the panel unscrolled:
+// above the card they sat over the course's Remove and Bookmark (review
+// round 8), which the test above, hovering each trigger in the middle of
+// the panel, never saw. A course on the schedule (CMSC351: Remove) and one
+// that isn't (MATH240: Bookmark).
+test("a course's facts tooltips cover none of its controls", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the desktop sidebar");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const tip = page.getByRole("tooltip");
+  const bad: string[] = [];
+  for (const code of ["CMSC351", "MATH240"]) {
+    await page.goto(`/schedule/course/${code}?demo=1`);
+    await settle(page);
+    for (const id of ["usually-offered", "average-gpa", "open-seats"]) {
+      const cell = page.getByTestId(id);
+      await page.mouse.move(1270, 790);
+      await expect(tip).toHaveCount(0);
+      // Where it is, not scrolled anywhere first.
+      const box = await cell.boundingBox();
+      if (!box) throw new Error(`${code}: no ${id}`);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(tip).toBeVisible();
+      await page.waitForTimeout(150);
+      for (const f of await coverage(cell)) bad.push(`${code} ${id}: ${f}`);
+    }
+  }
+  expect(bad, "facts tooltips that cover a control").toEqual([]);
+});
+
+// A sidebar tooltip stays in the sidebar and covers none of its controls
+// (docs/RULES.md, K3): the facts card's "Offered" one sat over the course's
+// Remove and Bookmark and ran over the rail. Every trigger in the sidebar
+// is hovered in turn, in the middle of the panel, on the Courses tab,
+// Generate and course details (its facts, sections and grades). A row is
+// one target: its own tooltip may lie over the rest of it.
+const SIDEBAR_VIEWS: readonly {
+  path: string;
+  tab?: string;
+  about?: boolean;
+  /** A button to press first: Travel's settings open in place. */
+  press?: RegExp;
+}[] = [
+  { path: "/schedule/courses?demo=1" },
+  { path: "/schedule/courses?demo=1", tab: "Generate" },
+  // "+5 min": centred on its segment, clear of the field's label and "How?".
+  { path: "/schedule/courses?demo=1", tab: "Travel", press: /Change$/ },
+  { path: "/schedule/course/CMSC351?demo=1" },
+  // "Less about this course": its tooltip clear of what it opened.
+  { path: "/schedule/course/CMSC351?demo=1", about: true },
+  { path: "/schedule/course/MATH240?demo=1" },
+];
+
+test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "the desktop sidebar");
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  const tip = page.getByRole("tooltip");
+  const bad: string[] = [];
+  for (const view of SIDEBAR_VIEWS) {
+    await page.goto(view.path);
+    await settle(page);
+    if (view.tab) {
+      await openScheduleTool(page, false, view.tab);
+      await settle(page);
+    }
+    if (view.press)
+      await page
+        .getByRole("complementary", { name: "Sidebar" })
+        .getByRole("button", { name: view.press })
+        .click();
+    if (view.about)
+      await page
+        .getByRole("button", { name: "More about this course" })
+        .click();
+    // The default width, set rather than assumed: the instructors' rows
+    // and their section buttons as the review found them (round 9).
+    await page.getByRole("separator", { name: "Sidebar width" }).dblclick();
+    await expect
+      .poll(async () => Math.round((await sidebar.boundingBox())?.width ?? 0))
+      .toBe(360);
+    // Not the resize handle: it's the sidebar's edge, its tooltip over the canvas.
+    const triggers = sidebar.locator("[data-tooltip]:not([role=separator])");
+    const n = await triggers.count();
+    for (let i = 0; i < n; i++) {
+      const trigger = triggers.nth(i);
+      // In the middle of the panel, on screen and under the pointer.
+      const at = await trigger.evaluate((el) => {
+        el.scrollIntoView({ block: "center" });
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return null;
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(el.contains(hit) || hit.contains(el))) return null;
+        return { x, y };
+      });
+      if (!at) continue;
+      // Off everything first, so the next tooltip is this trigger's.
+      await page.mouse.move(1270, 890);
+      await expect(tip).toHaveCount(0);
+      await page.mouse.move(at.x, at.y);
+      // A trigger that opens for the keyboard only has none on hover.
+      const opened = await tip
+        .waitFor({ state: "visible", timeout: 1000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!opened) continue;
+      await page.waitForTimeout(150);
+      const found = await coverage(trigger);
+      for (const f of found)
+        bad.push(
+          `${view.path}${view.tab ? ` ${view.tab}` : ""}${view.about ? " about" : ""}: ${f}`,
+        );
+    }
+  }
+  expect(bad, "sidebar tooltips that leave it or cover a control").toEqual([]);
+});
+
+// A switch's label presses it, so hovering the words opens its tooltip too:
+// Generate's "Only open seats" said nothing until the pointer reached the
+// switch itself (review round 9).
+test("a Generate switch's tooltip opens on its label too", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "hover");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/schedule/courses?demo=1");
+  await settle(page);
+  await openScheduleTool(page, false, "Generate");
+  await settle(page);
+  const label = page.locator("label", { hasText: /^Only open seats$/ });
+  await page.mouse.move(1270, 890);
+  await label.hover();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Every section has a seat open",
+  );
 });

@@ -50,6 +50,26 @@ export function entryCredits(
 }
 
 /**
+ * Whether these entries' credits are their real count: no course among them
+ * is waiting on its department's file (it would count 0 until then, so a
+ * total would read low, then jump). A course the loaded department doesn't
+ * list counts 0 for good, so it's known; so does one whose department
+ * failed to load (`failed`): no answer is coming, so waiting would never end.
+ */
+export function creditsKnown(
+  entries: Iterable<FourYearEntry>,
+  lookup: FourYearCourses,
+  failed: ReadonlySet<string> = new Set(),
+): boolean {
+  for (const entry of entries) {
+    if (entry.kind !== "course" || entry.credits !== null) continue;
+    const dept = entry.code.slice(0, 4);
+    if (!lookup.loadedDepts.has(dept) && !failed.has(dept)) return false;
+  }
+  return true;
+}
+
+/**
  * Entries a later attempt replaces: a course taken twice counts once, the
  * later attempt, unless Testudo says it's repeatable. Credit that counts as
  * a course is an attempt at it, so taking the course again replaces it.

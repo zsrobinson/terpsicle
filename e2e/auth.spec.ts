@@ -39,9 +39,11 @@ test("sign in as a test person, see the account menu, and sign out", {
   // Somewhere in particular (a course open over Courses), so the sign-in has
   // a view to come back to.
   await open(page, "/schedule?course=CMSC351");
-  // Once the term and the new plan are in it too.
+  // Once the term and the new plan are in it too: after the scheduler's
+  // whole first load, so a load's budget.
   await expect(page).toHaveURL(
     /\/schedule\/course\/CMSC351\?term=\d+&planId=[^&]+&tab=courses$/,
+    { timeout: 20_000 },
   );
   await expect(page.locator(OPEN_VIEW)).toHaveText("CMSC351");
   const here = new URL(page.url());
@@ -103,6 +105,72 @@ test("sign in as a test person, see the account menu, and sign out", {
   await expect(signInButton(page)).toBeVisible();
 });
 
+// Settings says its name once: the bar's crumb, with the page's h1 for a
+// screen reader; a title under the crumb said it twice (review round 12).
+test("settings shows its title once", async ({ page }) => {
+  await open(page, "/settings");
+  await expect(page.getByRole("link", { name: /^Account/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Settings", level: 1 }),
+  ).toHaveCount(1);
+  const drawn =
+    await page.evaluate(`[...document.querySelectorAll("body *")].filter((el) =>
+    el.textContent.trim() === "Settings" &&
+    ![...el.children].some((c) => c.textContent.trim() === "Settings") &&
+    el.checkVisibility() &&
+    el.getBoundingClientRect().width > 2 &&
+    el.getBoundingClientRect().height > 2
+  ).length`);
+  expect(drawn).toBe(1);
+});
+
+// Review round 13 (docs/RULES.md, L3): the test people were three 528px
+// pills with their words at the left; then centred, they sat apart from the
+// heading and text above them, each its own width (review round 14). The
+// kit's buttons, one width (the longest label's), at the heading's left.
+test("the test sign-in buttons share the longest label's width, at the heading's left", async ({
+  page,
+}) => {
+  await open(page, "/auth/test?return=%2Fsettings");
+  const buttons = page.getByRole("button", { name: /^Sign in as / });
+  await expect(buttons.first()).toBeVisible();
+  const heading = await page
+    .getByRole("heading", { name: "Test sign-in" })
+    .evaluate((el) => {
+      // The words' own left, not the heading box's.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Math.round(range.getBoundingClientRect().left);
+    });
+  const boxes = await buttons.evaluateAll((els) =>
+    els.map((el) => {
+      const box = el.getBoundingClientRect();
+      const column = (el.parentElement as HTMLElement).parentElement;
+      return {
+        left: Math.round(box.left),
+        width: Math.round(box.width),
+        // What the label alone needs: the button laid out at its words' width.
+        own: (() => {
+          const clone = el.cloneNode(true) as HTMLElement;
+          clone.style.cssText = "position:absolute;width:max-content";
+          el.parentElement?.appendChild(clone);
+          const w = Math.round(clone.getBoundingClientRect().width);
+          clone.remove();
+          return w;
+        })(),
+        column: Math.round(column?.getBoundingClientRect().width ?? 0),
+      };
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(1);
+  const longest = Math.max(...boxes.map((b) => b.own));
+  for (const b of boxes) {
+    expect(b.left, JSON.stringify(b)).toBe(heading);
+    expect(b.width, JSON.stringify(b)).toBe(longest);
+    expect(b.width, JSON.stringify(b)).toBeLessThan(b.column);
+  }
+});
+
 test("settings shows the profile read-only; the test admin gets Admin", async ({
   page,
   isMobile,
@@ -127,13 +195,18 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
     page.getByRole("link", { name: /Google Account/ }),
   ).toHaveAttribute("href", "https://myaccount.google.com/personal-info");
   // The site's frame: the products and your account, so any product is one
-  // click back (from md, the sidebar's).
+  // click back: at this 1280px desktop the product menu, "terpsicle /
+  // Settings ⌄", stands for the products' tabs, which show only where they
+  // fit named, from 1360px (review round 14).
   await expect(
     accountArea(page).getByRole("button", { name: "Account: Test Admin" }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("navigation", { name: "Products" })).toBeHidden();
+  await page.locator('[data-slot="app-bar"] [data-bar-menu] button').click();
   await page
-    .getByRole("navigation", { name: "Products" })
-    .getByRole("link", { name: "Reviews" })
+    .getByRole("menu")
+    .getByRole("menuitem", { name: /^Reviews/ })
     .click();
   await expect(page).toHaveURL(/\/reviews\/?$/);
 

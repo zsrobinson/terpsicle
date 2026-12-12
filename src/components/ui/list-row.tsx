@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { RADIUS } from "./radius";
 import { WithTooltip } from "./tooltip";
 
 // One list row for every product (docs/COHESION.md §3, Phase 2; UX-REVIEW
@@ -10,11 +11,15 @@ import { WithTooltip } from "./tooltip";
 //
 // `lead` is a dot, a checkbox, a code or nothing; the row's children are the
 // primary line (the identity: a code in `ident`, a name), with `secondary`
-// muted at 12px under it; `trail` is right-aligned tabular facts; `action` is
+// muted at 14px under it; `trail` is right-aligned tabular facts; `action` is
 // one small button. Hover is `bg-hover` (the caller's, when the row does
 // something), and it stays while the row's own menu or popover is open:
-// `hover:bg-hover menu-open:bg-hover` (the variant is in styles.css). The
-// selected row is `bg-accent-soft`, never a product tint.
+// `hover:bg-hover menu-open:bg-hover-weak` (the variant is in styles.css;
+// styles.css draws a row's hover at the weak strength, RULES C3). In a
+// list with a `GlideFill`, the list's one gliding fill is the hover instead.
+// The current row has the hover's own surface and a medium-weight primary
+// line, never a darker fill or a product tint (docs/RULES.md, C3); a picked
+// choice adds a check at its end.
 // Groups get a `GroupHeader` band, never a card.
 
 /**
@@ -29,6 +34,17 @@ export const SECTION_BAND =
   "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
+ * The space under every row: 4px, so two filled rows (the selected one and
+ * a hovered neighbour under the gliding fill) read as two, each with its
+ * own corners, never one block (review round 4). A bottom margin only, so
+ * the pitch is the same inside a list, across lists and in a flex column.
+ */
+export const ROW_GAP = "mb-1";
+
+/** `ROW_GAP` in pixels, for a list that places its rows itself (a windowed one). */
+export const ROW_GAP_PX = 4;
+
+/**
  * One row of any list. The rest of the props go to the row element (pointer
  * handlers, `data-*`, `aria-*`).
  */
@@ -41,6 +57,7 @@ export function ListRow({
   density = "regular",
   align = "center",
   state,
+  choice = false,
   as: Row = "div",
   arrive = false,
   className,
@@ -64,6 +81,11 @@ export function ListRow({
    * `previewed` is what the calendar shows while you look.
    */
   state?: "current" | "previewed";
+  /**
+   * A choice you make (a section you placed), not a place you go (a room):
+   * the current one gets a check at its end as well as its fill.
+   */
+  choice?: boolean;
   /** `li` inside a `ul`. */
   as?: "div" | "li";
   /**
@@ -77,26 +99,34 @@ export function ListRow({
     <Row
       {...(rest as ComponentProps<"div"> & ComponentProps<"li">)}
       data-state={state}
+      // A gliding list's item (~/ui/glide): the fill goes to the row, not
+      // to a button inside it.
+      data-glide-item=""
       className={cn(
         // Rhea's item: no rules between rows. A row is inset 8px with 8px
         // of its own padding, so its words line up with the panel's 16px
-        // gutter, and its hover and selected fills are rounded inside it.
-        "mx-2 flex gap-3 rounded-xl px-2",
+        // gutter, and its hover and selected fills are rounded inside it at
+        // the one item corner, 10px (docs/RULES.md, R2).
+        "mx-2 flex gap-3 px-2",
+        ROW_GAP,
+        RADIUS.row,
         arrive
           ? "transition-[color,background-color,opacity,scale] duration-(--dur-base) ease-out starting:scale-98 starting:opacity-0"
           : "transition-colors",
         align === "start" ? "items-start" : "items-center",
         density === "compact" ? "min-h-7 py-1" : "py-2",
-        state === "previewed"
-          ? "bg-hover"
-          : state === "current"
-            ? "bg-accent-soft"
+        state === "current"
+          ? "bg-hover-weak"
+          : state === "previewed"
+            ? "bg-hover-weak"
             : undefined,
         className,
       )}
     >
       {lead !== undefined ? <div className="shrink-0">{lead}</div> : null}
-      <div className="min-w-0 flex-1">
+      <div
+        className={cn("min-w-0 flex-1", state === "current" && "font-medium")}
+      >
         {children}
         {secondary !== undefined ? (
           <div className="emph-secondary mt-0.5 text-xs">{secondary}</div>
@@ -107,6 +137,9 @@ export function ListRow({
       ) : null}
       {action !== undefined ? (
         <div className="flex w-14 shrink-0 justify-center">{action}</div>
+      ) : null}
+      {choice && state === "current" ? (
+        <Check aria-hidden="true" className="size-4 shrink-0 self-center" />
       ) : null}
     </Row>
   );
@@ -130,7 +163,12 @@ export function GroupHeader({
   nested = false,
   className,
 }: {
-  title: ReactNode;
+  /**
+   * The group's words. A function places a collapsible group's chevron
+   * itself: right after a name whose facts sit beside or under it
+   * (course details' instructors), never after the facts.
+   */
+  title: ReactNode | ((chevron: ReactNode) => ReactNode);
   /** Muted facts after the title: "★ 4.2 (61) · GPA 3.10". */
   meta?: ReactNode;
   right?: ReactNode;
@@ -139,9 +177,9 @@ export function GroupHeader({
   headingLevel?: 2 | 3 | 4;
   /**
    * A group inside a section (the instructors under a course's Sections):
-   * a half step lighter than the section's band, a step darker than its
-   * rows. Without it, the group is the section (Chat's courses, Plan's
-   * GenEd groups).
+   * a step under the section's label, set off by its words and space, never
+   * a rule: the one rule is between sections (docs/RULES.md, R-D). Without
+   * it, the group is the section (Chat's courses, Plan's GenEd groups).
    */
   nested?: boolean;
   className?: string;
@@ -154,9 +192,27 @@ export function GroupHeader({
     }
   | { open?: never; onToggle?: never; toggleLabel?: never }
 )) {
+  const chevron = onToggle ? (
+    <ChevronDown
+      size={13}
+      aria-hidden="true"
+      data-group-chevron=""
+      className={cn(
+        "shrink-0 text-muted transition-transform duration-(--dur-slow) ease-out",
+        !open && "-rotate-90",
+      )}
+    />
+  ) : null;
+  const placed = typeof title === "function";
   const label = (
     <>
-      <span className="emph-heading truncate">{title}</span>
+      {/* A group inside a section is a step under the section's label
+          (RULES T3): never heavier than what it sits in. */}
+      <span
+        className={cn(nested ? "emph-secondary" : "emph-heading", "truncate")}
+      >
+        {placed ? title(chevron) : title}
+      </span>
       {/* The title keeps its room; the meta takes what's left and gives it
           up first (QA S8: "Farid Kinc…" beside a whole rating and GPA). */}
       {meta ? (
@@ -169,12 +225,11 @@ export function GroupHeader({
   const Heading = headingLevel ? (`h${headingLevel}` as const) : "div";
   return (
     <div
+      // A label, not an item: a gliding fill never stops on it.
+      data-glide-skip=""
       className={cn(
         SECTION_BAND,
         "text-muted",
-        // A group inside a section reads as its own small heading: a
-        // hairline above it once rows sit over it.
-        nested && "border-hairline/60 border-t",
         // Under a sticky section band.
         sticky && "sticky top-(--band-height) z-10",
         className,
@@ -182,21 +237,19 @@ export function GroupHeader({
     >
       {onToggle ? (
         <WithTooltip label={toggleLabel}>
+          {/* The chevron after the words, so the name starts where its
+              rows' codes and a single instructor's line do: before them, it
+              set a collapsible group's name 15px in from both (review
+              round 11). */}
           <button
             type="button"
             aria-expanded={open}
+            data-group-toggle=""
             onClick={onToggle}
-            className="-ml-1 flex h-full min-w-0 flex-1 items-center gap-1.5 text-left"
+            className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left"
           >
-            <ChevronDown
-              size={13}
-              aria-hidden="true"
-              className={cn(
-                "shrink-0 text-muted transition-transform duration-(--dur-slow) ease-out",
-                !open && "-rotate-90",
-              )}
-            />
             {label}
+            {placed ? null : chevron}
           </button>
         </WithTooltip>
       ) : (

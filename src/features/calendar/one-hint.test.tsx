@@ -18,6 +18,7 @@ import {
 import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
+import { overlapHintWords } from "./one-hint";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -62,6 +63,12 @@ describe("one hint at a time", () => {
     expect(screen.getByText(/^Hint: Two things on your week/)).toHaveClass(
       "sr-only",
     );
+    // Its tab's shortcut is said ("Press 3", the kit's key), and only where
+    // there's a keyboard: hidden on a touch screen and on a phone.
+    const shortcut = document.querySelector("[data-hint-shortcut]");
+    expect(shortcut).toHaveTextContent(/^Press 3$/);
+    expect(shortcut?.querySelector("kbd")).not.toBeNull();
+    expect(shortcut).toHaveClass("pointer-coarse:hidden", "max-md:hidden");
   });
 
   it("Got it closes a hint for good, as a synced pref, and the next one waits its turn", async () => {
@@ -74,7 +81,7 @@ describe("one hint at a time", () => {
     await waitFor(() => expect(shown()).toEqual(["walk"]));
     expect(
       screen.getByText(
-        "The pills between classes are your walks. Click one for the route.",
+        "The pills and warnings on your week are walks with little time. Click one for the route.",
       ),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Got it" }));
@@ -143,5 +150,26 @@ describe("one hint at a time", () => {
         .length,
     ).toBeGreaterThan(0);
     expect(shown()).toEqual([]);
+  });
+});
+
+// The overlap hint counts what Problems lists (review round 13: "Two things
+// on your week overlap" beside five overlaps in Problems).
+describe("overlapHintWords", () => {
+  it("says one overlap as two things", () => {
+    expect(overlapHintWords(1).words).toBe(
+      "Two things on your week overlap. Problems says which.",
+    );
+  });
+
+  it("counts more, in words and in the short forms' digits", () => {
+    expect(overlapHintWords(5)).toEqual({
+      words: "Five overlaps on your week. Problems lists them.",
+      short: "5 overlaps. See Problems.",
+      shortest: "5 overlaps.",
+    });
+    expect(overlapHintWords(12).words).toBe(
+      "12 overlaps on your week. Problems lists them.",
+    );
   });
 });

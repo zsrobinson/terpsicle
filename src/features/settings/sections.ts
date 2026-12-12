@@ -31,8 +31,6 @@ export type SettingsSection = {
   readonly icon: LucideIcon;
   /** The glossary's "Watching" mark is a filled bell; Notifications' is plain. */
   readonly filled?: boolean;
-  /** The row's tooltip: what you'll find there. */
-  readonly tooltip: string;
   /**
    * Who sees its row: everyone, the signed-in, or the signed-in with seat
    * alerts on (`flags.seatAlerts`).
@@ -47,7 +45,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     path: "/settings/account",
     title: "Account",
     icon: UserRound,
-    tooltip: "Your name, email and directory ID, and signing out",
     shows: "always",
   },
   {
@@ -55,8 +52,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     path: "/settings/notifications",
     title: "Notifications",
     icon: Bell,
-    tooltip:
-      "Seat openings, Chat mentions and replies, Todo's Due tomorrow, and your devices",
     shows: "signed-in",
   },
   {
@@ -65,7 +60,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Seat alerts",
     icon: Bell,
     filled: true,
-    tooltip: "The sections you're watching for a seat, and stopping one",
     shows: "seat-alerts",
   },
   {
@@ -73,7 +67,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     path: "/settings/travel-times",
     title: "Travel times",
     icon: Route,
-    tooltip: "Your walking pace, extra time per trip and Accessible routes",
     shows: "always",
   },
   {
@@ -81,7 +74,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     path: "/settings/connected-apps",
     title: "Connected apps",
     icon: Plug,
-    tooltip: "The apps that can act for you, and disconnecting one",
     shows: "signed-in",
   },
   {
@@ -89,7 +81,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     path: "/settings/your-data",
     title: "Your data",
     icon: Database,
-    tooltip: "Download your data, add a file back, or delete your account",
     shows: "always",
   },
 ];

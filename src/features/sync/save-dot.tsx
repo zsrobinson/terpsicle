@@ -13,6 +13,7 @@ import { useOnline } from "~/hooks/use-online";
 import { ActionMenuText } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { useSyncStatus } from "./status";
 
@@ -89,11 +90,17 @@ function Dot({ shape }: { shape: SaveShape }) {
       {shape === "saving" ? (
         // The ring pulses (opacity only); Reduce Motion stops every
         // animation (styles.css), so there it holds still.
-        <span className="absolute -inset-1 animate-pulse rounded-full ring-2 ring-ok" />
+        <span
+          className={cn(
+            "absolute -inset-1 animate-pulse ring-2 ring-ok",
+            RADIUS.dot,
+          )}
+        />
       ) : null}
       <span
         className={cn(
-          "size-2 rounded-full",
+          "size-2",
+          RADIUS.dot,
           shape === "unsaved" ? "border-2 border-warn" : "bg-ok",
         )}
       />
@@ -103,8 +110,13 @@ function Dot({ shape }: { shape: SaveShape }) {
 
 /**
  * The bar's save dot. `quietWhenSaved` is a phone's: there the dot sits
- * beside the account and shows only when something isn't saved, its slot
- * kept either way so nothing moves when it appears.
+ * beside the account and shows where its shape can change, signed in
+ * (`:root[data-boot-account=in]`, ~/lib/boot-hints, so from the first
+ * paint): offline or a failed save turns it hollow in place. Signed out
+ * your changes are always saved in this browser, so it takes no room
+ * then, unless something isn't saved (a browser that won't store them).
+ * Round 9 took the signed-in dot's room away until it went hollow, and the
+ * bar's end moved 32px each time it did (review round 10).
  */
 export function SaveDot({
   state,
@@ -120,69 +132,72 @@ export function SaveDot({
 }) {
   const [open, setOpen] = useState(false);
   const spoken = useAnnouncement(state);
-  const hidden = quietWhenSaved && state.shape === "saved";
+  // Unseen where a phone's dot has nothing to change to: signed out.
+  const quiet = quietWhenSaved && state.shape !== "unsaved";
   return (
-    <span
-      data-save-dot=""
-      // Reserved from the first paint: 24px, whatever it shows.
-      className="flex size-6 shrink-0 items-center justify-center"
-    >
-      <span role="status" className="sr-only">
+    <>
+      {/* Out of the bar's flow, and heard whether the dot shows or not. */}
+      <span role="status" data-save-status="" className="sr-only">
         {spoken}
       </span>
-      <Popover open={open && !hidden} onOpenChange={setOpen}>
-        <WithTooltip label={state.line} side="bottom">
-          <PopoverTrigger
-            render={
-              <button
-                type="button"
-                aria-label={state.line}
-                // A phone's saved dot keeps its place, unseen and out of
-                // the way of the keyboard and screen readers.
-                aria-hidden={hidden || undefined}
-                tabIndex={hidden ? -1 : undefined}
-                data-save-shape={state.shape}
-                data-sync-status={sync}
-                className={cn(
-                  "flex size-6 items-center justify-center rounded-full outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
-                  hidden && "invisible",
-                )}
-              />
-            }
+      <span
+        data-save-dot=""
+        // The bar's 28px from the first paint, where it shows.
+        className={cn(
+          "flex size-7 shrink-0 items-center justify-center",
+          quiet && "hidden [:root[data-boot-account=in]_&]:flex",
+        )}
+      >
+        <Popover open={open} onOpenChange={setOpen}>
+          <WithTooltip label={state.line} side="bottom">
+            <PopoverTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={state.line}
+                  data-save-shape={state.shape}
+                  data-sync-status={sync}
+                  className={cn(
+                    "flex size-7 items-center justify-center outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover max-md:hit",
+                    RADIUS.control,
+                  )}
+                />
+              }
+            >
+              <Dot shape={state.shape} />
+            </PopoverTrigger>
+          </WithTooltip>
+          <PopoverContent
+            side="bottom"
+            align="end"
+            aria-label="Where your changes are"
+            className="w-72"
           >
-            <Dot shape={state.shape} />
-          </PopoverTrigger>
-        </WithTooltip>
-        <PopoverContent
-          side="bottom"
-          align="end"
-          aria-label="Where your changes are"
-          className="w-72"
-        >
-          <p className="text-sm">{state.detail}</p>
-          {state.action === "sign-in" ? (
-            <div className="mt-3">
-              <GoogleSignIn
-                returnTo={currentPath()}
-                from="topbar"
-                onStart={() => setOpen(false)}
-              />
-            </div>
-          ) : state.action === "retry" && onRetry ? (
-            <WithTooltip label="Save to your account now">
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={() => onRetry()}
-              >
-                Try again
-              </Button>
-            </WithTooltip>
-          ) : null}
-        </PopoverContent>
-      </Popover>
-    </span>
+            <p className="text-sm">{state.detail}</p>
+            {state.action === "sign-in" ? (
+              <div className="mt-3">
+                <GoogleSignIn
+                  returnTo={currentPath()}
+                  from="topbar"
+                  onStart={() => setOpen(false)}
+                />
+              </div>
+            ) : state.action === "retry" && onRetry ? (
+              <WithTooltip label="Save to your account now">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => onRetry()}
+                >
+                  Try again
+                </Button>
+              </WithTooltip>
+            ) : null}
+          </PopoverContent>
+        </Popover>
+      </span>
+    </>
   );
 }
 

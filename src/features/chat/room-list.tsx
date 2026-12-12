@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
@@ -18,9 +19,11 @@ import {
   ActionMenuSeparator,
   ActionMenuText,
 } from "~/ui/action-menu";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { GroupHeader } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import {
   chatListOf,
@@ -111,17 +114,24 @@ export function RoomList({
         ) : (
           <>
             {finder}
-            <ul aria-label="Your classes">
-              {list.map((c) => (
-                <CourseGroup
-                  key={c.courseCode}
-                  termId={termId}
-                  entry={c}
-                  currentRoom={currentRoom}
-                  go={go}
-                />
-              ))}
-            </ul>
+            {/* One gliding fill for every class's rooms (~/ui/glide): it
+                waits over a class's heading and slides on to the next
+                class's rooms, where a fill per class dropped at each
+                heading and faded in again (review round 14). */}
+            <div className={GLIDE_GROUP}>
+              <GlideFill />
+              <ul aria-label="Your classes">
+                {list.map((c) => (
+                  <CourseGroup
+                    key={c.courseCode}
+                    termId={termId}
+                    entry={c}
+                    currentRoom={currentRoom}
+                    go={go}
+                  />
+                ))}
+              </ul>
+            </div>
           </>
         )}
       </PanelBody>
@@ -156,9 +166,17 @@ function CourseGroup({
   // sidebar's bands; a phone's page is a card per course (the hybrid's
   // shapes), its band the card's head.
   return (
-    <li className="border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:rounded-2xl max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3">
+    <li
+      className={cn(
+        "border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3",
+        RADIUS.denseContainerPhone,
+      )}
+    >
       <GroupHeader
-        className="max-md:mt-0 max-md:rounded-t-2xl max-md:border-t-0"
+        className={cn(
+          "max-md:mt-0 max-md:border-t-0",
+          RADIUS.denseContainerTopPhone,
+        )}
         headingLevel={3}
         title={
           <span className="block max-w-full truncate">
@@ -174,6 +192,7 @@ function CourseGroup({
       {course === null ? (
         <PanelNote>{courseCode} isn't in this term's catalog.</PanelNote>
       ) : (
+        // Hover glides from room to room, the list's one fill.
         <div>
           {rooms.map((r) => (
             <RoomContextMenu
@@ -224,7 +243,7 @@ function RoomsFrom() {
   if (plans.length < 2 || synced.settings === null)
     return (
       <IntegrationLabel product="schedule">
-        Rooms from {main.name}, your {term} plan
+        Rooms from {main.name}, your {term} schedule
       </IntegrationLabel>
     );
   const pick = (planId: string) => {
@@ -236,11 +255,11 @@ function RoomsFrom() {
       .setMainPlan(planId)
       .then((ok) => {
         if (!ok)
-          return showNote("We couldn't change your main plan.", () =>
+          return showNote("We couldn't change your main schedule.", () =>
             pick(planId),
           );
         showUndo(
-          `${next.name} is your main plan for ${term}`,
+          `${next.name} is your main schedule for ${term}`,
           () => void useChatHome.getState().setMainPlan(before),
           undefined,
           "Schedule, Plan, Todo and your calendar use it now.",
@@ -249,24 +268,24 @@ function RoomsFrom() {
   };
   return (
     <ActionMenu
-      title={`${term} · your main plan`}
-      tooltip={`Your rooms come from your main plan for ${term}. Pick another to change it everywhere.`}
+      title={`${term} · your main schedule`}
+      tooltip={`Your rooms come from your main schedule for ${term}. Pick another to change it everywhere.`}
       className="w-[280px]"
       trigger={
         <button
           type="button"
-          aria-label={`Rooms from ${main.name}, your main plan`}
+          aria-label={`Rooms from ${main.name}, your main schedule`}
           className="-ml-1.5 flex h-7 max-w-full items-center gap-1.5 px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg max-md:h-11"
         >
           <IntegrationLabel product="schedule" className="truncate">
-            Rooms from {main.name}, your main plan
+            Rooms from {main.name}, your main schedule
           </IntegrationLabel>
           <ChevronDown size={12} aria-hidden="true" className="shrink-0" />
         </button>
       }
     >
       <ActionMenuRadioGroup
-        label={`${term} · your main plan`}
+        label={`${term} · your main schedule`}
         value={main.id}
         onValueChange={pick}
       >
@@ -278,8 +297,8 @@ function RoomsFrom() {
       </ActionMenuRadioGroup>
       <ActionMenuSeparator />
       <ActionMenuText>
-        Picking one makes it your main plan everywhere: Schedule, Plan, Todo and
-        your calendar too.
+        Picking one makes it your main schedule everywhere: Schedule, Plan, Todo
+        and your calendar too.
       </ActionMenuText>
     </ActionMenu>
   );

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { CalendarDays, ImageIcon, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { weekPictureFileName, weekPictureLayout } from "~/core/share";
@@ -11,6 +12,7 @@ import {
   useTermCatalog,
 } from "~/state/hooks";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { prefersPictureShareSheet } from "./native-share";
 import { copyPicture, downloadPicture, sharePicture } from "./picture";
@@ -105,7 +107,7 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
       <div
         role="img"
         aria-label={`${plan.name}'s week`}
-        className="h-20 rounded-md border border-hairline bg-bg p-1"
+        className={cn("h-20 border border-hairline bg-bg p-1", RADIUS.inset)}
       >
         {index ? (
           <MiniWeek
@@ -127,7 +129,7 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
         >
           <Button
             variant="outline"
-            className="flex-1 aria-disabled:cursor-default aria-disabled:opacity-50"
+            className="flex-1 aria-disabled:opacity-50"
             aria-disabled={!hasClasses}
             onClick={onPicture}
           >
@@ -147,7 +149,7 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
         >
           <Button
             variant="outline"
-            className="flex-1 aria-disabled:cursor-default aria-disabled:opacity-50"
+            className="flex-1 aria-disabled:opacity-50"
             // aria-disabled, not disabled: the tooltip still says why.
             aria-disabled={calendarWhyNot !== null}
             onClick={() => {

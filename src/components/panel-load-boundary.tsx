@@ -30,7 +30,7 @@ export class PanelLoadBoundary extends Component<
         <PanelHeader title={this.props.title} />
         <InlineError
           className="px-4"
-          message={`Couldn't load ${this.props.title}. Check your connection, then reload. Your plans are saved.`}
+          message={`Couldn't load ${this.props.title}. Check your connection, then reload. Your schedules and plans are saved.`}
           reload
           retryTooltip={`Reload Terpsicle to load ${this.props.title}`}
         />

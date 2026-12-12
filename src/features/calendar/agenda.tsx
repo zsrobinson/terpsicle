@@ -1,6 +1,21 @@
 import { cn } from "cn";
-import { Footprints, MapPin, TriangleAlert, Undo2 } from "lucide-react";
-import type { Connection, CourseCode, Day } from "~/core/schema";
+import {
+  CalendarDays,
+  CircleX,
+  Footprints,
+  List,
+  MapPin,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  type Connection,
+  type CourseCode,
+  type Day,
+  parseSectionKey,
+} from "~/core/schema";
+import { userClock } from "~/core/time/clock";
 import {
   DAY_LONG_NAMES,
   DAY_SHORT_NAMES,
@@ -13,9 +28,14 @@ import { undo } from "~/features/schedule/actions";
 import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
+import { verdictText } from "~/lib/verdict-tone";
 import { useUi } from "~/state/ui-store";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
+
+export { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
+
 import { classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
 import { removedStyle, tintStyle } from "./tint";
@@ -36,12 +56,37 @@ export function CalendarViewSwitch({ className }: { className?: string }) {
       label="Calendar view"
       value={view}
       onValueChange={setView}
+      // On a small phone, icons: the five days need the room beside them
+      // (review round 6: the days scrolled sideways at 375 and 390).
       options={[
-        { value: "day", label: "Day", hint: "One day's classes, in order" },
-        { value: "week", label: "Week", hint: "The whole week on a grid" },
+        {
+          value: "day",
+          label: <Narrow words="Day" icon={<List aria-hidden="true" />} />,
+          ariaLabel: "Day",
+          hint: "One day's classes, in order",
+        },
+        {
+          value: "week",
+          label: (
+            <Narrow words="Week" icon={<CalendarDays aria-hidden="true" />} />
+          ),
+          ariaLabel: "Week",
+          hint: "The whole week on a grid",
+        },
       ]}
-      className={className}
+      // Its icons need no more than Rhea's own tab padding.
+      className={cn("max-[419.98px]:[&_button]:px-2", className)}
     />
+  );
+}
+
+/** Words, or an icon in their place below 420px. */
+function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
+  return (
+    <>
+      <span className="max-[419.98px]:hidden">{words}</span>
+      <span className="flex min-[420px]:hidden">{icon}</span>
+    </>
   );
 }
 
@@ -52,11 +97,12 @@ export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
   return days[0] ?? "M";
 }
 
-/** The weekday `now` falls on, on this device's clock. */
-export function weekdayAt(now: Date): Day {
-  return (
-    (["Su", "M", "Tu", "W", "Th", "F", "Sa"] as const)[now.getDay()] ?? "M"
-  );
+/**
+ * The weekday `now` falls on, on the person's own clock: Home's today
+ * comes from the same `userClock`, so the two agree. `timeZone` for tests.
+ */
+export function weekdayAt(now: Date, timeZone?: string): Day {
+  return userClock(now.getTime(), timeZone).weekday;
 }
 
 interface AgendaProps {
@@ -88,9 +134,7 @@ export function DayAgenda({
   const first = defaultAgendaDay(model.days, now);
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
-  const items = [...(column?.entryItems ?? [])].sort(
-    (a, b) => a.start - b.start || a.end - b.end,
-  );
+  const rows = agendaRows(column?.entryItems ?? [], column?.pills ?? []);
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
@@ -106,12 +150,39 @@ export function DayAgenda({
           label="Day"
           value={day}
           onValueChange={setDay}
-          className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+          className={cn(
+            // Never a sideways scroll: on a small phone the days fit, with
+            // room to spare, down to 320 (e2e/phone-day.spec.ts).
+            "min-w-0 flex-1",
+            // Five equal columns as wide as "Today" don't fit beside Day and
+            // Week on a small phone: there, each day is as wide as its word
+            // and the room left is shared out (review round 4, at 375px).
+            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:min-w-fit max-[419.98px]:[&_button]:px-1",
+          )}
           options={model.days.map((d) => {
             const n = count(d);
             return {
               value: d,
-              label: d === today ? "Today" : DAY_SHORT_NAMES[d],
+              // Today by its word where there's room; on a small phone its
+              // short name with a dot, as wide as the other days.
+              label:
+                d === today ? (
+                  <>
+                    <span className="max-[419.98px]:hidden">Today</span>
+                    <span className="relative min-[420px]:hidden">
+                      {DAY_SHORT_NAMES[d]}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "-bottom-1 -translate-x-1/2 absolute left-1/2 size-1 bg-current",
+                          RADIUS.dot,
+                        )}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  DAY_SHORT_NAMES[d]
+                ),
               ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${n} ${n === 1 ? "class" : "classes"}`,
               hint: `${DAY_LONG_NAMES[d]}'s classes`,
             };
@@ -124,40 +195,36 @@ export function DayAgenda({
         data-agenda-scroll=""
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
       >
-        {items.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="emph-secondary py-6 text-center text-sm">
             Nothing on {DAY_LONG_NAMES[day]}.
           </p>
         ) : (
           <ol className="flex flex-col">
-            {items.map((item, i) => {
-              const prev = items[i - 1];
-              const walk =
-                prev?.kind === "class" &&
-                !prev.removed &&
-                item.kind === "class" &&
-                !item.removed
-                  ? walkBetween(column?.pills ?? [], prev, item)
-                  : null;
-              return (
-                <li key={item.key} className="flex flex-col">
-                  {walk ? <WalkLine connection={walk} /> : null}
-                  {i > 0 && !walk ? <span className="h-2" /> : null}
-                  {item.kind === "class" && item.removed ? (
-                    <RemovedCard entry={item} />
-                  ) : item.kind === "class" ? (
-                    <ClassCard
-                      entry={item}
-                      title={titleOf(item.courseCode)}
-                      registered={registered.has(item.sectionKey)}
-                      watching={watched?.has(item.sectionKey) ?? false}
-                    />
-                  ) : (
-                    <BlockCard entry={item} />
-                  )}
-                </li>
-              );
-            })}
+            {rows.map(({ item, walks }, i) => (
+              <li key={item.key} className="flex flex-col">
+                {walks.map((w) => (
+                  <WalkLine
+                    key={w.connection.id}
+                    connection={w.connection}
+                    from={w.from}
+                  />
+                ))}
+                {i > 0 && walks.length === 0 ? <span className="h-2" /> : null}
+                {item.kind === "class" && item.removed ? (
+                  <RemovedCard entry={item} />
+                ) : item.kind === "class" ? (
+                  <ClassCard
+                    entry={item}
+                    title={titleOf(item.courseCode)}
+                    registered={registered.has(item.sectionKey)}
+                    watching={watched?.has(item.sectionKey) ?? false}
+                  />
+                ) : (
+                  <BlockCard entry={item} />
+                )}
+              </li>
+            ))}
           </ol>
         )}
         <p className="emph-meta pt-4 text-center">
@@ -172,15 +239,75 @@ export function DayAgenda({
   );
 }
 
-/** The connection the grid draws between two back-to-back classes, if any. */
-function walkBetween(
+/** A walk line above a class: its walk, and where from when that isn't the card above. */
+export interface AgendaWalk {
+  connection: Connection;
+  /** The class it leaves from, named where it isn't the card just above; null where it is. */
+  from: CourseCode | null;
+}
+
+const isFrom = (c: Connection, e: ClassEntry | BlockEntry) =>
+  e.kind === "class" &&
+  !e.removed &&
+  e.sectionKey === c.from.sectionKey &&
+  e.end === c.from.time;
+const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
+  e.kind === "class" &&
+  !e.removed &&
+  e.sectionKey === c.to.sectionKey &&
+  e.start === c.to.time;
+
+/**
+ * A phone's day, in order, each class with the walks into it above it
+ * (docs/RULES.md, T9). Classes at the same time go in the order that puts
+ * each walk between its own two classes where it can. A walk sits between
+ * its own two cards; one whose earlier class isn't the card above (two
+ * classes at once leave two ways) names it, and only when it's tight or
+ * there isn't enough time: Travel lists the rest. Matched by section and
+ * time, never by time alone (review round 14: "~1 min walk" from CMSC330
+ * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
+ */
+export function agendaRows(
+  entries: readonly (ClassEntry | BlockEntry)[],
   pills: readonly Pill[],
-  from: ClassEntry,
-  to: ClassEntry,
-): Connection | null {
-  return (
-    pills.find((p) => p.at >= from.end && p.at <= to.start)?.connection ?? null
-  );
+): { item: ClassEntry | BlockEntry; walks: AgendaWalk[] }[] {
+  const items = [...entries].sort((a, b) => a.start - b.start || a.end - b.end);
+  // Of the classes starting together, the one the card above walks to next.
+  for (let i = 1; i < items.length; i += 1) {
+    const prev = items[i - 1];
+    if (!prev) continue;
+    const j = items.findIndex(
+      (e, k) =>
+        k >= i &&
+        e.start === items[i]?.start &&
+        pills.some((p) => isFrom(p.connection, prev) && isTo(p.connection, e)),
+    );
+    const next = items[j];
+    if (j > i && next) {
+      items.splice(j, 1);
+      items.splice(i, 0, next);
+    }
+  }
+  return items.map((item, i) => {
+    const prev = items[i - 1];
+    const into = pills.map((p) => p.connection).filter((c) => isTo(c, item));
+    const joined = prev ? into.filter((c) => isFrom(c, prev)) : [];
+    const named = into.filter(
+      (c) =>
+        !joined.includes(c) &&
+        (c.verdict === "tight" || c.verdict === "insufficient"),
+    );
+    return {
+      item,
+      walks: [
+        ...named.map((c) => ({
+          connection: c,
+          from: parseSectionKey(c.from.sectionKey)?.courseCode ?? null,
+        })),
+        ...joined.map((c) => ({ connection: c, from: null })),
+      ],
+    };
+  });
 }
 
 /** The time column's two lines: "11:30", "am" (the clock words, `formatTime`). */
@@ -230,7 +357,12 @@ function ClassCard({
           }
           aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
           data-course={entry.courseCode}
-          className="flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl border px-3 py-2 text-left"
+          // Its section and times, for a walk line's test to find its classes.
+          data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
+          className={cn(
+            "flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 border px-3 py-2 text-left",
+            RADIUS.rowMulti,
+          )}
           style={tintStyle(entry.color)}
         >
           <span className="flex items-baseline gap-2">
@@ -244,7 +376,8 @@ function ClassCard({
               <span className="ml-auto text-xs opacity-80">{kind}</span>
             ) : null}
           </span>
-          {title ? <span className="truncate text-xs">{title}</span> : null}
+          {/* The whole title, wrapping on a narrow phone, never cut. */}
+          {title ? <span className="text-pretty text-xs">{title}</span> : null}
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-80">
             <span className="tnum whitespace-nowrap">
               {formatTimeRange(entry.start, entry.end)}
@@ -271,7 +404,10 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
       <TimeColumn start={entry.start} />
       <div
         data-removed={entry.courseCode}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed px-3 py-2"
+        className={cn(
+          "flex min-h-14 min-w-0 flex-1 items-center gap-3 border border-dashed px-3 py-2",
+          RADIUS.rowMulti,
+        )}
         style={removedStyle(entry.color)}
       >
         <span className="min-w-0 flex-1 text-muted text-xs">
@@ -288,7 +424,10 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
             type="button"
             onClick={() => undo("place")}
             aria-label={`Undo removing ${entry.courseCode}`}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover"
+            className={cn(
+              "flex h-11 shrink-0 items-center gap-1.5 border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover",
+              RADIUS.control,
+            )}
           >
             <Undo2 size={13} aria-hidden="true" />
             Undo
@@ -308,7 +447,10 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
           type="button"
           onClick={() => chooseTool("blocks")}
           aria-label={`${entry.label}, ${spokenTimeRange(entry.start, entry.end)}, a block`}
-          className="stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-xl border border-hairline-strong px-3 py-2 text-left"
+          className={cn(
+            "stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center border border-hairline-strong px-3 py-2 text-left",
+            RADIUS.rowMulti,
+          )}
         >
           <span className="font-medium text-sm">{entry.label}</span>
           <span className="tnum text-muted text-xs">
@@ -322,13 +464,24 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 
 /**
  * The walk between two classes: "~8 min walk · 15 min between", and in
- * words when it's tight or can't be made (never color alone). An estimate,
- * so "~" and "About". Opens the connection's details, as the grid's pill does.
+ * words when it's tight or can't be made (never color alone), in the tone
+ * Travel and Problems give it: amber when tight, red when there isn't
+ * enough time (review round 14: it was amber for both). From a class
+ * other than the card above, it names it: "From ENGL101 · ~15 min walk".
+ * An estimate, so "~" and "About". Opens the connection's details, as the
+ * grid's pill does.
  */
-function WalkLine({ connection: c }: { connection: Connection }) {
+function WalkLine({
+  connection: c,
+  from,
+}: {
+  connection: Connection;
+  from: CourseCode | null;
+}) {
   const known = c.walkMinutes !== null;
   const worry = c.verdict === "tight" || c.verdict === "insufficient";
   const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
+  const Icon = c.verdict === "insufficient" ? CircleX : TriangleAlert;
   return (
     // Under the cards, past the time column.
     <div className="flex gap-2">
@@ -337,15 +490,25 @@ function WalkLine({ connection: c }: { connection: Connection }) {
         <button
           type="button"
           onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
+          data-walk-line=""
+          data-verdict={c.verdict}
+          data-from={`${c.from.sectionKey}@${c.from.time}`}
+          data-to={`${c.to.sectionKey}@${c.to.time}`}
           className={cn(
-            "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-xs",
-            worry ? "font-medium text-warn" : "text-muted",
+            "hit my-1 flex min-h-8 items-center gap-1.5 self-start px-1.5 text-left text-xs",
+            RADIUS.control,
+            worry ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
-          {worry ? <TriangleAlert size={14} aria-hidden="true" /> : null}
+          {worry ? <Icon size={14} aria-hidden="true" /> : null}
           <Footprints size={14} aria-hidden="true" />
           {known ? (
             <span>
+              {from ? (
+                <>
+                  From <span className="ident">{from}</span> ·{" "}
+                </>
+              ) : null}
               <span aria-hidden="true">~</span>
               <span className="sr-only">About </span>
               {c.walkMinutes} min walk · {c.gapMinutes} min between

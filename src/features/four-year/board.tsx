@@ -10,7 +10,7 @@ import {
 } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import type { FourYearCourses } from "~/core/four-year/course-lookup";
-import { columnCredits } from "~/core/four-year/credits";
+import { columnCredits, creditsKnown } from "~/core/four-year/credits";
 import { formatPlanGpa } from "~/core/four-year/gpa";
 import {
   type TemplateLanding,
@@ -39,8 +39,11 @@ import {
   ActionMenuText,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { CARD_SURFACE } from "~/ui/card";
+import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Digits } from "~/ui/digits";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { moveEntry, removeGrades } from "./actions";
@@ -150,23 +153,26 @@ function addCourseSearch(term: FourYearTerm) {
 function AddButton({ term }: { term: FourYearTerm }) {
   const nav = usePlanNav();
   const label = `Add a course to ${fourYearTermLabel(term)}`;
+  // A row of the list, not a pill: the rows' 10px corner and their weak
+  // hover (docs/RULES.md, R2, C3). No tooltip: it would repeat its words.
   return (
-    <WithTooltip label={label}>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={label}
-        data-add-course=""
-        onClick={() => {
-          nav.go(addCourseSearch(term));
-          focusSearch("column");
-        }}
-        className="w-full justify-start px-2 font-normal text-muted hover:text-fg"
-      >
-        <Plus aria-hidden="true" />
-        Add a course
-      </Button>
-    </WithTooltip>
+    <button
+      type="button"
+      aria-label={label}
+      data-add-course=""
+      onClick={() => {
+        nav.go(addCourseSearch(term));
+        focusSearch("column");
+      }}
+      className={cn(
+        // Its hover is the card's gliding fill, as the courses' is.
+        "flex h-7 w-full items-center gap-2 px-2 text-left text-muted text-sm transition-colors hover:text-fg max-md:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        RADIUS.row,
+      )}
+    >
+      <Plus aria-hidden="true" />
+      Add a course
+    </button>
   );
 }
 
@@ -176,7 +182,7 @@ function DropLine() {
     <li
       aria-hidden="true"
       data-testid="drop-line"
-      className="pointer-events-none mx-2 h-0.5 rounded-full bg-fg"
+      className={cn("pointer-events-none mx-2 h-0.5 bg-fg", RADIUS.mark)}
     />
   );
 }
@@ -298,7 +304,10 @@ function GhostRow({
   return (
     <li
       data-ghost=""
-      className="flex min-w-0 items-baseline gap-2 rounded-lg border border-hairline-strong border-dashed px-2 py-1 text-xs max-md:min-h-11 max-md:items-center"
+      className={cn(
+        "flex min-w-0 items-baseline gap-2 border border-hairline-strong border-dashed px-2 py-1 text-xs max-md:min-h-11 max-md:items-center",
+        RADIUS.row,
+      )}
     >
       {entry.kind === "course" ? (
         <>
@@ -323,11 +332,23 @@ function GhostRow({
   );
 }
 
-/** "13 cr": a semester's credits, at the right end of its header. */
+/**
+ * "13 cr": a semester's credits, at the right end of its header. A bar
+ * while a course in it waits on its department, which would count 0.
+ */
 function TermCredits({ term }: { term: FourYearTerm }) {
-  const { summaries } = useModel();
+  const { doc, lookup, summaries, deptsFailed } = useModel();
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
+  // A department that failed to load ends the wait: its courses count what
+  // they can, as everywhere else on the page says they couldn't load.
+  if (!creditsKnown(entriesInTerm(doc, term), lookup, deptsFailed))
+    return (
+      <Skeleton
+        data-term-credits-skeleton=""
+        className={cn("h-3 w-8 shrink-0", RADIUS.mark)}
+      />
+    );
   return (
     <Digits
       text={columnCredits(summary)}
@@ -407,7 +428,10 @@ export function TermColumn({
         // The previewed sample leaves it alone: said, not shown by fading.
         <span
           data-sample-keeps=""
-          className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-hairline-strong px-1.5 text-muted text-xs leading-none"
+          className={cn(
+            "inline-flex h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 text-muted text-xs leading-none",
+            RADIUS.control,
+          )}
         >
           Stays as is
         </span>
@@ -433,7 +457,7 @@ export function TermColumn({
         // Rhea's card holding a list. No colored edge: the Now term wears
         // Four-year's hue as a 2px ring, the one Search adds to an ink one.
         "flex min-w-0 flex-col",
-        CARD_SURFACE,
+        DENSE_CARD_SURFACE,
         now && "ring-2 ring-primary dark:ring-primary",
         picked && "ring-2 ring-fg dark:ring-fg",
         className,
@@ -446,35 +470,40 @@ export function TermColumn({
           <SemesterMenuItems term={term} />
         </ActionContextMenu>
       )}
-      <ul
-        aria-label={`${fourYearTermLabel(term)} courses`}
-        className={cn(
-          "flex flex-col px-1",
-          landing?.kind === "fills" && "gap-1",
-        )}
-      >
-        {rows}
-      </ul>
-      {readOnly ? (
-        entries.length === 0 ? (
-          <p className="emph-secondary px-3 pb-3 text-xs">No courses yet</p>
+      {/* One glide for the card's list: hover glides from course to course,
+          onto "Add a course" and the foot's links (~/ui/glide). */}
+      <div className={cn(GLIDE_GROUP, "flex flex-1 flex-col")}>
+        <GlideFill />
+        <ul
+          aria-label={`${fourYearTermLabel(term)} courses`}
+          className={cn(
+            "flex flex-col px-1",
+            landing?.kind === "fills" && "gap-1",
+          )}
+        >
+          {rows}
+        </ul>
+        {readOnly ? (
+          entries.length === 0 ? (
+            <p className="emph-secondary px-3 pb-3 text-xs">No courses yet</p>
+          ) : (
+            <div className="pb-1.5" />
+          )
         ) : (
-          <div className="pb-1.5" />
-        )
-      ) : (
-        <div className="px-1 pb-1">
-          <AddButton term={term} />
-        </div>
-      )}
-      {/* The feet line up across a row: the cards are of equal height. */}
-      <div className="flex-1" />
-      {readOnly ? null : (
-        <SemesterFoot
-          termId={term}
-          schedule={foot.schedule}
-          todos={foot.todos}
-        />
-      )}
+          <div className="px-1 pb-1">
+            <AddButton term={term} />
+          </div>
+        )}
+        {/* The feet line up across a row: the cards are of equal height. */}
+        <div className="flex-1" />
+        {readOnly ? null : (
+          <SemesterFoot
+            termId={term}
+            schedule={foot.schedule}
+            todos={foot.todos}
+          />
+        )}
+      </div>
     </section>
   );
 }
@@ -511,7 +540,7 @@ function BeforeRow() {
       {...handlers}
       className={cn(
         "p-1",
-        CARD_SURFACE,
+        DENSE_CARD_SURFACE,
         picked && "ring-2 ring-fg dark:ring-fg",
         over && "outline-2 outline-fg outline-dashed -outline-offset-2",
       )}
@@ -525,18 +554,23 @@ function BeforeRow() {
               : "Show AP, exam and transfer credit"
           }
         >
-          <Button
-            variant="ghost"
-            size="sm"
+          {/* A header row, not a button's pill: no fill at rest, open or
+              shut, and the weak hover in the row's 14px corner, 4px inside
+              the card's 18px (docs/RULES.md, R2 and R3). */}
+          <button
+            type="button"
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setExpanded(!open)}
-            className="w-full min-w-0 justify-start gap-2 px-2 max-md:h-11"
+            className={cn(
+              "flex h-7 w-full min-w-0 items-center gap-2 px-2 text-left text-sm transition-colors hover:bg-hover-weak max-md:h-11",
+              RADIUS.row,
+            )}
           >
             <ChevronRight
               aria-hidden="true"
               className={cn(
-                "text-muted transition-transform duration-(--dur-slow) ease-(--ease-out)",
+                "size-4 shrink-0 text-muted transition-transform duration-(--dur-slow) ease-(--ease-out)",
                 open && "rotate-90",
               )}
             />
@@ -546,7 +580,7 @@ function BeforeRow() {
             <span className="tnum min-w-0 truncate font-normal text-muted text-xs">
               · {words}
             </span>
-          </Button>
+          </button>
         </WithTooltip>
       </h2>
       <div id={listId} hidden={!open} className="px-1 pb-1">

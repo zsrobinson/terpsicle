@@ -40,7 +40,9 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK}`,
+        // Lines of words: the item corner, 10px, never a pill behind a
+        // paragraph (docs/RULES.md, R2).
+        `w-full min-w-0 px-2.5 py-2 leading-5 ${FIELD_LOOK} rounded-lg`,
         className,
       )}
       {...props}
@@ -97,12 +99,14 @@ function SearchField({
         </WithTooltip>
       ) : hint ? (
         // A shortcut means nothing without a keyboard (QA S11: Plan's "/" on
-        // a phone), so a touch screen keeps just the edge's spacer.
+        // a phone), so a touch screen, and a phone's layout whatever its
+        // pointer (review round 10, as Problems' "Press 3" in round 7),
+        // keep just the edge's spacer.
         <>
-          <span className="flex shrink-0 items-center pr-2 pointer-coarse:hidden">
+          <span className="flex shrink-0 items-center pr-2 max-md:hidden pointer-coarse:hidden">
             {hint}
           </span>
-          <span className="hidden w-0.5 shrink-0 pointer-coarse:block" />
+          <span className="hidden w-0.5 shrink-0 max-md:block pointer-coarse:block" />
         </>
       ) : (
         // Keeps the text clear of the right edge when there's no button.
@@ -112,4 +116,11 @@ function SearchField({
   );
 }
 
-export { Input, SearchField, Textarea };
+/**
+ * The field's classes alone, for an input the kit's `Input` can't be (an
+ * inline rename that takes `autoFocus` and its own key handling still can;
+ * this is for one that must stay a bare element).
+ */
+const FIELD_CLASS = FIELD;
+
+export { FIELD_CLASS, Input, SearchField, Textarea };

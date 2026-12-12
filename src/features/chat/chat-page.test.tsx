@@ -332,6 +332,13 @@ describe("ChatPage", () => {
       }),
     ).toBeInTheDocument();
     expect(rows).toEqual(["Everyone", "Brandt's Sections", "Section 0101"]);
+    // One gliding fill for every class's rooms, so the hover slides across
+    // a class's heading to the next class's rooms; a fill per class dropped
+    // at each heading and faded in again (review round 14).
+    const glide = list.closest("[data-glide]");
+    expect(glide).not.toBeNull();
+    expect(glide?.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+    expect(list.querySelectorAll("[data-glide]")).toHaveLength(0);
     // Each room's newest message, not a summary, asked once per course.
     expect(await within(list).findByText("Alex: anyone get 3b?")).toBeVisible();
     expect(within(list).getByText("Message deleted by author")).toBeVisible();
@@ -354,7 +361,7 @@ describe("ChatPage", () => {
     expect(muted.querySelector("[data-unread-mark]")).toBeNull();
     // Which plan, and which term: Schedule is usually on the next one.
     expect(
-      screen.getByText(`Rooms from Plan A, your ${aTerm().name} plan`),
+      screen.getByText(`Rooms from Schedule A, your ${aTerm().name} schedule`),
     ).toBeInTheDocument();
     await user.click(
       within(list).getByRole("button", { name: "Section 0101" }),
@@ -396,7 +403,7 @@ describe("ChatPage", () => {
     });
     const planB = aPlan({
       id: "plan_fixture_b",
-      name: "Plan B",
+      name: "Schedule B",
       order: 1,
       courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0201" })],
     });
@@ -437,14 +444,14 @@ describe("ChatPage", () => {
     const term = aTerm().name;
     await user.click(
       await screen.findByRole("button", {
-        name: "Rooms from Plan A, your main plan",
+        name: "Rooms from Schedule A, your main schedule",
       }),
     );
     // The plans are a group headed by the term (the menu's title too).
     expect(
-      screen.getByRole("group", { name: `${term} · your main plan` }),
+      screen.getByRole("group", { name: `${term} · your main schedule` }),
     ).toBeVisible();
-    await user.click(screen.getByRole("menuitemradio", { name: "Plan B" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Schedule B" }));
     const pushed = client.sync.push.mock.calls[0]?.[0] as {
       docs: { body: { mainPlans: unknown; chatPlans: unknown } }[];
     };
@@ -455,11 +462,11 @@ describe("ChatPage", () => {
       chatPlans: mainPlans,
     });
     expect(
-      await screen.findByText(`Plan B is your main plan for ${term}`),
+      await screen.findByText(`Schedule B is your main schedule for ${term}`),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Rooms from Plan B, your main plan",
+        name: "Rooms from Schedule B, your main schedule",
       }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));

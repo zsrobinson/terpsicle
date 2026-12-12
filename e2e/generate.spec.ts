@@ -2,9 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 import { clearGenerateCourses } from "./generate-form";
 import { OPEN_VIEW } from "./sidebar";
 
-// Generate on `pnpm dev:mock?demo=1` (SPEC §3.9): start from Plan A's
+// Generate on `pnpm dev:mock?demo=1` (SPEC §3.9): start from Schedule A's
 // courses, generate, re-rank with Prefer, preview a result on the calendar
-// and add it as Plan C; and when nothing fits, apply a suggested relaxation.
+// and add it as Schedule C; and when nothing fits, apply a suggested relaxation.
 
 test.skip(({ isMobile }) => isMobile, "desktop flows");
 
@@ -28,7 +28,7 @@ test.afterEach(() => {
 const calendar = (page: Page) =>
   page.getByRole("region", { name: "Week calendar" });
 const planTabs = (page: Page) =>
-  page.getByRole("navigation", { name: "Plans" }).getByRole("listitem");
+  page.getByRole("navigation", { name: "Schedules" }).getByRole("listitem");
 const courseField = (page: Page) =>
   page.getByRole("combobox", { name: "Add a course" });
 
@@ -44,17 +44,17 @@ async function addCourse(page: Page, code: string) {
   await expect(page.getByTestId(`gen-course-${code}`)).toBeVisible();
 }
 
-test("generate from Plan A's courses, re-rank with Prefer, and add one as Plan C", {
+test("generate from Schedule A's courses, re-rank with Prefer, and add one as Schedule C", {
   tag: "@critical",
 }, async ({ page }) => {
-  // `+` → Generate plans… opens the tab with the course field focused.
-  await page.getByRole("button", { name: "New plan" }).click();
-  await page.getByRole("menuitem", { name: /Generate plans/ }).click();
+  // `+` → Generate schedules… opens the tab with the course field focused.
+  await page.getByRole("button", { name: "New schedule" }).click();
+  await page.getByRole("menuitem", { name: /Generate schedules/ }).click();
   await expect(courseField(page)).toBeFocused();
 
-  // It starts with Plan A's courses: placed ones required, bookmarked ones
+  // It starts with Schedule A's courses: placed ones required, bookmarked ones
   // optional. Keep four.
-  await expect(page.getByText(/^From Plan A/)).toBeVisible();
+  await expect(page.getByText(/^From Schedule A/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "CMSC351, required" }),
   ).toBeVisible();
@@ -67,12 +67,12 @@ test("generate from Plan A's courses, re-rank with Prefer, and add one as Plan C
   }
   for (const code of ["CMSC351", "CMSC330", "STAT400", "ENGL393"])
     await expect(page.getByTestId(`gen-course-${code}`)).toBeVisible();
-  await page.getByRole("button", { name: "Generate plans" }).click();
-  const results = page.getByRole("list", { name: "Generated plans" });
+  await page.getByRole("button", { name: "Generate schedules" }).click();
+  const results = page.getByRole("list", { name: "Generated schedules" });
   await expect(results.getByRole("listitem").first()).toBeVisible();
 
   // Prefer sits over the results; changing it re-ranks them in place.
-  const heading = page.getByRole("heading", { name: /^\d+ plans?$/ });
+  const heading = page.getByRole("heading", { name: /^\d+ schedules?$/ });
   await expect(heading).toBeVisible();
   await page.getByRole("combobox", { name: "Prefer: Compact days" }).click();
   await page.getByRole("option", { name: "Later starts" }).click();
@@ -94,7 +94,7 @@ test("generate from Plan A's courses, re-rank with Prefer, and add one as Plan C
   const card = page.getByRole("tooltip");
   await expect(card).toContainText("Average start of a class day");
   await expect(card.getByTestId("chip-spread")).toBeVisible();
-  await expect(card).toContainText(/Your top plan:.* avg start/);
+  await expect(card).toContainText(/Your top schedule:.* avg start/);
   await heading.hover();
   await expect(card).toHaveCount(0);
 
@@ -117,13 +117,13 @@ test("generate from Plan A's courses, re-rank with Prefer, and add one as Plan C
   await results.getByRole("button", { name: /^Option 1: / }).click();
   await expect(page.getByText("Previewing Option 1.")).toBeVisible();
   await expect(page.locator(OPEN_VIEW)).toContainText("Option 1");
-  await expect(page.getByText("Compared with Plan A")).toBeVisible();
-  // A row per section, then the courses from Plan A it leaves out.
+  await expect(page.getByText("Compared with Schedule A")).toBeVisible();
+  // A row per section, then the courses from Schedule A it leaves out.
   const sections = page.getByRole("list", { name: "Courses and sections" });
   await expect(sections.locator("[data-testid^=result-section-]")).toHaveCount(
     4,
   );
-  await expect(sections.getByText("Left out of this plan")).toHaveCount(3);
+  await expect(sections.getByText("Left out of this schedule")).toHaveCount(3);
 
   // Back to the list: the preview goes away with the details. (With the
   // mouse off the list: over a result, it would preview that one. And off
@@ -138,20 +138,20 @@ test("generate from Plan A's courses, re-rank with Prefer, and add one as Plan C
   // the other plans into "+2" when it's short of room, so only the open
   // tab is checked by name.)
   await results.getByRole("button", { name: /^Option 2: / }).click();
-  await page.getByRole("button", { name: "Add as Plan C" }).click();
+  await page.getByRole("button", { name: "Add as Schedule C" }).click();
   const planC = planTabs(page).getByRole("button", {
-    name: "Plan C",
+    name: "Schedule C",
     exact: true,
   });
   await expect(planC).toHaveAttribute("aria-current", "true");
   const toast = page.locator("[data-sonner-toast]");
-  await expect(toast).toContainText("Added Plan C");
+  await expect(toast).toContainText("Added Schedule C");
 
-  // Undo takes it away again, back to Plan A.
+  // Undo takes it away again, back to Schedule A.
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(planC).toHaveCount(0);
   await expect(
-    planTabs(page).getByRole("button", { name: "Plan A", exact: true }),
+    planTabs(page).getByRole("button", { name: "Schedule A", exact: true }),
   ).toHaveAttribute("aria-current", "true");
 });
 
@@ -168,15 +168,17 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
     .getByRole("combobox", { name: "No classes before: any time" })
     .click();
   await page.getByRole("option", { name: "1pm" }).click();
-  await page.getByRole("button", { name: "Generate plans" }).click();
+  await page.getByRole("button", { name: "Generate schedules" }).click();
 
   // The form gives way to the results: a line of the courses, under Prefer.
   await expect(page.getByText("2 courses", { exact: true })).toBeVisible();
   await expect(filters).toHaveCount(0);
   const nothing = page.getByTestId("nothing-fits");
-  await expect(nothing).toContainText("No plan fits both.");
+  await expect(nothing).toContainText("No schedule fits both.");
   await expect(
-    nothing.getByRole("list", { name: "Closest plans" }).getByRole("listitem"),
+    nothing
+      .getByRole("list", { name: "Closest schedules" })
+      .getByRole("listitem"),
   ).not.toHaveCount(0);
   const relax = nothing.getByRole("button", {
     name: /^Allow classes before 1pm/,
@@ -185,7 +187,9 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
   await relax.click();
 
   await expect(
-    page.getByRole("list", { name: "Generated plans" }).getByRole("listitem"),
+    page
+      .getByRole("list", { name: "Generated schedules" })
+      .getByRole("listitem"),
   ).not.toHaveCount(0);
   // The loosened filter is off in the form.
   await page.getByRole("button", { name: "Edit", exact: true }).click();

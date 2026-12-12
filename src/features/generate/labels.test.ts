@@ -153,12 +153,12 @@ describe("wildcard notes", () => {
 
 describe("nothingFitsTitle", () => {
   it("counts the courses every plan had to hold, in words up to ten", () => {
-    expect(nothingFitsTitle(0)).toBe("No plan fits.");
-    expect(nothingFitsTitle(1)).toBe("No plan fits that course.");
-    expect(nothingFitsTitle(2)).toBe("No plan fits both.");
-    expect(nothingFitsTitle(5)).toBe("No plan fits all five.");
-    expect(nothingFitsTitle(10)).toBe("No plan fits all ten.");
-    expect(nothingFitsTitle(12)).toBe("No plan fits all 12.");
+    expect(nothingFitsTitle(0)).toBe("No schedule fits.");
+    expect(nothingFitsTitle(1)).toBe("No schedule fits that course.");
+    expect(nothingFitsTitle(2)).toBe("No schedule fits both.");
+    expect(nothingFitsTitle(5)).toBe("No schedule fits all five.");
+    expect(nothingFitsTitle(10)).toBe("No schedule fits all ten.");
+    expect(nothingFitsTitle(12)).toBe("No schedule fits all 12.");
   });
 
   it("names the two courses that can't share a week", () => {

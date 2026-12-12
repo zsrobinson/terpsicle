@@ -1,3 +1,4 @@
+import { freezeCourseColors, freezeOrder } from "~/core/color";
 import { useUi } from "./ui-store";
 import { useWorkspace } from "./workspace-store";
 
@@ -27,8 +28,11 @@ export async function loadDemoState(): Promise<void> {
   useWorkspace.setState({
     plans: [...demoPlans],
     blocks: [...demoBlocks],
-    colors: Object.fromEntries(
-      demoCourseColors.map((c) => [c.courseCode, c.color]),
+    // A returning student's: every course keeps the color it had, as a
+    // saved workspace's do on its first load since review r10.
+    colors: freezeCourseColors(
+      freezeOrder(demoPlans, new Set([demoPlan.id]), new Set()),
+      Object.fromEntries(demoCourseColors.map((c) => [c.courseCode, c.color])),
     ),
     activePlanByTerm: { [demoPlan.termId]: demoPlan.id },
     past: [],

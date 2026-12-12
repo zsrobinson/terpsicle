@@ -32,10 +32,11 @@ export const TABS: readonly Tab[] = [
 ];
 
 /**
- * A phone's tool strip (~/components/workbench/tool-strip): five tools fit
- * 390px. Travel and Blocks wait in its More menu until they move into
- * Problems and Courses (docs/PRODUCT-MODEL.md §2.1, its PR 7), so the strip
- * keeps one row of whole names rather than scroll on every phone.
+ * A phone's tool strip (~/components/workbench/tool-strip): five tools and
+ * More. Travel and Blocks wait in its More menu until they move into
+ * Problems and Courses (docs/PRODUCT-MODEL.md §2.1, its PR 7). The strip
+ * keeps one row and never scrolls: where the current tool's name wouldn't
+ * fit beside the others (320px), every tool shows its icon alone.
  */
 export const STRIP_TABS: readonly Tab[] = TABS.filter(
   (t) => t.id !== "travel" && t.id !== "blocks",

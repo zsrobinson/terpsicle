@@ -4,7 +4,9 @@ import { HapticTap } from "./haptic";
 import { WithTooltip } from "./tooltip";
 
 // A native checkbox, drawn as Rhea's (`rhea-check` in styles.css: a 16px
-// box with 5px corners, filled in the product's hue with a check when on),
+// box with 5px corners, filled in the product's hue with a check when on;
+// off, an outline alone: Rhea's grey `bg-input/90` fill read as disabled
+// beside the outline, review round 11),
 // in a target bigger than its box: the label is what a
 // finger or pointer hits (44px on phones, docs/decisions.md "Every kit
 // control is 44px on phones", sized by the caller), the box inside it is the
@@ -42,7 +44,7 @@ export function Checkbox({
         <input
           type="checkbox"
           disabled={disabled}
-          className="rhea-check size-4 shrink-0 cursor-pointer rounded-[5px] border border-control-line bg-input/90 outline-hidden transition-shadow checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-default disabled:opacity-50"
+          className="rhea-check size-4 shrink-0 rounded-[5px] border border-control-line bg-transparent outline-hidden transition-shadow checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
           {...input}
         />
       </WithTooltip>

@@ -22,10 +22,10 @@ import { Button } from "~/ui/button";
 import { useCelebrate } from "~/ui/celebrate";
 import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
 import { Composer } from "./composer";
-
 import { Rows, type ViewProps } from "./todo-lists";
 import { useTodoWorkbench } from "./workbench-store";
 
@@ -137,7 +137,7 @@ export function ProgressBar({
       aria-valuemax={progress.total}
       aria-valuenow={progress.done}
       aria-valuetext={doneOfWords(progress)}
-      className={cn("h-1.5 overflow-hidden rounded-full bg-hover", className)}
+      className={cn("h-1.5 overflow-hidden bg-hover", RADIUS.mark, className)}
     >
       <div
         data-testid="progress-fill"
@@ -214,7 +214,8 @@ function CourseLine({
         <span
           aria-hidden="true"
           className={cn(
-            "block size-3 shrink-0 rounded-full",
+            "block size-3 shrink-0",
+            RADIUS.dot,
             (!dot || row.hidden) && "bg-hairline-strong",
           )}
           style={
@@ -422,7 +423,7 @@ export function WeekSummary({
   return (
     <section
       aria-labelledby={`${listId}-title`}
-      className="rounded-2xl bg-panel ring-1 ring-hairline"
+      className={cn("bg-panel ring-1 ring-hairline", RADIUS.denseContainer)}
     >
       <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
         <div className="flex min-h-5 flex-wrap items-center gap-x-3">
@@ -529,16 +530,17 @@ export function Undated({
   if (undated.length === 0) return null;
   if (card)
     return (
-      <section
-        id={UNDATED_ID}
-        aria-label={NO_DATE}
-        className="scroll-mt-(--todo-sticky,0px)"
-      >
+      <section id={UNDATED_ID} aria-label={NO_DATE}>
         <h2 className="emph-heading flex min-h-11 items-center gap-2 pl-1 text-sm">
           {NO_DATE}
           <span className="emph-meta tnum text-xs">{undated.length}</span>
         </h2>
-        <ul className="rounded-2xl bg-panel px-4 ring-1 ring-hairline">
+        <ul
+          className={cn(
+            "bg-panel px-4 ring-1 ring-hairline",
+            RADIUS.denseContainer,
+          )}
+        >
           <Rows items={undated} done={false} props={props} />
         </ul>
       </section>

@@ -13,6 +13,7 @@ import { currentPath, GoogleSignIn } from "~/features/auth/sign-in-panel";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { SwapIcon, SwapText } from "~/ui/swap";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -82,7 +83,7 @@ export function SeatBell({
     variant === "button" ? (
       <Button
         variant="outline"
-        size="row"
+        size="sm"
         data-alert={state.kind}
         aria-label={watching ? tooltip : `${words}, ${label}`}
         aria-pressed={state.kind === "signed-out" ? undefined : watching}
@@ -104,7 +105,8 @@ export function SeatBell({
         disabled={busy}
         onClick={onClick}
         className={cn(
-          "flex shrink-0 items-center justify-center gap-1 rounded-md transition-colors hover:bg-hover",
+          "flex shrink-0 items-center justify-center gap-1 transition-colors hover:bg-hover",
+          RADIUS.control,
           compact ? "h-6" : "h-7",
           // On, the one control also says so: no second "Watching" mark.
           watching

@@ -1,8 +1,11 @@
 import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { WithTooltip } from "~/ui/tooltip";
+import { RailFace, railButtonClass } from "./rail-face";
+
+export { CountBadge } from "./rail-face";
 
 // A workbench's labeled rail (SPEC §2; docs/COHESION.md §4): its views, one
 // button each, with anything else (Install) at the foot. Clicking the open
@@ -27,13 +30,22 @@ export function WorkbenchRail({
     <div className="flex w-[62px] shrink-0 flex-col items-center overflow-y-auto border-hairline border-r bg-panel py-2 [scrollbar-width:none]">
       <nav
         aria-label={label}
-        className={cn("flex flex-col items-center gap-0.5", GLIDE_GROUP)}
+        // No gaps: items touch, so the pointer never crosses dead space
+        // (cursor auto under a fill that still shows an item).
+        className={cn("flex flex-col items-center", GLIDE_GROUP)}
       >
         {/* Hover glides from view to view (4B). */}
         <GlideFill />
         {children}
       </nav>
-      <div className="mt-auto flex flex-col items-center gap-1">{footer}</div>
+      <div
+        // Its 28px buttons 16px in, on a whole pixel: centred in the rail's
+        // 61px they sat at x 16.5, with blurred edges (docs/RULES.md, L6;
+        // review round 11).
+        className="mt-auto flex flex-col gap-1 self-stretch pl-4"
+      >
+        {footer}
+      </div>
     </div>
   );
 }
@@ -75,7 +87,7 @@ export function RailButton({
   open: boolean;
   /** The sidebar panel's id, while this view is in it. */
   controls: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Loads the view's code on intent, so it's usually there by the click. */
   onPreload?: () => void;
   badge?: ReactNode;
@@ -92,49 +104,10 @@ export function RailButton({
         onClick={onClick}
         onPointerEnter={onPreload}
         onFocus={onPreload}
-        className={cn(
-          "relative flex w-[54px] flex-col items-center gap-1 rounded-lg py-2 transition-colors",
-          // Selected: the kit's one selected fill (accent-soft, as a selected
-          // row or segment), and a 2px bar at the rail's edge, so a hovered
-          // tab never reads as selected. Hover is the rail's gliding fill.
-          selected
-            ? "bg-accent-soft text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:rounded-full before:bg-fg"
-            : "text-muted hover:text-fg",
-          current && !open && "text-fg",
-        )}
+        className={railButtonClass({ selected, current })}
       >
-        <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
-        <span className="font-medium text-2xs">{label}</span>
-        {badge}
+        <RailFace icon={Icon} label={label} selected={selected} badge={badge} />
       </button>
     </WithTooltip>
-  );
-}
-
-/**
- * A count on a rail or drawer tab (errors and warnings on Problems): red
- * only for errors. The bar says it in words; here it's a glance.
- */
-export function CountBadge({
-  count,
-  tone,
-  className,
-}: {
-  count: number;
-  tone: "error" | "warn";
-  className?: string;
-}) {
-  if (count === 0) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-full px-1 text-center font-mono text-2xs text-bg leading-[15px]",
-        tone === "error" ? "bg-error" : "bg-warn",
-        className,
-      )}
-    >
-      {count}
-    </span>
   );
 }

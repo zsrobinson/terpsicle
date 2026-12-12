@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { FilterRemoval, Spread } from "~/core/generate/spread";
+import { RADIUS } from "~/ui/radius";
 
 // What a Generate chip's card shows under its words (SPEC §3.9): a small
 // histogram of the plans on screen, or what a filter took out. Drawn as the
@@ -13,7 +14,7 @@ const PLOT_HEIGHT = 56;
 const COUNT_ROOM = 14;
 
 const plansWord = (n: number) =>
-  `${n.toLocaleString()} plan${n === 1 ? "" : "s"}`;
+  `${n.toLocaleString()} schedule${n === 1 ? "" : "s"}`;
 
 /**
  * How the plans spread out on what a chip looks at, the first plan's bar
@@ -45,7 +46,7 @@ export function SpreadChart({
   const described = [
     `${axis}:`,
     bins.map((b) => `${b.label}, ${plansWord(b.count)}`).join("; "),
-    marked ? `. Your top plan: ${topWords}.` : ".",
+    marked ? `. Your top schedule: ${topWords}.` : ".",
   ].join(" ");
   return (
     <figure className="mt-3" data-testid="chip-spread">
@@ -78,7 +79,8 @@ export function SpreadChart({
               <div
                 className={cn(
                   // 4px rounded data end, square at the baseline.
-                  "forced-fill w-full max-w-6 rounded-t-sm",
+                  "forced-fill w-full max-w-6",
+                  RADIUS.markTop,
                   isTop ? "bg-fg/80" : "bg-fg/25 group-hover/bar:bg-fg/40",
                 )}
                 style={{
@@ -125,9 +127,12 @@ export function SpreadChart({
             <p className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="forced-fill size-2.5 shrink-0 rounded-[2px] bg-fg/80"
+                className={cn(
+                  "forced-fill size-2.5 shrink-0 bg-fg/80",
+                  RADIUS.mark,
+                )}
               />
-              <span className="text-muted">Your top plan:</span>
+              <span className="text-muted">Your top schedule:</span>
               <span className="tnum">{topWords}</span>
             </p>
           ) : null}
@@ -160,13 +165,16 @@ export function RemovalBar({ removal }: { removal: FilterRemoval }) {
       >
         {kept > 0 ? (
           <div
-            className="forced-fill h-full rounded-l-sm bg-fg/55"
+            className={cn("forced-fill h-full bg-fg/55", RADIUS.markLeft)}
             style={{ width: `${keptShare * 100}%` }}
           />
         ) : null}
         {removed > 0 ? (
           <div
-            className="forced-fill h-full flex-1 rounded-r-sm bg-fg/15"
+            className={cn(
+              "forced-fill h-full flex-1 bg-fg/15",
+              RADIUS.markRight,
+            )}
             data-testid="chip-removed"
           />
         ) : null}

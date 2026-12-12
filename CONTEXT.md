@@ -291,18 +291,21 @@ _Avoid_: "reload the page" with no button beside it
 
 ## Schedule
 
-**Plan**:
-A named set of sections, blocks and bookmarks for one term, kept in the browser (Plan A, Plan B). In copy, "plan" alone means this, never the four-year kind.
+**Schedule** (one of them):
+A named set of sections, blocks and bookmarks for one term, kept in the browser (Schedule A, Schedule B). Inside Schedule, copy calls it a schedule (the owner, 2026-12-10); names saved before then ("Plan A") keep their names. Generate's results are schedules too. Code still says `Plan` (types, stores, `plan/*` actions), which isn't copy.
+_Avoid_: plan, in Schedule's copy (Plan is the four-year product, and "plan" alone in copy means that kind)
 
-**Plan tab**:
-A plan's tab in the top bar, with Rename, Duplicate, Make main plan and Delete in its ▾ menu. Where only the open tab fits, the other plans are in that menu too ("Open Plan A").
+**Schedule tab**:
+A schedule's tab in the top bar, with Rename, Duplicate, Make main schedule and Delete in its ⋯ menu. Short of room, the longest names give way first (cut with "…"); past that, the rest are in "N more schedules" beside them.
+_Avoid_: plan tab
 
-**Main plan**:
-The one plan per term you're actually taking, marked with a small square in Schedule's red once the term has two or more plans. Chat's rooms, Plan's "View schedule", Todo's courses and the calendar feed all read it, and every device agrees on it (it's synced). The first plan of a term is main until you pick another with **Make main plan** (the tab's ▾ menu, a draft's Courses panel, or Chat's "Rooms from" menu), always with Undo; deleting it passes main to the next tab. Code says `mainPlans` (the settings doc) and `mainPlanFor`.
-_Avoid_: chat plan, linked plan, primary plan, active plan (the open tab is the **open** plan)
+**Main schedule**:
+The one schedule per term you're actually taking, marked with a small square in Schedule's red once the term has two or more schedules. Chat's rooms, Plan's "View schedule", Todo's courses and the calendar feed all read it, and every device agrees on it (it's synced). The first schedule of a term is main until you pick another with **Make main schedule** (the tab's ⋯ menu, a draft's Courses panel, or Chat's "Rooms from" menu), always with Undo; deleting it passes main to the next tab. Code says `mainPlans` (the settings doc) and `mainPlanFor`.
+_Avoid_: main plan, chat plan, linked plan, primary plan, active plan (the open tab is the **open** schedule)
 
 **Draft**:
-Any plan in a term that isn't its main plan. Only Schedule shows drafts; its Courses and Register panels say "Draft" and name the main plan in one quiet line.
+Any schedule in a term that isn't its main schedule. Only Schedule shows drafts; its Courses and Register panels say "Draft" and name the main schedule in one quiet line.
+_Avoid_: draft plan
 
 **Rail tab**:
 One of the seven sidebar tabs: Courses, Search, Problems, Travel, Blocks, Generate, Register (`1` to `7`).
@@ -656,6 +659,10 @@ _Avoid_: GPA estimate
 **Projected GPA**:
 The GPA with what-if grades typed into planned terms counted too.
 _Avoid_: target GPA, expected GPA
+
+**Avg GPA**:
+A course's average grade across every grade PlanetTerp has for it, all instructors: the label in course details' facts card. Short, so the card's three labels share one line; not a plan's **GPA**.
+_Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
 **Department color**:
 The palette color a department's blocks wear in Plan ("CMSC is violet"), as a dot before each line's code, never a stripe. One you pick follows you to every four-year plan; the others are worked out from the plan. Change it from the summary line's legend or a course's "Color for CMSC".

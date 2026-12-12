@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { cn } from "cn";
+import { type ReactNode, useId } from "react";
 import type { Course, CourseCode } from "~/core/schema";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { AboutMore } from "./about";
+import { AboutMore, Fact } from "./about";
 import { genEdGroupWords, permissionWords } from "./words";
 
 // The top of course details (UX review §3.4, rebuilt on the Rhea
@@ -85,7 +87,7 @@ export function DetailsHeader({
   onOpenCourse,
 }: {
   course: DetailsCourse;
-  /** Before the code: Schedule's color dot (or its picker). */
+  /** Before the credits: Schedule's color dot (or its picker). */
   mark?: ReactNode;
   /** The product's one action for this course (§2.6, item 2). */
   action?: ReactNode;
@@ -100,19 +102,26 @@ export function DetailsHeader({
 }) {
   const genEds = genEdChips(course);
   const requirements = requirementFacts(course);
+  // What "More about this course" acts on, so its tooltip never covers it
+  // (~/ui/tooltip; review round 9): the clamped description, or all of it.
+  const aboutId = useId();
   return (
     <header className="px-4 pt-4 pb-3">
       {/* The course's name, which the row you opened it from grows into
           (~/lib/view-transition). */}
       <div data-vt-course={course.code}>
+        {/* No code here: the drill-in's header names it just above, and
+            said twice it read as two things (review round 10). */}
         <div className="flex items-center gap-2">
           {mark}
-          <span className="ident font-semibold text-sm">{course.code}</span>
           <span className="tnum text-xs text-muted">{creditWords(course)}</span>
           {genEds.map((code) => (
             <span
               key={code}
-              className="rounded-md bg-hover px-1.5 ident text-xs text-muted"
+              className={cn(
+                "bg-hover px-1.5 ident text-xs text-muted",
+                RADIUS.control,
+              )}
             >
               {code}
             </span>
@@ -134,7 +143,7 @@ export function DetailsHeader({
           ) : null,
         )}
         {aboutOpen ? (
-          <div className="pt-1" data-testid="about-course">
+          <div id={aboutId} data-testid="about-course">
             <AboutMore course={course} onOpenCourse={onOpenCourse} />
           </div>
         ) : course.description ? (
@@ -144,6 +153,7 @@ export function DetailsHeader({
           // and a screen reader already reads the full text.
           <WithTooltip label="Read it all">
             <button
+              id={aboutId}
               type="button"
               tabIndex={-1}
               aria-expanded={false}
@@ -157,14 +167,15 @@ export function DetailsHeader({
         <p>
           <WithTooltip
             label={
-              aboutOpen
-                ? "Show less"
-                : "The whole description, GenEds, cross-listings and grading"
+              aboutOpen ? "Show less" : "GenEds, cross-listings and grading"
             }
           >
             <button
               type="button"
               aria-expanded={aboutOpen}
+              aria-controls={
+                aboutOpen || course.description ? aboutId : undefined
+              }
               onClick={() => onAbout(!aboutOpen)}
               // A thumb's height on a phone, its line's elsewhere.
               className="text-xs text-muted underline underline-offset-2 hover:text-fg max-md:min-h-11"
@@ -175,25 +186,5 @@ export function DetailsHeader({
         </p>
       </div>
     </header>
-  );
-}
-
-/**
- * "Prerequisite  Minimum grade of C- in …", whole: whether you can register
- * at all can turn on its last words ("…or must be in Engineering:
- * Computer"), so it's never cut short.
- */
-export function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <p>
-      <span className="font-medium text-fg">{label}</span>{" "}
-      <span className="text-muted">{children}</span>
-    </p>
   );
 }

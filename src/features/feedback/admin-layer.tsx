@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { X } from "lucide-react";
 import {
   useCallback,
@@ -13,6 +14,7 @@ import type { FeedbackProduct, Pin } from "~/core/schema/feedback";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { Popover, PopoverAnchor, PopoverContent } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { noteToast, undoToast } from "~/ui/toast";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
 import { describeElement } from "./element";
@@ -103,7 +105,7 @@ function PinDots({ pins }: { pins: readonly Pin[] }) {
                 type="button"
                 aria-label={`Note ${pin.number}: ${pin.text}`}
                 data-testid="feedback-pin"
-                className={`fixed z-40 flex size-5 items-center justify-center rounded-full border border-bg font-semibold text-2xs shadow-pop ${
+                className={`fixed z-40 flex size-5 items-center justify-center border border-bg font-semibold text-2xs shadow-pop ${RADIUS.control} ${
                   closed ? "bg-muted text-bg" : "bg-accent text-accent-fg"
                 }`}
                 style={{
@@ -200,7 +202,10 @@ function Picker({
         <div
           aria-hidden="true"
           data-testid="feedback-pick-outline"
-          className="pointer-events-none fixed z-40 rounded-sm outline-2 outline-accent outline-offset-2"
+          className={cn(
+            "pointer-events-none fixed z-40 outline-2 outline-accent outline-offset-2",
+            RADIUS.mark,
+          )}
           style={{
             left: outline.x,
             top: outline.y,
@@ -211,7 +216,10 @@ function Picker({
       ) : null}
       <div
         role="status"
-        className="-translate-x-1/2 fixed bottom-4 left-1/2 z-50 flex items-center gap-2 rounded-md border border-keyline bg-raised py-1 pr-1 pl-3 text-xs shadow-pop"
+        className={cn(
+          "-translate-x-1/2 fixed bottom-4 left-1/2 z-50 flex items-center gap-2 border border-keyline bg-raised py-1 pr-1 pl-3 text-xs shadow-pop",
+          RADIUS.denseContainer,
+        )}
       >
         {picked ? "Write the note" : "Click anything to pin a note on it"}
         <WithTooltip label="Stop pinning" shortcut="Esc">
@@ -384,7 +392,10 @@ function NoteBox({
               // biome-ignore lint/a11y/noAutofocus: the box opens to type in
               autoFocus
               placeholder="This should…"
-              className="w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40"
+              className={cn(
+                "w-full resize-y border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40",
+                RADIUS.control,
+              )}
             />
           </WithTooltip>
           {/* Pin is the way to try again, right below. */}

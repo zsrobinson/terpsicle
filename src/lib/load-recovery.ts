@@ -54,7 +54,7 @@ function recoverFromMissingAssets(
       const text = document.createElement("p");
       text.style.margin = "0 0 8px";
       text.textContent =
-        "Terpsicle couldn't load all of its files. A new version may be going out right now. Try again in a minute; your plans are saved.";
+        "Terpsicle couldn't load all of its files. A new version may be going out right now. Try again in a minute; your schedules and plans are saved.";
       const button = (label: string, title: string, onClick: () => void) => {
         const b = document.createElement("button");
         b.type = "button";

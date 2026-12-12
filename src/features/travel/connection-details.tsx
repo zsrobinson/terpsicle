@@ -24,6 +24,7 @@ import {
   useTermCatalog,
   useTravel,
 } from "~/state/hooks";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { FixList } from "./fix-list";
@@ -56,7 +57,7 @@ export function ConnectionDetails() {
     return (
       <PanelBody className="px-4 py-4 text-muted text-xs">
         {catalog?.complete ? (
-          "This connection isn't in the plan anymore. It changed when the plan did."
+          "This connection isn't in the schedule anymore. It changed when the schedule did."
         ) : (
           <DetailsSkeleton />
         )}
@@ -101,11 +102,14 @@ function Details({
         </h2>
 
         {routesLoading ? (
-          <Skeleton className="mt-3 h-14 rounded-lg" />
+          <Skeleton className={cn("mt-3 h-14", RADIUS.denseContainer)} />
         ) : (
           // A card: the verdict is one standalone thing (docs/UX-REVIEW.md §2.6).
           <div
-            className="mt-3 rounded-lg border border-hairline bg-panel px-3 py-2"
+            className={cn(
+              "mt-3 border border-hairline bg-panel px-3 py-2",
+              RADIUS.denseContainer,
+            )}
             data-testid="verdict"
             data-verdict={c.verdict}
           >
@@ -145,9 +149,9 @@ function Details({
             </Row>
           ) : null}
           {math ? (
-            <Row term="Estimate">
-              <span className="text-xs">{estimateLine(math)}</span>
-            </Row>
+            // The rows' one size: at 12px it read as a footnote beside
+            // Distance's 14px (review round 14).
+            <Row term="Estimate">{estimateLine(math)}</Row>
           ) : null}
         </dl>
 
@@ -252,7 +256,7 @@ function Fixes({ connection }: { connection: Connection }) {
     [ready, current, catalog, travel, campus, connection],
   );
   return (
-    <section aria-label="Sections that fix this" className="mt-6">
+    <section aria-label="Sections that fix this" className="mt-3">
       <SectionHeader
         title="Sections that fix this"
         count={fixes === null ? undefined : fixes.length}
@@ -284,8 +288,8 @@ function DetailsSkeleton() {
     >
       <Skeleton className="h-3 w-24" />
       <Skeleton className="h-4 w-40" />
-      <Skeleton className="mt-2 h-[58px] rounded-lg" />
-      <Skeleton className="aspect-[8/5] w-full rounded-lg" />
+      <Skeleton className={cn("mt-2 h-[58px]", RADIUS.denseContainer)} />
+      <Skeleton className={cn("aspect-[8/5] w-full", RADIUS.inset)} />
     </div>
   );
 }

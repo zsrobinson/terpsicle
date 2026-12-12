@@ -35,7 +35,7 @@ function DialogContent({
         initialFocus={focusQuietly(initialFocus)}
         finalFocus={focusQuietly(finalFocus)}
         className={cn(
-          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-raised p-6 text-sm text-fg shadow-xl outline-none ring-1 ring-fg/5 dark:ring-fg/10",
+          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto grid gap-6 rounded-xl bg-popover p-6 text-sm text-fg shadow-xl outline-none ring-1 ring-fg/5 dark:ring-fg/10",
           DIALOG_WIDTH[size],
           DIALOG_MOTION,
           // Centered, so it grows from its middle, not from a trigger.
@@ -54,7 +54,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-medium text-base leading-tight", className)}
+      className={cn("font-medium text-base leading-none", className)}
       {...props}
     />
   );

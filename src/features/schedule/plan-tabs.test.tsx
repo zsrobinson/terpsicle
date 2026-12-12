@@ -2,13 +2,13 @@ import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan } from "~/core/schema";
 import { track } from "~/lib/analytics";
-import { splitTabs } from "./plan-tabs";
+import { splitTabs, tabCap } from "./plan-tabs";
 import { currentView } from "./schedule-nav";
 import { renderShell } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
-const planNav = () => screen.getByRole("navigation", { name: "Plans" });
+const planNav = () => screen.getByRole("navigation", { name: "Schedules" });
 const tabNames = () =>
   within(planNav())
     .getAllByRole("listitem")
@@ -16,7 +16,7 @@ const tabNames = () =>
 
 async function setup() {
   const view = await renderShell();
-  await screen.findByRole("button", { name: "Plan A" });
+  await screen.findByRole("button", { name: "Schedule A" });
   return view;
 }
 
@@ -37,8 +37,8 @@ describe("plan tabs", () => {
 
   it("starts a first visit with one empty plan", async () => {
     await setup();
-    expect(tabNames()).toEqual(["Plan A"]);
-    expect(screen.getByRole("button", { name: "Plan A" })).toHaveAttribute(
+    expect(tabNames()).toEqual(["Schedule A"]);
+    expect(screen.getByRole("button", { name: "Schedule A" })).toHaveAttribute(
       "aria-current",
       "true",
     );
@@ -46,22 +46,26 @@ describe("plan tabs", () => {
 
   it("+ makes an empty plan, a copy, or opens Generate", async () => {
     const { user } = await setup();
-    await user.click(screen.getByRole("button", { name: "New plan" }));
+    await user.click(screen.getByRole("button", { name: "New schedule" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: /Empty plan/ }),
+      await screen.findByRole("menuitem", { name: /Empty schedule/ }),
     );
-    expect(tabNames()).toEqual(["Plan A", "Plan B"]);
+    expect(tabNames()).toEqual(["Schedule A", "Schedule B"]);
     expect(track).toHaveBeenCalledWith("plan_created", { source: "empty" });
 
-    await user.click(screen.getByRole("button", { name: "New plan" }));
+    await user.click(screen.getByRole("button", { name: "New schedule" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: /Copy of Plan B/ }),
+      await screen.findByRole("menuitem", { name: /Copy of Schedule B/ }),
     );
-    expect(tabNames()).toEqual(["Plan A", "Plan B", "Copy of Plan B"]);
+    expect(tabNames()).toEqual([
+      "Schedule A",
+      "Schedule B",
+      "Copy of Schedule B",
+    ]);
 
-    await user.click(screen.getByRole("button", { name: "New plan" }));
+    await user.click(screen.getByRole("button", { name: "New schedule" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: /Generate plans/ }),
+      await screen.findByRole("menuitem", { name: /Generate schedules/ }),
     );
     expect(currentView().tab).toBe("generate");
     expect(screen.getByRole("heading", { name: "Generate" })).toBeVisible();
@@ -71,7 +75,7 @@ describe("plan tabs", () => {
     const { user } = await setup();
     const menu = await openPlanMenu(user);
     await user.click(within(menu).getByRole("menuitem", { name: "Rename" }));
-    const field = screen.getByRole("textbox", { name: "Plan name" });
+    const field = screen.getByRole("textbox", { name: "Schedule name" });
     expect(field).toHaveFocus();
     await user.clear(field);
     await user.type(field, "Chill week{Enter}");
@@ -80,7 +84,7 @@ describe("plan tabs", () => {
 
     await user.dblClick(screen.getByRole("button", { name: "Chill week" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Plan name" }),
+      screen.getByRole("textbox", { name: "Schedule name" }),
       "zzz{Escape}",
     );
     expect(tabNames()).toEqual(["Chill week"]);
@@ -88,8 +92,10 @@ describe("plan tabs", () => {
 
   it("double-click renames in place", async () => {
     const { user } = await setup();
-    await user.dblClick(screen.getByRole("button", { name: "Plan A" }));
-    expect(screen.getByRole("textbox", { name: "Plan name" })).toHaveFocus();
+    await user.dblClick(screen.getByRole("button", { name: "Schedule A" }));
+    expect(
+      screen.getByRole("textbox", { name: "Schedule name" }),
+    ).toHaveFocus();
     // The old name is selected, so typing replaces it.
     await user.keyboard("Mornings off{Enter}");
     expect(tabNames()).toEqual(["Mornings off"]);
@@ -105,26 +111,28 @@ describe("plan tabs", () => {
         name: "Duplicate",
       }),
     );
-    expect(tabNames()).toEqual(["Plan A", "Copy of Plan A"]);
+    expect(tabNames()).toEqual(["Schedule A", "Copy of Schedule A"]);
 
     // Press twice: the first press asks in place, and deletes nothing.
     const menu = await openPlanMenu(user);
     await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
-    expect(tabNames()).toEqual(["Plan A", "Copy of Plan A"]);
+    expect(tabNames()).toEqual(["Schedule A", "Copy of Schedule A"]);
     await user.click(
-      within(menu).getByRole("menuitem", { name: "Delete Copy of Plan A?" }),
+      within(menu).getByRole("menuitem", {
+        name: "Delete Copy of Schedule A?",
+      }),
     );
-    expect(tabNames()).toEqual(["Plan A"]);
+    expect(tabNames()).toEqual(["Schedule A"]);
     expect(screen.queryByRole("dialog")).toBeNull();
-    const toast = await screen.findByText("Deleted Copy of Plan A");
+    const toast = await screen.findByText("Deleted Copy of Schedule A");
     expect(toast).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(tabNames()).toEqual(["Plan A", "Copy of Plan A"]);
+    expect(tabNames()).toEqual(["Schedule A", "Copy of Schedule A"]);
     expect(track).toHaveBeenCalledWith("undo_used", { via: "toast" });
   });
 
-  it("marks the main plan once there are two, and makes a draft main with Undo", async () => {
+  it("marks the main schedule once there are two, and makes a draft main with Undo", async () => {
     const { user } = await setup();
     const marked = () =>
       within(planNav())
@@ -135,54 +143,56 @@ describe("plan tabs", () => {
     expect(marked()).toEqual([]);
     expect(
       within(await openPlanMenu(user)).queryByRole("menuitem", {
-        name: /Make main plan/,
+        name: /Make main schedule/,
       }),
     ).toBeNull();
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByRole("button", { name: "New plan" }));
+    await user.click(screen.getByRole("button", { name: "New schedule" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: /Empty plan/ }),
+      await screen.findByRole("menuitem", { name: /Empty schedule/ }),
     );
-    // Plan B is open, and a draft: the first plan is main.
-    expect(marked()).toEqual(["Plan A"]);
+    // Schedule B is open, and a draft: the first plan is main.
+    expect(marked()).toEqual(["Schedule A"]);
     expect(
-      screen.getByRole("button", { name: "Plan A" }),
-    ).toHaveAccessibleDescription("Your main plan");
-    await user.click(
-      within(await openPlanMenu(user)).getByRole("menuitem", {
-        name: /Make main plan/,
-      }),
-    );
-    expect(marked()).toEqual(["Plan B"]);
+      screen.getByRole("button", { name: "Schedule A" }),
+    ).toHaveAccessibleDescription("Your main schedule");
+    const makeMain = within(await openPlanMenu(user)).getByRole("menuitem", {
+      name: /Make main schedule/,
+    });
+    // One line, a 32px item like the menu's others: what it does is its
+    // tooltip, not a two-line hint under it (review r10; RULES K5).
+    expect(makeMain.querySelector("[data-item-hint]")).toBeNull();
+    await user.click(makeMain);
+    expect(marked()).toEqual(["Schedule B"]);
     expect(track).toHaveBeenCalledWith("plan_made_main", { via: "menu" });
     expect(
-      await screen.findByText(/^Plan B is your main plan for /),
+      await screen.findByText(/^Schedule B is your main schedule for /),
     ).toBeVisible();
     expect(
       screen.getByText("Chat, Plan, Todo and your calendar use it now."),
     ).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(marked()).toEqual(["Plan A"]);
+    expect(marked()).toEqual(["Schedule A"]);
   });
 
-  it("passes main to the next tab when the main plan is deleted, and says so", async () => {
+  it("passes main to the next tab when the main schedule is deleted, and says so", async () => {
     const { user } = await setup();
-    await user.click(screen.getByRole("button", { name: "New plan" }));
+    await user.click(screen.getByRole("button", { name: "New schedule" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: /Empty plan/ }),
+      await screen.findByRole("menuitem", { name: /Empty schedule/ }),
     );
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
     const menu = await openPlanMenu(user);
     await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
     await user.click(
-      within(menu).getByRole("menuitem", { name: "Delete Plan A?" }),
+      within(menu).getByRole("menuitem", { name: "Delete Schedule A?" }),
     );
-    expect(tabNames()).toEqual(["Plan B"]);
-    expect(await screen.findByText("Deleted Plan A")).toBeVisible();
+    expect(tabNames()).toEqual(["Schedule B"]);
+    expect(await screen.findByText("Deleted Schedule A")).toBeVisible();
     expect(
-      screen.getByText(/^Plan B is your main plan for .* now\.$/),
+      screen.getByText(/^Schedule B is your main schedule for .* now\.$/),
     ).toBeVisible();
   });
 
@@ -194,9 +204,9 @@ describe("plan tabs", () => {
       }),
     );
     await user.keyboard("{Control>}z{/Control}");
-    expect(tabNames()).toEqual(["Plan A"]);
+    expect(tabNames()).toEqual(["Schedule A"]);
     await user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
-    expect(tabNames()).toEqual(["Plan A", "Copy of Plan A"]);
+    expect(tabNames()).toEqual(["Schedule A", "Copy of Schedule A"]);
   });
 });
 
@@ -221,5 +231,17 @@ describe("splitTabs", () => {
 
   it("shows just the open plan when there's room for one", () => {
     expect(ids(splitTabs(plans, "planCxxxx", 1).visible)).toBe("C");
+  });
+});
+
+describe("tabCap", () => {
+  it("leaves tabs whole when they fit", () => {
+    expect(tabCap([100, 140], 240)).toBeNull();
+  });
+
+  it("cuts the widest first, down to one width for all that give way", () => {
+    // 90 stays whole; 140 and 200 share what's left.
+    expect(tabCap([90, 140, 200], 330)).toBe(120);
+    expect(tabCap([126, 146], 198)).toBe(99);
   });
 });

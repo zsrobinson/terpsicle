@@ -36,8 +36,8 @@ export function conflictCopyName(
 }
 
 /**
- * Whether two versions of a plan hold the same work: term, name, courses and
- * the sections marked Registered. Tab order and timestamps don't count, so a
+ * Whether two versions of a plan hold the same work: term, name, courses,
+ * the sections marked Registered and its own course hues. Tab order and timestamps don't count, so a
  * moved tab never makes a copy.
  */
 export function samePlanContent(a: Plan, b: Plan): boolean {
@@ -45,7 +45,8 @@ export function samePlanContent(a: Plan, b: Plan): boolean {
     a.termId === b.termId &&
     a.name === b.name &&
     sameJson(a.courses, b.courses) &&
-    sameJson(a.registered ?? [], b.registered ?? [])
+    sameJson(a.registered ?? [], b.registered ?? []) &&
+    sameJson(a.colors ?? {}, b.colors ?? {})
   );
 }
 

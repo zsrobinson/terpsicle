@@ -173,10 +173,10 @@ const SMALL_NUMBERS = [
  * how many courses every plan had to hold: "No plan fits all five."
  */
 export function nothingFitsTitle(required: number): string {
-  if (required <= 0) return "No plan fits.";
-  if (required === 1) return "No plan fits that course.";
-  if (required === 2) return "No plan fits both.";
-  return `No plan fits all ${SMALL_NUMBERS[required] ?? required.toLocaleString("en-US")}.`;
+  if (required <= 0) return "No schedule fits.";
+  if (required === 1) return "No schedule fits that course.";
+  if (required === 2) return "No schedule fits both.";
+  return `No schedule fits all ${SMALL_NUMBERS[required] ?? required.toLocaleString("en-US")}.`;
 }
 
 /** "CMSC351 and MATH240 always overlap." */

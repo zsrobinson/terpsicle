@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import { Bug, ImageUp, Lightbulb, Pencil, Pin } from "lucide-react";
 import {
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -15,13 +14,17 @@ import { useAccount } from "~/features/auth/account-store";
 import { track } from "~/lib/analytics";
 import { isApple, modKey } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
+import { Checkbox } from "~/ui/checkbox";
 import { InlineError } from "~/ui/inline-error";
+import { Textarea } from "~/ui/input";
 import {
   Popover,
   PopoverAnchor,
   PopoverContent,
   pressedOn,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
+import { SegmentedControl } from "~/ui/segmented-control";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
@@ -103,90 +106,68 @@ function useFreshScreenshot() {
 const MODES: {
   id: SheetMode;
   label: string;
+  /** Its word on the pill; `label` is its name, which says it whole. */
+  short: string;
   tip: string;
   icon: ReactNode;
 }[] = [
   {
     id: "bug",
     label: "Report a bug",
+    short: "Bug",
     tip: "Something's broken or wrong",
     icon: <Bug aria-hidden="true" />,
   },
   {
     id: "idea",
     label: "Suggest a feature",
+    short: "Feature",
     tip: "Something that would help",
     icon: <Lightbulb aria-hidden="true" />,
   },
   {
     id: "pin",
     label: "Pin a note",
+    short: "Pin",
     tip: "Admins: leave a note on part of this page",
     icon: <Pin aria-hidden="true" />,
   },
 ];
 
+/**
+ * The kind of feedback: one of two (three for admins), so the kit's
+ * segmented pill, never check chips (review round 14). Its segments are
+ * equal columns, so they say a word each ("Bug", "Feature"), the whole
+ * label in their names: "Suggest a feature" overran its half of the pill
+ * on a 320px phone.
+ */
 function KindPicker({ admin }: { admin: boolean }) {
   const mode = useDraft((s) => s.mode);
   const set = useDraft((s) => s.set);
   const modes = MODES.filter((m) => admin || m.id !== "pin");
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const onKeyDown = (event: KeyboardEvent, index: number) => {
-    const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = (index + step + modes.length) % modes.length;
-    const target = modes[next];
-    if (target) set({ mode: target.id });
-    refs.current[next]?.focus();
-  };
   return (
-    <div
-      role="radiogroup"
-      aria-label="What kind of feedback"
-      // Admins' "Pin a note" gets a row of its own under the two kinds.
-      className="grid grid-cols-2 gap-1"
-    >
-      {modes.map((m, i) => {
-        const checked = m.id === mode;
-        return (
-          <WithTooltip key={m.id} label={m.tip}>
-            {/* biome-ignore lint/a11y/useSemanticElements: a segmented control, styled as buttons */}
-            <button
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              tabIndex={checked ? 0 : -1}
-              onClick={() => set({ mode: m.id })}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              className={cn(
-                "flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 font-medium text-xs transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
-                m.id === "pin" && "col-span-2",
-                checked
-                  ? "border-fg bg-hover text-fg"
-                  : "border-hairline text-muted hover:bg-hover hover:text-fg",
-              )}
-            >
-              {m.icon}
-              {m.label}
-            </button>
-          </WithTooltip>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      label="What kind of feedback"
+      value={mode}
+      onValueChange={(next) => set({ mode: next })}
+      options={modes.map((m) => ({
+        value: m.id,
+        label: (
+          <>
+            {m.icon}
+            {m.short}
+          </>
+        ),
+        ariaLabel: m.label,
+        hint: m.tip,
+      }))}
+    />
   );
 }
 
-const FIELD =
-  "w-full resize-y rounded-md border border-hairline-strong bg-bg px-2 py-1.5 text-sm leading-5 placeholder:text-faint focus:border-fg/40";
+// The kit's field, at a row's corner: a box of several lines inside the
+// 14px dialog is concentric with it at 10px, not a pill.
+const FIELD = cn("resize-y", RADIUS.row);
 
 function TextField({
   label,
@@ -217,14 +198,13 @@ function TextField({
         {optional ? <span className="text-faint text-xs">Optional</span> : null}
       </label>
       <WithTooltip label={tip}>
-        <textarea
+        <Textarea
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows}
           maxLength={4_000}
           // Autofocus in a sheet the person just opened is where they'd type.
-          // biome-ignore lint/a11y/noAutofocus: the sheet opens to type in
           autoFocus={autoFocus}
           aria-describedby={hint ? `${id}-hint` : undefined}
           placeholder={placeholder}
@@ -256,20 +236,23 @@ function Check({
   off?: string;
   testId: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <WithTooltip label={tip}>
-        <label className="flex w-fit items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            data-testid={testId}
-            checked={checked}
-            onChange={(e) => onChange(e.target.checked)}
-            className="size-3.5 accent-accent"
-          />
+      {/* The kit's check, as Register's: its label is beside it, so the
+          words take the click too. */}
+      <div className="flex w-fit items-center gap-2 text-sm">
+        <Checkbox
+          id={id}
+          tooltip={tip}
+          data-testid={testId}
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <label htmlFor={id} className="cursor-pointer">
           {label}
         </label>
-      </WithTooltip>
+      </div>
       {!checked && off ? (
         <p className="mt-0.5 pl-6 text-muted text-xs">{off}</p>
       ) : null}
@@ -317,11 +300,7 @@ function ScreenshotPreview() {
         }}
       />
       <WithTooltip label="Send a picture you already have instead">
-        <Button
-          variant="ghost"
-          size="row"
-          onClick={() => file.current?.click()}
-        >
+        <Button variant="ghost" onClick={() => file.current?.click()}>
           <ImageUp aria-hidden="true" />
           Choose an image instead
         </Button>
@@ -357,7 +336,10 @@ function ScreenshotPreview() {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="block w-full overflow-hidden rounded-md border border-hairline bg-panel"
+          className={cn(
+            "block w-full overflow-hidden border border-hairline bg-panel",
+            RADIUS.inset,
+          )}
         >
           <img
             src={shot.shot.url}
@@ -369,7 +351,7 @@ function ScreenshotPreview() {
       </WithTooltip>
       <div className="flex flex-wrap items-center gap-1">
         <WithTooltip label="Black out or crop parts of it">
-          <Button variant="ghost" size="row" onClick={() => setEditing(true)}>
+          <Button variant="ghost" onClick={() => setEditing(true)}>
             <Pencil aria-hidden="true" />
             Edit
           </Button>
@@ -522,7 +504,7 @@ export function FeedbackForm({
               checked={draft.includeContext}
               onChange={(includeContext) => draft.set({ includeContext })}
               label="Include what I was doing"
-              tip="Your plan, settings, recent clicks in the app and any errors. Never your links or other people's words."
+              tip="Your open schedule or plan, settings, recent clicks in the app and any errors. Never your links or other people's words."
               off="Without this, bugs are harder for us to track down."
               testId="feedback-context"
             />
@@ -546,7 +528,9 @@ export function FeedbackForm({
             ) : null}
           </div>
           <p
-            className="break-all text-faint text-xs"
+            // Words wrap whole ("Linux", not "Linu x"); only a word wider
+            // than the line (a long path) breaks.
+            className="text-pretty break-words text-faint text-xs"
             data-testid="feedback-context-line"
           >
             {context}
@@ -554,11 +538,7 @@ export function FeedbackForm({
           {/* Send is the way to try again, right below. */}
           {error ? <InlineError className="py-0" message={error} /> : null}
           <WithTooltip label="Send it to us" shortcut={modKey("↵")}>
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={!ready || sending || shotBusy}
-            >
+            <Button type="submit" disabled={!ready || sending || shotBusy}>
               {sending
                 ? "Sending…"
                 : shotBusy

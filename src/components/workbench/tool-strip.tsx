@@ -1,6 +1,15 @@
 import { cn } from "cn";
 import { Ellipsis, type LucideIcon } from "lucide-react";
-import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { SlidingPill } from "~/ui/sliding-pill";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -11,12 +20,10 @@ import { WithTooltip } from "~/ui/tooltip";
 // as one control at two depths. It's 48px, one row; a drill-in's Back and
 // the object's name take its place (the product leaves it out then).
 //
-// Its tools fit 390px. Where they don't (large text, a 320px phone) the
-// strip scrolls sideways inside its row rather than cut a name short, with
-// the current tool kept in view.
-
-/** The current tool's pill: the kit's one selected fill, as on the rail. */
-const TINT = "bg-accent-soft";
+// Its tools and the current one's name fit 375px. Where they don't (a
+// 320px phone, large text) the strip never scrolls sideways (review r7):
+// every tool, the current one too, is its icon alone, its pill still
+// marking it and its name in its tooltip and for a screen reader.
 
 export function ToolStrip({
   label,
@@ -26,18 +33,79 @@ export function ToolStrip({
   label: string;
   children: ReactNode;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  const compact = useCompact(ref);
   return (
     <nav
+      ref={ref}
       aria-label={label}
       data-tool-strip=""
-      // `justify-between` falls back to the start once the tools overflow,
-      // where `around` would push the first one out of reach.
-      className="flex h-12 shrink-0 items-center justify-between gap-0.5 overflow-x-auto border-hairline border-b px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      data-compact={compact ? "" : undefined}
+      // `justify-between` falls back to the start if the tools still
+      // overflow (very large text), where `around` would push the first
+      // one out of reach.
+      className={cn(
+        "flex h-12 shrink-0 items-center justify-between gap-0.5 overflow-x-auto border-hairline border-b px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        // Compact: the current tool's name stays closed, as the others' are.
+        "data-compact:[&_[data-tab-label]]:ml-0! data-compact:[&_[data-tab-label]]:max-w-0! data-compact:[&_[data-tab-label]]:opacity-0!",
+      )}
     >
       {children}
     </nav>
   );
 }
+
+/** The room a current tool's name takes beside its icon (`ml-1.5`). */
+const NAME_GAP = 6;
+
+/**
+ * Whether the strip is too narrow for its tools and the widest name any of
+ * them shows when current: then every tool is its icon. Measured against
+ * the widest name, not the current one's, so choosing a tool never flips it
+ * and nothing moves under the finger (docs/RULES.md, R-A).
+ */
+function useCompact(ref: RefObject<HTMLElement | null>): boolean {
+  const [compact, setCompact] = useState(false);
+  const measure = useCallback(() => {
+    const strip = ref.current;
+    if (!strip) return;
+    const style = getComputedStyle(strip);
+    let need =
+      Number.parseFloat(style.paddingLeft) +
+      Number.parseFloat(style.paddingRight) +
+      Number.parseFloat(style.columnGap || "0") *
+        Math.max(0, strip.children.length - 1);
+    let widest = 0;
+    for (const item of strip.children) {
+      const name = item.querySelector<HTMLElement>("[data-tab-label]");
+      // The item at rest: its width less whatever of its name is open.
+      let rest = item.getBoundingClientRect().width;
+      if (name) {
+        rest -=
+          name.getBoundingClientRect().width +
+          Number.parseFloat(getComputedStyle(name).marginLeft);
+        // Its whole name, open or closed (it clips what's closed).
+        widest = Math.max(widest, name.scrollWidth);
+      }
+      need += Math.max(rest, MIN_ITEM);
+    }
+    if (widest > 0) need += widest + NAME_GAP;
+    setCompact(need > strip.clientWidth + 0.5);
+  }, [ref]);
+  // After every render (a folded tool's name can change), and on resize.
+  useLayoutEffect(() => measure());
+  useEffect(() => {
+    const strip = ref.current;
+    if (!strip || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [measure, ref]);
+  return compact;
+}
+
+/** An item's least width: its 44px target (`min-w-11`). */
+const MIN_ITEM = 44;
 
 /** Keeps the current tool in view when the strip scrolls sideways. */
 function useInView(current: boolean) {
@@ -56,7 +124,7 @@ function useInView(current: boolean) {
 }
 
 const ITEM =
-  "group relative flex min-h-11 min-w-11 shrink-0 select-none items-center justify-center rounded-full outline-offset-[-2px] [-webkit-tap-highlight-color:transparent]";
+  "group relative flex min-h-11 min-w-11 shrink-0 select-none items-center justify-center rounded-2xl outline-offset-[-2px] [-webkit-tap-highlight-color:transparent]";
 
 export function ToolStripItem({
   icon: Icon,
@@ -96,12 +164,20 @@ export function ToolStripItem({
       >
         <SlidingPill
           current={current}
-          tint={TINT}
           rest=""
           icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
           label={label}
         />
-        {badge}
+        {badge ? (
+          // The count sits on the icon's corner, where the icon alone has
+          // it, so a current tool's open name never runs under it.
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 h-11 w-[42px]"
+          >
+            {badge}
+          </span>
+        ) : null}
       </button>
     </WithTooltip>
   );
@@ -137,7 +213,6 @@ export function ToolStripMore({
     >
       <SlidingPill
         current={current !== null}
-        tint={TINT}
         rest=""
         icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
         label={current?.label ?? ""}

@@ -3,11 +3,12 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import * as React from "react";
 import { POPUP_CARD, POPUP_LAYER, POPUP_MOTION, POSITIONER } from "./popup";
-import { focusBackQuietly, focusQuietly } from "./popup-focus";
+import { focusBackQuietly, noteOpener } from "./popup-focus";
+import { useDismissOnly } from "./popup-press";
 
 // The kit's popover, on Base UI, in Ink: a raised card with a hairline and
-// the same quick pop-in as menus. A press outside closes it (`pressedOn`
-// for a caller whose own button toggles it).
+// the same quick pop-in as menus. A press outside only closes it
+// (`useDismissOnly`; `pressedOn` for a caller whose own button toggles it).
 
 type Anchor = PopoverPrimitive.Positioner.Props["anchor"];
 
@@ -81,6 +82,14 @@ function pressedOn(
   return target instanceof Node && !!toggle.current?.contains(target);
 }
 
+/** The element an anchor names, when it names one. */
+function elementOf(anchor: Anchor): Element | null {
+  if (anchor instanceof Element) return anchor;
+  if (anchor && "current" in anchor && anchor.current instanceof Element)
+    return anchor.current;
+  return null;
+}
+
 type ContentProps = PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
@@ -100,6 +109,12 @@ function PopoverContent({
 }: ContentProps) {
   const shared = React.useContext(PopoverShared);
   const popup = React.useRef<HTMLDivElement>(null);
+  const opener = React.useRef<HTMLElement>(null);
+  const anchor = React.useRef(shared?.anchor);
+  anchor.current = shared?.anchor;
+  // A press on the anchor (the button that toggles it) toggles it.
+  const toggle = React.useCallback(() => elementOf(anchor.current), []);
+  useDismissOnly(popup, toggle);
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
@@ -118,9 +133,15 @@ function PopoverContent({
           data-slot="popover-content"
           // Opening moves focus inside, and closing moves it back. A tooltip
           // opening on that focus would sit on top and take the first Esc.
-          initialFocus={focusQuietly(initialFocus)}
-          finalFocus={focusBackQuietly(finalFocus, popup)}
-          className={cn(POPUP_CARD, POPUP_MOTION, "rounded-3xl p-4", className)}
+          initialFocus={noteOpener(initialFocus, opener)}
+          finalFocus={focusBackQuietly(finalFocus, popup, opener)}
+          // Rhea's popover surface and spacing, at the app's 14px panel corner.
+          className={cn(
+            POPUP_CARD,
+            POPUP_MOTION,
+            "flex w-72 flex-col gap-4 rounded-xl p-4 text-sm",
+            className,
+          )}
           {...props}
         />
       </PopoverPrimitive.Positioner>

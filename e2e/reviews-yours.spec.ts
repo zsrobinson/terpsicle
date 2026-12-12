@@ -31,7 +31,7 @@ async function hydrated(page: Page) {
   ).toBeVisible();
 }
 
-/** The demo's main plan on this device, copied into Summer 2026. */
+/** The demo's main schedule on this device, copied into Summer 2026. */
 async function tookLastSummer(page: Page) {
   await page.goto("/schedule/courses?demo=1");
   await expect(
@@ -53,7 +53,7 @@ async function tookLastSummer(page: Page) {
     const tx = db.transaction("plans", "readwrite");
     tx.objectStore("plans").put({
       ...main,
-      // In place of the demo's own summer plan, so it's the term's main plan.
+      // In place of the demo's own summer plan, so it's the term's main schedule.
       id: "plan_demo_summer",
       termId: "202605",
       name: "Summer plan",

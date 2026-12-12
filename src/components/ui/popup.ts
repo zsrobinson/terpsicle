@@ -3,9 +3,13 @@
 // one card: Rhea's rounded paper card with a soft ring and shadow, and the
 // soft gray highlight (docs/DESIGN.md §7.3).
 
-/** A popup's card. */
+/**
+ * A popup's card: Rhea's popover surface (its own `popover` color, a step
+ * off the page, with Rhea's ring and large shadow), 14px: its 4px of padding
+ * around 10px items (docs/RULES.md, R3).
+ */
 export const POPUP_CARD =
-  "rounded-2xl bg-raised text-fg shadow-lg outline-none ring-1 ring-fg/5 dark:ring-fg/10";
+  "rounded-xl bg-popover text-fg shadow-lg outline-none ring-1 ring-fg/5 dark:ring-fg/10";
 
 /**
  * A floating layer's way in and out (docs/PRODUCT-MODEL.md §5, row 6): it
@@ -25,18 +29,45 @@ export const POPUP_MOTION = `origin-(--transform-origin) data-starting-style:sca
 /** A dialog's: from 97%, from its own middle; it has no trigger to grow from. */
 export const DIALOG_MOTION = `data-starting-style:scale-97 data-ending-style:scale-97 ${LAYER_MOTION}`;
 
-/** A menu's card: at least 180px wide, scrolling past the screen's edge. */
-export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-[180px] max-h-(--available-height) overflow-y-auto overflow-x-hidden p-1 relative isolate`;
+/**
+ * A list popup's height and scroll, menus' and selects' alike: as tall as
+ * its rows, up to all the room there is on its side of the trigger (Base
+ * UI's `--available-height`), and past that it scrolls with a shade at the
+ * cut edge (`scroll-cue`, styles.css). The `!` keeps a caller from capping
+ * it at a fixed height that cuts rows off with room to spare (review round
+ * 7: Search's Gen-eds menu at 320px of its 448).
+ */
+export const POPUP_SCROLL =
+  "max-h-(--available-height)! overflow-y-auto overflow-x-hidden scroll-cue";
+
+/** A menu's card: Rhea's `min-w-32`. */
+export const MENU_POPUP = `${POPUP_CARD} ${POPUP_MOTION} min-w-32 ${POPUP_SCROLL} p-1 relative isolate`;
 
 /**
- * One row of a menu (Rhea's 28px, 44px on phones). Its highlight is the menu's
- * gliding fill (`GlideFill`); a finger, which the fill skips, gets its own.
+ * One row of a menu (Rhea's 28px, 44px on phones), at the app's one item
+ * corner, 10px (docs/RULES.md, R2). A checked or current one is medium,
+ * beside its check (C3).
+ * Its highlight is the menu's gliding fill (`GlideFill`); a finger, which
+ * the fill skips, gets its own.
  */
 export const MENU_ITEM =
-  "relative flex min-h-7 max-md:min-h-11 w-full cursor-default select-none items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-7 max-md:min-h-11 w-full select-none items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none data-disabled:pointer-events-none pointer-coarse:data-highlighted:bg-hover-weak data-checked:font-medium aria-checked:font-medium aria-[current=page]:font-medium data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-1 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
-/** A hairline between groups of items, edge to edge. */
-export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline/50";
+/**
+ * A checkable item's room for its check (Rhea's `pr-8`), and the check
+ * itself: lucide's Check at 16px, 8px from the right edge. Every checkbox
+ * item, radio item and select item draws exactly this (docs/RULES.md, C2).
+ */
+export const MENU_CHECK_ROOM = "pr-8";
+export const MENU_CHECK =
+  "pointer-events-none absolute right-2 flex size-4 items-center justify-center";
+
+/**
+ * A hairline between groups of items, edge to edge: the one hairline token
+ * at full strength, as every other rule in the app (review round 7: at half
+ * it was 1.15:1 on a dark menu beside the rest's 1.36:1).
+ */
+export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline";
 
 /** Where a positioned layer sits, over the page and its bars. */
 export const POPUP_LAYER = "z-50 outline-none";

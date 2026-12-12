@@ -7,6 +7,8 @@ import type { FeedbackSendInput } from "~/core/schema/feedback";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { aMeUser } from "~/fixtures";
 import { ApiCallError } from "~/server/fns/api";
+import { RADIUS } from "~/ui/radius";
+import { SEGMENTS } from "~/ui/segmented-control";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { useDraft } from "./draft-store";
@@ -98,6 +100,39 @@ describe("the feedback sheet", () => {
     expect(screen.getByLabelText("What happened?")).toBeInTheDocument();
     expect(screen.getByLabelText(/What did you expect\?/)).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Pin a note" })).toBeNull();
+  });
+
+  // Pick-one, so the kit's segmented pill, never check chips (review round
+  // 14): one track, the chosen one raised on it, no checks.
+  it("picks the kind on the kit's segmented pill, not check chips", async () => {
+    const { user } = renderForm();
+    const group = screen.getByRole("radiogroup", {
+      name: "What kind of feedback",
+    });
+    for (const token of SEGMENTS.split(" ").filter((c) => !c.includes(":")))
+      expect(group).toHaveClass(token);
+    expect(group.querySelector("[data-chip-check]")).toBeNull();
+    const bug = screen.getByRole("radio", { name: "Report a bug" });
+    const idea = screen.getByRole("radio", { name: "Suggest a feature" });
+    expect(bug).toHaveAttribute("aria-checked", "true");
+    expect(idea).toHaveAttribute("aria-checked", "false");
+    // One gliding fill is the hover over the options.
+    expect(group.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+
+    await user.click(idea);
+    expect(idea).toHaveAttribute("aria-checked", "true");
+    expect(bug).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByLabelText("What would help?")).toBeInTheDocument();
+  });
+
+  it("uses the kit's checkboxes and a row's corner on the text box", () => {
+    renderForm();
+    expect(screen.getByTestId("feedback-context")).toHaveClass("rhea-check");
+    const box = screen.getByLabelText("What happened?");
+    expect(box).toHaveClass(RADIUS.row);
+    expect(box).not.toHaveClass("rounded-2xl");
+    const line = screen.getByTestId("feedback-context-line");
+    expect(line).not.toHaveClass("break-all");
   });
 
   it("asks an idea what would help", async () => {

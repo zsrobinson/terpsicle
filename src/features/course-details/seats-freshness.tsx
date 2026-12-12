@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { CourseCode, DeptCode, TermId } from "~/core/schema";
 import { testudoCourseUrl } from "~/core/schema/keys";
 import { campusTimeWords } from "~/core/words";
@@ -9,6 +10,7 @@ import {
   useSeatsFreshness,
 } from "~/state/data-hooks";
 import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // When the data on screen is from, quietly (docs/ACCURACY.md): seat counts
@@ -38,7 +40,9 @@ function seatsTip(
     case "loading":
       return "";
     case "live":
-      return `Testudo's own seat counts, from ${at}, checked every few minutes`;
+      // One line, so it fits under the card's foot, clear of "Check
+      // Testudo" beside it and the description below (review round 9).
+      return `Testudo's own counts, from ${at}`;
     case "behind":
       return `Testudo didn't answer for ${dept ?? "this department"} on the last check, so these are its counts from ${at}`;
     case "offline":
@@ -81,13 +85,16 @@ export function SeatsFreshness({
         tabIndex={0}
         data-testid="seats-freshness"
         data-state={fresh.state}
-        className="flex shrink-0 items-center gap-1.5 rounded-sm text-xs text-faint"
+        className={cn(
+          "flex shrink-0 items-center gap-1.5 text-xs text-faint",
+          RADIUS.mark,
+        )}
       >
         {recent ? (
           <span
             aria-hidden="true"
             data-testid="seats-live"
-            className="size-1.5 rounded-full bg-ok"
+            className={cn("size-1.5 bg-ok", RADIUS.dot)}
           />
         ) : null}
         {fresh.text}
@@ -135,7 +142,7 @@ export function CatalogFreshness({
         <span
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
           tabIndex={0}
-          className="rounded-sm"
+          className={cn("", RADIUS.mark)}
         >
           {value.text}
           <span className="sr-only">

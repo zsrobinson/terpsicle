@@ -579,10 +579,15 @@ describe("a saved plan", () => {
   it("types a grade from a course's panel, and Undo takes it back", async () => {
     await seed(PLAN);
     const user = renderPlan("/plan/course/CMSC351?semester=202701");
+    // The grade's control comes with the course's details, once its
+    // department's data is in: about 0.4s after the panel's header here,
+    // past the default 1s on a busy CI runner (main's runs took up to 1.1s).
     await user.click(
-      await screen.findByRole("button", {
-        name: "CMSC351's grade in Spring 2027",
-      }),
+      await screen.findByRole(
+        "button",
+        { name: "CMSC351's grade in Spring 2027" },
+        { timeout: 3000 },
+      ),
     );
     await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
@@ -825,7 +830,9 @@ describe("the semesters, a year to a row", () => {
     await seed(PLAN);
     renderPlan();
     const summary = await screen.findByRole("region", { name: "Plan summary" });
-    expect(within(summary).getByTestId("plan-gpa")).toHaveTextContent("—");
+    // A placeholder until the departments are in, then the real answer.
+    const gpa = await within(summary).findByTestId("plan-gpa");
+    await waitFor(() => expect(gpa).toHaveTextContent("—"));
     expect(within(summary).queryByText(/^projected/)).toBeNull();
   });
 
@@ -979,7 +986,7 @@ describe("the semesters, a year to a row", () => {
     };
     const before = dot();
     expect(before).toBeTruthy();
-    const pick = before === "teal" ? "Pink" : "Teal";
+    const pick = before === "orange" ? "Pink" : "Orange";
     await user.click(button);
     await user.click(await screen.findByRole("menuitemradio", { name: pick }));
     await waitFor(() => expect(dot()).toBe(pick.toLowerCase()));
@@ -1063,7 +1070,7 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      await within(spring).findByText("1 of 2 have sections in Plan A"),
+      await within(spring).findByText("1 of 2 have sections in Schedule A"),
     ).toBeVisible();
     // The scheduler, in another tab, places MATH141.
     await db.plans.update("plan_linked_a", {
@@ -1082,7 +1089,7 @@ describe("View schedule", () => {
     db.close();
   });
 
-  it("counts the main plan's, once the term has drafts", async () => {
+  it("counts the main schedule's, once the term has drafts", async () => {
     await seed(NEXT);
     const db = new TerpsicleDb();
     await db.plans.bulkPut([
@@ -1093,7 +1100,7 @@ describe("View schedule", () => {
       }),
       aPlan({
         id: "plan_main_bb",
-        name: "Plan B",
+        name: "Schedule B",
         order: 1,
         termId: "202701",
         courses: [],
@@ -1106,7 +1113,7 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      await within(spring).findByText("0 of 2 have sections in Plan B"),
+      await within(spring).findByText("0 of 2 have sections in Schedule B"),
     ).toBeVisible();
     db.close();
   });

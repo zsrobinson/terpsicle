@@ -37,7 +37,9 @@ export function Rail() {
           current={t.id === tab}
           open={open}
           controls={SIDEBAR_PANEL_ID}
-          onClick={() => clickRailTab(t.id)}
+          onClick={(event) =>
+            clickRailTab(t.id, pointerTypeOf(event.nativeEvent) === "touch")
+          }
           // The router loads the tab's route chunk on intent, so it's
           // usually there by the click.
           onPreload={() => preloadView({ tab: t.id, drill: null })}
@@ -46,6 +48,13 @@ export function Rail() {
       ))}
     </WorkbenchRail>
   );
+}
+
+/** The pointer a click came from; Safari's clicks don't say. */
+function pointerTypeOf(event: MouseEvent): string | undefined {
+  return "pointerType" in event && typeof event.pointerType === "string"
+    ? event.pointerType
+    : undefined;
 }
 
 /** Errors and warnings on the Problems tab; red only when something is an error. */

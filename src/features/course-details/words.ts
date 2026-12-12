@@ -13,13 +13,13 @@ import { formatDays, formatTime } from "~/core/time";
 // Words for course details (SPEC §3.4): fit labels, meetings, delivery and
 // gen-eds. Pure, so they're tested on their own.
 
-/** Fits · Overlaps ENGL393 · Not enough time after CMSC330 · In your plan · No set times. */
+/** Fits · Overlaps ENGL393 · Not enough time after CMSC330 · In your schedule · No set times. */
 export function fitWords(label: FitLabel): string {
   switch (label.kind) {
     case "fits":
       return "Fits";
     case "in-plan":
-      return "In your plan";
+      return "In your schedule";
     case "no-set-times":
       return "No set times";
     case "overlaps":

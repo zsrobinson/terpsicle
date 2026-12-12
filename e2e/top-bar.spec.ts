@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { frameHydrated, pageHydrated } from "./account";
+import { pageHydrated } from "./account";
 import { scan } from "./axe";
 import { signInNewUser } from "./test-user";
 
@@ -28,9 +28,11 @@ const products = (page: Page) =>
  * frame's marks on <html> stay, as they do between visits.
  */
 async function coldReload(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Network.clearBrowserCache");
-  await cdp.detach();
+  // Any route turns the page's HTTP cache off, in every browser (WebKit
+  // has no CDP to clear it with), so the font comes over the network again.
+  // The font's alone: passing every module script through a route made
+  // WebKit fail one ("Importing a module script failed", review round 10).
+  await page.route("**/*.woff2", (route) => route.continue());
   await page.reload();
 }
 
@@ -57,7 +59,7 @@ async function recordShifts(page: Page, selector: string) {
     page.evaluate(() => (window as unknown as { shifts: string[] }).shifts);
 }
 
-test.describe("on a desktop", () => {
+test.describe("on a desktop", { tag: "@critical" }, () => {
   test.skip(({ isMobile }) => isMobile, "A phone has the tab bar");
 
   test("has the products as marks, says where you are, and ends with the account", async ({
@@ -88,14 +90,18 @@ test.describe("on a desktop", () => {
         .locator("[data-tab-name]"),
     ).toBeVisible();
     await expect(bar(page).locator("[data-crumb]")).toHaveCount(0);
-    // The bar's end is the account alone (signed out, Sign in): Feedback
-    // and the rest are its menu's (7B), and there's no sidebar.
-    await expect(
-      bar(page).getByRole("button", { name: /^Sign in/ }),
-    ).toBeVisible();
-    await expect(
+    // The bar's end: Feedback, then the account (signed out, "Sign in"
+    // and its More menu), and there's no sidebar.
+    const end = [
       page.getByTestId("feedback-button").filter({ visible: true }),
-    ).toHaveCount(0);
+      bar(page).getByRole("link", { name: /^Sign in/ }),
+      bar(page).getByRole("button", { name: "More" }),
+    ];
+    for (const control of end) await expect(control).toBeVisible();
+    const xs = await Promise.all(
+      end.map(async (c) => (await c.boundingBox())?.x ?? -1),
+    );
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
     await expect(
       page.getByRole("complementary", { name: "Terpsicle" }),
     ).toHaveCount(0);
@@ -105,9 +111,13 @@ test.describe("on a desktop", () => {
     }
   });
 
-  test("a product's name slides open on hover and keeps its tooltip", async ({
+  test("the products show named from 1360px; narrower, the product menu names where you are", async ({
     page,
   }) => {
+    // The products are named where the bar has the room; narrower, never
+    // their marks alone: the product menu stands for them, "terpsicle /
+    // Home ⌄", and holds them (the owner, review round 14: "Show
+    // 'terpsicle / <page> ⌄' on every page").
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     await pageHydrated(page);
@@ -115,11 +125,18 @@ test.describe("on a desktop", () => {
     const name = chat.locator("[data-tab-name]");
     const width = async () =>
       Math.round((await name.boundingBox())?.width ?? 0);
-    await expect.poll(width).toBe(0);
-    await chat.hover();
-    await expect(chat).toHaveAttribute("data-open", "");
     await expect.poll(width).toBeGreaterThan(20);
-    await expect(page.getByRole("tooltip")).toHaveText("View chat");
+    const trigger = bar(page).locator("[data-bar-menu] button");
+    await expect(trigger).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(products(page)).toBeHidden();
+    await expect(trigger).toBeVisible();
+    await expect(trigger.locator("[data-menu-name=wordmark]")).toBeVisible();
+    await expect(trigger.locator("[data-menu-name=here]")).toHaveText("Home");
+    await trigger.click();
+    await expect(
+      page.getByRole("menu").getByRole("menuitem", { name: /^Chat/ }),
+    ).toBeVisible();
   });
 
   test("off the products, the bar says which page you're on", async ({
@@ -163,13 +180,32 @@ test.describe("on a desktop", () => {
 
   test("is the keyboard's first stop, before the page", async ({ page }) => {
     await page.goto("/home");
-    await expect(bar(page)).toBeVisible();
+    // Until the page's code is in, the bar is its loading placeholder,
+    // which takes no focus (~/features/site/route-states): a menu opened
+    // there would vanish as the page's own bar takes its place.
+    await pageHydrated(page);
     await page.keyboard.press("Tab");
+    // The bar's first control: from 1360px the wordmark, Home; narrower
+    // the product menu that stands for it and the products (review round
+    // 14), its trigger the wordmark's and the page's names.
+    const width = page.viewportSize()?.width ?? 0;
     await expect(
-      bar(page)
-        .getByRole("link", { name: /Terpsicle/ })
-        .first(),
+      width >= 1360
+        ? bar(page)
+            .getByRole("link", { name: /Terpsicle/ })
+            .filter({ visible: true })
+            .first()
+        : bar(page).locator("[data-bar-menu] button"),
     ).toBeFocused();
+    // Either way, the first control in the bar's order.
+    expect(
+      await bar(page).evaluate((header) => {
+        const first = [
+          ...header.querySelectorAll<HTMLElement>("a[href], button"),
+        ].find((el) => el.checkVisibility() && el.tabIndex >= 0);
+        return first === document.activeElement;
+      }),
+    ).toBe(true);
   });
 
   test("a page that changes before the tab bar's code arrives keeps its frame whole", async ({
@@ -191,7 +227,7 @@ test.describe("on a desktop", () => {
     const row = page.locator('main a[href^="/schedule"]').first();
     await expect(row).toBeVisible();
     await expect(
-      bar(page).getByRole("button", { name: /^Sign in/, includeHidden: true }),
+      bar(page).getByRole("link", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
     await row.click();
     await expect(page).toHaveURL(/\/schedule/);
@@ -201,29 +237,49 @@ test.describe("on a desktop", () => {
     expect(hydration).toEqual([]);
   });
 
-  test("a tab bar whose code doesn't arrive leaves the page standing, and comes back online", async ({
+  test("a tab bar whose code doesn't arrive leaves the page standing, its tabs plain links that still go", async ({
     page,
     context,
   }) => {
     const cut = /\/(tab-bar|ui\/tab-bar-item)[^/]*\.(tsx|js)(\?|$)/;
-    await page.route(cut, (route) => route.abort("internetdisconnected"));
+    // Once the code has been asked for and failed: before, "online" could
+    // fire while the first request was still on its way, on a cold server
+    // (CI), and the test was of nothing (review round 10).
+    let failed: () => void = () => {};
+    const asked = new Promise<void>((resolve) => {
+      failed = resolve;
+    });
+    await page.route(cut, async (route) => {
+      await route.abort("internetdisconnected");
+      failed();
+    });
     await page.setViewportSize({ width: 1452, height: 900 });
     await page.goto("/home");
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible();
     await expect(
-      bar(page).getByRole("button", { name: /^Sign in/, includeHidden: true }),
+      bar(page).getByRole("link", { name: /^Sign in/, includeHidden: true }),
     ).toBeAttached({ timeout: 20_000 });
     // The page stands, not the router's failure state, with its products.
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
     await expect(products(page).getByRole("link")).toHaveCount(5);
-    // Back online, the frame is asked for again and comes alive.
+    // Back online, the page still stands, and its tabs still go where they
+    // say, as plain links if need be. The frame is asked for again, but a
+    // browser may keep the failed fetch for the page's life (Chromium 153
+    // does), so nothing here waits on it coming alive: no reload to force
+    // it, which could lose what's being typed (owner, review round 10;
+    // docs/decisions.md, "A frame whose code didn't arrive stays as served").
+    await asked;
     await page.unroute(cut);
     await context.setOffline(true);
     await context.setOffline(false);
-    await frameHydrated(page);
     await expect(heading).toBeVisible();
     await expect(page.getByText("This page didn't load")).toHaveCount(0);
+    await products(page).getByRole("link", { name: "Schedule" }).click();
+    await expect(page).toHaveURL(/\/schedule/);
+    await expect(
+      products(page).getByRole("link", { name: "Schedule" }),
+    ).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
   });
 
   test("sends Reviews to PlanetTerp while our pages are off", async ({
@@ -235,14 +291,25 @@ test.describe("on a desktop", () => {
       json.flags.reviewsPages = false;
       await route.fulfill({ response, json });
     });
+    // Wherever Reviews is reached: its tab where the products show named,
+    // and the product menu's item where the menu stands for them.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     const reviews = products(page).getByRole("link", { name: /^Reviews/ });
     await expect(reviews).toHaveAttribute("href", /planetterp\.com/);
     await expect(reviews).toHaveAttribute("target", "_blank");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await pageHydrated(page);
+    await bar(page).locator("[data-bar-menu] button").click();
+    const item = page
+      .getByRole("menu")
+      .getByRole("menuitem", { name: /^Reviews/ });
+    await expect(item).toHaveAttribute("href", /planetterp\.com/);
+    await expect(item).toHaveAttribute("target", "_blank");
   });
 });
 
-test.describe("on a phone", () => {
+test.describe("on a phone", { tag: "@phone" }, () => {
   test.skip(
     ({ isMobile }) => !isMobile,
     "A desktop has the top bar's products",
@@ -256,6 +323,11 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("navigation", { name: "Tab bar" }).getByRole("link"),
     ).toHaveCount(5);
+    // The first visit's whole load first, its frame included: a reload
+    // that cuts its module graph short makes WebKit report the dev
+    // client's import as failed ("Importing a module script failed",
+    // review round 11 CI), an error of the page being left, not this one.
+    await pageHydrated(page);
     const tabShifts = await recordShifts(page, "[data-tab-bar]");
     // The bar too: its "Sign in" kept its width as the web font came in.
     const barShifts = await recordShifts(page, '[data-slot="app-bar"]');

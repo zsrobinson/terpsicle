@@ -82,7 +82,7 @@ describe("describeElement", () => {
   it("leaves out Base UI's state attributes", () => {
     document.body.innerHTML = `
       <button data-plan="a" data-base-ui-tooltip-trigger=""
-        data-popup-open="" data-pressed="" data-open="" data-side="bottom">Plan A</button>`;
+        data-popup-open="" data-pressed="" data-open="" data-side="bottom">Schedule A</button>`;
     const button = document.querySelector("button");
     if (!button) throw new Error("no button");
     expect(describeElement(button).ids).toEqual({ "data-plan": "a" });

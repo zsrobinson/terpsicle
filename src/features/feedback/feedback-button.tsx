@@ -46,7 +46,7 @@ export function openFeedbackSheet(): void {
 /**
  * The button, in the scheduler's top bar and every product's header (not
  * on `/` or `/privacy`: `feedbackProduct` says where). An icon and
- * "Feedback" from 1100px, where the family bar has its tabs (the account
+ * "Feedback" from 1100px, where the bar has room for it (the account
  * cluster, ~/components/account-cluster), the icon alone narrower. No router here, so the
  * lazy parts share nothing with it (keeps the router in one chunk).
  */
@@ -108,15 +108,25 @@ export function FeedbackButton({
             }}
             className={cn(
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
-              // A tablet's bar gives its context the room.
-              !iconOnly && "max-[1100px]:size-8 max-[1100px]:px-0",
+              // A tablet's bar gives its context the room, and so does a
+              // scheduler's bar whose schedule tabs need it (level 3,
+              // ~/features/schedule/bar-room): an icon then. It keeps its
+              // word wherever the bar has room for it, from 1100px (the
+              // owner, review round 14: an icon at 1920 beside free room).
+              !iconOnly &&
+                "max-[1099px]:size-7 max-[1099px]:px-0 [:root[data-bar-crowd~='3']_&]:size-7 [:root[data-bar-crowd~='3']_&]:px-0",
               className,
             )}
           >
             <MessageSquareText size={16} aria-hidden="true" />
             {iconOnly ? null : (
               // Its name stays "Feedback" at every width.
-              <span className="max-[1100px]:sr-only">Feedback</span>
+              <span
+                data-feedback-word=""
+                className="max-[1099px]:sr-only [:root[data-bar-crowd~='3']_&]:sr-only"
+              >
+                Feedback
+              </span>
             )}
           </button>
         </WithTooltip>

@@ -22,6 +22,7 @@ import { ActivityLogBoot } from "~/lib/activity-log-boot";
 import { markBooted } from "~/lib/booted";
 import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
+import { installPressState } from "~/lib/press-state";
 import type { RouterContext } from "~/lib/query-client";
 import { SheetIndent } from "~/ui/sheet-indent";
 import { TooltipProvider } from "~/ui/tooltip-provider";
@@ -189,6 +190,8 @@ function RootLayout() {
   // React has taken over the page: load recovery may now show its note
   // without breaking hydration (~/lib/load-recovery).
   useEffect(markBooted, []);
+  // A finger's press shows at once (docs/RULES.md, P6).
+  useEffect(installPressState, []);
   // `/` has none of the app's shortcuts to show.
   const marketing = useRouterState({
     select: (state) => isMarketingPage(state.matches),

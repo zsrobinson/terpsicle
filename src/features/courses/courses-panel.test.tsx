@@ -27,7 +27,7 @@ describe("Courses tab", () => {
   it("lists the plan's courses with section, title, instructor, days and seats", async () => {
     await renderPlanTab([panels], "courses");
     expect(
-      await screen.findByRole("heading", { name: /^Plan A/ }),
+      await screen.findByRole("heading", { name: /^Schedule A/ }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("5 courses · 16 credits"),
@@ -61,15 +61,15 @@ describe("Courses tab", () => {
 
   it("says which plan is main, and on a draft offers to make it main", async () => {
     const { user } = await renderPlanTab([panels], "courses");
-    // Plan A, the first tab, is main: its title says so, and no line.
+    // Schedule A, the first tab, is main: its title says so, and no line.
     expect(
-      await screen.findByRole("heading", { name: "Plan A Main plan" }),
+      await screen.findByRole("heading", { name: "Schedule A Main schedule" }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("draft-line")).toBeNull();
 
     const planB = useWorkspace
       .getState()
-      .plans.find((p) => p.termId === TEST_TERM_ID && p.name !== "Plan A");
+      .plans.find((p) => p.termId === TEST_TERM_ID && p.name !== "Schedule A");
     if (!planB) throw new Error("no second plan");
     act(() => useWorkspace.getState().activatePlan(TEST_TERM_ID, planB.id));
     expect(
@@ -77,7 +77,7 @@ describe("Courses tab", () => {
     ).toBeInTheDocument();
     const line = screen.getByTestId("draft-line");
     expect(line).toHaveTextContent(
-      /^Your main plan for Spring 2027 is Plan A\. Chat, Plan, Todo and your calendar use that one\./,
+      /^Your main schedule for Spring 2027 is Schedule A\. Chat, Plan, Todo and your calendar use that one\./,
     );
     await user.click(
       within(line).getByRole("button", { name: `Make ${planB.name} main` }),
@@ -87,18 +87,20 @@ describe("Courses tab", () => {
     });
     expect(track).toHaveBeenCalledWith("plan_made_main", { via: "panel" });
     expect(
-      await screen.findByRole("heading", { name: `${planB.name} Main plan` }),
+      await screen.findByRole("heading", {
+        name: `${planB.name} Main schedule`,
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("draft-line")).toBeNull();
 
-    // The line's link opens the main plan.
+    // The line's link opens the main schedule.
     act(() => useWorkspace.getState().undo());
     await user.click(
       within(await screen.findByTestId("draft-line")).getByRole("button", {
-        name: "Plan A",
+        name: "Schedule A",
       }),
     );
-    expect(openPlanNow()?.name).toBe("Plan A");
+    expect(openPlanNow()?.name).toBe("Schedule A");
   });
 
   it("colors a row's problem words by severity: not enough time is an error", async () => {
@@ -110,6 +112,36 @@ describe("Courses tab", () => {
     const words = await within(row).findByText(/^Not enough time after/);
     expect(words).toHaveClass("text-error");
     expect(words).not.toHaveClass("text-warn");
+  });
+
+  it("says a row's problems in whole phrases on one line, with no tooltip to cover the next one", async () => {
+    await renderPlanTab([panels], "courses");
+    const row = await screen.findByTestId("course-row-STAT400");
+    const words = await within(row).findByText(/^Tight connection to/);
+    // A phrase is whole or out of sight, never cut short by an ellipsis
+    // (review round 6: a tooltip saying the rest hid the row under it),
+    // and never broken across lines (review round 10).
+    const phrase = words.closest("[data-phrase]");
+    expect(phrase).toHaveClass("whitespace-nowrap");
+    const line = words.closest("[data-problem-line]");
+    expect(line).not.toBeNull();
+    expect(line).not.toHaveClass("truncate");
+    expect(line?.className).not.toMatch(/line-clamp/);
+    expect(row.closest("[data-tooltip]")).toBeNull();
+    expect(row).not.toHaveAttribute("data-tooltip");
+  });
+
+  it("gives every placed row its problems line, so the rows are one height", async () => {
+    await renderPlanTab([panels], "courses");
+    const list = await screen.findByRole("list", { name: /^Courses in/ });
+    await within(list).findByText(/^Tight connection to/);
+    const rows = within(list).getAllByRole("listitem");
+    for (const row of rows)
+      expect(row.querySelectorAll("[data-problem-line]")).toHaveLength(1);
+    // A row with none says so, rather than going without the line.
+    expect(
+      within(screen.getByTestId("course-row-ECON200")).getByText("No problems"),
+    ).toBeInTheDocument();
   });
 
   it("lists bookmarked courses; clicking one opens its details", async () => {
@@ -159,7 +191,7 @@ describe("Courses tab", () => {
       false,
     );
     expect(
-      await screen.findByText("Removed ENGL393 from Plan A"),
+      await screen.findByText("Removed ENGL393 from Schedule A"),
     ).toBeVisible();
     expect(track).toHaveBeenCalledWith("course_removed", { via: "menu" });
 
@@ -195,13 +227,15 @@ describe("Courses tab", () => {
     await user.keyboard("{ArrowDown}{ArrowDown}");
     await waitFor(() => expect(change).toHaveFocus());
     await user.keyboard("{ArrowRight}");
-    const teal = await screen.findByRole("menuitemradio", { name: "Teal" });
+    const orange = await screen.findByRole("menuitemradio", {
+      name: "Orange",
+    });
     await waitFor(() =>
       expect(screen.getAllByRole("menuitemradio")[0]).toHaveFocus(),
     );
-    teal.focus();
+    orange.focus();
     await user.keyboard("{Enter}");
-    expect(useWorkspace.getState().colors.STAT400).toBe("teal");
+    expect(useWorkspace.getState().colors.STAT400).toBe("orange");
   });
 
   it("bookmarks a placed course instead, off the calendar", async () => {
@@ -242,7 +276,7 @@ describe("Courses tab", () => {
       const calendar = screen.getByRole("region", { name: "Week calendar" });
       const guide = await within(calendar).findByTestId("first-visit");
       expect(
-        within(guide).getByRole("heading", { name: "Plan A is empty" }),
+        within(guide).getByRole("heading", { name: "Schedule A is empty" }),
       ).toBeInTheDocument();
       expect(
         within(guide).getByText(
@@ -258,7 +292,7 @@ describe("Courses tab", () => {
         name: "Search for a course",
       });
       const generateButton = within(guide).getByRole("button", {
-        name: "Generate plans",
+        name: "Generate schedules",
       });
       expect(searchButton).toHaveAttribute("data-variant", "default");
       expect(generateButton).toHaveAttribute("data-variant", "outline");
@@ -273,7 +307,7 @@ describe("Courses tab", () => {
       act(() => goTo({ tab: "courses", drill: null }));
       await user.click(
         within(await screen.findByTestId("first-visit")).getByRole("button", {
-          name: "Generate plans",
+          name: "Generate schedules",
         }),
       );
       expect(currentView().tab).toBe("generate");

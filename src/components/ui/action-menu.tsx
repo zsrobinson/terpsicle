@@ -25,12 +25,17 @@ import { createPortal } from "react-dom";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
+  MENU_CHECK,
+  MENU_CHECK_ROOM,
   MENU_ITEM,
   MENU_POPUP,
   MENU_SEPARATOR,
   POPUP_LAYER,
   POSITIONER,
 } from "./popup";
+import { byPointer, focusWithoutRing } from "./popup-focus";
+import { useDismissOnly } from "./popup-press";
+import { RADIUS } from "./radius";
 import { SEGMENT, SEGMENTS } from "./segmented-control";
 import type { Sheet as SheetComponent } from "./sheet";
 import { quietTooltips, WithTooltip } from "./tooltip";
@@ -156,6 +161,10 @@ function ActionMenu({
   };
   const triggerRef = useRef<HTMLElement>(null);
   const headingId = useId();
+  // A press outside the desktop menu only closes it (docs/RULES.md, P5);
+  // the phone's sheet has a backdrop of its own.
+  const popup = useRef<HTMLDivElement>(null);
+  useDismissOnly(popup);
 
   if (!phone)
     return (
@@ -172,7 +181,12 @@ function ActionMenu({
           card={tooltipCard}
           side={side === "right" ? "right" : undefined}
         >
-          <Menu.Trigger render={trigger} />
+          <Menu.Trigger
+            ref={(el: HTMLElement | null) => {
+              triggerRef.current = el;
+            }}
+            render={trigger}
+          />
         </WithTooltip>
         <Menu.Portal>
           <Menu.Positioner
@@ -187,15 +201,33 @@ function ActionMenu({
             collisionPadding={8}
           >
             <Menu.Popup
+              ref={popup}
               // Named by its title, as the phone's sheet is, not by the
               // trigger's words (a plan's name, an avatar).
               aria-labelledby={headingId}
               data-slot="action-menu"
               // A menu handing focus back to its trigger shouldn't pop the
-              // trigger's tooltip over what was just picked.
-              finalFocus={() => {
+              // trigger's tooltip over what was just picked, nor, closed
+              // by a pointer, its focus ring (`handBack`).
+              finalFocus={(type) => {
                 quietTooltips();
-                return finalFocus?.() ?? !focusMovedOn();
+                // The caller's own, where it says one (null: the trigger).
+                const own = finalFocus?.();
+                if (own !== undefined && own !== null) return own;
+                if (focusMovedOn()) return false;
+                // A pointer's close: back to the trigger without the ring
+                // (docs/RULES.md, P4), a frame later, to the trigger as it
+                // is then: what was picked may have redrawn it (Chat's
+                // Leave), and focusing the one it replaced left focus on
+                // the page.
+                if (byPointer(type)) {
+                  requestAnimationFrame(() => {
+                    const trigger = triggerRef.current;
+                    if (trigger?.isConnected) focusWithoutRing(trigger);
+                  });
+                  return false;
+                }
+                return true;
               }}
               className={cn(MENU_POPUP, className)}
             >
@@ -304,7 +336,9 @@ function MenuSheet({
     openSub: setSub,
     pane,
   };
-  const listClass = "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2";
+  // The last row ends a sheet's padding (16px, its sides') above the
+  // bottom edge; the sheet itself adds the home indicator's inset.
+  const listClass = "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4";
   return (
     <Suspense fallback={null}>
       <LazySheet
@@ -431,6 +465,8 @@ function ActionContextMenu({
   const headingId = useId();
   // Typed as Base UI types its trigger (a div, unless `target` is another).
   const row = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  useDismissOnly(popup);
   const backToPage = () => {
     quietTooltips();
     return !focusMovedOn();
@@ -467,6 +503,7 @@ function ActionContextMenu({
               collisionPadding={8}
             >
               <ContextMenu.Popup
+                ref={popup}
                 aria-labelledby={headingId}
                 data-slot="action-menu"
                 finalFocus={backToPage}
@@ -562,9 +599,9 @@ function SheetTrigger({
 const menuItemClass = MENU_ITEM;
 
 // The phone's rows: 44px targets, the soft gray under a finger, the chosen
-// one in accent-soft with its check (the mockups' plans sheet).
+// one marked by its check alone, never a darker fill (docs/RULES.md, C1).
 const sheetItemClass =
-  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex min-h-11 w-full select-none items-center gap-3 px-4 py-2 text-left text-sm outline-none active:bg-hover focus-visible:bg-hover aria-checked:font-medium aria-[current=page]:font-medium aria-disabled:opacity-40 [-webkit-tap-highlight-color:transparent] [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-integration]>svg]:mr-2 [&_[data-integration]]:flex [&_[data-integration]]:items-center";
 
 /** The label, with an optional muted line under it. */
 function ItemText({
@@ -585,7 +622,11 @@ function ItemText({
       <span className="block truncate">{label}</span>
       {hint ? (
         // Two lines at most, where a menu's width runs out.
-        <span className="line-clamp-2 text-pretty text-muted text-xs">
+        <span
+          data-item-hint=""
+          // Its own weight, under a checked item's medium label.
+          className="line-clamp-2 text-pretty font-normal text-muted text-xs"
+        >
           {hint}
         </span>
       ) : null}
@@ -593,7 +634,10 @@ function ItemText({
         <span
           id={note.id}
           aria-hidden="true"
-          className="block text-muted text-xs leading-snug"
+          data-item-hint=""
+          // text-xs's own 16px a line: `leading-snug`'s 16.5 put every row
+          // after it on a half pixel (review round 11; docs/RULES.md, L6).
+          className="block text-muted text-xs leading-4"
         >
           {note.text}
         </span>
@@ -611,8 +655,9 @@ function Shortcut({ keys }: { keys?: string }) {
   );
 }
 
+/** Rhea's check: lucide's, at 16px. */
 function Check({ className }: { className?: string }) {
-  return <CheckIcon aria-hidden="true" className={cn("size-3.5", className)} />;
+  return <CheckIcon aria-hidden="true" className={cn("size-4", className)} />;
 }
 
 type ItemProps = {
@@ -775,7 +820,7 @@ function ActionMenuLinkItem({
   href?: string;
   render?: ReactElement;
   current?: boolean;
-  /** The current page's fill in place of the kit's accent-soft (a product's soft color). */
+  /** The current page's look beside its check: `font-medium` unless given. */
   currentClassName?: string;
 }) {
   const shape = useContext(ShapeContext);
@@ -786,9 +831,7 @@ function ActionMenuLinkItem({
     <>
       {icon}
       <ItemText label={children} hint={hint} note={note ?? undefined} />
-      {current ? (
-        <Check className={cn(shape.kind === "sheet" && "size-4")} />
-      ) : null}
+      {current ? <Check /> : null}
       {shape.kind === "menu" && !current ? <Shortcut keys={shortcut} /> : null}
       <HapticTap />
     </>
@@ -802,7 +845,10 @@ function ActionMenuLinkItem({
           // As the sheet does: following a link (a new tab, say) is a pick.
           closeOnClick
           aria-current={current ? "page" : undefined}
-          className={cn(menuItemClass, current && currentClassName)}
+          className={cn(
+            menuItemClass,
+            current && (currentClassName ?? "font-medium"),
+          )}
         >
           {content}
         </Menu.LinkItem>
@@ -826,7 +872,7 @@ function SheetLink({
   href,
   render,
   current,
-  currentClassName = "bg-accent-soft",
+  currentClassName = "font-medium",
   describedBy,
   onPick,
   children,
@@ -907,11 +953,11 @@ function ActionMenuRadioItem({
         value={value}
         disabled={disabled}
         closeOnClick
-        className={cn(menuItemClass, "pr-7")}
+        className={cn(menuItemClass, MENU_CHECK_ROOM)}
       >
         {icon}
         <ItemText label={children} hint={hint} />
-        <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
+        <span className={MENU_CHECK}>
           <Menu.RadioItemIndicator>
             <Check />
           </Menu.RadioItemIndicator>
@@ -931,11 +977,11 @@ function ActionMenuRadioItem({
         radio?.onValueChange(value);
         shape.close();
       }}
-      className={cn(sheetItemClass, checked && "bg-accent-soft")}
+      className={sheetItemClass}
     >
       {icon}
       <ItemText label={children} hint={hint} />
-      {checked ? <Check className="size-4" /> : null}
+      {checked ? <Check /> : null}
       <HapticTap />
     </button>
   );
@@ -950,11 +996,14 @@ function ActionMenuRadioItem({
  */
 function ActionMenuSegments<T extends string>({
   label,
+  icon,
   value,
   onValueChange,
   options,
 }: {
   label: string;
+  /** In the menu's icon column, so the label lines up with the items'. */
+  icon?: ReactNode;
   value: T;
   onValueChange: (value: T) => void;
   options: readonly { value: T; label: string }[];
@@ -965,15 +1014,86 @@ function ActionMenuSegments<T extends string>({
     const option = options.find((o) => o.value === next);
     if (option) onValueChange(option.value);
   };
+  const segmentKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const group = event.currentTarget;
+    const segments = [
+      ...group.querySelectorAll<HTMLElement>("[role='menuitemradio']"),
+    ];
+    const at = segments.indexOf(event.target as HTMLElement);
+    if (at < 0) return;
+    let next: HTMLElement | undefined;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const rtl = getComputedStyle(group).direction === "rtl";
+      const step = (event.key === "ArrowRight") !== rtl ? 1 : -1;
+      const to = (at + step + segments.length) % segments.length;
+      next = segments[to];
+      const option = options[to];
+      if (option) pick(option.value);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const menu = group.closest("[role='menu']");
+      if (!menu) return;
+      // The menu's other items in order, this row's segments aside (a
+      // submenu's, in a popup of its own, aren't in it).
+      const items = [
+        ...menu.querySelectorAll<HTMLElement>(
+          "[role^='menuitem']:not([aria-disabled='true']):not([data-disabled])",
+        ),
+      ].filter(
+        (el) => !group.contains(el) && el.closest("[role='menu']") === menu,
+      );
+      const after = items.filter(
+        (el) =>
+          group.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const before = items.filter(
+        (el) =>
+          group.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING,
+      );
+      // Around the ends, as the menu's own keys go.
+      next =
+        event.key === "ArrowDown"
+          ? (after[0] ?? before[0])
+          : (before[before.length - 1] ?? after[after.length - 1]);
+    } else return;
+    // Ours, not the menu's: its keys would walk the segments as rows.
+    event.preventDefault();
+    event.stopPropagation();
+    // The menu follows focus: the item that takes it is its highlighted one.
+    next?.focus({ preventScroll: true });
+  };
   const row = (segments: ReactNode) => (
     <div
       data-menu-segments=""
+      // One item to the menu's fill (docs/RULES.md, M1): it slides onto
+      // the row under the pointer or the keyboard as onto any row, and
+      // stays while a segment has focus; a segment only darkens its words.
+      data-glide-item=""
       className={cn(
-        "flex items-center justify-between gap-3 text-sm",
-        shape.kind === "menu" ? "py-1 pr-1 pl-2" : "px-4 py-2",
+        "flex items-center justify-between gap-3 whitespace-nowrap text-sm",
+        RADIUS.row,
+        // An item's 32px and its padding, so "Theme" lines up with the
+        // items' labels beside its icon.
+        // In a sheet, a phone too narrow for the label and the segments
+        // side by side (320px: review r8) takes the segments onto a line
+        // of their own, inside the sheet's 16px, rather than past its edge.
+        shape.kind === "menu"
+          ? "min-h-8 py-0.5 pr-0.5 pl-2"
+          : "flex-wrap gap-y-2 px-4 py-2",
       )}
     >
-      <span id={labelId}>{label}</span>
+      <span
+        id={labelId}
+        className={cn(
+          "flex items-center [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+          // The items' own gap beside their icon, so the label starts
+          // where theirs do: a sheet's rows have 12px (review round 11:
+          // "Theme" at x 40 beside every other label at 44).
+          shape.kind === "menu" ? "gap-2" : "gap-3",
+        )}
+      >
+        {icon}
+        {label}
+      </span>
       {segments}
     </div>
   );
@@ -983,17 +1103,43 @@ function ActionMenuSegments<T extends string>({
         value={value}
         onValueChange={(next: string) => pick(next)}
         aria-labelledby={labelId}
-        className={SEGMENTS}
+        // The row is one of the menu's rows to the keyboard, and a radio
+        // group inside it: Up and Down leave it for the item above or
+        // below, as from any row; Left and Right pick the segment beside.
+        onKeyDown={segmentKeys}
+        // Arriving by the keyboard, focus lands on the chosen segment, as
+        // in any radio group.
+        onFocus={(event) => {
+          const from = event.relatedTarget;
+          const group = event.currentTarget;
+          if (from instanceof Node && group.contains(from)) return;
+          if (!event.target.matches(":focus-visible")) return;
+          if (event.target.getAttribute("aria-checked") === "true") return;
+          group
+            .querySelector<HTMLElement>("[aria-checked='true']")
+            ?.focus({ preventScroll: true });
+        }}
+        // A 28px track, so the row is an item's 32px.
+        className={cn(SEGMENTS, "h-7 md:h-7")}
       >
         {options.map((option) => (
           <Menu.RadioItem
             key={option.value}
             value={option.value}
             closeOnClick={false}
-            // The menu's highlight is focus here: the field's ring.
+            // Under the pointer, its words darken, as Rhea's tabs do on
+            // hover; the row has the menu's fill. Focus keeps the ring.
+            // Its own hover: a step darker than the track, ink words; the
+            // chosen one stays raised.
             className={cn(
               SEGMENT,
-              "px-2.5 data-highlighted:border-ring data-highlighted:text-fg",
+              // Rhea's own tab padding: the three fit a menu's width. Each
+              // at least a whole pixel wide, so the equal columns are whole
+              // and every segment sits on a whole pixel (L6; review round
+              // 11: x 1057.25, 1124.5 and 1191.75, 67.25 wide), over the
+              // segment's own `min-w-0`.
+              "min-w-whole! px-2",
+              "data-highlighted:text-fg data-highlighted:not-aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
             )}
           >
             {option.label}
@@ -1012,7 +1158,8 @@ function ActionMenuSegments<T extends string>({
           role="menuitemradio"
           aria-checked={option.value === value}
           onClick={() => pick(option.value)}
-          className={cn(SEGMENT, "px-2.5")}
+          // Whole columns, as the menu's (above).
+          className={cn(SEGMENT, "min-w-whole!")}
         >
           {option.label}
           {option.value === value ? null : <HapticTap />}
@@ -1042,12 +1189,12 @@ function ActionMenuCheckboxItem({
         checked={checked}
         onCheckedChange={(next: boolean) => onCheckedChange(next)}
         disabled={disabled}
-        className={cn(menuItemClass, "pr-7")}
+        className={cn(menuItemClass, MENU_CHECK_ROOM)}
       >
         {icon}
         <ItemText label={children} hint={hint} />
         <Shortcut keys={shortcut} />
-        <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
+        <span className={MENU_CHECK}>
           <Menu.CheckboxItemIndicator>
             <Check />
           </Menu.CheckboxItemIndicator>
@@ -1068,7 +1215,7 @@ function ActionMenuCheckboxItem({
     >
       {icon}
       <ItemText label={children} hint={hint} />
-      {checked ? <Check className="size-4" /> : null}
+      {checked ? <Check /> : null}
       <HapticTap />
     </button>
   );
@@ -1103,7 +1250,11 @@ function GroupLabel({ id, children }: { id: string; children: ReactNode }) {
   const shape = useContext(ShapeContext);
   if (shape.kind === "menu")
     return (
-      <Menu.GroupLabel id={id} className="px-2 py-1 text-xs text-muted">
+      <Menu.GroupLabel
+        id={id}
+        data-glide-skip=""
+        className="px-2 py-1 text-xs text-muted"
+      >
         {children}
       </Menu.GroupLabel>
     );
@@ -1171,7 +1322,7 @@ function ActionMenuSub({
     return (
       <Menu.SubmenuRoot>
         <Menu.SubmenuTrigger
-          className={cn(menuItemClass, "data-popup-open:bg-hover")}
+          className={cn(menuItemClass, "data-popup-open:bg-hover-weak")}
         >
           {icon}
           <ItemText label={label} hint={hint} />

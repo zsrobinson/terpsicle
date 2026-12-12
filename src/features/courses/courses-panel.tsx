@@ -9,8 +9,7 @@ import {
   PanelRightOpen,
   Trash2,
 } from "lucide-react";
-import { Fragment, type ReactElement, type ReactNode, useMemo } from "react";
-import { MessageText, messageToText } from "~/components/message-text";
+import { type ReactElement, type ReactNode, useMemo } from "react";
 import {
   ListRow,
   PanelBody,
@@ -18,8 +17,13 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
 import type { CatalogIndex } from "~/core/catalog";
-import { COURSE_COLOR_LABELS } from "~/core/color";
+import {
+  COURSE_COLOR_LABELS,
+  COURSE_PALETTE,
+  paintedColor,
+} from "~/core/color";
 import type {
   CourseCode,
   CourseColor,
@@ -29,7 +33,7 @@ import type {
   SectionKey,
   TermId,
 } from "~/core/schema";
-import { COURSE_COLORS, parseSectionKey, sectionKey } from "~/core/schema";
+import { parseSectionKey, sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { dotStyle } from "~/features/calendar/tint";
@@ -38,13 +42,13 @@ import { FourYearLine } from "~/features/plan-handoff/four-year-line";
 import { setCourseColor } from "~/features/schedule/actions";
 import { copyText } from "~/features/share/clipboard";
 import { useIsMobile } from "~/hooks/use-media-query";
-import { TONE_TEXT } from "~/lib/emphasis";
 import { useCatalog } from "~/state/catalog-store";
+import { useCampus } from "~/state/data-hooks";
 import {
   useActiveTerm,
   useCreditsLabel,
   useCurrentPlan,
-  usePlanProblems,
+  usePlanProblemsState,
   useTermCatalog,
 } from "~/state/hooks";
 import {
@@ -58,14 +62,16 @@ import {
 } from "~/ui/action-menu";
 import { useSettled } from "~/ui/collapse";
 import { Digits } from "~/ui/digits";
-import { RowSkeleton } from "~/ui/skeleton";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { COURSE_ACTIONS } from "./action-names";
 import { bookmarkInstead, openCourse, removeCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
 import { DraftLine, PlanHeading } from "./main-plan-line";
-import { mostSevere, problemWords, severityTone } from "./problem-words";
+import { ProblemLine } from "./problem-line";
+import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
 import { sectionLine } from "./section-words";
 
@@ -79,8 +85,13 @@ export function CoursesPanel() {
   const { term } = useActiveTerm();
   const credits = useCreditsLabel();
   const phone = useIsMobile();
-  const problems = usePlanProblems();
+  const { problems, checking: problemsChecking } = usePlanProblemsState();
   const flagged = useMemo(() => problemsByCourse(problems), [problems]);
+  // Connections wait for the campus's routes: until they're in, a row's
+  // problems line is still being worked out, not "No problems".
+  const campus = useCampus(false).state;
+  const checking =
+    problemsChecking || campus === "idle" || campus === "loading";
   const catalogFailed = useCatalog((s) => s.termsState === "error");
   // A course added after the plan has loaded settles in (§5, row 2).
   const arrive = useSettled(current !== null);
@@ -96,14 +107,8 @@ export function CoursesPanel() {
     );
   }
 
-  if (!current) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <PanelHeader title="Courses" />
-        <RowSkeleton label="Loading your courses" />
-      </div>
-    );
-  }
+  // The shape of what loads, where its rows will be (docs/RULES.md, L2).
+  if (!current) return <CoursesSkeleton />;
 
   const { plan, readOnly, colors } = current;
   const placed = plan.courses.filter((c) => c.sectionCode !== null);
@@ -138,50 +143,56 @@ export function CoursesPanel() {
       <PanelBody>
         <DraftLine current={current} />
         {placed.length > 0 ? <SeatsFreshnessRow termId={plan.termId} /> : null}
-        {placed.length > 0 ? (
-          <ul aria-label={`Courses in ${plan.name}`}>
-            {placed.map((entry) => (
-              <PlacedRow
-                key={entry.courseCode}
-                entry={entry}
-                termId={plan.termId}
-                index={index}
-                seats={seats}
-                color={colors[entry.courseCode] ?? "blue"}
-                problems={flagged.get(entry.courseCode)}
-                readOnly={readOnly}
-                arrive={arrive}
+        {/* One list for hover, placed and bookmarked: the fill glides from
+            row to row across the "Bookmarked" label (~/ui/glide). */}
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
+          {placed.length > 0 ? (
+            <ul aria-label={`Courses in ${plan.name}`}>
+              {placed.map((entry) => (
+                <PlacedRow
+                  key={entry.courseCode}
+                  entry={entry}
+                  termId={plan.termId}
+                  index={index}
+                  seats={seats}
+                  color={colors[entry.courseCode] ?? "blue"}
+                  problems={flagged.get(entry.courseCode)}
+                  checking={checking}
+                  readOnly={readOnly}
+                  arrive={arrive}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {/* A shared plan can't bookmark anything, so it gets no "bookmark one" hint. */}
+          {bookmarked.length > 0 || (placed.length > 0 && !readOnly) ? (
+            <>
+              <SectionHeader
+                title="Bookmarked"
+                count={bookmarked.length > 0 ? bookmarked.length : undefined}
               />
-            ))}
-          </ul>
-        ) : null}
-        {/* A shared plan can't bookmark anything, so it gets no "bookmark one" hint. */}
-        {bookmarked.length > 0 || (placed.length > 0 && !readOnly) ? (
-          <>
-            <SectionHeader
-              title="Bookmarked"
-              count={bookmarked.length > 0 ? bookmarked.length : undefined}
-            />
-            {bookmarked.length > 0 ? (
-              <ul aria-label="Bookmarked" className="pb-3">
-                {bookmarked.map((entry) => (
-                  <BookmarkRow
-                    key={entry.courseCode}
-                    courseCode={entry.courseCode}
-                    title={index?.courses.get(entry.courseCode)?.title}
-                    readOnly={readOnly}
-                    arrive={arrive}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <PanelNote className="pt-0 text-faint">
-                Courses you're considering but haven't placed show up here.
-                Bookmark one from its details.
-              </PanelNote>
-            )}
-          </>
-        ) : null}
+              {bookmarked.length > 0 ? (
+                <ul aria-label="Bookmarked" className="pb-3">
+                  {bookmarked.map((entry) => (
+                    <BookmarkRow
+                      key={entry.courseCode}
+                      courseCode={entry.courseCode}
+                      title={index?.courses.get(entry.courseCode)?.title}
+                      readOnly={readOnly}
+                      arrive={arrive}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <PanelNote className="pt-0 text-faint">
+                  Courses you're considering but haven't placed show up here.
+                  Bookmark one from its details.
+                </PanelNote>
+              )}
+            </>
+          ) : null}
+        </div>
         {/* An empty plan's four-year courses are its first visit's
             button, on the canvas. */}
         {readOnly || plan.courses.length === 0 ? null : (
@@ -212,6 +223,16 @@ function problemsByCourse(
   return out;
 }
 
+/**
+ * A row's main button covers the whole row, so the pointer and a click work
+ * anywhere the hover fill shows (docs/RULES.md, C3): the seats' column
+ * opens the course too.
+ */
+const ROW_COVER = "after:absolute after:inset-0";
+
+/** The row's other controls (the color dot, ⋯) stay above the cover. */
+const ABOVE_COVER = "relative z-10";
+
 function PlacedRow({
   entry,
   termId,
@@ -219,6 +240,7 @@ function PlacedRow({
   seats,
   color,
   problems,
+  checking,
   readOnly,
   arrive,
 }: {
@@ -228,6 +250,8 @@ function PlacedRow({
   seats: SeatsMap | null;
   color: CourseColor;
   problems: readonly Problem[] | undefined;
+  /** Its problems are still being worked out. */
+  checking: boolean;
   readOnly: boolean;
   arrive: boolean;
 }) {
@@ -239,97 +263,109 @@ function PlacedRow({
   // The live section when the catalog has it; the plan's snapshot otherwise
   // (still loading, or cancelled: Problems says which).
   const section = index?.sections.get(key)?.section ?? entry.snapshot;
-  const problemText = problems?.map((p) => messageToText(p.title)).join(" · ");
   // What's wrong, in a few words on the row itself (UX-REVIEW §4.4). Seat
   // problems are the seat words' job, so a flagged row can have no words.
   const said = (problems ?? []).flatMap((p) => {
     const words = problemWords(p, courseCode);
     return words ? [{ words, severity: p.severity }] : [];
   });
-  // Each phrase in its own severity's color; the line (separators, the
-  // ellipsis when it truncates) in the most severe one's.
+  // Each phrase in its own severity's color; the line (separators, its
+  // "+2 more") in the most severe one's.
   const worst = mostSevere(problems ?? []);
 
   const row = (
     <ListRow
       arrive={arrive}
-      // Lit while its ⋯ menu, right-click menu or color dot is open.
-      className="group items-start hover:bg-hover menu-open:bg-hover"
+      // Two or more lines: the multi-line corner (docs/RULES.md, R2).
+      align="start"
+      // Lit while its ⋯ menu, right-click menu or color dot is open. The
+      // whole row opens the course: its button covers it (`ROW_COVER`).
+      className="group relative hover:bg-hover menu-open:bg-hover-weak"
       lead={
-        <CourseColorPicker
-          courseCode={courseCode}
-          color={color}
-          readOnly={readOnly}
-        />
-      }
-      trail={
-        // The ⋯ menu sits under the seats, in the trail column, instead of
-        // an action column that would take 68px from every title.
-        <span className="flex flex-col items-end gap-1">
-          <SeatMeter seats={seats} sectionKey={key} stacked />
-          {readOnly ? null : (
-            <RowMenu
-              courseCode={courseCode}
-              placed={{ sectionCode, color }}
-              className="-mr-1"
-            />
-          )}
+        <span className={ABOVE_COVER}>
+          <CourseColorPicker
+            courseCode={courseCode}
+            color={color}
+            readOnly={readOnly}
+          />
         </span>
       }
     >
-      <WithTooltip
-        label={
-          problemText
-            ? `See details. ${problemText}`
-            : "See sections and details"
-        }
+      {/* Only the ⋯ menu beside the words, in the row's top corner, the
+          same on every row: the code's line leaves it room, and every line
+          under it runs the row's whole width, so every row's words get one
+          width and wrap alike. The seats beside them took a different share
+          of each row ("Seats 140 · Open 76" left MATH240's title wrapping
+          while its seat line had room to spare; the owner, Dec 9), and a
+          column for the ⋯ beside every line wrapped the problems 36px
+          short of the row's edge (review round 9). 4px from the row's
+          top, it ends where the code's line does, clear of the title. */}
+      {readOnly ? null : (
+        <span className={cn(ABOVE_COVER, "absolute top-1 right-1")}>
+          <RowMenu courseCode={courseCode} placed={{ sectionCode, color }} />
+        </span>
+      )}
+      {/* No tooltip: the row's words say what it is (RULES K3), its
+          problems whole on the row. One under it covered the next row. */}
+      <button
+        type="button"
+        onClick={() => openCourse(courseCode)}
+        className={cn("block w-full text-left", ROW_COVER)}
+        data-testid={`course-row-${courseCode}`}
+        // Grows into course details' header (~/lib/view-transition).
+        data-vt-course={courseCode}
       >
-        <button
-          type="button"
-          onClick={() => openCourse(courseCode)}
-          className="block w-full text-left"
-          data-testid={`course-row-${courseCode}`}
-          // Grows into course details' header (~/lib/view-transition).
-          data-vt-course={courseCode}
-        >
-          <span className="flex items-baseline gap-2">
-            <span className="ident font-semibold text-sm">{courseCode}</span>
-            <span className="ident text-muted text-xs">{sectionCode}</span>
-            <WatchingMark termId={termId} sectionKey={key} />
-            {problems ? (
-              <span className="sr-only">
-                {`${problems.length} ${problems.length === 1 ? "problem" : "problems"}`}
-              </span>
-            ) : null}
-          </span>
-          {/* Two lines before it gives way: the seats' column beside it
-              cut "Organization of Programming Languages" short. */}
-          <span className="line-clamp-2 block text-xs">
-            {course?.title ?? "\u00a0"}
-          </span>
-          <span className="block truncate text-muted text-xs">
-            {sectionLine(section)}
-          </span>
-          {said.length > 0 ? (
-            <span
-              className={cn(
-                "block truncate text-xs",
-                worst && TONE_TEXT[severityTone(worst)],
-              )}
-            >
-              {said.map(({ words, severity }, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: problems keep their order
-                <Fragment key={i}>
-                  {i > 0 ? " · " : null}
-                  <span className={TONE_TEXT[severityTone(severity)]}>
-                    <MessageText message={words} />
-                  </span>
-                </Fragment>
-              ))}
+        <span className={cn("flex items-baseline gap-2", !readOnly && "pr-7")}>
+          <span className="ident font-semibold text-sm">{courseCode}</span>
+          <span className="ident text-muted text-xs">{sectionCode}</span>
+          <WatchingMark termId={termId} sectionKey={key} />
+          {problems ? (
+            <span className="sr-only">
+              {`${problems.length} ${problems.length === 1 ? "problem" : "problems"}`}
             </span>
           ) : null}
-        </button>
-      </WithTooltip>
+        </span>
+        {/* The title on one line, cut short with an ellipsis where the row
+            runs out, its whole words in a tooltip only then (docs/RULES.md,
+            R-E and K3): wrapped, a long one made its row 16px taller than
+            the rest ("…Beginnings to / 1877"; review round 11). Above the
+            row's cover so the pointer reaches it; a click still opens the
+            course, and the button's name says it whole. */}
+        <WithTooltip
+          label={course?.title ?? ""}
+          wordless
+          disabled={!course?.title}
+        >
+          <span
+            data-row-line=""
+            data-course-title=""
+            className="relative z-10 block truncate text-xs"
+          >
+            {course?.title ?? "\u00a0"}
+          </span>
+        </WithTooltip>
+        {/* Every line under it whole, wrapping as it needs, never cut
+            short: no instructor or days lost to an ellipsis. Wrapped where
+            the width runs out, not earlier for a prettier last line, so
+            rows of one width wrap alike. */}
+        <span data-row-line="" className="block text-muted text-xs">
+          {sectionLine(section)}
+        </span>
+        {/* The seats on a line of their own, as every row has them. */}
+        <SeatMeter
+          seats={seats}
+          sectionKey={key}
+          className="mt-1 flex flex-wrap gap-y-1"
+        />
+        {/* One line on every row, there from the first paint: the rows
+            are one height and never grow as problems come in. */}
+        <ProblemLine
+          phrases={said}
+          worst={worst}
+          checking={checking}
+          seatsOnly={(problems ?? []).length > 0}
+        />
+      </button>
     </ListRow>
   );
 
@@ -385,7 +421,7 @@ function BookmarkRow({
     <ListRow
       arrive={arrive}
       density="compact"
-      className="group hover:bg-hover menu-open:bg-hover"
+      className="group relative hover:bg-hover menu-open:bg-hover-weak"
       lead={
         <Bookmark
           size={12}
@@ -396,21 +432,28 @@ function BookmarkRow({
       }
       trail={
         readOnly ? undefined : (
-          <RowMenu courseCode={courseCode} placed={null} className="-mr-1" />
+          <RowMenu
+            courseCode={courseCode}
+            placed={null}
+            className={cn("-mr-1", ABOVE_COVER)}
+          />
         )
       }
     >
-      <WithTooltip label="Pick a section">
-        <button
-          type="button"
-          onClick={() => openCourse(courseCode)}
-          className="flex w-full items-baseline gap-2 text-left"
-          data-vt-course={courseCode}
-        >
-          <span className="ident font-semibold text-sm">{courseCode}</span>
-          <span className="truncate text-muted text-xs">{title}</span>
-        </button>
-      </WithTooltip>
+      {/* No tooltip: its code and title say what it is (RULES K3). */}
+      <button
+        type="button"
+        onClick={() => openCourse(courseCode)}
+        className={cn(
+          "flex w-full items-baseline gap-x-2 text-left",
+          ROW_COVER,
+        )}
+        data-vt-course={courseCode}
+      >
+        <span className="ident font-semibold text-sm">{courseCode}</span>
+        {/* Whole, wrapping beside the code rather than cut short. */}
+        <span className="min-w-0 text-pretty text-muted text-xs">{title}</span>
+      </button>
     </ListRow>
   );
   return (
@@ -457,7 +500,8 @@ function RowMenu({
           type="button"
           aria-label={`Actions for ${courseCode}`}
           className={cn(
-            "flex size-6 items-center justify-center rounded-md text-muted opacity-0 transition-opacity hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-popup-open:bg-raised data-popup-open:opacity-100",
+            "flex size-6 items-center justify-center text-muted opacity-0 transition-opacity hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-popup-open:bg-raised data-popup-open:opacity-100",
+            RADIUS.control,
             className,
           )}
         >
@@ -548,20 +592,20 @@ function MenuItems({
             icon={<Palette aria-hidden className={ICON} />}
           >
             <ActionMenuRadioGroup
-              value={placed.color}
+              value={paintedColor(placed.color)}
               onValueChange={(next) => {
-                const color = COURSE_COLORS.find((c) => c === next);
+                const color = COURSE_PALETTE.find((c) => c === next);
                 if (color) setCourseColor(courseCode, color);
               }}
             >
-              {COURSE_COLORS.map((c) => (
+              {COURSE_PALETTE.map((c) => (
                 <ActionMenuRadioItem
                   key={c}
                   value={c}
                   icon={
                     <span
                       aria-hidden
-                      className="size-2.5 rounded-full"
+                      className={cn("size-2.5", RADIUS.dot)}
                       style={dotStyle(c)}
                     />
                   }

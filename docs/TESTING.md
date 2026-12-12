@@ -16,7 +16,9 @@ tools available without running them for every commit.
   transcript import, sign-in and authorization, Reviews, Chat, Todo, seat
   alerts, push, calendar feeds, CSP and representative keyboard accessibility.
   Phone checks cover course navigation, drawer interaction, product tabs,
-  history and narrow reflow.
+  history and narrow reflow. CI runs it in three shards ("Critical browser
+  journeys (n/3)", `--shard=n/3`), as it runs Screens in four: one job had
+  outgrown its 20 minutes.
 - **Screens** (the quality gate, [QUALITY-GATE.md](QUALITY-GATE.md)): every
   state of every screen in `e2e/screens/registry.ts`, at phone and desktop
   sizes in light and dark, checked for covered or clipped text, more than one

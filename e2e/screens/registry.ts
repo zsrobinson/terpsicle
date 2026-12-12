@@ -357,7 +357,7 @@ async function syncedPlan(
         body: {
           id,
           termId: "202701",
-          name: "Plan A",
+          name: "Schedule A",
           order: -Date.now(),
           createdAt: now,
           updatedAt: now,
@@ -563,10 +563,10 @@ async function generateForm(page: Page, viewport: Viewport) {
   ).toBeVisible(LOAD);
 }
 
-/** Generate's form, then Generate plans pressed. */
+/** Generate's form, then Generate schedules pressed. */
 async function pressGenerate(page: Page, viewport: Viewport) {
   await generateForm(page, viewport);
-  await page.getByRole("button", { name: "Generate plans" }).click();
+  await page.getByRole("button", { name: "Generate schedules" }).click();
 }
 
 /** Generate's form with one course in it: the mock catalog's longest title. */
@@ -585,11 +585,11 @@ async function longTitleForm(page: Page, viewport: Viewport) {
   await expect(page.getByTestId("gen-course-GEOL204")).toBeVisible(LOAD);
 }
 
-/** Generated plans, listed. */
+/** Generated schedules, listed. */
 const generatedPlans = (page: Page) =>
   expect(
     page
-      .getByRole("list", { name: "Generated plans" })
+      .getByRole("list", { name: "Generated schedules" })
       .getByRole("listitem")
       .first(),
   ).toBeVisible(LOAD);
@@ -598,7 +598,7 @@ const generatedPlans = (page: Page) =>
 async function openFirstResult(page: Page, viewport: Viewport) {
   await generatedPlans(page);
   await page
-    .getByRole("list", { name: "Generated plans" })
+    .getByRole("list", { name: "Generated schedules" })
     .getByRole("button", { name: /^Option 1: / })
     .click();
   await scheduleView(page, viewport);
@@ -954,8 +954,8 @@ export const SCREENS: readonly ScreenState[] = [
     ready: (page) => demoPlanOnScreen(page, LOAD.timeout),
   },
   // The save dot (docs/PRODUCT-MODEL.md §6.1): saved, saving and not saved
-  // to your account yet, and its popover. A phone's saved dot keeps its
-  // place unseen.
+  // to your account yet, and its popover. A phone's shows only when not
+  // saved, and takes no room otherwise.
   {
     route: "/schedule/courses",
     state: "save dot saved",
@@ -979,7 +979,7 @@ export const SCREENS: readonly ScreenState[] = [
     },
     ready: async (page) => {
       await demoPlanOnScreen(page, LOAD.timeout);
-      await expect(saveDot(page, "saving")).toBeVisible(LOAD);
+      await expect(saveDot(page, "saving")).toBeAttached(LOAD);
     },
   },
   {
@@ -1046,7 +1046,7 @@ export const SCREENS: readonly ScreenState[] = [
     }),
   ),
   // Generate (docs/PRODUCT-MODEL.md §8 row 8): the form empty and filled
-  // (the demo plan's, above), Generate plans pressed with nothing to fit,
+  // (the demo plan's, above), Generate schedules pressed with nothing to fit,
   // the run under way, the results, nothing fitting, a load that fails,
   // offline, and a long title in the list. Then a result's details.
   {
@@ -1080,7 +1080,7 @@ export const SCREENS: readonly ScreenState[] = [
     hold: "**/data/courses/dept/**",
     ready: async (page, viewport) => {
       await pressGenerate(page, viewport);
-      await heading("Generating plans")(page);
+      await heading("Generating schedules")(page);
       await loadingShown(page);
     },
   },
@@ -1104,7 +1104,7 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await pressGenerate(page, viewport);
       await expect(page.getByTestId("nothing-fits")).toBeVisible(LOAD);
-      await text(/^No plan fits/)(page);
+      await text(/^No schedule fits/)(page);
     },
   },
   // The term's manifest failing, with nothing saved: the run says so in
@@ -1167,7 +1167,7 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/schedule/generate?demo=1",
     ready: async (page, viewport) => {
       await longTitleForm(page, viewport);
-      await page.getByRole("button", { name: "Generate plans" }).click();
+      await page.getByRole("button", { name: "Generate schedules" }).click();
       await openFirstResult(page, viewport);
     },
   },

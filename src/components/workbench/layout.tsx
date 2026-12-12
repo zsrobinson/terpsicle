@@ -81,12 +81,16 @@ export function Workbench({
       {before}
       {bar}
       {mobile ? (
-        <>
+        // The canvas paints at once, with its own loading state (a phone's
+        // day skeleton), and the drawer joins it at peek once its code is
+        // in (lazyDrawer has fetched it since the product's module ran,
+        // alongside its data). Waiting for the drawer left a slow phone's
+        // page blank under the bar for seconds (review round 6). A drawer
+        // that fails to load shows its error in place, and the canvas stays.
+        <Suspense fallback={main}>
           {main}
-          <PanelLoadBoundary title="Sidebar">
-            <Suspense fallback={<DrawerPlaceholder />}>{drawer}</Suspense>
-          </PanelLoadBoundary>
-        </>
+          <PanelLoadBoundary title="Sidebar">{drawer}</PanelLoadBoundary>
+        </Suspense>
       ) : (
         <div className="flex min-h-0 flex-1">
           {rail}
@@ -128,26 +132,28 @@ export function WorkbenchSidebar({
       hidden={!open}
       data-slide-panel=""
       data-slide={slide ? "" : undefined}
-      className="relative w-sidebar shrink-0 border-hairline border-r"
+      // Its slide clips what runs past it (styles.css), all but the resize
+      // handle's half over the canvas: 4px past the line (5 from inside it).
+      className="relative w-sidebar shrink-0 [overflow-clip-margin:5px]"
     >
       {/* Its own width while the panel's runs to 0, so its rows are clipped
-          as it slides rather than squeezed. */}
-      <div className="flex h-full min-h-0 w-sidebar flex-col">{children}</div>
+          as it slides rather than squeezed; its last pixel is the line's. */}
+      <div className="flex h-full min-h-0 w-sidebar flex-col pr-px">
+        {children}
+      </div>
+      {/* The line between the sidebar and the canvas, one element for every
+          workbench, drawn over the panel. A border can't be it: with the
+          clip let out for the handle, a panel with a background painted
+          over its own border (review round 4: Schedule lost its line). */}
+      <span
+        aria-hidden="true"
+        data-sidebar-divider=""
+        className="pointer-events-none absolute inset-y-0 right-0 z-20 w-px bg-hairline"
+      />
       {width === null ? null : (
         <SidebarResizeHandle controls={id} width={width} onWidth={onWidth} />
       )}
     </aside>
-  );
-}
-
-/** The drawer's resting edge while its code arrives, so nothing jumps. */
-function DrawerPlaceholder() {
-  return (
-    <div
-      aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-raised shadow-drawer ring-1 ring-keyline"
-      style={{ height: PEEK_CSS }}
-    />
   );
 }
 

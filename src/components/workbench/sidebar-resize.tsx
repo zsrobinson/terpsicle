@@ -21,7 +21,8 @@ import { WithTooltip } from "~/ui/tooltip";
 // and saves once, on release; the canvas is flex-1, so it just reflows.
 // Arrow keys, Home and End do the same from the keyboard; a double-click
 // goes back to the default. Phones have the drawer instead, so a workbench
-// only mounts this on desktop. The width is one preference for every
+// only mounts this on desktop, and below 1024px the sidebar is held at its
+// minimum, so there's no edge to drag. The width is one preference for every
 // workbench, which the head script sets before first paint; each product
 // passes the saved value and where to save a new one.
 
@@ -74,7 +75,7 @@ export function SidebarResizeHandle({
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, start: width, next: width };
     setDragging(true);
-    // The pointer can outrun the 8px handle: keep the cursor and stop text
+    // The pointer can outrun the 9px handle: keep the cursor and stop text
     // selection everywhere until release.
     const root = document.documentElement.style;
     root.cursor = "col-resize";
@@ -118,6 +119,10 @@ export function SidebarResizeHandle({
     setWidth(next);
   };
 
+  // A tablet's sidebar is always the minimum (`shownSidebarWidth`): an
+  // edge that moves nothing isn't offered.
+  if (compact) return null;
+
   return (
     <WithTooltip label="Drag to resize · double-click to reset" side="right">
       {/* biome-ignore lint/a11y/useSemanticElements: a focusable window splitter (WAI-ARIA), not an <hr> */}
@@ -139,13 +144,18 @@ export function SidebarResizeHandle({
         onLostPointerCapture={endDrag}
         onDoubleClick={() => setWidth(SIDEBAR_WIDTH.default)}
         onKeyDown={onKeyDown}
-        className="group -right-1 absolute inset-y-0 z-30 w-2 cursor-col-resize touch-none outline-none"
+        // Centred on the sidebar's line, 4px either side of it, so the line
+        // itself and the pixels beside it all resize (review round 4: the
+        // line gave no resize cursor). The sidebar's clip reaches past its
+        // edge to let it out (./layout, `overflow-clip-margin`), and it's
+        // above the canvas, so a drag never selects the calendar's text.
+        className="group absolute inset-y-0 -right-1 z-30 w-[9px] cursor-col-resize touch-none outline-none"
       >
-        {/* Sits on the sidebar's own hairline; shows only on hover, focus or drag. */}
+        {/* Over the sidebar's own hairline; shows only on hover, focus or drag. */}
         <span
           aria-hidden="true"
           className={cn(
-            "-translate-x-1/2 pointer-events-none absolute inset-y-0 left-1/2 w-0.5 transition-colors duration-(--dur-quick)",
+            "pointer-events-none absolute inset-y-0 left-[3px] w-[3px] transition-colors duration-(--dur-quick)",
             dragging
               ? "bg-fg/40"
               : "bg-transparent group-hover:bg-hairline-strong group-focus-visible:bg-fg/40",

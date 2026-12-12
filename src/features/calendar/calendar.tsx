@@ -16,7 +16,12 @@ import type { Connection, CourseCode, CourseColor, Day } from "~/core/schema";
 import { parseSectionKey } from "~/core/schema";
 import { isFiltering } from "~/core/search/filters";
 import type { SeatsMap } from "~/core/seats";
-import { DAY_LONG_NAMES } from "~/core/time";
+import {
+  DAY_LONG_NAMES,
+  type HourRange,
+  MIN_CALENDAR_END,
+  MIN_CALENDAR_START,
+} from "~/core/time";
 import { CourseContextMenu } from "~/features/courses/courses-panel";
 import { FirstVisit } from "~/features/courses/first-visit";
 import { switchSection, undo } from "~/features/schedule/actions";
@@ -33,6 +38,7 @@ import {
 import { useTermSearch } from "~/features/search/search-store";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
+import { readFrame, rememberFrame } from "~/lib/boot-hints";
 import {
   peekHeight,
   snapHeights,
@@ -41,6 +47,7 @@ import {
 } from "~/lib/drawer-heights";
 import { useShortcut } from "~/lib/shortcuts";
 import {
+  placedDeptsLoaded,
   useActiveTerm,
   usePlanProblemsState,
   useTermCatalog,
@@ -48,33 +55,38 @@ import {
 } from "~/state/hooks";
 import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
-import { Kbd } from "~/ui/kbd";
+import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
-import { CalendarViewSwitch, DayAgenda } from "./agenda";
+import { CalendarViewSwitch, DayAgenda, DayAgendaSkeleton } from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
+  blockLinePx,
   ClassBlock,
   Ghost,
   laneStyle,
+  MoreBlock,
   type NavProps,
   RemovedSlot,
+  TravelBadge,
   TravelPill,
 } from "./entries";
 import { moveFocus, NAV_KEYS, type NavItem, tabStop } from "./keyboard";
 import {
   type CalendarModel,
   type ClassEntry,
+  foldColumn,
   ghostLanesFor,
   ghostScrollDelta,
   MAX_GHOST_LANES,
-  type Pill,
   packDay,
   pillsWhileComparing,
+  placePills,
+  planHours,
   previewOrder,
-  spreadPills,
   stepPreview,
   type Timed,
+  textRoom,
 } from "./layout";
 import {
   type BlockDraft,
@@ -147,7 +159,13 @@ export function Calendar() {
   const watched = useWatchedSections(
     current && !current.readOnly ? current.termId : null,
   );
+  const hours = useWeekHours(current);
   const problems = usePlanProblemsState();
+  // The overlap hint counts what Problems lists (review round 13).
+  const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;
+  // Whether the week draws a walk's pill: one fits only in its own gap
+  // (T9), so the walk hint waits for one on screen.
+  const [pillDrawn, setPillDrawn] = useState(false);
   // One hint at a time, and only while the canvas has nothing else to say
   // (the hints below): ./one-hint.
   const oneHint = useOneHint(
@@ -159,7 +177,7 @@ export function Calendar() {
           classOnWeek: model.columns.some((c) =>
             c.entryItems.some((e) => e.kind === "class"),
           ),
-          walkPill: model.columns.some((c) => c.pills.length > 0),
+          walkPill: pillDrawn,
           canvasBusy:
             view.previewing !== null ||
             model.ghost !== null ||
@@ -168,13 +186,31 @@ export function Calendar() {
       : null,
   );
 
-  if (!model || !current)
-    return (
+  // Loading: the view the plan will show, so a phone's day never paints
+  // the week's grid first (a phone opens on Day unless Week was chosen).
+  const phoneDay = mobile && (calendarView === "day" || !weekFits);
+  // The day lists only what has loaded: until every placed section's
+  // department is in, it would say "Nothing on Thursday." of a day that
+  // has classes, so it keeps its skeleton.
+  const classesLoaded =
+    current !== null &&
+    catalog !== undefined &&
+    placedDeptsLoaded(current.plan, catalog);
+  if (!model || !current || (phoneDay && !view.previewing && !classesLoaded))
+    return phoneDay ? (
+      <DayAgendaSkeleton weekFits={weekFits} />
+    ) : (
       <WeekFrame
         days={WEEKDAYS}
-        startMinute={8 * 60}
-        endMinute={17 * 60}
+        // The plan's own hours, as the loaded week fits them, so the hour
+        // lines paint where they stay (review r11: 8am–5pm at 74px an
+        // hour, then the plan's 8am–6pm at 67px).
+        startMinute={hours.start}
+        endMinute={hours.end}
         emptyLabel={EMPTY_WEEK}
+        // The hint's room from the first paint, as the loaded week holds
+        // it (review r9: the grid dropped 36px as the plan came in).
+        holdOverlayRoom
       />
     );
   const empty = model.columns.every(
@@ -199,13 +235,7 @@ export function Calendar() {
     c.entryItems.some((e) => e.kind === "class"),
   );
 
-  if (
-    mobile &&
-    !firstVisit &&
-    !view.previewing &&
-    !model.ghost &&
-    (calendarView === "day" || !weekFits)
-  )
+  if (phoneDay && !firstVisit && !view.previewing && !model.ghost)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <UntimedStrip sections={model.untimed} onOpen={openCourse} />
@@ -235,7 +265,7 @@ export function Calendar() {
   ) : previewing === "generate" ? (
     <GenerateHint />
   ) : oneHint ? (
-    <OneHint id={oneHint} />
+    <OneHint id={oneHint} overlaps={overlaps} />
   ) : null;
 
   return (
@@ -243,6 +273,8 @@ export function Calendar() {
       days={model.days}
       startMinute={model.startMinute}
       endMinute={model.endMinute}
+      fitStartMinute={model.fitStartMinute}
+      fitEndMinute={model.fitEndMinute}
       bottomInset={bottomInset}
       emptyLabel={empty ? EMPTY_WEEK : undefined}
       // Floating over the grid while there's something to say: no second
@@ -264,7 +296,7 @@ export function Calendar() {
             </div>
           ) : null}
           <UntimedStrip sections={model.untimed} onOpen={openCourse} />
-          <OneHintAnnouncer id={oneHint} />
+          <OneHintAnnouncer id={oneHint} overlaps={overlaps} />
         </>
       }
     >
@@ -277,9 +309,34 @@ export function Calendar() {
           seats={view.seats}
           watched={watched}
           registered={registered}
+          onPillDrawn={setPillDrawn}
         />
       )}
     </WeekFrame>
+  );
+}
+
+/**
+ * The hours the week fits to before its model is built: the open plan's,
+ * from its saved sections (`planHours`), else the hours this browser last
+ * fitted (the frame snapshot, for a schedule not read yet or a shared
+ * link's before its sections load), else 8am–5pm. Keeps the snapshot to
+ * the open plan's (docs/RULES.md, L2).
+ */
+function useWeekHours(current: CalendarView["current"]): HourRange {
+  const [remembered] = useState(() => readFrame().hours);
+  const own = useMemo(
+    () => (current ? planHours(current.plan, current.blocks) : null),
+    [current],
+  );
+  const start = own?.start;
+  const end = own?.end;
+  useEffect(() => {
+    if (start !== undefined && end !== undefined)
+      rememberFrame({ hours: { start, end } });
+  }, [start, end]);
+  return (
+    own ?? remembered ?? { start: MIN_CALENDAR_START, end: MIN_CALENDAR_END }
   );
 }
 
@@ -503,32 +560,6 @@ function useClearStalePreview(model: CalendarModel | null) {
   }, [ghostCourse]);
 }
 
-/**
- * Halfway through a short gap, as in the prototype; just under the earlier
- * class in a long one, so the pill reads as leaving that class rather than
- * floating mid-afternoon.
- */
-function pillTop(pill: Pill, layout: CalendarLayout): number {
-  const from = layout.yOf(pill.connection.from.time);
-  return Math.min(layout.yOf(pill.at), from + 14);
-}
-
-function placePills(
-  pills: readonly Pill[],
-  layout: CalendarLayout,
-  colWidth: number,
-) {
-  const spots = spreadPills(
-    pills.map((pill) => pillTop(pill, layout)),
-    colWidth,
-  );
-  return pills.map((pill, i) => ({
-    pill,
-    top: spots[i]?.top ?? 0,
-    x: spots[i]?.x ?? 0.5,
-  }));
-}
-
 interface DragState {
   fromCol: number;
   toCol: number;
@@ -544,9 +575,12 @@ function Grid({
   seats,
   watched,
   registered,
+  onPillDrawn,
 }: {
   model: CalendarModel;
   layout: CalendarLayout;
+  /** Whether any walk is drawn (a tight one's pill or badge), for the walk hint. */
+  onPillDrawn?: (drawn: boolean) => void;
   readOnly: boolean;
   /** Sections of a previewed plan that differ from the open plan. */
   changed: ReadonlySet<string> | null;
@@ -565,6 +599,43 @@ function Grid({
   const [pending, setPending] = useState<BlockDraft | null>(null);
   const [hint, setHint] = useState<{ x: number; y: number } | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hintRef = useRef<HTMLDivElement>(null);
+  // The drag hint covers no class or block: of the four corners around the
+  // pointer, the first where it lands clear of every item on the grid, or
+  // none at all (review round 6: it sat over an event card).
+  useLayoutEffect(() => {
+    const tip = hintRef.current;
+    const grid = ref.current;
+    if (!hint || !tip || !grid) return;
+    const items = [
+      ...grid.querySelectorAll<HTMLElement>("button, [role=button]"),
+    ].map((el) => el.getBoundingClientRect());
+    const box = grid.getBoundingClientRect();
+    const { offsetWidth: w, offsetHeight: h } = tip;
+    for (const [dx, dy] of [
+      [12, 14],
+      [12, -14 - h],
+      [-12 - w, 14],
+      [-12 - w, -14 - h],
+    ] as const) {
+      const left = box.left + hint.x + dx;
+      const top = box.top + hint.y + dy;
+      const clear = items.every(
+        (r) =>
+          r.right <= left ||
+          r.left >= left + w ||
+          r.bottom <= top ||
+          r.top >= top + h,
+      );
+      if (clear) {
+        tip.style.left = `${hint.x + dx}px`;
+        tip.style.top = `${hint.y + dy}px`;
+        tip.style.visibility = "visible";
+        return;
+      }
+    }
+    tip.style.visibility = "hidden";
+  }, [hint]);
   const [remembered, setRemembered] = useState<NavItem | null>(null);
   const [learned, setLearned] = useState(false);
   /** The calendar item that has focus, while one does. */
@@ -612,7 +683,6 @@ function Grid({
   }, []);
   useEffect(() => () => clearTimeout(hintTimer.current), []);
   useScrollToGhosts(ref, model, layout);
-
   const n = model.columns.length;
   const colWidth = n > 0 ? width / n : 0;
   // Narrow days (a phone, a wide sidebar on a small laptop) fit fewer
@@ -717,30 +787,72 @@ function Grid({
   });
 
   // The keyboard (keyboard.ts): one Tab stop, arrows between everything.
-  const days = columns.map((column, col) => ({
-    column,
-    col,
-    pills: placePills(
-      pillsWhileComparing(column.pills, ghostCourse),
-      layout,
+  // Each pill only in its own gap, whole; else a tight walk's badge on the
+  // class it goes to, or nothing (docs/RULES.md, T9).
+  const pillScale = blockLinePx() / 13;
+  const days = columns.map((unfolded, col) => {
+    // Side-by-side classes too narrow to name fold into "+N" (T8); while a
+    // course's sections show, in a column too narrow for them to share
+    // their lanes, the classes lie under them instead (`foldColumn`).
+    const { entries, ghosts, more } = foldColumn(
+      unfolded,
       colWidth,
-    ),
-  }));
-  const navItems: NavItem[] = days.flatMap(({ column, col, pills }) => [
+      maxGhostLanes,
+      ghostCourse,
+    );
+    const column = { ...unfolded, entries, ghosts };
+    const walks = placePills(
+      pillsWhileComparing(column.pills, ghostCourse),
+      entries,
+      layout.yOf,
+      colWidth,
+      pillScale,
+      more,
+    );
+    return {
+      column,
+      col,
+      more,
+      walks: pillsWhileComparing(column.pills, ghostCourse).length,
+      pills: walks,
+      // The blocks that hold a walk's badge, which keep its corner clear.
+      badged: new Set(
+        walks.flatMap((w) => (w.form === "badge" ? [w.target] : [])),
+      ),
+    };
+  });
+  const pillDrawn = days.some((day) => day.pills.length > 0);
+  useEffect(() => onPillDrawn?.(pillDrawn), [onPillDrawn, pillDrawn]);
+  useEffect(() => () => onPillDrawn?.(false), [onPillDrawn]);
+  const navItems: NavItem[] = days.flatMap(({ column, col, pills, more }) => [
     ...column.entries.map((e) => ({
       key: `c:${e.key}`,
       col,
       start: e.start,
       lane: e.lane,
     })),
+    ...more.map((m) => ({
+      key: `c:${m.key}`,
+      col,
+      start: m.start,
+      lane: m.lane,
+    })),
     ...column.ghosts
       .filter((g) => !g.overlay)
       .map((g) => ({ key: `g:${g.key}`, col, start: g.start, lane: g.lane })),
-    ...pills.map(({ pill }) => ({
-      key: `p:${column.day}:${pill.key}`,
-      col,
-      start: pill.at,
-    })),
+    ...pills.map((placed) =>
+      placed.form === "badge"
+        ? {
+            key: `p:${column.day}:${placed.key}`,
+            col,
+            start: placed.walks[0]?.at ?? 0,
+          }
+        : {
+            key: `p:${column.day}:${placed.pill.key}`,
+            col,
+            start: placed.pill.at,
+          },
+    ),
   ]);
   const stop = tabStop(
     navItems,
@@ -835,14 +947,18 @@ function Grid({
         Arrow keys move around the calendar: left and right change the day, up
         and down go through the day. To block off time, use the Blocks tab.
       </p>
-      {days.map(({ column, pills }) => {
+      {days.map(({ column, pills, more, walks, badged }) => {
         // Reading order is time order, so a screen reader hears "STAT400,
         // 8 min walk, CMSC351" the way the day goes.
         const things: { start: number; lane: number; node: ReactNode }[] = [];
         for (const entry of column.entries) {
           const style = laneStyle(entry, layout.yOf);
-          const height = layout.yOf(entry.end) - layout.yOf(entry.start);
+          // Its words only above a section drawn over it (`textRoom`).
+          const covered = textRoom(entry, column.ghosts, layout.yOf, colWidth);
+          const full = layout.yOf(entry.end) - layout.yOf(entry.start);
+          const height = covered === null ? full : Math.min(full, covered);
           const width = colWidth > 0 ? colWidth / entry.lanes - 4 : null;
+          const badge = badged.has(entry.key);
           things.push({
             start: entry.start,
             lane: entry.lane,
@@ -880,6 +996,7 @@ function Grid({
                   registered={registered.has(entry.sectionKey)}
                   open={openCode === entry.courseCode}
                   onOpen={() => openCourse(entry.courseCode)}
+                  badge={badge}
                   style={style}
                   width={width}
                   nav={nav(`c:${entry.key}`)}
@@ -914,6 +1031,7 @@ function Grid({
                               openCourse(entry.courseCode);
                           }
                     }
+                    badge={badge}
                     style={style}
                     width={width}
                     nav={nav(`c:${entry.key}`)}
@@ -922,6 +1040,34 @@ function Grid({
               ),
           });
         }
+        for (const entry of more)
+          things.push({
+            start: entry.start,
+            lane: entry.lane,
+            node: (
+              <MoreBlock
+                key={entry.key}
+                entry={entry}
+                style={laneStyle(entry, layout.yOf)}
+                width={colWidth > 0 ? colWidth / entry.lanes - 4 : null}
+                height={Math.min(
+                  layout.yOf(entry.end) - layout.yOf(entry.start),
+                  textRoom(entry, column.ghosts, layout.yOf, colWidth) ??
+                    Number.POSITIVE_INFINITY,
+                )}
+                badge={badged.has(entry.key)}
+                dimmed={
+                  ghostCourse !== null &&
+                  !(
+                    entry.items[0]?.kind === "class" &&
+                    entry.items[0].courseCode === ghostCourse
+                  )
+                }
+                onOpenCourse={openCourse}
+                nav={nav(`c:${entry.key}`)}
+              />
+            ),
+          });
         for (const ghost of column.ghosts)
           things.push({
             start: ghost.start,
@@ -939,7 +1085,36 @@ function Grid({
               />
             ),
           });
-        for (const { pill, top, x } of pills)
+        for (const placed of pills) {
+          if (placed.form === "badge") {
+            const ids = placed.walks.map((p) => p.connection.id);
+            things.push({
+              // Read just before its class, the walk into it.
+              start: placed.walks[0]?.at ?? 0,
+              lane: 0,
+              node: (
+                <TravelBadge
+                  key={placed.key}
+                  walks={placed.walks}
+                  verdict={placed.verdict}
+                  box={placed.box}
+                  travel={travel}
+                  selected={
+                    stackTop?.kind === "connection" &&
+                    ids.includes(stackTop.connectionId)
+                  }
+                  onOpen={openConnection}
+                  onIntent={preloadConnection}
+                  nav={nav(`p:${column.day}:${placed.key}`)}
+                />
+              ),
+            });
+            continue;
+          }
+          const { pill } = placed;
+          const selected =
+            stackTop?.kind === "connection" &&
+            stackTop.connectionId === pill.connection.id;
           things.push({
             start: pill.at,
             lane: 0,
@@ -947,19 +1122,17 @@ function Grid({
               <TravelPill
                 key={pill.key}
                 pill={pill}
-                top={top}
-                x={x}
+                top={placed.top}
+                x={placed.x}
                 travel={travel}
-                selected={
-                  stackTop?.kind === "connection" &&
-                  stackTop.connectionId === pill.connection.id
-                }
+                selected={selected}
                 onOpen={openConnection}
                 onIntent={preloadConnection}
                 nav={nav(`p:${column.day}:${pill.key}`)}
               />
             ),
           });
+        }
         things.sort((a, b) => a.start - b.start || a.lane - b.lane);
         return (
           // Screen readers hear which day they're in as they move through.
@@ -970,11 +1143,21 @@ function Grid({
             aria-label={DAY_LONG_NAMES[column.day]}
             data-empty=""
             data-day={column.day}
+            // The day's walks, drawn or not (a pill where its gap holds
+            // one, else a tight one's badge, T9): what
+            // e2e/travel-pills.spec.ts counts against.
+            data-walks={walks}
             className="relative h-full min-w-0 flex-1"
           >
             {things.map((thing) => thing.node)}
             {draft?.days.includes(column.day) ? (
-              <DraftOutline style={draftBox(draft.start, draft.end)} />
+              <DraftOutline
+                style={draftBox(draft.start, draft.end)}
+                range={
+                  // Its times once, in the drag's first day (week order).
+                  draft.days[0] === column.day ? draft : undefined
+                }
+              />
             ) : null}
             {pending && pending.days[0] === column.day ? (
               <NewBlockPopover
@@ -1002,13 +1185,18 @@ function Grid({
       ) : null}
       {hint ? (
         <div
+          ref={hintRef}
           role="tooltip"
-          className="pointer-events-none absolute z-40 flex items-center gap-1.5 rounded-md border border-transparent bg-fg px-2 py-1 text-bg text-xs"
-          style={{ left: hint.x + 12, top: hint.y + 14 }}
+          className={cn(
+            "pointer-events-none absolute z-40 flex items-center gap-1.5 border border-transparent bg-fg px-2 py-1 text-bg text-xs",
+            RADIUS.row,
+          )}
+          // Placed once it's measured, clear of the grid's items (above).
+          style={{ left: hint.x + 12, top: hint.y + 14, visibility: "hidden" }}
         >
-          {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). */}
+          {/* The keyboard's way in is the Blocks tab (WCAG 2.5.7). Words
+              alone: a bare "5" said nothing of what it was. */}
           Drag to block off time, or add one in Blocks
-          <Kbd>5</Kbd>
         </div>
       ) : null}
     </div>

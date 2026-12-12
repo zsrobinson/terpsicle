@@ -13,6 +13,7 @@ import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { modKey } from "~/lib/shortcuts";
 import { Checkbox } from "~/ui/checkbox";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { trackRow, undoJustChecked, useJustChecked } from "./just-checked";
 
@@ -88,7 +89,10 @@ export function CourseTag({
     return (
       <span
         style={tintStyle(color)}
-        className="ident shrink-0 rounded-md border px-1.5 font-medium text-xs"
+        className={cn(
+          "ident shrink-0 border px-1.5 font-medium text-xs",
+          RADIUS.control,
+        )}
       >
         {code}
       </span>
@@ -99,7 +103,10 @@ export function CourseTag({
   return (
     <span
       data-private=""
-      className="min-w-0 max-w-[16rem] truncate rounded-md bg-hover px-1.5 text-xs"
+      className={cn(
+        "min-w-0 max-w-[16rem] truncate bg-hover px-1.5 text-xs",
+        RADIUS.control,
+      )}
     >
       {label}
     </span>
@@ -251,7 +258,11 @@ export function TodoItemRow({
             aria-haspopup="dialog"
             onClick={onOpen}
             className={cn(
-              "block w-full break-words text-left font-medium after:absolute after:inset-0",
+              // The whole row opens the details, except the check's own
+              // 44px target: the overlay starts where the title does (the
+              // check's 24px column and the row's 12px gap), so the two
+              // never overlap.
+              "block w-full break-words text-left font-medium after:absolute after:inset-y-0 after:right-0 after:left-9",
               done ? "text-muted line-through" : "text-fg",
             )}
           >
@@ -302,7 +313,10 @@ function withUndo(
           type="button"
           onClick={() => undoJustChecked()}
           aria-label={`Undo: ${title}`}
-          className="-my-3 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 font-medium text-sm text-fg transition-colors hover:bg-hover md:-my-1.5 md:h-7 md:rounded-lg md:text-xs"
+          className={cn(
+            "-my-3 flex h-11 shrink-0 items-center gap-1.5 px-2.5 font-medium text-sm text-fg transition-colors hover:bg-hover md:-my-1.5 md:h-7 md:text-xs",
+            RADIUS.control,
+          )}
         >
           <Undo2 size={13} aria-hidden="true" />
           Undo

@@ -141,7 +141,7 @@ export function CourseDetails({
       <section
         ref={gradesRef}
         aria-label="Grades"
-        className="mt-6 scroll-mt-0"
+        className="scroll-mt-0"
         data-testid="grades"
       >
         <SectionHeader

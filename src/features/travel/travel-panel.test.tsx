@@ -104,9 +104,17 @@ describe("Travel tab", () => {
       name: /^STAT400 to CMSC351, .*: Tight/,
     });
     await openSettings(user);
+    // Both are the kit's segmented control: concentric corners and one size
+    // of words (design review r7 #19), not hand-drawn button rows.
+    for (const name of ["Your pace", "Extra time per trip"]) {
+      const group = screen.getByRole("radiogroup", { name });
+      expect(group).toHaveClass("p-(--segments-pad)");
+      for (const radio of within(group).getAllByRole("radio"))
+        expect(radio).toHaveClass("text-sm");
+    }
 
     // +5 min per trip: 13 min in a 10-minute gap.
-    await user.click(screen.getByRole("button", { name: "+5 min" }));
+    await user.click(screen.getByRole("radio", { name: "+5 min" }));
     expect(useWorkspace.getState().travel.extraMinutes).toBe(5);
     expect(
       within(connections()).getByRole("button", {
@@ -125,16 +133,22 @@ describe("Travel tab", () => {
     ).toBeInTheDocument();
 
     // Faster and no extra: 7 min is plenty.
-    await user.click(screen.getByRole("button", { name: "No extra time" }));
-    await user.click(screen.getByRole("button", { name: "Faster, 3.5 mph" }));
+    await user.click(screen.getByRole("radio", { name: "No extra time" }));
+    await user.click(
+      screen.getByRole("radio", { name: "Faster, 3.5 mph walking" }),
+    );
     expect(
       within(connections()).getByRole("button", {
         name: /^STAT400 to CMSC351, .*: Plenty of time: 7 min to get there/,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Faster, 3.5 mph" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("radio", { name: "Faster, 3.5 mph walking" }),
+    ).toBeChecked();
+    // The chosen pace's speed is on screen in words, not in a tooltip.
+    expect(
+      screen.getByText("3.5 mph walking, 308 feet a minute"),
+    ).toBeVisible();
     expect(track).toHaveBeenCalledWith("travel_settings_changed", {
       setting: "pace",
       value: "faster",

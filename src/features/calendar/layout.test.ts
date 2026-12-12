@@ -15,6 +15,7 @@ import {
   aPlan,
   aPlanCourse,
   aSection,
+  aSectionSnapshot,
   aTimedMeeting,
   demoBlocks,
   demoPlan,
@@ -24,19 +25,28 @@ import {
   mockSeats,
 } from "~/fixtures";
 import {
+  type Box,
   buildCalendarModel,
   type CalendarInput,
+  type ClassEntry,
   clockLabel,
+  foldColumn,
+  foldLanes,
   ghostGroupLabel,
   ghostLabel,
   ghostLanesFor,
   ghostScrollDelta,
-  PILL_CLEARANCE,
+  laneBox,
+  MIN_READABLE_LANE,
+  type Pill,
+  type PlacedWalk,
   packDay,
   pillsWhileComparing,
+  placePills,
+  planHours,
   previewOrder,
-  spreadPills,
   stepPreview,
+  textRoom,
 } from "./layout";
 import { daysBetween, snapMinute } from "./new-block";
 
@@ -175,7 +185,7 @@ describe("buildCalendarModel", () => {
     const model = buildCalendarModel(
       input([a, b], {
         blocks: [aBlock({ days: ["F"], start: 780, end: 960 })],
-        colors: { CMSC330: "teal" },
+        colors: { CMSC330: "pink" },
       }),
     );
     const monday = model.columns.find((c) => c.day === "M");
@@ -189,7 +199,7 @@ describe("buildCalendarModel", () => {
       ["CMSC330", 0, 2],
       ["ENGL393", 1, 2],
     ]);
-    expect(monday?.entries[0]).toMatchObject({ color: "teal" });
+    expect(monday?.entries[0]).toMatchObject({ color: "pink" });
     const friday = model.columns.find((c) => c.day === "F");
     expect(friday?.entries.some((e) => e.kind === "block")).toBe(true);
   });
@@ -938,33 +948,6 @@ describe("performance", () => {
   });
 });
 
-describe("spreadPills", () => {
-  const xs = (spots: { x: number }[]) => spots.map((s) => s.x);
-  const tops = (spots: { top: number }[]) => spots.map((s) => s.top);
-
-  it("leaves pills that are apart where they are", () => {
-    const spots = spreadPills([100, 200, 300], 194);
-    expect(xs(spots)).toEqual([0.5, 0.5, 0.5]);
-    expect(tops(spots)).toEqual([100, 200, 300]);
-  });
-
-  it("puts pills at the same spot side by side, so none hides another", () => {
-    // A class leading into two overlapping classes: two pills at one spot.
-    expect(xs(spreadPills([300, 120, 120], 194))).toEqual([0.5, 0.25, 0.75]);
-    // Close but not equal still collides.
-    expect(xs(spreadPills([120, 130, 140], 194))).toEqual([1 / 6, 0.5, 5 / 6]);
-  });
-
-  it("stacks them instead in a phone's narrow column", () => {
-    const spots = spreadPills([120, 120], 68);
-    expect(xs(spots)).toEqual([0.5, 0.5]);
-    expect(tops(spots)).toEqual([
-      120 - PILL_CLEARANCE / 2,
-      120 + PILL_CLEARANCE / 2,
-    ]);
-  });
-});
-
 describe("pillsWhileComparing", () => {
   // aConnection: STAT400-0101 → CMSC351-0301.
   const pill = (connection = aConnection()) => ({
@@ -1002,8 +985,18 @@ describe("clockLabel", () => {
   it("gives up the end before truncating, in a phone's narrow lanes", () => {
     // A 390px phone: 64px per day, or about 30px for two side by side.
     expect(clockLabel(nineThirty, quarterTo, 64, 14)).toBe("9:30am");
-    expect(clockLabel(12 * 60, 12 * 60 + 50, 30, 6)).toBe("12pm");
+    expect(clockLabel(12 * 60, 12 * 60 + 50, 36, 6)).toBe("12pm");
     expect(clockLabel(nineThirty, quarterTo, 30, 6)).toBeNull();
+  });
+
+  it("never draws a time wider than its room (review round 13)", () => {
+    // "10am" draws 26.25px and "12pm" 26.6px: a 30px lane's 24px inside
+    // its tight padding cut them, where 6px a character said they fit.
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 30, 6)).toBeNull();
+    expect(clockLabel(12 * 60, 12 * 60 + 50, 30, 6)).toBeNull();
+    // "10am–10:50am" draws about 74px: weighed with room to spare.
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 79 + 14, 14)).toBe("10am");
+    expect(clockLabel(10 * 60, 10 * 60 + 50, 80 + 14, 14)).toBe("10am–10:50am");
   });
 });
 
@@ -1062,5 +1055,586 @@ describe("ghostScrollDelta", () => {
     expect(
       ghostScrollDelta([{ top: 500, bottom: 900 }], view, { whole: true }),
     ).toBe(500 - 100 - 8);
+  });
+});
+
+// Review r11 (docs/RULES.md, L2): the week painted 8am–5pm while the
+// schedule loaded, then 8am–6pm once the catalog was in, and fitted to the
+// departments that came first before the last one arrived: the hour lines
+// moved twice. The plan's saved sections give its hours from the start.
+describe("the plan's hours before the catalog is in", () => {
+  const late = aCourse({
+    code: "ECON200",
+    sections: [
+      aSection({
+        code: "0201",
+        meetings: [aTimedMeeting({ days: ["M"], start: 960, end: 1035 })],
+      }),
+    ],
+  });
+  const early = aCourse({
+    code: "MATH240",
+    sections: [
+      aSection({
+        code: "0101",
+        meetings: [aTimedMeeting({ days: ["M"], start: 480, end: 530 })],
+      }),
+    ],
+  });
+  const plan = aPlan({
+    courses: [early, late].map((c) =>
+      aPlanCourse({
+        courseCode: c.code,
+        sectionCode: c.sections[0]?.code ?? null,
+        snapshot: aSectionSnapshot({ meetings: c.sections[0]?.meetings }),
+      }),
+    ),
+  });
+
+  it("fits the saved sections and blocks, as the loaded week does", () => {
+    expect(planHours(plan, [])).toEqual({ start: 480, end: 1080 });
+    const model = buildCalendarModel({
+      ...input([early, late]),
+      plan,
+    });
+    expect([model.fitStartMinute, model.fitEndMinute]).toEqual([480, 1080]);
+    expect(
+      planHours(aPlan({ courses: [] }), [
+        aBlock({ days: ["F"], start: 1140, end: 1200 }),
+      ]),
+    ).toEqual({ start: 480, end: 1200 });
+  });
+
+  it("waits for a placed course with nothing saved (a shared link's)", () => {
+    expect(
+      planHours(
+        aPlan({
+          courses: [aPlanCourse({ courseCode: "ECON200", snapshot: null })],
+        }),
+        [],
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps a course's saved hours while its department is still loading", () => {
+    // Only MATH's department is in: the week still runs to ECON200's 6pm.
+    const model = buildCalendarModel({ ...input([early]), plan });
+    expect([model.fitStartMinute, model.fitEndMinute]).toEqual([480, 1080]);
+    expect([model.startMinute, model.endMinute]).toEqual([480, 1080]);
+  });
+});
+
+// A walk's pill is drawn only in its own gap, whole, across the part of
+// the column both its classes span; else a tight or not-enough walk is a
+// badge in the later class's corner, and a fine one isn't drawn
+// (docs/RULES.md, T9; owner, review rounds 13 and 14: a pill moved aside
+// sat under MATH140 and read "MATH140, 6 min, CMSC351"; at 1920 "14 min"
+// from ECON200 to CMSC298C sat over MATH240's discussion; the 2px gap
+// marks read as gridlines).
+describe("placePills", () => {
+  // 120px an hour from 8am: a minute is 2px.
+  const yOf = (minute: number) => (minute - 480) * 2;
+  const aClass = (
+    sectionKey: string,
+    start: number,
+    end: number,
+    lane = 0,
+    lanes = 1,
+  ): ClassEntry & { lane: number; lanes: number } => ({
+    kind: "class",
+    key: `${sectionKey}:M`,
+    day: "M",
+    start,
+    end,
+    sectionKey: sectionKey as ClassEntry["sectionKey"],
+    courseCode: sectionKey.slice(0, 7) as ClassEntry["courseCode"],
+    sectionCode: sectionKey.slice(8) as ClassEntry["sectionCode"],
+    meetingKind: "lecture",
+    building: "ESJ" as ClassEntry["building"],
+    room: "0202",
+    online: false,
+    color: "violet",
+    dates: null,
+    lane,
+    lanes,
+  });
+  const walk = (
+    from: string,
+    fromEnd: number,
+    to: string,
+    toStart: number,
+    walkMinutes = 8,
+    verdict: "ok" | "tight" | "insufficient" = "tight",
+  ): Pill => {
+    const connection = aConnection({
+      from: { ...aConnection().from, sectionKey: from as never, time: fromEnd },
+      to: { ...aConnection().to, sectionKey: to as never, time: toStart },
+      gapMinutes: toStart - fromEnd,
+      walkMinutes,
+      verdict,
+    });
+    return {
+      key: `${from}>${to}`,
+      day: "M",
+      at: (fromEnd + toStart) / 2,
+      connection,
+    };
+  };
+  const meets = (a: Box, b: Box) =>
+    a.left < b.right &&
+    a.right > b.left &&
+    a.top < b.bottom &&
+    a.bottom > b.top;
+  /** The drawn pill's box, as the grid draws it at 16px text. */
+  const boxOf = (p: PlacedWalk | undefined, width: number): Box => {
+    if (p?.form !== "pill") throw new Error(`not a pill: ${p?.form}`);
+    const w =
+      p.pill.connection.walkMinutes === null
+        ? 28
+        : 26 + 6 * `${p.pill.connection.walkMinutes} min`.length;
+    return {
+      left: p.x * width - w / 2,
+      right: p.x * width + w / 2,
+      top: p.top - 10,
+      bottom: p.top + 10,
+    };
+  };
+  /** A badge sits inside its class's box, in its top-right corner. */
+  const expectBadgeIn = (placed: PlacedWalk | undefined, to: Box) => {
+    expect(placed?.form).toBe("badge");
+    if (placed?.form !== "badge") return;
+    expect(placed.box.right).toBe(to.right - 1);
+    expect(placed.box.top).toBe(to.top + 1);
+    expect(placed.box.left).toBeGreaterThanOrEqual(to.left);
+    expect(placed.box.bottom).toBeLessThanOrEqual(to.bottom);
+  };
+
+  it("draws a pill whole in its own gap, under the earlier class", () => {
+    const a = aClass("STAT400-0101", 600, 650);
+    const b = aClass("CMSC351-0301", 665, 715);
+    const [placed] = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 665)],
+      [a, b],
+      yOf,
+      160,
+    );
+    const box = boxOf(placed, 160);
+    const from = laneBox(a, yOf, 160);
+    const to = laneBox(b, yOf, 160);
+    expect(box.top).toBeGreaterThan(from.bottom);
+    expect(box.bottom).toBeLessThan(to.top);
+    expect(box.left).toBeGreaterThanOrEqual(from.left);
+    expect(box.right).toBeLessThanOrEqual(from.right);
+  });
+
+  it("is a badge on the later class where a tight walk's gap is shorter than the pill", () => {
+    // A 10-minute gap is 19px here, 21px between the blocks' boxes less
+    // the 1px each side the pill keeps: too short for its 20px.
+    const y = (m: number) => (m - 480) * 1.9;
+    const a = aClass("STAT400-0101", 600, 650);
+    const b = aClass("CMSC351-0301", 660, 710);
+    const placed = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 660)],
+      [a, b],
+      y,
+      160,
+    );
+    expect(placed).toHaveLength(1);
+    expectBadgeIn(placed[0], laneBox(b, y, 160));
+    if (placed[0]?.form === "badge") {
+      expect(placed[0].target).toBe(b.key);
+      expect(placed[0].verdict).toBe("tight");
+    }
+  });
+
+  it("draws nothing for a walk with time to spare, even where its pill fits", () => {
+    // Owner, review round 14: plenty-of-time walks get no mark on the
+    // calendar; Travel lists them.
+    const entries = [
+      aClass("STAT400-0101", 600, 650),
+      aClass("CMSC351-0301", 665, 715),
+    ];
+    for (const verdict of ["ok", "unknown", "no-route"] as const) {
+      const pill = walk("STAT400-0101", 650, "CMSC351-0301", 665, 4);
+      const c = { ...pill, connection: { ...pill.connection, verdict } };
+      expect(placePills([c], entries, yOf, 160)).toEqual([]);
+      // Nor before the column is laid out.
+      expect(placePills([c], entries, yOf, 0)).toEqual([]);
+    }
+  });
+
+  it("draws nothing for a walk with plenty of time whose pill doesn't fit", () => {
+    const y = (m: number) => (m - 480) * 1.9;
+    expect(
+      placePills(
+        [walk("STAT400-0101", 650, "CMSC351-0301", 660, 4, "ok")],
+        [aClass("STAT400-0101", 600, 650), aClass("CMSC351-0301", 660, 710)],
+        y,
+        160,
+      ),
+    ).toEqual([]);
+  });
+
+  it("is a badge where its lane is narrower than the pill", () => {
+    const entries = [
+      aClass("STAT400-0101", 600, 650, 0, 3),
+      aClass("CMSC351-0301", 665, 715, 0, 3),
+      aClass("MATH140-0111", 600, 715, 1, 3),
+      aClass("PSYC100-0101", 600, 715, 2, 3),
+    ];
+    const [placed] = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 665)],
+      entries,
+      yOf,
+      150,
+    );
+    expectBadgeIn(
+      placed,
+      laneBox(
+        entries[1] as ClassEntry & { lane: number; lanes: number },
+        yOf,
+        150,
+      ),
+    );
+  });
+
+  it("is a badge where its classes are back to back", () => {
+    const b = aClass("CMSC351-0301", 650, 700);
+    const placed = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 650)],
+      [aClass("STAT400-0101", 600, 650), b],
+      yOf,
+      160,
+    );
+    expect(placed).toHaveLength(1);
+    expectBadgeIn(placed[0], laneBox(b, yOf, 160));
+  });
+
+  it("badges a +N block a class it goes to is folded into", () => {
+    const y = (m: number) => (m - 480) * 1.2;
+    const entries = [
+      aClass("ENGL101-0101", 540, 590),
+      aClass("STAT400-0101", 600, 650, 0, 2),
+    ];
+    const psyc = aClass("PSYC100-0101", 600, 650);
+    const more = {
+      kind: "more" as const,
+      key: "more",
+      day: "M" as const,
+      start: 600,
+      end: 650,
+      items: [psyc],
+      alone: false,
+      lane: 1,
+      lanes: 2,
+    };
+    const [placed] = placePills(
+      [walk("ENGL101-0101", 590, "PSYC100-0101", 600)],
+      entries,
+      y,
+      68,
+      1,
+      [more],
+    );
+    expectBadgeIn(placed, laneBox(more, y, 68));
+    if (placed?.form === "badge") expect(placed.target).toBe("more");
+  });
+
+  it("shows the worst of several walks into one class, and keeps them all", () => {
+    const y = (m: number) => (m - 480) * 1.2;
+    const entries = [
+      aClass("ENGL101-0101", 540, 590, 0, 2),
+      aClass("ECON200-0105", 540, 590, 1, 2),
+      aClass("CMSC351-0101", 600, 650),
+    ];
+    const placed = placePills(
+      [
+        walk("ENGL101-0101", 590, "CMSC351-0101", 600, 9, "tight"),
+        walk("ECON200-0105", 590, "CMSC351-0101", 600, 15, "insufficient"),
+      ],
+      entries,
+      y,
+      240,
+    );
+    expect(placed).toHaveLength(1);
+    const [badge] = placed;
+    expect(badge?.form).toBe("badge");
+    if (badge?.form !== "badge") return;
+    expect(badge.verdict).toBe("insufficient");
+    expect(badge.walks.map((p) => p.connection.from.sectionKey)).toEqual([
+      "ECON200-0105",
+      "ENGL101-0101",
+    ]);
+  });
+
+  it("goes in the lane its two classes share, never under another class", () => {
+    // COMM107 and PSYC100 side by side at 10; MATH140 before and CMSC351
+    // after each run the column's width (review round 13, Friday at 1280).
+    const entries = [
+      aClass("MATH140-0111", 540, 590),
+      aClass("COMM107-0101", 600, 650, 0, 2),
+      aClass("PSYC100-0101", 600, 650, 1, 2),
+      aClass("CMSC351-0301", 665, 715),
+    ];
+    const pills = placePills(
+      [
+        walk("MATH140-0111", 590, "PSYC100-0101", 600, 7),
+        walk("COMM107-0101", 650, "CMSC351-0301", 665, 6),
+      ],
+      entries,
+      yOf,
+      240,
+    );
+    expect(pills.map((p) => [p.form, p.form === "pill" ? p.x : null])).toEqual([
+      ["pill", 0.75],
+      ["pill", 0.25],
+    ]);
+    for (const p of pills)
+      for (const e of entries)
+        expect(meets(boxOf(p, 240), laneBox(e, yOf, 240))).toBe(false);
+  });
+
+  it("is never a pill between classes in lanes that don't overlap", () => {
+    // Review round 14, Tuesday at 1920: CMSC330 and ECON200 side by side
+    // at 9:30, then CMSC298C, MATH240's and STAT400's discussions in three
+    // lanes. ECON200's walk to CMSC298C, centred between their lanes, sat
+    // over MATH240's discussion.
+    const entries = [
+      aClass("CMSC330-0101", 570, 645, 0, 2),
+      aClass("ECON200-0101", 570, 645, 1, 2),
+      aClass("CMSC298C-0101", 660, 735, 0, 3),
+      aClass("MATH240-0111", 720, 770, 1, 3),
+      aClass("STAT400-0111", 720, 770, 2, 3),
+    ];
+    const target = laneBox(entries[2] as (typeof entries)[number], yOf, 290);
+    const tight = placePills(
+      [walk("ECON200-0101", 645, "CMSC298C-0101", 660, 14)],
+      entries,
+      yOf,
+      290,
+    );
+    expect(tight).toHaveLength(1);
+    expectBadgeIn(tight[0], target);
+    // A fine walk there isn't drawn at all; one from the shared lane is.
+    expect(
+      placePills(
+        [walk("ECON200-0101", 645, "CMSC298C-0101", 660, 4, "ok")],
+        entries,
+        yOf,
+        290,
+      ),
+    ).toEqual([]);
+    const shared = placePills(
+      [walk("CMSC330-0101", 645, "CMSC298C-0101", 660, 13)],
+      entries,
+      yOf,
+      290,
+    );
+    expect(shared.map((p) => p.form)).toEqual(["pill"]);
+    const box = boxOf(shared[0], 290);
+    expect(box.left).toBeGreaterThanOrEqual(target.left);
+    expect(box.right).toBeLessThanOrEqual(target.right);
+  });
+
+  it("isn't drawn over a block in another lane, nor over a pill drawn before it", () => {
+    const entries = [
+      aClass("STAT400-0101", 600, 650, 0, 2),
+      aClass("ENGL101-0101", 600, 720, 1, 2),
+      aClass("CMSC351-0301", 665, 715, 0, 2),
+    ];
+    // Something else in its gap, where its pill would go: a tight walk is
+    // its later class's badge.
+    expect(
+      placePills(
+        [walk("STAT400-0101", 650, "ENGL101-0101", 720)],
+        [
+          aClass("STAT400-0101", 600, 650),
+          aClass("MATH140-0111", 652, 715),
+          aClass("ENGL101-0101", 720, 770),
+        ],
+        yOf,
+        240,
+      ).map((p) => p.form),
+    ).toEqual(["badge"]);
+    const twice = placePills(
+      [
+        walk("STAT400-0101", 650, "CMSC351-0301", 665),
+        { ...walk("STAT400-0101", 650, "CMSC351-0301", 665), key: "again" },
+      ],
+      entries,
+      yOf,
+      240,
+    );
+    // The second has no room left in the gap: its class's badge.
+    expect(twice.map((p) => p.form)).toEqual(["pill", "badge"]);
+  });
+
+  it("draws a pill, centred in its lane, before the column is laid out", () => {
+    const pills = placePills(
+      [walk("STAT400-0101", 650, "CMSC351-0301", 660)],
+      [aClass("STAT400-0101", 600, 650), aClass("CMSC351-0301", 660, 710)],
+      (m) => (m - 480) * 0.6,
+      0,
+    );
+    expect(pills.map((p) => (p.form === "pill" ? p.x : null))).toEqual([0.5]);
+  });
+});
+
+// Side-by-side classes too narrow to name fold into "+N" (docs/RULES.md,
+// T8; review round 13: three blank coloured lozenges at 768px).
+describe("foldLanes", () => {
+  const at = (
+    key: string,
+    start: number,
+    end: number,
+    lane: number,
+    lanes: number,
+  ) => ({
+    kind: "block" as const,
+    key,
+    blockId: key as never,
+    label: key,
+    day: "Th" as const,
+    start,
+    end,
+    lane,
+    lanes,
+  });
+  const three = [
+    at("a", 570, 645, 0, 3),
+    at("b", 570, 645, 1, 3),
+    at("c", 570, 645, 2, 3),
+  ];
+
+  it("keeps lanes that each read", () => {
+    // 3 lanes of 120/3 - 4 = 36px each.
+    expect(foldLanes(three, 120)).toEqual({ entries: three, more: [] });
+  });
+
+  it("folds the lanes past those that read into one +N", () => {
+    // 68px (768px, five days): two lanes of 30px read, three of 18 don't.
+    const { entries, more } = foldLanes(three, 68);
+    expect(entries.map((e) => [e.key, e.lane, e.lanes])).toEqual([["a", 0, 2]]);
+    expect(
+      more.map((m) => [m.items.map((e) => e.key), m.lane, m.lanes, m.alone]),
+    ).toEqual([[["b", "c"], 1, 2, false]]);
+    for (const e of entries)
+      expect(68 / e.lanes - 4).toBeGreaterThanOrEqual(MIN_READABLE_LANE);
+  });
+
+  it("counts the whole cluster where not even two lanes read", () => {
+    const { entries, more } = foldLanes(three, 50);
+    expect(entries).toEqual([]);
+    expect(more.map((m) => [m.items.length, m.lane, m.lanes, m.alone])).toEqual(
+      [[3, 0, 1, true]],
+    );
+  });
+
+  it("folds nothing before the column is laid out", () => {
+    expect(foldLanes(three, 0).more).toEqual([]);
+  });
+});
+
+// Review round 14: about 14 blank blocks on a 320px phone's course details,
+// where the plan's classes shared 23px lanes with a course's sections.
+describe("foldColumn", () => {
+  const meet = (start: number, end: number) =>
+    aTimedMeeting({ days: ["M"], start, end });
+  const cmsc351 = aCourse({
+    code: "CMSC351",
+    sections: [
+      aSection({ code: "0101", meetings: [meet(600, 650)] }),
+      aSection({ code: "0301", meetings: [meet(660, 710)] }),
+    ],
+  });
+  const stat400 = aCourse({
+    code: "STAT400",
+    sections: [aSection({ code: "0101", meetings: [meet(600, 650)] })],
+  });
+  const math240 = aCourse({
+    code: "MATH240",
+    sections: [aSection({ code: "0111", meetings: [meet(660, 710)] })],
+  });
+  const monday = () => {
+    const base = input([cmsc351, stat400, math240]);
+    const model = buildCalendarModel({
+      ...base,
+      ghostCourse: cmsc351,
+      fit: buildFitContext({
+        plan: base.plan,
+        index: base.index,
+        blocks: [],
+        travel: DEFAULT_TRAVEL_SETTINGS,
+        campus: EMPTY_CAMPUS,
+      }),
+    });
+    const day = model.columns.find((c) => c.day === "M");
+    if (!day) throw new Error("no Monday");
+    return day;
+  };
+  const reads = (width: number) => (e: { lanes: number }) =>
+    width / e.lanes - 4 >= MIN_READABLE_LANE;
+
+  it("keeps the plan's classes beside the sections where every lane reads", () => {
+    const day = monday();
+    const out = foldColumn(day, 160, ghostLanesFor(160), "CMSC351");
+    expect(out.entries).toEqual(day.entries);
+    expect(out.ghosts).toEqual(day.ghosts);
+    expect(out.more).toEqual([]);
+  });
+
+  it("lays the classes under the sections, folded, where lanes don't read", () => {
+    // A 320px phone's day: 54px.
+    const day = monday();
+    const out = foldColumn(day, 54, ghostLanesFor(54), "CMSC351");
+    expect([...out.entries, ...out.ghosts, ...out.more].every(reads(54))).toBe(
+      true,
+    );
+    // CMSC351 and STAT400 at 10 in one block, the course's own class first.
+    expect(out.more.map((m) => m.items.map((e) => e.key.slice(0, 7)))).toEqual([
+      ["CMSC351", "STAT400"],
+    ]);
+    // Its 0301 at 11, over MATH240, says so.
+    expect(out.ghosts.map((g) => [g.sectionCodes, g.overlapsWith])).toEqual([
+      [["0301"], "MATH240"],
+    ]);
+    expect(out.entries.map((e) => e.key.slice(0, 7))).toEqual(["MATH240"]);
+  });
+});
+
+// Review round 14, at 390px: "ENGL" / "393" under GEOL204's "×6", where a
+// course's sections lie over the plan's classes in a narrow day.
+describe("textRoom", () => {
+  const yOf = (m: number) => (m - 480) * 2;
+  const at = (start: number, end: number, lane = 0, lanes = 1) => ({
+    day: "Tu" as const,
+    start,
+    end,
+    lane,
+    lanes,
+  });
+  const ghost = (start: number, end: number, lane = 0, lanes = 1) =>
+    ({ ...at(start, end, lane, lanes) }) as unknown as Parameters<
+      typeof textRoom
+    >[1][number];
+
+  it("is null where nothing is drawn over the class", () => {
+    expect(textRoom(at(570, 645), [ghost(660, 735)], yOf, 68)).toBeNull();
+    // A section in another lane doesn't cover it.
+    expect(
+      textRoom(at(570, 645, 0, 2), [ghost(570, 645, 1, 2)], yOf, 68),
+    ).toBeNull();
+  });
+
+  it("leaves no room where a section covers its top", () => {
+    expect(textRoom(at(570, 645), [ghost(570, 645)], yOf, 68)).toBe(0);
+    expect(textRoom(at(600, 650), [ghost(570, 645)], yOf, 68)).toBe(0);
+  });
+
+  it("leaves the room above the first section over it", () => {
+    // 9:30 to 10:45, sections from 10 and 10:15: 30 minutes, 60px.
+    expect(
+      textRoom(at(570, 645), [ghost(615, 700), ghost(600, 660)], yOf, 68),
+    ).toBe(60);
   });
 });

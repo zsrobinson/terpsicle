@@ -33,26 +33,30 @@ async function open(page: Page, path = "/schedule") {
 }
 
 const planTabs = (page: Page) =>
-  page.getByRole("navigation", { name: "Plans" }).getByRole("listitem");
+  page.getByRole("navigation", { name: "Schedules" }).getByRole("listitem");
 
 test.describe("desktop", () => {
   test.skip(({ isMobile }) => isMobile, "desktop layout");
 
-  test("first visit lands in the app with an empty Plan A", async ({
+  test("first visit lands in the app with an empty Schedule A", async ({
     page,
   }) => {
     await open(page);
-    await expect(planTabs(page)).toHaveText(["Plan A"]);
+    await expect(planTabs(page)).toHaveText(["Schedule A"]);
     await expect(
       page.getByRole("button", { name: /Spring 2027/ }),
     ).toBeVisible();
-    // The Courses tab is headed by the plan it lists.
-    await expect(page.getByRole("heading", { name: "Plan A" })).toBeVisible();
+    // The Courses tab is headed by the schedule it lists (exactly: the
+    // canvas's empty state is a heading too, "Schedule A is empty").
+    await expect(
+      page.getByRole("heading", { name: "Schedule A", exact: true }),
+    ).toBeVisible();
     await expect(page.getByTestId("first-visit")).toBeVisible();
-    // The bar's credits show from 1536px; narrower, Share has their room and
-    // the Courses panel's header says them.
+    // The bar's credits show past 1680px (./top-bar's `Credits`);
+    // narrower, the schedules have their room and the Courses panel's
+    // header says them.
     await expect(page.getByText("0 credits", { exact: true })).toBeHidden();
-    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.setViewportSize({ width: 1700, height: 900 });
     await expect(page.getByText("0 credits", { exact: true })).toBeVisible();
     await expect(
       page
@@ -82,19 +86,19 @@ test.describe("desktop", () => {
     page,
   }) => {
     await open(page);
-    await page.getByRole("button", { name: "New plan" }).click();
-    await page.getByRole("menuitem", { name: /Empty plan/ }).click();
-    await expect(planTabs(page)).toHaveText(["Plan A", "Plan B"]);
+    await page.getByRole("button", { name: "New schedule" }).click();
+    await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
+    await expect(planTabs(page)).toHaveText(["Schedule A", "Schedule B"]);
 
-    await planTabs(page).filter({ hasText: "Plan B" }).dblclick();
+    await planTabs(page).filter({ hasText: "Schedule B" }).dblclick();
     await page.keyboard.type("Mornings off");
     await page.keyboard.press("Enter");
-    await expect(planTabs(page)).toHaveText(["Plan A", "Mornings off"]);
+    await expect(planTabs(page)).toHaveText(["Schedule A", "Mornings off"]);
 
     await page.getByRole("button", { name: "Mornings off options" }).click();
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
     await expect(planTabs(page)).toHaveText([
-      "Plan A",
+      "Schedule A",
       "Mornings off",
       "Copy of Mornings off",
     ]);
@@ -107,22 +111,22 @@ test.describe("desktop", () => {
     await page
       .getByRole("menuitem", { name: "Delete Copy of Mornings off?" })
       .click();
-    await expect(planTabs(page)).toHaveText(["Plan A", "Mornings off"]);
+    await expect(planTabs(page)).toHaveText(["Schedule A", "Mornings off"]);
     // No confirmation dialog, just a way back.
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(page.getByText("Deleted Copy of Mornings off")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(planTabs(page)).toHaveText([
-      "Plan A",
+      "Schedule A",
       "Mornings off",
       "Copy of Mornings off",
     ]);
 
     // Keyboard undo, then everything survives a reload.
     await page.keyboard.press("ControlOrMeta+z");
-    await expect(planTabs(page)).toHaveText(["Plan A", "Mornings off"]);
+    await expect(planTabs(page)).toHaveText(["Schedule A", "Mornings off"]);
     await page.reload();
-    await expect(planTabs(page)).toHaveText(["Plan A", "Mornings off"]);
+    await expect(planTabs(page)).toHaveText(["Schedule A", "Mornings off"]);
   });
 
   test("at 1100px, plan tabs never run under the bar's status", async ({
@@ -146,14 +150,14 @@ test.describe("desktop", () => {
       accountArea(page).getByRole("button", { name: /^Account/ }),
     ).toBeVisible();
     for (let i = 0; i < 4; i++) {
-      await page.getByRole("button", { name: "New plan" }).click();
-      await page.getByRole("menuitem", { name: /Empty plan/ }).click();
+      await page.getByRole("button", { name: "New schedule" }).click();
+      await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
     }
     // The plans' last control ends before the status starts: the nav's own
     // box stays in its column even when its tabs spill past it.
     const last = page
-      .getByRole("navigation", { name: "Plans" })
-      .getByRole("button", { name: "New plan" });
+      .getByRole("navigation", { name: "Schedules" })
+      .getByRole("button", { name: "New schedule" });
     // The status's start, whatever it holds: an empty plan has no problem
     // count (#297), and these plans are new.
     const statusStart = page.locator("[data-bar-status]");
@@ -162,7 +166,7 @@ test.describe("desktop", () => {
     expect(end && status && end.x + end.width <= status.x).toBe(true);
   });
 
-  test("three plan tabs fit whole at 1440px and two at 1280px, never under the status", async ({
+  test("three schedule tabs show at 1440px, never under the status", async ({
     page,
   }) => {
     // Signed in (the account, bell and sync status take the most room), with
@@ -184,16 +188,16 @@ test.describe("desktop", () => {
     await expect(
       accountArea(page).getByRole("button", { name: /^Account/ }),
     ).toBeVisible();
-    await expect(planTabs(page)).toHaveText(["Plan A", "Plan B"]);
-    await page.getByRole("button", { name: "New plan" }).click();
-    await page.getByRole("menuitem", { name: /Empty plan/ }).click();
-    const nav = page.getByRole("navigation", { name: "Plans" });
+    await expect(planTabs(page)).toHaveText(["Schedule A", "Schedule B"]);
+    await page.getByRole("button", { name: "New schedule" }).click();
+    await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
+    const nav = page.getByRole("navigation", { name: "Schedules" });
     // The status's start, whatever it holds: the new plan is empty, which
     // has no problem count (#297).
     const statusStart = page.locator("[data-bar-status]");
     const clearOfStatus = async () => {
       const end = await nav
-        .getByRole("button", { name: "New plan" })
+        .getByRole("button", { name: "New schedule" })
         .boundingBox();
       const status = await statusStart.boundingBox();
       return end !== null && status !== null && end.x + end.width <= status.x;
@@ -207,11 +211,16 @@ test.describe("desktop", () => {
           ).length,
       );
 
-    await expect(planTabs(page)).toHaveText(["Plan A", "Plan B", "Plan C"]);
-    await expect.poll(wholeTabs).toBe(3);
-    await expect(nav.getByRole("button", { name: /more plans?$/ })).toHaveCount(
-      0,
-    );
+    await expect(planTabs(page)).toHaveText([
+      "Schedule A",
+      "Schedule B",
+      "Schedule C",
+    ]);
+    // All three, the longest names giving way rather than one going
+    // behind "1 more" (the owner, review round 7).
+    await expect(
+      nav.getByRole("button", { name: /more schedules?$/ }),
+    ).toHaveCount(0);
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -266,6 +275,56 @@ test.describe("desktop", () => {
     ).toBeVisible();
   });
 
+  // Review round 14: "18" covered a third of the Problems icon. The count
+  // sits on the icon's corner, clear of its drawing, inside the rail.
+  test("the Problems count sits on its icon's corner, covering little of it", async ({
+    page,
+  }) => {
+    // Eight courses, three side by side at 10am: a two-digit count.
+    const eight = encodeShare({
+      v: 1,
+      termId: "202701",
+      sections: [
+        "ENGL101-0101",
+        "STAT400-0101",
+        "CMSC351-0101",
+        "PSYC100-0101",
+        "MATH140-0111",
+        "CMSC330-0102",
+        "ECON200-0105",
+        "ENGL393-0101",
+      ],
+    });
+    await open(page, `/schedule?plan=${eight}`);
+    const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
+    const button = rail.getByRole("button", { name: "Problems" });
+    const badge = button.locator("span.tnum");
+    await expect(badge).toHaveText(/^\d\d$/, { timeout: 20_000 });
+    const icon = await button.locator("svg").boundingBox();
+    const count = await badge.boundingBox();
+    const bounds = await rail.boundingBox();
+    if (!icon || !count || !bounds) throw new Error("no icon or count");
+    const overlap =
+      Math.max(
+        0,
+        Math.min(icon.x + icon.width, count.x + count.width) -
+          Math.max(icon.x, count.x),
+      ) *
+      Math.max(
+        0,
+        Math.min(icon.y + icon.height, count.y + count.height) -
+          Math.max(icon.y, count.y),
+      );
+    const share = overlap / (icon.width * icon.height);
+    expect(share, `covers ${Math.round(share * 100)}%`).toBeLessThanOrEqual(
+      0.1,
+    );
+    // On the icon's top right, not off beside it.
+    expect(count.x).toBeGreaterThan(icon.x + icon.width / 2);
+    expect(count.y).toBeLessThan(icon.y + icon.height / 2);
+    expect(count.x + count.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+  });
+
   test("a shared link shows read-only, and Save a copy keeps it", {
     tag: "@critical",
   }, async ({ page }) => {
@@ -281,22 +340,24 @@ test.describe("desktop", () => {
     // The pill in the top bar, and the panel names it the same way (not the
     // sharer's name for it, which could read as one of your plans).
     await expect(
-      page.getByRole("banner").getByText("Shared plan"),
+      page.getByRole("banner").getByText("Shared schedule"),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Shared plan" }),
+      page.getByRole("heading", { name: "Shared schedule" }),
     ).toBeVisible();
     await expect(page.getByText("Summer 2026")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Plans" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("navigation", { name: "Schedules" }),
+    ).toHaveCount(0);
 
     await page.getByRole("button", { name: "Save a copy" }).click();
     // Saving takes fresh snapshots from the plan's departments, which a cold
     // page may still be loading: waited for as a navigation would.
     await page.waitForURL((url) => !url.searchParams.has("plan"));
-    // The pill and the heading, not the toast ("Saved a copy of the shared plan").
-    await expect(page.getByText("Shared plan", { exact: true })).toHaveCount(0);
+    // The pill and the heading, not the toast ("Saved a copy of the shared schedule").
+    await expect(
+      page.getByText("Shared schedule", { exact: true }),
+    ).toHaveCount(0);
     await expect(planTabs(page)).toHaveText(["Alex's summer"]);
     await expect(
       page.getByRole("button", { name: /Summer 2026/ }),
@@ -310,9 +371,9 @@ test.describe("desktop", () => {
       sections: ["CMSC351-0101"],
     });
     await open(page, `/schedule?plan=${param}`);
-    await page.getByRole("button", { name: "Close shared plan" }).click();
+    await page.getByRole("button", { name: "Close shared schedule" }).click();
     await expect(page).toHaveURL((url) => !url.searchParams.has("plan"));
-    await expect(planTabs(page)).toHaveText(["Plan A"]);
+    await expect(planTabs(page)).toHaveText(["Schedule A"]);
   });
 });
 
@@ -336,7 +397,7 @@ test.describe("phone", () => {
       page.getByRole("button", { name: "Search for a course" }),
     ).toBeInViewport();
     await expect(
-      page.getByRole("button", { name: "Generate plans" }),
+      page.getByRole("button", { name: "Generate schedules" }),
     ).toBeInViewport();
     await expect(page.locator("[data-calendar-scroll]")).toBeVisible();
     await expect(
@@ -378,9 +439,13 @@ test.describe("phone", () => {
     tag: "@phone",
   }, async ({ page }) => {
     await open(page, "/schedule?demo=1");
+    // The day keeps its skeleton until the plan's departments are in (it
+    // would say "Nothing on Thursday." of a day with classes). The mock
+    // builds them on the main thread: past 5s on a cold, busy CI runner
+    // (8.4s at 4x CPU throttling, against 2.3s unthrottled).
     await expect(
       page.getByRole("region", { name: /^\w+day's classes$/ }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 20_000 });
     await expect(
       page.getByRole("radiogroup", { name: "Calendar view" }),
     ).toBeVisible();
@@ -456,7 +521,7 @@ test.describe("phone", () => {
   }, async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 659 });
     await open(page);
-    // The way in comes with Plan A, which waits for the term list: on a
+    // The way in comes with Schedule A, which waits for the term list: on a
     // cold page that can take most of 5 s, so it's waited for as an action
     // would.
     await page.getByTestId("first-visit").waitFor();
@@ -466,7 +531,25 @@ test.describe("phone", () => {
       page.getByRole("button", { name: "Search for a course" }),
     ).toBeInViewport();
     await expect(
-      page.getByRole("button", { name: "Generate plans" }),
+      page.getByRole("button", { name: "Generate schedules" }),
     ).toBeInViewport();
   });
+});
+
+// Every product's start page sits in one column, at one x (docs/RULES.md,
+// L8): Chat's signed-out page sat in the reading width, 200px right of
+// Plan's, Todo's and Reviews' at 1280px (review round 10).
+test("every product's start page starts at one x", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
+  test.skip(isMobile, "one column on a phone already");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const xs: Record<string, number> = {};
+  for (const path of ["/plan", "/chat", "/todo", "/reviews"]) {
+    await page.goto(path);
+    const heading = page.getByRole("main").getByRole("heading", { level: 1 });
+    await expect(heading).toBeVisible();
+    xs[path] = Math.round((await heading.boundingBox())?.x ?? -1);
+  }
+  expect(new Set(Object.values(xs)).size, JSON.stringify(xs)).toBe(1);
 });

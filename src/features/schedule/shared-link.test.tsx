@@ -7,7 +7,7 @@ import { track } from "~/lib/analytics";
 import { plansInTerm } from "~/state/plan-ops";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { renderShell } from "./test-utils";
+import { renderShell, restoreLocalState } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -24,8 +24,9 @@ describe("shared link view", () => {
   it("shows the pill in place of the plan tabs, and changes nothing", async () => {
     const onClearShared = vi.fn();
     await renderShell({ sharedParam: await sharedLink(), onClearShared });
-    expect(await screen.findByText("Shared plan")).toBeVisible();
-    expect(screen.queryByRole("navigation", { name: "Plans" })).toBeNull();
+    await restoreLocalState();
+    expect(await screen.findByText("Shared schedule")).toBeVisible();
+    expect(screen.queryByRole("navigation", { name: "Schedules" })).toBeNull();
     // The link's term shows, but the person's last term isn't changed.
     expect(await screen.findByText("Summer 2026")).toBeVisible();
     // Credits count the shared plan's courses.
@@ -62,11 +63,13 @@ describe("shared link view", () => {
       onClearShared,
     });
     await user.click(
-      await screen.findByRole("button", { name: "Close shared plan" }),
+      await screen.findByRole("button", { name: "Close shared schedule" }),
     );
     expect(onClearShared).toHaveBeenCalled();
     setProps({ onClearShared });
-    expect(await screen.findByRole("button", { name: "Plan A" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "Schedule A" }),
+    ).toBeVisible();
   });
 
   it("on a phone, the bar holds the pill alone, its ✕ clear of the status", async () => {
@@ -85,7 +88,7 @@ describe("shared link view", () => {
       const banner = await screen.findByRole("banner");
       expect(
         await within(banner).findByRole("button", {
-          name: "Close shared plan",
+          name: "Close shared schedule",
         }),
       ).toBeInTheDocument();
       // The term is the Courses panel's to say (its header, in the drawer).

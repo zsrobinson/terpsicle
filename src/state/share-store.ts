@@ -1,9 +1,18 @@
 import { create } from "zustand";
-import type { LocalId, SharePayload } from "~/core/schema";
+import { buildCatalogIndex } from "~/core/catalog";
+import { planCourseColors } from "~/core/color";
+import type {
+  CourseCode,
+  CourseColor,
+  LocalId,
+  Plan,
+  SharePayload,
+} from "~/core/schema";
 import {
   coursesFromShare,
   decodeShare,
   type ShareDecodeResult,
+  sharedViewPlan,
 } from "~/core/share";
 import { deptOf, useCatalog } from "./catalog-store";
 import { newLocalId, nowIso } from "./ids";
@@ -37,6 +46,19 @@ export const useShare = create<ShareState>()((set, get) => ({
   close: () => set({ shared: null }),
 }));
 
+/**
+ * The colors a shared link's plan paints with: the link's own first, then
+ * the reader's stored ones, and for a course with neither the color adding
+ * it would give it. "Save a copy" keeps exactly these (review round 12).
+ */
+export function sharedPlanColors(
+  plan: Plan,
+  payload: SharePayload,
+  stored: Readonly<Partial<Record<CourseCode, CourseColor>>>,
+): Readonly<Partial<Record<CourseCode, CourseColor>>> {
+  return planCourseColors(plan, { ...stored, ...payload.colors });
+}
+
 export interface SavedCopy {
   planId: LocalId;
   planName: string;
@@ -46,9 +68,11 @@ export interface SavedCopy {
 
 /**
  * "Save a copy": a new plan in the payload's term, with fresh snapshots from
- * the current catalog (DATA.md §8). Blocks and colors aren't imported: the
- * person's own are per term and global. Missing sections are dropped and
- * returned so the caller can name them. Opens the new plan and its term.
+ * the current catalog (DATA.md §8). Every course keeps the hue the shared
+ * view painted it (review round 12: the copy recolored all eight); blocks
+ * aren't imported, the person's own being per term. Missing sections are
+ * dropped and returned so the caller can name them. Opens the new plan and
+ * its term.
  */
 export async function saveSharedCopy(
   payload: SharePayload,
@@ -64,6 +88,23 @@ export async function saveSharedCopy(
     ? coursesFromShare(payload, index)
     : { courses: [], dropped: [...codes] };
 
+  // As the shared view painted them, from the same catalog.
+  const shown = sharedPlanColors(
+    sharedViewPlan(
+      payload,
+      index ?? buildCatalogIndex(termId, []),
+      "shared-plan",
+      new Date(0).toISOString(),
+    ),
+    payload,
+    useWorkspace.getState().colors,
+  );
+  const colors = Object.fromEntries(
+    courses.flatMap((c) => {
+      const color = shown[c.courseCode];
+      return color ? [[c.courseCode, color]] : [];
+    }),
+  );
   const planId = newLocalId();
   useWorkspace.getState().dispatch(
     {
@@ -72,9 +113,10 @@ export async function saveSharedCopy(
       termId,
       name: payload.name,
       courses,
+      colors,
       now: nowIso(),
     },
-    "Saved a copy of the shared plan",
+    "Saved a copy of the shared schedule",
   );
   const planName =
     useWorkspace.getState().plans.find((p) => p.id === planId)?.name ?? "";

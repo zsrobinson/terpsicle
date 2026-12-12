@@ -49,6 +49,68 @@ const results = (page: Page) => page.getByRole("listbox");
 const matchCount = async (page: Page) =>
   Number((await results(page).getAttribute("aria-label"))?.split(" ")[0]);
 
+/**
+ * Each filter chip's width, and its slack: the room in it beyond its
+ * visible face, its padding and its border (reserved blank, if any).
+ */
+const chipFits = (page: Page) =>
+  page.getByTestId("search-filters").evaluate((row) =>
+    [...row.querySelectorAll<HTMLElement>("[data-chip]")].map((chip) => {
+      const face = chip.querySelector<HTMLElement>(
+        ":scope > :not([aria-hidden])",
+      );
+      const style = getComputedStyle(chip);
+      const box = chip.getBoundingClientRect();
+      const range = document.createRange();
+      if (face) range.selectNodeContents(face);
+      const contents = face ? range.getBoundingClientRect() : null;
+      const inner = [
+        style.paddingLeft,
+        style.paddingRight,
+        style.borderLeftWidth,
+        style.borderRightWidth,
+      ].reduce((sum, v) => sum + Number.parseFloat(v), 0);
+      // What medium words take over regular ones, in the font the page is
+      // drawn in (Geist, or its fallback on a first visit): the room an off
+      // chip keeps for its "on" face (docs/RULES.md, R-C).
+      const probe = (weight: string) => {
+        const span = document.createElement("span");
+        span.textContent = face?.textContent ?? "";
+        span.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(face ?? chip).font};font-weight:${weight}`;
+        document.body.append(span);
+        const w = span.getBoundingClientRect().width;
+        span.remove();
+        return w;
+      };
+      return {
+        name: chip.getAttribute("aria-label") ?? chip.textContent ?? "",
+        width: Math.round(box.width * 10) / 10,
+        top: Math.round(box.top),
+        // What the face's contents take, not the face, which stretches
+        // to the chip's width.
+        slack:
+          Math.round((box.width - inner - (contents?.width ?? 0)) * 10) / 10,
+        medium: Math.round((probe("500") - probe("400")) * 10) / 10,
+      };
+    }),
+  );
+
+/** The result line's words: whole, or cut short (wider than it shows). */
+const resultLine = (page: Page) =>
+  page
+    .getByText(/^\d+ courses?\b/)
+    .first()
+    .evaluate((count) => {
+      const bar = count.parentElement;
+      return {
+        text: count.textContent ?? "",
+        cut:
+          count.scrollWidth > count.clientWidth + 1 ||
+          getComputedStyle(count).textOverflow === "ellipsis",
+        overflows: bar ? bar.scrollWidth > bar.clientWidth + 1 : true,
+      };
+    });
+
 test.describe("desktop, from the demo's arrival", () => {
   test.skip(({ isMobile }) => isMobile, "desktop interactions");
   // "/" needs the scheduler with the demo in, which its plan's rows show;
@@ -86,7 +148,7 @@ test.describe("desktop, from the demo's arrival", () => {
         .getByRole("button", { name: /^CMSC351 0401/ })
         .first(),
     ).toBeVisible();
-    await expect(row).toContainText("In Plan A");
+    await expect(row).toContainText("In Schedule A");
   });
 });
 
@@ -198,14 +260,290 @@ test.describe("desktop", () => {
     if (!row) throw new Error("no filter row");
     const chips = page.getByTestId("search-filters").getByRole("button");
     await expect(chips).toHaveCount(5);
+    const lines = new Set<number>();
     for (const chip of await chips.all()) {
       const box = await chip.boundingBox();
       if (!box) throw new Error("no chip");
-      // One line, nothing cut off (QA S9: "Leve").
+      // Nothing cut off (QA S9: "Leve"): each chip whole inside the row.
+      expect(box.x).toBeGreaterThanOrEqual(row.x - 0.5);
       expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
-      expect(box.y).toBeCloseTo(row.y, 0);
+      lines.add(Math.round(box.y));
+    }
+    // They wrap where they don't fit, never a sideways scroll: two lines at
+    // the sidebar's usual width (docs/RULES.md, C1).
+    expect(lines.size).toBeLessThanOrEqual(2);
+  });
+
+  // A chip holds no blank room for a check or a word it isn't showing,
+  // and toggling it changes no chip's size (docs/RULES.md, R-C). Off,
+  // "Open" was 73px for 36px of words, with room for a check and " 0"
+  // (review round 8). A pick-many chip says its picks instead of its label
+  // (C1; review round 11: "Level" alone said nothing), so it alone takes
+  // its words' new width, and the summary line says only the count.
+  test("filter chips hug their words, say their picks, and the toggles keep their size", async ({
+    page,
+  }) => {
+    await page.keyboard.press("/");
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    const before = await chipFits(page);
+    expect(before).toHaveLength(5);
+    // Only the pixels medium words take over regular ones, in the page's
+    // font (Geist's 3px; more in the fallback a first visit can draw).
+    for (const chip of before)
+      expect(chip.slack, chip.name).toBeLessThanOrEqual(chip.medium + 1);
+
+    await page.getByRole("button", { name: "Open seats" }).click();
+    await page.getByRole("button", { name: "Fits my schedule" }).click();
+    expect((await chipFits(page)).map((c) => c.width)).toEqual(
+      before.map((c) => c.width),
+    );
+    await page.getByRole("button", { name: "Level" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+    await page.keyboard.press("Escape");
+    const one = page.getByRole("button", { name: "Level: 400s" });
+    await expect(one).toBeVisible();
+    await expect(one.locator(":scope > :not([aria-hidden])")).toHaveText(
+      "400s",
+    );
+    await one.click();
+    await page.getByRole("menuitemcheckbox", { name: "300-level" }).click();
+    await page.keyboard.press("Escape");
+    const two = page.getByRole("button", { name: "Level: 300s, 400s" });
+    await expect(two).toBeVisible();
+    await expect(two.locator(":scope > :not([aria-hidden])")).toHaveText(
+      "300s, 400s",
+    );
+    const after = await chipFits(page);
+    // Every chip but Level the width it was; Level its words'.
+    expect(after.slice(0, 4).map((c) => c.width)).toEqual(
+      before.slice(0, 4).map((c) => c.width),
+    );
+    for (const chip of after)
+      expect(chip.slack, chip.name).toBeLessThanOrEqual(chip.medium + 1);
+    // The count alone: the chips say what's on.
+    await expect(page.getByTestId("result-count")).toHaveText(
+      /^\d+ courses?(\s· \d+ not offered this term)?$/,
+    );
+  });
+
+  // A pick in a chip's menu moves nothing beside or under the open menu: the
+  // chip keeps its words and width and turns on (its check) at once, the
+  // menu's row saying what was picked, and the results bar keeps its
+  // height, so the list stays put; the chip says its picks, at their width,
+  // as the menu closes, the row settling in one step (the owner, round 13;
+  // docs/RULES.md, R-A; review round 12: "2 credits" widened Credits 103 to
+  // 113px under the menu and moved the results 32px; round 13: words cut to
+  // "2 cred…" read as broken, and the count going from two lines to one
+  // moved the first result 216 to 200).
+  test("a chip's row and the results hold still while its menu is open, and the chip says its picks as it closes", async ({
+    page,
+  }) => {
+    await page.keyboard.press("/");
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    await page.getByRole("button", { name: "Level" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "300-level" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Level: 300s, 400s" }),
+    ).toBeVisible();
+    const layout = () =>
+      page.evaluate(`(() => {
+        const row = document.querySelector("[data-testid='search-filters']");
+        const count = document.querySelector("[data-testid='result-count']");
+        const first = document.querySelector("#search-results [role='option']");
+        const credits = [...row.querySelectorAll("[data-chip]")].find((c) =>
+          (c.getAttribute("aria-label") ?? "").startsWith("Credits"));
+        return {
+          row: Math.round(row.getBoundingClientRect().height),
+          results: Math.round(count.getBoundingClientRect().top),
+          first: Math.round(first.getBoundingClientRect().top),
+          credits: Math.round(credits.getBoundingClientRect().width),
+        };
+      })()`);
+    const before = await layout();
+    const credits = page.locator("[data-chip][aria-label^='Credits']");
+    const words = credits.locator(":scope > :not([aria-hidden])");
+    const check = credits.locator("[data-chip-check]").first();
+    await credits.click();
+    await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "2 credits" }),
+    ).toBeChecked();
+    // On at once; its words as they were, never cut.
+    await expect(check).toHaveAttribute("data-chip-check", "on");
+    await expect(words).toHaveText("Credits");
+    expect(await layout(), "one pick, menu open").toEqual(before);
+    await page.getByRole("menuitemcheckbox", { name: "3 credits" }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "3 credits" }),
+    ).toBeChecked();
+    await expect(words).toHaveText("Credits");
+    expect(await layout(), "two picks, menu open").toEqual(before);
+    expect(
+      await words.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      "the chip's words are whole",
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    const picked = page.getByRole("button", { name: "Credits: 2, 3" });
+    await expect(picked.locator(":scope > :not([aria-hidden])")).toHaveText(
+      "2, 3 credits",
+    );
+    // Closed, the chip hugs its words again.
+    await expect
+      .poll(() =>
+        picked.evaluate((chip) => {
+          const words = chip.querySelector(":scope > :not([aria-hidden])");
+          return words ? words.scrollWidth <= words.clientWidth : false;
+        }),
+      )
+      .toBe(true);
+  });
+
+  // Review round 13, at the reviewer's 1920px: "75 courses · 3 not offered
+  // this term" takes two lines beside Sort; "2 credits" brought it to one,
+  // "7 courses", and the first result rose 216 to 200 beside the open menu.
+  // The results bar keeps its height until the menu closes.
+  test("the results don't move under an open chip menu when the count loses a line", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.keyboard.press("/");
+    await searchBox(page).fill("CMSC");
+    await expect(results(page)).toBeVisible();
+    const count = page.getByTestId("result-count");
+    const first = results(page).getByRole("option").first();
+    const top = async () => Math.round((await first.boundingBox())?.y ?? -1);
+    const lines = async () =>
+      // Its 6px above and below, then 16px lines.
+      Math.round((((await count.boundingBox())?.height ?? 0) - 12) / 16);
+    const before = { top: await top(), lines: await lines() };
+    await page.locator("[data-chip][aria-label^='Credits']").click();
+    await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
+    await expect(count).toHaveText(/^\d+ courses?$/);
+    expect(await top(), "the first result, menu open").toBe(before.top);
+    await page.keyboard.press("Escape");
+    // Closed, the bar takes the count's one line.
+    await expect.poll(top).toBeLessThan(before.top);
+    expect(before.lines, "the count took two lines to begin with").toBe(2);
+  });
+
+  // Two lines of chips at the 320px sidebar, never Level alone on a third,
+  // and a result line that wraps rather than stopping short ("5 not
+  // offered thi…"; review round 8).
+  test("at the 320px sidebar, the chips take two lines and the result line is whole", async ({
+    page,
+  }) => {
+    await page.getByRole("separator", { name: "Sidebar width" }).focus();
+    await page.keyboard.press("Home");
+    await expect
+      .poll(async () =>
+        Math.round(
+          (
+            await page
+              .getByRole("complementary", { name: "Sidebar" })
+              .boundingBox()
+          )?.width ?? 0,
+        ),
+      )
+      .toBe(320);
+    await page.keyboard.press("/");
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    await page.getByRole("button", { name: "Level" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Level: 400s" }),
+    ).toBeVisible();
+    for (const on of [false, true]) {
+      if (on) await page.getByRole("button", { name: "Open seats" }).click();
+      const chips = await chipFits(page);
+      expect(new Set(chips.map((c) => c.top)).size, `${on}`).toBe(2);
+      const line = await resultLine(page);
+      expect(line.cut, line.text).toBe(false);
+      expect(line.overflows, line.text).toBe(false);
     }
   });
+
+  // Sort and Clear
+  // filters keep to the count's line at every width: they sat on a second
+  // line of their own, and at 360px the line took exactly its 327px. Where
+  // the words don't fit beside them, the words wrap (review round 9).
+  for (const width of [320, 360, 480]) {
+    test(`at the ${width}px sidebar, Sort and Clear stay on the line the result words name`, async ({
+      page,
+    }) => {
+      const handle = page.getByRole("separator", { name: "Sidebar width" });
+      if (width === 360) await handle.dblclick();
+      else {
+        await handle.focus();
+        await page.keyboard.press(width === 320 ? "Home" : "End");
+      }
+      await expect
+        .poll(async () =>
+          Math.round(
+            (
+              await page
+                .getByRole("complementary", { name: "Sidebar" })
+                .boundingBox()
+            )?.width ?? 0,
+          ),
+        )
+        .toBe(width);
+      await page.keyboard.press("/");
+      await searchBox(page).fill("cmsc");
+      await expect(results(page)).toBeVisible();
+      await page.getByRole("button", { name: "Level" }).click();
+      await page.getByRole("menuitemcheckbox", { name: "400-level" }).click();
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Open seats" }).click();
+      await expect(
+        page.getByRole("button", { name: "Clear filters" }),
+      ).toBeVisible();
+      const bar = await page.getByTestId("results-bar").evaluate((el) => {
+        const count = el.querySelector<HTMLElement>(
+          "[data-testid=result-count]",
+        );
+        // Its first words: the first text in it, its phrases being boxes.
+        const walker = count
+          ? document.createTreeWalker(count, NodeFilter.SHOW_TEXT)
+          : null;
+        let text = walker?.nextNode() ?? null;
+        while (text && !text.textContent?.trim())
+          text = walker?.nextNode() ?? null;
+        const range = document.createRange();
+        if (text) range.selectNodeContents(text);
+        const first = [...range.getClientRects()][0];
+        return {
+          // The middle of the words' first line, and each button's.
+          words: first ? first.top + first.height / 2 : -1,
+          buttons: [...el.querySelectorAll("button")].map((b) => {
+            const r = b.getBoundingClientRect();
+            return {
+              name: b.getAttribute("aria-label") ?? "",
+              middle: r.top + r.height / 2,
+            };
+          }),
+        };
+      });
+      expect(bar.buttons.map((b) => b.name)).toEqual([
+        "Clear filters",
+        expect.stringMatching(/^Sort: /),
+      ]);
+      for (const b of bar.buttons)
+        expect(Math.abs(b.middle - bar.words), b.name).toBeLessThanOrEqual(2);
+      const line = await resultLine(page);
+      expect(line.cut, line.text).toBe(false);
+      expect(line.overflows, line.text).toBe(false);
+      // The count alone: the chips say what's on (review round 11).
+      await expect(page.getByTestId("result-count")).toHaveText(
+        /^\d+ courses?(\s· \d+ not offered this term)?$/,
+      );
+    });
+  }
 
   test("a professor's name stays whole beside their rating", async ({
     page,
@@ -260,9 +598,9 @@ test.describe("desktop", () => {
     await expect(only).toContainText("TuTh 12:30–1:45pm");
     await expect(only).toContainText("ESJ 1309");
     await only.getByRole("button", { name: "Add 0101" }).click();
-    await expect(only).toContainText("In Plan A");
+    await expect(only).toContainText("In Schedule A");
     await expect(
-      only.getByRole("button", { name: "Remove 0101 from Plan A" }),
+      only.getByRole("button", { name: "Remove 0101 from Schedule A" }),
     ).toBeVisible();
 
     // Many: one list (nobody's named yet), your section pinned on top.
@@ -278,7 +616,9 @@ test.describe("desktop", () => {
       .locator('[data-section="0101"]')
       .getByRole("button", { name: "Add 0101" })
       .click();
-    await expect(page.getByTestId("your-section")).toContainText("In Plan A");
+    await expect(page.getByTestId("your-section")).toContainText(
+      "In Schedule A",
+    );
     const rows = sections.locator("[data-section]");
     const before = await rows.count();
     await page.getByRole("button", { name: "Only fits" }).click();
@@ -301,6 +641,22 @@ test.describe("phone", () => {
     }),
   );
 
+  // A 320px phone: two lines of chips, and the result line whole.
+  test("at 320px, the chips take two lines and the result line is whole", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await searchTab(page).tap();
+    await searchBox(page).fill("cmsc");
+    await expect(results(page)).toBeVisible();
+    const chips = await chipFits(page);
+    expect(chips).toHaveLength(5);
+    expect(new Set(chips.map((c) => c.top)).size).toBe(2);
+    const line = await resultLine(page);
+    expect(line.cut, line.text).toBe(false);
+    expect(line.overflows, line.text).toBe(false);
+  });
+
   test("search and open a course in the drawer", { tag: "@phone" }, async ({
     page,
   }) => {
@@ -321,9 +677,10 @@ test.describe("phone", () => {
       drawer.getByRole("heading", { name: "Algorithms" }),
     ).toBeVisible();
     await expect(drawer.getByTestId("sections")).toBeVisible();
-    // A phone says tap (QA S12).
+    // A phone says tap (QA S12), in the hint's short form: its one line
+    // has no room for the whole words (docs/RULES.md, L9).
     await expect(
-      page.getByText("Showing every section of CMSC351. Tap one to switch."),
+      page.getByText("Every section of CMSC351 · tap one to switch"),
     ).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -338,7 +695,7 @@ test.describe("phone", () => {
     const drawer = page.locator("[data-workbench-drawer]");
     const row = drawer.getByTestId("sections").locator('[data-section="0102"]');
     await row.getByRole("button", { name: "Add 0102" }).tap();
-    await expect(row).toContainText("In Plan A");
+    await expect(row).toContainText("In Schedule A");
     // QA S13: its 12:30 and 1pm classes landed under the drawer.
     const top = async () => (await drawer.boundingBox())?.y ?? 0;
     await expect

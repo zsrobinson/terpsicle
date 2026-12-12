@@ -85,6 +85,8 @@ function SampleRow({
     <ListRow
       as="li"
       state={picked ? "current" : undefined}
+      // A choice: the picked one is medium with a check, the rest regular.
+      choice
       secondary={facts}
       className="relative hover:bg-hover"
     >
@@ -95,7 +97,7 @@ function SampleRow({
           data-sample={id}
           onClick={() => onPick(id)}
           // The whole row picks it.
-          className="block w-full text-left font-medium text-sm after:absolute after:inset-0"
+          className="block w-full text-left text-sm after:absolute after:inset-0"
         >
           {name}
         </button>

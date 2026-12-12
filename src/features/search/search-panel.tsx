@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Bookmark, ChevronDown, X } from "lucide-react";
 import {
   type ReactNode,
@@ -36,7 +37,6 @@ import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
-
 import {
   useActiveTerm,
   useCurrentPlan,
@@ -50,12 +50,16 @@ import {
   ActionMenuRadioItem,
   usePhoneMenus,
 } from "~/ui/action-menu";
+import { Button, buttonVariants } from "~/ui/button";
 import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
 } from "~/ui/course-search";
 import { FilterChips, type FilterName, TOKEN_CHIP } from "~/ui/filter-chips";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { ROW_GAP_PX } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { useTermSearch } from "./search-store";
@@ -75,6 +79,8 @@ import { useNotOffered } from "./use-not-offered";
 
 /** Every result row has the same height, so the list can be windowed. */
 export const ROW_HEIGHT = 72;
+/** A row and the kit's gap under it (docs/RULES.md, R2): where the next starts. */
+const ROW_PITCH = ROW_HEIGHT + ROW_GAP_PX;
 const OVERSCAN = 6;
 
 export function SearchPanel() {
@@ -87,6 +93,32 @@ export function SearchPanel() {
   const info = useSearchInfo(termId);
   const inputRef = useFocusRequest<HTMLInputElement>("search");
   const [active, setActive] = useState(-1);
+  // While a chip's menu is open, the results bar keeps the height and lines
+  // it had as the menu opened, so the list under the menu never moves as
+  // the picks narrow it (docs/RULES.md, R-A; review round 13: "2 credits"
+  // took the count from two lines to one and moved the first result 216 to
+  // 200). A count that would need another line shows the lines it had until
+  // the menu closes.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [heldBar, setHeldBar] = useState<{
+    height: number;
+    lines: number;
+  } | null>(null);
+  const holdBar = (open: boolean) => {
+    const bar = barRef.current;
+    const line = bar?.querySelector<HTMLElement>("[data-phrase-line]");
+    setHeldBar(
+      open && bar && line
+        ? {
+            height: bar.getBoundingClientRect().height,
+            lines: Math.max(
+              1,
+              Math.round(line.getBoundingClientRect().height / PHRASE_LINE_PX),
+            ),
+          }
+        : null,
+    );
+  };
   const courses = results.status === "ready" ? results.courses : NO_COURSES;
   // Courses the term doesn't have, greyed after its own (./use-not-offered).
   const notOffered = useNotOffered(termId, query, filters);
@@ -182,6 +214,7 @@ export function SearchPanel() {
         <FilterChips
           filters={filters}
           onChange={(next, name) => changeFilters(next, name, "chip")}
+          onMenuOpenChange={holdBar}
         />
       </div>
       {results.status === "idle" ? (
@@ -208,36 +241,55 @@ export function SearchPanel() {
         />
       ) : (
         <>
-          {/* Always there with results, so the list never jumps when a filter goes on. */}
-          <div className="flex h-8 shrink-0 items-center gap-2 px-4 text-muted text-xs">
-            {/* One line: each such row names the term, so this needn't. */}
-            <span className="tnum mr-auto min-w-0 truncate">
-              {courses.length} {courses.length === 1 ? "course" : "courses"}
-              {notOffered.length > 0
-                ? ` · ${notOffered.length} not offered this term`
-                : null}
+          {/* Always there with results, so the list never jumps when a filter
+              goes on. Sort and Clear filters keep to the count's line, its
+              top right; where the words don't fit beside them, the words
+              wrap under themselves, never cut short ("5 not offered thi…",
+              review round 8) and never pushing the buttons onto a line of
+              their own (review round 9). */}
+          <div
+            ref={barRef}
+            data-testid="results-bar"
+            className="flex min-h-8 shrink-0 items-start gap-x-2 px-4 py-0.5 text-muted text-xs"
+            style={heldBar ? { minHeight: heldBar.height } : undefined}
+          >
+            {/* Its first line centered on the 28px buttons beside it. */}
+            <span
+              data-testid="result-count"
+              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 leading-4"
+            >
+              <PhraseLine
+                phrases={resultWords(courses.length, notOffered.length)}
+                lines={heldBar?.lines}
+              />
             </span>
-            {isFiltering(filters) ? (
-              <WithTooltip label="Turn every filter off">
-                <button
-                  type="button"
-                  onClick={() => setFilters(termId, NO_FILTERS)}
-                  className="flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg"
-                >
-                  <X size={11} aria-hidden="true" />
-                  Clear filters
-                </button>
-              </WithTooltip>
-            ) : null}
-            <SortMenu
-              termId={termId}
-              sort={sort}
-              courses={courses}
-              onSort={(next) => {
-                track("search_sorted", { sort: next });
-                pickSort(termId, next);
-              }}
-            />
+            <span className="flex shrink-0 items-center gap-1">
+              {/* Its room is held while no filter's on, so turning one on
+                  never moves Sort or rewraps the line. */}
+              {isFiltering(filters) ? (
+                <WithTooltip label="Turn every filter off">
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="Clear filters"
+                    onClick={() => setFilters(termId, NO_FILTERS)}
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                </WithTooltip>
+              ) : (
+                <span aria-hidden="true" className="size-7 shrink-0" />
+              )}
+              <SortMenu
+                termId={termId}
+                sort={sort}
+                courses={courses}
+                onSort={(next) => {
+                  track("search_sorted", { sort: next });
+                  pickSort(termId, next);
+                }}
+              />
+            </span>
           </div>
           <ResultList
             courses={courses}
@@ -250,6 +302,53 @@ export function SearchPanel() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The line over the results' phrases: how many, and how many more aren't
+ * offered this term. Not the filters that are on: their chips say what
+ * they picked ("400s"), and the line naming them again only repeated them
+ * (the owner, review round 11).
+ */
+export function resultWords(count: number, notOffered: number): string[] {
+  return [
+    `${count} ${count === 1 ? "course" : "courses"}`,
+    ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
+  ];
+}
+
+/** The result line's leading (`leading-4`). */
+const PHRASE_LINE_PX = 16;
+
+/**
+ * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md,
+ * R-E): "Fits my / schedule" broke one at the 360px sidebar (review round
+ * 10). Each separator leads its phrase in a 12px slot, and the line is
+ * pulled 12px left inside a box that clips there, so the separator of a
+ * phrase that starts a line is out of sight: no line starts or ends on one.
+ */
+function PhraseLine({
+  phrases,
+  lines,
+}: {
+  phrases: readonly string[];
+  /** At most this many lines, the rest out of sight (a held bar's). */
+  lines?: number;
+}) {
+  return (
+    <span
+      data-phrase-line=""
+      className={cn("-ml-3 flex flex-wrap", lines && "overflow-hidden")}
+      style={lines ? { maxHeight: lines * PHRASE_LINE_PX } : undefined}
+    >
+      {phrases.map((phrase, i) => (
+        <span key={phrase} data-phrase="" className="whitespace-nowrap">
+          <span className="inline-block w-3">{i > 0 ? "\u00a0· " : null}</span>
+          {phrase}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -307,13 +406,18 @@ function SortMenu({
       align="end"
       className="w-64"
       trigger={
+        // The kit's outline button at the chips' 28px and 14px, as every
+        // jump and menu in a sidebar's header bands is (docs/RULES.md, C1).
         <button
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
-          className="-mr-1.5 flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "whitespace-nowrap pr-2",
+          )}
         >
           Sort: {SORT_NAMES[sort]}
-          <ChevronDown size={10} aria-hidden="true" />
+          <ChevronDown aria-hidden="true" />
         </button>
       }
     >
@@ -446,21 +550,34 @@ function ResultList({
     return () => observer.disconnect();
   }, []);
 
+  // A row the pointer made active is already under it: it never scrolls
+  // (a half-shown last row slid up under the pointer). The keyboard's does.
+  const fromPointer = useRef(false);
+  const hover = (index: number) => {
+    // Only a change runs the effect that clears the flag.
+    if (index !== active) fromPointer.current = true;
+    onHover(index);
+  };
+
   // Keep the keyboard's row on screen.
   useEffect(() => {
     const el = ref.current;
+    if (fromPointer.current) {
+      fromPointer.current = false;
+      return;
+    }
     if (!el || active < 0) return;
-    const top = active * ROW_HEIGHT;
+    const top = active * ROW_PITCH;
     if (top < el.scrollTop) el.scrollTop = top;
     else if (top + ROW_HEIGHT > el.scrollTop + el.clientHeight)
       el.scrollTop = top + ROW_HEIGHT - el.clientHeight;
   }, [active]);
 
   const total = courses.length + notOffered.length;
-  const first = Math.max(0, Math.floor(view.top / ROW_HEIGHT) - OVERSCAN);
+  const first = Math.max(0, Math.floor(view.top / ROW_PITCH) - OVERSCAN);
   const last = Math.min(
     total,
-    Math.ceil((view.top + view.height) / ROW_HEIGHT) + OVERSCAN,
+    Math.ceil((view.top + view.height) / ROW_PITCH) + OVERSCAN,
   );
 
   return (
@@ -478,7 +595,9 @@ function ResultList({
       }
       onPointerLeave={() => setHoverCourse(null)}
     >
-      <div style={{ height: total * ROW_HEIGHT }} className="relative">
+      <div style={{ height: total * ROW_PITCH }} className={GLIDE_GROUP}>
+        {/* Hover glides from result to result (~/ui/glide). */}
+        <GlideFill />
         {courses.slice(first, last).map((course, i) => {
           const index = first + i;
           return (
@@ -492,7 +611,7 @@ function ResultList({
               active={index === active}
               onOpen={() => onOpen(index)}
               onHover={() => {
-                onHover(index);
+                hover(index);
                 setHoverCourse(course.code);
               }}
             />
@@ -513,7 +632,7 @@ function ResultList({
                 active={index === active}
                 onOpen={() => onOpen(index)}
                 onHover={() => {
-                  onHover(index);
+                  hover(index);
                   setHoverCourse(null);
                 }}
               />
@@ -581,10 +700,10 @@ function ResultRow({
       }}
       state={active ? "previewed" : undefined}
       className="absolute inset-x-0 cursor-pointer hover:bg-hover"
-      style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
+      style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
       trail={
         inPlan === "placed" ? (
-          <span className="text-muted text-xs">In plan</span>
+          <span className="text-muted text-xs">In schedule</span>
         ) : inPlan === "bookmarked" ? (
           <span className="flex items-center gap-1 text-muted text-xs">
             <Bookmark size={11} fill="currentColor" aria-hidden />
@@ -638,7 +757,7 @@ function NotOfferedRow({
         }}
         state={active ? "previewed" : undefined}
         className="absolute inset-x-0 cursor-pointer text-muted hover:bg-hover"
-        style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
+        style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
       />
     </WithTooltip>
   );
@@ -704,7 +823,10 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(q)}
-                className="flex h-6 items-center rounded-full bg-hover px-2.5 text-fg text-xs transition-colors hover:bg-accent-soft max-md:h-8"
+                className={cn(
+                  "flex h-6 items-center bg-hover px-2.5 text-fg text-xs transition-colors hover:bg-accent-soft max-md:h-8",
+                  RADIUS.control,
+                )}
               >
                 {q}
               </button>
@@ -732,7 +854,7 @@ function SearchHints({ onPick }: { onPick: (query: string) => void }) {
 const FILTER_WORDS: Record<FilterName, string> = {
   "gen-eds": "the Gen-eds filter",
   credits: "the Credits filter",
-  fits: "Fits my plan",
+  fits: "Fits my schedule",
   "open-seats": "Open seats",
   level: "the Level filter",
 };
@@ -762,7 +884,7 @@ function without(filters: SearchFilters, name: FilterName): SearchFilters {
   }
 }
 
-/** Says what to change: "No courses match "xyz" with Fits my plan on. Turn it off?" */
+/** Says what to change: "No courses match "xyz" with Fits my schedule on. Turn it off?" */
 function NoResults({
   query,
   filters,

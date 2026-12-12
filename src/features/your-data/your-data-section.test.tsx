@@ -26,7 +26,7 @@ function prepared(): Extract<PreparedImport, { status: "ok" }> {
   const file = buildDataExport({
     from: "browser",
     tables: aSyncedTables({
-      plans: [aPlan({ id: "plan_theirs_c", name: "Plan C" })],
+      plans: [aPlan({ id: "plan_theirs_c", name: "Schedule C" })],
     }),
     account: null,
     now: NOW,
@@ -42,8 +42,8 @@ function prepared(): Extract<PreparedImport, { status: "ok" }> {
     status: "ok",
     file,
     plan,
-    summary: "Adds 1 plan.",
-    names: ["Plan C · Spring 2027"],
+    summary: "Adds 1 schedule.",
+    names: ["Schedule C · Spring 2027"],
   };
 }
 
@@ -108,8 +108,8 @@ describe("Your data", () => {
       screen.getByTitle("Choose a Terpsicle data file (.json)"),
       jsonFile(),
     );
-    expect(await screen.findByText("Adds 1 plan.")).toBeVisible();
-    expect(screen.getByText("Plan C · Spring 2027")).toBeVisible();
+    expect(await screen.findByText("Adds 1 schedule.")).toBeVisible();
+    expect(screen.getByText("Schedule C · Spring 2027")).toBeVisible();
     // Nothing is added until asked.
     expect(actions.applyImport).not.toHaveBeenCalled();
 
@@ -120,8 +120,8 @@ describe("Your data", () => {
       signedIn: true,
       todo: true,
     });
-    expect(await screen.findByText("Added 1 plan")).toBeVisible();
-    expect(screen.queryByText("Adds 1 plan.")).toBeNull();
+    expect(await screen.findByText("Added 1 schedule")).toBeVisible();
+    expect(screen.queryByText("Adds 1 schedule.")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(actions.undoApplied).toHaveBeenCalledWith(applied);
   });
@@ -161,7 +161,7 @@ describe("Your data", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Cancel" }),
     );
-    expect(screen.queryByText("Adds 1 plan.")).toBeNull();
+    expect(screen.queryByText("Adds 1 schedule.")).toBeNull();
     expect(actions.applyImport).not.toHaveBeenCalled();
   });
 

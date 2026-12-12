@@ -11,7 +11,8 @@ export const HERO = {
   /** Under the buttons, signed out. */
   note: "Schedule and Plan work without an account.",
   /** Under the button, signed in: never ask someone to sign in again. */
-  noteSignedIn: "You're signed in, so your plans sync to your account.",
+  noteSignedIn:
+    "You're signed in, so your schedules and plans sync to your account.",
 };
 
 export interface Step {
@@ -105,9 +106,9 @@ export const FACTS = {
     {
       id: "account",
       title: "No account to start",
-      body: "Schedule and Plan keep your plans in this browser. Sign in with your UMD Google account to sync them and to use Chat, Todo and seat alerts.",
+      body: "Schedule and Plan keep your schedules and plans in this browser. Sign in with your UMD Google account to sync them and to use Chat, Todo and seat alerts.",
       signedIn:
-        "You're signed in, so your plans sync, and Chat, Todo and seat alerts are on.",
+        "You're signed in, so your schedules and plans sync, and Chat, Todo and seat alerts are on.",
     },
     {
       id: "data",
@@ -124,4 +125,4 @@ export const FACTS = {
 
 /** Under the product screen: it's a sample, and nothing leaves the page. */
 export const SCREEN_CAPTION =
-  "A sample: Plan A for Spring 2027, as the scheduler shows it. Nothing here is saved or sent.";
+  "A sample: Schedule A for Spring 2027, as the scheduler shows it. Nothing here is saved or sent.";

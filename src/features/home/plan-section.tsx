@@ -23,6 +23,8 @@ import { HomeMeter } from "./meter";
 import { fourYearCoursesQuery } from "./queries";
 import {
   HOME_ROW,
+  HOME_ROW_TARGET,
+  HomeList,
   HomeNote,
   HomeSection,
   homeLinkClicked,
@@ -84,10 +86,11 @@ function FourYearRow({
   }, [doc, lookup, today, calendars]);
 
   return (
-    <ul aria-label={doc.name}>
+    <HomeList label={doc.name}>
       <ListRow
         as="li"
-        className={`${HOME_ROW} relative hover:bg-hover`}
+        className={`${HOME_ROW} relative`}
+        {...HOME_ROW_TARGET}
         secondary={
           line ? (
             <span className="tnum" data-figure="GenEds">
@@ -121,7 +124,7 @@ function FourYearRow({
           </Link>
         </WithTooltip>
       </ListRow>
-    </ul>
+    </HomeList>
   );
 }
 

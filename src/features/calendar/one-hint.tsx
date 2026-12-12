@@ -1,4 +1,6 @@
+import { cn } from "cn";
 import { useEffect, useId, useState } from "react";
+import { HintWords } from "~/components/workbench/canvas-hint";
 import {
   chooseHint,
   dismissedHints,
@@ -17,6 +19,7 @@ import { useScheduleView } from "~/features/schedule/schedule-view";
 import { useIsMobile, usePressWord } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
 import { Kbd } from "~/ui/kbd";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // One hint at a time (21B, the owner's pick, 2026-12-07; docs/decisions.md,
@@ -57,30 +60,88 @@ export function useOneHint(facts: HintFacts | null): HintId | null {
   return chooseHint(facts, new Set([...dismissedHints(prefs), ...done]));
 }
 
-/** What a hint says, in plain words: on the card and to a screen reader. */
-function useHintWords(id: HintId): { words: string; tab?: string } {
+/** A hint's words, and fewer for a 768px calendar, and fewer still for a 320px phone. */
+interface HintText {
+  words: string;
+  short: string;
+  shortest: string;
+}
+
+const NUMBER_WORDS = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+];
+
+/**
+ * The overlap hint's words, from the count Problems lists (review round 13:
+ * "Two things on your week overlap" beside five overlaps in Problems). One
+ * overlap is two things; more are counted as Problems counts them.
+ */
+export function overlapHintWords(overlaps: number): HintText {
+  if (overlaps <= 1)
+    return {
+      words: "Two things on your week overlap. Problems says which.",
+      short: "Two things overlap. See Problems.",
+      shortest: "Two things overlap.",
+    };
+  return {
+    words: `${NUMBER_WORDS[overlaps] ?? overlaps} overlaps on your week. Problems lists them.`,
+    short: `${overlaps} overlaps. See Problems.`,
+    shortest: `${overlaps} overlaps.`,
+  };
+}
+
+/**
+ * What a hint says, in plain words: on the card and to a screen reader;
+ * and in fewer, for a calendar too narrow for them on one line (768px, a
+ * phone; review round 12), where the card says `short`. `overlaps` is the
+ * plan's overlaps, as Problems lists them.
+ */
+function useHintWords(
+  id: HintId,
+  overlaps: number,
+): HintText & { tab?: string } {
   const press = usePressWord();
   const phone = useIsMobile();
   switch (id) {
     case "overlap":
-      return {
-        words: "Two things on your week overlap. Problems says which.",
-        tab: "3",
-      };
+      return { ...overlapHintWords(overlaps), tab: "3" };
     case "walk":
+      // Only a tight or not-enough walk is drawn: a pill where it fits its
+      // gap, else a warning badge on the class it goes to (T9). Shown only
+      // while one is.
       return {
-        words: `The pills between classes are your walks. ${press} one for the route.`,
+        words: `The pills and warnings on your week are walks with little time. ${press} one for the route.`,
+        short: "Pills and warnings are walks with little time.",
+        shortest: "Pills and warnings are tight walks.",
       };
     case "class":
       // A phone's tap opens the course; elsewhere a click pops its tools.
-      return {
-        words: phone
-          ? "Tap a class to see its other sections."
-          : `${press} a class for its sections, color and more.`,
-      };
+      return phone
+        ? {
+            words: "Tap a class to see its other sections.",
+            short: "Tap a class for its sections.",
+            shortest: "Tap a class for more.",
+          }
+        : {
+            words: `${press} a class for its sections, color and more.`,
+            short: `${press} a class for its sections.`,
+            shortest: `${press} a class for more.`,
+          };
     case "register":
       return {
         words: "Registered for a class? Check it off in Register.",
+        short: "Registered? Check it off in Register.",
+        shortest: "Check off classes in Register.",
         tab: "7",
       };
   }
@@ -90,34 +151,53 @@ function useHintWords(id: HintId): { words: string; tab?: string } {
  * The hint's card content, for `CanvasHint`. "Got it" closes it for good;
  * focus then goes back to the week, not to the page's top.
  */
-export function OneHint({ id }: { id: HintId }) {
-  const { words, tab } = useHintWords(id);
+export function OneHint({ id, overlaps }: { id: HintId; overlaps: number }) {
+  const { words, short, shortest, tab } = useHintWords(id, overlaps);
   const wordsId = useId();
   return (
     <div
       data-one-hint={id}
-      className="flex min-w-0 flex-1 animate-in items-center gap-2 text-xs duration-(--dur-quick) fade-in-0 motion-reduce:animate-none"
+      // Drawn with its words, in one frame: no fade (owner, review round 13).
+      className="flex min-w-0 flex-1 items-center gap-2 text-xs"
     >
       <span
         aria-hidden="true"
-        className="size-2 shrink-0 rounded-full border border-hairline-strong"
+        className={cn(
+          "size-2 shrink-0 border border-hairline-strong",
+          RADIUS.dot,
+        )}
       />
-      <span
+      <HintWords
         id={wordsId}
-        className="line-clamp-2 min-w-0 flex-1 leading-snug md:truncate md:leading-normal"
-      >
-        {words}
-        {tab ? (
-          // The rail's shortcut, where there's a keyboard to press it.
-          <Kbd aria-hidden="true" className="ml-1.5 max-md:hidden">
-            {tab}
-          </Kbd>
-        ) : null}
-      </span>
+        words={
+          <>
+            {words}
+            {tab ? (
+              // The rail's shortcut, said as one (a bare "3" beside the
+              // words read as a count), only where there's a keyboard to
+              // press it: never on a touch screen or a phone, which get the
+              // words alone.
+              <span
+                aria-hidden="true"
+                data-hint-shortcut=""
+                className="ml-1.5 text-muted max-md:hidden pointer-coarse:hidden"
+              >
+                Press <Kbd>{tab}</Kbd>
+              </span>
+            ) : null}
+          </>
+        }
+        short={short}
+        shortest={shortest}
+      />
       <WithTooltip label="Don't show this hint again">
         <Button
           size="xs"
           variant="outline"
+          // Its small size on a phone too, its 44px hit area kept (`hit`):
+          // the phone's 32px button made the one-line hint 42px, 8px past
+          // the room the week holds for it (review round 12).
+          className="max-md:min-h-6"
           aria-describedby={wordsId}
           onClick={(event) => {
             const week = event.currentTarget.closest("section");
@@ -146,7 +226,13 @@ const announced = new Set<HintId>();
  * week is, since a live region that appears with its words often isn't read.
  * A hint that comes back (a course closed again) isn't read out again.
  */
-export function OneHintAnnouncer({ id }: { id: HintId | null }) {
+export function OneHintAnnouncer({
+  id,
+  overlaps,
+}: {
+  id: HintId | null;
+  overlaps: number;
+}) {
   const [said, setSaid] = useState<HintId | null>(null);
   useEffect(() => {
     if (id !== null && !announced.has(id)) {
@@ -156,11 +242,11 @@ export function OneHintAnnouncer({ id }: { id: HintId | null }) {
   }, [id, said]);
   return (
     <p className="sr-only" aria-live="polite" aria-atomic="true">
-      {said ? <HintSentence id={said} /> : null}
+      {said ? <HintSentence id={said} overlaps={overlaps} /> : null}
     </p>
   );
 }
 
-function HintSentence({ id }: { id: HintId }) {
-  return <>Hint: {useHintWords(id).words}</>;
+function HintSentence({ id, overlaps }: { id: HintId; overlaps: number }) {
+  return <>Hint: {useHintWords(id, overlaps).words}</>;
 }

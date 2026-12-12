@@ -10,6 +10,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
+import { ConnectionsSkeleton } from "~/components/workbench/travel-skeleton";
 import {
   type Connection,
   parseSectionKey,
@@ -27,8 +28,8 @@ import {
   useTravel,
 } from "~/state/hooks";
 import { Collapse } from "~/ui/collapse";
-import { RowSkeleton } from "~/ui/skeleton";
-import { WithTooltip } from "~/ui/tooltip";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { RADIUS } from "~/ui/radius";
 import { openConnection } from "./actions";
 import {
   BACK_TO_BACK_MINUTES,
@@ -75,20 +76,27 @@ function Settings({
   const setOpen = useTravelSettingsOpen((s) => s.setOpen);
   const id = useId();
   return (
-    <div className="border-hairline border-b">
-      <WithTooltip
-        label={
-          open ? "Hide the settings" : "Change your pace, extra time or routes"
-        }
-      >
+    // No rule of its own: the label under it draws the one between them
+    // (docs/RULES.md, R-D).
+    <div>
+      {/* A list row of one, as every row in the panel (RULES R2, M1): inset
+          8px with the row's corner and the gliding fill, never a square
+          band edge to edge (review round 7). */}
+      <div className={cn(GLIDE_GROUP, "px-2")}>
+        <GlideFill />
+        {/* No tooltip: "Typical pace · … Change" says what it opens (RULES K3). */}
         <button
           type="button"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
-          className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs transition-colors hover:bg-hover"
+          className={cn(
+            "flex w-full items-center gap-2 px-2 py-2 text-left text-xs",
+            RADIUS.row,
+          )}
         >
-          <span className={cn("min-w-0 flex-1 truncate", TEXT.secondary)}>
+          {/* Wraps rather than cuts the settings short (a 320px sidebar). */}
+          <span className={cn("min-w-0 flex-1 text-pretty", TEXT.secondary)}>
             {settingsSummary(travel)}
           </span>
           <span className="flex shrink-0 items-center gap-1 font-medium">
@@ -103,7 +111,7 @@ function Settings({
             />
           </span>
         </button>
-      </WithTooltip>
+      </div>
       <Collapse open={open} speed="slow">
         <div id={id} className="pb-3">
           <TravelSettingsForm travel={travel} />
@@ -127,7 +135,8 @@ function Connections() {
     (connections.length > 0 &&
       (campusState === "idle" || campusState === "loading"));
 
-  if (loading) return <RowSkeleton label="Working out travel times" />;
+  // In the shape of what loads: a group's label over connection rows.
+  if (loading) return <ConnectionsSkeleton />;
   if (connections.length === 0)
     return (
       <section aria-label="Connections">
@@ -143,7 +152,10 @@ function Connections() {
   const near = groups.filter((g) => isBackToBack(g.connection));
   const apart = groups.filter((g) => !isBackToBack(g.connection));
   return (
-    <section aria-label="Connections">
+    // One list, both groups and their labels: hover glides from row to row
+    // (~/ui/glide), waiting over a label.
+    <section aria-label="Connections" className={GLIDE_GROUP}>
+      <GlideFill />
       {near.length > 0 ? (
         <section aria-label="Back to back">
           <SectionHeader title="Back to back" count={near.length} />
@@ -156,15 +168,12 @@ function Connections() {
             title="Longer breaks"
             count={apart.length}
             right={
-              <WithTooltip
-                label={`The calendar marks breaks of ${BACK_TO_BACK_MINUTES} min or less, and any that are tight`}
-              >
-                <span className="text-muted text-xs">
-                  Over {BACK_TO_BACK_MINUTES} min · not on the calendar
-                </span>
-              </WithTooltip>
+              // No tooltip: its words say it (docs/RULES.md, K3), and
+              // between two rows one had nowhere to go but over them.
+              <span className="text-muted text-xs">
+                Over {BACK_TO_BACK_MINUTES} min · not on the calendar
+              </span>
             }
-            className={near.length === 0 ? "border-t-0" : undefined}
           />
           <ConnectionRows groups={apart} openId={openId} />
         </section>
@@ -218,48 +227,48 @@ export function ConnectionRow({
     <ListRow
       as="li"
       state={selected ? "current" : undefined}
-      className="relative hover:bg-hover"
+      className="relative"
     >
-      <WithTooltip label={`${sentence} Click for the route and details.`}>
-        <button
-          type="button"
-          onClick={() => openConnection(c)}
-          data-verdict={c.verdict}
-          aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
-          // The whole row opens the connection.
-          className="block w-full text-left after:absolute after:inset-0"
-        >
-          <span className="flex items-baseline gap-3 text-sm">
-            <span className="min-w-0 flex-1 truncate">
-              <span className="ident font-semibold">{from}</span>
-              <span className="text-muted"> → </span>
-              <span className="ident font-semibold">{to}</span>
-            </span>
-            <span
-              className={cn(
-                "shrink-0 font-medium text-xs",
-                verdictText(c.verdict),
-              )}
-            >
-              {verdictShort(c)}
-            </span>
+      {/* No tooltip: the row says it, and its name reads the sentence
+          (RULES K3). The list's gliding fill is its hover. */}
+      <button
+        type="button"
+        onClick={() => openConnection(c)}
+        data-verdict={c.verdict}
+        aria-label={`${from} to ${to}, ${daysInWords(group.days)}: ${sentence}`}
+        // The whole row opens the connection.
+        className="block w-full text-left after:absolute after:inset-0"
+      >
+        <span className="flex items-baseline gap-3 text-sm">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="ident font-semibold">{from}</span>
+            <span className="text-muted"> → </span>
+            <span className="ident font-semibold">{to}</span>
           </span>
-          <span className="tnum block truncate text-muted text-xs">
-            {days}
-            <MetaSep />
-            <span className="ident">{c.from.building}</span> →{" "}
-            <span className="ident">{c.to.building}</span>
-            {c.walkMinutes !== null ? (
-              <>
-                <MetaSep />
-                {c.walkMinutes} min walk
-              </>
-            ) : null}
-            <MetaSep />
-            {formatDuration(c.gapMinutes)} gap
+          <span
+            className={cn(
+              "shrink-0 font-medium text-xs",
+              verdictText(c.verdict),
+            )}
+          >
+            {verdictShort(c)}
           </span>
-        </button>
-      </WithTooltip>
+        </span>
+        <span className="tnum block truncate text-muted text-xs">
+          {days}
+          <MetaSep />
+          <span className="ident">{c.from.building}</span> →{" "}
+          <span className="ident">{c.to.building}</span>
+          {c.walkMinutes !== null ? (
+            <>
+              <MetaSep />
+              {c.walkMinutes} min walk
+            </>
+          ) : null}
+          <MetaSep />
+          {formatDuration(c.gapMinutes)} gap
+        </span>
+      </button>
     </ListRow>
   );
 }

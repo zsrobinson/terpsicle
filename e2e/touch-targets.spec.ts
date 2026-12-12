@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 // On a phone, every control in the family bar takes a tap anywhere across
 // the bar's height and is never narrower than 24px (WCAG 2.5.8), while its
 // icon keeps its size (docs/ACCESSIBILITY.md, "Touch targets"). The
-// scheduler's bar is the crowded one: the term, the plan tab, New plan,
+// scheduler's bar is the crowded one: the term, the plan tab, New schedule,
 // problems and the account all share 390px.
 
 test.skip(({ isMobile }) => !isMobile, "The hit areas are for touch");

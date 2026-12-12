@@ -14,8 +14,8 @@ const TERM = fixtureTermId;
 const OTHER_TERM = "202608";
 
 const planA = aPlan({ id: "plan_a_000001", order: 0 });
-const planB = aPlan({ id: "plan_b_000001", name: "Plan B", order: 1 });
-const planC = aPlan({ id: "plan_c_000001", name: "Plan C", order: 2 });
+const planB = aPlan({ id: "plan_b_000001", name: "Schedule B", order: 1 });
+const planC = aPlan({ id: "plan_c_000001", name: "Schedule C", order: 2 });
 const fallPlan = aPlan({ id: "plan_fall_0001", termId: OTHER_TERM, order: -5 });
 
 describe("mainPlanFor", () => {

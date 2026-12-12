@@ -433,25 +433,10 @@
     width 0.45s var(--mk-spring),
     height 0.45s var(--mk-spring);
 }
-.mk-pill {
-  border-radius: 9999px;
-}
-/* Below a desktop the blocks are a line tall: the walk's pill sits at their
-   right edge, so it never covers the next class's code, and on a phone it's
-   its glyph alone. */
-@media (max-width: 1023px) {
-  .mk-pill {
-    left: auto;
-    right: 1px;
-    translate: 0 -50%;
-  }
-}
+/* A phone's blocks are a line tall, all code: no room for a walk's badge
+   beside it (week.tsx). */
 @media (max-width: 639px) {
-  .mk-pill {
-    height: 14px;
-    padding-inline: 1px;
-  }
-  .mk-pill-words {
+  .mk-walk-badge {
     display: none;
   }
 }
@@ -497,11 +482,32 @@
   }
 }
 
-/* Two classes side by side fit their codes on one line only once the week
-   is wide; until then, as on a phone, the number goes under the letters. */
-@media (min-width: 1280px) {
-  .mk-block[data-lanes="2"] .mk-code {
-    flex-direction: row;
+/* Two classes side by side are a third of a day wide. Each block says what
+   fits whole inside its 6px of padding, by its own width (a container), as
+   the scheduler's narrow blocks give way: the code on one line where it
+   fits (42px), else the number under the letters; then the start time
+   whole ("9:30am", 36px), else none, as the scheduler says it: never its
+   digits alone ("9:30" beside "10–10:50am", review round 13). Never a
+   room, a kind or a time cut short ("9:30a…", "IRB 0…"), and never a code
+   against the block's edge (review rounds 11 and 12). */
+@media (min-width: 1024px) {
+  .mk-block[data-lanes="2"] {
+    container: mk-lane / inline-size;
+  }
+  .mk-block[data-lanes="2"] .mk-block-place,
+  .mk-block[data-lanes="2"] .mk-block-kind,
+  .mk-block[data-lanes="2"] .mk-block-time {
+    display: none;
+  }
+  @container mk-lane (min-width: 42px) {
+    .mk-block[data-lanes="2"] .mk-code {
+      flex-direction: row;
+    }
+  }
+  @container mk-lane (min-width: 36px) {
+    .mk-block:not([data-size="s"]) .mk-block-time {
+      display: block;
+    }
   }
 }
 
@@ -556,6 +562,21 @@
   left: 0;
   right: 0;
   bottom: 0;
+}
+/* Below a desktop the panel sits in the frame's lower corners: it takes
+   the frame's corner (RADIUS.container, R3), so no square corner pokes past
+   it. On a desktop it sits a pixel inside, a sidebar, square. */
+@media (max-width: 1023px) {
+  .mk-piece-problems > * {
+    overflow: hidden;
+    border-end-start-radius: var(--radius-xl);
+    border-end-end-radius: var(--radius-xl);
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mk-piece-problems > * {
+    border-end-end-radius: 0;
+  }
 }
 /* The step says it's Problems; the list gets the room. */
 .mk-problems-head,
@@ -619,16 +640,21 @@
   .mk-chat-log {
     max-height: 128px;
   }
+  /* Reviews' and Chat's cards keep to the screen's right edge until the
+     page has room past it: the page's 24px gutter is all there is below
+     1280px, and hanging into it put Chat's card (16px further out while
+     it slides in) past the window, so the page scrolled sideways at 1024
+     and 1100px (review round 12). */
   .mk-piece-reviews {
     top: 56px;
-    right: -24px;
+    right: 0;
     width: 300px;
     translate: 0 12px;
     scale: 0.97;
   }
   .mk-piece-chat {
     top: 318px;
-    right: -24px;
+    right: 0;
     width: 284px;
     translate: 16px 0;
   }
@@ -644,11 +670,22 @@
   .mk-piece-plan li:nth-child(n + 4) {
     display: flex;
   }
+  /* Under Plan's card, whose titles wrap whole ("Organization of
+     Programming / Languages" was cut, review round 11). */
   .mk-piece-todo {
-    top: 420px;
+    top: 456px;
     left: -32px;
     width: 336px;
     translate: 0 16px;
+  }
+}
+/* From 1280px the page has room past the screen (the page's gutter and
+   the margin beyond its 1200px), so the right-hand cards hang 24px off it,
+   with 16px still clear of the window while Chat's slides in. */
+@media (min-width: 1280px) {
+  .mk-piece-reviews,
+  .mk-piece-chat {
+    right: -24px;
   }
 }
 

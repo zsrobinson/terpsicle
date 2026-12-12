@@ -18,7 +18,7 @@ import {
   wildcardLabel,
   wildcardNoun,
 } from "~/core/catalog";
-import { defaultCourseColor, resolveCourseColors } from "~/core/color";
+import { COURSE_PALETTE, courseColors } from "~/core/color";
 import {
   addWildcard,
   draftCourseCodes,
@@ -38,6 +38,8 @@ import { newLocalId } from "~/state/ids";
 import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { Chip } from "~/ui/chip";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { CourseField } from "./course-field";
 import type { DraftUpdate } from "./use-draft";
@@ -108,12 +110,15 @@ export function CourseList({
     (c) => !listed.has(c.courseCode),
   );
   // Courses without a stored color still come out distinct in the list.
-  const resolved = resolveCourseColors(
-    [...listed, ...fromPlan.map((c) => c.courseCode)],
+  const resolved = courseColors(
+    [...listed, ...fromPlan.map((c) => c.courseCode)].map((courseCode) => ({
+      courseCode,
+      meetings: [],
+    })),
     colors,
   );
   const facts = (code: CourseCode): Facts => ({
-    color: resolved[code] ?? defaultCourseColor(code, []),
+    color: resolved[code] ?? COURSE_PALETTE[0],
     title: index?.courses.get(code)?.title ?? null,
     missing: complete && index !== undefined && !index.courses.has(code),
   });
@@ -238,8 +243,8 @@ export function CourseList({
           {/* Says what's on screen: a word about optional courses beside
               none sent people looking for one. */}
           {anyOptional
-            ? "Required courses are in every plan. Optional ones join when they fit."
-            : "Every plan will have all of these."}
+            ? "Required courses are in every schedule. Optional ones join when they fit."
+            : "Every schedule will have all of these."}
         </p>
       ) : null}
       <AddFrom
@@ -296,7 +301,7 @@ function AddFrom({
     <div className="flex" data-testid="add-from">
       <ActionMenu
         title="Add courses from"
-        tooltip="Add courses from a plan, or a group to pick from"
+        tooltip="Add courses from a schedule or your four-year plan, or a group to pick from"
         align="start"
         trigger={
           <Button variant="ghost" size="sm" className="-ml-2 text-muted">
@@ -322,7 +327,7 @@ function AddFrom({
               ...fourYear.courses,
               ...fourYear.placeholders.map(wildcardLabel),
             ])}
-            tooltip={`Fills the list from your four-year plan's ${termName} and generates plans`}
+            tooltip={`Fills the list from your four-year plan's ${termName} and generates schedules`}
             onSelect={fourYear.onGenerate}
           >
             Four-year plan, {termName}
@@ -354,16 +359,18 @@ function RequiredButton({
 }) {
   return (
     <WithTooltip label={tip}>
-      <Button
-        variant={required ? "secondary" : "outline"}
-        size="xs"
+      {/* The kit's chip, as every toggle: the check and medium words say
+          it's on, not a fill alone (docs/RULES.md, C1). */}
+      <Chip
+        on={required}
         aria-pressed={required}
         aria-label={`${name}, ${required ? "required" : "optional"}`}
         onClick={onToggle}
-        className={cn("w-[4.75rem]", !required && "text-muted")}
+        // Room for the longer word and the check, so toggling moves nothing.
+        className="min-w-24"
       >
         {required ? "Required" : "Optional"}
-      </Button>
+      </Chip>
     </WithTooltip>
   );
 }
@@ -379,7 +386,7 @@ function RemoveButton({
     <WithTooltip label={label}>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label={label}
         onClick={onRemove}
         className="text-muted"
@@ -391,8 +398,12 @@ function RemoveButton({
 }
 
 /**
- * A row of the list: a mark, the code over its title (whole, wrapping, never
- * cut short), then its state and Remove at the right.
+ * A row of the list: a mark and the code, with its state and Remove at the
+ * right of that line, then its title under them, across the whole row
+ * (whole, wrapping, never cut short). The title gets the row's width rather
+ * than the room beside a 96px "Required": beside it, "Introduction to
+ * Linear Algebra" wrapped at the 320px sidebar while its neighbours didn't
+ * (docs/RULES.md, R-E; review round 8).
  */
 function Row({
   mark,
@@ -417,7 +428,10 @@ function Row({
   };
   return (
     <li
-      className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-hover"
+      className={cn(
+        "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1.5 hover:bg-hover",
+        RADIUS.rowMulti,
+      )}
       data-testid={testId}
       // A finger's tap is for the row's buttons; only a mouse previews.
       onPointerEnter={(e) => {
@@ -427,27 +441,27 @@ function Row({
       onFocus={() => show(ghost ?? null)}
       onBlur={() => show(null)}
     >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="flex size-4 shrink-0 items-center justify-center">
-            {mark}
-          </span>
-          <span
-            className={cn(
-              "ident font-medium text-sm",
-              struck && "text-muted line-through",
-            )}
-          >
-            {name}
-          </span>
-        </span>
-        {detail ? (
-          <span className="block text-pretty pl-6 text-muted text-xs">
-            {detail}
-          </span>
-        ) : null}
+      <span className="flex size-4 items-center justify-center">{mark}</span>
+      <span
+        data-row-name=""
+        className={cn(
+          "ident min-w-0 font-medium text-sm",
+          struck && "text-muted line-through",
+        )}
+      >
+        {name}
       </span>
-      <span className="flex shrink-0 items-center gap-1">{children}</span>
+      <span data-row-actions="" className="flex items-center gap-1">
+        {children}
+      </span>
+      {detail ? (
+        <span
+          data-row-detail=""
+          className="col-start-2 col-end-4 text-pretty text-muted text-xs"
+        >
+          {detail}
+        </span>
+      ) : null}
     </li>
   );
 }
@@ -473,7 +487,9 @@ function CourseRow({
     <Row
       testId={`gen-course-${courseCode}`}
       ghost={missing ? undefined : courseCode}
-      mark={<span className="size-2 rounded-full" style={dotStyle(color)} />}
+      mark={
+        <span className={cn("size-2", RADIUS.dot)} style={dotStyle(color)} />
+      }
       name={courseCode}
       detail={missing ? `Not offered in ${termName}` : title}
       struck={missing}
@@ -484,7 +500,7 @@ function CourseRow({
           required={required}
           tip={
             required
-              ? "Every plan includes it. Click to make it optional."
+              ? "Every schedule includes it. Click to make it optional."
               : "Added when it fits. Click to make it required."
           }
           onToggle={onToggle}
@@ -518,7 +534,7 @@ function wildcardStatus(
         : `${many} of ${matches} ${noun(matches)}`;
   return {
     text: item.required
-      ? `Required: every plan includes ${which}. Click to make it optional.`
+      ? `Required: every schedule includes ${which}. Click to make it optional.`
       : `Optional: ${which}, added when it fits. Click to make it required.`,
     missing: false,
   };
@@ -601,14 +617,17 @@ function PickGroup({
   return (
     <fieldset
       aria-label={`Pick ${count} of these`}
-      className="flex flex-col gap-1 rounded-2xl p-2 ring-1 ring-hairline"
+      className={cn(
+        "flex flex-col gap-1 p-2 ring-1 ring-hairline",
+        RADIUS.denseContainer,
+      )}
     >
       <div className="flex items-center gap-1 pl-1 text-sm">
         <span>Pick</span>
         <WithTooltip label="One fewer">
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label="One fewer"
             disabled={count <= 1}
             onClick={() => setCount(count - 1)}
@@ -620,7 +639,7 @@ function PickGroup({
         <WithTooltip label="One more">
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             aria-label="One more"
             disabled={count >= max}
             onClick={() => setCount(count + 1)}

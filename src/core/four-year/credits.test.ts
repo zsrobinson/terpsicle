@@ -17,6 +17,7 @@ import {
   columnSummary,
   countedEntries,
   creditsHeadline,
+  creditsKnown,
   creditTotals,
   entryCredits,
   supersededAttempts,
@@ -67,6 +68,41 @@ describe("entryCredits", () => {
       4,
     );
     expect(entryCredits(aFourYearCreditEntry(), lookup)).toBe(4);
+  });
+});
+
+describe("creditsKnown, with a department that failed", () => {
+  it("stops waiting on it: no answer is coming", () => {
+    const entries = [aFourYearEntry({ code: "MATH140", credits: null })];
+    expect(creditsKnown(entries, lookup)).toBe(false);
+    expect(creditsKnown(entries, lookup, new Set(["MATH"]))).toBe(true);
+  });
+});
+
+describe("creditsKnown", () => {
+  it("waits on a course whose department hasn't loaded, and nothing else", () => {
+    expect(
+      creditsKnown(
+        [
+          aFourYearEntry({ code: "CMSC131" }),
+          aFourYearWildcardEntry(),
+          aFourYearCreditEntry(),
+        ],
+        lookup,
+      ),
+    ).toBe(true);
+    expect(creditsKnown([aFourYearEntry({ code: "HIST200" })], lookup)).toBe(
+      false,
+    );
+    // Its own credits don't wait on the index.
+    expect(
+      creditsKnown([aFourYearEntry({ code: "HIST200", credits: 3 })], lookup),
+    ).toBe(true);
+    // Loaded, and not in it: 0 credits for good.
+    expect(creditsKnown([aFourYearEntry({ code: "CMSC999" })], lookup)).toBe(
+      true,
+    );
+    expect(creditsKnown([], fourYearCourses([]))).toBe(true);
   });
 });
 

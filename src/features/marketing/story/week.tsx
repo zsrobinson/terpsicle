@@ -1,7 +1,10 @@
 import { cn } from "cn";
-import { Bell, TriangleAlert } from "lucide-react";
+import { Bell } from "lucide-react";
 import type { CSSProperties } from "react";
 import { tintStyle } from "~/features/calendar/tint";
+import { WalkBadgeFace } from "~/features/calendar/walk-face";
+import { meetingKindWords } from "~/features/course-details/words";
+import { RADIUS } from "~/ui/radius";
 import {
   clock,
   clockRange,
@@ -16,9 +19,9 @@ import {
 } from "./plan-a";
 
 // Plan A's week, drawn the way the scheduler draws it (src/features/
-// calendar): square tinted blocks with the code in mono, the times and room
+// calendar): tinted blocks at a block's corner (RADIUS.block) with the code in mono, the times and room
 // under it, overlapping classes side by side, the tight walk as a warning
-// pill between two classes and the Work block hatched. It's a picture, not
+// badge on the class it goes to and the Work block hatched. It's a picture, not
 // the calendar: one label says the whole week to a screen reader, and
 // nothing in it takes a click. Sizes come from marketing.css (`--mk-hour`),
 // so the server's HTML already has the final layout.
@@ -41,7 +44,7 @@ export function weekWords(state: DemoState): string {
   const parts = PLAN_A.map(
     (c) => `${c.code} ${placedSection(state, c.code).code}`,
   );
-  return `Plan A's week: ${parts.join(", ")}, and work on Friday afternoon.`;
+  return `Schedule A's week: ${parts.join(", ")}, and work on Friday afternoon.`;
 }
 
 export function Week({
@@ -91,6 +94,12 @@ export function Week({
             {entries
               .filter((e) => e.day === day)
               .map((e) => {
+                const badged = walks.some(
+                  (w) =>
+                    w.day === day &&
+                    w.to.code === e.course.code &&
+                    w.to.start === e.start,
+                );
                 const watched =
                   state.watching &&
                   e.course.code === FULL_SECTION.course &&
@@ -109,7 +118,10 @@ export function Week({
                           ? "m"
                           : "s"
                     }
-                    className="mk-block absolute flex flex-col overflow-hidden border px-1.5 py-1"
+                    className={cn(
+                      "mk-block absolute flex flex-col overflow-hidden border px-1.5 py-1",
+                      RADIUS.block,
+                    )}
                     style={{
                       ...tintStyle(e.course.color),
                       top: y(e.start),
@@ -118,7 +130,18 @@ export function Week({
                       width: `calc(${100 / e.lanes}% - 4px)`,
                     }}
                   >
-                    <span className="flex items-baseline gap-1 text-2xs">
+                    {/* Beside a walk's badge, the code's line stops short
+                        of it, as the scheduler's blocks keep their code
+                        clear of theirs. A phone's line-tall blocks have no
+                        room for both: there the walk is Problems' alone
+                        (marketing.css), as the scheduler keeps it where a
+                        block can't hold its badge. */}
+                    <span
+                      className={cn(
+                        "flex items-baseline gap-1 text-2xs",
+                        badged && "sm:pr-4",
+                      )}
+                    >
                       {/* Side by side on a phone, the code stacks, as
                           the scheduler's narrow blocks do. */}
                       <span className="mk-code ident shrink-0 font-semibold">
@@ -126,8 +149,12 @@ export function Week({
                         <span>{e.course.code.slice(4)}</span>
                       </span>
                       {e.kind ? (
-                        <span className="mk-block-line min-w-0 truncate opacity-80">
-                          {e.kind}
+                        // The kind's short word, the one the scheduler's
+                        // narrow blocks and course details say ("Dis"):
+                        // "discussion" beside the code was cut short in a
+                        // day's column (review rounds 11 and 12).
+                        <span className="mk-block-line mk-block-kind min-w-0 truncate opacity-80">
+                          {meetingKindWords(e.kind).short}
                         </span>
                       ) : null}
                       {watched ? (
@@ -139,20 +166,43 @@ export function Week({
                         />
                       ) : null}
                     </span>
-                    <span className="mk-block-line tnum truncate text-2xs opacity-80">
-                      {e.lanes > 1
-                        ? clock(e.start)
-                        : clockRange(e.start, e.end)}
-                    </span>
+                    {e.lanes > 1 ? (
+                      // Two classes side by side: the start time whole
+                      // where it fits ("9:30am"), else none, as the
+                      // scheduler's blocks say it; never "9:30a…", and
+                      // never digits alone beside "10–10:50am" (review
+                      // rounds 12 and 13; marketing.css).
+                      <span className="mk-block-line mk-block-time tnum whitespace-nowrap text-2xs opacity-80">
+                        {clock(e.start)}
+                      </span>
+                    ) : (
+                      <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
+                        {clockRange(e.start, e.end)}
+                      </span>
+                    )}
                     <span className="mk-block-line mk-block-place truncate text-2xs opacity-80">
                       {e.place}
                     </span>
+                    {badged ? (
+                      // The calendar's walk badge (entries.tsx, TravelBadge):
+                      // a tight walk with no room for its pill in a 10-minute
+                      // gap, in the class it goes to's top right corner,
+                      // 1px in, never a pill across both classes (review
+                      // round 14).
+                      <WalkBadgeFace
+                        verdict="tight"
+                        className="mk-walk-badge top-px right-px size-4"
+                      />
+                    ) : null}
                   </div>
                 );
               })}
             {day === WORK_BLOCK.day ? (
               <div
-                className="stripes absolute flex flex-col overflow-hidden border border-hairline bg-panel px-1.5 py-1 text-muted"
+                className={cn(
+                  "stripes absolute flex flex-col overflow-hidden border border-hairline bg-panel px-1.5 py-1 text-muted",
+                  RADIUS.block,
+                )}
                 style={{
                   top: y(WORK_BLOCK.start),
                   height: h(WORK_BLOCK.start, WORK_BLOCK.end),
@@ -168,18 +218,6 @@ export function Week({
                 </span>
               </div>
             ) : null}
-            {walks
-              .filter((w) => w.day === day)
-              .map((w) => (
-                <span
-                  key={w.day}
-                  className="mk-pill tnum -translate-x-1/2 -translate-y-1/2 absolute left-1/2 z-10 flex h-5 items-center gap-1 whitespace-nowrap border border-warn/50 bg-raised px-1.5 text-2xs text-warn"
-                  style={{ top: y(w.at) }}
-                >
-                  <TriangleAlert size={10} aria-hidden="true" />
-                  <span className="mk-pill-words">{w.minutes} min</span>
-                </span>
-              ))}
           </div>
         ))}
       </div>

@@ -189,3 +189,13 @@ export async function renderShell({
   const setProps = (next: AppShellProps) => act(() => setShellProps(next));
   return { user, router, setProps, queryClient };
 }
+
+/**
+ * This browser's plans and prefs have been read, as the scheduler's boot
+ * says once they have (./boot): the URL is followed from here, and the
+ * term picker draws the term (until then, the frame snapshot's).
+ */
+export async function restoreLocalState(): Promise<void> {
+  act(() => useUi.setState({ restored: true }));
+  await settle();
+}

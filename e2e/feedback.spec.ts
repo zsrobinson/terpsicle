@@ -213,23 +213,40 @@ test("on a phone, a bar with the product's context sends Feedback to the menu", 
   await expect(sheet(page)).toBeVisible();
 });
 
-test("it's on product pages, not on / or /privacy", async ({ page }) => {
+test("it's in every page's bar, the site's own pages too, and not on /", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/reviews");
   // The bar's from md, the account menu's on a phone (docs/PRODUCT-MODEL.md
   // §2.2).
   await openFeedback(page);
   await expect(sheet(page)).toBeVisible();
   await page.keyboard.press("Escape");
+  // The bar's end is the account cluster, the same on every page at a size
+  // (docs/decisions.md, 2026-12-07, the product model's §2.2 and §2.5):
+  // /privacy files its feedback as the site's.
   await page.goto("/privacy");
   await expect(
     page.getByRole("heading", { name: "Privacy", level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByTestId("feedback-button").filter({ visible: true }),
-  ).toHaveCount(0);
-  await expect(
     page.getByRole("heading", { name: "Feedback", level: 2 }),
   ).toBeVisible();
+  if (!isMobile) {
+    await expect(
+      page
+        .locator('[data-slot="app-bar"]')
+        .getByTestId("feedback-button")
+        .filter({ visible: true }),
+    ).toHaveCount(1);
+  }
+  // The landing page has its own frame, with no account cluster.
+  await page.goto("/?stay");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByTestId("feedback-button").filter({ visible: true }),
+  ).toHaveCount(0);
 });
 
 test("the admin pins a note on an element, sees its dot, and undoes it", async ({
@@ -257,10 +274,11 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
     page.getByText("Click anything to pin a note on it"),
   ).toBeVisible();
 
-  const target = page.getByRole("heading", { name: /^Plan A/, level: 2 });
+  const target = page.getByRole("heading", { name: /^Schedule A/, level: 2 });
   await target.hover();
   await expect(page.getByTestId("feedback-pick-outline")).toBeVisible();
-  await target.click();
+  // On its name, not the "Main schedule" badge beside it.
+  await target.click({ position: { x: 8, y: 8 } });
   const note = unique("Make this bolder");
   await page.getByRole("textbox", { name: "Note" }).fill(note);
   const pinned = page.waitForResponse("**/api/feedback/pin");
@@ -273,7 +291,7 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
     screenshot?: unknown;
     elementShot?: unknown;
   };
-  expect(body.element.text).toContain("Plan A");
+  expect(body.element.text).toContain("Schedule A");
   expect(body.screenshot).toBeDefined();
   expect(body.elementShot).toBeDefined();
   // The selector finds the element again.
@@ -282,7 +300,7 @@ test("the admin pins a note on an element, sees its dot, and undoes it", async (
       (selector) => document.querySelector(selector)?.textContent ?? "",
       body.element.selector,
     ),
-  ).toContain("Plan A");
+  ).toContain("Schedule A");
 
   await expect(page.getByText("Pinned.")).toBeVisible();
   const dot = page.getByRole("button", { name: new RegExp(`: ${note}$`) });
@@ -323,4 +341,31 @@ test("the inbox shows what was sent, and a status change undoes", async ({
     "href",
     /^https:\/\/github\.com\/zsrobinson\/terpsicle\/issues\/new\?/,
   );
+});
+
+// Review r8: the sheet's buttons were 36px (the kind), 32px (Send) and
+// 28px (Edit, Choose an image): one height for every control in it. The
+// kind is the kit's segmented pill (review round 14), a control whose
+// height is its track's: its segments sit inside it.
+test("every button in the sheet is one height", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the phone drawer's are 44px targets, one height too");
+  await openDemo(page);
+  await openSheet(page);
+  await expect(page.getByTestId("feedback-shot")).toBeVisible({
+    timeout: 30_000,
+  });
+  const heights = await sheet(page).evaluate((el) =>
+    [...el.querySelectorAll("button")]
+      // The screenshot itself is a picture to press, not a control.
+      .filter((b) => b.checkVisibility() && !b.querySelector("img"))
+      .map(
+        (b) =>
+          `${(b.getAttribute("aria-label") ?? b.textContent ?? "").trim()}: ${Math.round((b.closest('[role="radiogroup"]') ?? b).getBoundingClientRect().height)}`,
+      ),
+  );
+  expect(heights.length).toBeGreaterThan(3);
+  expect(
+    new Set(heights.map((h) => h.split(": ").at(-1))),
+    heights.join(", "),
+  ).toEqual(new Set(["32"]));
 });

@@ -39,7 +39,7 @@ const SUMMARY: readonly { icon: typeof EyeOff; text: string }[] = [
 
 /** How long each thing is kept: one table, logs and backups included. */
 const KEPT: readonly [what: string, howLong: string][] = [
-  ["Plans, four-year plans and settings", "Until you delete them"],
+  ["Schedules, four-year plans and settings", "Until you delete them"],
   ["Tasks you add in Todo", "Until you delete them, or 30 days after due"],
   [
     "Your ELMS link and its deadlines",
@@ -108,7 +108,7 @@ export function PrivacyPage() {
 
         <LegalSection title="Without an account">
           <p>
-            Schedule and Plan work without an account. Your plans, blocks,
+            Schedule and Plan work without an account. Your schedules, blocks,
             four-year plans and settings stay in your browser, and nothing about
             them reaches us. Loading courses, seats and ratings doesn't tell us
             who you are.
@@ -136,37 +136,37 @@ export function PrivacyPage() {
 
         <LegalSection title="What syncs, and how it's protected">
           <p>
-            Signed in, your plans and blocks, four-year plans (with any grades
-            you imported), settings and Todo tasks sync to your account. Nobody
-            else can see them. They're encrypted (AES-256-GCM) with a key made
-            for your account alone and stored apart from them, and deleting your
-            account destroys the key.
+            Signed in, your schedules and blocks, four-year plans (with any
+            grades you imported), settings and Todo tasks sync to your account.
+            Nobody else can see them. They're encrypted (AES-256-GCM) with a key
+            made for your account alone and stored apart from them, and deleting
+            your account destroys the key.
           </p>
           <p>
             It isn't end-to-end encryption: our server can open your data. It
             does so to send it back to you, and for three features: Chat finds
-            your rooms from your plans, your calendar feed lists your classes
-            and deadlines, and Due tomorrow names tomorrow's tasks in its
-            notification.
+            your rooms from your schedules, your calendar feed lists your
+            classes and deadlines, and Due tomorrow names tomorrow's tasks in
+            its notification.
           </p>
           <p>
             A few things stay unencrypted so features can use them: once you've
-            opened Chat, your main plan's sections, which terms you have plans
-            in, the days your tasks are due (their titles, courses and times are
-            encrypted), when your ELMS deadlines are due (their titles, courses
-            and links are encrypted), what you've checked off or hidden in Todo,
-            and your notification settings.
+            opened Chat, your main schedule's sections, which terms you have
+            schedules in, the days your tasks are due (their titles, courses and
+            times are encrypted), when your ELMS deadlines are due (their
+            titles, courses and links are encrypted), what you've checked off or
+            hidden in Todo, and your notification settings.
           </p>
         </LegalSection>
 
         <LegalSection title="What you share">
           <p>
             <Lead>Chat</Lead> shows your name and initials to the other students
-            in a room. Your rooms come from your main plan and any course chat
-            you follow. Until you open a room, nobody sees you in it. Messages
-            are stored, not encrypted, so a room keeps its history; a term's
-            rooms go read-only 10 days after classes end and are deleted 60 days
-            after that.
+            in a room. Your rooms come from your main schedule and any course
+            chat you follow. Until you open a room, nobody sees you in it.
+            Messages are stored, not encrypted, so a room keeps its history; a
+            term's rooms go read-only 10 days after classes end and are deleted
+            60 days after that.
           </p>
           <p>
             An automated model (Meta's Llama, run on Cloudflare) checks each
@@ -179,8 +179,9 @@ export function PrivacyPage() {
             with its sender, course and time, for an hour.
           </p>
           <p>
-            <Lead>A share link</Lead> carries a copy of your plan inside the
-            link. We don't keep it, but anyone with the link can see that plan.
+            <Lead>A share link</Lead> carries a copy of your schedule or
+            four-year plan inside the link. We don't keep it, but anyone with
+            the link can see it.
           </p>
         </LegalSection>
 
@@ -223,12 +224,12 @@ export function PrivacyPage() {
           </p>
           <p>
             "Send feedback" sends what you write and, unless you turn them off,
-            what you were doing (the page, your open plan with its block labels,
-            your settings, your browser and the last 50 or so things you did)
-            and a screenshot with names, messages and block labels blacked out.
-            It isn't linked to you unless you ask for a reply by email, and Undo
-            takes it back right after sending. To group similar feedback, we
-            send its words, and only its words, to a model on Cloudflare.
+            what you were doing (the page, your open schedule with its block
+            labels, your settings, your browser and the last 50 or so things you
+            did) and a screenshot with names, messages and block labels blacked
+            out. It isn't linked to you unless you ask for a reply by email, and
+            Undo takes it back right after sending. To group similar feedback,
+            we send its words, and only its words, to a model on Cloudflare.
           </p>
         </LegalSection>
 
@@ -318,7 +319,7 @@ export function PrivacyPage() {
             >
               Settings
             </ProseLink>
-            , you can download everything as one file: your plans, four-year
+            , you can download everything as one file: your schedules, four-year
             plans with grades and settings, and signed in, your Todo tasks, seat
             watches, notification settings, class chats with the messages you
             wrote, and any reviews you wrote here.

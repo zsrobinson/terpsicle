@@ -37,7 +37,8 @@ export function PushAskCard({
       aria-labelledby={titleId}
       aria-describedby={lineId}
       data-push-ask={moment}
-      className={cn("gap-3 p-4", className)}
+      size="sm"
+      className={cn("gap-3", className)}
     >
       <div className="flex flex-col gap-0.5">
         <p id={titleId} className="font-semibold text-fg">

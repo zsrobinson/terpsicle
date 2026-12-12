@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
+import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 
 // The week grid's frame: day headers, an hour gutter and hour lines that
 // stretch to fill the height (SPEC §2). Hour height comes from the space
@@ -18,7 +19,22 @@ import { DAY_SHORT_NAMES } from "~/core/time";
 /** SPEC §2: the grid scrolls only when an hour would get shorter than this. */
 export const MIN_HOUR_HEIGHT = 36;
 export const GUTTER_WIDTH = 48;
-export const DAY_HEADER_HEIGHT = 34;
+/**
+ * The day names' row: a sidebar panel's header height, so the calendar's
+ * rule and the panel's line up across the window (docs/RULES.md, L5).
+ */
+export const DAY_HEADER_HEIGHT = PANEL_HEADER_HEIGHT;
+
+/** The day names' own row, as a calendar with no hint room above it draws it. */
+export const DAY_NAMES_HEIGHT = 34;
+
+/**
+ * What the day names' row was (34px) before it took the panels' height. The
+ * 14px it grew comes out of the room held for the hint, and the hint rides
+ * up over the row's bottom by as much, so the grid's first hour sits where
+ * it always did: the taller row adds no space above the grid.
+ */
+const HEADER_GROWTH = DAY_HEADER_HEIGHT - DAY_NAMES_HEIGHT;
 
 export interface CalendarLayout {
   days: readonly Day[];
@@ -38,6 +54,15 @@ export interface WeekFrameProps {
   startMinute: number;
   /** Last hour shown. Rounded up to the hour. */
   endMinute: number;
+  /**
+   * The hours the height fits to, when that's less than what's shown: the
+   * plan's own, while a course's sections (ghosts, which come in later)
+   * widen the grid. The hours keep their height and the grid grows past
+   * the view instead, so nothing on it moves as they arrive; one added
+   * above is scrolled past, so the lines on screen hold still.
+   */
+  fitStartMinute?: number;
+  fitEndMinute?: number;
   minHourHeight?: number;
   /** Strips above the grid that stay while the plan does ("No set time"). */
   top?: ReactNode;
@@ -85,15 +110,18 @@ export function hourLabel(minute: number): string {
 const OVERLAY_GAP = 8;
 
 /**
- * A one-line hint's room (`CanvasHint`: a 20px line, 6px padding above and
- * below, a 1px border) with its gaps: what `holdOverlayRoom` keeps.
+ * A one-line hint's room (`CanvasHint`: 34px, a 24px small button or a 20px
+ * line in 4px of padding and a 1px border, at least 34) with its gaps: what
+ * `holdOverlayRoom` keeps. A hint is one line at every width, its words in
+ * fewer where the whole don't fit (`HintWords`): two lines at 768px and on
+ * a phone moved the grid as they came (review rounds 11 and 12).
  */
-const ONE_LINE_ROOM = 20 + 2 * 6 + 2 + 2 * OVERLAY_GAP;
+const ONE_LINE_ROOM = 34 + 2 * OVERLAY_GAP;
 
 /**
  * The room the floating hint takes at the top of the grid: its height and a
- * gap above and below it, or 0 while there's none. Measured, since a hint
- * takes two lines on a phone.
+ * gap above and below it, or 0 while there's none. Measured, since a
+ * hint that isn't the calendar's own (Todo's) can take more than a line.
  */
 function useOverlayRoom(box: HTMLDivElement | null): number {
   const [height, setHeight] = useState(0);
@@ -126,6 +154,8 @@ export function WeekFrame({
   days,
   startMinute,
   endMinute,
+  fitStartMinute = startMinute,
+  fitEndMinute = endMinute,
   minHourHeight = MIN_HOUR_HEIGHT,
   top,
   overlay,
@@ -154,12 +184,29 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const measured = useOverlayRoom(overlayBox);
-  const reserved = holdOverlayRoom
-    ? Math.max(measured, ONE_LINE_ROOM)
-    : measured;
+  const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
+  const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
   const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
 
-  const hourHeight = fitHourHeight(available, hours, minHourHeight);
+  // Fitted to the plan's hours, never to a ghost's beyond them.
+  const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
+  const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
+  const hourHeight = fitHourHeight(
+    available,
+    Math.max(1, (fitEnd - fitStart) / 60),
+    minHourHeight,
+  );
+  // An hour added above what was on screen (a 7am section) would push every
+  // line down by its height: the view scrolls past it instead, and one
+  // taken away scrolls back, before the frame paints.
+  const shownStart = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const before = shownStart.current;
+    shownStart.current = start;
+    if (!el || before === null || before === start) return;
+    el.scrollTop += ((before - start) / 60) * hourHeight;
+  }, [start, hourHeight]);
   const layout = useMemo<CalendarLayout>(
     () => ({
       days,
@@ -297,7 +344,9 @@ export function WeekFrame({
             ref={setOverlayBox}
             className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
             style={{
-              top: DAY_HEADER_HEIGHT + OVERLAY_GAP,
+              // Over the day row's bottom (z-20 over its z-10), by the
+              // 14px the row grew: the hint sits where it always did.
+              top: DAY_HEADER_HEIGHT - HEADER_GROWTH + OVERLAY_GAP,
               paddingLeft: GUTTER_WIDTH,
             }}
           >

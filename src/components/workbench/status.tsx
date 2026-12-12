@@ -1,17 +1,24 @@
 import { cn } from "cn";
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
-import { TONE_FILL } from "~/lib/emphasis";
+import { Badge } from "~/ui/badge";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import {
+  PROBLEMS_CHIP_CLASS,
+  PROBLEMS_TONE_CLASS,
+  problemsLook,
+} from "./problems-face";
 
-// A workbench's status in the family bar, the same in every product: where
-// its changes are (the save dot, ~/features/sync/save-dot), then its
-// credits, then its problems, which open the Problems view (docs/COHESION.md
-// §4, the bar's order). Each holds its place from the first paint
-// (docs/PRODUCT-MODEL.md §2.2), so nothing beside it moves as data comes.
+// A workbench's status in the family bar, the same in every product: its
+// problems, which open the Problems view, then where its changes are (the
+// save dot, ~/features/sync/save-dot), then its credits (docs/COHESION.md
+// §4, the bar's order). The problems come first because they come last:
+// they wait on the plan's seats and changes, so they stand where they take
+// free room and move nothing (~/components/app-bar, `arriving`). The rest
+// hold their place from the first paint (docs/PRODUCT-MODEL.md §2.2).
 
 /**
  * Todo's ELMS sync slot's look: a ghost button, 28px, muted until hovered
@@ -19,7 +26,7 @@ import { WithTooltip } from "~/ui/tooltip";
  * (that's the save dot), so it keeps its glyph and word.
  */
 export const SYNC_SLOT_CLASS =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-2xl px-2.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
 
 /**
  * What the slot shows: a 15px glyph, then its word from 1280px. Narrower,
@@ -41,31 +48,171 @@ export function SyncSlotFace({
 }
 
 /**
- * The problem count's place in the bar, kept from the first paint and while
- * the plan is empty: a fixed width, so nothing beside it moves whatever the
- * count turns out to be (docs/PRODUCT-MODEL.md §2.2). Room for "2 problems
- * · 1 note" where the count has words, a longer count truncating with its
- * whole words in its name; its glyph and a number where it doesn't
- * (`compact`). Its count starts at the slot's start, so a count that grows
- * or shrinks moves nothing, itself included. `wordsFrom` is the
- * width where the words start (the scheduler's bar folds them to the glyph
- * and number below 1536px, as it hides its credits there).
+ * Where a slot of the scheduler's bar stands (`ProblemsSlot`,
+ * `CreditsSlot`): its count on the way (`loading`), shown, or with nothing
+ * to show (`none`).
+ */
+export type SlotFill = "loading" | "shown" | "none";
+
+/**
+ * The problem count's place in the bar, kept from the first paint, so
+ * nothing beside it moves as the count arrives (docs/PRODUCT-MODEL.md
+ * §2.2), and never wider than what it holds (docs/RULES.md, L6), save the
+ * room the scheduler's keeps as you switch schedules (its count at
+ * the room's end: ~/features/schedule/top-bar).
+ *
+ * The scheduler's (`fill`) is decided before the first paint: where the
+ * frame snapshot kept what it last showed (~/lib/boot-hints,
+ * `data-boot-problems`), it paints at that width while the count loads,
+ * then fits the count; on a first visit, its sizer's room, which the new,
+ * empty plan's quiet "No problems" check takes at once: the slot is never
+ * blank (the owner, review round 14). Without `fill` (Plan's), it fits
+ * what it holds.
  */
 export function ProblemsSlot({
-  compact,
-  wordsFrom,
+  fill,
+  ref,
   children,
 }: {
-  compact: boolean;
-  wordsFrom?: "2xl";
+  fill?: SlotFill;
+  ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }) {
   return (
     <div
+      ref={ref}
       data-problems-slot=""
       className={cn(
         "flex min-w-0 shrink-0 justify-start",
-        compact ? "w-14" : wordsFrom ? "w-14 2xl:w-40" : "w-40",
+        // As wide as what it holds, on whole pixels (docs/RULES.md, L6).
+        fill ? SNAPSHOT_FILL.problems[fill] : "w-whole",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A snapshot slot's width for each `SlotFill`, read from <html> by CSS. */
+const SNAPSHOT_FILL = {
+  problems: {
+    // A visit that brings a plan (`first`): its `ProblemsSizer`'s width,
+    // the checking count in the same grid cell over it. A grid, not
+    // `absolute`: the bar's glide positions its controls itself.
+    loading:
+      "hidden [:root[data-boot-problems=w]_&]:flex [:root[data-boot-problems=w]_&]:w-(--boot-w-problems) [:root[data-boot-problems=first]_&]:grid [:root[data-boot-problems=empty]_&]:grid",
+    shown: "w-whole",
+    none: "hidden",
+  },
+  credits: {
+    // A first visit's: as wide as the "0 credits" its new plan will show
+    // (`CreditsPlaceholder`).
+    loading:
+      "w-whole [:root[data-boot-credits=w]_&]:w-(--boot-w-credits) [:root[data-boot-credits=none]_&]:hidden",
+    shown: "w-whole",
+    none: "hidden",
+  },
+} as const satisfies Record<string, Record<SlotFill, string>>;
+
+/**
+ * The least room the scheduler's problem count keeps: unseen, the longest
+ * count up to 99 in `ProblemsStatus`'s own shape at each width, its glyph
+ * and two digits ("⚠ 99"), or where it has its words the longest they run
+ * to with a one-digit count of notes ("⚠ 99 problems · 9 notes",
+ * `problemCountWords`), in the same type, so any count up to 99, and the
+ * quiet check of none, lands in the same room, first draw and reload
+ * alike (the owner, review round 13). Kept as you switch schedules (`always`), so
+ * switching never moves the tabs (the owner, review round 13: the count
+ * vanished for a schedule with none and the tabs grew 150 → 172px). While
+ * it loads on a visit that brings a plan with no width kept for it yet
+ * (`data-boot-problems="first"`, ~/lib/boot-hints), the same, from the
+ * first paint; elsewhere then, nothing.
+ */
+export function ProblemsSizer({
+  compact,
+  wordsFrom,
+  always = false,
+}: {
+  compact: boolean;
+  wordsFrom?: "2xl";
+  always?: boolean;
+}) {
+  const SIZER =
+    "invisible h-7 items-center gap-1.5 px-2.5 text-sm [grid-area:1/1]";
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-problems-sizer=""
+        className={cn(
+          SIZER,
+          always ? "flex" : "hidden [:root[data-boot-problems=first]_&]:flex",
+        )}
+      >
+        <span className="size-3.5 shrink-0" />
+        {compact ? (
+          <span className="tnum">99</span>
+        ) : (
+          <>
+            <span className={cn("tnum", wordsFrom && "2xl:hidden")}>99</span>
+            <span
+              className={cn("tnum", wordsFrom ? "max-2xl:hidden" : "hidden")}
+            >
+              {problemCountWords({ error: 99, warning: 0, info: 9 })}
+            </span>
+          </>
+        )}
+      </span>
+      {/* A new browser's first visit, its plan new and empty: the room of
+          its quiet "No problems" check, in that check's shape at each
+          width (`ProblemsStatus`), so it lands in its own room. */}
+      {always ? null : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            SIZER,
+            "hidden [:root[data-boot-problems=empty]_&]:flex",
+          )}
+        >
+          <span className="size-3.5 shrink-0" />
+          {compact ? null : (
+            <span className={cn("tnum", wordsFrom ? "max-2xl:hidden" : null)}>
+              No problems
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * The credits' place in the bar, from the first paint: without `fill`, a
+ * fixed width (the caller's) that "104 of 120 credits" fits. With `fill`,
+ * the frame snapshot's width while the plan loads, or on a first visit the
+ * width of what a new plan shows (`CreditsPlaceholder`), then the count's
+ * own, as `ProblemsSlot`'s: so the save dot beside it never moves, and it's
+ * never wider than what it holds.
+ */
+export function CreditsSlot({
+  className,
+  fill,
+  ref,
+  children,
+}: {
+  className?: string;
+  fill?: SlotFill;
+  ref?: Ref<HTMLDivElement>;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      ref={ref}
+      data-credits-slot=""
+      className={cn(
+        "flex min-w-0 shrink-0 justify-start",
+        className,
+        fill && SNAPSHOT_FILL.credits[fill],
       )}
     >
       {children}
@@ -74,25 +221,18 @@ export function ProblemsSlot({
 }
 
 /**
- * The credits' place in the bar, from the first paint: a fixed width (the
- * caller's) that "104 of 120 credits" fits, so the save dot beside it never
- * moves as the plan loads. The count starts at the slot's start, so its own
- * words hold still as the number grows.
+ * The credits' slot's content while a first visit's plan loads: unseen,
+ * the "0 credits" its new, empty plan will show, so the slot is that wide
+ * from the first paint. Where the snapshot kept a width, nothing.
  */
-export function CreditsSlot({
-  className,
-  children,
-}: {
-  className?: string;
-  children?: ReactNode;
-}) {
+export function CreditsPlaceholder() {
   return (
-    <div
-      data-credits-slot=""
-      className={cn("flex min-w-0 shrink-0 justify-start", className)}
+    <span
+      aria-hidden="true"
+      className="tnum invisible w-whole max-w-full truncate text-sm [:root[data-boot-credits]_&]:hidden"
     >
-      {children}
-    </div>
+      <span className="font-medium">0</span> credits
+    </span>
   );
 }
 
@@ -101,8 +241,26 @@ export function CreditsStatus({ label }: { label: string | null }) {
   if (!label) return null;
   const [number, ...rest] = label.split(" ");
   return (
-    <span className="tnum truncate text-sm text-muted">
+    // On whole pixels, so the 8px after it is 8 (docs/RULES.md, L6).
+    <span className="tnum w-whole max-w-full truncate text-sm text-muted">
       <span className="font-medium text-fg">{number}</span> {rest.join(" ")}
+    </span>
+  );
+}
+
+/**
+ * The problem count's look while the scheduler's code loads (the router's
+ * loading bar, ~/features/site/route-states): the checking count's, as
+ * wide as its slot, which holds the width the count last had. Nothing to
+ * press yet, so not a button.
+ */
+export function ProblemsPlaceholder() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-7 w-full min-w-0 items-center gap-1.5 px-2.5 [grid-area:1/1]"
+    >
+      <Skeleton className={cn("size-3.5 shrink-0", RADIUS.dot)} />
     </span>
   );
 }
@@ -118,12 +276,19 @@ export function ProblemsStatus({
   checking = false,
   compact,
   wordsFrom,
+  held = false,
   shortcut,
   onOpen,
 }: {
   counts: Record<Severity, number>;
   checking?: boolean;
   compact: boolean;
+  /**
+   * Whether a sizer under it holds its room (`ProblemsSizer`, the
+   * scheduler's bar): then it takes no box while it checks. Elsewhere its
+   * own box is the room (Plan's bar).
+   */
+  held?: boolean;
   /**
    * Its words only from this width, its glyph and number below it: by CSS,
    * so the first paint already has the count it keeps (ProblemsSlot).
@@ -136,24 +301,44 @@ export function ProblemsStatus({
   if (checking)
     return (
       <WithTooltip label="Open Problems" shortcut={shortcut}>
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label="Checking for problems"
-          // The count's own box: its glyph's place, then (with words) the
-          // place of "No problems", so the answer lands where this was.
-          className="flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-hover"
-        >
-          <Skeleton
+        {held ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label="Checking for problems"
             data-testid="problems-checking"
-            className="size-3.5 shrink-0 rounded-full"
+            // Nothing to reach by Tab till there's a count to open.
+            tabIndex={-1}
+            // No box while it checks, where the sizer under it holds the
+            // room from the first paint: the count comes in one frame,
+            // drawn with its fill (review round 13: its fill faded in 150ms
+            // after its words, ~0.9s after the bar), at the slot's end. A
+            // box the slot's width here, then the count's own (L6: never
+            // wider than what it holds), moved its left edge 8px as "⚠ 5"
+            // replaced the room for "⚠ 99" (the gate's frame-shift, review
+            // round 13); one of no width only appears. Over the bar's 28px
+            // least width for a finger (~/styles.css), which made it a box
+            // on a phone.
+            className="h-7 w-0 min-w-0! overflow-hidden outline-hidden [grid-area:1/1]"
           />
-          {compact ? null : (
-            <Skeleton
-              className={cn("h-3 w-19", wordsFrom && "max-2xl:hidden")}
+        ) : (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label="Checking for problems"
+            // The count's own box, its glyph's place: as wide as its slot,
+            // which holds the width of the count it stands for (the frame
+            // snapshot's), so the count lands where this was.
+            className="flex h-7 w-full min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 outline-hidden [grid-area:1/1] hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30"
+          >
+            {/* Its room held empty, no shimmer: the count arrives in one
+                frame, drawn with its fill (review round 13). */}
+            <span
+              data-testid="problems-checking"
+              className="size-3.5 shrink-0"
             />
-          )}
-        </button>
+          </button>
+        )}
       </WithTooltip>
     );
   const n = counts.error + counts.warning;
@@ -171,8 +356,15 @@ export function ProblemsStatus({
         aria-label={words}
         className={cn(
           // Within its slot's fixed width: a long count truncates.
-          "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
-          TONE_CLASS[tone],
+          // The kit's focus ring, as every control in the bar (review
+          // round 9: the browser's own outline here, a halo beside it).
+          // On whole pixels, as every control in the bar (L6).
+          // No transition: the checking button above becomes this one (the
+          // same element), and its fill must come in one frame, with its
+          // words, never fade in (review round 13).
+          // The landing page's demo draws the same chip (./problems-face).
+          PROBLEMS_CHIP_CLASS,
+          PROBLEMS_TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}
       >
@@ -201,27 +393,6 @@ export function ProblemsStatus({
   );
 }
 
-const TONE_CLASS = {
-  error: TONE_FILL.error,
-  warning: TONE_FILL.warn,
-  none: "",
-} as const;
-
-/** A count's tone and glyph, the same in the bar and wherever it's quoted. */
-function problemsLook(counts: Record<Severity, number>) {
-  const tone =
-    counts.error > 0 ? "error" : counts.warning > 0 ? "warning" : "none";
-  const Icon =
-    tone === "error"
-      ? CircleAlert
-      : tone === "warning"
-        ? TriangleAlert
-        : counts.info > 0
-          ? Info
-          : CircleCheck;
-  return { tone, Icon } as const;
-}
-
 /**
  * A plan's problems quoted outside its workbench (Home's next term): the
  * bar's chip as words, not a button, since the row it sits in is the link.
@@ -232,16 +403,13 @@ export function ProblemsCount({
   counts: Record<Severity, number>;
 }) {
   const { tone, Icon } = problemsLook(counts);
+  // The kit's badge: the pill the header's count is, never a square box.
   return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1.5 px-1.5 text-xs",
-        TONE_CLASS[tone],
-        tone === "none" && "text-muted",
-      )}
+    <Badge
+      className={cn(PROBLEMS_TONE_CLASS[tone], tone === "none" && "text-muted")}
     >
-      <Icon size={13} aria-hidden="true" />
+      <Icon aria-hidden="true" />
       <span className="tnum">{problemCountWords(counts)}</span>
-    </span>
+    </Badge>
   );
 }

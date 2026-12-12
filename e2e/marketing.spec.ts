@@ -57,7 +57,10 @@ test("the hero shows the plain week, and each step puts its product on it as it 
   // Above the fold: the week, and nothing on it yet.
   const week = page.locator("[data-week]");
   await expect(week).toBeInViewport();
-  await expect(week).toHaveAttribute("aria-label", /^Plan A's week: CMSC351/);
+  await expect(week).toHaveAttribute(
+    "aria-label",
+    /^Schedule A's week: CMSC351/,
+  );
   await expect(stageOf(page)).toHaveAttribute("data-stage", "0");
   await ready(page);
 
@@ -91,19 +94,224 @@ test("the hero shows the plain week, and each step puts its product on it as it 
   ).toHaveAttribute("href", "/plan");
 });
 
-test("the page never scrolls sideways on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+// No width scrolls sideways, and no piece ends past the window, at any
+// stage: Chat's card (and 16px more while it slid in) hung past the window
+// at 1024 and 1100px, scrollWidth 1040 and 1116 (review round 12).
+test("the page never scrolls sideways, at any width", async ({
+  page,
+  isMobile,
+}) => {
+  const widths = isMobile ? [390] : [768, 1024, 1100, 1180, 1280, 1440];
+  await page.setViewportSize({ width: widths[0] ?? 390, height: 900 });
   await page.goto("/?stay");
   await ready(page);
-  for (const n of [0, 1, 3, 5]) {
-    await scrollToStep(page, n);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      await scrollToStep(page, n);
+      await expect(stageOf(page)).toHaveAttribute("data-stage", String(n));
+      // The cards' slides settle (0.5s).
+      await page.waitForTimeout(600);
+      const look = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        width: window.innerWidth,
+        pieces: [...document.querySelectorAll(".mk-piece")].map((el) =>
+          Math.ceil(el.getBoundingClientRect().right),
+        ),
+      }));
+      expect(look.scrollWidth, `${width}px, stage ${n}`).toBe(look.width);
+      for (const right of look.pieces)
+        expect(right, `${width}px, stage ${n}`).toBeLessThanOrEqual(look.width);
+    }
   }
 });
+
+// The tight walk is the scheduler's badge on the class it goes to, never a
+// pill across both classes, and the class's code keeps clear of it, as the
+// scheduler's does (review round 14).
+test("the demo's walk is a badge on its class, clear of the class's code, at every width", async ({
+  page,
+}) => {
+  await page.goto("/?stay");
+  await ready(page);
+  for (const width of [390, 768, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const badges = page.locator('[data-week] [data-walk="badge"]');
+    await expect(badges).toHaveCount(3);
+    const found = await badges.evaluateAll((els) =>
+      els
+        .filter((b) => b.getClientRects().length > 0)
+        .map((b) => {
+          const block = b.closest(".mk-block");
+          const code = block?.querySelector(".mk-code");
+          const range = document.createRange();
+          if (code) range.selectNodeContents(code);
+          const words = range.getBoundingClientRect();
+          const box = b.getBoundingClientRect();
+          const outer = block?.getBoundingClientRect();
+          return {
+            course: block?.getAttribute("data-course"),
+            clear: words.right <= box.left + 0.5 || words.top >= box.bottom,
+            inside:
+              !!outer &&
+              box.left >= outer.left &&
+              box.right <= outer.right &&
+              box.top >= outer.top &&
+              box.bottom <= outer.bottom,
+          };
+        }),
+    );
+    // A phone's line-tall blocks hold their code alone, as the scheduler's
+    // too-small blocks keep their walks in Problems.
+    expect(found.length, `${width}px`).toBe(width < 640 ? 0 : 3);
+    for (const f of found)
+      expect(f, `${width}px`).toEqual({
+        course: "CMSC351",
+        clear: true,
+        inside: true,
+      });
+  }
+});
+
+test("the screen's bar is one line, its parts side by side, at every width", async ({
+  page,
+}) => {
+  await page.goto("/?stay");
+  await ready(page);
+  for (const width of [640, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    // "16" over "credits" beside one-line neighbours at 1280, and the
+    // tabs under the credits at 1024 (review round 10). The credits are
+    // gone with the app's (review round 14); its parts still never wrap.
+    const bar = await page.evaluate(() => {
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, height: r.height };
+      };
+      const shown = (el: Element) => el.getClientRects().length > 0;
+      const root = document.querySelector(".mk-bar");
+      return {
+        parts: [...(root?.children ?? [])].filter(shown).map(box),
+        tabs: [...document.querySelectorAll(".mk-bar [data-plan-tab]")].map(
+          box,
+        ),
+        heights: [...(root?.children ?? [])]
+          .filter(shown)
+          .map((el) => el.getBoundingClientRect().height),
+        room: root?.clientHeight ?? 0,
+      };
+    });
+    // Each part inside the bar's one line, none taller for words wrapped.
+    for (const height of bar.heights)
+      expect(height, `${width}px`).toBeLessThanOrEqual(bar.room);
+    const lastTab = bar.tabs.at(-1);
+    const end = bar.parts.at(-1);
+    expect(lastTab && end && lastTab.right <= end.left, `${width}px`).toBe(
+      true,
+    );
+    for (let i = 1; i < bar.parts.length; i++)
+      expect(
+        (bar.parts[i]?.left ?? 0) >= (bar.parts[i - 1]?.right ?? 0) - 0.5,
+        `${width}px, part ${i}`,
+      ).toBe(true);
+  }
+});
+
+// Nothing in the demo is cut short: its blocks fit what they show (two
+// classes side by side show their code, and their start time where it
+// fits), and its cards' rows say their words whole. "9:30a…", "IRB 0…",
+// "Organization of Programming La…" and "Tue 11:59…" were cut at 1024
+// and 1280px (review round 11); "9:30a…" stayed at 1280, a fraction of a
+// pixel over, and "CMSC330" ran into the block's padding (review round 12).
+for (const width of [1024, 1100, 1280, 1440])
+  test(`no words in the demo are cut short at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop's demo");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/?stay");
+    await ready(page);
+    for (const n of [0, 5]) {
+      await scrollToStep(page, n);
+      await expect(stageOf(page)).toHaveAttribute("data-stage", String(n));
+      await page.waitForTimeout(600);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".mk-screen *")]
+          .filter(
+            (e) =>
+              e instanceof HTMLElement &&
+              e.getClientRects().length > 0 &&
+              getComputedStyle(e).display !== "inline" &&
+              getComputedStyle(e).overflowX !== "visible" &&
+              e.innerText.trim() !== "" &&
+              e.scrollWidth > e.clientWidth + 1,
+          )
+          .map((e) => e.innerText.slice(0, 40)),
+      );
+      expect(cut, `stage ${n}`).toEqual([]);
+      // Every word on a block sits inside its padding, as the scheduler's
+      // blocks keep theirs (6px a side, `px-1.5`): measured by the words'
+      // own box, which a fraction of a pixel over still shows, where the
+      // box's whole-pixel scrollWidth doesn't.
+      const crowded = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".mk-block")].flatMap(
+          (block) => {
+            const box = block.getBoundingClientRect();
+            const style = getComputedStyle(block);
+            const left =
+              box.left +
+              Number.parseFloat(style.borderLeftWidth) +
+              Number.parseFloat(style.paddingLeft);
+            const right =
+              box.right -
+              Number.parseFloat(style.borderRightWidth) -
+              Number.parseFloat(style.paddingRight);
+            const bottom =
+              box.bottom - Number.parseFloat(style.borderBottomWidth);
+            const out: string[] = [];
+            const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+              const words = node.textContent?.trim() ?? "";
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              if (words === "" || range.getClientRects().length === 0) continue;
+              const r = range.getBoundingClientRect();
+              if (
+                Number.parseFloat(style.paddingLeft) < 6 ||
+                r.left < left - 0.01 ||
+                r.right > right + 0.01 ||
+                r.bottom > bottom + 0.01
+              )
+                out.push(
+                  `${block.dataset.course} "${words}": ${(right - r.right).toFixed(1)}px to the padding`,
+                );
+            }
+            return out;
+          },
+        ),
+      );
+      expect(crowded, `stage ${n}`).toEqual([]);
+      // Every time a block shows is said whole, as the app says it, with
+      // its am or pm ("9:30am", "10–10:50am"), or isn't shown: never
+      // "9:30" beside "10–10:50am" (review round 13).
+      const times = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".mk-block .tnum")]
+          .filter((e) => e.getClientRects().length > 0)
+          .map((e) => e.innerText.trim()),
+      );
+      for (const time of times)
+        expect(time, `stage ${n}`).toMatch(
+          /^\d{1,2}(:\d\d)?([ap]m)?(–\d{1,2}(:\d\d)?)?[ap]m$/,
+        );
+    }
+    // Plan's card ends above Todo's, so neither covers the other's words.
+    const plan = await page.locator(".mk-piece-plan").boundingBox();
+    const todo = await page.locator(".mk-piece-todo").boundingBox();
+    expect((plan?.y ?? 0) + (plan?.height ?? 0)).toBeLessThanOrEqual(
+      todo?.y ?? 0,
+    );
+  });
 
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
@@ -123,17 +331,21 @@ test.describe("with reduced motion", () => {
     await walk.focus();
     await page.keyboard.press("Enter");
     await expect(walk).toHaveCount(0);
-    await expect(page.locator("[data-week] .mk-pill")).toHaveCount(0);
+    await expect(page.locator('[data-week] [data-walk="badge"]')).toHaveCount(
+      0,
+    );
     await expect(
-      page.getByRole("button", { name: "Plan A has 2 problems" }),
+      page.getByRole("button", { name: "Schedule A has 2 problems" }),
     ).toBeVisible();
     await expect(page.getByText("Switched STAT400 to 0201")).toBeVisible();
     // Undo puts it back.
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(
-      page.getByRole("button", { name: "Plan A has 3 problems" }),
+      page.getByRole("button", { name: "Schedule A has 3 problems" }),
     ).toBeVisible();
-    await expect(page.locator("[data-week] .mk-pill")).toHaveCount(3);
+    await expect(page.locator('[data-week] [data-walk="badge"]')).toHaveCount(
+      3,
+    );
 
     // The seat watch.
     const watch = page.getByRole("button", {
@@ -223,7 +435,7 @@ test("what search engines and link previews read", async ({
   expect(html).toContain(
     "Build next semester's week from every section on Testudo",
   );
-  expect(html).toContain("Plan A's week: CMSC351 0301");
+  expect(html).toContain("Schedule A's week: CMSC351 0301");
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   // The contact address never appears whole.
   expect(html).not.toContain(["admin", "terpsicle.com"].join("@"));

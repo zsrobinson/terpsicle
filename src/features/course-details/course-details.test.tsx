@@ -171,7 +171,7 @@ describe("Course details", () => {
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: "Remove from Plan A" }),
+        screen.getByRole("button", { name: "Remove from Schedule A" }),
       ).toBeInTheDocument();
     });
 
@@ -324,7 +324,7 @@ describe("Course details", () => {
       expect(row("0101")).toHaveTextContent("Overlaps STAT400");
       expect(row("0101")).toHaveTextContent(/Open 0\b/);
       expect(row("0201")).toHaveTextContent("Overlaps Work");
-      expect(row("0301")).toHaveTextContent("In Plan A");
+      expect(row("0301")).toHaveTextContent("In Schedule A");
       expect(row("0301")).toHaveAttribute("aria-current", "true");
       expect(row("0401")).toHaveTextContent("Overlaps CMSC330");
     });
@@ -335,7 +335,7 @@ describe("Course details", () => {
         within(row("0401")).getByRole("button", { name: "Switch to 0401" }),
       ).toHaveAttribute("data-row-action", "switch");
       const own = within(row("0301")).getByRole("button", {
-        name: "Remove 0301 from Plan A",
+        name: "Remove 0301 from Schedule A",
       });
       expect(own).toHaveAttribute("data-row-action", "remove");
       await user.click(own);
@@ -402,7 +402,9 @@ describe("Course details", () => {
         openPlanNow()?.courses.find((c) => c.courseCode === "CMSC351")
           ?.sectionCode,
       ).toBe("0401");
-      await waitFor(() => expect(row("0401")).toHaveTextContent("In Plan A"));
+      await waitFor(() =>
+        expect(row("0401")).toHaveTextContent("In Schedule A"),
+      );
     });
   });
 
@@ -475,16 +477,69 @@ describe("Course details", () => {
       ).toBeInTheDocument();
     });
 
+    it("keeps the row's meta line and its fit slot the same, placed or not", async () => {
+      const { user } = await renderDetails("CMSC401");
+      // What sets the line's size: its classes, the slot's, and every face
+      // the slot holds room for (docs/RULES.md, R-C).
+      const shape = () => {
+        const meta = row("0101").querySelector<HTMLElement>(
+          "[data-section-meta]",
+        );
+        const status = row("0101").querySelector<HTMLElement>(
+          "[data-section-status]",
+        );
+        const slot = status?.querySelector<HTMLElement>("[data-status-slot]");
+        if (!meta || !status || !slot)
+          throw new Error("No meta line or status slot");
+        return {
+          meta: meta.className,
+          status: status.className,
+          content: meta.parentElement?.className,
+          slot: slot.className,
+          faces: [...slot.querySelectorAll("[aria-hidden]")].map(
+            (f) => `${f.className}|${f.textContent}`,
+          ),
+        };
+      };
+      const before = shape();
+      // On a line of their own, with no separator to start it (review
+      // round 6: "· In Schedule A").
+      expect(before.faces.map((f) => f.split("|")[1])).toEqual([
+        "Fits",
+        "In Schedule A",
+      ]);
+      expect(
+        row("0101").querySelector("[data-section-status]")?.textContent,
+      ).toMatch(/^Fits/);
+      expect(before.content).toContain("font-normal");
+      await user.click(
+        within(row("0101")).getByRole("button", { name: "Add 0101" }),
+      );
+      await waitFor(() =>
+        expect(
+          within(row("0101")).getByRole("button", {
+            name: "Remove 0101 from Schedule A",
+          }),
+        ).toBeInTheDocument(),
+      );
+      expect(shape()).toEqual(before);
+      expect(
+        row("0101").querySelector("[data-section-status]")?.textContent,
+      ).not.toContain("·");
+    });
+
     it("adds its section from the row, and says it's in the plan", async () => {
       const { user } = await renderDetails("CMSC401");
       await user.click(
         within(row("0101")).getByRole("button", { name: "Add 0101" }),
       );
       expect(track).toHaveBeenCalledWith("course_added", { via: "details" });
-      await waitFor(() => expect(row("0101")).toHaveTextContent("In Plan A"));
+      await waitFor(() =>
+        expect(row("0101")).toHaveTextContent("In Schedule A"),
+      );
       expect(
         within(row("0101")).getByRole("button", {
-          name: "Remove 0101 from Plan A",
+          name: "Remove 0101 from Schedule A",
         }),
       ).toBeInTheDocument();
     });
@@ -494,7 +549,7 @@ describe("Course details", () => {
     it("bookmarks a course from the header, and picks a section from a row", async () => {
       const { user } = await renderDetails("CMSC401");
       expect(
-        screen.queryByRole("button", { name: /^Add to Plan A/ }),
+        screen.queryByRole("button", { name: /^Add to Schedule A/ }),
       ).toBeNull();
       await user.click(screen.getByRole("button", { name: "Bookmark" }));
       expect(
@@ -580,7 +635,7 @@ describe("Course details", () => {
           .querySelector("[data-pinned-section]")
           ?.getAttribute("data-pinned-section"),
       ).toBe("0101");
-      expect(pinned).toHaveTextContent("In Plan A");
+      expect(pinned).toHaveTextContent("In Schedule A");
       expect(pinned).toHaveTextContent(when ?? "no time");
     });
 
@@ -603,7 +658,7 @@ describe("Course details", () => {
     await user.click(screen.getByRole("button", { name: "Only fits" }));
     // 0 of 14 fit: the plan's 0103 is all that's left, in its group.
     expect(rowCodes()).toEqual(["0103"]);
-    expect(screen.queryByText(/fits your plan\.$/)).toBeNull();
+    expect(screen.queryByText(/fits your schedule\.$/)).toBeNull();
   });
 
   describe("seat-watch bell", () => {

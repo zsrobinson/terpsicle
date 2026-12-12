@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BuildingCode, RouteGeometry } from "~/core/schema";
 import { registerScreenshotMap } from "~/lib/screenshot-maps";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { boundsOf } from "./geo";
@@ -166,10 +167,17 @@ export function LiveRouteMap({
         role="img"
         aria-label={`Map of the walking route from ${from} to ${to}`}
       />
-      {loaded ? null : <Skeleton className="absolute inset-0 rounded-none" />}
+      {loaded ? null : (
+        <Skeleton className={cn("absolute inset-0", RADIUS.none)} />
+      )}
       {createPortal(<EndLabel code={from} />, labels.start)}
       {createPortal(<EndLabel code={to} />, labels.end)}
-      <div className="absolute right-0 bottom-0 rounded-tl-md bg-raised/85 px-1.5 py-px text-2xs text-muted [&_a:hover]:text-fg [&_a]:underline-offset-2 [&_a:hover]:underline">
+      <div
+        className={cn(
+          "absolute right-0 bottom-0 bg-raised/85 px-1.5 py-px text-2xs text-muted [&_a:hover]:text-fg [&_a]:underline-offset-2 [&_a:hover]:underline",
+          RADIUS.blockTopLeft,
+        )}
+      >
         <WithTooltip label="Map tiles by Protomaps">
           <a href="https://protomaps.com" target="_blank" rel="noreferrer">
             Protomaps
@@ -195,7 +203,12 @@ const FIT_PADDING = { top: 44, bottom: 30, left: 30, right: 30 };
 
 function EndLabel({ code }: { code: string }) {
   return (
-    <span className="ident pointer-events-none block rounded-md border border-hairline-strong bg-raised px-1.5 py-px font-medium text-fg text-xs shadow-xs">
+    <span
+      className={cn(
+        "ident pointer-events-none block border border-hairline-strong bg-raised px-1.5 py-px font-medium text-fg text-xs shadow-xs",
+        RADIUS.control,
+      )}
+    >
       {code}
     </span>
   );

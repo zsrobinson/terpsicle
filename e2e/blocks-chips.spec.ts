@@ -1,0 +1,90 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+// A block's days and presets are rows of equal columns (docs/RULES.md, C1):
+// all five days on one line, as wide as each other, from the narrowest
+// sidebar (320px) to the default (360px), and no preset left alone on a
+// line. Toggling a day moves nothing.
+
+let errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+});
+test.afterEach(() => {
+  expect(errors).toEqual([]);
+});
+
+interface Box {
+  top: number;
+  left: number;
+  width: number;
+}
+
+/** Each button's box in a group, to a tenth of a pixel. */
+const boxes = (group: Locator): Promise<Box[]> =>
+  group.evaluate((el) =>
+    [...el.querySelectorAll("button")].map((b) => {
+      const r = b.getBoundingClientRect();
+      const tenth = (n: number) => Math.round(n * 10) / 10;
+      return { top: tenth(r.top), left: tenth(r.left), width: tenth(r.width) };
+    }),
+  );
+
+const sidebarWidth = async (page: Page) =>
+  Math.round(
+    (await page.getByRole("complementary", { name: "Sidebar" }).boundingBox())
+      ?.width ?? 0,
+  );
+
+test.describe("desktop", () => {
+  test.skip(({ isMobile }) => isMobile, "the desktop sidebar's widths");
+
+  for (const width of [320, 360]) {
+    test(`a block's five days share one line, equal widths, in a ${width}px sidebar`, {
+      tag: "@critical",
+    }, async ({ page }) => {
+      await page.goto("/schedule/blocks?demo=1");
+      await page.getByRole("button", { name: "Add a block" }).click();
+      const days = page.getByRole("group", { name: "Days" });
+      await expect(days.getByRole("button")).toHaveCount(5);
+      // The width a drag of the sidebar's edge sets.
+      await page.evaluate(
+        (px) =>
+          document.documentElement.style.setProperty(
+            "--sidebar-width",
+            `${px}px`,
+          ),
+        width,
+      );
+      await expect.poll(() => sidebarWidth(page)).toBe(width);
+
+      const before = await boxes(days);
+      expect(new Set(before.map((b) => b.top)).size).toBe(1);
+      for (const b of before)
+        expect(b.width).toBeCloseTo(before[0]?.width ?? Number.NaN, 0);
+      // They fill the row: none runs past the group's end.
+      const row = await days.boundingBox();
+      const last = before.at(-1);
+      expect(last && row ? last.left + last.width : 0).toBeLessThanOrEqual(
+        (row?.x ?? 0) + (row?.width ?? 0) + 0.5,
+      );
+
+      // Toggling a day moves nothing.
+      await days.getByRole("button", { name: "Fri" }).click();
+      await expect(days.getByRole("button", { name: "Fri" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(await boxes(days)).toEqual(before);
+
+      // No preset alone on a line.
+      const presets = await boxes(
+        page.getByRole("radiogroup", { name: "Presets" }),
+      );
+      expect(presets).toHaveLength(4);
+      const lines = new Map<number, number>();
+      for (const p of presets) lines.set(p.top, (lines.get(p.top) ?? 0) + 1);
+      for (const count of lines.values()) expect(count).toBeGreaterThan(1);
+    });
+  }
+});

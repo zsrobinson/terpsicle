@@ -57,6 +57,7 @@ import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { PAGE_WIDTH, PageFooter, type PageWidth } from "~/ui/product-page";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import {
   Select,
@@ -308,14 +309,14 @@ function PageParts() {
           <Demo caption="48px: 14/20 over a 12px line, the same slots. PanelHeader is this.">
             <PageHeader
               size="panel"
-              title="Plan A"
+              title="Schedule A"
               status="5 courses · 16 credits"
               actions={
-                <WithTooltip label="Plan options">
+                <WithTooltip label="Schedule options">
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Plan options"
+                    aria-label="Schedule options"
                   >
                     <MoreHorizontal aria-hidden="true" />
                   </Button>
@@ -396,7 +397,10 @@ function PageParts() {
           ).map(([width, px, who]) => (
             <div key={width} className="flex flex-col gap-1">
               <div
-                className="flex h-7 items-center gap-2 rounded-md border border-hairline-strong bg-panel px-2 text-xs"
+                className={cn(
+                  "flex h-7 items-center gap-2 border border-hairline-strong bg-panel px-2 text-xs",
+                  RADIUS.row,
+                )}
                 style={{ width: `${(px / 1440) * 100}%` }}
               >
                 <span className="font-semibold">{width}</span>
@@ -424,7 +428,7 @@ function PageParts() {
             <EmptyState
               align="center"
               mark={<Mark id="schedule" size={40} />}
-              title="Plan A is empty"
+              title="Schedule A is empty"
               line="Search for a course, or tell Generate what you need."
               primary={{
                 label: "Search for a course",
@@ -432,7 +436,7 @@ function PageParts() {
                 to: "/schedule/search",
               }}
               secondary={{
-                label: "Generate plans",
+                label: "Generate schedules",
                 icon: <Layers aria-hidden="true" />,
                 to: "/schedule/generate",
               }}
@@ -457,7 +461,10 @@ function PageParts() {
                   {["Fall 2026", "Spring 2027"].map((term) => (
                     <div
                       key={term}
-                      className="emph-heading rounded-xl border border-hairline bg-panel p-2"
+                      className={cn(
+                        "emph-heading border border-hairline bg-panel p-2",
+                        RADIUS.block,
+                      )}
                     >
                       {term}
                     </div>
@@ -502,7 +509,10 @@ function PageParts() {
           <WithTooltip label="A quiet control that opens a piece of another product">
             <button
               type="button"
-              className="flex h-6 items-center rounded-md px-1.5 text-muted text-xs hover:bg-hover hover:text-fg"
+              className={cn(
+                "flex h-6 items-center px-1.5 text-muted text-xs hover:bg-hover hover:text-fg",
+                RADIUS.control,
+              )}
             >
               <IntegrationLabel product="reviews">Reviews</IntegrationLabel>
             </button>
@@ -575,7 +585,7 @@ function Dot() {
   return (
     <span
       aria-hidden="true"
-      className="mt-1.5 block size-2 rounded-full"
+      className={cn("mt-1.5 block size-2", RADIUS.dot)}
       style={{ backgroundColor: "var(--course-blue-dot)" }}
     />
   );
@@ -587,7 +597,7 @@ function ListParts() {
   return (
     <>
       <PageSection title="List row" aside="ListRow · GroupHeader">
-        <Demo caption="lead · primary and secondary · trail · action. Hover is bg-hover; the selected row is bg-accent-soft; previewed is bg-hover.">
+        <Demo caption="lead · primary and secondary · trail · action. Hover is the gliding fill (bg-hover-weak); the selected row is the same fill with a medium-weight primary; previewed is bg-hover-weak.">
           <ul>
             <ListRow
               as="li"
@@ -875,7 +885,7 @@ function CourseSearchParts() {
           title="Introduction to Psychology"
           credits={{ min: 3, max: 3 }}
           genEds={["DSHS", "DSNS"]}
-          meta="4 sections · 2 fit your plan"
+          meta="4 sections · 2 fit your schedule"
           state={active === 0 ? "previewed" : undefined}
         />
         <CourseResultRow
@@ -902,7 +912,7 @@ function ControlParts() {
   const id = useId();
   const [query, setQuery] = useState("CMSC2");
   const [empty, setEmpty] = useState("");
-  const [name, setName] = useState("Plan A");
+  const [name, setName] = useState("Schedule A");
   const [accessible, setAccessible] = useState(true);
   const [push, setPush] = useState(false);
   const [email, setEmail] = useState(true);
@@ -972,7 +982,7 @@ function ControlParts() {
             />
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${id}-name`} className="emph-label text-xs">
-                Plan name
+                Schedule name
               </label>
               <Input
                 id={`${id}-name`}
@@ -1049,7 +1059,8 @@ function ControlParts() {
                   aria-label={`Seat openings: ${words}`}
                   onCheckedChange={set}
                   className={cn(
-                    "h-8 rounded-md border border-hairline bg-panel px-2 text-fg text-xs",
+                    "h-8 border border-hairline bg-panel px-2 text-fg text-xs",
+                    RADIUS.control,
                     available ? "hover:bg-hover" : "text-muted",
                   )}
                 >
@@ -1172,12 +1183,12 @@ function PopupParts() {
             caption="A menu: a label, a choice of one, checks, a shortcut, a submenu and a destructive item. On a phone, a sheet; its submenu takes the sheet's list's place."
           >
             <ActionMenu
-              title="Plan A"
+              title="Schedule A"
               description="Spring 2027"
-              tooltip="Other plans and options"
+              tooltip="Schedule options"
               trigger={
                 <Button variant="outline" data-kit-menu="">
-                  Plan A
+                  Schedule A
                   <ChevronDown aria-hidden="true" />
                 </Button>
               }
@@ -1187,8 +1198,8 @@ function PopupParts() {
                 value={plan}
                 onValueChange={setPlan}
               >
-                <ActionMenuRadioItem value="a">Plan A</ActionMenuRadioItem>
-                <ActionMenuRadioItem value="b">Plan B</ActionMenuRadioItem>
+                <ActionMenuRadioItem value="a">Schedule A</ActionMenuRadioItem>
+                <ActionMenuRadioItem value="b">Schedule B</ActionMenuRadioItem>
               </ActionMenuRadioGroup>
               <ActionMenuSeparator />
               <ActionMenuGroup>
@@ -1207,10 +1218,10 @@ function PopupParts() {
               </ActionMenuGroup>
               <ActionMenuSeparator />
               <ActionMenuItem icon={<Plus aria-hidden="true" />} shortcut="N">
-                New plan
+                New schedule
               </ActionMenuItem>
               <ActionMenuItem hint="Every schedule that fits your courses">
-                Generate plans…
+                Generate schedules…
               </ActionMenuItem>
               <ActionMenuSub label="Move to…">
                 <ActionMenuItem>Fall 2026</ActionMenuItem>
@@ -1265,7 +1276,7 @@ function PopupParts() {
             caption="A popover: a raised card by its trigger, for a small task."
           >
             <Popover>
-              <WithTooltip label="Share a link to this plan">
+              <WithTooltip label="Share a link to this schedule">
                 <PopoverTrigger
                   render={
                     <Button variant="outline" size="sm" data-kit-popover="" />
@@ -1276,10 +1287,10 @@ function PopupParts() {
                 </PopoverTrigger>
               </WithTooltip>
               <PopoverContent
-                aria-label="Share Plan A"
+                aria-label="Share Schedule A"
                 className="w-[380px] max-w-[calc(100vw-16px)] space-y-3"
               >
-                <h2 className="emph-heading text-sm">Share Plan A</h2>
+                <h2 className="emph-heading text-sm">Share Schedule A</h2>
                 <div className="flex gap-2">
                   <Input
                     aria-label="Share link"
@@ -1295,7 +1306,7 @@ function PopupParts() {
                   </WithTooltip>
                 </div>
                 <p className="text-muted text-xs">
-                  The link carries a copy of this plan.
+                  The link carries a copy of this schedule.
                 </p>
               </PopoverContent>
             </Popover>
@@ -1380,15 +1391,15 @@ const KIT_NOTES: readonly (readonly [string, string])[] = [
   ["Test Student in MATH240", "Anyone want to study Thursday? · yesterday"],
   ["ELMS: Quiz 3", "Due Wednesday at 9am · 2 days ago"],
   ["A seat opened in ENGL101", "0304 · 1 of 19 seats · 2 days ago"],
-  ["Plan A was saved to your account", "Spring 2027 · 3 days ago"],
+  ["Schedule A was saved to your account", "Spring 2027 · 3 days ago"],
   ["ELMS: Midterm 1", "Thursday at 12:30pm in ESJ 0202 · 4 days ago"],
   ["Test Student in CMSC351", "Office hours moved to IRB 1116 · 5 days ago"],
   ["A seat opened in PHYS161", "0203 · 3 of 36 seats · 6 days ago"],
 ];
 
 const KIT_PLANS = {
-  a: { name: "Plan A", hint: "5 courses · 16 credits" },
-  b: { name: "Plan B", hint: "3 courses · 9 credits" },
+  a: { name: "Schedule A", hint: "5 courses · 16 credits" },
+  b: { name: "Schedule B", hint: "3 courses · 9 credits" },
 } as const;
 
 /** The kit's menu, which is a sheet on a phone. */
@@ -1405,12 +1416,12 @@ function ActionMenuParts() {
       <Pair>
         <Demo
           className="flex flex-wrap items-center gap-2 p-4"
-          caption="A menu under its trigger from 768px up; below, the same items in a sheet headed by the menu's title, the chosen one checked. One API for the product, account, term, plan and sort menus."
+          caption="A menu under its trigger from 768px up; below, the same items in a sheet headed by the menu's title, the chosen one checked. One API for the product, account, term, schedule and sort menus."
         >
           <ActionMenu
-            title="Plans"
+            title="Schedules"
             description="Spring 2027"
-            tooltip="Switch plans, or make a new one"
+            tooltip="Switch schedules, or make a new one"
             trigger={<Button variant="outline">{current.name}</Button>}
           >
             <ActionMenuRadioGroup
@@ -1429,7 +1440,7 @@ function ActionMenuParts() {
             </ActionMenuRadioGroup>
             <ActionMenuSeparator />
             <ActionMenuItem icon={<Plus aria-hidden="true" />} shortcut="N">
-              New plan
+              New schedule
             </ActionMenuItem>
             <ActionMenuItem icon={<Copy aria-hidden="true" />}>
               Duplicate {current.name}

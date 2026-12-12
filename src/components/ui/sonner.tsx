@@ -1,4 +1,5 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { RADIUS } from "~/ui/radius";
 import { NOTE_MS } from "~/ui/toast";
 
 // Pop-up messages (undo, errors). Themed from our tokens; `theme="system"`
@@ -28,8 +29,8 @@ function Toaster(props: ToasterProps) {
       }}
       toastOptions={{
         classNames: {
-          toast:
-            "font-sans! bg-raised! text-fg! border-fg/5! shadow-lg! text-sm! rounded-[min(var(--radius-4xl),24px)]! gap-3! py-2! pr-2! pl-3! items-center!",
+          // A card's corner (R3), not a pill's: a toast can take two lines.
+          toast: `font-sans! bg-raised! text-fg! border-fg/5! shadow-lg! text-sm! gap-3! py-2! pr-2! pl-3! items-center! ${RADIUS.containerForced}`,
           title: "font-normal! leading-snug!",
           description: "text-muted! text-xs!",
         },

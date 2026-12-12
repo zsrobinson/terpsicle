@@ -9,10 +9,8 @@ export interface SyncToast {
   description?: string;
 }
 
-const plans = (n: number) => (n === 1 ? "plan" : "plans");
-
 /**
- * "Your 3 plans and your four-year plan", "Your 2 four-year plans": plans
+ * "Your 3 schedules and your four-year plan", "Your 2 four-year plans": plans
  * and four-year plans counted together (V3 §2.4), and whether that's one
  * thing or more. `owner` starts the words and `again` names the owner after
  * "and"; `other` says "other" before plans, for the account's own.
@@ -24,9 +22,9 @@ function counted(
 ): { words: string; many: boolean } {
   const parts: string[] = [];
   const more = words.other ? "other " : "";
-  if (planCount === 1) parts.push(`${words.owner} ${more}plan`);
+  if (planCount === 1) parts.push(`${words.owner} ${more}schedule`);
   else if (planCount > 1)
-    parts.push(`${words.owner} ${planCount} ${more}plans`);
+    parts.push(`${words.owner} ${planCount} ${more}schedules`);
   const owner = parts.length > 0 ? words.again : words.owner;
   if (fourYearCount === 1) parts.push(`${owner} four-year plan`);
   else if (fourYearCount > 1)
@@ -38,9 +36,7 @@ function kept(list: readonly { from: string; to: string }[]): string {
   const [first, ...rest] = list;
   if (!first) return "";
   const more =
-    rest.length === 0
-      ? ""
-      : ` (and ${rest.length} more ${plans(rest.length)} the same way)`;
+    rest.length === 0 ? "" : ` (and ${rest.length} more the same way)`;
   return `${first.from} was kept as ${first.to}${more}.`;
 }
 
@@ -67,7 +63,10 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           .filter(Boolean)
           .join(" ");
         return details
-          ? { title: "Your plans are up to date", description: details }
+          ? {
+              title: "Your schedules and plans are up to date",
+              description: details,
+            }
           : null;
       }
       // Plan opens the account's four-year plan (QA P4). Say so when this
@@ -90,9 +89,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
       const [first, ...rest] = [...notice.renamed, ...notice.copies];
       if (first) {
         const more =
-          rest.length === 0
-            ? ""
-            : ` (and ${rest.length} more ${plans(rest.length)} the same way)`;
+          rest.length === 0 ? "" : ` (and ${rest.length} more the same way)`;
         const why = notice.renamed.length > 0 ? ALREADY_HAD : BOTH_VERSIONS;
         return {
           title: `${first.from} from this device is saved as ${first.to}${more}`,
@@ -136,7 +133,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           }
         : {
             title: "Your account is full",
-            description: `It holds ${SYNC_MAX_PLANS} plans. New plans stay on this device until you delete one.`,
+            description: `It holds ${SYNC_MAX_PLANS} schedules. New schedules stay on this device until you delete one.`,
           };
   }
 }

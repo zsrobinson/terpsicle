@@ -132,7 +132,7 @@ function rememberFlags(flags: Flags): void {
 
 /** "Sign out and remove plans from this device" is for a shared computer (V2.md §4.7). */
 export const REMOVE_TOOLTIP =
-  "For a shared computer: signs out and clears your plans from this browser. They stay on your account.";
+  "For a shared computer: signs out and clears your schedules and plans from this browser. They stay on your account.";
 
 /** Why a sign-out didn't go through, in words for the person. */
 export function signOutFailure(error: unknown): string {

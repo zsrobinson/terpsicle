@@ -38,6 +38,6 @@ describe("section words", () => {
           meetings: [aTimedMeeting({ days: ["M", "W", "F"] })],
         }),
       ),
-    ).toBe("Ada Brandt, Bo Chen · MWF");
+    ).toBe("Ada Brandt, Bo Chen\u00a0· MWF");
   });
 });

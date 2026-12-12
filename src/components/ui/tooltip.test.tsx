@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { TooltipProvider, WithTooltip } from "./tooltip";
+import {
+  chooseTooltipPlace,
+  TooltipProvider,
+  WithTooltip,
+  wholeWords,
+} from "./tooltip";
 
 function Field() {
   return (
@@ -18,7 +23,7 @@ function Chip({ onClick = () => {} }: { onClick?: () => void }) {
     <TooltipProvider delayDuration={0}>
       <WithTooltip
         label="Latest first class of the day"
-        card={<p>Your top plan: 10am avg start</p>}
+        card={<p>Your top schedule: 10am avg start</p>}
       >
         <button type="button" onClick={onClick}>
           Later starts
@@ -37,7 +42,40 @@ describe("WithTooltip with a card", () => {
     await userEvent.setup().tab();
     const tip = await screen.findByRole("tooltip");
     expect(tip).toHaveTextContent("Latest first class of the day");
-    expect(tip).toHaveTextContent("Your top plan: 10am avg start");
+    expect(tip).toHaveTextContent("Your top schedule: 10am avg start");
+  });
+});
+
+describe("wholeWords", () => {
+  // Review round 13: "This term among all your semesters, in your four-"
+  // over "year plan". A tooltip wraps only at spaces.
+  it("keeps a hyphenated word on one line, the words as typed", () => {
+    const { container } = render(<p>{wholeWords("in your four-year plan")}</p>);
+    expect(container.textContent).toBe("in your four-year plan");
+    const kept = container.querySelectorAll("[data-whole-word]");
+    expect([...kept].map((el) => el.textContent)).toEqual(["four-year"]);
+    expect(kept[0]).toHaveClass("whitespace-nowrap");
+  });
+
+  it("leaves words without a hyphen, and a dash between spaces, as they are", () => {
+    expect(wholeWords("Open Problems")).toBe("Open Problems");
+    expect(wholeWords("Spring – Fall")).toBe("Spring – Fall");
+    expect(wholeWords("a - b")).toBe("a - b");
+  });
+
+  it("draws a tooltip's hyphenated words whole", async () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <WithTooltip label="This term in your four-year plan">
+          <button type="button">View</button>
+        </WithTooltip>
+      </TooltipProvider>,
+    );
+    await userEvent.setup().tab();
+    const tip = await screen.findByRole("tooltip");
+    expect(tip.querySelector("[data-whole-word]")?.textContent).toBe(
+      "four-year",
+    );
   });
 });
 
@@ -116,7 +154,9 @@ describe("WithTooltip with a card, by touch", () => {
       act(() => vi.advanceTimersByTime(600));
       fireEvent.pointerUp(chip, { pointerType: "touch" });
       fireEvent.click(chip);
-      expect(screen.getByRole("tooltip")).toHaveTextContent("Your top plan");
+      expect(screen.getByRole("tooltip")).toHaveTextContent(
+        "Your top schedule",
+      );
       expect(taps).toBe(0);
       // A quick tap afterwards still toggles it.
       fireEvent.pointerDown(chip, { pointerType: "touch" });
@@ -148,5 +188,112 @@ describe("WithTooltip with a card, by touch", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("chooseTooltipPlace", () => {
+  // The facts card in a 360px sidebar: the middle fact, the course's
+  // actions just above the card, a link in the card's foot under the fact.
+  const region = { left: 62, top: 48, right: 422, bottom: 800 };
+  const cell = { left: 187, top: 248, right: 296, bottom: 350 };
+  const card = { left: 78, top: 248, right: 405, bottom: 393 };
+  const controls = [
+    { left: 78, top: 208, right: 259, bottom: 236 },
+    { left: 254, top: 355, right: 350, bottom: 371 },
+  ];
+  const size = { width: 300, height: 28 };
+
+  it("sits just under its card when above and below its fact both cover a control", () => {
+    const place = chooseTooltipPlace(cell, size, region, controls, {}, card);
+    expect(place).toMatchObject({ side: "bottom", offset: 6 + 393 - 350 });
+  });
+
+  it("covers the fewest it can without a card to clear", () => {
+    const place = chooseTooltipPlace(cell, size, region, controls, {});
+    expect(place?.offset).toBeLessThanOrEqual(6);
+  });
+
+  // Travel's "+5 min", the last of three segments at the sidebar's right,
+  // with its two-line tooltip: the Accessible routes row above, the field's
+  // label, "How?" in the line under it. Slid left along its side to a gap
+  // beside "How?", it sat 159px off its segment (review round 10). Every
+  // place it's tried is centred on its trigger: where none is clear, it
+  // takes the one covering least, still centred (and its words go
+  // elsewhere: Travel says them under the field now).
+  it("is never slid along its side off its trigger's centre", () => {
+    const plus5 = { left: 295, top: 323, right: 402, bottom: 349 };
+    const keep = [
+      { left: 70, top: 224, right: 413, bottom: 286 },
+      { left: 78, top: 298, right: 183, bottom: 314 },
+      { left: 81, top: 323, right: 188, bottom: 349 },
+      { left: 188, top: 323, right: 295, bottom: 349 },
+      { left: 311, top: 364, right: 343, bottom: 380 },
+    ];
+    const place = chooseTooltipPlace(
+      plus5,
+      { width: 246, height: 44 },
+      region,
+      keep,
+      {},
+    );
+    expect(place?.align).toBe("center");
+    expect(place).not.toHaveProperty("shift");
+  });
+
+  it("takes a centred side that covers nothing when there is one", () => {
+    const plus5 = { left: 295, top: 323, right: 402, bottom: 349 };
+    const keep = [
+      { left: 78, top: 298, right: 183, bottom: 314 },
+      { left: 311, top: 364, right: 343, bottom: 380 },
+    ];
+    const place = chooseTooltipPlace(
+      plus5,
+      { width: 230, height: 28 },
+      region,
+      keep,
+      {},
+    );
+    expect(place).toMatchObject({ side: "top", align: "center", offset: 6 });
+  });
+
+  // Generate's "Only open seats", anchored on its switch: "Days off" above
+  // and "More filters" below are a row away on every side but its left.
+  it("sits beside its trigger when above and below both cover a control or label", () => {
+    const toggle = { left: 373, top: 717, right: 405, bottom: 737 };
+    const keep = [
+      { left: 78, top: 677, right: 135, bottom: 697 },
+      { left: 293, top: 673, right: 405, bottom: 701 },
+      { left: 78, top: 717, right: 183, bottom: 737 },
+      { left: 70, top: 747, right: 413, bottom: 787 },
+    ];
+    const place = chooseTooltipPlace(
+      toggle,
+      { width: 180, height: 28 },
+      region,
+      keep,
+      {},
+    );
+    expect(place).toMatchObject({ side: "left", align: "center" });
+  });
+
+  it("counts a control it only touches as clear, and one it overlaps by more as covered", () => {
+    // Generate's rows: exactly a tooltip's height between one row's chip
+    // and the next row's, the Remove beside each.
+    const remove = { left: 377, top: 228, right: 405, bottom: 256 };
+    const rows = [
+      { left: 276, top: 172, right: 373, bottom: 200 },
+      { left: 377, top: 172, right: 405, bottom: 200 },
+      { left: 276, top: 228, right: 373, bottom: 256 },
+      { left: 276, top: 284, right: 373, bottom: 312 },
+      { left: 377, top: 284, right: 405, bottom: 312 },
+    ];
+    const place = chooseTooltipPlace(
+      remove,
+      { width: 126, height: 28 },
+      region,
+      rows,
+      {},
+    );
+    expect(place).toMatchObject({ side: "top", offset: 0 });
   });
 });
