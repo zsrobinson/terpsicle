@@ -15,17 +15,15 @@ import {
 // round 8: a tab's name is the last thing cut). Everything else gives way,
 // in turn, before any tab is cut or goes behind "N more": from 1680px the
 // Early access chip and the credits (level 1), from 1360px the product
-// tabs' names (level 2), from 1100px the product marks themselves, for the
-// product menu narrower bars have (level 3), then Feedback's word (level
-// 4), the term's Now or Next tag (level 5), then the product menu's names
-// one at a time, the wordmark's (level 6) before the product's (level 7),
-// leaving its marks: the product you're in keeps its name longest. The level is `data-bar-crowd` on <html>, as
-// every level up to it ("1 2 3"), which the CSS reads as
-// `[data-bar-crowd~='3']` (./top-bar, ./term-switcher,
-// ~/components/app-bar, ~/components/product-tabs,
-// ~/components/product-menu, ~/features/feedback/feedback-button), so
-// every bar draws the same while it's set and nothing moves between
-// products.
+// tabs, for the product menu narrower bars have, "terpsicle / Schedule ⌄"
+// (level 2), Feedback's word (level 3), then the term's Now or Next tag
+// (level 4). The menu's names never give way, and the products are never
+// five marks with no names: every bar names where you are (the owner,
+// review round 14). The level is `data-bar-crowd` on <html>, as every
+// level up to it ("1 2 3"), which the CSS reads as `[data-bar-crowd~='3']`
+// (./top-bar, ./term-switcher, ./term-slot, ~/components/app-bar,
+// ~/features/feedback/feedback-button), so every bar draws the same while
+// it's set and nothing moves between products.
 //
 // It's decided from widths that don't depend on it: the room the strip
 // would have with everything collapsed (what's shown now, added back) and
@@ -37,9 +35,9 @@ import {
 // changes at are kept in the frame snapshot (~/lib/boot-hints), so the
 // next first paint draws the level it settles on.
 
-/** Where the marks, the names, and the chip and the credits show (CSS's). */
-const MARKS_FROM = 1100;
-const NAMES_FROM = 1360;
+/** Where the named product tabs, Feedback's word, and the chip and the credits show (CSS's). */
+const TABS_FROM = 1360;
+const FEEDBACK_WORD_FROM = 1100;
 const EXTRAS_FROM = 1680;
 /** The bar's gap between parts (docs/RULES.md, L6). */
 const PART_GAP = 8;
@@ -60,29 +58,23 @@ const TERM_GAP = 4;
 const PART_KEYS = [
   "bar-chip",
   "bar-credits",
-  "bar-marks",
+  "bar-tabs",
   "bar-menu",
-  "bar-menu-names",
-  "bar-menu-here",
   "bar-feedback",
 ] as const;
 /** Feedback as an icon (docs/RULES.md, L6's 28px). */
 const ICON_BUTTON = 28;
 /**
- * Widths before they've been seen to measure (the wordmark and marks; the
- * product menu; the chip; the credits; Feedback's word; the product menu's
- * names).
+ * Widths before they've been seen to measure (the wordmark and the named
+ * product tabs; the product menu; the chip; the credits; Feedback's word).
  */
-const MARKS_FALLBACK = 293;
+const MARKS_FALLBACK = 560;
 const MENU_FALLBACK = 231;
 const CHIP_FALLBACK = 71;
 const CREDITS_FALLBACK = 96;
 const FEEDBACK_WORD_FALLBACK = 75;
-const MENU_NAMES_FALLBACK = 150;
-/** The product's own name in the menu ("Schedule") and the gap before it. */
-const HERE_NAME_FALLBACK = 70;
 
-export type BarCrowd = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type BarCrowd = 0 | 1 | 2 | 3 | 4;
 
 /**
  * The level for `room` (the strip's room with everything collapsed) and
@@ -264,16 +256,6 @@ export function useBarRoom(
     const weigh = () => {
       // What's shown now of what grows, to add back.
       let shown = 0;
-      let nameWidth = 0;
-      let namesShown = 0;
-      for (const tab of bar.querySelectorAll<HTMLElement>("[data-tab-name]")) {
-        const inner = tab.firstElementChild;
-        nameWidth += widthOf(inner);
-        if (getComputedStyle(tab).position !== "absolute")
-          namesShown += widthOf(tab);
-      }
-      shown += namesShown;
-      const level0 = shownCrowd();
       // The chip, then the credits, each with the gap before it.
       const chipBox = widthOf(bar.querySelector("[data-testid=early-access]"));
       const chip = part("bar-chip", chipBox || null, CHIP_FALLBACK);
@@ -281,53 +263,16 @@ export function useBarRoom(
       const creditsBox = widthOf(bar.querySelector("[data-credits-slot]"));
       const credits = part("bar-credits", creditsBox || null, CREDITS_FALLBACK);
       if (creditsBox > 0) shown += credits + PART_GAP;
-      // The product menu's names (the wordmark's, the product's), each with
-      // the gap before it, the menu drawn or not (the marks, while they're
-      // drawn, stand for the menu with its names). They give way one at a
-      // time: the wordmark's at level 6, the product's at 7, so a bar with
-      // room for one keeps the product you're in named (review round 11:
-      // both went at 1100px beside 104px free).
+      // The product menu, "terpsicle / Schedule ⌄", names and all: they
+      // never give way (the owner, review round 14).
       const menuBox = widthOf(bar.querySelector("[data-bar-menu]"));
-      const wordmarkBox = widthOf(
-        bar.querySelector("[data-bar-menu] [data-menu-name=wordmark]"),
-      );
-      const hereBox = widthOf(
-        bar.querySelector("[data-bar-menu] [data-menu-name=here]"),
-      );
-      const namesDrawn = menuBox > 0 && wordmarkBox > 1 && hereBox > 1;
-      const menuNames = part(
-        "bar-menu-names",
-        namesDrawn ? wordmarkBox + hereBox + 2 * PART_GAP : null,
-        MENU_NAMES_FALLBACK,
-      );
-      const hereName = Math.min(
-        menuNames,
-        part(
-          "bar-menu-here",
-          namesDrawn ? hereBox + PART_GAP : null,
-          HERE_NAME_FALLBACK,
-        ),
-      );
-      const wordmarkName = menuNames - hereName;
-      if (level0 < 6) shown += wordmarkName;
-      if (level0 < 7) shown += hereName;
-      // The menu with its names, and the wordmark and marks in its place.
-      // Its whole width with both names, whichever are folded now.
-      const menu = part(
-        "bar-menu",
-        menuBox > 0
-          ? menuBox +
-              (wordmarkBox > 1 ? 0 : wordmarkName) +
-              (hereBox > 1 ? 0 : hereName)
-          : null,
-        MENU_FALLBACK,
-      );
+      const menu = part("bar-menu", menuBox || null, MENU_FALLBACK);
+      // The wordmark and the named product tabs in its place, without the
+      // chip beside them.
       const marksBox = widthOf(bar.querySelector("[data-frame-region=start]"));
       const marks = part(
-        "bar-marks",
-        marksBox > 0
-          ? marksBox - namesShown - (chipBox > 0 ? chipBox + PART_GAP : 0)
-          : null,
+        "bar-tabs",
+        marksBox > 0 ? marksBox - (chipBox > 0 ? chipBox + PART_GAP : 0) : null,
         MARKS_FALLBACK,
       );
       if (marksBox > 0) shown += marks - menu;
@@ -385,12 +330,9 @@ export function useBarRoom(
       const room = parent.clientWidth + shown;
       const grows = [
         width >= EXTRAS_FROM ? chip + credits + 2 * PART_GAP : 0,
-        width >= NAMES_FROM ? nameWidth : 0,
-        width >= MARKS_FROM ? Math.max(0, marks - menu) : 0,
-        width >= MARKS_FROM ? feedbackWord : 0,
+        width >= TABS_FROM ? Math.max(0, marks - menu) : 0,
+        width >= FEEDBACK_WORD_FROM ? feedbackWord : 0,
         tagGives,
-        wordmarkName,
-        hereName,
       ];
       return { room, need, grows };
     };
@@ -407,7 +349,8 @@ export function useBarRoom(
       probedAt = width;
       setCrowd(0);
       weigh();
-      setCrowd(3);
+      // The product menu, drawn in the tabs' place.
+      setCrowd(2);
       weigh();
       setCrowd(now as BarCrowd);
     }

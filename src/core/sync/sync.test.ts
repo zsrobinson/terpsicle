@@ -735,6 +735,66 @@ describe("firstSignInUnion", () => {
     expect(more.tables.colors).toEqual({ CMSC351: "blue" });
     expect(more.sync.docs[SETTINGS_DOC_KEY]?.dirty).toBe(true);
   });
+
+  // The account's colors win the merge, so a schedule from this device would
+  // repaint in them: CMSC351 turned the account's violet beside MATH240's
+  // (review round 14). Every schedule it brings keeps the hues it had here.
+  it("keeps every hue this device painted its schedules in, whatever the account's colors", () => {
+    const placed = (courseCode: string) => aPlanCourse({ courseCode });
+    const heavy = aPlan({
+      id: "plan_heavy_01",
+      name: "Engineering heavy option",
+      courses: [placed("CMSC351"), placed("MATH240"), placed("STAT400")],
+      colors: { STAT400: "pink" },
+    });
+    const edited = {
+      ...planA,
+      courses: [placed("CMSC351"), placed("HIST200")],
+    };
+    const local = tables({
+      plans: [heavy, edited],
+      colors: { CMSC351: "green", MATH240: "violet", HIST200: "orange" },
+    });
+    const account = aSettingsSyncDoc({
+      body: aSettingsDoc({
+        colors: { CMSC351: "violet", MATH240: "violet", HIST200: "pink" },
+      }),
+    });
+    const result = firstSignInUnion({
+      ...base,
+      local,
+      server: [
+        account,
+        aPlanSyncDoc({
+          body: aPlan({ id: "plan_acct_01", name: "Engineering heavy option" }),
+        }),
+        aPlanSyncDoc({ body: planA }),
+      ],
+      newId: ids(),
+    });
+    expect(result.tables.colors.CMSC351).toBe("violet");
+    const painted = (id: string) => {
+      const plan = result.tables.plans.find((p) => p.id === id);
+      if (!plan) throw new Error(`no plan ${id}`);
+      return planCourseColors(plan, result.tables.colors);
+    };
+    const here = (plan: typeof heavy) => planCourseColors(plan, local.colors);
+    // Uploaded, renamed for a clash, as it looked here.
+    expect(painted(heavy.id)).toMatchObject({
+      CMSC351: here(heavy).CMSC351,
+      MATH240: here(heavy).MATH240,
+      STAT400: "pink",
+    });
+    // The copy of a schedule the account holds differently, the same.
+    const [copy] = result.copies;
+    expect(copy).toBeDefined();
+    expect(painted(copy?.id ?? "")).toMatchObject({
+      CMSC351: "green",
+      HIST200: "orange",
+    });
+    // The account's own schedule keeps the account's colors.
+    expect(painted(planA.id).CMSC351).toBe("violet");
+  });
 });
 
 describe("planSyncReducer", () => {

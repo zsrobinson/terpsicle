@@ -2,8 +2,10 @@ import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
+import { RailFace, railButtonClass } from "./rail-face";
+
+export { CountBadge } from "./rail-face";
 
 // A workbench's labeled rail (SPEC §2; docs/COHESION.md §4): its views, one
 // button each, with anything else (Install) at the foot. Clicking the open
@@ -102,55 +104,10 @@ export function RailButton({
         onClick={onClick}
         onPointerEnter={onPreload}
         onFocus={onPreload}
-        className={cn(
-          // 55px in the rail's 61 inside its rule: 3px each side, on
-          // whole pixels (review round 10: 54px put it at x = 3.5).
-          "relative flex w-[55px] flex-col items-center gap-1 py-2 transition-colors",
-          RADIUS.row,
-          // Selected: navigation's one current look, the hover's surface
-          // and medium weight, no edge bar (docs/RULES.md, C3; the owner,
-          // review round 13). Hover is the rail's gliding fill.
-          selected ? "bg-hover-weak text-fg" : "text-muted hover:text-fg",
-          current && !open && "text-fg",
-        )}
+        className={railButtonClass({ selected, current })}
       >
-        <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
-        {/* Medium when selected, regular otherwise (RULES C3). */}
-        <span
-          className={cn("text-2xs", selected ? "font-medium" : "font-normal")}
-        >
-          {label}
-        </span>
-        {badge}
+        <RailFace icon={Icon} label={label} selected={selected} badge={badge} />
       </button>
     </WithTooltip>
-  );
-}
-
-/**
- * A count on a rail or drawer tab (errors and warnings on Problems): red
- * only for errors. The bar says it in words; here it's a glance.
- */
-export function CountBadge({
-  count,
-  tone,
-  className,
-}: {
-  count: number;
-  tone: "error" | "warn";
-  className?: string;
-}) {
-  if (count === 0) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-2xl px-1 text-center font-mono text-2xs text-bg leading-[15px]",
-        tone === "error" ? "bg-error" : "bg-warn",
-        className,
-      )}
-    >
-      {count}
-    </span>
   );
 }

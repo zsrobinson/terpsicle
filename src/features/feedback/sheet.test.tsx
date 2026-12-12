@@ -8,6 +8,7 @@ import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { aMeUser } from "~/fixtures";
 import { ApiCallError } from "~/server/fns/api";
 import { RADIUS } from "~/ui/radius";
+import { SEGMENTS } from "~/ui/segmented-control";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { useDraft } from "./draft-store";
@@ -101,30 +102,27 @@ describe("the feedback sheet", () => {
     expect(screen.queryByRole("radio", { name: "Pin a note" })).toBeNull();
   });
 
-  it("draws the chosen kind as selected: the hover's fill, medium, a check", async () => {
+  // Pick-one, so the kit's segmented pill, never check chips (review round
+  // 14): one track, the chosen one raised on it, no checks.
+  it("picks the kind on the kit's segmented pill, not check chips", async () => {
     const { user } = renderForm();
-    const bug = screen.getByRole("radio", { name: "Report a bug" });
-    const idea = screen.getByRole("radio", { name: "Suggest a feature" });
-    const look = (el: HTMLElement) => ({
-      fill: el.classList.contains("bg-hover-weak"),
-      medium: el.classList.contains("font-medium"),
-      check: el
-        .querySelector("[data-chip-check]")
-        ?.getAttribute("data-chip-check"),
-    });
-    expect(look(bug)).toEqual({ fill: true, medium: true, check: "on" });
-    expect(look(idea)).toEqual({ fill: false, medium: false, check: "off" });
-    // Never a darker fill: no `bg-hover` of its own, hover or not.
-    expect(bug.className).not.toMatch(/(^|\s)(hover:)?bg-hover(\s|$)/);
-    // One gliding fill is the hover over the options.
     const group = screen.getByRole("radiogroup", {
       name: "What kind of feedback",
     });
+    for (const token of SEGMENTS.split(" ").filter((c) => !c.includes(":")))
+      expect(group).toHaveClass(token);
+    expect(group.querySelector("[data-chip-check]")).toBeNull();
+    const bug = screen.getByRole("radio", { name: "Report a bug" });
+    const idea = screen.getByRole("radio", { name: "Suggest a feature" });
+    expect(bug).toHaveAttribute("aria-checked", "true");
+    expect(idea).toHaveAttribute("aria-checked", "false");
+    // One gliding fill is the hover over the options.
     expect(group.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
 
     await user.click(idea);
-    expect(look(idea)).toEqual({ fill: true, medium: true, check: "on" });
-    expect(look(bug)).toEqual({ fill: false, medium: false, check: "off" });
+    expect(idea).toHaveAttribute("aria-checked", "true");
+    expect(bug).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByLabelText("What would help?")).toBeInTheDocument();
   });
 
   it("uses the kit's checkboxes and a row's corner on the text box", () => {

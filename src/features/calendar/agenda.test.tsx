@@ -4,6 +4,7 @@ import type { Day } from "~/core/schema";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell } from "~/features/schedule/test-utils";
 import {
+  aConnection,
   demoBlocks,
   demoCourseColors,
   demoPlan,
@@ -15,7 +16,8 @@ import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { defaultAgendaDay } from "./agenda";
+import { agendaRows, defaultAgendaDay } from "./agenda";
+import type { ClassEntry, Pill } from "./layout";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -159,5 +161,101 @@ describe("defaultAgendaDay", () => {
     // 2026-12-08 is a Tuesday; 2026-12-06 a Sunday.
     expect(defaultAgendaDay(week, new Date(2026, 11, 8))).toBe("Tu");
     expect(defaultAgendaDay(week, new Date(2026, 11, 6))).toBe("M");
+  });
+});
+
+// Review round 14, Friday at 390: "~1 min walk" from CMSC330 to CMSC351
+// sat under PSYC100, and CMSC351's "Tight" walk to MATH240 under STAT400:
+// walks were matched to the cards around them by time alone.
+describe("agendaRows", () => {
+  const at = (key: string, start: number, end: number): ClassEntry => ({
+    kind: "class",
+    key: `${key}:F`,
+    day: "F",
+    start,
+    end,
+    sectionKey: key as ClassEntry["sectionKey"],
+    courseCode: key.slice(0, 7) as ClassEntry["courseCode"],
+    sectionCode: key.slice(8) as ClassEntry["sectionCode"],
+    meetingKind: "lecture",
+    building: null,
+    room: null,
+    online: false,
+    dates: null,
+    color: "violet",
+  });
+  const walk = (
+    from: ClassEntry,
+    to: ClassEntry,
+    verdict: "ok" | "tight" | "insufficient",
+  ): Pill => {
+    const base = aConnection();
+    const connection = aConnection({
+      id: `${from.key}>${to.key}`,
+      day: "F",
+      from: { ...base.from, sectionKey: from.sectionKey, time: from.end },
+      to: { ...base.to, sectionKey: to.sectionKey, time: to.start },
+      gapMinutes: to.start - from.end,
+      verdict,
+    });
+    return {
+      key: connection.id,
+      day: "F",
+      at: (from.end + to.start) / 2,
+      connection,
+    };
+  };
+  const engl = at("ENGL393-0001", 480, 530);
+  const cmsc330 = at("CMSC330-0101", 540, 590);
+  const psyc = at("PSYC100-0101", 540, 590);
+  const cmsc351 = at("CMSC351-0101", 600, 650);
+  const stat = at("STAT400-0111", 600, 650);
+  const math = at("MATH240-0111", 660, 710);
+  const pills = [
+    walk(engl, cmsc330, "insufficient"),
+    walk(engl, psyc, "tight"),
+    walk(cmsc330, cmsc351, "ok"),
+    walk(psyc, stat, "ok"),
+    walk(cmsc351, math, "tight"),
+    walk(stat, math, "ok"),
+  ];
+
+  it("puts each walk between its own two classes, never by time alone", () => {
+    const rows = agendaRows([engl, cmsc330, psyc, stat, cmsc351, math], pills);
+    const keyOf = (e: { key: string }) => e.key.slice(0, 7);
+    // In time order; of two at once, the one the card above walks to.
+    expect(rows.map((r) => keyOf(r.item))).toEqual([
+      "ENGL393",
+      "CMSC330",
+      "PSYC100",
+      "STAT400",
+      "CMSC351",
+      "MATH240",
+    ]);
+    for (const [i, row] of rows.entries())
+      for (const w of row.walks) {
+        // Every walk is above its own class.
+        expect(w.connection.to.sectionKey).toBe(row.item.key.slice(0, 12));
+        const prev = rows[i - 1]?.item;
+        // Unnamed, it leaves from the card just above.
+        if (w.from === null)
+          expect(w.connection.from.sectionKey).toBe(prev?.key.slice(0, 12));
+        else expect(w.connection.from.sectionKey.startsWith(w.from)).toBe(true);
+      }
+    const words = rows.map((r) =>
+      r.walks.map((w) => `${w.from ?? ""}>${w.connection.verdict}`),
+    );
+    expect(words).toEqual([
+      [],
+      [">insufficient"],
+      // ENGL393's tight walk to PSYC100, named: the card above is CMSC330.
+      ["ENGL393>tight"],
+      [">ok"],
+      // CMSC330's fine walk to CMSC351 isn't beside it: Travel lists it.
+      [],
+      // CMSC351's tight walk, from the card above; STAT400's fine one,
+      // from further up, is left to Travel.
+      [">tight"],
+    ]);
   });
 });

@@ -464,10 +464,28 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   await classmate.context.close();
 });
 
+// In full Chromium, not Playwright's default headless binary (the shell CI
+// and a local run use): the shell has no notifications, and its permission
+// reads "denied" from the start, so the ask after an ordinary post never
+// showed (as e2e/push-ask.spec.ts). `channel` can't be set for one test in
+// a file, so this one launches its own browser, at its project's size.
 test("the help line: said once, politely, with focus left where it was; the Lifeline link works from the keyboard; no ask for notifications under it", async ({
-  page,
+  playwright,
+  baseURL,
+  viewport,
+  isMobile,
+  hasTouch,
 }, info) => {
   test.slow();
+  const browser = await playwright.chromium.launch({ channel: "chromium" });
+  const context = await browser.newContext({
+    baseURL,
+    viewport,
+    isMobile,
+    hasTouch,
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
   const { course, section } = courseFor(info);
   const tag = `${info.project.name}-${Date.now().toString(36)}`;
   await signInNewUser(page, roomUrl(course, section));
@@ -536,10 +554,12 @@ test("the help line: said once, politely, with focus left where it was; the Life
   const tab = await opened;
   expect(tab.url()).toBe("https://988lifeline.org/");
   await tab.close();
+  await browser.close();
 });
 
 test("course details in the scheduler lead to the course's chat", async ({
   page,
+  isMobile,
 }, info) => {
   // The scheduler, then Chat: two cold page loads in dev.
   test.slow();
@@ -551,6 +571,16 @@ test("course details in the scheduler lead to the course's chat", async ({
   });
   // Loaded on demand, the first time course details opens.
   await expect(join).toBeVisible({ timeout: 15_000 });
+  // A phone's drawer rests at peek on arrival, a link to a course included
+  // (docs/decisions.md, "The phone workbench: arrive at peek"): its row
+  // raises it, as a person would, to where the details' Join is.
+  if (isMobile) {
+    await page.locator("[data-drawer-peek]").tap();
+    await expect(page.locator("[data-workbench-drawer]")).not.toHaveAttribute(
+      "data-snap",
+      "peek",
+    );
+  }
   await join.click();
   await expect(page).toHaveURL(/\/chat/);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();

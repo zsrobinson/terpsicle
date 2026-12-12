@@ -86,7 +86,7 @@ test.describe("desktop", () => {
     await expect(handle(page)).toBeHidden();
   });
 
-  test("on a tablet, the default is the minimum, a chosen width stays, and the hint fits", async ({
+  test("on a tablet, the sidebar holds its minimum, a chosen width included, and the hint fits", async ({
     page,
   }) => {
     // An 820px iPad: at 360px the calendar was about 400px, and the hint
@@ -106,13 +106,23 @@ test.describe("desktop", () => {
     expect(await hint.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
       true,
     );
+    // No edge to drag: it would move nothing.
+    await expect(handle(page)).toHaveCount(0);
 
+    // A width chosen on a wider screen is held to the minimum here (review
+    // round 14: a saved 367px left a 768px window's days 54px), on a
+    // reload's first paint too, and comes back on the wider screen.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await handle(page).focus();
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(() => widthOf(page)).toBe(336);
+    await page.keyboard.press("End");
+    await expect.poll(() => widthOf(page)).toBe(480);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect.poll(() => widthOf(page)).toBe(320);
     await page.reload();
     await expect(sidebar(page)).toBeVisible();
-    expect(await widthOf(page)).toBe(336);
+    expect(await widthOf(page)).toBe(320);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect.poll(() => widthOf(page)).toBe(480);
   });
 });
 

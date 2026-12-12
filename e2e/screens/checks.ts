@@ -58,6 +58,7 @@ export function recordLayoutShifts(frame: string): void {
       node: string;
       frame: boolean;
       tabBar: boolean;
+      barEnd: boolean;
       from: string;
       to: string;
     }[];
@@ -191,6 +192,35 @@ export function recordLayoutShifts(frame: string): void {
     if (performance.now() < 8_000) requestAnimationFrame(look);
   };
   requestAnimationFrame(look);
+  // The bar's end, part by part, as it changes while loading: a shift there
+  // names the part that came late, not only the group that moved (Screens,
+  // round 14: "/home · long title · dark" grew 103px at 252 ms, once, and
+  // Feedback and the account's place are both 103px).
+  const ends: { at: number; parts: string }[] = [];
+  (window as unknown as { __screensBarEnd: typeof ends }).__screensBarEnd =
+    ends;
+  const endParts = () => {
+    const end = document.querySelector("[data-bar-end]");
+    if (!end) return "none";
+    return [...end.querySelectorAll("button, a, [data-testid]")]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .map((el) => {
+        const label =
+          el.getAttribute("data-testid") ??
+          el.getAttribute("aria-label") ??
+          el.textContent?.trim().slice(0, 16) ??
+          el.tagName.toLowerCase();
+        return `${label} ${Math.round(el.getBoundingClientRect().width)}`;
+      })
+      .join(", ");
+  };
+  const watchEnd = () => {
+    const parts = endParts();
+    if (ends.at(-1)?.parts !== parts)
+      ends.push({ at: Math.round(performance.now()), parts });
+    if (performance.now() < 8_000) requestAnimationFrame(watchEnd);
+  };
+  requestAnimationFrame(watchEnd);
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -214,6 +244,7 @@ export function recordLayoutShifts(frame: string): void {
               node: name(s.node),
               frame: Boolean(el?.closest(frame)),
               tabBar: Boolean(el?.closest("[data-tab-bar]")),
+              barEnd: Boolean(el?.closest("[data-bar-end]")),
               from: box(s.previousRect),
               to: box(s.currentRect),
             };
@@ -240,6 +271,7 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
               node: string;
               frame: boolean;
               tabBar: boolean;
+              barEnd: boolean;
               from: string;
               to: string;
             }[];
@@ -280,13 +312,28 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
         ? `; viewport ${before.view}`
         : "";
   };
+  const ends = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __screensBarEnd?: { at: number; parts: string }[];
+        }
+      ).__screensBarEnd ?? [],
+  );
+  // The bar's end's parts just before and after a shift there: which came
+  // late, or went.
+  const endAround = (at: number) => {
+    const before = ends.filter((e) => e.at <= at).at(-1);
+    const after = ends.find((e) => e.at > at);
+    return `; the bar's end ${before ? `at ${before.at} ms: ${before.parts}` : "(not drawn yet)"}${after ? `, then at ${after.at} ms: ${after.parts}` : ""}`;
+  };
   for (const shift of shifts)
     for (const source of shift.sources)
       if (source.frame)
         findings.push({
           check: "frame-shift",
           element: source.node,
-          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}`,
+          detail: `moved ${source.from} → ${source.to} at ${shift.startTime} ms${source.tabBar ? viewAround(shift.startTime) : ""}${source.barEnd ? endAround(shift.startTime) : ""}`,
         });
   const counted = shifts.filter((s) => !s.hadRecentInput);
   const total = counted.reduce((sum, s) => sum + s.value, 0);

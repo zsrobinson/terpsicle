@@ -275,6 +275,56 @@ test.describe("desktop", () => {
     ).toBeVisible();
   });
 
+  // Review round 14: "18" covered a third of the Problems icon. The count
+  // sits on the icon's corner, clear of its drawing, inside the rail.
+  test("the Problems count sits on its icon's corner, covering little of it", async ({
+    page,
+  }) => {
+    // Eight courses, three side by side at 10am: a two-digit count.
+    const eight = encodeShare({
+      v: 1,
+      termId: "202701",
+      sections: [
+        "ENGL101-0101",
+        "STAT400-0101",
+        "CMSC351-0101",
+        "PSYC100-0101",
+        "MATH140-0111",
+        "CMSC330-0102",
+        "ECON200-0105",
+        "ENGL393-0101",
+      ],
+    });
+    await open(page, `/schedule?plan=${eight}`);
+    const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
+    const button = rail.getByRole("button", { name: "Problems" });
+    const badge = button.locator("span.tnum");
+    await expect(badge).toHaveText(/^\d\d$/, { timeout: 20_000 });
+    const icon = await button.locator("svg").boundingBox();
+    const count = await badge.boundingBox();
+    const bounds = await rail.boundingBox();
+    if (!icon || !count || !bounds) throw new Error("no icon or count");
+    const overlap =
+      Math.max(
+        0,
+        Math.min(icon.x + icon.width, count.x + count.width) -
+          Math.max(icon.x, count.x),
+      ) *
+      Math.max(
+        0,
+        Math.min(icon.y + icon.height, count.y + count.height) -
+          Math.max(icon.y, count.y),
+      );
+    const share = overlap / (icon.width * icon.height);
+    expect(share, `covers ${Math.round(share * 100)}%`).toBeLessThanOrEqual(
+      0.1,
+    );
+    // On the icon's top right, not off beside it.
+    expect(count.x).toBeGreaterThan(icon.x + icon.width / 2);
+    expect(count.y).toBeLessThan(icon.y + icon.height / 2);
+    expect(count.x + count.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+  });
+
   test("a shared link shows read-only, and Save a copy keeps it", {
     tag: "@critical",
   }, async ({ page }) => {

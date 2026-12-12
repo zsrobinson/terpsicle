@@ -3,7 +3,7 @@ import { type ReactNode, useId } from "react";
 import type { Course, CourseCode } from "~/core/schema";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { AboutMore } from "./about";
+import { AboutMore, Fact } from "./about";
 import { genEdGroupWords, permissionWords } from "./words";
 
 // The top of course details (UX review §3.4, rebuilt on the Rhea
@@ -143,7 +143,7 @@ export function DetailsHeader({
           ) : null,
         )}
         {aboutOpen ? (
-          <div id={aboutId} className="pt-1" data-testid="about-course">
+          <div id={aboutId} data-testid="about-course">
             <AboutMore course={course} onOpenCourse={onOpenCourse} />
           </div>
         ) : course.description ? (
@@ -186,25 +186,5 @@ export function DetailsHeader({
         </p>
       </div>
     </header>
-  );
-}
-
-/**
- * "Prerequisite  Minimum grade of C- in …", whole: whether you can register
- * at all can turn on its last words ("…or must be in Engineering:
- * Computer"), so it's never cut short.
- */
-export function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <p>
-      <span className="font-medium text-fg">{label}</span>{" "}
-      <span className="text-muted">{children}</span>
-    </p>
   );
 }

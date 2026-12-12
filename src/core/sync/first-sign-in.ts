@@ -1,5 +1,8 @@
+import { planCourseColors } from "../color";
 import { DEFAULT_FOUR_YEAR_NAME } from "../four-year/reducer";
 import type {
+  CourseCode,
+  CourseColor,
   IsoDateTime,
   LocalId,
   Plan,
@@ -168,8 +171,11 @@ export function firstSignInUnion<T extends SyncedTables>(
       open: null,
     },
   };
+  // Plans from this device, which painted with its colors, not the account's.
+  const fromDevice = new Set<LocalId>();
   const upload = (plan: Plan) => {
     out.push(plan);
+    fromDevice.add(plan.id);
     docs[planDocKey(plan.id)] = {
       rev: tombstones.get(plan.id) ?? 0,
       dirty: true,
@@ -251,9 +257,44 @@ export function firstSignInUnion<T extends SyncedTables>(
     inFlight: false,
   };
 
-  const plans = out.sort(byTermAndOrder);
+  const plans = out
+    .map((plan) =>
+      fromDevice.has(plan.id)
+        ? keepingHues(plan, local.colors, settings.colors, now)
+        : plan,
+    )
+    .sort(byTermAndOrder);
   const tables = withSettingsDoc({ ...local, plans, fourYear }, settings);
   return { ...result, tables, sync: { cursor: input.cursor, docs } };
+}
+
+/**
+ * `plan` as it painted with this device's colors (`was`), under the merged
+ * ones (`merged`): the account's colors win the merge, so a course whose color
+ * differs there gets this plan's own hue (`Plan.colors`), and the schedule
+ * looks exactly as it did before signing in (review round 14). Pinning one
+ * course can move an unpinned neighbour's worked-out hue, so it repeats
+ * until nothing moves; each round pins at least one course.
+ */
+function keepingHues(
+  plan: Plan,
+  was: Readonly<Record<CourseCode, CourseColor>>,
+  merged: Readonly<Record<CourseCode, CourseColor>>,
+  now: IsoDateTime,
+): Plan {
+  const before = planCourseColors(plan, was);
+  let next = plan;
+  for (;;) {
+    const after = planCourseColors(next, merged);
+    const pins: Record<CourseCode, CourseColor> = {};
+    for (const { courseCode } of next.courses) {
+      const hue = before[courseCode];
+      if (hue !== undefined && after[courseCode] !== hue)
+        pins[courseCode] = hue;
+    }
+    if (Object.keys(pins).length === 0) return next;
+    next = { ...next, colors: { ...next.colors, ...pins }, updatedAt: now };
+  }
 }
 
 /** `firstSignInUnion`'s four-year half: every doc is in one list, and names clash across it. */

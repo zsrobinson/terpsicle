@@ -162,7 +162,7 @@ function useTriggerWidth() {
       // Whole pixels up, as the picker draws itself (`w-whole`), so the
       // slot it holds on the next first paint puts nothing on a half pixel.
       rememberWidth(
-        `term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`,
+        `term-${long ? "l" : "s"}${level >= 4 ? "5" : ""}`,
         Math.ceil(width - 0.01),
       );
     });
@@ -324,7 +324,7 @@ function TermItem({
  * What the term picker draws, and a shared plan's read-only term: its name
  * ("Spring ’27" until 1536px, where the Early access chip comes back, so
  * the tag and the plans' names fit), its Now or Next tag, which gives way
- * at level 5 (./bar-room), and the chevron, at every width. Read-only, no
+ * at level 4 (./bar-room), and the chevron, at every width. Read-only, no
  * chevron and no room for one: its slot fits it (./term-slot).
  */
 function TermFace({
@@ -365,7 +365,7 @@ function TermFace({
           data-term-tag=""
           // And below 1024px on a shared link, for the shared pill's room
           // (./shared-pill).
-          className="flex [:root[data-bar-crowd~='5']_&]:hidden max-lg:[:root[data-boot-shared]_&]:hidden"
+          className="flex [:root[data-bar-crowd~='4']_&]:hidden max-lg:[:root[data-boot-shared]_&]:hidden"
         >
           <TermTag tag={tag} />
         </span>

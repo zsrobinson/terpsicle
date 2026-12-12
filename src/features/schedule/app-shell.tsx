@@ -299,7 +299,7 @@ function useSharedLink(
     mobile ? (
       <PlansMenu termId={termId} />
     ) : (
-      <PlanTabs termId={termId} maxVisible={5} />
+      <PlanTabs termId={termId} />
     )
   ) : catalogFailed ? null : (
     <PlanTabsPlaceholder />

@@ -13,13 +13,17 @@ import { RADIUS } from "~/ui/radius";
 // under the calendar's day names: never a second bar under the family bar
 // (docs/decisions.md, "One bar at the top"). It floats; the calendar keeps
 // its room at the top of the grid, so it never covers the first classes,
-// and scrolls what it shows clear of it (`data-canvas-hint`). Its width is
-// set, not its content's, so a hint's container queries (`@xl:` and up) see
-// the room it has. It isn't a control, so it's a card's corner, not a pill
-// (docs/RULES.md, R1 and R3). It's one line at every width: a hint says
-// its words whole where they fit and a shorter form where they don't
-// (`HintWords`); two lines at 768px and on a phone read as a banner
-// (review rounds 11 and 12).
+// and scrolls what it shows clear of it (`data-canvas-hint`). The card is
+// as wide as what it says (review round 14: Search's 703px card held 220px
+// of words), centred in the room a hint may take (`data-canvas-room`, at
+// most 44rem), and that room, not the card, is what a hint's container
+// queries (`@xl:` and up) and its words (`HintWords`) measure: a box can't
+// take its width from its content and be a size container too, so the
+// card's content is never one. It isn't a control, so it's a card's
+// corner, not a pill (docs/RULES.md, R1 and R3). It's one line at every
+// width: a hint says its words whole where they fit and a shorter form
+// where they don't (`HintWords`); two lines at 768px and on a phone read
+// as a banner (review rounds 11 and 12).
 
 export function CanvasHint({
   children,
@@ -31,18 +35,27 @@ export function CanvasHint({
 }) {
   return (
     <div
-      data-canvas-hint=""
-      className={cn(
-        // One line is 34px whatever it holds, words alone or words and a
-        // small button: the room the calendar holds for it from its first
-        // paint (review r9: a hint with a button was 38px and moved the
-        // grid 4px down as it came).
-        "@container/canvas pointer-events-auto flex min-h-8.5 w-[min(100%,44rem)] items-center border border-keyline bg-raised px-3 py-1 text-xs shadow-pop max-md:px-2.5",
-        RADIUS.container,
-        className,
-      )}
+      data-canvas-room=""
+      className="@container/canvas flex w-[min(100%,44rem)] min-w-0 justify-center"
     >
-      <div className="flex min-w-0 flex-1 items-center">{children}</div>
+      <div
+        data-canvas-hint=""
+        className={cn(
+          // One line is 34px whatever it holds, words alone or words and a
+          // small button: the room the calendar holds for it from its first
+          // paint (review r9: a hint with a button was 38px and moved the
+          // grid 4px down as it came).
+          "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-keyline bg-raised px-3 py-1 text-xs shadow-pop max-md:px-2.5",
+          RADIUS.container,
+          className,
+        )}
+      >
+        {/* Its hint's own `@container`, if it has one, is turned off: the
+            room above is the container its queries read. */}
+        <div className="flex min-w-0 flex-1 items-center *:[container-type:normal]">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }
@@ -55,9 +68,10 @@ export function CanvasHint({
  * course's code, a plan's name) as much as on the width: each form is laid
  * out unseen at its own width, and the first that fits the row's room is
  * the one shown, decided before the first paint, so no other form flashes
- * and nothing waits to appear (no fade: owner, review round 13). Takes the
- * row's free room (`flex-1`), so the room it measures doesn't change with
- * what it shows.
+ * and nothing waits to appear (no fade: owner, review round 13). Its room
+ * is its own box and what its card could still grow by (`CanvasHint`, as
+ * wide as what it says), so the room it measures doesn't change with what
+ * it shows.
  */
 export function HintWords({
   words,
@@ -89,9 +103,23 @@ export function HintWords({
   const measure = () => {
     const el = box.current;
     if (!el) return;
-    const room = el.getBoundingClientRect().width;
+    // Its own width, and what the card could still grow by in its room:
+    // the card is as wide as what it shows, so the room a longer form
+    // would have is more than the shorter one's box.
+    const own = el.getBoundingClientRect().width;
     // Not in a test's DOM, which lays nothing out: the words stay whole.
-    if (room <= 0) return;
+    if (own <= 0) return;
+    const card = el.closest("[data-canvas-hint]");
+    const space = card?.parentElement?.closest("[data-canvas-room]");
+    const room =
+      own +
+      (card && space
+        ? Math.max(
+            0,
+            space.getBoundingClientRect().width -
+              card.getBoundingClientRect().width,
+          )
+        : 0);
     const width = (i: number) => {
       const form = el.querySelector(`[data-hint-form="${i}"]`);
       if (!form) return Number.POSITIVE_INFINITY;
@@ -117,6 +145,10 @@ export function HintWords({
     if (!el || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
+    // The room the card sits in: a wider window gives a shortened hint
+    // room for its whole words, though its own box hasn't changed.
+    const space = el.closest("[data-canvas-room]");
+    if (space) observer.observe(space);
     // A web font that swaps in changes the words' width, not the box's.
     void document.fonts?.ready.then(measure);
     return () => observer.disconnect();

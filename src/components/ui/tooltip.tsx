@@ -55,7 +55,11 @@ function TooltipContent({
         collisionBoundary={collisionBoundary}
         anchor={anchor}
         {...POSITIONER}
-        className={POPUP_LAYER}
+        // A chip's words take no pointer: opened instantly beside the pointer
+        // (another tooltip was showing), it covered the pointer's way to the
+        // next row, which then left the list and its fill hid (review round
+        // 14, Home's classes). A card can hold controls; it keeps them.
+        className={cn(POPUP_LAYER, !card && "pointer-events-none")}
       >
         <TooltipPrimitive.Popup
           ref={ref}
@@ -70,6 +74,10 @@ function TooltipContent({
               ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-xs")
               : cn(
                   "flex w-fit max-w-[min(var(--container-xs),var(--available-width))] items-center gap-1.5 rounded-xl bg-fg px-3 py-1.5 text-bg text-xs has-data-[slot=kbd]:pr-1.5",
+                  // Lines of even length where it wraps: never one word
+                  // alone on the last (review round 14: the term menu's
+                  // "…in your four-year" over "plan").
+                  "text-balance",
                   // Ink on paper in light. In dark, paper on ink glared
                   // (a cream slab over the dark cards; the owner,
                   // 2026-12-07): it takes the raised surface the app's other

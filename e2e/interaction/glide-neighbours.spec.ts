@@ -285,6 +285,10 @@ test.describe("on a College Park clock", () => {
     const classes = page.getByRole("list", { name: "Today's classes" });
     const rows = classes.locator("[data-class-status]");
     await expect(rows.nth(1)).toBeVisible();
+    // The walk between them fills in when the campus map loads; walked
+    // before it, the rows moved under the pointer's path (it failed now
+    // and then, the fill "hid" over a gap that had become the walk).
+    await expect(classes.getByText(/min walk/).first()).toBeVisible();
     expect(await walk(page, rows.nth(0), rows.nth(1))).toEqual({
       sameList: true,
       hid: [],

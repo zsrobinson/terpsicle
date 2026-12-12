@@ -332,6 +332,13 @@ describe("ChatPage", () => {
       }),
     ).toBeInTheDocument();
     expect(rows).toEqual(["Everyone", "Brandt's Sections", "Section 0101"]);
+    // One gliding fill for every class's rooms, so the hover slides across
+    // a class's heading to the next class's rooms; a fill per class dropped
+    // at each heading and faded in again (review round 14).
+    const glide = list.closest("[data-glide]");
+    expect(glide).not.toBeNull();
+    expect(glide?.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+    expect(list.querySelectorAll("[data-glide]")).toHaveLength(0);
     // Each room's newest message, not a summary, asked once per course.
     expect(await within(list).findByText("Alex: anyone get 3b?")).toBeVisible();
     expect(within(list).getByText("Message deleted by author")).toBeVisible();

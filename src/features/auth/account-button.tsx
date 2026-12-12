@@ -48,15 +48,16 @@ const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
   // As wide as its words, on whole pixels, so the bar's end is too (L6).
   "w-whole max-md:min-h-7",
-  // Under 430px it's its icon alone, a square, so a phone's bar has room
-  // for the plan's name in full: with the words, "Copy of Plan A" was cut
-  // below 390px and fit at 390 with nothing to spare (review round 4), so
-  // the words wait for 40px more. The tooltip and screen readers keep them.
-  // 28px, the bar's one control size (docs/RULES.md, L6) and the least a
-  // touch screen's bar gives a link (styles.css): its first paint's
-  // placeholder, a span the touch rule skips, is the same width as the link
-  // it becomes.
-  "max-[430px]:w-7 max-[430px]:px-0",
+  // Below 1024px it's its icon alone, a square, so a narrow bar has room
+  // for the schedule's name and its term (the owner, review round 14: the
+  // term at every width, and no word cut; at 768px "Engineering heavy
+  // option" and "Spring ’27" were 43px short beside the words; round 4:
+  // "Copy of Plan A" cut below 390px). The tooltip and screen readers keep
+  // them. 28px, the bar's one control size (docs/RULES.md, L6) and the
+  // least a touch screen's bar gives a link (styles.css): its first
+  // paint's placeholder, a span the touch rule skips, is the same width as
+  // the link it becomes.
+  "max-[1023px]:w-7 max-[1023px]:px-0",
 );
 
 export function AccountButton({
@@ -68,8 +69,7 @@ export function AccountButton({
   /** Where its menu opens: under it, or beside it. */
   side?: "bottom" | "right";
   /**
-   * The page is sign-in itself: "Sign in" keeps its place but isn't
-   * offered a second time.
+   * The page is sign-in itself: "Sign in" is drawn as the page you're on.
    */
   signInPage?: boolean;
   /**
@@ -106,7 +106,7 @@ export function AccountButton({
           mark, so nothing moves if it was turned off. */}
       {signIn || status === "loading" ? (
         <SignInLink
-          hidden={signInPage}
+          here={signInPage}
           className={
             status === "loading"
               ? "[:root[data-boot-signin=off]_&]:hidden"
@@ -167,24 +167,31 @@ function AccountPlaceholder() {
 
 /**
  * "Sign in", to /signin and back to this page. On the sign-in page itself
- * it keeps its place, unseen, so the bar's end is the same everywhere.
+ * it's drawn all the same, the page you're on (`here`): the bar's end is
+ * the same everywhere, and what its first frame drew stays (the owner,
+ * review round 14: an unseen placeholder painted "Sign in", then took it
+ * away, leaving a hole in the bar).
  */
 function SignInLink({
-  hidden,
+  here,
   className,
 }: {
-  hidden: boolean;
+  here: boolean;
   className?: string;
 }) {
-  // Its place alone: nothing to press or hear.
-  if (hidden)
+  if (here)
     return (
-      <span
-        aria-hidden="true"
-        className={cn(SIGN_IN_CLASS, "invisible", className)}
-      >
-        <SignInFace />
-      </span>
+      // Its tooltip is the pitch it has on every page: never its own
+      // words again (CLAUDE.md), and its name where it's its icon alone.
+      <WithTooltip label={signInPitch(pagePathname())}>
+        <a
+          href="/signin"
+          aria-current="page"
+          className={cn(SIGN_IN_CLASS, className)}
+        >
+          <SignInFace />
+        </a>
+      </WithTooltip>
     );
   return (
     <WithTooltip label={signInPitch(pagePathname())}>
@@ -404,12 +411,12 @@ function AccountItems({
   );
 }
 
-/** "Sign in": its words, or under 430px its icon with the words unseen. */
+/** "Sign in": its words, or below 1024px its icon with the words unseen. */
 function SignInFace() {
   return (
     <>
-      <LogIn aria-hidden="true" className="hidden max-[430px]:block" />
-      <span className="max-[430px]:sr-only">Sign in</span>
+      <LogIn aria-hidden="true" className="hidden max-[1023px]:block" />
+      <span className="max-[1023px]:sr-only">Sign in</span>
     </>
   );
 }

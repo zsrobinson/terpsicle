@@ -149,9 +149,9 @@ function Details({
             </Row>
           ) : null}
           {math ? (
-            <Row term="Estimate">
-              <span className="text-xs">{estimateLine(math)}</span>
-            </Row>
+            // The rows' one size: at 12px it read as a footnote beside
+            // Distance's 14px (review round 14).
+            <Row term="Estimate">{estimateLine(math)}</Row>
           ) : null}
         </dl>
 

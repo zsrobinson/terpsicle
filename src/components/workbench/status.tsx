@@ -1,13 +1,16 @@
 import { cn } from "cn";
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
-import { TONE_FILL } from "~/lib/emphasis";
 import { Badge } from "~/ui/badge";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
+import {
+  PROBLEMS_CHIP_CLASS,
+  PROBLEMS_TONE_CLASS,
+  problemsLook,
+} from "./problems-face";
 
 // A workbench's status in the family bar, the same in every product: its
 // problems, which open the Problems view, then where its changes are (the
@@ -61,10 +64,10 @@ export type SlotFill = "loading" | "shown" | "none";
  * The scheduler's (`fill`) is decided before the first paint: where the
  * frame snapshot kept what it last showed (~/lib/boot-hints,
  * `data-boot-problems`), it paints at that width while the count loads,
- * then fits the count; with nothing to show, or on a first visit (whose
- * plan is a new, empty one, with nothing to count), it takes no room at
- * all (review round 9: a first visit's 56px of nothing beside the save
- * dot). Without `fill` (Plan's), it fits what it holds.
+ * then fits the count; on a first visit, its sizer's room, which the new,
+ * empty plan's quiet "No problems" check takes at once: the slot is never
+ * blank (the owner, review round 14). Without `fill` (Plan's), it fits
+ * what it holds.
  */
 export function ProblemsSlot({
   fill,
@@ -97,7 +100,7 @@ const SNAPSHOT_FILL = {
     // the checking count in the same grid cell over it. A grid, not
     // `absolute`: the bar's glide positions its controls itself.
     loading:
-      "hidden [:root[data-boot-problems=w]_&]:flex [:root[data-boot-problems=w]_&]:w-(--boot-w-problems) [:root[data-boot-problems=first]_&]:grid",
+      "hidden [:root[data-boot-problems=w]_&]:flex [:root[data-boot-problems=w]_&]:w-(--boot-w-problems) [:root[data-boot-problems=first]_&]:grid [:root[data-boot-problems=empty]_&]:grid",
     shown: "w-whole",
     none: "hidden",
   },
@@ -134,27 +137,52 @@ export function ProblemsSizer({
   wordsFrom?: "2xl";
   always?: boolean;
 }) {
+  const SIZER =
+    "invisible h-7 items-center gap-1.5 px-2.5 text-sm [grid-area:1/1]";
   return (
-    <span
-      aria-hidden="true"
-      data-problems-sizer=""
-      className={cn(
-        "invisible h-7 items-center gap-1.5 px-2.5 text-sm [grid-area:1/1]",
-        always ? "flex" : "hidden [:root[data-boot-problems=first]_&]:flex",
+    <>
+      <span
+        aria-hidden="true"
+        data-problems-sizer=""
+        className={cn(
+          SIZER,
+          always ? "flex" : "hidden [:root[data-boot-problems=first]_&]:flex",
+        )}
+      >
+        <span className="size-3.5 shrink-0" />
+        {compact ? (
+          <span className="tnum">99</span>
+        ) : (
+          <>
+            <span className={cn("tnum", wordsFrom && "2xl:hidden")}>99</span>
+            <span
+              className={cn("tnum", wordsFrom ? "max-2xl:hidden" : "hidden")}
+            >
+              {problemCountWords({ error: 99, warning: 0, info: 9 })}
+            </span>
+          </>
+        )}
+      </span>
+      {/* A new browser's first visit, its plan new and empty: the room of
+          its quiet "No problems" check, in that check's shape at each
+          width (`ProblemsStatus`), so it lands in its own room. */}
+      {always ? null : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            SIZER,
+            "hidden [:root[data-boot-problems=empty]_&]:flex",
+          )}
+        >
+          <span className="size-3.5 shrink-0" />
+          {compact ? null : (
+            <span className={cn("tnum", wordsFrom ? "max-2xl:hidden" : null)}>
+              No problems
+            </span>
+          )}
+        </span>
       )}
-    >
-      <span className="size-3.5 shrink-0" />
-      {compact ? (
-        <span className="tnum">99</span>
-      ) : (
-        <>
-          <span className={cn("tnum", wordsFrom && "2xl:hidden")}>99</span>
-          <span className={cn("tnum", wordsFrom ? "max-2xl:hidden" : "hidden")}>
-            {problemCountWords({ error: 99, warning: 0, info: 9 })}
-          </span>
-        </>
-      )}
-    </span>
+    </>
   );
 }
 
@@ -334,8 +362,9 @@ export function ProblemsStatus({
           // No transition: the checking button above becomes this one (the
           // same element), and its fill must come in one frame, with its
           // words, never fade in (review round 13).
-          "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30",
-          TONE_CLASS[tone],
+          // The landing page's demo draws the same chip (./problems-face).
+          PROBLEMS_CHIP_CLASS,
+          PROBLEMS_TONE_CLASS[tone],
           tone === "none" && "text-muted hover:bg-hover hover:text-fg",
         )}
       >
@@ -364,27 +393,6 @@ export function ProblemsStatus({
   );
 }
 
-const TONE_CLASS = {
-  error: TONE_FILL.error,
-  warning: TONE_FILL.warn,
-  none: "",
-} as const;
-
-/** A count's tone and glyph, the same in the bar and wherever it's quoted. */
-function problemsLook(counts: Record<Severity, number>) {
-  const tone =
-    counts.error > 0 ? "error" : counts.warning > 0 ? "warning" : "none";
-  const Icon =
-    tone === "error"
-      ? CircleAlert
-      : tone === "warning"
-        ? TriangleAlert
-        : counts.info > 0
-          ? Info
-          : CircleCheck;
-  return { tone, Icon } as const;
-}
-
 /**
  * A plan's problems quoted outside its workbench (Home's next term): the
  * bar's chip as words, not a button, since the row it sits in is the link.
@@ -397,7 +405,9 @@ export function ProblemsCount({
   const { tone, Icon } = problemsLook(counts);
   // The kit's badge: the pill the header's count is, never a square box.
   return (
-    <Badge className={cn(TONE_CLASS[tone], tone === "none" && "text-muted")}>
+    <Badge
+      className={cn(PROBLEMS_TONE_CLASS[tone], tone === "none" && "text-muted")}
+    >
       <Icon aria-hidden="true" />
       <span className="tnum">{problemCountWords(counts)}</span>
     </Badge>

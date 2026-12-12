@@ -126,6 +126,53 @@ test("the page never scrolls sideways, at any width", async ({
   }
 });
 
+// The tight walk is the scheduler's badge on the class it goes to, never a
+// pill across both classes, and the class's code keeps clear of it, as the
+// scheduler's does (review round 14).
+test("the demo's walk is a badge on its class, clear of the class's code, at every width", async ({
+  page,
+}) => {
+  await page.goto("/?stay");
+  await ready(page);
+  for (const width of [390, 768, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const badges = page.locator('[data-week] [data-walk="badge"]');
+    await expect(badges).toHaveCount(3);
+    const found = await badges.evaluateAll((els) =>
+      els
+        .filter((b) => b.getClientRects().length > 0)
+        .map((b) => {
+          const block = b.closest(".mk-block");
+          const code = block?.querySelector(".mk-code");
+          const range = document.createRange();
+          if (code) range.selectNodeContents(code);
+          const words = range.getBoundingClientRect();
+          const box = b.getBoundingClientRect();
+          const outer = block?.getBoundingClientRect();
+          return {
+            course: block?.getAttribute("data-course"),
+            clear: words.right <= box.left + 0.5 || words.top >= box.bottom,
+            inside:
+              !!outer &&
+              box.left >= outer.left &&
+              box.right <= outer.right &&
+              box.top >= outer.top &&
+              box.bottom <= outer.bottom,
+          };
+        }),
+    );
+    // A phone's line-tall blocks hold their code alone, as the scheduler's
+    // too-small blocks keep their walks in Problems.
+    expect(found.length, `${width}px`).toBe(width < 640 ? 0 : 3);
+    for (const f of found)
+      expect(f, `${width}px`).toEqual({
+        course: "CMSC351",
+        clear: true,
+        inside: true,
+      });
+  }
+});
+
 test("the screen's bar is one line, its parts side by side, at every width", async ({
   page,
 }) => {
@@ -134,7 +181,8 @@ test("the screen's bar is one line, its parts side by side, at every width", asy
   for (const width of [640, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     // "16" over "credits" beside one-line neighbours at 1280, and the
-    // tabs under the credits at 1024 (review round 10).
+    // tabs under the credits at 1024 (review round 10). The credits are
+    // gone with the app's (review round 14); its parts still never wrap.
     const bar = await page.evaluate(() => {
       const box = (el: Element) => {
         const r = el.getBoundingClientRect();
@@ -147,13 +195,15 @@ test("the screen's bar is one line, its parts side by side, at every width", asy
         tabs: [...document.querySelectorAll(".mk-bar [data-plan-tab]")].map(
           box,
         ),
-        credits: [...document.querySelectorAll(".mk-bar-credits")]
+        heights: [...(root?.children ?? [])]
           .filter(shown)
-          .map(box),
+          .map((el) => el.getBoundingClientRect().height),
+        room: root?.clientHeight ?? 0,
       };
     });
-    for (const credits of bar.credits)
-      expect(credits.height, `${width}px`).toBeLessThan(24);
+    // Each part inside the bar's one line, none taller for words wrapped.
+    for (const height of bar.heights)
+      expect(height, `${width}px`).toBeLessThanOrEqual(bar.room);
     const lastTab = bar.tabs.at(-1);
     const end = bar.parts.at(-1);
     expect(lastTab && end && lastTab.right <= end.left, `${width}px`).toBe(
@@ -281,7 +331,9 @@ test.describe("with reduced motion", () => {
     await walk.focus();
     await page.keyboard.press("Enter");
     await expect(walk).toHaveCount(0);
-    await expect(page.locator("[data-week] .mk-pill")).toHaveCount(0);
+    await expect(page.locator('[data-week] [data-walk="badge"]')).toHaveCount(
+      0,
+    );
     await expect(
       page.getByRole("button", { name: "Schedule A has 2 problems" }),
     ).toBeVisible();
@@ -291,7 +343,9 @@ test.describe("with reduced motion", () => {
     await expect(
       page.getByRole("button", { name: "Schedule A has 3 problems" }),
     ).toBeVisible();
-    await expect(page.locator("[data-week] .mk-pill")).toHaveCount(3);
+    await expect(page.locator('[data-week] [data-walk="badge"]')).toHaveCount(
+      3,
+    );
 
     // The seat watch.
     const watch = page.getByRole("button", {

@@ -1,15 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
 
-// A walk is drawn only in the gap between the two classes it joins, across
-// the lane they share (or both lanes, centred between them), touching no
-// block: its pill, whole, where the pill fits; else a gap mark, a 2px bar
-// coloured by how tight it is, with the walk's words in its name and its
-// tooltip (docs/RULES.md, T9; owner, review round 13). Pills moved aside
-// sat under MATH140 and read "MATH140, 6 min, CMSC351", icon-only pills
-// were 20px circles 1px from the window's edge, at 390px they landed inside
-// MATH140's and CMSC351's blocks, and hiding the pills that didn't fit hid
-// the tight walks, the ones in short gaps.
+// Only a tight or not-enough walk is drawn on the week: its pill in the gap
+// between the two classes it joins, across the part of the column both of
+// them span, touching no block, or, where that doesn't fit, a warning
+// badge in the top-right corner of the class it goes to. A walk with time
+// to spare draws nothing on the grid: Travel lists it (docs/RULES.md, T9;
+// owner, review rounds 13 and 14). Pills moved aside sat under MATH140 and
+// read "MATH140, 6 min, CMSC351"; a pill between classes in lanes that
+// don't overlap sat over a third class ("14 min" from ECON200 to CMSC298C
+// over MATH240's discussion at 1920); and the 2px gap marks read as
+// gridlines, in colours of their own.
 
 // Eight courses, three of them side by side at 10am on MWF, with walks
 // from 9am and on to 11am: the densest week the mock catalog makes.
@@ -28,18 +29,29 @@ const DENSE = encodeShare({
   ],
 });
 
-/** Every walk drawn outside its own gap or extent, on a block, or at an edge. */
+// Tuesday and Thursday: CMSC330 and ENGL393 side by side at 9:30, then
+// CMSC298C and MATH140's discussion side by side at 11. ENGL393's tight
+// walk to CMSC298C crosses lanes that don't overlap: review round 14's
+// ECON200 to CMSC298C.
+const CROSSING = encodeShare({
+  v: 1,
+  termId: "202701",
+  sections: ["CMSC330-0102", "ENGL393-0101", "CMSC298C-0101", "MATH140-0111"],
+});
+
+/**
+ * Every walk drawn where it doesn't belong: a pill outside its own gap or
+ * outside the part of the column both its classes span, on a block, or at
+ * an edge; a badge anywhere but the top-right corner of the class each of
+ * its walks goes to; anything else drawn for a walk.
+ */
 function strayWalks(page: Page) {
   return page.evaluate(`(() => {
     const week = document.querySelector('[data-calendar-scroll]');
     const out = [];
     const walks = [...week.querySelectorAll('[data-verdict]')];
+    let worrying = 0;
     for (const walk of walks) {
-      const mark = walk.dataset.walk === 'mark';
-      // What's drawn: the pill, or the mark's bar; and the mark's button.
-      const shapes = [walk.firstElementChild.getBoundingClientRect()];
-      if (mark) shapes.push(walk.getBoundingClientRect());
-      const name = (mark ? 'mark' : walk.textContent) + ' ' + walk.dataset.from + ' > ' + walk.dataset.to;
       const day = walk.closest('[data-day]');
       const col = day.getBoundingClientRect();
       const blocks = [...day.querySelectorAll('button[data-course], button.stripes, [data-more], [data-ghost], [data-removed]')];
@@ -51,42 +63,81 @@ function strayWalks(page: Page) {
         const [k, t] = end.split('@');
         return key === k && (side === 'from' ? finish : start) === t;
       }));
+      const form = walk.dataset.walk;
+      if (form === 'badge') {
+        const pairs = walk.dataset.walksIn.split(' ');
+        worrying += pairs.length;
+        const name = 'badge ' + pairs.join(', ');
+        // Its name says only walks short of time, one part per walk: a walk
+        // with time to spare is never on the grid.
+        const parts = walk.getAttribute('aria-label').split('; ');
+        if (parts.length !== pairs.length)
+          out.push(name + ': its name says ' + parts.length + ' walks');
+        for (const part of parts)
+          if (!/^(Tight walk|Not enough time to walk): /.test(part))
+            out.push(name + ': its name says "' + part + '"');
+        if (walk.dataset.verdict !== 'tight' && walk.dataset.verdict !== 'insufficient')
+          out.push(name + ': a badge for a walk with time to spare');
+        const p = walk.getBoundingClientRect();
+        for (const pair of pairs) {
+          const [fromAt, toAt] = pair.split('>');
+          const to = find(toAt, 'to');
+          if (!to) { out.push(name + ': its class is not drawn'); continue; }
+          const b = to.getBoundingClientRect();
+          // Inside its own class, in the top-right corner.
+          if (p.left < b.left || p.right > b.right + 0.5 || p.top < b.top - 0.5 || p.bottom > b.bottom)
+            out.push(name + ': not inside ' + (to.dataset.course || to.getAttribute('aria-label')));
+          if (b.right - p.right > 2 || p.top - b.top > 2)
+            out.push(name + ': not in its corner');
+          if (!find(fromAt, 'from')) out.push(name + ': ' + fromAt + ' is not drawn');
+        }
+        continue;
+      }
+      if (form !== 'pill') { out.push('a walk drawn as a ' + form); continue; }
+      // Only a walk short of time is drawn (owner, review round 14).
+      if (walk.dataset.verdict !== 'tight' && walk.dataset.verdict !== 'insufficient') {
+        out.push('a ' + walk.dataset.verdict + ' walk drawn: ' + walk.textContent + ' ' + walk.dataset.from + ' > ' + walk.dataset.to);
+        continue;
+      }
+      worrying += 1;
+      const p = walk.firstElementChild.getBoundingClientRect();
+      const name = walk.textContent + ' ' + walk.dataset.from + ' > ' + walk.dataset.to;
       const from = find(walk.dataset.from, 'from');
       const to = find(walk.dataset.to, 'to');
       if (!from || !to) { out.push(name + ': its classes are not drawn'); continue; }
       const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
-      shapes.forEach((p, i) => {
-        const what = name + (i ? ' (its button)' : '');
-        // Within the gap: clear of both boxes (the button may meet their edges).
-        if (i ? p.top < a.bottom - 0.5 || p.bottom > b.top + 0.5 : p.top <= a.bottom || p.bottom >= b.top)
-          out.push(what + ': outside its gap (' + Math.round(p.top) + '-' + Math.round(p.bottom) + ' in ' + Math.round(a.bottom) + '-' + Math.round(b.top) + ')');
-        // Within its two classes' horizontal extent.
-        const left = Math.min(a.left, b.left), right = Math.max(a.right, b.right);
-        if (p.left < left - 0.5 || p.right > right + 0.5)
-          out.push(what + ': outside its classes');
-        // Never at the column's, so the window's, edge.
-        if (p.left < col.left + 2 || p.right > col.right - 2)
-          out.push(what + ': at its column edge');
-        for (const block of blocks) {
-          const r = block.getBoundingClientRect();
-          if (p.left < r.right - 0.5 && p.right > r.left + 0.5 && p.top < r.bottom - 0.5 && p.bottom > r.top + 0.5)
-            out.push(what + ': meets ' + (block.dataset.course || block.getAttribute('aria-label')));
-        }
-      });
+      // In its gap: clear of both its classes' boxes.
+      if (p.top <= a.bottom || p.bottom >= b.top)
+        out.push(name + ': outside its gap (' + Math.round(p.top) + '-' + Math.round(p.bottom) + ' in ' + Math.round(a.bottom) + '-' + Math.round(b.top) + ')');
+      // Across the part of the column both its classes span, so it's under
+      // one and over the other, never beside either.
+      const left = Math.max(a.left, b.left), right = Math.min(a.right, b.right);
+      if (p.left < left - 0.5 || p.right > right + 0.5)
+        out.push(name + ': not under ' + from.dataset.course + ' and over ' + to.dataset.course + ' (' + Math.round(p.left - col.left) + '-' + Math.round(p.right - col.left) + ' in ' + Math.round(left - col.left) + '-' + Math.round(right - col.left) + ')');
+      // Never at the column's, so the window's, edge.
+      if (p.left < col.left + 2 || p.right > col.right - 2)
+        out.push(name + ': at its column edge');
+      for (const block of blocks) {
+        const r = block.getBoundingClientRect();
+        if (p.left < r.right - 0.5 && p.right > r.left + 0.5 && p.top < r.bottom - 0.5 && p.bottom > r.top + 0.5)
+          out.push(name + ': meets ' + (block.dataset.course || block.getAttribute('aria-label')));
+      }
       // A pill is whole: its minutes, never its icon alone.
-      if (!mark && walk.dataset.verdict !== 'unknown' && walk.dataset.verdict !== 'no-route' && !/\\d+ min/.test(walk.textContent))
+      if (walk.dataset.verdict !== 'unknown' && walk.dataset.verdict !== 'no-route' && !/\\d+ min/.test(walk.textContent))
         out.push(name + ': not whole');
     }
     const all = [...week.querySelectorAll('[data-walks]')].reduce((n, c) => n + Number(c.dataset.walks), 0);
     return {
       pills: walks.filter((w) => w.dataset.walk === 'pill').length,
-      marks: walks.filter((w) => w.dataset.walk === 'mark').length,
+      badges: walks.filter((w) => w.dataset.walk === 'badge').length,
+      worrying,
       walks: all,
       out,
     };
   })()`) as Promise<{
     pills: number;
-    marks: number;
+    badges: number;
+    worrying: number;
     walks: number;
     out: string[];
   }>;
@@ -106,8 +157,8 @@ async function openWeek(page: Page, path: string, isMobile: boolean) {
 }
 
 // A phone's week at 390 (the mobile project), a laptop's at the rest.
-for (const width of [390, 768, 1024, 1280])
-  test(`each walk's pill or mark is in its own gap, at ${width}px`, {
+for (const width of [390, 768, 1024, 1280, 1920])
+  test(`each walk's pill is in its own gap, and each tight walk's badge on its own class, at ${width}px`, {
     tag: width < 600 ? "@phone" : "@critical",
   }, async ({ page, isMobile }) => {
     test.skip(isMobile !== width < 600, "one project per width");
@@ -116,26 +167,37 @@ for (const width of [390, 768, 1024, 1280])
     await page.waitForTimeout(500);
     const dense = await strayWalks(page);
     expect(dense.out, `at ${width}x900`).toEqual([]);
-    // Most of the 28 walks show, as pills or marks: the rest go where two
-    // would share one gap's mark, and are in Travel and Problems.
     expect(dense.walks).toBe(28);
-    expect(dense.pills + dense.marks, `at ${width}x900`).toBeGreaterThanOrEqual(
-      15,
-    );
-    // TuTh's 15-minute gaps hold a pill at 1280.
-    if (width === 1280) expect(dense.pills).toBeGreaterThanOrEqual(4);
+    // Every one of its 12 tight and not-enough walks shows, as a pill or
+    // on a badge, and nothing else: its 16 walks with time to spare are
+    // Travel's alone (owner, review round 14).
+    expect(dense.worrying, `at ${width}x900`).toBe(12);
     await page.setViewportSize({ width, height: 700 });
     await page.waitForTimeout(500);
-    expect((await strayWalks(page)).out, `at ${width}x700`).toEqual([]);
+    const short = await strayWalks(page);
+    expect(short.out, `at ${width}x700`).toEqual([]);
+    expect(short.worrying, `at ${width}x700`).toBe(12);
+
+    // Classes in lanes that don't overlap: never a pill between them.
+    await page.setViewportSize({ width, height: 900 });
+    await openWeek(page, `/schedule?plan=${CROSSING}`, isMobile);
+    await page.waitForTimeout(500);
+    const crossing = await strayWalks(page);
+    expect(crossing.out, `crossing lanes at ${width}x900`).toEqual([]);
+    const tuesday = page
+      .getByRole("region", { name: "Week calendar" })
+      .locator('[data-day="Tu"]');
+    await expect(tuesday.locator('[data-walk="badge"]')).toHaveAccessibleName(
+      "Tight walk: 15 of 15 min from ENGL393, TWS to CSI",
+    );
 
     // The demo: STAT400 to CMSC351, 8 minutes in a 10-minute gap, on
-    // Monday, Wednesday and Friday: a mark where the pill doesn't fit.
-    await page.setViewportSize({ width, height: 900 });
+    // Monday, Wednesday and Friday: a badge where the pill doesn't fit.
     await openWeek(page, "/schedule?demo=1", isMobile);
     await page.waitForTimeout(500);
     const demo = await strayWalks(page);
     expect(demo.out, `the demo at ${width}x900`).toEqual([]);
-    expect(demo.pills + demo.marks, `the demo at ${width}x900`).toBe(3);
+    expect(demo.worrying, `the demo at ${width}x900`).toBe(3);
     if (width < 768) return;
     // Its pills, where the week is tall enough for them.
     await page.setViewportSize({ width, height: 1300 });
@@ -152,31 +214,59 @@ const mondayWalk = (page: Page) =>
     .locator('[data-day="M"] [data-verdict]')
     .first();
 
-test("a tight walk's mark is the warning colour and says the walk", async ({
+/** An element's colour, and the colour a token's text class gives. */
+const colours = (page: Page, selector: string, token: string) =>
+  page.evaluate(
+    ([sel, cls]) => {
+      const probe = document.createElement("span");
+      probe.className = cls;
+      document.body.append(probe);
+      const want = getComputedStyle(probe).color;
+      probe.remove();
+      const el = document.querySelector(sel);
+      return { got: el ? getComputedStyle(el).color : null, want };
+    },
+    [selector, token] as const,
+  );
+
+test("a tight walk's badge is part of its class, in the warning colour, and says the walk", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "a computer's hover and keys");
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWeek(page, "/schedule?demo=1", false);
-  const mark = mondayWalk(page);
-  await expect(mark).toHaveAttribute("data-walk", "mark");
-  await expect(mark).toHaveAttribute("data-verdict", "tight");
-  await expect(mark).toHaveAccessibleName(/^8 min walk, tight\. ESJ to CSI/);
-  // The bar is the warning colour, as a tight pill's words are.
-  const colours = await mark.evaluate((el) => {
-    const probe = document.createElement("span");
-    probe.className = "text-warn";
-    document.body.append(probe);
-    const warn = getComputedStyle(probe).color;
-    probe.remove();
-    const bar = el.firstElementChild as HTMLElement;
-    return { bar: getComputedStyle(bar).backgroundColor, warn };
-  });
-  expect(colours.bar).toBe(colours.warn);
-  await expect(mark).toHaveCSS("cursor", "pointer");
+  const badge = mondayWalk(page);
+  await expect(badge).toHaveAttribute("data-walk", "badge");
+  await expect(badge).toHaveAttribute("data-verdict", "tight");
+  await expect(badge).toHaveAccessibleName(
+    "Tight walk: 8 of 10 min from STAT400, ESJ to CSI",
+  );
+  // Travel's and Problems' warning tone, as a tight pill's.
+  const tone = await colours(
+    page,
+    '[data-day="M"] [data-walk="badge"]',
+    "text-warn",
+  );
+  expect(tone.got).toBe(tone.want);
+  // In CMSC351's corner, and CMSC351's code clear of it.
+  const cmsc351 = page
+    .getByRole("region", { name: "Week calendar" })
+    .locator('[data-day="M"] button[data-course="CMSC351"]');
+  const [b, c] = await Promise.all([
+    badge.boundingBox(),
+    cmsc351.boundingBox(),
+  ]);
+  expect(b && c && c.x + c.width - (b.x + b.width)).toBeLessThanOrEqual(2);
+  expect(b && c && b.y - c.y).toBeLessThanOrEqual(2);
+  const code = cmsc351.locator("[data-code-line]").first();
+  const box = await code.boundingBox();
+  expect(
+    box && b && (box.y >= b.y + b.height || box.x + box.width <= b.x),
+  ).toBe(true);
+  await expect(badge).toHaveCSS("cursor", "pointer");
   // Hovered: its words in a tooltip.
-  await mark.hover();
+  await badge.hover();
   await expect(page.getByRole("tooltip")).toContainText(
     "8 min walk, ESJ to CSI",
   );
@@ -186,24 +276,109 @@ test("a tight walk's mark is the warning colour and says the walk", async ({
   await page.mouse.move(0, 0);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   // Focused: the same.
-  await mark.focus();
+  await badge.focus();
   await expect(page.getByRole("tooltip")).toContainText(
     "8 min walk, ESJ to CSI",
   );
   // A click opens its details, as a pill's does.
-  await mark.click();
+  await badge.click();
   await expect(page).toHaveURL(/\/schedule\/connection\//);
 });
 
-test("a tap on a walk's mark shows the walk", async ({ page, isMobile }) => {
+test("a not-enough walk's badge is the problem red, and one badge lists every walk into its class", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a computer's pointer");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openWeek(page, `/schedule?plan=${DENSE}`, false);
+  // Friday's CMSC351: from ENGL101 and from ECON200, both short.
+  const badge = page
+    .getByRole("region", { name: "Week calendar" })
+    .locator('[data-day="F"] [data-walk="badge"][data-walks-in*=" "]')
+    .first();
+  await expect(badge).toHaveAttribute("data-verdict", "insufficient");
+  await expect(badge).toHaveAccessibleName(
+    /^Not enough time to walk: \d+ of 10 min from \w+, \w+ to \w+; Not enough time to walk: /,
+  );
+  const tone = await colours(
+    page,
+    '[data-day="F"] [data-walk="badge"][data-verdict="insufficient"]',
+    "text-error",
+  );
+  expect(tone.got).toBe(tone.want);
+  // Several walks: a click lists them, each with its way to the route.
+  await badge.click();
+  const card = page.getByRole("dialog");
+  await expect(
+    card.getByRole("button", { name: /^See the route/ }),
+  ).toHaveCount(2);
+  await card
+    .getByRole("button", { name: /^See the route/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/schedule\/connection\//);
+});
+
+test("a tap on a walk's badge shows the walk", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a finger");
   await openWeek(page, "/schedule?demo=1", true);
-  const mark = mondayWalk(page);
-  await expect(mark).toHaveAttribute("data-walk", "mark");
-  await mark.tap();
+  const badge = mondayWalk(page);
+  await expect(badge).toHaveAttribute("data-walk", "badge");
+  await badge.tap();
   const card = page.getByRole("dialog").filter({ hasText: "8 min walk" });
   await expect(card).toContainText("8 min walk, ESJ to CSI");
   await expect(card).toContainText("Tight: 8 min to get there");
   await card.getByRole("button", { name: "See the route" }).tap();
   await expect(page).toHaveURL(/\/schedule\/connection\//);
+});
+
+test("a phone's day puts each walk between its own two classes, in Travel's tones", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's day");
+  // Review round 14, Friday at 390: "~1 min walk" from CMSC330 to CMSC351
+  // sat under PSYC100, "Tight" from CMSC351 to MATH240 under STAT400, and
+  // "Not enough time" was amber. The dense plan's Friday has two classes
+  // at 9 and four at 10.
+  await page.goto(`/schedule?plan=${DENSE}`);
+  await page.getByRole("radio", { name: /^Friday/ }).click({ timeout: 30_000 });
+  const day = page.getByRole("region", { name: "Friday's classes" });
+  await expect(day.locator("[data-walk-line]").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  const faults = await day.evaluate((root) => {
+    const out: string[] = [];
+    const rows = [...root.querySelectorAll("li")];
+    rows.forEach((li, i) => {
+      const card = li.querySelector<HTMLElement>("[data-at]");
+      const above = rows[i - 1]?.querySelector<HTMLElement>("[data-at]");
+      for (const line of li.querySelectorAll<HTMLElement>("[data-walk-line]")) {
+        const [toKey, toTime] = (line.dataset.to ?? "").split("@");
+        const [fromKey, fromTime] = (line.dataset.from ?? "").split("@");
+        // "CMSC351-0101@600-650": its section, start and end.
+        const at = (el: HTMLElement | null | undefined) => {
+          const [key, times = ""] = (el?.dataset.at ?? "").split("@");
+          return [key, ...times.split("-")];
+        };
+        const [cardKey, cardStart] = at(card);
+        if (cardKey !== toKey || cardStart !== toTime)
+          out.push(`${line.textContent} is above ${card?.dataset.at}`);
+        const [aboveKey, , aboveEnd] = at(above);
+        const course = fromKey?.split("-")[0] ?? "";
+        const named = line.textContent?.startsWith(`From ${course}`);
+        if (!named && (aboveKey !== fromKey || aboveEnd !== fromTime))
+          out.push(`${line.textContent} is below ${above?.dataset.at}`);
+      }
+    });
+    return out;
+  });
+  expect(faults).toEqual([]);
+  // Not enough time: the problem red Travel and Problems use.
+  const red = await colours(
+    page,
+    '[data-walk-line][data-verdict="insufficient"]',
+    "text-error",
+  );
+  expect(red.got).toBe(red.want);
 });

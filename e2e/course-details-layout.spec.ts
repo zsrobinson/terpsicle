@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share/share";
 import { openScheduleTool } from "./sidebar";
 
@@ -326,6 +326,47 @@ test("the course's line never moves as a section goes in and out", {
   expect(await x()).toBe(before);
 });
 
+// The description is one text, clamped or whole: opening About once grew it
+// from Prerequisite's 12/16 grey to 12/20 dark and dropped it 4px, and its
+// rows stacked their labels where the facts above set theirs inline (review
+// round 14).
+test("the description keeps its size, leading, colour and place as About opens", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop sidebar");
+  await openAt(page, "/schedule/course/CMSC351?demo=1", 360);
+  const looks = (text: Locator) =>
+    text.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        size: s.fontSize,
+        leading: s.lineHeight,
+        color: s.color,
+        top: Math.round(el.getBoundingClientRect().top),
+      };
+    });
+  const details = sidebar(page).locator("header").filter({ hasText: "CMSC" });
+  const description = details.getByText(/^A systematic study/);
+  await expect(description).toBeVisible();
+  const prerequisite = await looks(details.getByText(/^Minimum grade of C-/));
+  const closed = await looks(description);
+  await page.getByRole("button", { name: "More about this course" }).click();
+  await expect(page.getByTestId("about-course")).toBeVisible();
+  const open = await looks(description);
+  expect(open).toEqual(closed);
+  expect(open.leading).toBe(prerequisite.leading);
+  expect(open.size).toBe(prerequisite.size);
+  // One label style: each label starts its value's line, as Prerequisite's.
+  const grading = page.getByTestId("about-course").getByText("Grading", {
+    exact: true,
+  });
+  const label = await grading.boundingBox();
+  const line = await grading.locator("xpath=..").boundingBox();
+  expect(label?.y).toBe(line?.y);
+  expect(label?.height).toBe(line?.height);
+});
+
 // A Mac with a mouse draws classic scrollbars, which take their width out of
 // the panel: at the 320px sidebar the Sections header ran 6px past it
 // ("Grades ↓" cut off) and the panel scrolled sideways (review round 8).
@@ -352,8 +393,12 @@ test("course details fit the 320px sidebar beside a classic scrollbar", {
       await expect(
         page.getByTestId("sections").getByRole("button", { name: "Only fits" }),
       ).toBeVisible({ timeout: 20_000 });
-      await page.getByRole("separator", { name: "Sidebar width" }).focus();
-      await page.keyboard.press("Home");
+      // Below 1024px the sidebar holds 320px and has no edge to drag
+      // (docs/RULES.md, T8; owner, review round 14).
+      if (width >= 1024) {
+        await page.getByRole("separator", { name: "Sidebar width" }).focus();
+        await page.keyboard.press("Home");
+      }
       await expect.poll(() => widthOf(page)).toBe(320);
       await page.mouse.move(width - 10, 890);
       const found = await sidebar(page).evaluate((aside) => {
@@ -1034,7 +1079,72 @@ for (const code of ["PSYC100", "CMSC351"])
 // at 768px a three-way split read "CM$ 33(" and a ghost "PSYC…" and "0301
 // ×", parts cut by the block's edge (review round 10). Every code line on
 // the week sits inside its block's padding edge, where the block clips,
-// at 10px or more; a lane too narrow for that shows none.
+// at 10px or more. Lanes too narrow to name their classes fold into a "+N"
+// block that names what it can (review round 14), whose lines are held to
+// the same edge.
+/** Every class, section and "+N" block on the week, and its code lines' overhang. */
+function weekBlocks(page: Page) {
+  return page
+    .getByRole("region", { name: "Week calendar" })
+    .locator("button[data-course], [data-ghost], [data-more]")
+    .evaluateAll((all) =>
+      all.map((block) => {
+        const box = block.getBoundingClientRect();
+        const style = getComputedStyle(block);
+        const right = box.right - Number.parseFloat(style.borderRightWidth);
+        return {
+          more: block.hasAttribute("data-more"),
+          text: (block.textContent ?? "").trim(),
+          width: Math.round(box.width),
+          lines: [...block.querySelectorAll("[data-code-line]")].map((line) => {
+            const range = document.createRange();
+            range.selectNodeContents(line);
+            return {
+              words: line.textContent ?? "",
+              over: range.getBoundingClientRect().right - right,
+              size: Number.parseFloat(getComputedStyle(line).fontSize),
+            };
+          }),
+        };
+      }),
+    );
+}
+
+/** Every code line inside its block's edge, at 10px or more. */
+function expectWholeCodes(blocks: Awaited<ReturnType<typeof weekBlocks>>) {
+  const found = blocks.flatMap((b) =>
+    b.lines.map((line) => ({ ...line, width: b.width })),
+  );
+  expect(found.length).toBeGreaterThan(10);
+  for (const line of found) {
+    expect(line.over, `"${line.words}" in ${line.width}px`).toBeLessThanOrEqual(
+      0.5,
+    );
+    // Never under the type scale's 10px (owner, round 10).
+    expect(
+      line.size,
+      `"${line.words}" in ${line.width}px`,
+    ).toBeGreaterThanOrEqual(10);
+  }
+}
+
+// Three classes at once on MWF at 10am: a three-way split, too narrow to
+// name at 768px (e2e/calendar-lanes.spec.ts's eight courses).
+const THREE_AT_ONCE = encodeShare({
+  v: 1,
+  termId: "202701",
+  sections: [
+    "ENGL101-0101",
+    "STAT400-0101",
+    "CMSC351-0101",
+    "PSYC100-0101",
+    "MATH140-0111",
+    "CMSC330-0102",
+    "ECON200-0105",
+    "ENGL393-0101",
+  ],
+});
+
 for (const width of [768, 1280])
   test(`every calendar block's code is whole in a split column, at ${width}px`, {
     tag: "@critical",
@@ -1047,45 +1157,39 @@ for (const width of [768, 1280])
       timeout: 30_000,
     });
     await page.waitForTimeout(800);
-    const blocks = await week
-      .locator("button[data-course], [data-ghost]")
-      .evaluateAll((all) =>
-        all.map((block) => {
-          const box = block.getBoundingClientRect();
-          const style = getComputedStyle(block);
-          const right = box.right - Number.parseFloat(style.borderRightWidth);
-          return {
-            width: Math.round(box.width),
-            lines: [...block.querySelectorAll("[data-code-line]")].map(
-              (line) => {
-                const range = document.createRange();
-                range.selectNodeContents(line);
-                return {
-                  words: line.textContent ?? "",
-                  over: range.getBoundingClientRect().right - right,
-                  size: Number.parseFloat(getComputedStyle(line).fontSize),
-                };
-              },
-            ),
-          };
-        }),
-      );
-    const found = blocks.flatMap((b) =>
-      b.lines.map((line) => ({ ...line, width: b.width })),
-    );
-    expect(found.length).toBeGreaterThan(10);
-    // The split lanes are there: three-way at 768px, two-way at 1280.
-    expect(blocks.some((b) => b.width < (width < 1000 ? 24 : 60))).toBe(true);
-    for (const line of found) {
-      expect(
-        line.over,
-        `"${line.words}" in ${line.width}px`,
-      ).toBeLessThanOrEqual(0.5);
-      // Never under the type scale's 10px (owner, round 10).
-      expect(
-        line.size,
-        `"${line.words}" in ${line.width}px`,
-      ).toBeGreaterThanOrEqual(10);
+    const blocks = await weekBlocks(page);
+    expectWholeCodes(blocks);
+    // The split lanes are there: two-way, the narrowest lanes that still
+    // name their classes (68px days at 768, with the sidebar held at 320;
+    // review round 14).
+    expect(
+      blocks.some((b) => !b.more && b.width < (width < 1000 ? 34 : 60)),
+    ).toBe(true);
+    // No class or section in a lane too narrow to name it (29px inside its
+    // margins): those fold into "+N" (docs/RULES.md, T8).
+    for (const b of blocks.filter((b) => !b.more))
+      expect(b.width, b.text).toBeGreaterThanOrEqual(29);
+    if (width >= 1000) return;
+
+    // A three-way split at 768px: its lanes fold into a "+N" block that
+    // says something, never a bare number, its lines held to the same
+    // edge (review rounds 13 and 14: blank lozenges, then a bare "3").
+    // The plan's own week, with no course's sections over it.
+    await page.goto(`/schedule?plan=${THREE_AT_ONCE}`);
+    await expect(week.locator("[data-course]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    if (await week.locator("[data-ghost]").count())
+      await page.keyboard.press("Escape");
+    await expect(week.locator("[data-ghost]")).toHaveCount(0);
+    await expect(week.locator("[data-more]").first()).toBeVisible();
+    await page.waitForTimeout(800);
+    const folded = await weekBlocks(page);
+    expectWholeCodes(folded);
+    expect(folded.filter((b) => b.more).length).toBeGreaterThan(0);
+    for (const b of folded) {
+      expect(b.text, `a block ${b.width}px wide`).toMatch(/\D/);
+      if (!b.more) expect(b.width, b.text).toBeGreaterThanOrEqual(29);
     }
   });
 

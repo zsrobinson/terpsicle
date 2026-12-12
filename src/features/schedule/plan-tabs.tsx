@@ -23,6 +23,7 @@ import { useWorkspace } from "~/state/workspace-store";
 import {
   ActionContextMenu,
   ActionMenu,
+  ActionMenuGroup,
   ActionMenuItem,
 } from "~/ui/action-menu";
 import { buttonVariants } from "~/ui/button";
@@ -40,6 +41,7 @@ import {
   renamePlan,
 } from "./actions";
 import { nameLacks, useBarRoom } from "./bar-room";
+import { PLAN_TAB_OPEN, planTabWords } from "./plan-tab-face";
 import { PlanTabsPlaceholder } from "./term-slot";
 
 // Plan tabs in the top bar (SPEC §2, §3.1): one … after the tabs acts on
@@ -152,9 +154,15 @@ function useTabsThatFit(max: number, names: string, paused: boolean) {
 
 export function PlanTabs({
   termId,
-  maxVisible = 5,
+  maxVisible = Number.POSITIVE_INFINITY,
 }: {
   termId: TermId;
+  /**
+   * The most tabs to show, whatever the room. None by default: the strip's
+   * room decides, so "N more" never hides a schedule beside room for its
+   * tab (the owner, review round 14: "2 more" beside 427px free at 1920
+   * with a cap of five).
+   */
   maxVisible?: number;
 }) {
   const plans = useTermPlans(termId);
@@ -174,7 +182,7 @@ export function PlanTabs({
   const hydrated = useWorkspace((s) => s.hydrated);
   const held = editing !== null || !hydrated;
   const room = useTabsThatFit(
-    maxVisible,
+    Math.max(1, Math.min(maxVisible, plans.length)),
     plans.map((p) => p.name).join("\n"),
     held,
   );
@@ -345,8 +353,8 @@ function PlanTab({
         // The open plan: Rhea's active trigger, raised onto paper with a
         // small shadow (in dark, the field's edge), its name medium; the
         // others plain, with the weak gliding hover (docs/RULES.md, C4).
-        active &&
-          "bg-raised shadow-sm ring-1 ring-fg/5 dark:bg-input/30 dark:ring-input",
+        // The landing page's demo draws the same (./plan-tab-face).
+        active && PLAN_TAB_OPEN,
       )}
     >
       <WithTooltip
@@ -379,7 +387,7 @@ function PlanTab({
             // Its name's padding and nothing more: the open schedule's …
             // is after the tabs, not in one (review round 13).
             "pr-2.5",
-            active ? "font-medium" : "text-muted hover:text-fg",
+            planTabWords(active),
           )}
         >
           {main ? <MainPlanMark /> : null}
@@ -458,15 +466,21 @@ function ScheduleMenu({
         </button>
       }
     >
-      <ScheduleActions
-        plan={plan}
-        main={main}
-        drafts={drafts}
-        onRename={() => {
-          renaming.current = true;
-          onRename();
-        }}
-      />
+      {/* Headed by the schedule's name, as the right click's menu is: the
+          … sits apart from its tab, so the menu says which schedule it's
+          for (the owner, review round 14: a hidden name read as nothing).
+          On a phone the sheet's title says it. */}
+      <ActionMenuGroup label={plan.name}>
+        <ScheduleActions
+          plan={plan}
+          main={main}
+          drafts={drafts}
+          onRename={() => {
+            renaming.current = true;
+            onRename();
+          }}
+        />
+      </ActionMenuGroup>
     </ActionMenu>
   );
 }
@@ -497,16 +511,26 @@ function ScheduleActions({
       >
         Duplicate
       </ActionMenuItem>
-      {drafts && !main ? (
+      {/* With drafts to choose between, on every schedule's menu, the
+          main one's too, where it's already done: the … and a right
+          click list the same items whichever schedule is open (the
+          owner, review round 14: the …'s menu on the main schedule
+          lacked it). */}
+      {drafts ? (
         <ActionMenuItem
           icon={
             <span className="flex size-4 items-center justify-center">
               <MainPlanMark />
             </span>
           }
+          disabled={main}
           // Its tooltip, not a line under it: one 32px item among the
           // menu's others (review r10; docs/RULES.md, K5).
-          tooltip={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}.`}
+          tooltip={
+            main
+              ? `${plan.name} is your main schedule for ${term}: Chat, Plan, Todo and your calendar use it.`
+              : `Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}.`
+          }
           onSelect={() => makeMainPlan(plan.id, "menu")}
         >
           Make main schedule

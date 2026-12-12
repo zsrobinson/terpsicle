@@ -1,4 +1,4 @@
-import type { Connection } from "~/core/schema";
+import { type Connection, parseSectionKey } from "~/core/schema";
 import { DAY_LONG_NAMES, formatShortDate, spokenTimeRange } from "~/core/time";
 import { VERDICT_WORDS } from "~/core/travel";
 import {
@@ -78,4 +78,32 @@ export function pillLabel(c: Connection): string {
     return `${VERDICT_WORDS[c.verdict]}. ${route}.`;
   const verdict = VERDICT_WORDS[c.verdict].toLowerCase();
   return `${c.walkMinutes} min walk, ${verdict}. ${route}, ${c.gapMinutes} minutes between classes.`;
+}
+
+/** A walk badge's lead words, by verdict: "Tight walk", "Not enough time to walk". */
+const BADGE_WORDS = {
+  tight: "Tight walk",
+  insufficient: "Not enough time to walk",
+} as const;
+
+/**
+ * A walk badge's name: each walk into its class, worst first. "Tight walk:
+ * 9 of 10 min from CMSC330, IRB to ESJ" (owner, review round 14); several
+ * are joined with semicolons.
+ */
+export function badgeLabel(walks: readonly Connection[]): string {
+  return walks
+    .map((c) => {
+      const lead =
+        c.verdict === "insufficient"
+          ? BADGE_WORDS.insufficient
+          : BADGE_WORDS.tight;
+      const from = parseSectionKey(c.from.sectionKey)?.courseCode ?? "";
+      const minutes =
+        c.walkMinutes === null
+          ? `${c.gapMinutes} min`
+          : `${c.walkMinutes} of ${c.gapMinutes} min`;
+      return `${lead}: ${minutes} from ${from}, ${c.from.building} to ${c.to.building}`;
+    })
+    .join("; ");
 }

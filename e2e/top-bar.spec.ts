@@ -111,11 +111,13 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     }
   });
 
-  test("a product's name shows from 1360px; narrower, its tooltip says it", async ({
+  test("the products show named from 1360px; narrower, the product menu names where you are", async ({
     page,
   }) => {
-    // The products are named where the bar has the room, and marks alone
-    // below it, their names unseen but read (docs/RULES.md, L6).
+    // The products are named where the bar has the room; narrower, never
+    // their marks alone: the product menu stands for them, "terpsicle /
+    // Home ⌄", and holds them (the owner, review round 14: "Show
+    // 'terpsicle / <page> ⌄' on every page").
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     await pageHydrated(page);
@@ -124,10 +126,17 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     const width = async () =>
       Math.round((await name.boundingBox())?.width ?? 0);
     await expect.poll(width).toBeGreaterThan(20);
+    const trigger = bar(page).locator("[data-bar-menu] button");
+    await expect(trigger).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect.poll(width).toBeLessThanOrEqual(1);
-    await chat.hover();
-    await expect(page.getByRole("tooltip")).toHaveText("View chat");
+    await expect(products(page)).toBeHidden();
+    await expect(trigger).toBeVisible();
+    await expect(trigger.locator("[data-menu-name=wordmark]")).toBeVisible();
+    await expect(trigger.locator("[data-menu-name=here]")).toHaveText("Home");
+    await trigger.click();
+    await expect(
+      page.getByRole("menu").getByRole("menuitem", { name: /^Chat/ }),
+    ).toBeVisible();
   });
 
   test("off the products, the bar says which page you're on", async ({
@@ -176,13 +185,27 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     // there would vanish as the page's own bar takes its place.
     await pageHydrated(page);
     await page.keyboard.press("Tab");
-    // The wordmark the bar shows: it keeps another for its crowded widths.
+    // The bar's first control: from 1360px the wordmark, Home; narrower
+    // the product menu that stands for it and the products (review round
+    // 14), its trigger the wordmark's and the page's names.
+    const width = page.viewportSize()?.width ?? 0;
     await expect(
-      bar(page)
-        .getByRole("link", { name: /Terpsicle/ })
-        .filter({ visible: true })
-        .first(),
+      width >= 1360
+        ? bar(page)
+            .getByRole("link", { name: /Terpsicle/ })
+            .filter({ visible: true })
+            .first()
+        : bar(page).locator("[data-bar-menu] button"),
     ).toBeFocused();
+    // Either way, the first control in the bar's order.
+    expect(
+      await bar(page).evaluate((header) => {
+        const first = [
+          ...header.querySelectorAll<HTMLElement>("a[href], button"),
+        ].find((el) => el.checkVisibility() && el.tabIndex >= 0);
+        return first === document.activeElement;
+      }),
+    ).toBe(true);
   });
 
   test("a page that changes before the tab bar's code arrives keeps its frame whole", async ({
@@ -268,10 +291,21 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       json.flags.reviewsPages = false;
       await route.fulfill({ response, json });
     });
+    // Wherever Reviews is reached: its tab where the products show named,
+    // and the product menu's item where the menu stands for them.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     const reviews = products(page).getByRole("link", { name: /^Reviews/ });
     await expect(reviews).toHaveAttribute("href", /planetterp\.com/);
     await expect(reviews).toHaveAttribute("target", "_blank");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await pageHydrated(page);
+    await bar(page).locator("[data-bar-menu] button").click();
+    const item = page
+      .getByRole("menu")
+      .getByRole("menuitem", { name: /^Reviews/ });
+    await expect(item).toHaveAttribute("href", /planetterp\.com/);
+    await expect(item).toHaveAttribute("target", "_blank");
   });
 });
 

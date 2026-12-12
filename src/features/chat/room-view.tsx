@@ -769,7 +769,13 @@ function Messages({
         role="log"
         aria-label="Messages"
         aria-busy={!loaded}
-        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2"
+        // A stop for the keyboard, so the arrow keys and Page Down scroll
+        // it where its messages have nothing focusable of their own (the
+        // gate's axe, review round 14: "scrollable region must have
+        // keyboard access").
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log needs a focus stop to scroll by keyboard
+        tabIndex={0}
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2 outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
         onScroll={(e) => {
           const el = e.currentTarget;
           const was = atBottom.current;

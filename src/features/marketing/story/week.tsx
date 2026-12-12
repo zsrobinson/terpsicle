@@ -1,7 +1,8 @@
 import { cn } from "cn";
-import { Bell, TriangleAlert } from "lucide-react";
+import { Bell } from "lucide-react";
 import type { CSSProperties } from "react";
 import { tintStyle } from "~/features/calendar/tint";
+import { WalkBadgeFace } from "~/features/calendar/walk-face";
 import { meetingKindWords } from "~/features/course-details/words";
 import { RADIUS } from "~/ui/radius";
 import {
@@ -20,7 +21,7 @@ import {
 // Plan A's week, drawn the way the scheduler draws it (src/features/
 // calendar): tinted blocks at a block's corner (RADIUS.block) with the code in mono, the times and room
 // under it, overlapping classes side by side, the tight walk as a warning
-// pill between two classes and the Work block hatched. It's a picture, not
+// badge on the class it goes to and the Work block hatched. It's a picture, not
 // the calendar: one label says the whole week to a screen reader, and
 // nothing in it takes a click. Sizes come from marketing.css (`--mk-hour`),
 // so the server's HTML already has the final layout.
@@ -93,6 +94,12 @@ export function Week({
             {entries
               .filter((e) => e.day === day)
               .map((e) => {
+                const badged = walks.some(
+                  (w) =>
+                    w.day === day &&
+                    w.to.code === e.course.code &&
+                    w.to.start === e.start,
+                );
                 const watched =
                   state.watching &&
                   e.course.code === FULL_SECTION.course &&
@@ -123,7 +130,18 @@ export function Week({
                       width: `calc(${100 / e.lanes}% - 4px)`,
                     }}
                   >
-                    <span className="flex items-baseline gap-1 text-2xs">
+                    {/* Beside a walk's badge, the code's line stops short
+                        of it, as the scheduler's blocks keep their code
+                        clear of theirs. A phone's line-tall blocks have no
+                        room for both: there the walk is Problems' alone
+                        (marketing.css), as the scheduler keeps it where a
+                        block can't hold its badge. */}
+                    <span
+                      className={cn(
+                        "flex items-baseline gap-1 text-2xs",
+                        badged && "sm:pr-4",
+                      )}
+                    >
                       {/* Side by side on a phone, the code stacks, as
                           the scheduler's narrow blocks do. */}
                       <span className="mk-code ident shrink-0 font-semibold">
@@ -165,6 +183,17 @@ export function Week({
                     <span className="mk-block-line mk-block-place truncate text-2xs opacity-80">
                       {e.place}
                     </span>
+                    {badged ? (
+                      // The calendar's walk badge (entries.tsx, TravelBadge):
+                      // a tight walk with no room for its pill in a 10-minute
+                      // gap, in the class it goes to's top right corner,
+                      // 1px in, never a pill across both classes (review
+                      // round 14).
+                      <WalkBadgeFace
+                        verdict="tight"
+                        className="mk-walk-badge top-px right-px size-4"
+                      />
+                    ) : null}
                   </div>
                 );
               })}
@@ -189,22 +218,6 @@ export function Week({
                 </span>
               </div>
             ) : null}
-            {walks
-              .filter((w) => w.day === day)
-              .map((w) => (
-                <span
-                  key={w.day}
-                  // The calendar's walk pill (entries.tsx): a control's corner.
-                  className={cn(
-                    "mk-pill tnum -translate-x-1/2 -translate-y-1/2 absolute left-1/2 z-10 flex h-5 items-center gap-1 whitespace-nowrap border border-warn/50 bg-raised px-1.5 text-2xs text-warn shadow-xs",
-                    RADIUS.control,
-                  )}
-                  style={{ top: y(w.at) }}
-                >
-                  <TriangleAlert size={10} aria-hidden="true" />
-                  <span className="mk-pill-words">{w.minutes} min</span>
-                </span>
-              ))}
           </div>
         ))}
       </div>

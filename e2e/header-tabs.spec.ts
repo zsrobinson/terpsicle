@@ -41,9 +41,13 @@ const PRODUCT_IDS = ["schedule", "reviews", "chat", "plan", "todo"] as const;
 async function demoBar(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto("/schedule?demo=1");
-  await expect(productTabs(page).getByRole("link")).toHaveCount(5, {
-    timeout: LOAD,
-  });
+  // The product tabs, or the product menu in their place.
+  await expect(
+    productTabs(page)
+      .or(bar(page).locator("[data-bar-menu] button"))
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible({ timeout: LOAD });
   await expect(bar(page).locator("[data-term-slot]")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(width / 2, 600);
@@ -149,26 +153,22 @@ for (const width of [1440, 1920])
     await page.mouse.move(width / 2, 600);
   });
 
-test("below the named width the tabs are marks, with tooltips, that never open", {
+test("below the named width the product menu stands for the tabs, never their marks alone", {
   tag: "@critical",
 }, async ({ page }) => {
+  // Review round 14, the owner: "Signed out at 1440 it's five unlabelled
+  // icons and no page name." The tabs show with their names or not at
+  // all: narrower, "terpsicle / Schedule ⌄".
   await demoBar(page, NAMED_FROM - 20);
-  const plan = productTabs(page).locator("[data-product-tab=plan]");
-  const name = () =>
-    plan
-      .locator("[data-tab-name]")
-      .evaluate((el) => el.getBoundingClientRect().width);
-  expect(await name()).toBeLessThanOrEqual(1);
-  // Still the link's name to a screen reader.
-  await expect(
-    productTabs(page).getByRole("link", { name: "Plan", exact: true }),
-  ).toHaveCount(1);
-  const before = await plan.boundingBox();
+  await expect(productTabs(page)).toBeHidden();
+  expect(await whereYouAre(page)).toBe("terpsicle / [Schedule] ⌄");
+  await demoBar(page, NAMED_FROM + 80);
+  expect(await whereYouAre(page)).toBe("tabs: [Schedule]");
+  // A named tab's tooltip would only repeat its name: none on hover.
   const at = await centreOf(page, "plan");
   await page.mouse.move(at.x, at.y);
-  await expect(page.getByRole("tooltip")).toHaveText("View four-year plan");
-  expect(await name()).toBeLessThanOrEqual(1);
-  expect(await plan.boundingBox()).toEqual(before);
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
 });
 
 /** The glide fill's `data-shown` one frame from now. */
@@ -364,24 +364,52 @@ test("one … after the tabs acts on the open schedule, and a tab's right click 
     .click();
   await expect(options).toHaveAccessibleName("Copy of Schedule A options");
   // The … is the right click's visible twin (docs/COHESION.md, "Click
-  // first, right-click as a shortcut"): on the open schedule both name it
-  // and offer the same items, by the same names, in the same order.
-  const items = async () => {
+  // first, right-click as a shortcut"): on the open schedule both head
+  // their menu with its name, drawn, and offer the same items, by the same
+  // names, in the same order (review round 14: the …'s name was a hidden
+  // span, and on the main schedule it lacked Make main schedule).
+  const items = async (name: string) => {
     const open = page.getByRole("menu");
-    await expect(open).toContainText("Copy of Schedule A");
+    // What the menu draws first, above its items: the schedule's name.
+    const heading = await open.evaluate((menu) => {
+      const drawn = [...menu.querySelectorAll<HTMLElement>("*")].find(
+        (el) =>
+          el.childElementCount === 0 &&
+          (el.textContent ?? "").trim() !== "" &&
+          el.checkVisibility({ visibilityProperty: true }) &&
+          el.getBoundingClientRect().width > 1 &&
+          el.getBoundingClientRect().height > 1,
+      );
+      return drawn?.textContent?.trim() ?? null;
+    });
+    expect(heading, "the menu's drawn heading").toBe(name);
     const names = await open.getByRole("menuitem").allInnerTexts();
     await page.keyboard.press("Escape");
     await expect(open).toHaveCount(0);
     return names.map((n) => n.replace(/\s+/g, " ").trim());
   };
-  await options.click();
-  await expect(page.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
-  const fromMenu = await items();
+  for (const name of ["Copy of Schedule A", "Schedule A"]) {
+    await plans.getByRole("button", { name, exact: true }).click();
+    await expect(options).toHaveAccessibleName(`${name} options`);
+    await options.click();
+    await expect(page.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
+    const fromMenu = await items(name);
+    // Two schedules: the main one's menu offers it too, where it's done.
+    expect(fromMenu, `${name}'s …`).toEqual([
+      "Rename",
+      "Duplicate",
+      "Make main schedule",
+      "Delete",
+    ]);
+    await plans
+      .getByRole("button", { name, exact: true })
+      .click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
+    expect(await items(name), `${name}'s right click, its …`).toEqual(fromMenu);
+  }
   await plans
     .getByRole("button", { name: "Copy of Schedule A", exact: true })
-    .click({ button: "right" });
-  await expect(page.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
-  expect(await items(), "the right click's items, the …'s").toEqual(fromMenu);
+    .click();
   // A right click on Schedule A, not the open one, offers its actions:
   // Rename renames that tab, in place.
   await plans
@@ -502,8 +530,8 @@ test("two schedules, and three, each have a tab, with no overflow", {
 /**
  * What still has room while a schedule's name is cut (docs/RULES.md, R-A:
  * a tab's name is the last thing to give way): Feedback's word, the term's
- * tag, the product tabs' or the product menu's names, the chip, and a slot
- * held with nothing in it. Empty where no name is cut.
+ * tag, the product tabs' names, the chip, and a slot held with nothing in
+ * it. Empty where no name is cut.
  */
 function lesserThanCutNames(page: Page) {
   return bar(page).evaluate((header) => {
@@ -519,9 +547,9 @@ function lesserThanCutNames(page: Page) {
       if (shown(word)) lesser.push("Feedback's word");
     for (const tag of header.querySelectorAll("[data-term-tag]"))
       if (shown(tag)) lesser.push(`the term's tag "${tag.textContent}"`);
-    for (const name of header.querySelectorAll(
-      "[data-tab-name], [data-bar-menu] [data-menu-name]",
-    ))
+    // The product tabs' names (the menu's never give way: the owner,
+    // review round 14, "terpsicle / <page> ⌄" on every page).
+    for (const name of header.querySelectorAll("[data-tab-name]"))
       if (shown(name)) lesser.push(`the name "${name.textContent}"`);
     for (const chip of header.querySelectorAll("[data-testid=early-access]"))
       if (shown(chip)) lesser.push("the Early access chip");
@@ -764,7 +792,13 @@ test("every control in the bar is one height, 28px, 4px apart in a group and 8px
       // each side; the term's slot holds its picker.
       const gap = Math.round((b.left - a.right) * 10) / 10;
       const parts = b.end ? 1 : 0;
-      if (Math.abs(gap - want) > 0.5 && (parts || a.group === b.group))
+      // At the start, only within a group: between groups stand the
+      // divider and the slash (the product menu, now at 1280 too, then
+      // the divider, then the term).
+      if (
+        Math.abs(gap - want) > 0.5 &&
+        (parts || (a.group !== "" && a.group === b.group))
+      )
         gaps.push(`${a.name} → ${b.name}: ${gap}px, not ${want}`);
     }
     expect(gaps, `${width}px: gaps`).toEqual([]);
@@ -854,26 +888,14 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
       await page.evaluate(() => document.fonts.ready);
       await page.mouse.move(width / 2, 600);
       expect(await barFaults(page), `${width}px, ${colorScheme}`).toEqual([]);
-      // Below 1024px one control holds the plan and its term, on one line:
-      // the plan's name in full, never "Pl…" (review round 4), and its term
-      // in full where there's room for it, else gone from the line whole
-      // (review round 9: one 28px line, not two).
+      // Below 1024px one control holds the plan and its term, on one line
+      // (review round 9: one 28px line, not two): the term in full at every
+      // width (the owner, review round 14), and the plan's name in full
+      // where there's room for it beside the term, never "Pl…" (review
+      // round 4). Only at 320px, where not even its first word fits beside
+      // the term, is it cut where the room ends, with an ellipsis.
       if (width < 1024)
         for (const part of ["data-plan-name", "data-term-name"]) {
-          // A term the line dropped is gone from it whole, and stays gone
-          // at this width (review round 11, ./plans-menu).
-          if (
-            part === "data-term-name" &&
-            (await bar(page)
-              .locator("[data-term-name][data-dropped]")
-              .count()) > 0
-          ) {
-            await expect(
-              bar(page).locator("[data-term-name]").filter({ visible: true }),
-              `${part} at ${width}px`,
-            ).toHaveCount(0);
-            continue;
-          }
           const text = bar(page).locator(`[${part}]`).filter({ visible: true });
           await expect(text, `${part} at ${width}px`).toHaveCount(1);
           expect(
@@ -885,13 +907,20 @@ test("the scheduler's bar has nothing overlapping or cut off, phone to desktop",
                 control !== undefined &&
                 line > control.top &&
                 line < control.bottom;
+              const cut = el.scrollWidth > el.clientWidth;
               return {
                 text: el.textContent,
-                // Its words, all of them, inside the control, or none.
+                // Its words, all of them, inside the control; at 320px, a
+                // name cut with its ellipsis.
                 clipped:
-                  el.scrollWidth > el.clientWidth ||
+                  (cut &&
+                    !(
+                      part === "data-plan-name" &&
+                      window.innerWidth < 375 &&
+                      getComputedStyle(el).textOverflow === "ellipsis"
+                    )) ||
                   (shown && r.right > (control?.right ?? 0) + 0.5),
-                shown: shown || part === "data-term-name",
+                shown,
               };
             }, part),
             `${part} at ${width}px, ${colorScheme}`,
@@ -1651,9 +1680,8 @@ test("the same schedules draw the same bar before and after a reload", {
       .poll(() => longNameFaults(page), { message: `${width}px` })
       .toEqual([]);
     const before = await crowdNow(page);
-    // At 1100, the room for one name and not both: the product you're in
-    // keeps its name, the wordmark's goes (review round 11: both folded
-    // beside 104px free).
+    // The product you're in keeps its name (review round 11: it folded
+    // beside 104px free at 1100; round 14: it never folds).
     if (width === 1100) expect(await hereNamed(page), `${width}px`).toBe(true);
     await page.reload();
     await expect(
@@ -1667,35 +1695,19 @@ test("the same schedules draw the same bar before and after a reload", {
     if (width === 1100)
       expect(await hereNamed(page), `${width}px, reloaded`).toBe(true);
   }
-  // Where the wordmark's name has given way (level 6), the product's stays:
-  // the names fold one at a time, never both while one would fit (review
-  // round 11: both folded at 1100px beside 104px free). Swept, since where
-  // level 6 falls depends on the type the bar is drawn in.
-  let named: number | null = null;
-  for (let width = 1024; width <= 1100; width += 2) {
+  // The menu's names never give way, at any width (the owner, review
+  // round 14: "Show 'terpsicle / <page> ⌄' on every page"). Swept, since
+  // where the levels fall depends on the type the bar is drawn in.
+  for (let width = 1024; width <= 1100; width += 4) {
     await page.mouse.move(4, 24);
     await page.setViewportSize({ width, height: 900 });
     await expect
       .poll(() => longNameFaults(page), { message: `${width}px` })
       .toEqual([]);
-    if ((await crowdNow(page)) === 6) {
-      expect(await hereNamed(page), `${width}px, level 6`).toBe(true);
-      named ??= width;
-    }
-  }
-  expect(named, "a width between 1024 and 1100px at level 6").not.toBeNull();
-  // And the same after a reload there.
-  if (named !== null) {
-    await page.setViewportSize({ width: named, height: 900 });
-    await page.reload();
-    await expect(
-      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
-    ).toBeVisible({ timeout: LOAD });
-    await page.mouse.move(named / 2, 600);
-    await expect
-      .poll(() => crowdNow(page), { message: `${named}px, reloaded` })
-      .toBe(6);
-    expect(await hereNamed(page), `${named}px, reloaded`).toBe(true);
+    expect(await hereNamed(page), `${width}px`).toBe(true);
+    expect(await whereYouAre(page), `${width}px`).toBe(
+      "terpsicle / [Schedule] ⌄",
+    );
   }
 });
 
@@ -1820,6 +1832,145 @@ const stripNow = (page: Page) =>
       .map((el) => `"${el.textContent}" ${el.clientWidth}px`);
     return { boxes, cutBesideRoom: free > 1 ? cut : [] };
   });
+
+/**
+ * What the problem count's slot draws: its button's name, and whether its
+ * glyph and its words show. Null where the slot has no button showing.
+ */
+function problemsDrawn(page: Page) {
+  return bar(page).evaluate((header) => {
+    const slot = [
+      ...header.querySelectorAll<HTMLElement>("[data-problems-slot]"),
+    ].find((el) => el.getBoundingClientRect().width > 0);
+    const button = [...(slot?.querySelectorAll("button") ?? [])].find(
+      (el) => el.getBoundingClientRect().width > 0,
+    );
+    if (!slot || !button) return null;
+    const glyph = button.querySelector("svg")?.getBoundingClientRect();
+    const words = [...button.querySelectorAll("span")]
+      .filter((el) => el.getBoundingClientRect().width > 1)
+      .map((el) => el.textContent)
+      .join(" ");
+    return {
+      name: button.getAttribute("aria-label"),
+      glyph: (glyph?.width ?? 0) > 0,
+      words,
+      // Its slot against what it draws: the count at the room's end.
+      room: Math.round(slot.getBoundingClientRect().width),
+    };
+  });
+}
+
+test("the problems slot is never blank: an empty schedule's is its quiet check", {
+  tag: "@critical",
+}, async ({ page, browser }) => {
+  // Review round 14, the owner: "the problems slot is never blank. With
+  // zero problems it shows a muted check, 'No problems', icon-only where
+  // room is tight, with the same width rules. At 1024 'Engineering heav…'
+  // is cut beside a 73px blank."
+  test.setTimeout(120_000);
+  await demoBar(page, 1280);
+  await strip(page).getByRole("button", { name: "New schedule" }).click();
+  await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
+  await expect(strip(page).locator("li")).toHaveCount(3);
+  for (const width of [1024, 1280, 1536, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    await expect
+      .poll(() => problemsDrawn(page), { message: `${width}px` })
+      .toEqual(
+        expect.objectContaining({
+          name: "No problems",
+          glyph: true,
+          // Its words where the count has its words; its check alone
+          // narrower.
+          words: width >= 1536 ? "No problems" : "",
+        }),
+      );
+    expect(await lesserThanCutNames(page), `${width}px`).toEqual([]);
+  }
+  // A first visit, its schedule new and empty: the check, in a slot as
+  // wide as it from the first paint (no hole beside it, L6).
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  try {
+    const first = await context.newPage();
+    await first.goto("/schedule");
+    await expect(strip(first).locator("li")).toHaveCount(1, { timeout: LOAD });
+    await expect
+      .poll(() => problemsDrawn(first))
+      .toEqual(expect.objectContaining({ name: "No problems", glyph: true }));
+    expect(await holes(first)).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("seven schedules: the tabs take the strip's real room, and Feedback its word where there's room", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 14, the owner: "At 1920, signed in with seven schedules,
+  // '2 more ⌄' hides two while 427px sits empty: overflow must measure the
+  // real free space. Feedback goes icon-only at 1920; it keeps its word
+  // whenever there's room."
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/schedule");
+  await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
+  for (let n = 2; n <= 7; n++) {
+    await strip(page).getByRole("button", { name: "New schedule" }).click();
+    await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
+    await expect(
+      strip(page)
+        .locator("li")
+        .or(strip(page).getByRole("button", { name: /^\d+ more schedules?$/ })),
+    ).not.toHaveCount(0);
+  }
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1920, 1680, 1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    // Every schedule a tab, or the ones in "N more" too wide for the room
+    // left beside the strip.
+    await expect
+      .poll(
+        () =>
+          strip(page).evaluate((nav) => {
+            const room = nav.parentElement;
+            if (!room) return "no room";
+            const tabs = nav.querySelectorAll("li[data-plan-id]").length;
+            const more = nav.querySelector<HTMLElement>(
+              "button[aria-label$=' more schedules'], button[aria-label$=' more schedule']",
+            );
+            const free = room.clientWidth - nav.scrollWidth;
+            // The least a tab takes: its padding and a few letters, 80px.
+            return more && free >= 80 + 4
+              ? `${tabs} tabs, "${more.getAttribute("aria-label")}" beside ${free}px free`
+              : "ok";
+          }),
+        { message: `${width}px` },
+      )
+      .toBe("ok");
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px` })
+      .toEqual([]);
+    await expect
+      .poll(() => lesserThanCutNames(page), { message: `${width}px` })
+      .toEqual([]);
+  }
+  // At 1920 the seven fit with every word in the bar: Feedback's too.
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.mouse.move(960, 600);
+  await expect(strip(page).locator("li")).toHaveCount(7);
+  await expect
+    .poll(() =>
+      bar(page)
+        .locator("[data-feedback-word]")
+        .evaluate((el) => el.getBoundingClientRect().width),
+    )
+    .toBeGreaterThan(1);
+});
 
 test("switching schedules never moves a tab, one with no problems among them", {
   tag: "@critical",
@@ -2078,13 +2229,15 @@ test("a shared schedule's Save a copy and close sit in the bar's start, never un
   }
 });
 
-test("a narrow bar's plans control never shows the term's tag without the term", {
+test("a narrow bar's plans control shows the term at every width, its tag never alone, and cuts no word", {
   tag: "@critical",
 }, async ({ page }) => {
   // Review round 13, 768px: "the bar drops the term and reads 'Schedule A
-  // [Next] ⌄', so 'Next' refers to nothing". The tag goes first, then the
-  // term, and never the term alone.
-  test.setTimeout(120_000);
+  // [Next] ⌄', so 'Next' refers to nothing". Round 14, the owner: "The
+  // term is missing from the bar at 768, 390 and 320. Show it at every
+  // width … nothing may be cut mid-word, and nothing may overlap." The tag
+  // goes first, then the name's last words, whole, with an ellipsis.
+  test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/schedule?demo=1");
   await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
@@ -2105,6 +2258,8 @@ test("a narrow bar's plans control never shows the term's tag without the term",
       return { term: seen(term), tag: seen(tag) };
     });
   const found: string[] = [];
+  const missing: string[] = [];
+  const cut: string[] = [];
   // Names that leave the line room for the tag alone at one width or
   // another.
   for (const name of [
@@ -2129,10 +2284,55 @@ test("a narrow bar's plans control never shows the term's tag without the term",
       await page.waitForTimeout(150);
       const now = await shown();
       if (now.tag && !now.term) found.push(`${name} at ${width}px`);
+      if (!now.term) missing.push(`${name} at ${width}px`);
+      const words = await nameWordsShown(page);
+      // Whole words only, where a whole word has room: below 375px a
+      // name's first word may not (docs/RULES.md, L6).
+      if (width >= 375 && words.squeezed)
+        cut.push(`${name} at ${width}px: "${words.text}" cut in a word`);
+      if (words.dropped && !words.ellipsis && !words.squeezed)
+        cut.push(`${name} at ${width}px: "${words.text}" with no ellipsis`);
+      if (!words.dropped && words.ellipsis)
+        cut.push(`${name} at ${width}px: an ellipsis after the whole name`);
+      expect(await longNameFaults(page), `${name} at ${width}px`).toEqual([]);
+      expect(await barFaults(page), `${name} at ${width}px`).toEqual([]);
     }
   }
   expect(found, "the tag without its term").toEqual([]);
+  expect(missing, "the term missing").toEqual([]);
+  expect(cut, "a name cut").toEqual([]);
 });
+
+/**
+ * The narrow bar's plans control's name, as drawn: its words that show,
+ * whether any were dropped, whether its ellipsis shows, and whether its
+ * one word left is cut inside (`squeezed`).
+ */
+function nameWordsShown(page: Page) {
+  return bar(page).evaluate((header) => {
+    const line = [
+      ...header.querySelectorAll<HTMLElement>("button [data-plan-name]"),
+    ].find((el) => el.getBoundingClientRect().width > 0);
+    if (!line)
+      return { text: "", dropped: false, ellipsis: false, squeezed: false };
+    const parts = [...line.children] as HTMLElement[];
+    const words = parts.filter((el) => (el.textContent ?? "") !== "");
+    const top = line.getBoundingClientRect().top;
+    const visible = words.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && Math.abs(r.top - top) <= 1;
+    });
+    const more =
+      line.parentElement?.querySelector<HTMLElement>("[data-name-more]");
+    return {
+      text: visible.map((el) => el.textContent).join(""),
+      dropped: visible.length < words.length,
+      ellipsis: (more?.getBoundingClientRect().width ?? 0) > 0,
+      // Cut where the room ends, inside a word, by its own ellipsis.
+      squeezed: line.scrollWidth > line.clientWidth + 0.5,
+    };
+  });
+}
 
 test("the term menu's tooltips never break a word at its hyphen", {
   tag: "@critical",
@@ -2165,55 +2365,194 @@ test("the term menu's tooltips never break a word at its hyphen", {
     return tops.size;
   });
   expect(lines, "words broken at a hyphen").toBe(0);
+  // Its lines balanced, so no word sits alone on the last (review round
+  // 14: "This term among all your semesters, in your four-year" over
+  // "plan"): where it wraps, its last line is near as long as its longest.
+  const widths = await tip.evaluate((el) => {
+    const lines = new Map<number, { left: number; right: number }>();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      for (const match of text.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const r = range.getClientRects()[0];
+        if (!r) continue;
+        const top = Math.round(r.top);
+        const line = lines.get(top) ?? { left: r.left, right: r.right };
+        lines.set(top, {
+          left: Math.min(line.left, r.left),
+          right: Math.max(line.right, r.right),
+        });
+      }
+    }
+    return [...lines.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, l]) => Math.round(l.right - l.left));
+  });
+  const last = widths.at(-1) ?? 0;
+  if (widths.length > 1)
+    expect(
+      last / Math.max(...widths),
+      `its lines ${widths.join(", ")}px`,
+    ).toBeGreaterThan(0.6);
 });
+
+/**
+ * How the bar names where you are: the product menu's trigger as words
+ * ("terpsicle / [Home] ⌄", and "| Seat alerts" for a crumb after it), or,
+ * where the product tabs show, "tabs: [Schedule]" for the current one, or
+ * the crumb's first step after them, and every tab's name drawn; "marks"
+ * where a product tab shows no name.
+ */
+function whereYouAre(page: Page) {
+  return bar(page).evaluate((header) => {
+    const seen = (el: Element) =>
+      el.getBoundingClientRect().width > 1 &&
+      el.checkVisibility({ visibilityProperty: true });
+    const crumb = [...header.querySelectorAll("[data-crumb] .truncate")]
+      .filter(seen)
+      .map((el) => el.textContent);
+    const products = header.querySelector("nav[aria-label=Products]");
+    if (products && seen(products)) {
+      const names = [...products.querySelectorAll("[data-tab-name]")];
+      if (names.some((el) => !seen(el))) return "marks";
+      const current = products.querySelector("[aria-current=page]");
+      return current
+        ? `tabs: [${current.textContent}]`
+        : `tabs | ${crumb.join(" › ")}`;
+    }
+    const trigger = header.querySelector("[data-bar-menu] button");
+    // The trigger's words and marks in order: the wordmark, a slash, the
+    // name, the chevron (a product's mark beside its name aside).
+    const parts = [...(trigger?.children ?? [])]
+      .filter(seen)
+      .map((el) =>
+        el.matches("[data-menu-name=wordmark]")
+          ? "terpsicle"
+          : el.matches("[data-menu-name=here]")
+            ? `[${el.textContent}]`
+            : el.textContent === "/"
+              ? "/"
+              : el.matches("svg.lucide")
+                ? "⌄"
+                : null,
+      )
+      .filter((part) => part !== null);
+    // And whether the crumb after the bar's divider says it again.
+    return [...parts, ...crumb.map((c) => `| ${c}`)].join(" ");
+  });
+}
 
 test("every page's bar reads one way: terpsicle / where you are ⌄", {
   tag: "@critical",
 }, async ({ page }) => {
   // Review round 13: "'terpsicle / Schedule ⌄' on Schedule and Plan,
   // 'terpsicle ⌄ | Home' on Home and Settings. One pattern on every page."
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 1024, height: 900 });
-  const found: Record<string, string> = {};
-  for (const [path, here] of [
-    ["/schedule", "Schedule"],
-    ["/plan", "Plan"],
-    ["/home", "Home"],
-    ["/settings", "Settings"],
-  ] as const) {
-    await page.goto(path);
-    const menu = bar(page).locator("[data-bar-menu] button").first();
-    await expect(menu).toBeVisible({ timeout: LOAD });
-    await page.evaluate(() => document.fonts.ready);
-    found[path] = await bar(page).evaluate((header) => {
-      const seen = (el: Element) =>
-        el.getBoundingClientRect().width > 1 &&
-        el.checkVisibility({ visibilityProperty: true });
-      const trigger = header.querySelector("[data-bar-menu] button");
-      // The trigger's words and marks in order: the wordmark, a slash, the
-      // name, the chevron (a product's mark beside its name aside).
-      const parts = [...(trigger?.children ?? [])]
-        .filter(seen)
-        .map((el) =>
-          el.matches("[data-menu-name=wordmark]")
-            ? "terpsicle"
-            : el.matches("[data-menu-name=here]")
-              ? `[${el.textContent}]`
-              : el.textContent === "/"
-                ? "/"
-                : el.matches("svg.lucide")
-                  ? "⌄"
-                  : null,
-        )
-        .filter((part) => part !== null);
-      // And whether the crumb after the bar's divider says it again.
-      const crumb = [...header.querySelectorAll("[data-crumb] .truncate")]
-        .filter(seen)
-        .map((el) => el.textContent);
-      return [...parts, ...crumb.map((c) => `| ${c}`)].join(" ");
-    });
-    expect(found[path], path).toBe(`terpsicle / [${here}] ⌄`);
+  // Round 14, the owner: "Show 'terpsicle / <page> ⌄' on every page.
+  // Signed out at 1440 it's five unlabelled icons and no page name.
+  // /signin and /auth/test show 'terpsicle ⌄' only." Where the product
+  // tabs show, each has its name, and the one you're on, or the crumb
+  // after them, says where you are.
+  test.setTimeout(180_000);
+  const pages = [
+    ["/schedule", "Schedule", true],
+    ["/plan", "Plan", true],
+    ["/home", "Home", false],
+    ["/settings", "Settings", false],
+    ["/signin", "Sign in", false],
+    ["/auth/test", "Test sign-in", false],
+    ["/privacy", "Privacy", false],
+  ] as const;
+  const found: string[] = [];
+  for (const width of [1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [path, here, product] of pages) {
+      await page.goto(path);
+      await expect(
+        bar(page)
+          .locator("[data-bar-menu] button, nav[aria-label=Products]")
+          .filter({ visible: true })
+          .first(),
+      ).toBeVisible({ timeout: LOAD });
+      await page.evaluate(() => document.fonts.ready);
+      const now = await whereYouAre(page);
+      const menu = `terpsicle / [${here}] ⌄`;
+      const tabs = product ? `tabs: [${here}]` : `tabs | ${here}`;
+      if (now !== menu && now !== tabs)
+        found.push(`${path} at ${width}px: ${now}`);
+    }
   }
+  // The scheduler's bar where its schedules need the product tabs' room:
+  // the menu, named, never the marks (round 14: five unlabelled icons
+  // beside "Engineering heavy option" at 1440).
+  await longNameBar(page);
+  for (const width of [1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    await expect
+      .poll(() => longNameFaults(page), { message: `${width}px` })
+      .toEqual([]);
+    const now = await whereYouAre(page);
+    if (now !== "terpsicle / [Schedule] ⌄" && now !== "tabs: [Schedule]")
+      found.push(`three schedules at ${width}px: ${now}`);
+  }
+  expect(found).toEqual([]);
+});
+
+test("the sign-in page's bar draws Sign in from its first frame and keeps it", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 14, the owner: "/signin paints 'Sign in' and then removes
+  // it, leaving a hole around x 1160–1240: nothing may appear and then
+  // vanish."
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Signed out last time, as the head script reads it: the first frame
+  // draws "Sign in" and ⋯.
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:signed-in", "0"),
+  );
+  const boxes: string[] = [];
+  await page.exposeFunction("__signInSeen", (box: string) => boxes.push(box));
+  await page.addInitScript(() => {
+    let last = "";
+    const tick = () => {
+      const cluster = document.querySelector(
+        "[data-slot=app-bar] [data-slot=account-cluster]",
+      );
+      const face = [...(cluster?.querySelectorAll("a, span") ?? [])].find(
+        (el) =>
+          el.textContent === "Sign in" &&
+          el.children.length <= 2 &&
+          el.checkVisibility({ visibilityProperty: true }) &&
+          el.getBoundingClientRect().width > 20,
+      );
+      const r = face?.getBoundingClientRect();
+      const now = r ? `${Math.round(r.left)}–${Math.round(r.right)}` : "none";
+      if (now !== last) {
+        last = now;
+        (
+          window as unknown as { __signInSeen: (b: string) => void }
+        ).__signInSeen(now);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.goto("/signin");
+  await expect(
+    bar(page).getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveAttribute("aria-current", "page", { timeout: LOAD });
+  await page.waitForTimeout(1500);
+  // One place from its first frame on: never "none" after it showed.
+  const drawn = boxes.filter((b) => b !== "none");
+  expect(new Set(drawn).size, `Sign in at ${boxes.join(", then ")}`).toBe(1);
+  expect(
+    boxes.indexOf("none", boxes.indexOf(drawn[0] ?? "")),
+    boxes.join(", "),
+  ).toBe(-1);
+  expect(await holes(page)).toEqual([]);
 });
 
 test("a pointer resting on the bar as it loads doesn't hold a stale level", {

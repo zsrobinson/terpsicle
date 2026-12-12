@@ -1,19 +1,29 @@
 import { cn } from "cn";
-import { ChevronDown, Ellipsis, RotateCcw, TriangleAlert } from "lucide-react";
+import { ChevronDown, Ellipsis, Plus, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Mark } from "~/components/brand/mark";
 import { Wordmark } from "~/components/brand/wordmark";
 import { LazyTooltip } from "~/components/lazy-tooltip";
+import {
+  PROBLEMS_CHIP_CLASS,
+  PROBLEMS_TONE_CLASS,
+  problemsLook,
+} from "~/components/workbench/problems-face";
+import {
+  CountBadge,
+  RailFace,
+  railButtonClass,
+} from "~/components/workbench/rail-face";
+import { PROBLEM_SEVERITY, type Severity } from "~/core/schema/problems";
+import { PLAN_TAB_OPEN, planTabWords } from "~/features/schedule/plan-tab-face";
 import { TABS } from "~/features/schedule/tabs";
 import { TERM_TRIGGER } from "~/features/schedule/term-slot";
-import { TONE_FILL } from "~/lib/emphasis";
-import { Badge } from "~/ui/badge";
-import { Button } from "~/ui/button";
+import { Button, buttonVariants } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { SCREEN_CAPTION } from "../copy";
 import { NAME, PRODUCT_ORDER } from "../products";
-import { CREDITS, type DemoState, problemsOf, problemWords } from "./plan-a";
+import { type DemoState, problemsOf, problemWords } from "./plan-a";
 import { STEP_PRODUCT, type Stage } from "./stages";
 import { Week } from "./week";
 
@@ -63,7 +73,18 @@ export function Screen({
   /** A step button is about to be used: load the pieces now. */
   onIntent: () => void;
 }) {
-  const problems = problemsOf(state).length;
+  const found = problemsOf(state);
+  const problems = found.length;
+  // The chip's tone and glyph as the app's bar works them out: each
+  // problem's kind has the app's severity (~/core/schema/problems).
+  const severities: readonly Severity[] = found.map(
+    (p) => PROBLEM_SEVERITY[p.id],
+  );
+  const chip = problemsLook({
+    error: severities.filter((v) => v === "error").length,
+    warning: severities.filter((v) => v === "warning").length,
+    info: severities.filter((v) => v === "info").length,
+  });
   return (
     <div className="mk-screen" data-stage={stage}>
       {/* The steps beside the screen, a click away: each one moves the
@@ -131,44 +152,55 @@ export function Screen({
             <span aria-hidden="true" className="mk-bar-wide text-faint">
               /
             </span>
-            {/* The plan tabs (plan-tabs.tsx): the open one raised, with its
-                … menu, the other plain. */}
+            {/* The plan tabs (plan-tabs.tsx): 28px pills, the open one
+                raised, the other plain, then the bar's one ⋯ (the open
+                schedule's options) and + (a new one), as the app has them
+                since review round 13. */}
             <span className="flex min-w-0 items-center gap-0.5">
               <span
                 data-plan-tab="open"
                 className={cn(
-                  "flex h-8 shrink-0 items-center gap-1 pr-1 pl-2.5 font-medium",
+                  "flex h-7 shrink-0 items-center px-2.5",
                   RADIUS.control,
-                  "bg-raised shadow-sm ring-1 ring-fg/5 dark:bg-input/30 dark:ring-input",
+                  PLAN_TAB_OPEN,
+                  planTabWords(true),
                 )}
               >
                 Schedule A
-                <span
-                  className={cn(
-                    "flex size-6 items-center justify-center text-muted",
-                    RADIUS.control,
-                  )}
-                >
-                  <Ellipsis size={14} aria-hidden="true" />
-                </span>
               </span>
               <span
                 data-plan-tab=""
                 className={cn(
-                  "flex h-8 shrink-0 items-center px-2.5 text-muted",
+                  "flex h-7 shrink-0 items-center px-2.5",
                   RADIUS.control,
+                  planTabWords(false),
                 )}
               >
                 Schedule B
               </span>
+              <span
+                data-plan-more=""
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                  "pointer-events-none shrink-0 text-muted",
+                )}
+              >
+                <Ellipsis size={14} aria-hidden="true" />
+              </span>
+              <span
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                  "pointer-events-none shrink-0 text-muted",
+                )}
+              >
+                <Plus size={15} aria-hidden="true" />
+              </span>
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
-              {/* One line, always: where the bar is too narrow for it, it
-                  goes whole (.mk-bar-credits), never "16" over "credits"
-                  (review round 10). */}
-              <span className="mk-bar-wide mk-bar-credits tnum whitespace-nowrap text-muted">
-                <span className="font-medium text-fg">{CREDITS}</span> credits
-              </span>
+              {/* The bar's problems chip (~/components/workbench/status):
+                  its glyph and count in the tone of the worst problem,
+                  amber for warnings, a 28px pill; no credits beside it,
+                  which the app's bar no longer shows (review round 14). */}
               <LazyTooltip label="See what needs attention">
                 <button
                   type="button"
@@ -176,20 +208,19 @@ export function Screen({
                   onPointerEnter={onIntent}
                   onFocus={onIntent}
                   aria-label={`Schedule A has ${problemWords(problems)}`}
-                  // The count is the kit's badge; the button around it is
-                  // its target, with the control's corner for its ring.
+                  data-problems-chip=""
                   className={cn(
-                    "flex h-7 items-center outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 max-md:hit",
-                    RADIUS.control,
+                    "tnum max-md:hit",
+                    PROBLEMS_CHIP_CLASS,
+                    PROBLEMS_TONE_CLASS[chip.tone],
                   )}
                 >
-                  <Badge className={cn("tnum", TONE_FILL.warn)}>
-                    <TriangleAlert aria-hidden="true" />
-                    {problems}
-                    <span className="mk-bar-wide mk-bar-problem-word">
-                      {problems === 1 ? "problem" : "problems"}
-                    </span>
-                  </Badge>
+                  <chip.Icon
+                    size={14}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  {problems}
                 </button>
               </LazyTooltip>
             </span>
@@ -218,8 +249,10 @@ export function Screen({
 
 /**
  * The scheduler's rail, as a picture: its tabs, with Problems selected on
- * Schedule's step. It isn't a control here, so it says nothing to a screen
- * reader; the steps above the screen are how to move.
+ * Schedule's step, drawn with the rail's own face (~/components/workbench/
+ * rail-face), so it can't drift from the app's (review round 14). It isn't
+ * a control here, so it says nothing to a screen reader and takes no
+ * hover; the steps above the screen are how to move.
  */
 function Rail({
   problemsOpen,
@@ -231,44 +264,26 @@ function Rail({
   return (
     <div
       aria-hidden="true"
-      className="mk-rail flex shrink-0 flex-col items-center border-hairline border-r bg-panel py-2"
+      className="mk-rail pointer-events-none flex shrink-0 flex-col items-center border-hairline border-r bg-panel py-2"
     >
       {TABS.map((tab) => {
         const selected = tab.id === "problems" && problemsOpen;
-        const Icon = tab.icon;
         return (
-          // The rail's button (~/components/workbench/rail): a row's
-          // corner, selected as the hover's fill, medium, with its edge bar.
           <span
             key={tab.id}
             data-rail-tab={tab.id}
-            className={cn(
-              "relative flex w-[54px] flex-col items-center gap-1 py-2 transition-colors",
-              RADIUS.row,
-              selected
-                ? "bg-hover-weak text-fg before:-left-1 before:absolute before:inset-y-3 before:w-0.5 before:bg-fg"
-                : "text-muted",
-            )}
+            className={railButtonClass({ selected, current: selected })}
           >
-            <Icon size={17} strokeWidth={1.75} />
-            <span
-              className={cn(
-                "text-2xs",
-                selected ? "font-medium" : "font-normal",
-              )}
-            >
-              {tab.label}
-            </span>
-            {tab.id === "problems" && problems > 0 ? (
-              <span
-                className={cn(
-                  "tnum absolute top-1 right-2 min-w-4 bg-warn px-1 text-center font-mono text-2xs text-bg leading-4",
-                  RADIUS.control,
-                )}
-              >
-                {problems}
-              </span>
-            ) : null}
+            <RailFace
+              icon={tab.icon}
+              label={tab.label}
+              selected={selected}
+              badge={
+                tab.id === "problems" ? (
+                  <CountBadge count={problems} tone="warn" />
+                ) : null
+              }
+            />
           </span>
         );
       })}

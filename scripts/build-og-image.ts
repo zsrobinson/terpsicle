@@ -120,8 +120,22 @@ export function ogSvg(): string {
       `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" fill="url(#stripes)" stroke="${pick(tokens, "hairline")}" stroke-width="2"/>`,
     );
   }
+  const badged = (e: {
+    day: number;
+    course: { code: string };
+    start: number;
+  }) =>
+    walksOf(START).some(
+      (w) =>
+        w.day === e.day &&
+        w.to.code === e.course.code &&
+        w.to.start === e.start,
+    );
   for (const e of weekEntries(START)) {
     const lane = (dayWidth - 8) / e.lanes;
+    // A walk's badge takes the block's top right corner: the code keeps
+    // clear of it, as the scheduler's does.
+    const room = lane - 20 - (badged(e) ? 32 : 0);
     const x = body.x + e.day * dayWidth + 4 + e.lane * lane;
     const y = yOf(e.start) + 2;
     const h = yOf(e.end) - yOf(e.start) - 4;
@@ -129,17 +143,30 @@ export function ogSvg(): string {
     parts.push(
       `<rect x="${r(x + 1)}" y="${r(y)}" width="${r(lane - 2)}" height="${r(h)}" fill="${pick(tokens, `${c}-bg`)}" stroke="${pick(tokens, `${c}-border`)}" stroke-width="2"/>`,
       // Where the code would be: a bar in the block's ink.
-      `<rect x="${r(x + 9)}" y="${r(y + 9)}" width="${r(Math.min(lane - 20, 62))}" height="8" fill="${pick(tokens, `${c}-fg`)}" opacity="0.8"/>`,
+      `<rect x="${r(x + 9)}" y="${r(y + 9)}" width="${r(Math.min(room, 62))}" height="8" fill="${pick(tokens, `${c}-fg`)}" opacity="0.8"/>`,
     );
   }
+  // The tight walk as the scheduler draws it with no room for its pill: a
+  // badge in the top right corner of the class it goes to (docs/RULES.md,
+  // T9), its warning triangle in the badge.
   for (const w of walksOf(START)) {
-    const cx = body.x + w.day * dayWidth + dayWidth / 2;
-    const cy = yOf(w.at);
+    const e = weekEntries(START).find(
+      (x) =>
+        x.day === w.day &&
+        x.course.code === w.to.code &&
+        x.start === w.to.start,
+    );
+    if (!e) continue;
+    const lane = (dayWidth - 8) / e.lanes;
+    const right = body.x + e.day * dayWidth + 4 + e.lane * lane + lane - 1;
+    const size = 26;
+    const bx = right - 3 - size;
+    const by = yOf(e.start) + 2 + 3;
+    const cx = bx + size / 2;
+    const cy = by + size / 2;
     parts.push(
-      `<rect x="${r(cx - 26)}" y="${r(cy - 11)}" width="52" height="22" rx="11" fill="${pick(tokens, "raised")}" stroke="${pick(tokens, "warn")}" stroke-width="2"/>`,
-      // A warning triangle, and a bar where "8 min" would be.
-      `<path d="M${r(cx - 17)} ${r(cy + 5)}L${r(cx - 11)} ${r(cy - 6)}L${r(cx - 5)} ${r(cy + 5)}Z" fill="none" stroke="${pick(tokens, "warn")}" stroke-width="2" stroke-linejoin="round"/>`,
-      `<rect x="${r(cx - 1)}" y="${r(cy - 2)}" width="16" height="4" fill="${pick(tokens, "warn")}"/>`,
+      `<rect x="${r(bx)}" y="${r(by)}" width="${size}" height="${size}" rx="${size / 2}" fill="${pick(tokens, "raised")}" stroke="${pick(tokens, "warn")}" stroke-width="2"/>`,
+      `<path d="M${r(cx - 6)} ${r(cy + 5)}L${r(cx)} ${r(cy - 6)}L${r(cx + 6)} ${r(cy + 5)}Z" fill="none" stroke="${pick(tokens, "warn")}" stroke-width="2" stroke-linejoin="round"/>`,
     );
   }
   parts.push("</svg>");

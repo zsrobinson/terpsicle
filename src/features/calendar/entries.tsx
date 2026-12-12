@@ -1,12 +1,5 @@
 import { cn } from "cn";
-import {
-  Bell,
-  CircleCheck,
-  CircleX,
-  Route,
-  TriangleAlert,
-  Undo2,
-} from "lucide-react";
+import { Bell, CircleCheck, Undo2 } from "lucide-react";
 import { type CSSProperties, useRef, useState } from "react";
 import { messageToText } from "~/components/message-text";
 import {
@@ -25,8 +18,15 @@ import { useUi } from "~/state/ui-store";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { blockLabel, classLabel, ghostName, pillLabel } from "./labels";
 import {
+  badgeLabel,
+  blockLabel,
+  classLabel,
+  ghostName,
+  pillLabel,
+} from "./labels";
+import {
+  BADGE_SIZE,
   type BlockEntry,
   type Box,
   type ClassEntry,
@@ -37,6 +37,7 @@ import {
   type Pill,
 } from "./layout";
 import { dimmedStyle, ghostStyle, removedStyle, tintStyle } from "./tint";
+import { PILL_TONE, VERDICT_ICON, WALK_BADGE_CLASS } from "./walk-face";
 
 // What sits in a day column: classes, blocks, ghosts and travel pills.
 
@@ -85,6 +86,12 @@ function fitsCode(code: string): number {
 
 /** One letter of the calendar's 10px mono (semibold), in px. */
 const CODE_CHAR = 6.2;
+
+/**
+ * What a walk's badge takes from its block's head row, in px: the badge
+ * (`BADGE_SIZE`, 1px in from the block's edge) and a 4px gap before it.
+ */
+const BADGE_ROOM = BADGE_SIZE + 5;
 
 /**
  * A course code in `room` px, in whole parts only (docs/RULES.md, T8): on
@@ -283,10 +290,16 @@ export function ClassBlock({
   open,
   style,
   width = null,
+  badge = false,
   nav,
 }: {
   entry: Lane<ClassEntry>;
   height: number;
+  /**
+   * A walk's badge sits in its top-right corner (`TravelBadge`): the code
+   * keeps clear of it, beside it where both fit, else under it.
+   */
+  badge?: boolean;
   /** Its width in px, so a narrow lane can stack the code; null before it's measured. */
   width?: number | null;
   nav?: NavProps;
@@ -315,9 +328,12 @@ export function ClassBlock({
   open: boolean;
   style: CSSProperties;
 }) {
+  // A walk's badge takes the head row's last BADGE_ROOM px: the code and
+  // its words are weighed in what's left, or start a row lower.
+  const beside = width === null || !badge ? width : width - BADGE_ROOM;
   const kind =
     entry.meetingKind === "discussion" || entry.meetingKind === "lab"
-      ? kindWord(entry.meetingKind, entry.courseCode, width)
+      ? kindWord(entry.meetingKind, entry.courseCode, beside)
       : null;
   const place = entry.online
     ? "Online"
@@ -344,14 +360,21 @@ export function ClassBlock({
   const bare = tight && width !== null && width < 24;
   // Whole lines only (docs/RULES.md, T8): the code first, then its time,
   // then its place, each drawn only where the block's height holds it.
-  const rows = blockRows(height, 1, blockLinePx());
-  const code = codeLines(
-    entry.courseCode,
-    // Inside its border, a narrow lane's code may use its 2px padding: the
-    // block clips at its padding's edge, not its words'.
-    width === null ? null : width - (bare ? 2 : tight ? 4 : 14),
-    rows,
-  );
+  const all = blockRows(height, 1, blockLinePx());
+  // Inside its border, a narrow lane's code may use its 2px padding: the
+  // block clips at its padding's edge, not its words'.
+  const pad = bare ? 2 : tight ? 4 : 14;
+  const besideBadge =
+    badge && width !== null
+      ? codeLines(entry.courseCode, width - pad - BADGE_ROOM, all)
+      : null;
+  // No room beside the badge: the code starts a row under it.
+  const under = besideBadge !== null && besideBadge.length === 0;
+  const rows = under ? all - 1 : all;
+  const code =
+    besideBadge && !under
+      ? besideBadge
+      : codeLines(entry.courseCode, width === null ? null : width - pad, rows);
   // A lane that stacks the code has no room for a place worth reading, and
   // a place is whole or not drawn (review round 13: "SYM 02…" at 768px).
   const [clock = null, where = null] = wholeLines(
@@ -413,6 +436,7 @@ export function ClassBlock({
           ...(dimmed ? dimmedStyle(entry.color) : tintStyle(entry.color)),
         }}
       >
+        {under ? <div aria-hidden="true" className="h-3 shrink-0" /> : null}
         {head ? (
           <div className="flex items-baseline gap-1 text-2xs">
             {/* The code wins the space; "discussion" gives way on narrow days. */}
@@ -435,6 +459,13 @@ export function ClassBlock({
                 fill="currentColor"
                 aria-hidden
                 className="ml-auto shrink-0 self-center"
+              />
+            ) : null}
+            {badge && !under ? (
+              <span
+                aria-hidden="true"
+                className="ml-auto shrink-0"
+                style={{ width: BADGE_ROOM - 6 }}
               />
             ) : null}
           </div>
@@ -506,6 +537,58 @@ export function BusyBlock({
 }
 
 /**
+ * What a "+N" block says, top to bottom, in `room` px and `rows` lines. A
+ * block that's all of its day's cluster (`code` given: its first class)
+ * names that class and counts the rest, "CMSC351 +2", or "CMSC" /
+ * "351 +2" where it's narrow, as 390px's lanes do, never a bare "3"
+ * (owner, review round 14, at 768px); a code's parts are whole (T8). A
+ * walk's badge in its corner takes `BADGE_ROOM` off its first line, or a
+ * row (`spacer`) where nothing fits beside it. Else it counts them, "+3";
+ * with no line at all, it says nothing.
+ */
+export function moreLines(
+  code: string | null,
+  n: number,
+  room: number | null,
+  rows: number,
+  badge: boolean,
+): { spacer: boolean; lines: string[] } {
+  // No line's room (a section drawn over it, `textRoom`): no words.
+  if (rows < 1) return { spacer: false, lines: [] };
+  const fits = (text: string, px: number | null) =>
+    px === null || text.length * CODE_CHAR <= px;
+  const named = (first: number | null, left: number) => {
+    if (code === null) return null;
+    const more = `+${n - 1}`;
+    const dept = code.slice(0, 4);
+    const number = code.slice(4);
+    const ways = [
+      [`${code} ${more}`],
+      [code, more],
+      [dept, `${number} ${more}`],
+      [dept, number, more],
+    ];
+    return (
+      ways.find(
+        (lines) =>
+          lines.length <= left &&
+          fits(lines[0] ?? "", first) &&
+          lines.slice(1).every((line) => fits(line, room)),
+      ) ?? null
+    );
+  };
+  const beside = badge && room !== null ? room - BADGE_ROOM : room;
+  const inline = named(beside, rows);
+  if (inline) return { spacer: false, lines: inline };
+  if (badge) {
+    const below = named(room, rows - 1);
+    if (below) return { spacer: true, lines: below };
+  }
+  const count = `+${n}`;
+  return { spacer: badge && !fits(count, beside), lines: [count] };
+}
+
+/**
  * Side-by-side classes too narrow to name, as one block that counts them
  * ("+2"; `foldLanes`): never a blank coloured lozenge (review round 13).
  * A click lists them, each opening its course (a block, the Blocks tab).
@@ -513,11 +596,22 @@ export function BusyBlock({
 export function MoreBlock({
   entry,
   style,
+  width = null,
+  height = null,
+  badge = false,
+  dimmed = false,
   onOpenCourse,
   nav,
 }: {
   entry: Lane<MoreEntry>;
+  /** Another course's sections are showing, and it doesn't lead with that course. */
+  dimmed?: boolean;
   style: CSSProperties;
+  /** Its size in px, for what its words fit; null before it's measured. */
+  width?: number | null;
+  height?: number | null;
+  /** A walk's badge sits in its top-right corner (`TravelBadge`). */
+  badge?: boolean;
   onOpenCourse: (courseCode: ClassEntry["courseCode"]) => void;
   nav?: NavProps;
 }) {
@@ -527,6 +621,15 @@ export function MoreBlock({
   );
   const label = `${entry.alone ? n : `${n} more`} at this time: ${names.join(", ")}`;
   const first = entry.items.find((e) => e.kind === "class");
+  const { spacer, lines } = moreLines(
+    entry.alone && first ? first.courseCode : null,
+    n,
+    width === null ? null : width - 4,
+    height === null
+      ? Number.POSITIVE_INFINITY
+      : blockRows(height, 1, blockLinePx()),
+    badge,
+  );
   return (
     <Popover>
       <WithTooltip label={names.join(", ")}>
@@ -546,19 +649,31 @@ export function MoreBlock({
               aria-label={label}
               {...nav}
               className={cn(
-                "absolute z-[1] flex items-start justify-center overflow-hidden border border-hairline-strong bg-raised py-1 font-semibold text-2xs text-fg",
+                "absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline-strong bg-raised px-0.5 py-1 font-semibold text-2xs text-fg",
+                entry.alone ? "items-start" : "items-center",
                 RADIUS.block,
               )}
               style={{
                 ...style,
-                ...(first ? tintStyle(first.color) : null),
+                ...(first
+                  ? dimmed
+                    ? dimmedStyle(first.color)
+                    : tintStyle(first.color)
+                  : null),
               }}
             />
           }
         >
-          <span className="tnum whitespace-nowrap">
-            {entry.alone ? n : `+${n}`}
-          </span>
+          {spacer ? <span aria-hidden="true" className="h-3 shrink-0" /> : null}
+          {lines.map((line) => (
+            <span
+              key={line}
+              data-code-line=""
+              className="ident whitespace-nowrap"
+            >
+              {line}
+            </span>
+          ))}
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent
@@ -881,23 +996,7 @@ export function Ghost({
   );
 }
 
-const VERDICT_ICON = {
-  ok: Route,
-  tight: TriangleAlert,
-  insufficient: CircleX,
-  unknown: Route,
-  "no-route": Route,
-} as const;
-
-const PILL_TONE = {
-  ok: "border-hairline text-muted",
-  tight: "border-warn/50 text-warn",
-  insufficient: "border-error/60 text-error",
-  unknown: "border-hairline text-faint",
-  "no-route": "border-hairline text-faint",
-} as const;
-
-/** A walk's words, for its pill's or its mark's tooltip. */
+/** A walk's words, for its pill's or its badge's tooltip. */
 function WalkWords({
   connection: c,
   travel,
@@ -928,60 +1027,68 @@ function WalkWords({
   );
 }
 
-/** A gap mark's colour, by its verdict: the pill's tones as a fill. */
-const MARK_TONE = {
-  ok: "bg-muted",
-  tight: "bg-warn",
-  insufficient: "bg-error",
-  unknown: "bg-faint",
-  "no-route": "bg-faint",
-} as const;
-
 /**
- * A walk whose pill doesn't fit its gap: a 2px bar there, coloured by how
- * tight it is (docs/RULES.md, T9; owner, review round 13). Its button is
- * the gap itself, so it never takes a block's click; hovering or focusing
- * it says the walk in a tooltip, a click opens its details, and a tap (no
- * hover on a touch screen) shows the same words in a card, with the way to
- * its details.
+ * The tight and not-enough walks into a class whose pills don't fit their
+ * gap: one badge in the class's top-right corner, part of its block, the
+ * worst walk's icon in the tone Travel and Problems give it (docs/RULES.md,
+ * T9; owner, review round 14: the 2px gap marks read as gridlines). Its
+ * name and tooltip say every walk into the class; a click opens the walk's
+ * details (a list of them, for several), and a tap (no hover on a touch
+ * screen) shows the same words in a card, with the way to each one's
+ * details.
  */
-export function TravelMark({
-  pill,
-  bar,
-  hit,
+export function TravelBadge({
+  walks,
+  verdict,
+  box,
   travel,
   selected,
   onOpen,
   onIntent,
   nav,
 }: {
-  pill: Pill;
-  /** The bar, and the button's box around it, in px on its column (`placePills`). */
-  bar: Box;
-  hit: Box;
+  /** Worst first (`placePills`). */
+  walks: readonly Pill[];
+  verdict: "tight" | "insufficient";
+  /** Its box, in px on its column. */
+  box: Box;
   travel: TravelSettings;
   selected: boolean;
   onOpen: (connection: Connection) => void;
   onIntent?: () => void;
   nav?: NavProps;
 }) {
-  const c = pill.connection;
   const [card, setCard] = useState(false);
   const touched = useRef(false);
+  const Icon = VERDICT_ICON[verdict];
+  const first = walks[0]?.connection;
+  if (!first) return null;
+  const words = (touch: boolean) => (
+    <span className="flex flex-col gap-2">
+      {walks.map((p) => (
+        <WalkWords
+          key={p.key}
+          connection={p.connection}
+          travel={travel}
+          touch={touch}
+        />
+      ))}
+    </span>
+  );
   return (
     <Popover
       open={card}
       onOpenChange={(next) => {
-        // A mouse's click or a key goes straight to the details, as a
-        // pill's does; a finger gets the words first.
-        if (next && !touched.current) {
-          onOpen(c);
+        // A mouse's click or a key goes straight to the walk's details,
+        // as a pill's does; a finger, or several walks, get the words first.
+        if (next && !touched.current && walks.length === 1) {
+          onOpen(first);
           return;
         }
         setCard(next);
       }}
     >
-      <WithTooltip label={<WalkWords connection={c} travel={travel} />}>
+      <WithTooltip label={words(false)}>
         <PopoverTrigger
           render={
             <button
@@ -994,58 +1101,59 @@ export function TravelMark({
               }}
               onPointerEnter={onIntent}
               onFocus={onIntent}
-              data-verdict={c.verdict}
-              data-walk="mark"
-              data-from={`${c.from.sectionKey}@${c.from.time}`}
-              data-to={`${c.to.sectionKey}@${c.to.time}`}
+              data-verdict={verdict}
+              data-walk="badge"
+              // Each walk it says, for a test to find its classes.
+              data-walks-in={walks
+                .map(
+                  ({ connection: c }) =>
+                    `${c.from.sectionKey}@${c.from.time}>${c.to.sectionKey}@${c.to.time}`,
+                )
+                .join(" ")}
               data-selected={selected ? "" : undefined}
-              aria-label={pillLabel(c)}
+              aria-label={badgeLabel(walks.map((p) => p.connection))}
               {...nav}
               className={cn(
-                "absolute z-20 cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
-                RADIUS.control,
+                // The landing page's demo draws the same face (./walk-face).
+                WALK_BADGE_CLASS,
+                "z-[2] cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                PILL_TONE[verdict],
+                selected && "ring-2 ring-fg/70",
               )}
               style={{
-                left: hit.left,
-                top: hit.top,
-                width: hit.right - hit.left,
-                height: hit.bottom - hit.top,
+                left: box.left,
+                top: box.top,
+                width: box.right - box.left,
+                height: box.bottom - box.top,
               }}
             />
           }
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "absolute",
-              RADIUS.mark,
-              MARK_TONE[c.verdict],
-              selected && "ring-2 ring-fg/70",
-            )}
-            style={{
-              left: bar.left - hit.left,
-              top: bar.top - hit.top,
-              width: bar.right - bar.left,
-              height: bar.bottom - bar.top,
-            }}
-          />
+          <Icon size={10} aria-hidden="true" />
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent className="w-64 p-3 text-xs" side="bottom">
-        <WalkWords connection={c} travel={travel} touch />
-        <button
-          type="button"
-          onClick={() => {
-            setCard(false);
-            onOpen(c);
-          }}
-          className={cn(
-            "mt-2 w-full border border-hairline px-2 py-1.5 text-left font-medium hover:bg-hover",
-            RADIUS.control,
-          )}
-        >
-          See the route
-        </button>
+        {walks.map((p, i) => (
+          <div key={p.key} className={cn(i > 0 && "mt-3")}>
+            <WalkWords connection={p.connection} travel={travel} touch />
+            <button
+              type="button"
+              onClick={() => {
+                setCard(false);
+                onOpen(p.connection);
+              }}
+              className={cn(
+                "mt-2 w-full border border-hairline px-2 py-1.5 text-left font-medium hover:bg-hover",
+                RADIUS.control,
+              )}
+            >
+              See the route
+              {walks.length > 1
+                ? ` from ${parseSectionKey(p.connection.from.sectionKey)?.courseCode ?? p.connection.from.building}`
+                : ""}
+            </button>
+          </div>
+        ))}
       </PopoverContent>
     </Popover>
   );

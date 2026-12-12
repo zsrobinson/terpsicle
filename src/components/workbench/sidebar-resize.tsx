@@ -21,7 +21,8 @@ import { WithTooltip } from "~/ui/tooltip";
 // and saves once, on release; the canvas is flex-1, so it just reflows.
 // Arrow keys, Home and End do the same from the keyboard; a double-click
 // goes back to the default. Phones have the drawer instead, so a workbench
-// only mounts this on desktop. The width is one preference for every
+// only mounts this on desktop, and below 1024px the sidebar is held at its
+// minimum, so there's no edge to drag. The width is one preference for every
 // workbench, which the head script sets before first paint; each product
 // passes the saved value and where to save a new one.
 
@@ -117,6 +118,10 @@ export function SidebarResizeHandle({
     event.stopPropagation();
     setWidth(next);
   };
+
+  // A tablet's sidebar is always the minimum (`shownSidebarWidth`): an
+  // edge that moves nothing isn't offered.
+  if (compact) return null;
 
   return (
     <WithTooltip label="Drag to resize · double-click to reset" side="right">

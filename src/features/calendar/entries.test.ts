@@ -5,6 +5,7 @@ import {
   codeLines,
   fitsPlace,
   kindWord,
+  moreLines,
   wholeLines,
 } from "./entries";
 
@@ -127,5 +128,52 @@ describe("fitsPlace", () => {
     // 0303" is 48.75px in one browser and 51 in another.
     expect(fitsPlace("ESJ 0202", 46)).toBe(false);
     expect(fitsPlace("MTH 0303", 51)).toBe(false);
+  });
+});
+
+// Review round 14: bare "2" and "3" blocks at 768px. A day too narrow for
+// two lanes merges as 390's do, naming its first class: "CMSC351 +2".
+describe("moreLines", () => {
+  it("names the first class and counts the rest, in whole parts", () => {
+    expect(moreLines("STAT400", 3, 64, 2, false)).toEqual({
+      spacer: false,
+      lines: ["STAT400 +2"],
+    });
+    expect(moreLines("STAT400", 3, 46, 2, false)).toEqual({
+      spacer: false,
+      lines: ["STAT400", "+2"],
+    });
+    expect(moreLines("STAT400", 3, 40, 2, false)).toEqual({
+      spacer: false,
+      lines: ["STAT", "400 +2"],
+    });
+    expect(moreLines("STAT400", 3, 26, 3, false)).toEqual({
+      spacer: false,
+      lines: ["STAT", "400", "+2"],
+    });
+  });
+
+  it("keeps its first line clear of a walk's badge", () => {
+    // 54px: "STAT" (25px) and the badge's 21 share the first line.
+    expect(moreLines("STAT400", 3, 54, 2, true)).toEqual({
+      spacer: false,
+      lines: ["STAT", "400 +2"],
+    });
+    // Too narrow beside it: a row under it.
+    expect(moreLines("STAT400", 3, 40, 3, true)).toEqual({
+      spacer: true,
+      lines: ["STAT", "400 +2"],
+    });
+  });
+
+  it("counts them where no name fits, and never says a bare number", () => {
+    expect(moreLines("STAT400", 3, 20, 1, false).lines).toEqual(["+3"]);
+    expect(moreLines(null, 2, 30, 4, false).lines).toEqual(["+2"]);
+    // Under a section, with no line's room: nothing.
+    expect(moreLines("STAT400", 3, 58, 0, false).lines).toEqual([]);
+    for (const room of [10, 20, 30, 40, 50, 60, 80])
+      for (const rows of [1, 2, 3])
+        for (const line of moreLines("CMSC351", 3, room, rows, true).lines)
+          expect(line).not.toMatch(/^\d+$/);
   });
 });

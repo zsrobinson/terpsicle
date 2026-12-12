@@ -990,41 +990,55 @@ export function laneBox(
 }
 
 /**
- * A walk as the column draws it: a pill (`x` across the column, 0.5
- * centred, and `top` its centre in px), or, where the pill doesn't fit its
- * gap, a mark: a 2px bar (`bar`) in the gap, inside the hit area (`hit`)
- * its button takes there, both in px on the column.
+ * A walk as the column draws it: a pill in its gap (`x` across the column,
+ * 0.5 centred, and `top` its centre in px), or, for the tight and
+ * not-enough walks into one class whose pills don't fit, one warning badge
+ * in that class's top-right corner (`box`, in px on the column): the worst
+ * of them shows, and its name lists them all.
  */
-export type PlacedPill =
+export type PlacedWalk =
   | { form: "pill"; pill: Pill; x: number; top: number }
-  | { form: "mark"; pill: Pill; x: number; top: number; bar: Box; hit: Box };
+  | {
+      form: "badge";
+      key: string;
+      /** Worst first, then in the day's order. */
+      walks: readonly Pill[];
+      /** The block it sits in: a class's key, or a "+N" block's. */
+      target: string;
+      verdict: "tight" | "insufficient";
+      box: Box;
+    };
 
-/** A gap mark's bar, in px: its height, and how far in from its lane's sides. */
-export const MARK_HEIGHT = 2;
-const MARK_INSET = 4;
+/** A walk badge's box, in px: its button, inside its class's corner. */
+export const BADGE_SIZE = 16;
 
 const meets = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
+const WORSE = { insufficient: 2, tight: 1 } as const;
+
+/** A walk the grid draws: tight, or not enough time (T9). */
+const worrying = (c: Connection) =>
+  c.verdict === "tight" || c.verdict === "insufficient";
+
 /**
- * The walks a day's column draws, and where (docs/RULES.md, T9; owner,
- * review round 13). A walk goes only in the gap between the two classes it
- * joins: below the earlier one's box and above the later one's, and across
- * the lane they share (or, in different lanes, across both, centred
- * between them). Its pill, whole with its minutes, where the pill fits
- * that box at least 1px from each class and meets no block and nothing
- * drawn before it; else a gap mark: a 2px bar centred in the gap across
- * that lane, 4px in from its sides, coloured by its verdict, its button's
- * hit area the gap itself, so it never takes a block's click; else (a gap
- * under 2px, as back to back, or something else in it) nothing, and the
- * walk is still in Travel and Problems. A pill moved aside sat under
- * another class and read as part of the wrong pair ("MATH140, 6 min,
- * CMSC351"), its icon alone was a 20px circle at the window's edge, and
- * hiding every pill that didn't fit hid the tight walks, the ones in short
- * gaps (owner, review round 13). In a long gap the pill sits just under
- * the earlier class, so it reads as leaving it. Pure. A column not laid
- * out yet (`colWidth` 0: no layout at all, as in a test's DOM) can't be
- * weighed, and draws every pill; the grid measures its width before its
+ * The walks a day's column draws, and where (docs/RULES.md, T9; the owner,
+ * review rounds 13 and 14). Only a tight or not-enough walk is drawn. Its
+ * pill goes only in the gap between the
+ * two classes it joins: below the earlier one's box, above the later
+ * one's, and across the part of the column both span, at least 1px from
+ * each, meeting no block and nothing drawn before it. Two classes in lanes
+ * that don't overlap have no such part: a pill centred between them sat
+ * over a third class's lane (review round 14: ECON200 to CMSC298C, over
+ * MATH240's discussion). A tight or not-enough walk whose pill doesn't fit
+ * is a warning badge in the later class's top-right corner (one per class,
+ * its worst walk showing; a class folded into a "+N" block, T8, badges
+ * that block). A walk with time to spare (or no walk time yet) draws
+ * nothing on the grid, pill or badge, at any width: Travel lists it. The
+ * 2px gap marks are gone: they read as gridlines (owner, review round 14). In a long gap the pill sits just
+ * under the earlier class, so it reads as leaving it. Pure. A column not
+ * laid out yet (`colWidth` 0: no layout at all, as in a test's DOM) can't
+ * be weighed, and draws each such walk's pill; the grid measures its width before its
  * first paint.
  */
 export function placePills(
@@ -1035,10 +1049,13 @@ export function placePills(
   scale = 1,
   /** The column's "+N" blocks (`foldLanes`): a walk to a class folded into one goes to it. */
   others: readonly Lane<MoreEntry>[] = [],
-): PlacedPill[] {
+): PlacedWalk[] {
   const boxes = [...entries, ...others].map((e) => laneBox(e, yOf, colWidth));
   const height = PILL_HEIGHT * scale;
-  const end = (side: "from" | "to", pill: Pill): Lane<Timed> | undefined => {
+  const end = (
+    side: "from" | "to",
+    pill: Pill,
+  ): Lane<ClassEntry | BlockEntry | MoreEntry> | undefined => {
     const at = pill.connection[side];
     const is = (e: ClassEntry | BlockEntry) =>
       e.kind === "class" &&
@@ -1047,10 +1064,15 @@ export function placePills(
     return entries.find(is) ?? others.find((m) => m.items.some(is));
   };
   const drawn: Box[] = [];
-  const out: PlacedPill[] = [];
-  const order = [...pills].sort(
-    (a, b) => a.connection.from.time - b.connection.from.time,
-  );
+  const out: PlacedWalk[] = [];
+  const badges = new Map<string, Pill[]>();
+  const badgeOf = new Map<string, Lane<Timed>>();
+  // Only the walks worth a look: tight, or not enough time. One with time
+  // to spare draws nothing on the grid; Travel lists it (owner, review
+  // round 14).
+  const order = pills
+    .filter((p) => worrying(p.connection))
+    .sort((a, b) => a.connection.from.time - b.connection.from.time);
   for (const pill of order) {
     const from = end("from", pill);
     const to = end("to", pill);
@@ -1058,17 +1080,12 @@ export function placePills(
     const a = laneBox(from, yOf, colWidth);
     const b = laneBox(to, yOf, colWidth);
     const room = { top: a.bottom + 1, bottom: b.top - 1 };
-    // The lane both share, else the span across both lanes.
+    // The part of the column both classes span.
     const lo = (e: Lane<Timed>) => e.lane / e.lanes;
     const hi = (e: Lane<Timed>) => (e.lane + 1) / e.lanes;
-    const shared = Math.max(lo(from), lo(to)) < Math.min(hi(from), hi(to));
-    const left = shared
-      ? Math.max(lo(from), lo(to))
-      : Math.min(lo(from), lo(to));
-    const right = shared
-      ? Math.min(hi(from), hi(to))
-      : Math.max(hi(from), hi(to));
-    const x = (left + right) / 2;
+    const left = Math.max(lo(from), lo(to));
+    const right = Math.min(hi(from), hi(to));
+    const x = right > left ? (left + right) / 2 : (lo(to) + hi(to)) / 2;
     const top = Math.min(
       (room.top + room.bottom) / 2,
       room.top + height / 2 + 2,
@@ -1077,8 +1094,6 @@ export function placePills(
       out.push({ form: "pill", pill, x, top });
       continue;
     }
-    const clear = (box: Box) =>
-      !boxes.some((r) => meets(box, r)) && !drawn.some((r) => meets(box, r));
     const width = pillWidth(pill.connection.walkMinutes) * scale;
     const box = {
       left: x * colWidth - width / 2,
@@ -1087,33 +1102,51 @@ export function placePills(
       bottom: top + height / 2,
     };
     if (
+      right > left &&
       room.bottom - room.top >= height &&
       width <= (right - left) * colWidth - 4 &&
-      clear(box)
+      !boxes.some((r) => meets(box, r)) &&
+      !drawn.some((r) => meets(box, r))
     ) {
       drawn.push(box);
       out.push({ form: "pill", pill, x, top });
       continue;
     }
-    // The gap mark: centred in the gap, 1px clear of each class at least.
-    const mid = (room.top + room.bottom) / 2;
-    const bar = {
-      left: left * colWidth + 2 + MARK_INSET,
-      right: right * colWidth - 2 - MARK_INSET,
-      top: mid - MARK_HEIGHT / 2,
-      bottom: mid + MARK_HEIGHT / 2,
-    };
-    if (
-      room.bottom - room.top < MARK_HEIGHT ||
-      bar.right - bar.left < MARK_HEIGHT * 4 ||
-      !clear(bar)
-    )
+    const list = badges.get(to.key);
+    if (list) list.push(pill);
+    else {
+      badges.set(to.key, [pill]);
+      badgeOf.set(to.key, to);
+    }
+  }
+  for (const [target, list] of badges) {
+    const to = badgeOf.get(target);
+    if (!to) continue;
+    const b = laneBox(to, yOf, colWidth);
+    // Inside its border, in the corner; a block too small to hold it
+    // keeps its walks in Travel and Problems.
+    if (b.right - b.left < BADGE_SIZE + 2 || b.bottom - b.top < BADGE_SIZE + 2)
       continue;
-    // Its hit area: the whole gap between the two boxes, never a block's.
-    const gap = { ...bar, top: a.bottom, bottom: b.top };
-    const hit = clear(gap) ? gap : bar;
-    drawn.push(hit);
-    out.push({ form: "mark", pill, x, top: mid, bar, hit });
+    const walks = [...list].sort(
+      (p, q) =>
+        WORSE[q.connection.verdict as keyof typeof WORSE] -
+        WORSE[p.connection.verdict as keyof typeof WORSE],
+    );
+    out.push({
+      form: "badge",
+      key: `badge:${target}`,
+      walks,
+      target,
+      verdict: walks.some((p) => p.connection.verdict === "insufficient")
+        ? "insufficient"
+        : "tight",
+      box: {
+        left: b.right - 1 - BADGE_SIZE,
+        right: b.right - 1,
+        top: b.top + 1,
+        bottom: b.top + 1 + BADGE_SIZE,
+      },
+    });
   }
   return out;
 }
@@ -1190,4 +1223,75 @@ export function foldLanes(
     }
   }
   return { entries: kept, more };
+}
+
+/**
+ * A day as its column draws it at `colWidth`: the classes and blocks in
+ * lanes, the "+N" blocks for those too narrow to name (`foldLanes`), and
+ * the course's sections being compared. While sections show, the plan's
+ * other classes take lanes beside them (`packDay`) wherever every lane
+ * still names what's in it; in a column too narrow for that (a phone's
+ * course details at 320px: about 14 blank blocks, review round 14), the
+ * sections keep their lanes, and the plan's classes lie under them,
+ * folded as without sections (the course's own class named first), each
+ * section naming what it overlaps (`overlapsWith`). Never a blank block.
+ */
+export function foldColumn(
+  column: Pick<DayColumn, "entries" | "ghosts" | "entryItems" | "ghostItems">,
+  colWidth: number,
+  maxGhostLanes: number,
+  ownCourse: CourseCode | null,
+): {
+  entries: Lane<ClassEntry | BlockEntry>[];
+  ghosts: Lane<GhostEntry>[];
+  more: Lane<MoreEntry>[];
+} {
+  if (column.ghosts.length === 0)
+    return { ...foldLanes(column.entries, colWidth), ghosts: [] };
+  const reads = (e: Lane<Timed>) =>
+    colWidth <= 0 || colWidth / e.lanes - 4 >= MIN_READABLE_LANE;
+  if (column.entries.every(reads) && column.ghosts.every(reads))
+    return { entries: column.entries, ghosts: column.ghosts, more: [] };
+  const own = (e: ClassEntry | BlockEntry) =>
+    e.kind === "class" && e.courseCode === ownCourse;
+  const under = foldLanes(packLanes(column.entryItems), colWidth);
+  return {
+    entries: under.entries,
+    ghosts: packDay([], column.ghostItems, maxGhostLanes, ownCourse).ghosts,
+    more: under.more.map((m) => ({
+      ...m,
+      items: [...m.items.filter(own), ...m.items.filter((e) => !own(e))],
+    })),
+  };
+}
+
+/**
+ * How much of a class's (or a block's, or a "+N" block's) height its
+ * words may use, in px, where a course's section is drawn over it
+ * (`foldColumn`'s narrow days): down to where the first section over it
+ * starts, so no word is drawn under one (review round 14: "ENGL" / "393"
+ * under GEOL204's "×6" at 390px). A section over its top leaves it no
+ * words; it's named by the section ("Overlaps ENGL393") and by its own
+ * label. Null when nothing covers it.
+ */
+export function textRoom(
+  entry: Lane<Timed>,
+  ghosts: readonly Lane<GhostEntry>[],
+  yOf: (minute: number) => number,
+  colWidth: number,
+): number | null {
+  const box = laneBox(entry, yOf, colWidth);
+  let room: number | null = null;
+  for (const ghost of ghosts) {
+    const g = laneBox(ghost, yOf, colWidth);
+    const across =
+      colWidth <= 0
+        ? ghost.lane / ghost.lanes < (entry.lane + 1) / entry.lanes &&
+          (ghost.lane + 1) / ghost.lanes > entry.lane / entry.lanes
+        : g.left < box.right && g.right > box.left;
+    if (!across || g.bottom <= box.top || g.top >= box.bottom) continue;
+    const above = Math.max(0, g.top - box.top);
+    room = room === null ? above : Math.min(room, above);
+  }
+  return room;
 }

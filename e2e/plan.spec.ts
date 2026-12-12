@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { pageHydrated } from "./account";
 import { scan } from "./axe";
 import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
 
@@ -190,4 +191,51 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
   await search.press("Enter");
   await expect(again.getByText("CMSC330")).toBeVisible();
   await expect(page.getByTestId("plan-search-added")).toBeVisible();
+});
+
+test("the plan's summary fits beside a tablet's sidebar, every figure whole", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a tablet's width, beside the sidebar");
+  // Review round 14: at 768 the sidebar is held at 320px, leaving the board
+  // 386px, and the summary's one row (GPA, Credits, GenEds at fixed widths)
+  // ran past the window, cutting "11 of 11 planned" at 768.
+  for (const width of [768, 900, 1023, 1280]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await page.goto("/plan");
+    const summary = page.getByRole("region", { name: "Plan summary" });
+    const start = page.getByRole("button", {
+      name: "Start from a sample",
+      exact: true,
+    });
+    // A first visit starts the sample; the next ones open it.
+    await expect(start.or(summary)).toBeVisible({ timeout: 20_000 });
+    if (await start.isVisible()) {
+      await pageHydrated(page);
+      await start.click();
+      // A full major's, so every figure has its widest words.
+      await page
+        .getByRole("button", { name: "Computer Science", exact: true })
+        .click();
+      await page.getByRole("button", { name: "Use this sample" }).click();
+    }
+    await expect(summary.getByTestId("plan-credits")).toHaveText(/\d/, {
+      timeout: 20_000,
+    });
+    const past = await summary.evaluate((section) => {
+      const board = section.parentElement?.getBoundingClientRect();
+      const right = Math.min(board?.right ?? innerWidth, innerWidth);
+      return [...section.querySelectorAll("dt, dd, li")]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.right > right + 0.5;
+        })
+        .map(
+          (el) =>
+            `${el.textContent?.trim().slice(0, 20)} to ${Math.round(el.getBoundingClientRect().right)} of ${Math.round(right)}`,
+        );
+    });
+    expect(past, `${width}px`).toEqual([]);
+  }
 });

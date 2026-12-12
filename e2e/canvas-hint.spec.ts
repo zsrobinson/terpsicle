@@ -259,3 +259,43 @@ test("the hint draws whole in one frame, with no fade", async ({
     [],
   );
 });
+
+// A hint's card is as wide as what it says (review round 14: Search's
+// "Hover a result to see its sections here." sat in a 703px card), at
+// every width, and a narrow one still says its words whole or short.
+for (const width of [1280, 1024, 768])
+  test(`the Search hint's card is its words' width, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a computer's rail");
+    await page.setViewportSize({ width, height: 860 });
+    await page.goto("/schedule/search?demo=1");
+    await page
+      .getByRole("combobox", { name: "Search courses" })
+      .fill("cmsc", { timeout: 20_000 });
+    const hint = page.locator("[data-canvas-hint]");
+    await expect(hint).toContainText(/Hover/, { timeout: 20_000 });
+    await page.waitForTimeout(300);
+    await expectOneLine(hint, `${width}px, Search`);
+    const fit = await hint.evaluate((el) => {
+      const card = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const inset =
+        Number.parseFloat(style.paddingLeft) +
+        Number.parseFloat(style.paddingRight) +
+        Number.parseFloat(style.borderLeftWidth) +
+        Number.parseFloat(style.borderRightWidth);
+      // From its first mark (the dot) to the end of its shown words.
+      const row = el.firstElementChild as HTMLElement;
+      const start = (row.firstElementChild ?? row).getBoundingClientRect().left;
+      const words = el.querySelector(
+        "[data-hint-words] [data-hint-form]:not([aria-hidden])",
+      );
+      const range = document.createRange();
+      range.selectNodeContents(words ?? row);
+      const end = range.getBoundingClientRect().right;
+      return { card: card.width, content: end - start + inset };
+    });
+    expect(fit.card, JSON.stringify(fit)).toBeLessThanOrEqual(fit.content + 1);
+  });

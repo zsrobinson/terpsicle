@@ -425,13 +425,14 @@ describe("the top bar's account button", () => {
     ).toBeInTheDocument();
   });
 
-  it("doesn't offer Sign in again on the sign-in page itself, but keeps its place", async () => {
+  it("draws Sign in on the sign-in page itself, as the page you're on", async () => {
     await loaded({ status: "signed-out", flags: flags({ signIn: true }) });
     wrap(<AccountButton signInPage />);
-    // Unseen and out of reach, so the bar's end is the same everywhere.
-    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
-    // Its words inside the held place (an icon stands in under 430px).
-    expect(screen.getByText("Sign in").closest(".invisible")).not.toBeNull();
+    // Drawn, never an unseen placeholder: what the first frame painted
+    // stays, so the bar's end has no hole (review round 14).
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link.closest(".invisible")).toBeNull();
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 

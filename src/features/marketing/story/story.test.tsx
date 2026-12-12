@@ -2,8 +2,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { railButtonClass } from "~/components/workbench/rail-face";
 import { useAccount } from "~/features/auth/account-store";
 import { kindWord } from "~/features/calendar/entries";
+import { PILL_TONE, WALK_BADGE_CLASS } from "~/features/calendar/walk-face";
 import { TERM_TRIGGER } from "~/features/schedule/term-slot";
 import { mockCourse } from "~/fixtures";
 import { RADIUS } from "~/ui/radius";
@@ -36,6 +38,15 @@ beforeEach(() => {
   useAccount.setState({ status: "signed-out", user: null });
 });
 afterEach(() => vi.useRealTimers());
+
+/** The demo's files, as written: what they import, not only what they draw. */
+const SOURCES = import.meta.glob<string>(["./week.tsx", "./screen.tsx"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const WEEK_SOURCE = SOURCES["./week.tsx"] ?? "";
+const SCREEN_SOURCE = SOURCES["./screen.tsx"] ?? "";
 
 describe("Schedule A", () => {
   it("is the mock catalog's sections, meeting where the catalog says", () => {
@@ -216,7 +227,7 @@ describe("the sample scheduler", () => {
     expect(has(other, "bg-hover-weak")).toBe(false);
 
     // The frame is a container; the term is the switcher's trigger; the
-    // plans are tabs; the count is the kit's badge.
+    // plans are tabs.
     expect(has(document.querySelector(".mk-app"), RADIUS.container)).toBe(true);
     expect(has(document.querySelector(".mk-bar-term"), TERM_TRIGGER)).toBe(
       true,
@@ -224,21 +235,70 @@ describe("the sample scheduler", () => {
     const tabs = document.querySelectorAll("[data-plan-tab]");
     expect(tabs).toHaveLength(2);
     for (const t of tabs) expect(has(t, RADIUS.control)).toBe(true);
+
+    // As the app's bar is now (review round 14): the open tab has no ⋯ of
+    // its own, the bar has one after the tabs, and no credits; the count
+    // is the bar's problems chip, amber for warnings.
+    const open = document.querySelector('[data-plan-tab="open"]');
+    expect(open?.querySelector("svg")).toBeNull();
+    expect(document.querySelectorAll("[data-plan-more]")).toHaveLength(1);
+    // The tabs and the chip are the app's own faces, imported, so they
+    // can't drift (the owner, review round 14): no copied classes.
+    expect(SCREEN_SOURCE).toMatch(
+      /from "~\/features\/schedule\/plan-tab-face"/,
+    );
+    expect(SCREEN_SOURCE).toMatch(
+      /from "~\/components\/workbench\/problems-face"/,
+    );
+    expect(SCREEN_SOURCE).not.toMatch(/bg-raised shadow-sm|rounded-2xl/);
+    const bar = document.querySelector(".mk-bar");
+    expect(bar?.textContent).not.toMatch(/credits/);
     const count = screen.getByRole("button", {
       name: "Schedule A has 3 problems",
     });
-    expect(count.querySelector("[data-slot=badge]")).not.toBeNull();
-    expect(has(count, RADIUS.control)).toBe(true);
+    expect(count).toHaveAttribute("data-problems-chip");
+    expect(has(count, "h-7 rounded-2xl")).toBe(true);
+    expect(count).toHaveTextContent(/^3$/);
 
-    // The rail's tabs are rows; the classes are blocks; the walk is a pill.
+    // The rail is the app's rail face, its tabs rows with no edge bar.
     const rail = document.querySelectorAll("[data-rail-tab]");
     expect(rail.length).toBeGreaterThan(0);
-    for (const t of rail) expect(has(t, RADIUS.row)).toBe(true);
+    for (const t of rail) {
+      expect(
+        has(t, railButtonClass({ selected: false, current: false })) ||
+          has(t, railButtonClass({ selected: true, current: true })),
+      ).toBe(true);
+      expect(t.className).not.toMatch(/before:/);
+    }
     const blocks = document.querySelectorAll(".mk-block");
     expect(blocks.length).toBeGreaterThan(0);
     for (const b of blocks) expect(has(b, RADIUS.block)).toBe(true);
-    for (const p of document.querySelectorAll(".mk-pill"))
-      expect(has(p, RADIUS.control)).toBe(true);
+
+    // The tight walk is the calendar's badge on the class it goes to
+    // (docs/RULES.md, T9), never a pill across both classes.
+    expect(document.querySelector(".mk-pill")).toBeNull();
+    const badges = [...document.querySelectorAll('[data-walk="badge"]')];
+    expect(badges).toHaveLength(3);
+    for (const b of badges) {
+      expect(b.closest(".mk-block")?.getAttribute("data-course")).toBe(
+        "CMSC351",
+      );
+      expect(has(b, RADIUS.control)).toBe(true);
+    }
+    // Drawn from the calendar's own face (./walk-face), so it can't drift:
+    // the demo imports it rather than copying its classes.
+    expect(WEEK_SOURCE).toMatch(
+      /import \{[^}]*\bWalkBadgeFace\b[^}]*\} from "~\/features\/calendar\/walk-face"/,
+    );
+    expect(WEEK_SOURCE).not.toMatch(/border-warn\/50/);
+    // its box and tight tone, and the tight icon the app draws.
+    for (const b of badges) {
+      expect(has(b, WALK_BADGE_CLASS)).toBe(true);
+      expect(has(b, PILL_TONE.tight)).toBe(true);
+      expect(b.querySelector("svg")?.getAttribute("class")).toContain(
+        "lucide-triangle-alert",
+      );
+    }
 
     // Nothing in it is square by hand.
     expect(screenEl?.querySelector(".rounded-none")).toBeNull();

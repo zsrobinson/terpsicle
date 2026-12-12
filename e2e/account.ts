@@ -45,6 +45,10 @@ export async function pageHydrated(page: Page): Promise<void> {
  * you're signed out), whose bar has no room for it.
  */
 export async function openFeedback(page: Page): Promise<void> {
+  // The server's page draws the button before React takes it over, and a
+  // click before then goes nowhere (/reviews hydrates ~1s after it shows on
+  // a loaded dev server).
+  await pageHydrated(page);
   const button = page.locator(
     '[data-slot="app-bar"] [data-testid="feedback-button"]:visible',
   );

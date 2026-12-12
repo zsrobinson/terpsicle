@@ -335,9 +335,6 @@
 }
 .mk-bar {
   height: var(--mk-bar);
-  /* Its parts give way as the real bar's do (the problem count's word,
-     then the credits), whole, so none wraps or runs under another. */
-  container-type: inline-size;
 }
 .mk-bar-wide,
 .mk-rail,
@@ -353,18 +350,6 @@
   }
   .mk-bar-term {
     display: inline-flex;
-  }
-}
-/* The bar's content box, with every part: 636px; without the count's
-   word, 578px; without the credits too, 506px. */
-@container (max-width: 639px) {
-  .mk-bar-wide.mk-bar-problem-word {
-    display: none;
-  }
-}
-@container (max-width: 584px) {
-  .mk-bar-wide.mk-bar-credits {
-    display: none;
   }
 }
 @media (min-width: 1024px) {
@@ -448,22 +433,10 @@
     width 0.45s var(--mk-spring),
     height 0.45s var(--mk-spring);
 }
-/* Below a desktop the blocks are a line tall: the walk's pill sits at their
-   right edge, so it never covers the next class's code, and on a phone it's
-   its glyph alone. */
-@media (max-width: 1023px) {
-  .mk-pill {
-    left: auto;
-    right: 1px;
-    translate: 0 -50%;
-  }
-}
+/* A phone's blocks are a line tall, all code: no room for a walk's badge
+   beside it (week.tsx). */
 @media (max-width: 639px) {
-  .mk-pill {
-    height: 14px;
-    padding-inline: 1px;
-  }
-  .mk-pill-words {
+  .mk-walk-badge {
     display: none;
   }
 }

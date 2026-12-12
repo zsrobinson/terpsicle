@@ -116,11 +116,13 @@ function useHintWords(
     case "overlap":
       return { ...overlapHintWords(overlaps), tab: "3" };
     case "walk":
-      // A walk is a pill where it fits its gap, else a mark (T9).
+      // Only a tight or not-enough walk is drawn: a pill where it fits its
+      // gap, else a warning badge on the class it goes to (T9). Shown only
+      // while one is.
       return {
-        words: `The pills and marks between classes are your walks. ${press} one for the route.`,
-        short: "Pills and marks between classes are walks.",
-        shortest: "Pills and marks are walks.",
+        words: `The pills and warnings on your week are walks with little time. ${press} one for the route.`,
+        short: "Pills and warnings are walks with little time.",
+        shortest: "Pills and warnings are tight walks.",
       };
     case "class":
       // A phone's tap opens the course; elsewhere a click pops its tools.

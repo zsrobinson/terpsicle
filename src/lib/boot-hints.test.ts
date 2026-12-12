@@ -134,7 +134,7 @@ describe("the head script", () => {
     expect(root().style.getPropertyValue(BOOT_ATTRS.plansVar)).toBe("230px");
   });
 
-  it("holds the problem count's place on a first visit that brings a plan, and only there (review round 10)", () => {
+  it("holds the problem count's place on every first visit: it's never blank (review round 14)", () => {
     const at = (url: string) => {
       window.history.replaceState(null, "", url);
       runHeadScript();
@@ -142,18 +142,20 @@ describe("the head script", () => {
       root().removeAttribute(BOOT_ATTRS.problems);
       return mark;
     };
-    // A new, empty plan has nothing to count: no room.
-    expect(at("/schedule")).toBeNull();
-    // The demo or a shared link: a count is coming.
+    // A new, empty plan: the room of its quiet "No problems"; the demo or
+    // a shared link, a count's.
+    expect(at("/schedule")).toBe("empty");
     expect(at("/schedule?demo=1")).toBe("first");
     expect(at("/schedule?plan=abc")).toBe("first");
-    // An account's plans might be empty on a new device: no held room,
-    // the count takes free room as it comes.
     localStorage.setItem(SIGNED_IN_KEY, "1");
-    expect(at("/schedule")).toBeNull();
+    expect(at("/schedule")).toBe("empty");
     // The width it last had wins, once there is one.
+    rememberFrame({ widths: { "problems-s": 60 } });
+    expect(at("/schedule")).toBe("w");
+    // An older visit's 0, from when an empty schedule held nothing: a
+    // first visit's room.
     rememberFrame({ widths: { "problems-s": 0 } });
-    expect(at("/schedule?demo=1")).toBe("none");
+    expect(at("/schedule?demo=1")).toBe("first");
     window.history.replaceState(null, "", "/");
   });
 
@@ -177,17 +179,17 @@ describe("the head script", () => {
   });
 
   it("draws the scheduler's bar at the level it settled on at this width, each level named", () => {
-    // 1440px is band "n": levels 1 to 3 below 1500, 4 below 1450.
+    // 1440px is band "n": levels 1 and 2 below 1500, 3 below 1450.
     window.innerWidth = 1440;
-    rememberFrame({ bar: { n: [1500, 1500, 1500, 1450, 1400, 0, 0] } });
+    rememberFrame({ bar: { n: [1500, 1500, 1450, 1400] } });
     runHeadScript();
-    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3 4");
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3");
   });
 
-  it("holds the bar's slots at the widths they last had, and none that held nothing", () => {
+  it("holds the bar's slots at the widths they last had", () => {
     window.innerWidth = 1440;
     rememberFrame({
-      bar: { n: [1500, 1500, 1500, 1500, 1500, 0, 0] },
+      bar: { n: [1500, 1500, 1500, 1500] },
       widths: {
         "term-s": 125.3,
         "term-s5": 98.5,
@@ -197,13 +199,14 @@ describe("the head script", () => {
       },
     });
     runHeadScript();
-    // Level 5: the term without its tag.
+    // Level 4: the term without its tag.
     expect(root().hasAttribute(BOOT_ATTRS.termWidth)).toBe(true);
     expect(root().style.getPropertyValue(BOOT_ATTRS.termWidthVar)).toBe(
       "98.5px",
     );
-    // The glyph's shape below 1536px, which held nothing.
-    expect(root().getAttribute(BOOT_ATTRS.problems)).toBe("none");
+    // The glyph's shape below 1536px, which held nothing on an older
+    // visit: a first visit's room (never blank).
+    expect(root().getAttribute(BOOT_ATTRS.problems)).toBe("empty");
     // The credits' too, though they show only from 1680px: a window made
     // wider finds their slot fitting them.
     expect(root().getAttribute(BOOT_ATTRS.credits)).toBe("w");

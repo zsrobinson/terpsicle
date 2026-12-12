@@ -125,29 +125,49 @@ test("settings shows its title once", async ({ page }) => {
 });
 
 // Review round 13 (docs/RULES.md, L3): the test people were three 528px
-// pills with their words at the left. The kit's buttons, as wide as their
-// words, centred in the page's column.
-test("the test sign-in buttons are their words' width, centred", async ({
+// pills with their words at the left; then centred, they sat apart from the
+// heading and text above them, each its own width (review round 14). The
+// kit's buttons, one width (the longest label's), at the heading's left.
+test("the test sign-in buttons share the longest label's width, at the heading's left", async ({
   page,
 }) => {
   await open(page, "/auth/test?return=%2Fsettings");
   const buttons = page.getByRole("button", { name: /^Sign in as / });
   await expect(buttons.first()).toBeVisible();
+  const heading = await page
+    .getByRole("heading", { name: "Test sign-in" })
+    .evaluate((el) => {
+      // The words' own left, not the heading box's.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Math.round(range.getBoundingClientRect().left);
+    });
   const boxes = await buttons.evaluateAll((els) =>
     els.map((el) => {
       const box = el.getBoundingClientRect();
-      const column = (el.parentElement as HTMLElement).getBoundingClientRect();
+      const column = (el.parentElement as HTMLElement).parentElement;
       return {
+        left: Math.round(box.left),
         width: Math.round(box.width),
-        column: Math.round(column.width),
-        gaps: Math.abs(box.left - column.left - (column.right - box.right)),
+        // What the label alone needs: the button laid out at its words' width.
+        own: (() => {
+          const clone = el.cloneNode(true) as HTMLElement;
+          clone.style.cssText = "position:absolute;width:max-content";
+          el.parentElement?.appendChild(clone);
+          const w = Math.round(clone.getBoundingClientRect().width);
+          clone.remove();
+          return w;
+        })(),
+        column: Math.round(column?.getBoundingClientRect().width ?? 0),
       };
     }),
   );
   expect(boxes.length).toBeGreaterThan(1);
+  const longest = Math.max(...boxes.map((b) => b.own));
   for (const b of boxes) {
+    expect(b.left, JSON.stringify(b)).toBe(heading);
+    expect(b.width, JSON.stringify(b)).toBe(longest);
     expect(b.width, JSON.stringify(b)).toBeLessThan(b.column);
-    expect(b.gaps, JSON.stringify(b)).toBeLessThanOrEqual(1);
   }
 });
 
@@ -175,13 +195,18 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
     page.getByRole("link", { name: /Google Account/ }),
   ).toHaveAttribute("href", "https://myaccount.google.com/personal-info");
   // The site's frame: the products and your account, so any product is one
-  // click back (from md, the sidebar's).
+  // click back: at this 1280px desktop the product menu, "terpsicle /
+  // Settings ⌄", stands for the products' tabs, which show only where they
+  // fit named, from 1360px (review round 14).
   await expect(
     accountArea(page).getByRole("button", { name: "Account: Test Admin" }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("navigation", { name: "Products" })).toBeHidden();
+  await page.locator('[data-slot="app-bar"] [data-bar-menu] button').click();
   await page
-    .getByRole("navigation", { name: "Products" })
-    .getByRole("link", { name: "Reviews" })
+    .getByRole("menu")
+    .getByRole("menuitem", { name: /^Reviews/ })
     .click();
   await expect(page).toHaveURL(/\/reviews\/?$/);
 

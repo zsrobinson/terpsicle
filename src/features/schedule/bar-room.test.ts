@@ -109,16 +109,16 @@ describe("the bar's bands and snapshot", () => {
     expect(
       frameSnapshotOf({
         bar: {
-          n: [1531, 1531, 1300, 1200, 0, 0, 0],
-          w: ["x", 2, 3, 4, 5, 6, 7],
+          n: [1531, 1300, 1200, 0],
+          w: ["x", 2, 3, 4],
           x: [1, 2, 3],
-          // Six levels: a snapshot from before the product's name had a
-          // level of its own (review round 11), dropped and measured again.
-          m: [1, 2, 3, 4, 5, 6],
-          z: [1, 2, 3, 4, 5, 6, 7],
+          // Seven levels: a snapshot from before the menu's names stopped
+          // folding (review round 14), dropped and measured again.
+          m: [1, 2, 3, 4, 5, 6, 7],
+          z: [1, 2, 3, 4],
         },
       }),
-    ).toEqual({ bar: { n: [1531, 1531, 1300, 1200, 0, 0, 0] } });
+    ).toEqual({ bar: { n: [1531, 1300, 1200, 0] } });
   });
 
   it("keeps only the slots' widths it knows, in range", () => {

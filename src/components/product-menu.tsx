@@ -21,8 +21,8 @@ import { EARLY_ACCESS, EARLY_ACCESS_NOTE } from "./early-access";
 import { LegalMenuItems } from "./legal-menu-items";
 
 // The product menu, the brand's app switcher (docs/V2.md §1.1, DESIGN.md
-// §7.6): where the bar is too narrow for the product tabs (app-bar.tsx),
-// from `md` to 1100px, the umbrella and the product you're in open the
+// §7.6): where the bar is too narrow for the named product tabs
+// (app-bar.tsx), from `md` to 1360px, the umbrella and the product you're in open the
 // products with their marks; below `md` the phone's tab bar takes its place
 // (~/components/tab-bar), except on pages without one (sign-in, admin,
 // `/privacy`), where it's the kit's action menu as a sheet. Home leads the
@@ -36,18 +36,16 @@ import { LegalMenuItems } from "./legal-menu-items";
 // full load to see ?stay.
 
 /**
- * The trigger's names, the wordmark and the product's: words for a screen
- * reader alone where the scheduler's tabs need their room (level 6).
+ * The trigger's names, the wordmark and where you are: on every bar, at
+ * every width the menu shows, "terpsicle / Schedule ⌄" (the owner, review
+ * round 14: "Products keep their labels whenever there's room"; the
+ * scheduler's bar gives its schedules room by other means,
+ * ~/features/schedule/bar-room). Below 1024px a shared link's bar folds
+ * the wordmark's: the shared pill's "Save a copy" and ✕ need the room
+ * (review round 13: at 768px they drew under Share).
  */
-// The scheduler's bar folds the wordmark's name first (level 6), then the
-// product's (level 7), so the product you're in keeps its name the longest
-// (~/features/schedule/bar-room; docs/RULES.md, R-A).
-// Below 1024px a shared link's bar folds it too: the shared pill's
-// "Save a copy" and ✕ need the room (review round 13: at 768px they drew
-// under Share), and no level applies there.
-const WORDMARK_NAME =
-  "flex [:root[data-bar-crowd~='6']_&]:sr-only max-lg:[:root[data-boot-shared]_&]:sr-only";
-const HERE_NAME = "flex [:root[data-bar-crowd~='7']_&]:sr-only";
+const WORDMARK_NAME = "flex max-lg:[:root[data-boot-shared]_&]:sr-only";
+const HERE_NAME = "flex";
 
 /** What Home holds, as each product's line says what it's for. */
 const HOME_HINT = "Today's classes and what's due";
@@ -87,10 +85,7 @@ export function ProductMenu({
         >
           <Mark id="umbrella" size={20} label="Terpsicle" />
           {/* The scheduler's phone bar keeps its width for the term and
-              the plan's name: the umbrella alone opens the menu there. So
-              does a scheduler's bar whose schedule tabs need the room
-              (levels 6 and 7, ~/features/schedule/bar-room): the wordmark's
-              name gives way first, then the product's. */}
+              the plan's name: the umbrella alone opens the menu there. */}
           {compact ? null : (
             <span data-menu-name="wordmark" className={WORDMARK_NAME}>
               <Wordmark />

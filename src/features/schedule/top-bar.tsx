@@ -280,49 +280,49 @@ const widestProblems: Partial<Record<SlotWidth, number>> = {};
 /** The problem count, which opens the Problems tab (~/components/workbench/status). */
 function ProblemsButton({ compact }: { compact: boolean }) {
   const state = usePlanProblemsState();
-  // Checking until the count is the plan's whole count: never a number
-  // that changes as the rest comes in (review round 8).
-  const inputsIn = useProblemsInputsIn();
-  const checking = state.checking || !inputsIn;
   const counts = useProblemCounts();
   const current = useCurrentPlan();
-  // An empty plan has nothing to check: "No problems" on a first visit is
-  // noise beside the two ways to start. The rail's Problems tab stays.
+  // An empty schedule has nothing to check, and nothing wrong: its quiet
+  // "No problems" check at once (the owner, review round 14: "the problems
+  // slot is never blank"; round 13 held its room empty, a hole beside a
+  // cut tab at 1024).
   const empty = current?.plan.courses.length === 0;
   // Whether any of the term's schedules has courses, so a count is drawn
-  // for one of them: then an empty one keeps the slot's room, empty, so
-  // switching between them never moves the tabs (the owner, review round
-  // 13: the count vanished for "Engineering heavy option" and the tabs
-  // grew 150/150 → 172/193px at 1024).
+  // for one of them: then the slot keeps a count's room (its sizer) for
+  // an empty one too, so switching between them never moves the tabs (the
+  // owner, review round 13). Where none has, it fits the quiet check, so
+  // a first visit's bar has no hole beside it (docs/RULES.md, L6).
   const counted = useTermPlans(current?.termId ?? null).some(
     (plan) => plan.courses.length > 0,
   );
+  // Checking until the count is the plan's whole count: never a number
+  // that changes as the rest comes in (review round 8).
+  const inputsIn = useProblemsInputsIn();
+  const checking = !empty && (state.checking || !inputsIn);
   // The term's courses didn't load, so there's nothing to check them
-  // against: the canvas says so, with Try again, and the slot stays empty
-  // rather than shimmer as if a count were coming.
+  // against: the canvas says so, with Try again, and the slot keeps its
+  // room rather than shimmer as if a count were coming, or give its room
+  // up (a failing catalog's retries, review round 12, Screens: the bar's
+  // end moved 56px three times).
   const failed = useCatalogFailure() !== null;
   const slot = useRef<HTMLDivElement>(null);
-  // Whether the slot has been drawn this load: then it keeps its room,
-  // whatever comes (a failing catalog's retries, review round 12, Screens:
-  // the bar's end moved 56px three times; a schedule still being checked).
+  // Whether the slot has drawn a count or its check this load. Till then
+  // it holds the room its first frame drew (the frame snapshot's, or a
+  // first visit's), through the checking and a failing catalog alike, so
+  // it never goes and comes back (review round 13, Screens: "run fails"
+  // drew the room, then dropped it, the bar's end 310 → 375 → 310px).
+  // After, the count comes in one frame, and the room keeps the widest
+  // it's drawn.
   const drawn = useRef(false);
-  const shows = !empty && !failed;
-  const kept = shows || (empty && counted) || (failed && drawn.current);
-  const fill: SlotFill = !kept
-    ? "none"
-    : shows && checking && !drawn.current
-      ? "loading"
-      : "shown";
+  const shows = !failed;
+  const fill: SlotFill =
+    !drawn.current && (failed || checking) ? "loading" : "shown";
   useLayoutEffect(() => {
     const room = slot.current?.firstElementChild;
-    if (!room) return;
+    if (!room || fill !== "shown") return;
     const width = room.getBoundingClientRect().width;
     if (width <= 0) return;
-    // Drawn while it checks too: a catalog that then fails keeps the room
-    // it had (Screens, review round 13: "run fails" drew the room, then
-    // dropped it, the bar's end 310 → 375 → 310px).
     drawn.current = true;
-    if (fill !== "shown") return;
     const key = problemsKey();
     widestProblems[key] = Math.max(widestProblems[key] ?? 0, Math.ceil(width));
   });
@@ -334,36 +334,32 @@ function ProblemsButton({ compact }: { compact: boolean }) {
   } as CSSProperties;
   return (
     // Its place is the width it last had, from the first paint (the frame
-    // snapshot; on a first visit none, its plan new and empty), so
-    // nothing moves as the count comes, and no room where no schedule of
-    // the term has anything to count (docs/RULES.md, L6). It keeps at
-    // least a two-digit count's room (`ProblemsSizer`) and the widest it's
-    // been this load, the count at its end, so the room it leaves is the
-    // strip's free room. The glyph's below 1536px, where the term's plans
-    // need the room (as for the credits), and its words are its name and
-    // in its tooltip (ProblemsSlot).
+    // snapshot; on a first visit its sizer's), so nothing moves as the
+    // count comes (docs/RULES.md, L6). It keeps at least a two-digit
+    // count's room (`ProblemsSizer`) and the widest it's been this load,
+    // the count at its end, so the room it leaves is the strip's free
+    // room. The glyph's below 1536px, where the term's plans need the
+    // room (as for the credits), and its words are its name and in its
+    // tooltip (ProblemsSlot): "No problems" too, its check alone there.
     <ProblemsSlot ref={slot} fill={fill}>
-      {/* Nothing in it where it keeps no room, so the snapshot keeps 0. */}
-      {kept ? (
-        <div
-          data-problems-room=""
-          style={least}
-          className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1] max-md:min-w-(--problems-least-c) md:max-2xl:min-w-(--problems-least-s) 2xl:min-w-(--problems-least-l)"
-        >
-          <ProblemsSizer compact={compact} wordsFrom="2xl" always />
-          {shows ? (
-            <ProblemsStatus
-              held
-              counts={counts}
-              checking={checking}
-              compact={compact}
-              wordsFrom="2xl"
-              shortcut={tabById("problems").shortcut}
-              onOpen={() => openTab("problems", "click")}
-            />
-          ) : null}
-        </div>
-      ) : null}
+      <div
+        data-problems-room=""
+        style={least}
+        className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1] max-md:min-w-(--problems-least-c) md:max-2xl:min-w-(--problems-least-s) 2xl:min-w-(--problems-least-l)"
+      >
+        <ProblemsSizer compact={compact} wordsFrom="2xl" always={counted} />
+        {shows ? (
+          <ProblemsStatus
+            held
+            counts={counts}
+            checking={checking}
+            compact={compact}
+            wordsFrom="2xl"
+            shortcut={tabById("problems").shortcut}
+            onOpen={() => openTab("problems", "click")}
+          />
+        ) : null}
+      </div>
     </ProblemsSlot>
   );
 }

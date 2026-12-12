@@ -21,19 +21,21 @@ import { ProductTabs } from "./product-tabs";
 // The one bar on every page (docs/COHESION.md §4, the "family bar"; the
 // owner, 2026-12-07: docs/decisions.md "One top bar on every page"): the
 // umbrella and wordmark (a link to Home), the "Early access" chip and the
-// five products in color order (./product-tabs): each its mark and name
-// where every name fits, its mark alone narrower, the one you're on on the
-// hover's own fill (the owner, review round 13; docs/RULES.md, C3). Then, after a divider, the product's context (the term and plan, a
-// course, the room), the same way on every page; off the products, Home or
-// Settings › Seat alerts.
+// five products in color order (./product-tabs): each its mark and name,
+// where every name fits, the one you're on on the hover's own fill (the
+// owner, review round 13; docs/RULES.md, C3); narrower, the product menu
+// in their place, "terpsicle / Where you are ⌄", never five marks with no
+// names (review round 14). Then, after a divider, the product's context
+// (the term and plan, a course, the room), the same way on every page;
+// off the products, Settings › Seat alerts.
 // Then the page's own controls in one order (what arrives late, the
 // scheduler's problem count, where it takes free room and moves nothing;
 // a workbench's status, its tools, its save dot, then Share), and at the end the account cluster
 // (./account-cluster): Feedback, the bell, Support and the account, whose
 // menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5). Below
-// 1100px the marks fold into the product menu, whose trigger names the
+// 1360px the tabs fold into the product menu, whose trigger names the
 // product you're in, so the crumb starts at the context there. The chip
-// shows from 1680px, on every bar alike, so the marks never move between
+// shows from 1680px, on every bar alike, so the tabs never move between
 // products; narrower, the product menu says it.
 //
 // Below `md`, on a page with the phone's tab bar (~/components/tab-bar), the
@@ -52,19 +54,22 @@ import { ProductTabs } from "./product-tabs";
 // the start, and the account control paints from the frame snapshot.
 
 /**
- * Where the tabs fit beside the scheduler's term and plans: from 1100px,
- * unless the scheduler's tabs need the room (`data-bar-crowd` 3 up,
- * ~/features/schedule/bar-room).
+ * Where the product tabs show, each with its name: from 1360px, where every
+ * name fits beside the scheduler's term and plans, unless its tabs need
+ * the room (`data-bar-crowd` 2 up, ~/features/schedule/bar-room).
+ * Narrower, the product menu, "terpsicle / Schedule ⌄", in their place:
+ * never five marks with no names, and every bar names where you are (the
+ * owner, review round 14).
  */
-const WIDE = "min-[1100px]:[:root:not([data-bar-crowd~='3'])_&]:flex";
-const NARROW = "min-[1100px]:[:root:not([data-bar-crowd~='3'])_&]:hidden";
+const WIDE = "min-[1360px]:[:root:not([data-bar-crowd~='2'])_&]:flex";
+const NARROW = "min-[1360px]:[:root:not([data-bar-crowd~='2'])_&]:hidden";
 /**
  * Hidden where the product menu shows (`NARROW`'s complement) and names
  * where you are: the crumb's first step, Home or Settings, says it already
  * (review round 13: one wording, "terpsicle / Home ⌄", on every page).
  */
 const MENU_NAMES_IT =
-  "max-[1099px]:hidden [:root[data-bar-crowd~='3']_&]:hidden";
+  "max-[1359px]:hidden [:root[data-bar-crowd~='2']_&]:hidden";
 
 export function AppBar({
   current,
@@ -260,7 +265,7 @@ export function AppBar({
         {named}
         {/* After a divider, from md: the product's context, or off the
         products the page's trail. The product names itself in its tab (or,
-        below 1100px, the product menu), so nothing here says it again. */}
+        below 1360px, the product menu), so nothing here says it again. */}
         {compact ? null : (
           <>
             <span
@@ -387,7 +392,14 @@ export function AppBar({
   );
 }
 
-/** Where you are off the products: Home, Settings and its section. */
+/**
+ * Where you are off the products: Home, Settings and its section, and the
+ * site's own pages, so the product menu names every page, "terpsicle /
+ * Sign in ⌄" (the owner, review round 14: /signin read "terpsicle ⌄"). The
+ * admin's pages say "Admin" after the divider (~/features/site/site-page),
+ * and a page that isn't found names none: the Worker draws it at an
+ * address of its own, and the page hydrates at the one asked for.
+ */
 function pageTrail(pathname: string): readonly string[] | null {
   if (pathname === HOME_PATH) return ["Home"];
   // Settings' sections, from the one list of them: Settings › Seat alerts.
@@ -395,8 +407,19 @@ function pageTrail(pathname: string): readonly string[] | null {
   if (section) return ["Settings", section.title];
   if (pathname === "/settings" || pathname.startsWith("/settings/"))
     return ["Settings"];
-  return null;
+  const page = SITE_PAGES[pathname.replace(/\/+$/, "")];
+  return page ? [page] : null;
 }
+
+/** The site's own pages, by their titles. */
+const SITE_PAGES: Readonly<Record<string, string>> = {
+  "/signin": "Sign in",
+  "/auth/test": "Test sign-in",
+  "/privacy": "Privacy",
+  "/terms": "Terms",
+  "/agents": "AI agents",
+  "/oauth/consent": "Connect an app",
+};
 
 /** The trail's step: a chevron, and nothing for a screen reader. */
 function Step() {

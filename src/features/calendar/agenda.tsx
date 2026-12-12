@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import {
   CalendarDays,
+  CircleX,
   Footprints,
   List,
   MapPin,
@@ -8,7 +9,12 @@ import {
   Undo2,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Connection, CourseCode, Day } from "~/core/schema";
+import {
+  type Connection,
+  type CourseCode,
+  type Day,
+  parseSectionKey,
+} from "~/core/schema";
 import { userClock } from "~/core/time/clock";
 import {
   DAY_LONG_NAMES,
@@ -22,6 +28,7 @@ import { undo } from "~/features/schedule/actions";
 import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
+import { verdictText } from "~/lib/verdict-tone";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
@@ -127,9 +134,7 @@ export function DayAgenda({
   const first = defaultAgendaDay(model.days, now);
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
-  const items = [...(column?.entryItems ?? [])].sort(
-    (a, b) => a.start - b.start || a.end - b.end,
-  );
+  const rows = agendaRows(column?.entryItems ?? [], column?.pills ?? []);
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
@@ -190,40 +195,36 @@ export function DayAgenda({
         data-agenda-scroll=""
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
       >
-        {items.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="emph-secondary py-6 text-center text-sm">
             Nothing on {DAY_LONG_NAMES[day]}.
           </p>
         ) : (
           <ol className="flex flex-col">
-            {items.map((item, i) => {
-              const prev = items[i - 1];
-              const walk =
-                prev?.kind === "class" &&
-                !prev.removed &&
-                item.kind === "class" &&
-                !item.removed
-                  ? walkBetween(column?.pills ?? [], prev, item)
-                  : null;
-              return (
-                <li key={item.key} className="flex flex-col">
-                  {walk ? <WalkLine connection={walk} /> : null}
-                  {i > 0 && !walk ? <span className="h-2" /> : null}
-                  {item.kind === "class" && item.removed ? (
-                    <RemovedCard entry={item} />
-                  ) : item.kind === "class" ? (
-                    <ClassCard
-                      entry={item}
-                      title={titleOf(item.courseCode)}
-                      registered={registered.has(item.sectionKey)}
-                      watching={watched?.has(item.sectionKey) ?? false}
-                    />
-                  ) : (
-                    <BlockCard entry={item} />
-                  )}
-                </li>
-              );
-            })}
+            {rows.map(({ item, walks }, i) => (
+              <li key={item.key} className="flex flex-col">
+                {walks.map((w) => (
+                  <WalkLine
+                    key={w.connection.id}
+                    connection={w.connection}
+                    from={w.from}
+                  />
+                ))}
+                {i > 0 && walks.length === 0 ? <span className="h-2" /> : null}
+                {item.kind === "class" && item.removed ? (
+                  <RemovedCard entry={item} />
+                ) : item.kind === "class" ? (
+                  <ClassCard
+                    entry={item}
+                    title={titleOf(item.courseCode)}
+                    registered={registered.has(item.sectionKey)}
+                    watching={watched?.has(item.sectionKey) ?? false}
+                  />
+                ) : (
+                  <BlockCard entry={item} />
+                )}
+              </li>
+            ))}
           </ol>
         )}
         <p className="emph-meta pt-4 text-center">
@@ -238,15 +239,75 @@ export function DayAgenda({
   );
 }
 
-/** The connection the grid draws between two back-to-back classes, if any. */
-function walkBetween(
+/** A walk line above a class: its walk, and where from when that isn't the card above. */
+export interface AgendaWalk {
+  connection: Connection;
+  /** The class it leaves from, named where it isn't the card just above; null where it is. */
+  from: CourseCode | null;
+}
+
+const isFrom = (c: Connection, e: ClassEntry | BlockEntry) =>
+  e.kind === "class" &&
+  !e.removed &&
+  e.sectionKey === c.from.sectionKey &&
+  e.end === c.from.time;
+const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
+  e.kind === "class" &&
+  !e.removed &&
+  e.sectionKey === c.to.sectionKey &&
+  e.start === c.to.time;
+
+/**
+ * A phone's day, in order, each class with the walks into it above it
+ * (docs/RULES.md, T9). Classes at the same time go in the order that puts
+ * each walk between its own two classes where it can. A walk sits between
+ * its own two cards; one whose earlier class isn't the card above (two
+ * classes at once leave two ways) names it, and only when it's tight or
+ * there isn't enough time: Travel lists the rest. Matched by section and
+ * time, never by time alone (review round 14: "~1 min walk" from CMSC330
+ * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
+ */
+export function agendaRows(
+  entries: readonly (ClassEntry | BlockEntry)[],
   pills: readonly Pill[],
-  from: ClassEntry,
-  to: ClassEntry,
-): Connection | null {
-  return (
-    pills.find((p) => p.at >= from.end && p.at <= to.start)?.connection ?? null
-  );
+): { item: ClassEntry | BlockEntry; walks: AgendaWalk[] }[] {
+  const items = [...entries].sort((a, b) => a.start - b.start || a.end - b.end);
+  // Of the classes starting together, the one the card above walks to next.
+  for (let i = 1; i < items.length; i += 1) {
+    const prev = items[i - 1];
+    if (!prev) continue;
+    const j = items.findIndex(
+      (e, k) =>
+        k >= i &&
+        e.start === items[i]?.start &&
+        pills.some((p) => isFrom(p.connection, prev) && isTo(p.connection, e)),
+    );
+    const next = items[j];
+    if (j > i && next) {
+      items.splice(j, 1);
+      items.splice(i, 0, next);
+    }
+  }
+  return items.map((item, i) => {
+    const prev = items[i - 1];
+    const into = pills.map((p) => p.connection).filter((c) => isTo(c, item));
+    const joined = prev ? into.filter((c) => isFrom(c, prev)) : [];
+    const named = into.filter(
+      (c) =>
+        !joined.includes(c) &&
+        (c.verdict === "tight" || c.verdict === "insufficient"),
+    );
+    return {
+      item,
+      walks: [
+        ...named.map((c) => ({
+          connection: c,
+          from: parseSectionKey(c.from.sectionKey)?.courseCode ?? null,
+        })),
+        ...joined.map((c) => ({ connection: c, from: null })),
+      ],
+    };
+  });
 }
 
 /** The time column's two lines: "11:30", "am" (the clock words, `formatTime`). */
@@ -296,6 +357,8 @@ function ClassCard({
           }
           aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
           data-course={entry.courseCode}
+          // Its section and times, for a walk line's test to find its classes.
+          data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
           className={cn(
             "flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 border px-3 py-2 text-left",
             RADIUS.rowMulti,
@@ -401,13 +464,24 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 
 /**
  * The walk between two classes: "~8 min walk · 15 min between", and in
- * words when it's tight or can't be made (never color alone). An estimate,
- * so "~" and "About". Opens the connection's details, as the grid's pill does.
+ * words when it's tight or can't be made (never color alone), in the tone
+ * Travel and Problems give it: amber when tight, red when there isn't
+ * enough time (review round 14: it was amber for both). From a class
+ * other than the card above, it names it: "From ENGL101 · ~15 min walk".
+ * An estimate, so "~" and "About". Opens the connection's details, as the
+ * grid's pill does.
  */
-function WalkLine({ connection: c }: { connection: Connection }) {
+function WalkLine({
+  connection: c,
+  from,
+}: {
+  connection: Connection;
+  from: CourseCode | null;
+}) {
   const known = c.walkMinutes !== null;
   const worry = c.verdict === "tight" || c.verdict === "insufficient";
   const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
+  const Icon = c.verdict === "insufficient" ? CircleX : TriangleAlert;
   return (
     // Under the cards, past the time column.
     <div className="flex gap-2">
@@ -416,16 +490,25 @@ function WalkLine({ connection: c }: { connection: Connection }) {
         <button
           type="button"
           onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
+          data-walk-line=""
+          data-verdict={c.verdict}
+          data-from={`${c.from.sectionKey}@${c.from.time}`}
+          data-to={`${c.to.sectionKey}@${c.to.time}`}
           className={cn(
             "hit my-1 flex min-h-8 items-center gap-1.5 self-start px-1.5 text-left text-xs",
             RADIUS.control,
-            worry ? "font-medium text-warn" : "text-muted",
+            worry ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
-          {worry ? <TriangleAlert size={14} aria-hidden="true" /> : null}
+          {worry ? <Icon size={14} aria-hidden="true" /> : null}
           <Footprints size={14} aria-hidden="true" />
           {known ? (
             <span>
+              {from ? (
+                <>
+                  From <span className="ident">{from}</span> ·{" "}
+                </>
+              ) : null}
               <span aria-hidden="true">~</span>
               <span className="sr-only">About </span>
               {c.walkMinutes} min walk · {c.gapMinutes} min between

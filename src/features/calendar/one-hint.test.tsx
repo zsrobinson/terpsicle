@@ -81,7 +81,7 @@ describe("one hint at a time", () => {
     await waitFor(() => expect(shown()).toEqual(["walk"]));
     expect(
       screen.getByText(
-        "The pills and marks between classes are your walks. Click one for the route.",
+        "The pills and warnings on your week are walks with little time. Click one for the route.",
       ),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Got it" }));

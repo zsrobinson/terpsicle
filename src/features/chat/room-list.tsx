@@ -114,17 +114,24 @@ export function RoomList({
         ) : (
           <>
             {finder}
-            <ul aria-label="Your classes">
-              {list.map((c) => (
-                <CourseGroup
-                  key={c.courseCode}
-                  termId={termId}
-                  entry={c}
-                  currentRoom={currentRoom}
-                  go={go}
-                />
-              ))}
-            </ul>
+            {/* One gliding fill for every class's rooms (~/ui/glide): it
+                waits over a class's heading and slides on to the next
+                class's rooms, where a fill per class dropped at each
+                heading and faded in again (review round 14). */}
+            <div className={GLIDE_GROUP}>
+              <GlideFill />
+              <ul aria-label="Your classes">
+                {list.map((c) => (
+                  <CourseGroup
+                    key={c.courseCode}
+                    termId={termId}
+                    entry={c}
+                    currentRoom={currentRoom}
+                    go={go}
+                  />
+                ))}
+              </ul>
+            </div>
           </>
         )}
       </PanelBody>
@@ -185,9 +192,8 @@ function CourseGroup({
       {course === null ? (
         <PanelNote>{courseCode} isn't in this term's catalog.</PanelNote>
       ) : (
-        // Hover glides from room to room (~/ui/glide).
-        <div className={GLIDE_GROUP}>
-          <GlideFill />
+        // Hover glides from room to room, the list's one fill.
+        <div>
           {rooms.map((r) => (
             <RoomContextMenu
               key={r.room.id}

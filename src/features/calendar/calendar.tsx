@@ -68,14 +68,14 @@ import {
   MoreBlock,
   type NavProps,
   RemovedSlot,
-  TravelMark,
+  TravelBadge,
   TravelPill,
 } from "./entries";
 import { moveFocus, NAV_KEYS, type NavItem, tabStop } from "./keyboard";
 import {
   type CalendarModel,
   type ClassEntry,
-  foldLanes,
+  foldColumn,
   ghostLanesFor,
   ghostScrollDelta,
   MAX_GHOST_LANES,
@@ -86,6 +86,7 @@ import {
   previewOrder,
   stepPreview,
   type Timed,
+  textRoom,
 } from "./layout";
 import {
   type BlockDraft,
@@ -578,7 +579,7 @@ function Grid({
 }: {
   model: CalendarModel;
   layout: CalendarLayout;
-  /** Whether any walk's pill is drawn, for the walk hint. */
+  /** Whether any walk is drawn (a tight one's pill or badge), for the walk hint. */
   onPillDrawn?: (drawn: boolean) => void;
   readOnly: boolean;
   /** Sections of a previewed plan that differ from the open plan. */
@@ -786,28 +787,37 @@ function Grid({
   });
 
   // The keyboard (keyboard.ts): one Tab stop, arrows between everything.
-  // Each pill only in its own gap, whole, or not at all (docs/RULES.md, T9).
+  // Each pill only in its own gap, whole; else a tight walk's badge on the
+  // class it goes to, or nothing (docs/RULES.md, T9).
   const pillScale = blockLinePx() / 13;
   const days = columns.map((unfolded, col) => {
-    // Side-by-side classes too narrow to name fold into "+N" (T8), while
-    // no course's sections share their lanes.
-    const { entries, more } =
-      unfolded.ghosts.length === 0
-        ? foldLanes(unfolded.entries, colWidth)
-        : { entries: unfolded.entries, more: [] };
-    const column = { ...unfolded, entries };
+    // Side-by-side classes too narrow to name fold into "+N" (T8); while a
+    // course's sections show, in a column too narrow for them to share
+    // their lanes, the classes lie under them instead (`foldColumn`).
+    const { entries, ghosts, more } = foldColumn(
+      unfolded,
+      colWidth,
+      maxGhostLanes,
+      ghostCourse,
+    );
+    const column = { ...unfolded, entries, ghosts };
+    const walks = placePills(
+      pillsWhileComparing(column.pills, ghostCourse),
+      entries,
+      layout.yOf,
+      colWidth,
+      pillScale,
+      more,
+    );
     return {
       column,
       col,
       more,
       walks: pillsWhileComparing(column.pills, ghostCourse).length,
-      pills: placePills(
-        pillsWhileComparing(column.pills, ghostCourse),
-        entries,
-        layout.yOf,
-        colWidth,
-        pillScale,
-        more,
+      pills: walks,
+      // The blocks that hold a walk's badge, which keep its corner clear.
+      badged: new Set(
+        walks.flatMap((w) => (w.form === "badge" ? [w.target] : [])),
       ),
     };
   });
@@ -830,11 +840,19 @@ function Grid({
     ...column.ghosts
       .filter((g) => !g.overlay)
       .map((g) => ({ key: `g:${g.key}`, col, start: g.start, lane: g.lane })),
-    ...pills.map(({ pill }) => ({
-      key: `p:${column.day}:${pill.key}`,
-      col,
-      start: pill.at,
-    })),
+    ...pills.map((placed) =>
+      placed.form === "badge"
+        ? {
+            key: `p:${column.day}:${placed.key}`,
+            col,
+            start: placed.walks[0]?.at ?? 0,
+          }
+        : {
+            key: `p:${column.day}:${placed.pill.key}`,
+            col,
+            start: placed.pill.at,
+          },
+    ),
   ]);
   const stop = tabStop(
     navItems,
@@ -929,14 +947,18 @@ function Grid({
         Arrow keys move around the calendar: left and right change the day, up
         and down go through the day. To block off time, use the Blocks tab.
       </p>
-      {days.map(({ column, pills, more, walks }) => {
+      {days.map(({ column, pills, more, walks, badged }) => {
         // Reading order is time order, so a screen reader hears "STAT400,
         // 8 min walk, CMSC351" the way the day goes.
         const things: { start: number; lane: number; node: ReactNode }[] = [];
         for (const entry of column.entries) {
           const style = laneStyle(entry, layout.yOf);
-          const height = layout.yOf(entry.end) - layout.yOf(entry.start);
+          // Its words only above a section drawn over it (`textRoom`).
+          const covered = textRoom(entry, column.ghosts, layout.yOf, colWidth);
+          const full = layout.yOf(entry.end) - layout.yOf(entry.start);
+          const height = covered === null ? full : Math.min(full, covered);
           const width = colWidth > 0 ? colWidth / entry.lanes - 4 : null;
+          const badge = badged.has(entry.key);
           things.push({
             start: entry.start,
             lane: entry.lane,
@@ -974,6 +996,7 @@ function Grid({
                   registered={registered.has(entry.sectionKey)}
                   open={openCode === entry.courseCode}
                   onOpen={() => openCourse(entry.courseCode)}
+                  badge={badge}
                   style={style}
                   width={width}
                   nav={nav(`c:${entry.key}`)}
@@ -1008,6 +1031,7 @@ function Grid({
                               openCourse(entry.courseCode);
                           }
                     }
+                    badge={badge}
                     style={style}
                     width={width}
                     nav={nav(`c:${entry.key}`)}
@@ -1025,6 +1049,20 @@ function Grid({
                 key={entry.key}
                 entry={entry}
                 style={laneStyle(entry, layout.yOf)}
+                width={colWidth > 0 ? colWidth / entry.lanes - 4 : null}
+                height={Math.min(
+                  layout.yOf(entry.end) - layout.yOf(entry.start),
+                  textRoom(entry, column.ghosts, layout.yOf, colWidth) ??
+                    Number.POSITIVE_INFINITY,
+                )}
+                badge={badged.has(entry.key)}
+                dimmed={
+                  ghostCourse !== null &&
+                  !(
+                    entry.items[0]?.kind === "class" &&
+                    entry.items[0].courseCode === ghostCourse
+                  )
+                }
                 onOpenCourse={openCourse}
                 nav={nav(`c:${entry.key}`)}
               />
@@ -1048,6 +1086,31 @@ function Grid({
             ),
           });
         for (const placed of pills) {
+          if (placed.form === "badge") {
+            const ids = placed.walks.map((p) => p.connection.id);
+            things.push({
+              // Read just before its class, the walk into it.
+              start: placed.walks[0]?.at ?? 0,
+              lane: 0,
+              node: (
+                <TravelBadge
+                  key={placed.key}
+                  walks={placed.walks}
+                  verdict={placed.verdict}
+                  box={placed.box}
+                  travel={travel}
+                  selected={
+                    stackTop?.kind === "connection" &&
+                    ids.includes(stackTop.connectionId)
+                  }
+                  onOpen={openConnection}
+                  onIntent={preloadConnection}
+                  nav={nav(`p:${column.day}:${placed.key}`)}
+                />
+              ),
+            });
+            continue;
+          }
           const { pill } = placed;
           const selected =
             stackTop?.kind === "connection" &&
@@ -1055,32 +1118,19 @@ function Grid({
           things.push({
             start: pill.at,
             lane: 0,
-            node:
-              placed.form === "pill" ? (
-                <TravelPill
-                  key={pill.key}
-                  pill={pill}
-                  top={placed.top}
-                  x={placed.x}
-                  travel={travel}
-                  selected={selected}
-                  onOpen={openConnection}
-                  onIntent={preloadConnection}
-                  nav={nav(`p:${column.day}:${pill.key}`)}
-                />
-              ) : (
-                <TravelMark
-                  key={pill.key}
-                  pill={pill}
-                  bar={placed.bar}
-                  hit={placed.hit}
-                  travel={travel}
-                  selected={selected}
-                  onOpen={openConnection}
-                  onIntent={preloadConnection}
-                  nav={nav(`p:${column.day}:${pill.key}`)}
-                />
-              ),
+            node: (
+              <TravelPill
+                key={pill.key}
+                pill={pill}
+                top={placed.top}
+                x={placed.x}
+                travel={travel}
+                selected={selected}
+                onOpen={openConnection}
+                onIntent={preloadConnection}
+                nav={nav(`p:${column.day}:${pill.key}`)}
+              />
+            ),
           });
         }
         things.sort((a, b) => a.start - b.start || a.lane - b.lane);
@@ -1093,8 +1143,9 @@ function Grid({
             aria-label={DAY_LONG_NAMES[column.day]}
             data-empty=""
             data-day={column.day}
-            // The day's walks, drawn or not (a pill or a mark where its gap
-            // holds one, T9): what e2e/travel-pills.spec.ts counts against.
+            // The day's walks, drawn or not (a pill where its gap holds
+            // one, else a tight one's badge, T9): what
+            // e2e/travel-pills.spec.ts counts against.
             data-walks={walks}
             className="relative h-full min-w-0 flex-1"
           >

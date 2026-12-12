@@ -92,17 +92,15 @@ export const SLOT_WIDTHS = [
   "plans",
   "bar-chip",
   "bar-credits",
-  "bar-marks",
+  "bar-tabs",
   "bar-menu",
-  "bar-menu-names",
-  "bar-menu-here",
   "bar-feedback",
   "bar-tag",
 ] as const;
 export type SlotWidth = (typeof SLOT_WIDTHS)[number];
 
 /** How many levels the scheduler's bar has (~/features/schedule/bar-room). */
-export const BAR_LEVELS = 7;
+export const BAR_LEVELS = 4;
 
 /**
  * The bands where the bar's growing parts differ (CSS's breakpoints):
@@ -221,16 +219,18 @@ function applyBootHints(
       root.setAttribute(attrs.seatAlerts, "");
     const signedIn = window.localStorage.getItem(signedInKey);
     root.setAttribute(attrs.account, signedIn === "1" ? "in" : "out");
-    // A visit whose address brings a plan (the demo, a shared link) has a
-    // problem count coming, snapshot or not: its slot holds a one-digit
-    // count's width from the first paint (review round 10). Not where it
-    // only might (an account's plans on a new device): a held slot that
-    // turns out empty is a hole, and the count, arriving late, takes free
-    // room beside the bar's end and moves nothing (~/components/app-bar,
-    // `arriving`). The snapshot's width, below, wins where there is one.
+    // The scheduler's problem count is never blank: a schedule with
+    // courses has its count, an empty one its quiet "No problems" (the
+    // owner, review round 14). So its slot holds a room from the first
+    // paint on a first visit too: a count's (its sizer's, "first") where
+    // the address brings a plan (the demo, a shared link), else the quiet
+    // check's (`empty`), as a new browser's plan is new and empty. The
+    // snapshot's width, below, wins where there is one.
     const params = new URL(window.location.href).searchParams;
-    if (params.has("demo") || params.has("plan"))
-      root.setAttribute(attrs.problems, "first");
+    root.setAttribute(
+      attrs.problems,
+      params.has("demo") || params.has("plan") ? "first" : "empty",
+    );
     // A shared link's term is read-only, drawn without the picker's
     // chevron or its room (review round 13: a 34px gap before the slash),
     // so its slot isn't held at the picker's width (below), nor at the
@@ -296,7 +296,7 @@ function applyBootHints(
         : null;
     };
     const long = width >= 1536;
-    const picker = px(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`);
+    const picker = px(`term-${long ? "l" : "s"}${level >= 4 ? "5" : ""}`);
     if (picker !== null && picker > 0 && !shared) {
       root.setAttribute(attrs.termWidth, "");
       root.style.setProperty(attrs.termWidthVar, `${picker}px`);
@@ -304,8 +304,10 @@ function applyBootHints(
     const problems = px(
       width < 768 ? "problems-c" : `problems-${long ? "l" : "s"}`,
     );
-    if (problems !== null) {
-      root.setAttribute(attrs.problems, problems > 0 ? "w" : "none");
+    // A width of 0 is an older visit's, from when an empty schedule's slot
+    // held nothing: a first visit's room then.
+    if (problems !== null && problems > 0) {
+      root.setAttribute(attrs.problems, "w");
       root.style.setProperty(attrs.problemsVar, `${problems}px`);
     }
     const plans = px("plans");

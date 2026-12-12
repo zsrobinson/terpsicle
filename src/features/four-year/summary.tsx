@@ -230,11 +230,14 @@ export function PlanSummary() {
   return (
     <section
       aria-label="Plan summary"
-      className="flex flex-col gap-3 px-1 md:flex-row md:items-end md:gap-x-8"
+      // One row from lg only: from md the board sits beside the 320px
+      // sidebar, and at 768 its 386px cut "11 of 11 planned" (review round
+      // 14, the tablet's capped sidebar).
+      className="flex flex-col gap-3 px-1 lg:flex-row lg:items-end lg:gap-x-8"
     >
       <dl
         className={cn(
-          "grid gap-x-3 md:flex md:gap-x-8",
+          "grid gap-x-3 lg:flex lg:gap-x-8",
           readOnly ? "grid-cols-2" : "grid-cols-3",
         )}
       >
@@ -242,7 +245,7 @@ export function PlanSummary() {
           <Figure
             label="GPA"
             figure="GPA"
-            className="md:w-24"
+            className="lg:w-24"
             value={
               <FigureNumber
                 n={known ? formatPlanGpa(gpa.gpa) : null}
@@ -264,7 +267,7 @@ export function PlanSummary() {
         <Figure
           label="Credits"
           figure="Credits"
-          className="md:w-28"
+          className="lg:w-28"
           value={
             <Explained label={CREDITS_GOAL_TOOLTIP}>
               <FigureNumber
@@ -290,7 +293,7 @@ export function PlanSummary() {
         <Figure
           label="GenEds"
           figure="GenEds"
-          className="md:w-32"
+          className="lg:w-32"
           value={
             <Explained
               label={

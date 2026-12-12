@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import { Bug, ImageUp, Lightbulb, Pencil, Pin } from "lucide-react";
 import {
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -16,8 +15,6 @@ import { track } from "~/lib/analytics";
 import { isApple, modKey } from "~/lib/shortcuts";
 import { Button } from "~/ui/button";
 import { Checkbox } from "~/ui/checkbox";
-import { CHIP_SELECTED, ChipCheck } from "~/ui/chip";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { Textarea } from "~/ui/input";
 import {
@@ -27,6 +24,7 @@ import {
   pressedOn,
 } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
+import { SegmentedControl } from "~/ui/segmented-control";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { Skeleton } from "~/ui/skeleton";
 import { quietTooltips, WithTooltip } from "~/ui/tooltip";
@@ -108,97 +106,62 @@ function useFreshScreenshot() {
 const MODES: {
   id: SheetMode;
   label: string;
+  /** Its word on the pill; `label` is its name, which says it whole. */
+  short: string;
   tip: string;
   icon: ReactNode;
 }[] = [
   {
     id: "bug",
     label: "Report a bug",
+    short: "Bug",
     tip: "Something's broken or wrong",
     icon: <Bug aria-hidden="true" />,
   },
   {
     id: "idea",
     label: "Suggest a feature",
+    short: "Feature",
     tip: "Something that would help",
     icon: <Lightbulb aria-hidden="true" />,
   },
   {
     id: "pin",
     label: "Pin a note",
+    short: "Pin",
     tip: "Admins: leave a note on part of this page",
     icon: <Pin aria-hidden="true" />,
   },
 ];
 
+/**
+ * The kind of feedback: one of two (three for admins), so the kit's
+ * segmented pill, never check chips (review round 14). Its segments are
+ * equal columns, so they say a word each ("Bug", "Feature"), the whole
+ * label in their names: "Suggest a feature" overran its half of the pill
+ * on a 320px phone.
+ */
 function KindPicker({ admin }: { admin: boolean }) {
   const mode = useDraft((s) => s.mode);
   const set = useDraft((s) => s.set);
   const modes = MODES.filter((m) => admin || m.id !== "pin");
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const onKeyDown = (event: KeyboardEvent, index: number) => {
-    const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = (index + step + modes.length) % modes.length;
-    const target = modes[next];
-    if (target) set({ mode: target.id });
-    refs.current[next]?.focus();
-  };
   return (
-    <div
-      role="radiogroup"
-      aria-label="What kind of feedback"
-      // Admins' "Pin a note" gets a row of its own under the two kinds. One
-      // gliding fill is the hover over every option (docs/RULES.md, C3).
-      className={cn("grid grid-cols-2 gap-1", GLIDE_GROUP)}
-    >
-      <GlideFill items="[data-glide-item]" />
-      {modes.map((m, i) => {
-        const checked = m.id === mode;
-        return (
-          <WithTooltip key={m.id} label={m.tip}>
-            {/* biome-ignore lint/a11y/useSemanticElements: a segmented control, styled as buttons */}
-            <button
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              // The glide slides on under the chosen one and stands in for
-              // its fill (data-glide-covered): hovering it changes nothing.
-              data-state={checked ? "current" : undefined}
-              data-glide-item=""
-              tabIndex={checked ? 0 : -1}
-              onClick={() => set({ mode: m.id })}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              className={cn(
-                // Selected is the chip's look: the hover's fill, medium
-                // words and a check; the others regular, with a hairline.
-                // The dialog's one control height, its Send's (Button's
-                // default): one size per role (review r8: 36, 32 and 28).
-                "flex min-h-8 items-center justify-center gap-1.5 border px-2 text-xs transition-colors max-md:min-h-11 [&_svg]:shrink-0 [&>svg]:size-3.5",
-                RADIUS.control,
-                m.id === "pin" && "col-span-2",
-                checked
-                  ? CHIP_SELECTED
-                  : "border-hairline font-normal text-muted hover:text-fg",
-              )}
-            >
-              <ChipCheck on={checked} />
-              {m.icon}
-              {m.label}
-            </button>
-          </WithTooltip>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      label="What kind of feedback"
+      value={mode}
+      onValueChange={(next) => set({ mode: next })}
+      options={modes.map((m) => ({
+        value: m.id,
+        label: (
+          <>
+            {m.icon}
+            {m.short}
+          </>
+        ),
+        ariaLabel: m.label,
+        hint: m.tip,
+      }))}
+    />
   );
 }
 
@@ -575,11 +538,7 @@ export function FeedbackForm({
           {/* Send is the way to try again, right below. */}
           {error ? <InlineError className="py-0" message={error} /> : null}
           <WithTooltip label="Send it to us" shortcut={modKey("↵")}>
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={!ready || sending || shotBusy}
-            >
+            <Button type="submit" disabled={!ready || sending || shotBusy}>
               {sending
                 ? "Sending…"
                 : shotBusy
