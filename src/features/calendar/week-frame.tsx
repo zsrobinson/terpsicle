@@ -64,8 +64,15 @@ export interface WeekFrameProps {
   fitStartMinute?: number;
   fitEndMinute?: number;
   minHourHeight?: number;
-  /** Strips above the grid that stay while the plan does ("No set time"). */
+  /** Strips above the grid that stay while the plan does. */
   top?: ReactNode;
+  /**
+   * Strips under the grid: what can only be known once the catalog's data
+   * is in ("No set time"). Arriving there moves nothing on the week; above
+   * the grid it pushed the week 32px down as a result's last department
+   * came (review round 15).
+   */
+  bottom?: ReactNode;
   /**
    * Floats over the top of the hour grid, under the day names: the hint of
    * the moment (`CanvasHint`). The grid starts below it, so it never covers
@@ -158,6 +165,7 @@ export function WeekFrame({
   fitEndMinute = endMinute,
   minHourHeight = MIN_HOUR_HEIGHT,
   top,
+  bottom,
   overlay,
   holdOverlayRoom = false,
   center,
@@ -354,6 +362,7 @@ export function WeekFrame({
           </div>
         ) : null}
       </div>
+      {bottom}
     </section>
   );
 }

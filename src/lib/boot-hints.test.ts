@@ -149,7 +149,8 @@ describe("the head script", () => {
     expect(at("/schedule?plan=abc")).toBe("first");
     localStorage.setItem(SIGNED_IN_KEY, "1");
     expect(at("/schedule")).toBe("empty");
-    // The width it last had wins, once there is one.
+    // The width it last had wins, once there is one: at 1024px the glyph
+    // and number's shape ("No problems"'s words wait for 1280px).
     rememberFrame({ widths: { "problems-s": 60 } });
     expect(at("/schedule")).toBe("w");
     // An older visit's 0, from when an empty schedule held nothing: a
@@ -181,7 +182,7 @@ describe("the head script", () => {
   it("draws the scheduler's bar at the level it settled on at this width, each level named", () => {
     // 1440px is band "n": levels 1 and 2 below 1500, 3 below 1450.
     window.innerWidth = 1440;
-    rememberFrame({ bar: { n: [1500, 1500, 1450, 1400] } });
+    rememberFrame({ bar: { n: [1500, 1500, 1450, 1400, 1300, 1300, 1300] } });
     runHeadScript();
     expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3");
   });
@@ -189,7 +190,7 @@ describe("the head script", () => {
   it("holds the bar's slots at the widths they last had", () => {
     window.innerWidth = 1440;
     rememberFrame({
-      bar: { n: [1500, 1500, 1500, 1500] },
+      bar: { n: [1500, 1500, 1500, 1500, 1500, 1300, 1300] },
       widths: {
         "term-s": 125.3,
         "term-s5": 98.5,
@@ -199,7 +200,7 @@ describe("the head script", () => {
       },
     });
     runHeadScript();
-    // Level 4: the term without its tag.
+    // Level 5: the term without its tag.
     expect(root().hasAttribute(BOOT_ATTRS.termWidth)).toBe(true);
     expect(root().style.getPropertyValue(BOOT_ATTRS.termWidthVar)).toBe(
       "98.5px",

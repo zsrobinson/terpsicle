@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan } from "~/core/schema";
 import { track } from "~/lib/analytics";
-import { splitTabs, tabCap } from "./plan-tabs";
+import { splitTabs } from "./plan-tabs";
 import { currentView } from "./schedule-nav";
 import { renderShell } from "./test-utils";
 
@@ -231,17 +231,5 @@ describe("splitTabs", () => {
 
   it("shows just the open plan when there's room for one", () => {
     expect(ids(splitTabs(plans, "planCxxxx", 1).visible)).toBe("C");
-  });
-});
-
-describe("tabCap", () => {
-  it("leaves tabs whole when they fit", () => {
-    expect(tabCap([100, 140], 240)).toBeNull();
-  });
-
-  it("cuts the widest first, down to one width for all that give way", () => {
-    // 90 stays whole; 140 and 200 share what's left.
-    expect(tabCap([90, 140, 200], 330)).toBe(120);
-    expect(tabCap([126, 146], 198)).toBe(99);
   });
 });

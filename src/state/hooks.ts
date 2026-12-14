@@ -311,6 +311,26 @@ export function usePlacedSections(): readonly SectionRef[] {
 }
 const NO_SECTIONS: readonly SectionRef[] = [];
 
+/**
+ * Whether the term's catalog can say what each of `codes` is: every one
+ * is in its index, or the catalog has settled (what it lacks, the term
+ * doesn't have) or can't load. A panel whose rows turn on these draws
+ * them once this is true, so they arrive at their final size and nothing
+ * under them moves (review round 15: Register's and Generate's lists).
+ */
+export function useCoursesKnown(
+  termId: TermId | null,
+  codes: readonly CourseCode[],
+): boolean {
+  return useCatalog((s) => {
+    if (s.termsState === "error") return true;
+    const t = termId ? s.byTerm[termId] : undefined;
+    if (!t) return false;
+    if (t.manifestState === "error" || t.settled || t.complete) return true;
+    return codes.every((code) => t.index.courses.has(code));
+  });
+}
+
 /** Travel settings and the campus map, for anything computing travel. */
 export function useTravel(): { travel: TravelSettings; campus: CampusMap } {
   const travel = useWorkspace((s) => s.travel);

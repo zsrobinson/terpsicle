@@ -19,6 +19,7 @@ import type { SeatsMap } from "~/core/seats";
 import {
   DAY_LONG_NAMES,
   type HourRange,
+  type Lane,
   MIN_CALENDAR_END,
   MIN_CALENDAR_START,
 } from "~/core/time";
@@ -63,9 +64,11 @@ import {
   BusyBlock,
   blockLinePx,
   ClassBlock,
+  classBlockText,
   Ghost,
   laneStyle,
   MoreBlock,
+  moreBlockText,
   type NavProps,
   RemovedSlot,
   TravelBadge,
@@ -79,6 +82,7 @@ import {
   ghostLanesFor,
   ghostScrollDelta,
   MAX_GHOST_LANES,
+  type PlacedWalk,
   packDay,
   pillsWhileComparing,
   placePills,
@@ -295,10 +299,12 @@ export function Calendar() {
               <CalendarViewSwitch />
             </div>
           ) : null}
-          <UntimedStrip sections={model.untimed} onOpen={openCourse} />
           <OneHintAnnouncer id={oneHint} overlaps={overlaps} />
         </>
       }
+      // Under the week: whether a class has set times is known only once its
+      // department is in, and above the grid its arrival moved the week.
+      bottom={<UntimedStrip sections={model.untimed} onOpen={openCourse} />}
     >
       {(layout) => (
         <Grid
@@ -801,6 +807,15 @@ function Grid({
       ghostCourse,
     );
     const column = { ...unfolded, entries, ghosts };
+    // A badge goes only where it meets none of its block's words, which
+    // keep their top (`classBlockText`, `moreBlockText`; review round 15).
+    const textHeight = (e: Lane<Timed>) =>
+      Math.min(
+        layout.yOf(e.end) - layout.yOf(e.start),
+        textRoom(e, ghosts, layout.yOf, colWidth) ?? Number.POSITIVE_INFINITY,
+      );
+    const widthOf = (e: Lane<Timed>) =>
+      colWidth > 0 ? colWidth / e.lanes - 4 : null;
     const walks = placePills(
       pillsWhileComparing(column.pills, ghostCourse),
       entries,
@@ -808,7 +823,23 @@ function Grid({
       colWidth,
       pillScale,
       more,
-    );
+    ).flatMap((w): PlacedWalk[] => {
+      if (w.form !== "badge") return [w];
+      const target = entries.find((e) => e.key === w.target);
+      const folded = more.find((m) => m.key === w.target);
+      const corner =
+        target?.kind === "class"
+          ? classBlockText(target, widthOf(target), textHeight(target), true)
+              .badge
+          : folded
+            ? moreBlockText(folded, widthOf(folded), textHeight(folded), true)
+                .badge
+            : false;
+      // Its bottom corner where its words leave it room, else riding its
+      // top corner, else not drawn (Travel and Problems list it).
+      if (corner) return [w];
+      return w.over ? [{ ...w, box: w.over }] : [];
+    });
     return {
       column,
       col,

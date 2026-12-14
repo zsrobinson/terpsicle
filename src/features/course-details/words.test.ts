@@ -109,13 +109,14 @@ describe("meeting words", () => {
     );
   });
 
-  it("labels each meeting's kind compactly", () => {
+  it("says each meeting's kind as its whole word, never a piece of one", () => {
+    // Owner, review round 15: "Never 'Dis', 'Disc' or any fragment."
     expect(
       (["lecture", "discussion", "lab", "other"] as const).map(
-        (k) => meetingKindWords(k).short,
+        (k) => meetingKindWords(k).long,
       ),
-    ).toEqual(["Lec", "Dis", "Lab", "Mtg"]);
-    expect(meetingKindWords("discussion").long).toBe("Discussion");
+    ).toEqual(["Lecture", "Discussion", "Lab", "Meeting"]);
+    expect(Object.keys(meetingKindWords("discussion"))).toEqual(["long"]);
   });
 });
 

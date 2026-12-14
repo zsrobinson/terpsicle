@@ -13,6 +13,7 @@ import {
   POPUP_MOTION,
   POPUP_SCROLL,
   POSITIONER,
+  underBar,
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
@@ -155,7 +156,7 @@ function SelectContent({
         side={side}
         align={align}
         sideOffset={sideOffset}
-        collisionPadding={collisionPadding}
+        collisionPadding={underBar(collisionPadding)}
         {...POSITIONER}
         className={POPUP_LAYER}
       >

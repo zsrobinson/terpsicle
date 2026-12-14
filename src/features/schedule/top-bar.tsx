@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
-  type CSSProperties,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -173,7 +172,7 @@ function Credits() {
     <CreditsSlot
       ref={slot}
       fill={fill}
-      className="max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+      className="max-[1680px]:hidden [:root[data-bar-crowd]_[data-bar=schedule]_&]:hidden"
     >
       {label === null ? (
         <CreditsPlaceholder />
@@ -226,15 +225,15 @@ function useRememberedWidth(
 
 /**
  * Which of the problem count's shapes the window shows: a phone's (below
- * 768px, the head script's too), the glyph and number, or words from
- * 1536px.
+ * 768px, the head script's too), the glyph and number (or a quiet "No
+ * problems", with its words from 1280px), or words from 1536px. By the
+ * window's width alone, as the head script picks it (~/lib/boot-hints).
  */
-const problemsKey = (): SlotWidth =>
-  window.innerWidth < 768
-    ? "problems-c"
-    : window.innerWidth >= 1536
-      ? "problems-l"
-      : "problems-s";
+const problemsKey = (): SlotWidth => {
+  const width = window.innerWidth;
+  if (width < 768) return "problems-c";
+  return width >= 1536 ? "problems-l" : "problems-s";
+};
 
 /**
  * Whether what the problem count stands on is all in: the plan's seats
@@ -268,14 +267,6 @@ function useProblemsInputsIn(): boolean {
   const campusIn = !placed || campus === "ready" || campus === "error";
   return Boolean(seatsIn && changesIn && campusIn);
 }
-
-/**
- * The widest the problem count has been drawn this load, in each of its
- * shapes (`problemsKey`): its slot keeps at least that, so switching to a
- * schedule with a shorter count, none, or no courses moves nothing beside
- * it (the owner, review round 13).
- */
-const widestProblems: Partial<Record<SlotWidth, number>> = {};
 
 /** The problem count, which opens the Problems tab (~/components/workbench/status). */
 function ProblemsButton({ compact }: { compact: boolean }) {
@@ -323,34 +314,28 @@ function ProblemsButton({ compact }: { compact: boolean }) {
     const width = room.getBoundingClientRect().width;
     if (width <= 0) return;
     drawn.current = true;
-    const key = problemsKey();
-    widestProblems[key] = Math.max(widestProblems[key] ?? 0, Math.ceil(width));
   });
   useRememberedWidth(slot, problemsKey, fill);
-  const least = {
-    "--problems-least-c": px(widestProblems["problems-c"]),
-    "--problems-least-s": px(widestProblems["problems-s"]),
-    "--problems-least-l": px(widestProblems["problems-l"]),
-  } as CSSProperties;
   return (
     // Its place is the width it last had, from the first paint (the frame
     // snapshot; on a first visit its sizer's), so nothing moves as the
-    // count comes (docs/RULES.md, L6). It keeps at least a two-digit
-    // count's room (`ProblemsSizer`) and the widest it's been this load,
-    // the count at its end, so the room it leaves is the strip's free
-    // room. The glyph's below 1536px, where the term's plans need the
-    // room (as for the credits), and its words are its name and in its
-    // tooltip (ProblemsSlot): "No problems" too, its check alone there.
+    // count comes (docs/RULES.md, L6). Once the term has a count, it
+    // keeps a two-digit count's room (`ProblemsSizer`), the count at its
+    // end, and nothing drawn before (round 15: the bar is the window's
+    // width and the schedules', not what this load has shown). The glyph's
+    // below 1536px, where the term's plans need the room (as for the
+    // credits), and its words are its name and in its tooltip
+    // (ProblemsSlot); "No problems" says its words wherever they fit.
     <ProblemsSlot ref={slot} fill={fill}>
       <div
         data-problems-room=""
-        style={least}
-        className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1] max-md:min-w-(--problems-least-c) md:max-2xl:min-w-(--problems-least-s) 2xl:min-w-(--problems-least-l)"
+        className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1]"
       >
         <ProblemsSizer compact={compact} wordsFrom="2xl" always={counted} />
         {shows ? (
           <ProblemsStatus
             held
+            quiet={!counted}
             counts={counts}
             checking={checking}
             compact={compact}
@@ -363,6 +348,3 @@ function ProblemsButton({ compact }: { compact: boolean }) {
     </ProblemsSlot>
   );
 }
-
-/** A width for a custom property, or none. */
-const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`);

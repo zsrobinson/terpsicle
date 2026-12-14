@@ -4,8 +4,8 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { railButtonClass } from "~/components/workbench/rail-face";
 import { useAccount } from "~/features/auth/account-store";
-import { kindWord } from "~/features/calendar/entries";
-import { PILL_TONE, WALK_BADGE_CLASS } from "~/features/calendar/walk-face";
+import { BADGE_TONE, WALK_BADGE_CLASS } from "~/features/calendar/walk-face";
+import { meetingKindWords } from "~/features/course-details/words";
 import { TERM_TRIGGER } from "~/features/schedule/term-slot";
 import { mockCourse } from "~/fixtures";
 import { RADIUS } from "~/ui/radius";
@@ -184,16 +184,18 @@ describe("the sample scheduler", () => {
   const has = (el: Element | null, cls: string) =>
     cls.split(" ").every((c) => classes(el).includes(c));
 
-  it("says a discussion as the scheduler's narrow blocks do", () => {
-    // One short word on the landing and in the app (review round 12: it was
-    // "Dis" here, "dis" on the scheduler's narrow blocks).
+  it("says a discussion as the scheduler's blocks do: the whole word, or none", () => {
+    // Owner, review round 15: "'Dis': no cut words anywhere, demo or app."
+    // The app's whole word (course details' spelling), beside the code or
+    // on the line under it, which the block's width chooses
+    // (marketing.css); never a short form.
     const { container } = show(<Week state={START} />);
-    const kinds = [...container.querySelectorAll(".mk-block-kind")].map(
-      (el) => el.textContent,
-    );
+    const kinds = [...container.querySelectorAll("[data-kind]")];
     expect(kinds.length).toBeGreaterThan(0);
     for (const kind of kinds)
-      expect(kind).toBe(kindWord("discussion", "CMSC330", 90));
+      expect(kind.textContent).toBe(meetingKindWords("discussion").long);
+    expect(container.querySelector(".mk-kind-short")).toBeNull();
+    expect(container.textContent).not.toMatch(/\bDis\b/);
   });
 
   it("is drawn from the kit the scheduler is, with its corners by role", () => {
@@ -290,11 +292,11 @@ describe("the sample scheduler", () => {
     expect(WEEK_SOURCE).toMatch(
       /import \{[^}]*\bWalkBadgeFace\b[^}]*\} from "~\/features\/calendar\/walk-face"/,
     );
-    expect(WEEK_SOURCE).not.toMatch(/border-warn\/50/);
+    expect(WEEK_SOURCE).not.toMatch(/border-warn\/50|bg-warn|text-warn/);
     // its box and tight tone, and the tight icon the app draws.
     for (const b of badges) {
       expect(has(b, WALK_BADGE_CLASS)).toBe(true);
-      expect(has(b, PILL_TONE.tight)).toBe(true);
+      expect(has(b, BADGE_TONE.tight)).toBe(true);
       expect(b.querySelector("svg")?.getAttribute("class")).toContain(
         "lucide-triangle-alert",
       );

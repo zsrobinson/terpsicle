@@ -83,3 +83,28 @@ export const POSITIONER = {
   positionMethod: "fixed",
   "data-floating": "",
 } as const;
+
+/** A positioner's collision padding: one number, or per side. */
+type Padding =
+  | number
+  | Partial<Record<"top" | "right" | "bottom" | "left", number>>;
+
+/**
+ * `padding` with its top moved under the family bar: popovers and menus
+ * never cover the top bar (the owner, review round 15: the reviews
+ * popover started at y 27, over the bar's "/ Plan A"). The bar's bottom
+ * edge is where their room starts, read as one opens. A popup that opens
+ * from the bar opens under it anyway; on a page without the bar, the top
+ * is the window's.
+ */
+export function underBar(padding: Padding = 8): Padding {
+  const sides =
+    typeof padding === "number"
+      ? { top: padding, right: padding, bottom: padding, left: padding }
+      : padding;
+  if (typeof document === "undefined") return sides;
+  const bar = document.querySelector('[data-slot="app-bar"]');
+  const bottom = bar ? bar.getBoundingClientRect().bottom : 0;
+  if (bottom <= 0) return sides;
+  return { ...sides, top: Math.max(sides.top ?? 0, bottom + (sides.top ?? 0)) };
+}

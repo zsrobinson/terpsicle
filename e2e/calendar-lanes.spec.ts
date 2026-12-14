@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { MeetingKindSchema } from "../src/core/schema";
 import { encodeShare } from "../src/core/share/share";
+import { meetingKindWords } from "../src/features/course-details/words";
 
 // Every class on the week says something, whole (docs/RULES.md, T8):
 // side-by-side classes too narrow to name fold into one "+N" block, never
@@ -40,7 +42,9 @@ function blankOrCut(page: Page) {
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + 6);
       const covered = top && !b.contains(top) && top.closest('[data-ghost]');
       if (!b.innerText.trim()) { if (!covered) out.push(name + ': no words'); }
-      else if (/^\\d+$/.test(b.innerText.trim())) out.push(name + ': only "' + b.innerText.trim() + '"');
+      // A section's own number names it (review round 15: it's what's
+      // being chosen); any other bare number names nothing.
+      else if (/^\\d+$/.test(b.innerText.trim()) && b.innerText.trim() !== b.dataset.ghost) out.push(name + ': only "' + b.innerText.trim() + '"');
       for (const line of b.querySelectorAll('div, span')) {
         if (!line.innerText.trim() || line.children.length > 0) continue;
         const range = document.createRange();
@@ -92,7 +96,9 @@ test("a +N block lists what it folds, each opening its course", async ({
   const week = page.getByRole("region", { name: "Week calendar" });
   const more = week.locator('[data-day="M"] [data-more]').first();
   await expect(more).toBeVisible({ timeout: 30_000 });
-  await expect(more).toHaveText("+2");
+  // Its first class named, the rest counted (review round 15: it read
+  // only "+2").
+  await expect(more).toHaveText(/^[A-Z]{4}\s*\d{3}[A-Z]?\s*\+1$/);
   await expect(more).toHaveAccessibleName(/^2 more at this time: /);
   await more.click();
   const list = page.getByRole("dialog", { name: "Classes at this time" });
@@ -216,3 +222,189 @@ for (const width of [320, 390])
       });
       expect(under).toEqual([]);
     });
+
+// Review round 15: at 768px Tuesday 12pm and Thursday 9:30 drew a 30px
+// block reading only "+2". Every merged block names a class first
+// ("MATH240 +1"), from 768 to 1023px and on a 320px phone's course
+// details.
+const startsWithPlus = (page: Page) =>
+  page
+    .getByRole("region", { name: "Week calendar" })
+    .locator("button[data-course], [data-more], [data-ghost]")
+    .evaluateAll((all) =>
+      all.flatMap((b) => {
+        const text = (b as HTMLElement).innerText.trim();
+        return text.startsWith("+")
+          ? [`"${text}" (${b.getAttribute("aria-label")})`]
+          : [];
+      }),
+    );
+
+for (const width of [768, 800, 900, 1023])
+  test(`no block's words start with "+", at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a laptop's week");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/schedule/register?plan=${EIGHT}`);
+    const week = page.getByRole("region", { name: "Week calendar" });
+    await expect(week.locator("[data-more]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.evaluate("document.fonts.ready.then(() => true)");
+    await page.waitForTimeout(500);
+    expect(await startsWithPlus(page)).toEqual([]);
+  });
+
+test(`no block's words start with "+" on a 320px phone's course details, and every section says its number`, {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a small phone");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`/schedule/course/CMSC351?plan=${EIGHT}`);
+  const week = page.getByRole("region", { name: "Week calendar" });
+  await expect(week.locator("[data-ghost]").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.evaluate("document.fonts.ready.then(() => true)");
+  await page.waitForTimeout(500);
+  expect(await startsWithPlus(page)).toEqual([]);
+  // Owner, review round 15: two sections both read "CMSC" / "351", with
+  // no section number. The number is what's being chosen.
+  const unnumbered = await week
+    .locator("button[data-ghost]")
+    .evaluateAll((all) =>
+      all.flatMap((g) => {
+        const section = g.querySelector("[data-ghost-section]");
+        return section && (section as HTMLElement).innerText.trim()
+          ? []
+          : [(g as HTMLElement).innerText.replace(/\s+/g, " ").trim()];
+      }),
+    );
+  expect(unnumbered).toEqual([]);
+});
+
+// Owner, review round 15: "'Dis': no cut words anywhere, demo or app. A
+// block label shows whole words only." A class's kind is its whole word
+// (the app's own, so a new kind is covered), beside its code, else on the
+// line under it, else not at all, its label and tooltip saying it.
+const KIND_WORDS = MeetingKindSchema.options.map(
+  (k) => meetingKindWords(k).long,
+);
+
+/** Every block whose words hold a piece of a kind ("Dis", "Disc", "Lec"). */
+function kindFragments(page: Page) {
+  return page
+    .getByRole("region", { name: "Week calendar" })
+    .locator("button[data-course], [data-more], [data-ghost]")
+    .evaluateAll(
+      (all, kinds) =>
+        all.flatMap((b) => {
+          const words = (b as HTMLElement).innerText.split(/[^A-Za-z]+/);
+          const bad = words.filter(
+            (w) =>
+              w.length >= 2 &&
+              !kinds.includes(w) &&
+              kinds.some((k) => k.startsWith(w)),
+          );
+          const kind = b.querySelector<HTMLElement>("[data-kind]");
+          if (kind && !kinds.includes(kind.innerText.trim()))
+            bad.push(kind.innerText);
+          return bad.length
+            ? [
+                `${b.getAttribute("aria-label")?.slice(0, 40)}: ${bad.join(", ")}`,
+              ]
+            : [];
+        }),
+      KIND_WORDS,
+    );
+}
+
+for (const width of [390, 768, 1024, 1280, 1440, 1920])
+  test(`no block says a piece of its kind, at ${width}px`, {
+    tag: width < 600 ? "@phone" : "@critical",
+  }, async ({ page, isMobile }) => {
+    test.skip(isMobile !== width < 600, "one project per width");
+    for (const height of [900, 560]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/schedule?plan=${EIGHT}`);
+      if (isMobile)
+        await page
+          .getByRole("radio", { name: /^Week/ })
+          .click({ timeout: 30_000 });
+      await expect(
+        page
+          .getByRole("region", { name: "Week calendar" })
+          .locator("[data-course]")
+          .first(),
+      ).toBeVisible({ timeout: 30_000 });
+      await page.evaluate("document.fonts.ready.then(() => true)");
+      await page.waitForTimeout(400);
+      expect(await kindFragments(page), `${width}x${height}`).toEqual([]);
+    }
+  });
+
+test("no block says a piece of its kind on a 320px phone's course details", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a small phone");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`/schedule/course/ECON200?plan=${EIGHT}`);
+  await expect(
+    page
+      .getByRole("region", { name: "Week calendar" })
+      .locator("[data-ghost]")
+      .first(),
+  ).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(400);
+  expect(await kindFragments(page)).toEqual([]);
+});
+
+/** Friday's ECON200 discussion beside ENGL101: its code, kind and label. */
+async function econFriday(page: Page) {
+  const block = page
+    .getByRole("region", { name: "Week calendar" })
+    .locator('[data-day="F"] button[data-course="ECON200"]');
+  await expect(block).toBeVisible({ timeout: 30_000 });
+  await page.evaluate("document.fonts.ready.then(() => true)");
+  await page.waitForTimeout(400);
+  return block;
+}
+
+test("a kind that doesn't fit beside its code goes whole on the line under it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a laptop's week");
+  // Two classes side by side at 1280: "ECON200" and "Discussion" don't
+  // share one line (it said "Dis"), but the block has a second line.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/schedule?plan=${EIGHT}`);
+  const block = await econFriday(page);
+  const kind = block.locator("[data-kind]");
+  await expect(kind).toHaveText("Discussion");
+  const code = await block.locator("[data-code-line]").last().boundingBox();
+  const word = await kind.boundingBox();
+  expect(word && code && word.y >= code.y + code.height - 0.5).toBe(true);
+  // Whole inside the block.
+  const box = await block.boundingBox();
+  expect(word && box && word.x + word.width <= box.x + box.width).toBe(true);
+});
+
+test("a block with one line shows its code alone, its label saying the kind", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a laptop's week");
+  // A short window at 1440: a 30px block with one line, where "Dis"
+  // stood beside the code.
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await page.goto(`/schedule?plan=${EIGHT}`);
+  const block = await econFriday(page);
+  await expect(block.locator("[data-code-line]").first()).toBeVisible();
+  await expect(block.locator("[data-kind]")).toHaveCount(0);
+  expect((await block.innerText()).replace(/\s+/g, "")).toMatch(/^ECON200/);
+  expect(await block.innerText()).not.toMatch(/Dis/);
+  await expect(block).toHaveAccessibleName(/ECON200 \d{4} discussion/);
+});

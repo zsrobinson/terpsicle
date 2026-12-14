@@ -50,7 +50,7 @@ test("the main schedule is marked, a draft says so, and Make main schedule has U
   await expect(line).toContainText(
     "Your main schedule for Spring 2027 is Schedule A.",
   );
-  await line.getByRole("button", { name: "Make Schedule B main" }).click();
+  await line.getByRole("button", { name: "Make main schedule" }).click();
   await expect(toast(page)).toContainText(
     "Schedule B is your main schedule for Spring 2027",
   );
@@ -124,3 +124,82 @@ test("Generate starts from the four-year plan's semester and generates", async (
   // What was asked for, pinned over the results.
   await expect(page.getByText("1 course + Any CMSC 400-level")).toBeVisible();
 });
+
+// Review round 15: "Make Engineering heavy option (copy) main" wrapped to
+// two lines, 42px, at the 320px sidebar. Control labels never wrap: the
+// button says "Make main schedule", one line, on Courses and Register,
+// at 768 and 1280 with the sidebar at its narrowest.
+for (const width of [768, 1280])
+  test(`a draft's Make main schedule is one line at the 320px sidebar, at ${width}px`, async ({
+    page,
+  }) => {
+    // Schedule B opened where its tab shows, then the window at its width.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/schedule/courses?demo=1");
+    const planB = tabs(page).getByRole("button", {
+      name: "Schedule B",
+      exact: true,
+    });
+    await expect(planB).toBeVisible({ timeout: 20_000 });
+    await planB.click();
+    await expect(
+      page.getByRole("heading", { name: "Schedule B Draft" }),
+    ).toBeVisible();
+    await page.setViewportSize({ width, height: 900 });
+    // At 768 the sidebar is 320px and fixed; at 1280 it's dragged there.
+    const handle = page.getByRole("separator", { name: "Sidebar width" });
+    if (width >= 1024) {
+      await handle.focus();
+      await page.keyboard.press("Home");
+    }
+    await page.mouse.move(width - 40, 880);
+    for (const view of ["courses", "register"]) {
+      if (view === "register")
+        await page
+          .getByRole("navigation", { name: "Sidebar tabs" })
+          .getByRole("button", { name: "Register" })
+          .click();
+      // The tab on screen's: Courses stays mounted under Register.
+      const line = page.getByTestId("draft-line").filter({ visible: true });
+      const button = line.getByRole("button", { name: "Make main schedule" });
+      await expect(button).toBeVisible();
+      // Every control in the row: one line of words, never wrapped.
+      const controls = await line.evaluate((el) =>
+        [...el.querySelectorAll("button, a")].map((c) => {
+          const range = document.createRange();
+          range.selectNodeContents(c);
+          const tops = new Set(
+            [...range.getClientRects()]
+              .filter((r) => r.width > 0)
+              .map((r) => Math.round(r.top)),
+          );
+          return {
+            words: (c as HTMLElement).innerText,
+            lines: tops.size,
+            height: Math.round(c.getBoundingClientRect().height),
+          };
+        }),
+      );
+      // Settled: the sidebar slides to its new width as the window changes
+      // (styles.css, `[data-slide-panel]`); measured mid-slide it read 321.
+      await expect
+        .poll(
+          async () =>
+            Math.round(
+              (
+                await page
+                  .getByRole("complementary", { name: "Sidebar" })
+                  .boundingBox()
+              )?.width ?? 0,
+            ),
+          { message: view },
+        )
+        .toBe(320);
+      const make = controls.find((c) => c.words === "Make main schedule");
+      expect(make, JSON.stringify(controls)).toBeDefined();
+      expect(make?.lines, `${view}: ${JSON.stringify(make)}`).toBe(1);
+      expect(make?.height, `${view}: ${JSON.stringify(make)}`).toBe(28);
+      for (const c of controls)
+        expect(c.lines, `${view}: ${JSON.stringify(c)}`).toBe(1);
+    }
+  });

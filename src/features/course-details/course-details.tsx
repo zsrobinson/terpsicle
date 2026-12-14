@@ -63,6 +63,8 @@ export function CourseDetails({
   jumpTo = null,
   onOpenCourse,
   children,
+  wrapFacts = (facts) => facts,
+  wrapGrades = (grades) => grades,
 }: {
   course: DetailsCourse;
   /** The term the facts are from: Testudo's page for it is a way out. */
@@ -83,6 +85,13 @@ export function CourseDetails({
   jumpTo?: CourseDetailsTab | null;
   onOpenCourse: (code: CourseCode) => void;
   children: (api: DetailsApi) => ReactNode;
+  /**
+   * Where the facts card or the Grades section may stand in for itself
+   * (Plan's course details: a section that arrives after the panel is
+   * drawn waits behind one line until it's asked for).
+   */
+  wrapFacts?: (facts: ReactNode) => ReactNode;
+  wrapGrades?: (grades: ReactNode) => ReactNode;
 }) {
   const ptLoading =
     planetTerp.state === "loading" || planetTerp.state === "idle";
@@ -119,7 +128,7 @@ export function CourseDetails({
         mark={mark}
         action={action}
         aside={aside}
-        facts={
+        facts={wrapFacts(
           <CourseFacts
             course={course}
             offering={offering}
@@ -128,8 +137,8 @@ export function CourseDetails({
             seats={seats}
             foot={seatsFoot}
             strip={strip}
-          />
-        }
+          />,
+        )}
         aboutOpen={aboutOpen}
         onAbout={(open) => {
           if (open) track("course_details_tab", { tab: "about" });
@@ -138,28 +147,30 @@ export function CourseDetails({
         onOpenCourse={onOpenCourse}
       />
       {children({ jumpToGrades })}
-      <section
-        ref={gradesRef}
-        aria-label="Grades"
-        className="scroll-mt-0"
-        data-testid="grades"
-      >
-        <SectionHeader
-          sticky
-          title="Grades"
-          count={gradesSourceWords(planetTerp.source?.gradesThrough ?? null)}
-        />
-        <div className="px-4 pt-3">
-          <Grades
-            course={course}
-            planetTerp={planetTerp.data}
-            loading={ptLoading}
-            failed={planetTerp.state === "error"}
-            onRetry={planetTerp.retry}
-            stale={stale}
+      {wrapGrades(
+        <section
+          ref={gradesRef}
+          aria-label="Grades"
+          className="scroll-mt-0"
+          data-testid="grades"
+        >
+          <SectionHeader
+            sticky
+            title="Grades"
+            count={gradesSourceWords(planetTerp.source?.gradesThrough ?? null)}
           />
-        </div>
-      </section>
+          <div className="px-4 pt-3">
+            <Grades
+              course={course}
+              planetTerp={planetTerp.data}
+              loading={ptLoading}
+              failed={planetTerp.state === "error"}
+              onRetry={planetTerp.retry}
+              stale={stale}
+            />
+          </div>
+        </section>,
+      )}
       <WaysOut code={course.code} termId={termId} />
     </PanelBody>
   );

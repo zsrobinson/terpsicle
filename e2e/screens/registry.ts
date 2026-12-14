@@ -1744,18 +1744,6 @@ export type KnownFailure = {
   reason: string;
 };
 
-/** The scheduler's routes, each with its workbench. */
-const SCHEDULER = [
-  ...new Set(
-    SCREENS.map((s) => s.route).filter((r) => r.startsWith("/schedule")),
-  ),
-];
-
-/** Plan's routes. */
-const PLAN = [
-  ...new Set(SCREENS.map((s) => s.route).filter((r) => r.startsWith("/plan"))),
-];
-
 export const KNOWN_FAILURES: readonly KnownFailure[] = [
   // What's left of layout shift after the first run's fixes: content that
   // arrives after the first paint and moves what's drawn. Each waits on its
@@ -1766,7 +1754,8 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
   // A room that already has messages (the reaction picker's, from the
   // capture before it) can shift on a phone as its history lands: the day
   // line, the join line and the newest message come in after the first
-  // paint. The empty room doesn't. Waits on the room's own loading fix.
+  // paint. The empty room doesn't. Waits on the room's own loading fix:
+  // PR 4 (Chat) fixes it and removes this entry (the owner, review round 15).
   {
     route: "/chat/$course/$room",
     state: "reaction picker",
@@ -1774,50 +1763,17 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     check: "cls",
     reason: "a phone's room with history shifts as its messages arrive",
   },
-  // The scheduler's workbench settles as its data loads: the calendar moves
-  // down 50px on a desktop, a phone's sheet and lists move as their rows
-  // come (§6.8 row 6: the grid's fixed position and the phone drawer). The
-  // phone workbench's PR rests the drawer at peek on arrival rather than
-  // raising it as the page loads, which should clear the phone's half; it
-  // stays listed until a run shows that (the summary lists it unseen).
-  ...SCHEDULER.map(
-    (route): KnownFailure => ({
-      route,
-      check: "cls",
-      reason: "the scheduler's calendar and lists move as its data loads",
-    }),
-  ),
-  // A phone's week draws a block narrower than a course code: "CMSC" loses
-  // 9px. How a block shortens its words is the calendar's design.
+  // The same bug in an empty room: about 2.2s in, the room's rows (44px)
+  // move up 122px as what's above them lands, now and then (review round
+  // 15, Screens). PR 4 (Chat) fixes it with the room's loading and removes
+  // this entry with the one above (the owner, review round 15).
   {
-    route: "/schedule/course/$code",
-    state: "long title",
+    route: "/chat/$course/$room",
+    state: "empty room",
     viewport: "phone",
-    check: "clipped",
-    reason: "a phone's week blocks are narrower than a course code",
+    check: "cls",
+    reason: "a phone's empty room shifts as its contents land; PR 4",
   },
-  // Plan: the sidebar opens after the page hydrates, pushing the board
-  // 359px right on a desktop (Import, a reading page, draws no board).
-  ...PLAN.filter((route) => route !== "/plan/import").map(
-    (route): KnownFailure => ({
-      route,
-      check: "cls",
-      reason: "Plan's sidebar opens after hydrating and pushes the board",
-    }),
-  ),
-  // Pages whose content arrives late and pushes what's below it.
-  ...(
-    [
-      ["/reviews", "signed out", "Reviews' list moves down as it loads"],
-    ] as const
-  ).map(
-    ([route, state, why]): KnownFailure => ({
-      route,
-      state,
-      check: "cls",
-      reason: `${why}; its own fix`,
-    }),
-  ),
 ];
 
 /** A capture's name, the same in test titles, findings and pictures. */

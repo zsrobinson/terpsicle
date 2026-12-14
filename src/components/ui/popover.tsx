@@ -2,7 +2,13 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import * as React from "react";
-import { POPUP_CARD, POPUP_LAYER, POPUP_MOTION, POSITIONER } from "./popup";
+import {
+  POPUP_CARD,
+  POPUP_LAYER,
+  POPUP_MOTION,
+  POSITIONER,
+  underBar,
+} from "./popup";
 import { focusBackQuietly, noteOpener } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
 
@@ -124,7 +130,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         // Keeps popovers off the screen's edge on phones.
-        collisionPadding={collisionPadding}
+        collisionPadding={underBar(collisionPadding)}
         {...POSITIONER}
         className={POPUP_LAYER}
       >

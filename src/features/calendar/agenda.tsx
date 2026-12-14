@@ -8,7 +8,7 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
   type Connection,
   type CourseCode,
@@ -463,13 +463,17 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 }
 
 /**
- * The walk between two classes: "~8 min walk · 15 min between", and in
- * words when it's tight or can't be made (never color alone), in the tone
- * Travel and Problems give it: amber when tight, red when there isn't
- * enough time (review round 14: it was amber for both). From a class
- * other than the card above, it names it: "From ENGL101 · ~15 min walk".
- * An estimate, so "~" and "About". Opens the connection's details, as the
- * grid's pill does.
+ * The walk between two classes, on one line from 320 to 430px, its icon
+ * at one left edge whatever the verdict (owner, review round 15: lines
+ * wrapped an orphan "time" or "Tight", 32px tall, and a tight line's
+ * words started 17px right of a fine one's). The words are the longest
+ * form that fits, as measured (`OneLine`): "~8 min walk · 10 min between
+ * · Tight", else "~8 of 10 min · Tight", from a class other than the card
+ * above with its code ("From ENGL101 · …", else "ENGL101 · …", else at
+ * 320px "ENGL101 · Not enough time", its minutes a tap away). Tight and
+ * not enough time are said in words, the verdict's icon and its tone
+ * (Travel's and Problems'), never colour alone. An estimate, so "~" and
+ * "About". Opens the connection's details, as the grid's pill does.
  */
 function WalkLine({
   connection: c,
@@ -478,13 +482,63 @@ function WalkLine({
   connection: Connection;
   from: CourseCode | null;
 }) {
-  const known = c.walkMinutes !== null;
   const worry = c.verdict === "tight" || c.verdict === "insufficient";
   const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
-  const Icon = c.verdict === "insufficient" ? CircleX : TriangleAlert;
+  const Icon = !worry
+    ? Footprints
+    : c.verdict === "insufficient"
+      ? CircleX
+      : TriangleAlert;
+  const walk = c.walkMinutes;
+  const about = (
+    <>
+      <span aria-hidden="true">~</span>
+      <span className="sr-only">About </span>
+    </>
+  );
+  const tail = verdict ? ` · ${verdict}` : "";
+  const origin = (long: boolean) =>
+    from ? (
+      <>
+        {long ? "From " : ""}
+        <span className="ident">{from}</span> ·{" "}
+      </>
+    ) : null;
+  const forms: ReactNode[] =
+    walk === null
+      ? [`${c.from.building} to ${c.to.building}: no walk time`]
+      : [
+          <>
+            {origin(true)}
+            {about}
+            {walk} min walk · {c.gapMinutes} min between{tail}
+          </>,
+          <>
+            {origin(true)}
+            {about}
+            {walk} of {c.gapMinutes} min{tail}
+          </>,
+          <>
+            {origin(false)}
+            {about}
+            {walk} of {c.gapMinutes} min{tail}
+          </>,
+          // The narrowest phone, from another class: where from and the
+          // verdict; its minutes are a tap away.
+          ...(from && verdict
+            ? [
+                <>
+                  <span className="ident">{from}</span> · {verdict}
+                  <span className="sr-only">
+                    , about {walk} of {c.gapMinutes} min
+                  </span>
+                </>,
+              ]
+            : []),
+        ];
   return (
     // Under the cards, past the time column.
-    <div className="flex gap-2">
+    <div className="flex min-w-0 gap-2">
       <span aria-hidden="true" className="w-12 shrink-0" />
       <WithTooltip label="See the walk's details">
         <button
@@ -495,32 +549,54 @@ function WalkLine({
           data-from={`${c.from.sectionKey}@${c.from.time}`}
           data-to={`${c.to.sectionKey}@${c.to.time}`}
           className={cn(
-            "hit my-1 flex min-h-8 items-center gap-1.5 self-start px-1.5 text-left text-xs",
+            "hit my-1 flex min-h-8 min-w-0 max-w-full items-center gap-1.5 self-start px-1.5 text-left text-xs",
             RADIUS.control,
             worry ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
-          {worry ? <Icon size={14} aria-hidden="true" /> : null}
-          <Footprints size={14} aria-hidden="true" />
-          {known ? (
-            <span>
-              {from ? (
-                <>
-                  From <span className="ident">{from}</span> ·{" "}
-                </>
-              ) : null}
-              <span aria-hidden="true">~</span>
-              <span className="sr-only">About </span>
-              {c.walkMinutes} min walk · {c.gapMinutes} min between
-              {verdict ? ` · ${verdict}` : ""}
-            </span>
-          ) : (
-            <span>
-              {c.from.building} to {c.to.building}: no walk time
-            </span>
-          )}
+          <Icon size={14} aria-hidden="true" className="shrink-0" />
+          <OneLine forms={forms} />
         </button>
       </WithTooltip>
     </div>
+  );
+}
+
+/**
+ * The first of `forms` that fits its line whole, as laid out: each is
+ * tried in order before the browser paints, and the room it's weighed in
+ * is the line's own, so a phone turned or a window resized weighs them
+ * again. Never wrapped, never cut while a shorter form fits.
+ */
+function OneLine({ forms }: { forms: readonly ReactNode[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pick, setPick] = useState(0);
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setRoom(el.parentElement?.parentElement?.clientWidth ?? 0),
+    );
+    if (el.parentElement?.parentElement)
+      observer.observe(el.parentElement.parentElement);
+    return () => observer.disconnect();
+  }, []);
+  // A new room: weigh them again from the longest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `room` is the trigger
+  useLayoutEffect(() => setPick(0), [room]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || pick >= forms.length - 1) return;
+    if (el.scrollWidth > el.clientWidth + 0.5) setPick(pick + 1);
+  });
+  return (
+    <span
+      ref={ref}
+      className="min-w-0 overflow-hidden whitespace-nowrap"
+      data-walk-form={pick}
+    >
+      {forms[pick]}
+    </span>
   );
 }

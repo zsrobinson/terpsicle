@@ -109,12 +109,12 @@ export function FeedbackButton({
             className={cn(
               iconOnly ? BAR_ICON_BUTTON : BAR_BUTTON,
               // A tablet's bar gives its context the room, and so does a
-              // scheduler's bar whose schedule tabs need it (level 3,
+              // scheduler's bar whose schedule tabs need it (level 4,
               // ~/features/schedule/bar-room): an icon then. It keeps its
               // word wherever the bar has room for it, from 1100px (the
               // owner, review round 14: an icon at 1920 beside free room).
               !iconOnly &&
-                "max-[1099px]:size-7 max-[1099px]:px-0 [:root[data-bar-crowd~='3']_&]:size-7 [:root[data-bar-crowd~='3']_&]:px-0",
+                "max-[1099px]:size-7 max-[1099px]:px-0 [:root[data-bar-crowd~='4']_[data-bar=schedule]_&]:size-7 [:root[data-bar-crowd~='4']_[data-bar=schedule]_&]:px-0",
               className,
             )}
           >
@@ -123,7 +123,7 @@ export function FeedbackButton({
               // Its name stays "Feedback" at every width.
               <span
                 data-feedback-word=""
-                className="max-[1099px]:sr-only [:root[data-bar-crowd~='3']_&]:sr-only"
+                className="max-[1099px]:sr-only [:root[data-bar-crowd~='4']_[data-bar=schedule]_&]:sr-only"
               >
                 Feedback
               </span>

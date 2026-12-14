@@ -557,6 +557,73 @@ test("the help line: said once, politely, with focus left where it was; the Life
   await browser.close();
 });
 
+// Review round 15: a room's tooltip sat beside its name, over the right
+// 14px of its own row, at 768 and 1280. A tooltip never lies over its own
+// trigger (6px off it), and a row's one control is the row; nor over
+// another room's row.
+for (const width of [768, 1280])
+  test(`a room's tooltip is 6px off its row and over no other, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the list beside the room");
+    test.slow();
+    await page.setViewportSize({ width, height: 900 });
+    await signInNewUser(page, "/chat");
+    await syncPlan(page, "tstudent");
+    await page.reload();
+    const list = page.getByRole("list", { name: "Your classes" });
+    await expect(list.locator("[data-room-row]").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const rows = list.locator("[data-room-row]");
+    const tip = page.getByRole("tooltip");
+    const bad: string[] = [];
+    for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
+      const row = rows.nth(i);
+      await page.mouse.move(width - 10, 890);
+      await expect(tip).toHaveCount(0);
+      const name = row.getByRole("button").first();
+      const box = await name.boundingBox();
+      if (!box) continue;
+      await page.mouse.move(box.x + 8, box.y + box.height / 2);
+      await expect(tip).toBeVisible();
+      await page.waitForTimeout(150);
+      const look = await row.evaluate((el) => {
+        const t = document
+          .querySelector("[role=tooltip]")
+          ?.getBoundingClientRect();
+        if (!t) return null;
+        const r = el.getBoundingClientRect();
+        const gap = Math.max(
+          r.top - t.bottom,
+          t.top - r.bottom,
+          r.left - t.right,
+          t.left - r.right,
+        );
+        const over = [
+          ...(el.closest("ul")?.querySelectorAll("[data-room-row]") ?? []),
+        ]
+          .filter((o) => o !== el)
+          .filter((o) => {
+            const b = o.getBoundingClientRect();
+            return (
+              Math.min(t.right, b.right) - Math.max(t.left, b.left) > 0.5 &&
+              Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 0.5
+            );
+          }).length;
+        return {
+          gap: Math.round(gap * 10) / 10,
+          over,
+          room: el.getAttribute("data-room-row"),
+        };
+      });
+      if (!look) continue;
+      if (look.gap < 5.5 || look.over > 0) bad.push(JSON.stringify(look));
+    }
+    expect(bad).toEqual([]);
+  });
+
 test("course details in the scheduler lead to the course's chat", async ({
   page,
   isMobile,

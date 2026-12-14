@@ -208,6 +208,43 @@ describe("chooseTooltipPlace", () => {
     expect(place).toMatchObject({ side: "bottom", offset: 6 + 393 - 350 });
   });
 
+  // Review round 15: the facts as rows, "Avg GPA" between "Offered" and
+  // "Open seats". Above it covered no control but lay over the Offered row.
+  it("takes a side clear of its list's other rows where one is clear of controls too", () => {
+    const gpa = { left: 78, top: 290, right: 405, bottom: 322 };
+    const rows = [
+      { left: 78, top: 248, right: 405, bottom: 290 },
+      { left: 78, top: 322, right: 405, bottom: 354 },
+    ];
+    const facts = { left: 78, top: 248, right: 405, bottom: 380 };
+    const place = chooseTooltipPlace(
+      gpa,
+      { width: 296, height: 28 },
+      region,
+      [],
+      {},
+      facts,
+      rows,
+    );
+    expect(place).toMatchObject({ side: "bottom", offset: 6 + 380 - 322 });
+  });
+
+  it("still lies over another row rather than a control", () => {
+    const gpa = { left: 78, top: 290, right: 405, bottom: 322 };
+    const rows = [{ left: 78, top: 248, right: 405, bottom: 290 }];
+    const below = [{ left: 78, top: 328, right: 405, bottom: 356 }];
+    const place = chooseTooltipPlace(
+      gpa,
+      { width: 296, height: 28 },
+      region,
+      below,
+      {},
+      undefined,
+      rows,
+    );
+    expect(place).toMatchObject({ side: "top", offset: 6 });
+  });
+
   it("covers the fewest it can without a card to clear", () => {
     const place = chooseTooltipPlace(cell, size, region, controls, {});
     expect(place?.offset).toBeLessThanOrEqual(6);
@@ -276,24 +313,42 @@ describe("chooseTooltipPlace", () => {
     expect(place).toMatchObject({ side: "left", align: "center" });
   });
 
-  it("counts a control it only touches as clear, and one it overlaps by more as covered", () => {
-    // Generate's rows: exactly a tooltip's height between one row's chip
-    // and the next row's, the Remove beside each.
-    const remove = { left: 377, top: 228, right: 405, bottom: 256 };
-    const rows = [
-      { left: 276, top: 172, right: 373, bottom: 200 },
-      { left: 377, top: 172, right: 405, bottom: 200 },
-      { left: 276, top: 228, right: 373, bottom: 256 },
-      { left: 276, top: 284, right: 373, bottom: 312 },
-      { left: 377, top: 284, right: 405, bottom: 312 },
-    ];
+  // Review round 15 (the owner): in a dense row, another side at 6px wins
+  // over a closer gap; 2px only where no side keeps 6px; never less.
+  const dense = { left: 300, top: 228, right: 328, bottom: 256 };
+  const tip = { width: 120, height: 28 };
+  // Above: clear at 2px (198–226), not at 6px (194–222). Below: never.
+  const above = { left: 250, top: 170, right: 380, bottom: 196 };
+  const below = { left: 250, top: 260, right: 380, bottom: 288 };
+
+  it("takes another side at 6px before a closer gap on its own", () => {
+    const place = chooseTooltipPlace(dense, tip, region, [above, below], {});
+    expect(place).toMatchObject({ side: "left", offset: 6 });
+  });
+
+  it("comes to 2px only where no side keeps 6px", () => {
+    const left = { left: 150, top: 228, right: 296, bottom: 256 };
     const place = chooseTooltipPlace(
-      remove,
-      { width: 126, height: 28 },
+      dense,
+      tip,
       region,
-      rows,
+      [above, below, left],
       {},
     );
-    expect(place).toMatchObject({ side: "top", offset: 0 });
+    expect(place).toMatchObject({ side: "top", offset: 2 });
+  });
+
+  it("never comes closer than 2px, even where touching would clear a neighbour", () => {
+    // Only a tooltip touching its trigger (200–228) would clear this one.
+    const tight = { ...above, bottom: 200 };
+    const left = { left: 150, top: 228, right: 296, bottom: 256 };
+    const place = chooseTooltipPlace(
+      dense,
+      tip,
+      region,
+      [tight, below, left],
+      {},
+    );
+    expect(place?.offset).toBeGreaterThanOrEqual(2);
   });
 });

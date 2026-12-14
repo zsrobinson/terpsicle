@@ -5,6 +5,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
+import { create } from "zustand";
 import {
   type FourYearCourses,
   fourYearCourses,
@@ -88,6 +89,32 @@ export function useFourYearFacts<T>(select: (facts: FourYearFacts) => T): T {
   return select(facts);
 }
 
+/**
+ * Whether the term list has had its say: in, failed, or waiting on a
+ * network that isn't there. What a semester's foot holds ("View
+ * schedule", `useFoot`) turns on it, so the semesters wait for it rather
+ * than draw a guess and take it back: Fall 2026's "View schedule" stood
+ * in until the list said Testudo doesn't list it, and Year 1 shrank 32px
+ * (review round 15's Screens).
+ */
+export function useTermListSettled(): boolean {
+  const source = usePublishedSource((s) => s.source);
+  const gaveUp = useSourceGaveUp((s) => s.gaveUp);
+  const q = useQuery(termsQuery(source));
+  // Not before the page's data is connected: a list read without it was
+  // the empty one, and the guess it made was taken back (review round 15).
+  if (source === null) return gaveUp;
+  return (
+    q.data !== undefined ||
+    q.status === "error" ||
+    q.failureCount > 0 ||
+    q.fetchStatus === "paused"
+  );
+}
+
+/** The page's published data couldn't be connected (`startFourYear`). */
+const useSourceGaveUp = create<{ gaveUp: boolean }>(() => ({ gaveUp: false }));
+
 /** The calendars that loaded; a term without one (yet) is left out. */
 function publishedCalendars(
   results: UseQueryResult<AcademicCalendar>[],
@@ -132,7 +159,11 @@ export function startFourYear(): Promise<void> {
     const db = await openDb();
     pageDb = db;
     const docs = useFourYear.getState().start(db);
-    await pageSource();
+    await pageSource().catch((error: unknown) => {
+      // No published data this page: the semesters stop waiting on it.
+      useSourceGaveUp.setState({ gaveUp: true });
+      throw error;
+    });
     await docs;
   })();
   return started;

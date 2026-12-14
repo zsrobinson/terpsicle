@@ -12,6 +12,7 @@ import {
   MENU_SEPARATOR,
   POPUP_LAYER,
   POSITIONER,
+  underBar,
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
@@ -65,7 +66,7 @@ function DropdownMenuContent({
         align={align}
         alignOffset={alignOffset}
         // Keeps menus off the screen's edge on phones.
-        collisionPadding={collisionPadding}
+        collisionPadding={underBar(collisionPadding)}
         {...POSITIONER}
         className={POPUP_LAYER}
       >
@@ -291,7 +292,7 @@ function DropdownMenuSubContent({
       <MenuPrimitive.Positioner
         sideOffset={sideOffset}
         alignOffset={alignOffset}
-        collisionPadding={collisionPadding}
+        collisionPadding={underBar(collisionPadding)}
         {...POSITIONER}
         className={POPUP_LAYER}
       >

@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { MeetingKindSchema } from "../src/core/schema";
 import { encodeShare } from "../src/core/share/share";
-import { openScheduleTool } from "./sidebar";
+import { meetingKindWords } from "../src/features/course-details/words";
+import { openScheduleTool, raiseDrawer } from "./sidebar";
 
 // Course details and the Courses tab at the sidebar's narrowest and default
 // widths, on `pnpm dev:mock` (docs/RULES.md, R-C and R-E): neighbours wrap
@@ -1350,3 +1352,212 @@ for (const width of [390, 768, 1024, 1280])
           `"${line.words}" in ${line.block} at ${width}x${line.height}`,
         ).toBeLessThanOrEqual(0.5);
     });
+
+// Review round 15: at 1680 the reviews popover started at y 27, over the
+// bar (which ends at 48), hiding "/ Plan A". Popovers and menus never
+// cover the top bar: the bar's bottom edge is where their room starts.
+for (const [width, height] of [
+  [1680, 724],
+  [1280, 720],
+  [1440, 900],
+] as const)
+  test(`an instructor's reviews popover stays under the bar, at ${width}×${height}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await page.setViewportSize({ width, height });
+    await page.goto("/schedule/course/CMSC351?demo=1");
+    const buttons = page
+      .getByRole("complementary", { name: "Sidebar" })
+      .getByRole("button", { name: "Reviews", exact: true });
+    await expect(buttons.first()).toBeVisible({ timeout: 20_000 });
+    const bar = await page.locator('[data-slot="app-bar"]').boundingBox();
+    if (!bar) throw new Error("no bar");
+    const bad: string[] = [];
+    const count = await buttons.count();
+    for (let i = 0; i < count; i++) {
+      const button = buttons.nth(i);
+      await button.scrollIntoViewIfNeeded();
+      await button.click();
+      const popup = page.getByRole("dialog", { name: /'s reviews$/ });
+      await expect(popup).toBeVisible();
+      await page.waitForTimeout(300);
+      const box = await popup.boundingBox();
+      if (box && box.y < bar.y + bar.height)
+        bad.push(
+          `${i}: top ${Math.round(box.y)} over the bar's ${bar.y + bar.height}`,
+        );
+      await page.keyboard.press("Escape");
+      await expect(popup).toHaveCount(0);
+    }
+    expect(bad).toEqual([]);
+  });
+
+// Owner, review round 15: "no cut words anywhere, demo or app. … Never
+// 'Dis', 'Disc' or any fragment." A section row says its meeting's kind as
+// the whole word ("Discussion"), on its line, never cut or wrapped, or
+// not at all where the row can't hold it; its name and the section's
+// details still say it.
+const KIND_WORDS = MeetingKindSchema.options.map(
+  (k) => meetingKindWords(k).long,
+);
+
+async function sectionKinds(page: Page) {
+  return page.locator("[data-meeting-lines]").evaluateAll(
+    (boxes, words) =>
+      boxes.flatMap((box) =>
+        [...box.querySelectorAll<HTMLElement>("[data-line]")].flatMap(
+          (line) => {
+            // Its kind: marked, or (as it was) the line's first, small word.
+            const kind = line.querySelector<HTMLElement>(
+              ":scope > [data-kind], :scope > span.text-xs.text-muted:first-child",
+            );
+            if (!kind || kind.getClientRects().length === 0) return [];
+            const said = kind.innerText.trim();
+            const range = document.createRange();
+            range.selectNodeContents(kind);
+            const text = range.getBoundingClientRect();
+            const box = kind.getBoundingClientRect();
+            const rects = [...range.getClientRects()].filter(
+              (r) => r.width > 0,
+            );
+            return [
+              {
+                said,
+                whole: (words as string[]).includes(said),
+                cut: text.right > box.right + 0.5,
+                lines: new Set(rects.map((r) => Math.round(r.top))).size,
+              },
+            ];
+          },
+        ),
+      ),
+    KIND_WORDS,
+  );
+}
+
+for (const width of [320, 360, 480])
+  test(`a section row's kind is a whole word or none, at the ${width}px sidebar`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await openAt(page, "/schedule/course/CMSC330?demo=1", width);
+    await expect(page.locator("[data-section]").first()).toBeVisible();
+    await page.waitForTimeout(300);
+    const kinds = await sectionKinds(page);
+    const bad = kinds.filter((k) => !k.whole || k.cut || k.lines !== 1);
+    expect(bad, JSON.stringify(kinds.slice(0, 6))).toEqual([]);
+    // Where there's room, it's said.
+    if (width === 480) expect(kinds.length).toBeGreaterThan(0);
+  });
+
+test("a section row's kind is a whole word or none, on a phone", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone's width");
+  await page.goto("/schedule/course/CMSC330?demo=1");
+  await raiseDrawer(page);
+  await expect(page.locator("[data-section]").first()).toBeAttached({
+    timeout: 20_000,
+  });
+  await page.waitForTimeout(300);
+  const kinds = await sectionKinds(page);
+  const bad = kinds.filter((k) => !k.whole || k.cut || k.lines !== 1);
+  expect(bad, JSON.stringify(kinds.slice(0, 6))).toEqual([]);
+});
+
+// The same in Generate's result details (owner, review round 15: no cut
+// words, never "Dis"): every meeting's kind a whole word, on one line,
+// uncut, with its time beside it, inside its row.
+async function resultKinds(page: Page) {
+  return page
+    .getByRole("list", { name: "Courses and sections" })
+    .locator("li")
+    .evaluateAll(
+      (rows, words) =>
+        rows.flatMap((row) =>
+          [
+            ...row.querySelectorAll<HTMLElement>(
+              "[data-kind], span.w-7.text-muted.text-xs",
+            ),
+          ]
+            .filter((k) => k.getClientRects().length > 0)
+            .map((kind) => {
+              const line = kind.parentElement as HTMLElement;
+              const time = kind.nextElementSibling as HTMLElement | null;
+              const r = row.getBoundingClientRect();
+              const range = document.createRange();
+              range.selectNodeContents(kind);
+              const text = range.getBoundingClientRect();
+              const k = kind.getBoundingClientRect();
+              const t = time?.getBoundingClientRect();
+              const said = kind.innerText.trim();
+              return {
+                said,
+                whole: (words as string[]).includes(said),
+                cut: text.right > k.right + 0.5,
+                lines: new Set(
+                  [...range.getClientRects()]
+                    .filter((c) => c.width > 0)
+                    .map((c) => Math.round(c.top)),
+                ).size,
+                inside:
+                  k.left >= r.left - 0.5 &&
+                  (t ? t.right : k.right) <= r.right + 0.5,
+                // The room the line has, and what the kind and time take.
+                room: Math.round(line.getBoundingClientRect().width),
+                need: Math.round((t ? t.right : k.right) - k.left),
+              };
+            }),
+        ),
+      KIND_WORDS,
+    );
+}
+
+async function openResult(page: Page, isMobile: boolean) {
+  await openScheduleTool(page, isMobile, "Generate");
+  await page.getByRole("button", { name: "Generate schedules" }).click();
+  const results = page.getByRole("list", { name: "Generated schedules" });
+  await expect(results.getByRole("listitem").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await results.getByRole("button", { name: /^Option 1: / }).click();
+  await expect(
+    page.getByRole("list", { name: "Courses and sections" }),
+  ).toBeVisible();
+  await page.waitForTimeout(300);
+}
+
+for (const width of [320, 360, 480])
+  test(`a generated result's kinds are whole words in their rows, at the ${width}px sidebar`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await openAt(page, "/schedule?demo=1", width);
+    await openResult(page, false);
+    const kinds = await resultKinds(page);
+    expect(kinds.length).toBeGreaterThan(0);
+    const bad = kinds.filter(
+      (k) => !k.whole || k.cut || k.lines !== 1 || !k.inside,
+    );
+    expect(bad, JSON.stringify(kinds.slice(0, 4))).toEqual([]);
+  });
+
+test("a generated result's kinds are whole words in their rows, on a phone", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone's width");
+  await page.goto("/schedule?demo=1");
+  await openResult(page, true);
+  const kinds = await resultKinds(page);
+  expect(kinds.length).toBeGreaterThan(0);
+  const bad = kinds.filter(
+    (k) => !k.whole || k.cut || k.lines !== 1 || !k.inside,
+  );
+  expect(bad, JSON.stringify(kinds.slice(0, 4))).toEqual([]);
+});

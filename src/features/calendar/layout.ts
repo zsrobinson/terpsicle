@@ -993,7 +993,7 @@ export function laneBox(
  * A walk as the column draws it: a pill in its gap (`x` across the column,
  * 0.5 centred, and `top` its centre in px), or, for the tight and
  * not-enough walks into one class whose pills don't fit, one warning badge
- * in that class's top-right corner (`box`, in px on the column): the worst
+ * in that class's bottom-right corner (`box`, in px on the column): the worst
  * of them shows, and its name lists them all.
  */
 export type PlacedWalk =
@@ -1006,7 +1006,13 @@ export type PlacedWalk =
       /** The block it sits in: a class's key, or a "+N" block's. */
       target: string;
       verdict: "tight" | "insufficient";
+      /** In its block's bottom-right corner, where its words leave room. */
       box: Box;
+      /**
+       * Else riding its top-right corner, over its top padding and the gap
+       * above, where that's clear; null where it isn't.
+       */
+      over: Box | null;
     };
 
 /** A walk badge's box, in px: its button, inside its class's corner. */
@@ -1031,7 +1037,7 @@ const worrying = (c: Connection) =>
  * that don't overlap have no such part: a pill centred between them sat
  * over a third class's lane (review round 14: ECON200 to CMSC298C, over
  * MATH240's discussion). A tight or not-enough walk whose pill doesn't fit
- * is a warning badge in the later class's top-right corner (one per class,
+ * is a warning badge in the later class's bottom-right corner (one per class,
  * its worst walk showing; a class folded into a "+N" block, T8, badges
  * that block). A walk with time to spare (or no walk time yet) draws
  * nothing on the grid, pill or badge, at any width: Travel lists it. The
@@ -1119,12 +1125,32 @@ export function placePills(
       badgeOf.set(to.key, to);
     }
   }
+  // Where a block's words can't share its bottom corner with the badge
+  // (a narrow lane on a short window), it rides the block's top-right
+  // corner instead: over the block's top padding and the gap above, never
+  // over its words nor another block's (their 4px padding and border
+  // aside), nor a pill, nor the column's edge.
+  const riding = (b: Box): Box | null => {
+    const over = {
+      left: b.right - 1 - BADGE_SIZE,
+      right: b.right - 1,
+      top: b.top + 4 - BADGE_SIZE,
+      bottom: b.top + 4,
+    };
+    const words = (r: Box) => ({ ...r, top: r.top + 5, bottom: r.bottom - 5 });
+    const clear =
+      over.top >= 0 &&
+      !boxes.some((r) => meets(over, words(r))) &&
+      !drawn.some((r) => meets(over, r));
+    return clear ? over : null;
+  };
   for (const [target, list] of badges) {
     const to = badgeOf.get(target);
     if (!to) continue;
     const b = laneBox(to, yOf, colWidth);
     // Inside its border, in the corner; a block too small to hold it
-    // keeps its walks in Travel and Problems.
+    // keeps its walks in Travel and Problems (and a block whose words it
+    // would meet: `fitBadge`, entries.tsx).
     if (b.right - b.left < BADGE_SIZE + 2 || b.bottom - b.top < BADGE_SIZE + 2)
       continue;
     const walks = [...list].sort(
@@ -1140,12 +1166,15 @@ export function placePills(
       verdict: walks.some((p) => p.connection.verdict === "insufficient")
         ? "insufficient"
         : "tight",
+      // In its bottom-right corner, 1px inside its border: never on its
+      // first line, so its words keep their top (owner, review round 15).
       box: {
         left: b.right - 1 - BADGE_SIZE,
         right: b.right - 1,
-        top: b.top + 1,
-        bottom: b.top + 1 + BADGE_SIZE,
+        top: b.bottom - 1 - BADGE_SIZE,
+        bottom: b.bottom - 1,
       },
+      over: riding(b),
     });
   }
   return out;

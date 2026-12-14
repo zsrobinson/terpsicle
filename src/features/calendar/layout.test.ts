@@ -1199,14 +1199,17 @@ describe("placePills", () => {
       bottom: p.top + 10,
     };
   };
-  /** A badge sits inside its class's box, in its top-right corner. */
+  /**
+   * A badge sits inside its class's box, in its bottom-right corner, off
+   * its first line (review round 15).
+   */
   const expectBadgeIn = (placed: PlacedWalk | undefined, to: Box) => {
     expect(placed?.form).toBe("badge");
     if (placed?.form !== "badge") return;
     expect(placed.box.right).toBe(to.right - 1);
-    expect(placed.box.top).toBe(to.top + 1);
+    expect(placed.box.bottom).toBe(to.bottom - 1);
     expect(placed.box.left).toBeGreaterThanOrEqual(to.left);
-    expect(placed.box.bottom).toBeLessThanOrEqual(to.bottom);
+    expect(placed.box.top).toBeGreaterThanOrEqual(to.top);
   };
 
   it("draws a pill whole in its own gap, under the earlier class", () => {

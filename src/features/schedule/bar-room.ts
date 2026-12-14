@@ -1,143 +1,157 @@
-import { type RefObject, useLayoutEffect, useReducer } from "react";
+import { type RefObject, useLayoutEffect, useReducer, useState } from "react";
 import {
   BAR_CROWD_ATTR,
+  BAR_LEVELS,
   barBandOf,
   crowdLevel,
   crowdTokens,
   readFrame,
   rememberFrame,
-  rememberWidth,
-  type SlotWidth,
 } from "~/lib/boot-hints";
 
-// The scheduler's bar gives its schedule tabs the room first (the owner,
-// review round 7: "a wider window must never show fewer tabs"; review
-// round 8: a tab's name is the last thing cut). Everything else gives way,
-// in turn, before any tab is cut or goes behind "N more": from 1680px the
-// Early access chip and the credits (level 1), from 1360px the product
-// tabs, for the product menu narrower bars have, "terpsicle / Schedule ⌄"
-// (level 2), Feedback's word (level 3), then the term's Now or Next tag
-// (level 4). The menu's names never give way, and the products are never
-// five marks with no names: every bar names where you are (the owner,
-// review round 14). The level is `data-bar-crowd` on <html>, as every
-// level up to it ("1 2 3"), which the CSS reads as `[data-bar-crowd~='3']`
-// (./top-bar, ./term-switcher, ./term-slot, ~/components/app-bar,
-// ~/features/feedback/feedback-button), so every bar draws the same while
-// it's set and nothing moves between products.
+// The scheduler's bar is a pure function of the window's width and the
+// schedules (the owner, review round 15: "the bar is a pure function of
+// width + data, measured after fonts load"). It gives its schedule tabs the
+// room first: everything else gives way, in turn, before a tab goes behind
+// "N more": from 1680px the Early access chip and the credits (level 1),
+// level 2 unused (it folded "No problems"'s words, which the problem
+// count's slot now decides by the window's width alone, before the first
+// paint: the owner, round 15), from 1360px the product
+// tabs, for the product menu, "terpsicle / Schedule ⌄" (level 3), Feedback's
+// word (level 4), the term's Now or Next tag (level 5), then a signed-out
+// "Sign in"'s word (level 6), and the product menu's wordmark to its mark
+// (level 7), where the open schedule's tab has no room otherwise (the
+// owner, review round 15). A tab is its
+// whole name or is in "N more": no name is ever cut (round 15). The menu's
+// names never give way, and the products are never five marks with no
+// names (round 14). The level is `data-bar-crowd` on <html>, as every level
+// up to it ("1 2 3"), which the scheduler's bar's CSS reads as
+// `[:root[data-bar-crowd~='3']_[data-bar=schedule]_&]` (./top-bar,
+// ./term-switcher, ./term-slot, ~/components/app-bar,
+// ~/components/workbench/status, ~/features/feedback/feedback-button):
+// other products' bars draw their own room, names and Feedback's word
+// whenever they fit (round 15).
 //
-// It's decided from widths that don't depend on it: the room the strip
-// would have with everything collapsed (what's shown now, added back) and
-// every schedule's whole tab, measured or, for one behind "N more", set in
-// its font. So collapsing never brings itself back. It's decided only once
-// the schedules are in (`paused` until then: a strip with no tabs yet
-// would call for no level, review round 8), changes only while the
-// pointer is off the bar (docs/RULES.md, R-A), and the window widths it
-// changes at are kept in the frame snapshot (~/lib/boot-hints), so the
-// next first paint draws the level it settles on.
+// How: the strip's room at each level is measured by drawing the bar at
+// that level within one layout pass (nothing paints), and each schedule's
+// tab by an unseen copy of every tab (./plan-tabs), so nothing depends on
+// what's drawn now, the pointer, or a width kept from before. The most tabs
+// that fit whole, at the least level that fits them, wins. It's decided
+// again when the room, the schedules or the fonts change, and the window
+// widths it changes at are kept in the frame snapshot (~/lib/boot-hints),
+// so the next first paint draws the level it settles on.
 
-/** Where the named product tabs, Feedback's word, and the chip and the credits show (CSS's). */
-const TABS_FROM = 1360;
-const FEEDBACK_WORD_FROM = 1100;
-const EXTRAS_FROM = 1680;
-/** The bar's gap between parts (docs/RULES.md, L6). */
-const PART_GAP = 8;
-/**
- * The tabs' gap, and the room a tab's padding takes beside its name: 10px
- * each side, and nothing more (./plan-tabs; review round 13 took out the
- * 32px every tab kept for a … of its own).
- */
-const TAB_GAP = 4;
-const TAB_PAD = 20;
+/** The strip's gap between its tabs and controls (docs/RULES.md, L6). */
+export const TAB_GAP = 4;
+/** The open schedule's …, and New schedule: the bar's 28px. */
+const ICON = 28;
+/** The first level that folds only for the open schedule's tab. */
+const OPEN_TAB_LEVEL = 6;
 /** Less than this short of a fit still fits: measuring's noise. */
 const FIT_GIVE = 0.1;
-/** The open schedule's one …, after the tabs (./plan-tabs). */
-const SCHEDULE_MENU = 28;
-/** The term picker's gap before its tag (./term-slot, `TERM_TRIGGER`). */
-const TERM_GAP = 4;
-/** The parts whose widths are kept to weigh them while they're folded. */
-const PART_KEYS = [
-  "bar-chip",
-  "bar-credits",
-  "bar-tabs",
-  "bar-menu",
-  "bar-feedback",
-] as const;
-/** Feedback as an icon (docs/RULES.md, L6's 28px). */
-const ICON_BUTTON = 28;
-/**
- * Widths before they've been seen to measure (the wordmark and the named
- * product tabs; the product menu; the chip; the credits; Feedback's word).
- */
-const MARKS_FALLBACK = 560;
-const MENU_FALLBACK = 231;
-const CHIP_FALLBACK = 71;
-const CREDITS_FALLBACK = 96;
-const FEEDBACK_WORD_FALLBACK = 75;
 
-export type BarCrowd = 0 | 1 | 2 | 3 | 4;
+export type BarCrowd = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /**
- * The level for `room` (the strip's room with everything collapsed) and
- * `need` (every tab whole, their gaps and +), given what each level gives
- * back at this width (`grows[i]`, level i + 1's). The least level the tabs
- * fit at; past every one, the last that gives anything. `now` is the
- * level shown, for a pixel's hysteresis on the way back.
+ * What the strip needs to show the first `k` slots of `widths` (every
+ * schedule's whole tab, in order), the last of them held at the widest it
+ * may hold: the k-th tab, or one from "N more" pulled into its place when
+ * it's opened, so opening any schedule moves nothing after the tabs (the
+ * owner, review round 15; docs/RULES.md, R-A). Then the open schedule's …,
+ * "N more" (`more` wide) where some are behind it, and New schedule.
  */
-export function barCrowd(input: {
-  room: number;
-  need: number;
-  grows: readonly number[];
-  now: number;
-}): BarCrowd {
-  const { room, need, grows, now } = input;
-  for (let level = 0; level <= grows.length; level++) {
-    // Collapsed: every stage up to `level`; shown: the rest.
-    const shown = grows.slice(level).reduce((sum, g) => sum + g, 0);
-    // A hair's give: a part measured at 77.953px one pass and kept as
-    // 77.95 the next put an exact fit 0.05px short, and the pixel of
-    // hysteresis then held the deeper level until a reload (review round
-    // 13, 1024px: level 7 before a reload, 6 after).
-    if (room - shown + FIT_GIVE >= need + (level < now ? 1 : 0))
-      return level as BarCrowd;
-  }
-  return lastGiving(grows);
+export function stripSlots(
+  widths: readonly number[],
+  k: number,
+): { slots: number[]; need: (more: number) => number } {
+  const n = widths.length;
+  const shown = Math.max(0, Math.min(k, n));
+  const slots = widths.slice(0, Math.max(0, shown - 1));
+  if (shown > 0) slots.push(Math.max(...widths.slice(shown - 1)));
+  const tabs = slots.reduce((sum, w) => sum + w, 0);
+  return {
+    slots,
+    need: (more) => {
+      const behind = shown < n;
+      const items = shown + 2 + (behind ? 1 : 0);
+      return tabs + 2 * ICON + (behind ? more : 0) + TAB_GAP * (items - 1);
+    },
+  };
 }
 
-/** The last level that gives anything back: none past it is worth taking. */
-function lastGiving(grows: readonly number[]): BarCrowd {
-  for (let level = grows.length; level > 0; level--)
-    if ((grows[level - 1] ?? 0) > 0) return level as BarCrowd;
+/**
+ * The bar's level and how many tabs it shows, from `rooms` (the strip's
+ * room at each level, 0 to 7), every schedule's whole tab, and "N more"'s
+ * width: the most tabs that fit whole, at the least level that fits them.
+ * Where not even one does, none: every schedule in "N more".
+ */
+export function decideBar(input: {
+  rooms: readonly number[];
+  widths: readonly number[];
+  more: number;
+}): { level: BarCrowd; shown: number } {
+  const { rooms, widths, more } = input;
+  const n = widths.length;
+  for (let shown = n; shown >= 0; shown--) {
+    const need = stripSlots(widths, shown).need(more);
+    // "Sign in"'s word and the wordmark give way only so the open
+    // schedule's own tab shows, never for one more beside it (the owner,
+    // review round 15: "Nothing else folds for this").
+    const deepest = shown >= 2 ? OPEN_TAB_LEVEL - 1 : rooms.length - 1;
+    for (let level = 0; level <= Math.min(deepest, rooms.length - 1); level++)
+      if ((rooms[level] ?? 0) + FIT_GIVE >= need)
+        return { level: level as BarCrowd, shown };
+  }
+  // Not even "N more" fits: every schedule behind it, all folded.
+  return { level: (rooms.length - 1) as BarCrowd, shown: 0 };
+}
+
+/**
+ * How many tabs show at `room` with the tab at `active` open: the most that
+ * fit whole, filling from the left, the open one in the last place where
+ * it's further on (the owner, review round 15). Never fewer than the level
+ * was decided for (`decideBar`), as the last place held the widest.
+ */
+export function shownFor(input: {
+  room: number;
+  widths: readonly number[];
+  more: number;
+  active: number;
+}): number {
+  const { room, widths, more, active } = input;
+  const n = widths.length;
+  for (let shown = n; shown >= 1; shown--) {
+    const tabs = widths.slice(0, shown - 1);
+    tabs.push(widths[active >= shown - 1 ? active : shown - 1] ?? 0);
+
+    const behind = shown < n;
+    const items = shown + 2 + (behind ? 1 : 0);
+    const need =
+      tabs.reduce((sum, w) => sum + w, 0) +
+      2 * ICON +
+      (behind ? more : 0) +
+      TAB_GAP * (items - 1);
+    if (room + FIT_GIVE >= need) return shown;
+  }
+  // Where not even one whole tab fits, every schedule is in "N more" and
+  // the … still names the open one (the owner's rule, review round 15: a
+  // tab that doesn't fit whole goes into "more").
   return 0;
 }
 
 /**
  * The window widths below which the bar takes each level, for the frame
  * snapshot: the strip's room grows with the window, one for one, so level
- * i + 1 is needed below `fixed` (the window's width less the strip's room,
- * plus what the tabs need) and what the levels from it give back. 0 past
- * the last level that gives anything, as `barCrowd` never takes those.
+ * i + 1 is needed below the width where level i's room is `need` short.
  */
 export function crowdThresholds(
-  fixed: number,
-  grows: readonly number[],
+  width: number,
+  rooms: readonly number[],
+  need: number,
 ): number[] {
-  const last = lastGiving(grows);
-  return grows.map((_, i) =>
-    i < last
-      ? Math.ceil(fixed + grows.slice(i).reduce((sum, g) => sum + g, 0))
-      : 0,
-  );
-}
-
-let canvas: CanvasRenderingContext2D | null = null;
-
-/** A name's width in the tabs' type, for a tab that isn't drawn. */
-function textWidth(text: string, font: string): number {
-  if (typeof document === "undefined") return 0;
-  canvas ??= document.createElement("canvas").getContext("2d");
-  if (!canvas) return 0;
-  canvas.font = font;
-  return canvas.measureText(text).width;
+  return rooms
+    .slice(0, BAR_LEVELS)
+    .map((room) => Math.round((width + need - room - FIT_GIVE) * 100) / 100);
 }
 
 /** The level on <html>, the one the CSS reads. */
@@ -145,239 +159,148 @@ function shownCrowd(): number {
   return crowdLevel(document.documentElement.getAttribute(BAR_CROWD_ATTR));
 }
 
-/**
- * The window width the pointer last moved over the bar at, where the
- * level holds while the pointer's on it (R-A). A window resized since has
- * moved every target anyway, so its level is decided for the new width
- * at once, pointer or not, until the pointer moves on the bar again
- * (review round 11: a bar resized from 1440 to 1100px with the pointer on
- * it kept 1440's level, cut "Engineering heavy option", and drew another
- * level than the same schedules after a reload). The load's own width to
- * start: its first frame's level is the head script's (~/lib/boot-hints),
- * held as any other.
- */
-let pointerAt = typeof window === "undefined" ? 0 : window.innerWidth;
-let watching = false;
-/**
- * Whether this load has decided the level from the bar it measured. Till
- * then the level is the frame snapshot's, which may be stale (the
- * schedules, their names or the bar's parts changed since it was kept),
- * and its correction is the load's own, made at once, the pointer on the
- * bar or not: held for the pointer, a cut name and the product marks
- * stayed until the pointer left the bar (review round 12: a pointer
- * resting on the bar at load kept a stale level 2 at 1280, "Engineering
- * heavy opti…", until Feedback's popup took it off the bar 40s later).
- */
-let decided = false;
-/** The window width the bar last unfolded at to measure its parts. */
-let probedAt = 0;
-
-function watchPointer() {
-  if (watching) return;
-  watching = true;
-  document.addEventListener(
-    "pointermove",
-    (event) => {
-      if (
-        event.target instanceof Element &&
-        event.target.closest("[data-slot=app-bar]")
-      )
-        pointerAt = window.innerWidth;
-    },
-    { passive: true, capture: true },
-  );
-}
-
-function setCrowd(level: BarCrowd) {
+function setCrowd(level: number) {
   const root = document.documentElement;
   if (level === 0) root.removeAttribute(BAR_CROWD_ATTR);
   else root.setAttribute(BAR_CROWD_ATTR, crowdTokens(level));
 }
 
-/**
- * A part's width: as measured now (kept in the frame snapshot), else as it
- * was last measured, on this visit or one before, else a guess. So a part
- * folded away weighs what it did when it was drawn, and the level doesn't
- * swing as the bar measures what it unfolds.
- */
-function part(key: SlotWidth, now: number | null, guess: number): number {
-  if (now !== null && now > 0) {
-    rememberWidth(key, now);
-    return now;
-  }
-  return readFrame().widths?.[key] ?? guess;
-}
+/** Whole pixels up, as every control in the bar is drawn (L6). */
+const whole = (n: number) => Math.ceil(n - 0.01);
 
 /**
- * What a schedule tab's name (./plan-tabs) lacks to be whole: the room its medium width (the
- * name's reservation, `data-name-reserve`) needs past what it has.
+ * The strip's layout for the Schedules nav `strip`: how many tabs show and
+ * the width of each slot, and the bar's level, decided before the paint.
+ * `measure` is the unseen list of every schedule's tab and "N more", in
+ * order (./plan-tabs); `key` changes with whatever they say (the names,
+ * the main schedule). Not while `paused` (a name being edited, or the
+ * schedules not read yet).
  */
-export function nameLacks(li: Element): number {
-  const name = li.querySelector<HTMLElement>(".truncate");
-  const reserve = li.querySelector<HTMLElement>("[data-name-reserve]");
-  if (!name) return 0;
-  const whole = Math.max(name.scrollWidth, reserve?.scrollWidth ?? 0);
-  return Math.max(0, whole - name.clientWidth);
-}
-
-/** An element's drawn width: 0 where it isn't drawn. */
-const widthOf = (el: Element | null | undefined) =>
-  el ? el.getBoundingClientRect().width : 0;
-
-/**
- * Keeps the bar's level for the schedule tabs in `strip` (the Schedules
- * nav): every schedule's name, in tab order. `paused` while the strip is
- * held under the pointer or a name is being edited.
- */
-export function useBarRoom(
+export function useStripLayout(
   strip: RefObject<HTMLElement | null>,
-  names: readonly string[],
+  measure: RefObject<HTMLElement | null>,
+  key: string,
+  active: number,
   paused: boolean,
-) {
+): { shown: number; slots: number[]; widths: number[] } | null {
+  const [layout, setLayout] = useState<{
+    shown: number;
+    slots: number[];
+    widths: number[];
+  } | null>(null);
+  // Fonts arriving and the strip's room changing decide it again.
   const [tick, again] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const parent = strip.current?.parentElement;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    // The problem count's slot taking its own room decides it again.
+    const slot = strip.current
+      ?.closest("[data-slot=app-bar]")
+      ?.querySelector("[data-problems-slot]");
+    const fill = new MutationObserver(again);
+    if (slot) fill.observe(slot, { attributeFilter: ["data-fill"] });
+    let last = parent.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(parent.clientWidth - last) < 0.5) return;
+      last = parent.clientWidth;
+      again();
+    });
+    observer.observe(parent);
+    window.addEventListener("resize", again);
+    document.fonts?.addEventListener("loadingdone", again);
+    return () => {
+      observer.disconnect();
+      fill.disconnect();
+      window.removeEventListener("resize", again);
+      document.fonts?.removeEventListener("loadingdone", again);
+    };
+  }, [strip]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: decided again when the schedules, the room or the fonts change
   useLayoutEffect(() => {
     const nav = strip.current;
     const parent = nav?.parentElement;
-    const bar = nav?.closest<HTMLElement>("[data-slot=app-bar]");
+    const bar = nav?.closest("[data-slot=app-bar]");
+    const list = measure.current;
     const width = window.innerWidth;
     // Below 1024px a plans menu stands for the tabs and no level applies,
-    // as the head script draws it there: a level kept from a wider window
-    // folded a 768px bar's names until the next reload (review round 10).
-    if (barBandOf(width) === null) {
+    // as the head script draws it there.
+    const band = barBandOf(width);
+    if (band === null) {
       if (shownCrowd() !== 0) setCrowd(0);
+      // Its tabs unseen there, every one, as a wider window would start.
+      const n = measure.current?.querySelectorAll("[data-measure-tab]").length;
+      if (n !== undefined)
+        setLayout((was) =>
+          was?.shown === n && was.slots.length === 0
+            ? was
+            : { shown: n, slots: [], widths: [] },
+        );
       return;
     }
-    // Not before the schedules are in.
-    if (!nav || !parent || !bar || paused || nav.offsetWidth === 0) return;
-    watchPointer();
-
-    // What's shown now of the parts that grow, added back to the strip's
-    // room, and what each level gives back at this width.
-    const weigh = () => {
-      // What's shown now of what grows, to add back.
-      let shown = 0;
-      // The chip, then the credits, each with the gap before it.
-      const chipBox = widthOf(bar.querySelector("[data-testid=early-access]"));
-      const chip = part("bar-chip", chipBox || null, CHIP_FALLBACK);
-      if (chipBox > 0) shown += chip + PART_GAP;
-      const creditsBox = widthOf(bar.querySelector("[data-credits-slot]"));
-      const credits = part("bar-credits", creditsBox || null, CREDITS_FALLBACK);
-      if (creditsBox > 0) shown += credits + PART_GAP;
-      // The product menu, "terpsicle / Schedule ⌄", names and all: they
-      // never give way (the owner, review round 14).
-      const menuBox = widthOf(bar.querySelector("[data-bar-menu]"));
-      const menu = part("bar-menu", menuBox || null, MENU_FALLBACK);
-      // The wordmark and the named product tabs in its place, without the
-      // chip beside them.
-      const marksBox = widthOf(bar.querySelector("[data-frame-region=start]"));
-      const marks = part(
-        "bar-tabs",
-        marksBox > 0 ? marksBox - (chipBox > 0 ? chipBox + PART_GAP : 0) : null,
-        MARKS_FALLBACK,
-      );
-      if (marksBox > 0) shown += marks - menu;
-      // Feedback's word.
-      const wordBox = widthOf(bar.querySelector("[data-feedback-word]"));
-      const feedbackWord = part(
-        "bar-feedback",
-        wordBox > 1
-          ? widthOf(bar.querySelector("[data-testid=feedback-button]")) -
-              ICON_BUTTON
-          : null,
-        FEEDBACK_WORD_FALLBACK,
-      );
-      if (wordBox > 1) shown += feedbackWord;
-      // The term's tag and the gap before it, which give their room back
-      // once the picker is in (its slot then fits what it holds,
-      // ./term-slot). Its chevron stays at every width (docs/RULES.md, L6).
-      const tagEl = bar.querySelector("[data-term-tag]");
-      const tagBox = widthOf(tagEl);
-      const tag = part("bar-tag", tagBox || null, 0);
-      const fits = bar.querySelector("[data-term-slot][data-filled]") !== null;
-      const tagGives = tagEl && fits ? tag + TERM_GAP : 0;
-      if (tagBox > 0) shown += tagGives;
-
-      // Every schedule's whole tab: the drawn ones measured, the rest set in
-      // the drawn ones' type.
-      const tabs = [...nav.querySelectorAll<HTMLElement>("li[data-plan-id]")];
-      // Each takes the room of its name in medium whether it's open or
-      // not (./plan-tabs), so `whole` is what it takes open.
-      const drawn = tabs.map((li) => ({
-        text: li.querySelector(".truncate")?.textContent ?? "",
-        whole: li.getBoundingClientRect().width + nameLacks(li),
-      }));
-      const sample = tabs[0]?.querySelector("[data-name-reserve]");
-      const font = sample ? getComputedStyle(sample).font : "";
-      const left = [...names];
-      let need = 0;
-      for (const tab of drawn) {
-        need += tab.whole;
-        const at = left.indexOf(tab.text);
-        if (at >= 0) left.splice(at, 1);
+    if (!nav || !parent || !list || paused) return;
+    const tabs = [...list.querySelectorAll<HTMLElement>("[data-measure-tab]")];
+    const widths = tabs.map((el) => whole(el.getBoundingClientRect().width));
+    const moreEl = list.querySelector<HTMLElement>("[data-measure-more]");
+    const more = whole(moreEl?.getBoundingClientRect().width ?? 0);
+    // Nothing laid out to measure yet: again next frame, where the page
+    // lays out at all; in a test's DOM, every tab, unsized.
+    if (widths.length === 0 || widths.some((w) => w === 0)) {
+      if (nav.offsetWidth > 0) {
+        const frame = requestAnimationFrame(again);
+        return () => cancelAnimationFrame(frame);
       }
-      for (const name of left) need += textWidth(name, font) + TAB_PAD;
-      const plus =
-        nav
-          .querySelector<HTMLElement>("[aria-label='New schedule']")
-          ?.getBoundingClientRect().width ?? 28;
-      // And the open schedule's one … after the tabs, with its gap.
-      const options =
-        nav
-          .querySelector<HTMLElement>("[data-schedule-menu]")
-          ?.getBoundingClientRect().width ?? SCHEDULE_MENU;
-      need += plus + options + TAB_GAP * (names.length + 1);
-
-      const room = parent.clientWidth + shown;
-      const grows = [
-        width >= EXTRAS_FROM ? chip + credits + 2 * PART_GAP : 0,
-        width >= TABS_FROM ? Math.max(0, marks - menu) : 0,
-        width >= FEEDBACK_WORD_FROM ? feedbackWord : 0,
-        tagGives,
-      ];
-      return { room, need, grows };
-    };
-    const now = shownCrowd();
-    // A part folded away that this browser has never seen drawn would be
-    // weighed by a guess (review round 11: guesses for the chip and the
-    // credits, never drawn below 1680px, kept them folded beside 145px
-    // free at 1680, and a reload drew the same guess). Drawn for a moment, unfolded, it's
-    // measured instead, all within this layout pass, so nothing paints.
-    const kept = readFrame().widths ?? {};
-    const unseen = PART_KEYS.some((key) => kept[key] === undefined);
-    // Once a width a load, as a part may have nothing to draw there.
-    if (unseen && now > 0 && probedAt !== width) {
-      probedAt = width;
-      setCrowd(0);
-      weigh();
-      // The product menu, drawn in the tabs' place.
-      setCrowd(2);
-      weigh();
-      setCrowd(now as BarCrowd);
+      setLayout((was) =>
+        was?.shown === widths.length && was.slots.length === 0
+          ? was
+          : { shown: widths.length, slots: [], widths: [] },
+      );
+      return;
     }
-    const { room, need, grows } = weigh();
-    const level = barCrowd({ room, need, grows, now });
-
-    // The window widths this band changes level at, for the next first
-    // paint.
-    const band = barBandOf(width);
-    if (band) {
-      const at = crowdThresholds(width - room + need, grows);
-      const kept = readFrame().bar?.[band];
-      if (!kept || kept.some((n, i) => n !== at[i]))
-        rememberFrame({ bar: { ...readFrame().bar, [band]: at } });
+    // The strip's room at every level, the bar drawn at each in turn
+    // within this layout pass: nothing paints.
+    const was = shownCrowd();
+    const rooms: number[] = [];
+    for (let l = 0; l <= BAR_LEVELS; l++) {
+      setCrowd(l);
+      rooms.push(parent.clientWidth);
     }
-
-    const first = !decided;
-    decided = true;
-    if (level === now) return;
-    // Never under the pointer (R-A): once it leaves the bar. Unless the
-    // window's been resized since it moved there (`pointerAt`), or this is
-    // the load's first decision (`decided`).
-    if (!first && bar.matches(":hover") && width === pointerAt) {
-      bar.addEventListener("pointerleave", again, { once: true });
-      return () => bar.removeEventListener("pointerleave", again);
-    }
+    // The level from the schedules alone, whichever is open, so opening one
+    // moves nothing else in the bar; then as many tabs as fit beside the
+    // open one. While the problem count's slot holds the width the frame
+    // snapshot kept for a count still coming, its room doesn't answer the
+    // level, so the snapshot's level stands, with the tabs that fit at it;
+    // it's decided again once the count is in (`data-fill`).
+    const held =
+      document.documentElement.getAttribute("data-boot-problems") === "w" &&
+      bar?.querySelector("[data-problems-slot][data-fill=loading]") != null;
+    const decided = decideBar({ rooms, widths, more });
+    const level = held ? (was as BarCrowd) : decided.level;
+    const least = held
+      ? decideBar({ rooms: [rooms[level] ?? 0], widths, more }).shown
+      : decided.shown;
     setCrowd(level);
-  });
-  return tick;
+    const shown = Math.max(
+      least,
+      shownFor({ room: rooms[level] ?? 0, widths, more, active }),
+    );
+    const at = crowdThresholds(
+      width,
+      rooms,
+      stripSlots(widths, least).need(more),
+    );
+    const kept = readFrame().bar?.[band];
+    if (!held && (!kept || kept.some((n, i) => n !== at[i])))
+      rememberFrame({ bar: { ...readFrame().bar, [band]: at } });
+    const slots = stripSlots(widths, shown).slots;
+    setLayout((was) =>
+      was &&
+      was.shown === shown &&
+      was.slots.length === slots.length &&
+      was.slots.every((w, i) => w === slots[i]) &&
+      was.widths.join() === widths.join()
+        ? was
+        : { shown, slots, widths },
+    );
+  }, [key, active, paused, tick]);
+  return layout;
 }

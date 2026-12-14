@@ -85,10 +85,18 @@ function FigureNumber({
       <span className={cn("font-semibold text-xl leading-none", width)}>
         {/* A recomputed figure rolls its changed digits (§5, row 3). */}
         {n === null ? (
-          <Skeleton
-            data-figure-loading=""
-            className={cn("h-5 w-full", RADIUS.mark)}
-          />
+          // A digit's line under it, so the row's baseline is the one its
+          // number gives: a box alone put it at the box's foot, and the
+          // line grew 3px while a figure was counted (review round 15).
+          <span className="relative block">
+            <span aria-hidden="true" className="invisible">
+              0
+            </span>
+            <Skeleton
+              data-figure-loading=""
+              className={cn("absolute inset-x-0 top-0 h-5 w-full", RADIUS.mark)}
+            />
+          </span>
         ) : (
           <Digits text={n} />
         )}

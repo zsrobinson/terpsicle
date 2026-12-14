@@ -47,3 +47,35 @@ describe("RoomRow's second line", () => {
     expect(document.querySelector("[data-latest-loading]")).toBeNull();
   });
 });
+
+// Review round 15 (docs/RULES.md, R-C): an unread row with no second line
+// stacked its dot under its time, 14px taller, so reading it moved every
+// row below. The mark sits on the time's line, so a row is one height read
+// or unread.
+describe("RoomRow's unread mark", () => {
+  for (const unread of [1, 5])
+    it(`sits on its time's line, never under it (${unread} unread)`, () => {
+      render(
+        <TooltipProvider delayDuration={0}>
+          <RoomRow
+            room={room}
+            latest={null}
+            lastMessageAt={FIXTURE_NOW}
+            now={FIXTURE_NOW}
+            unread={unread}
+            onOpen={() => {}}
+          />
+        </TooltipProvider>,
+      );
+      const mark = document.querySelector("[data-unread-mark]");
+      const time = document.querySelector("time");
+      if (!mark || !time) throw new Error("no mark or time");
+      const line = time.parentElement;
+      expect(line?.contains(mark)).toBe(true);
+      // One line: a row of the two, not a column.
+      expect(line?.className).not.toMatch(/\bflex-col\b/);
+      expect(line?.className).toMatch(/\bitems-center\b/);
+      // Never taller than the time's 20px line.
+      expect(mark.className).not.toMatch(/\bmt-|\bpy-[1-9]/);
+    });
+});

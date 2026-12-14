@@ -166,6 +166,23 @@ describe("calendar", () => {
       );
   });
 
+  it("says which classes have no set time under the week, never above it", async () => {
+    // Whether a class has set times is known only once its department is
+    // in. Above the grid, the strip's arrival pushed the week 32px down
+    // (review round 15, Screens: a result's calendar 48 → 80).
+    const { calendar } = await renderDemo();
+    await act(async () => {
+      await switchSection("ENGL393", "0312", "list");
+    });
+    const strip = await within(calendar).findByText("No set time:");
+    const scroll = calendar.querySelector("[data-calendar-scroll]");
+    expect(scroll).not.toBeNull();
+    expect(
+      // biome-ignore lint/style/noNonNullAssertion: asserted just above
+      scroll!.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("removing a class leaves an outline in its slot with Undo, not a toast", async () => {
     const { calendar, user } = await renderDemo();
     const [block] = within(calendar).getAllByRole("button", {

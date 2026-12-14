@@ -57,9 +57,8 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   const marked = useHasDrafts(termId) ? mainId : undefined;
   const catalog = useTermCatalog(termId);
   const [renaming, setRenaming] = useState(false);
-  const nameLine = useRef<HTMLSpanElement>(null);
-  const tagLine = useRef<HTMLSpanElement>(null);
-  useDropped(nameLine, tagLine);
+  const button = useRef<HTMLButtonElement>(null);
+  useFolds(button, `${active?.name}\n${term?.id}\n${marked}`);
   // An item that sends focus somewhere else (the rename field, Generate's
   // course field): the sheet leaves it there as it closes.
   const sentFocus = useRef(false);
@@ -100,82 +99,58 @@ export function PlansMenu({ termId }: { termId: TermId }) {
       trigger={
         // The open plan, then its term: "Schedule A  Spring ’27 [Next] ▾".
         <button
+          ref={button}
           type="button"
           // Named in full: "Spring 2027, Plan A".
           aria-label={`${term.name}, ${active?.name ?? "no schedule yet"}`}
           // One control of the bar's one height, 28px, on one line
           // (docs/RULES.md, L6; review round 9: two lines made it 36px
-          // beside 28px controls). What doesn't fit gives way by wrapping
-          // out of the control's one line: the term's tag first, then the
-          // name's last words, a whole word at a time, with an ellipsis;
-          // the term and the chevron always stay (the owner, review round
-          // 14: the term at every width, nothing cut inside a word; round
-          // 10: at 768px its chevron drawn past the control over the save
-          // dot). Its container is the bar's plans slot (./top-bar). As
-          // wide as its words, on whole pixels (L6).
+          // beside 28px controls). Nothing in it is ever cut: what doesn't
+          // fit gives way whole, in turn (`useFolds`): the term's tag, then
+          // the term's long form for its short one ("Sp ’27"), then "Sign
+          // in"'s word, then the schedule's name; the term and the chevron
+          // always stay (the owner, review round 15: "no word cut
+          // mid-letter, at least 8px between bar parts, shorten the term
+          // first, then drop the name"). Its container is the bar's plans
+          // slot (./top-bar). As wide as its words, on whole pixels (L6).
           className={cn(
-            "flex h-7 w-whole min-w-0 max-w-full items-center gap-1 whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
-            // A phone's bar gives a schedule's name every pixel it can:
-            // "Copy of Schedule A" whole at 375px.
-            "max-[400px]:gap-0.5 max-[400px]:px-1",
+            "flex h-7 w-whole min-w-0 max-w-full items-center gap-2 overflow-hidden whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
+            "max-[400px]:px-1",
             RADIUS.control,
           )}
         >
-          {active && active.id === marked ? <MainPlanMark /> : null}
-          {/* The name, a word at a time: one line, as tall as the control,
-              where a word that doesn't fit wraps below it, out of sight
-              (`useDropped`), and an ellipsis after the words that stay
-              says there's more. Never cut inside a word (the owner, review
-              round 14). It gives way only once the term's tag has gone:
-              the tag's line shrinks a million times faster. */}
           <span
-            ref={nameLine}
-            data-plan-name=""
-            className="emph-label flex h-5 min-w-0 flex-wrap items-center overflow-hidden text-sm leading-5 data-squeeze:block data-squeeze:truncate [&>[data-dropped]]:hidden"
+            data-plan-name-part=""
+            className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden"
           >
-            {/* First on the line, so even the first word can wrap away
-                whole rather than be cut. */}
-            <span className="h-5 w-0" />
-            {nameWords(active?.name ?? "No schedule yet").map((word, i) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: the words of one name, in order
-                key={i}
-                className="h-5 whitespace-pre [[data-squeeze]>&]:inline"
-              >
-                {word}
+            {active && active.id === marked ? <MainPlanMark /> : null}
+            <span data-plan-name="" className="emph-label text-sm">
+              {active?.name ?? "No schedule yet"}
+            </span>
+          </span>
+          {/* The term, at every width (the owner, review round 14), 8px
+              from the name: in full, or short where the room runs out. */}
+          <span className="flex shrink-0 items-center gap-1">
+            <span
+              data-term-name=""
+              className="emph-meta h-5 whitespace-nowrap leading-5"
+            >
+              <span className="[[data-fold~='2']_&]:hidden">
+                {shortTermName(term.name)}
               </span>
-            ))}
-          </span>
-          <span
-            aria-hidden="true"
-            data-name-more=""
-            // Right after the last word, the control's gap taken back.
-            className="emph-label -ml-1 hidden shrink-0 text-sm max-[400px]:-ml-0.5 [[data-cut]+&]:inline"
-          >
-            …
-          </span>
-          {/* The term, at every width (the owner, review round 14: it was
-              missing at 768, 390 and 320px); the name gives way first. */}
-          <span
-            data-term-name=""
-            className="emph-meta h-5 shrink-0 whitespace-nowrap leading-5"
-          >
-            {shortTermName(term.name)}
-          </span>
-          {/* Its tag on a line of its own, the first to give way: a tag
-              that doesn't fit wraps below, out of sight. */}
-          <span
-            ref={tagLine}
-            className="flex h-5 min-w-0 shrink-[1000000] flex-wrap items-center overflow-hidden data-cut:hidden [&>[data-dropped]]:hidden"
-          >
-            <span className="h-5 w-0" />
-            <TermTag tag={termTagOf(term.id, tags)} className="my-px" />
+              <span className="hidden [[data-fold~='2']_&]:inline">
+                {tinyTermName(term.name)}
+              </span>
+            </span>
+            <span className="flex [[data-fold~='1']_&]:hidden">
+              <TermTag tag={termTagOf(term.id, tags)} className="my-px" />
+            </span>
           </span>
           {/* At every width: it says the control opens a sheet. */}
           <ChevronDown
             size={14}
             aria-hidden="true"
-            className="shrink-0 text-muted"
+            className="-ml-1 shrink-0 text-muted"
           />
         </button>
       }
@@ -278,101 +253,61 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   );
 }
 
-/**
- * A name's words, each with the space before it, so the words that stay
- * read as typed: "Engineering", " heavy", " option".
- */
-export function nameWords(name: string): string[] {
-  return name
-    .trim()
-    .split(/(?=\s+\S)/)
-    .filter((word) => word.trim() !== "");
+/** A term's shortest name: "Sp ’27" for "Spring 2027". */
+export function tinyTermName(name: string): string {
+  const [season = "", year = ""] = name.split(" ");
+  return `${season.slice(0, 2)} \u2019${year.slice(-2)}`;
 }
 
 /**
- * Marks what the plans control's lines can't fit (the term's tag, then
- * the name's last words, wrapped out of sight for want of room) as
- * dropped, and the name's line as cut where it dropped a word, for the
- * ellipsis after it. Decided anew whenever the room changes, all before
- * the paint (a layout effect, and a ResizeObserver's callback, which runs
- * before it too), so nothing shows and then goes: what drops is what
- * doesn't fit now, and a word comes back as soon as it does. The bar's
- * room no longer changes after its first paint (the problem count's slot
- * keeps its room, failing catalog and all: ./top-bar), so neither does
- * what's dropped (CI's Screens, review round 11: "Next" in and out three
- * times as the slot gave its room up and took it back).
+ * The plans control's folds, tried in turn (`useFolds`): none, then the
+ * tag, the short term, "Sign in"'s icon, and the name; with the name gone,
+ * the term in full again where it fits.
  */
-function useDropped(
-  nameLine: RefObject<HTMLElement | null>,
-  tagLine: RefObject<HTMLElement | null>,
-) {
+const FOLDS = ["", "1", "1 2", "1 2 3", "1 3 4", "1 2 3 4"];
+
+/**
+ * The least the plans control folds to fit its room, decided whenever the
+ * room or what it says changes, before the paint: 1 hides the term's tag,
+ * 2 shortens the term, 3 makes "Sign in" its icon (on the bar, where the
+ * account's signed-out entry reads it), 4 drops the schedule's name
+ * (`FOLDS`). Each is tried in turn on the control as it is, so what shows
+ * is a function of the room and the words alone.
+ */
+function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: decided again when what it says changes
   useLayoutEffect(() => {
-    const name = nameLine.current;
-    const tag = tagLine.current;
-    if (!name || !tag) return;
-    /**
-     * Marks the parts of `line` from the first below its first line on:
-     * what follows a dropped part drops with it, so a short word after a
-     * long one never rises into its place. Whether any did.
-     */
-    const drop = (line: HTMLElement) => {
-      const top = line.getBoundingClientRect().top;
-      let dropping = false;
-      for (const part of line.children) {
-        dropping ||=
-          part.hasAttribute("data-dropped") ||
-          part.getBoundingClientRect().top > top + 1;
-        if (dropping) part.setAttribute("data-dropped", "");
-      }
-      return dropping;
+    const el = button.current;
+    const room = el?.parentElement;
+    const bar = el?.closest<HTMLElement>("[data-slot=app-bar]");
+    if (!el || !room) return;
+    const set = (fold: string) => {
+      if (fold === "") el.removeAttribute("data-fold");
+      else el.setAttribute("data-fold", fold);
+      bar?.toggleAttribute("data-signin-folded", fold.includes("3"));
     };
-    const mark = () => {
-      for (const line of [name, tag]) {
-        line.removeAttribute("data-cut");
-        line.removeAttribute("data-squeeze");
-        for (const part of line.querySelectorAll(":scope > [data-dropped]"))
-          part.removeAttribute("data-dropped");
-      }
-      // The tag first: while it's on the line, the name keeps its room.
-      // Gone, its line goes too, and the gap before it.
-      if (drop(tag)) tag.setAttribute("data-cut", "");
-      if (!drop(name)) return;
-      // The ellipsis takes its room: what no longer fits beside it drops
-      // too.
-      name.setAttribute("data-cut", "");
-      drop(name);
-      // Not even its first word fits beside the ellipsis: the name cut
-      // where the room ends, with an ellipsis, rather than no name at all
-      // (only a phone's narrowest bars, ~320px, with a long first word).
-      if (name.children[1]?.hasAttribute("data-dropped")) {
-        name.removeAttribute("data-cut");
-        name.setAttribute("data-squeeze", "");
-        for (const part of name.querySelectorAll(":scope > [data-dropped]"))
-          part.removeAttribute("data-dropped");
+    const foldToRoom = () => {
+      for (const fold of FOLDS) {
+        set(fold);
+        if (el.scrollWidth <= el.clientWidth + 0.5) return;
       }
     };
-    mark();
+    foldToRoom();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(mark);
-    // The room the control has: the bar's plans slot, which the control
-    // fits within. The control itself is only as wide as what it shows.
-    const room = name.closest("button")?.parentElement;
-    if (room) observer.observe(room);
-    for (const line of [name, tag]) {
-      observer.observe(line);
-      for (const part of line.children) observer.observe(part);
-    }
-    const parts = new MutationObserver(() => {
-      for (const line of [name, tag])
-        for (const part of line.children) observer.observe(part);
-      mark();
+    let last = room.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(room.clientWidth - last) < 0.5) return;
+      last = room.clientWidth;
+      foldToRoom();
     });
-    for (const line of [name, tag]) parts.observe(line, { childList: true });
-    window.addEventListener("resize", mark);
+    observer.observe(room);
+    window.addEventListener("resize", foldToRoom);
+    document.fonts?.addEventListener("loadingdone", foldToRoom);
     return () => {
       observer.disconnect();
-      parts.disconnect();
-      window.removeEventListener("resize", mark);
+      window.removeEventListener("resize", foldToRoom);
+      document.fonts?.removeEventListener("loadingdone", foldToRoom);
+      bar?.removeAttribute("data-signin-folded");
     };
-  });
+  }, [key]);
 }

@@ -91,20 +91,21 @@ export function meetingWords(
     .join(" ");
 }
 
-/** "Lec", "Dis", "Lab": a meeting's kind at the start of its line, and in full for the tooltip. */
-export function meetingKindWords(kind: Meeting["kind"]): {
-  short: string;
-  long: string;
-} {
+/**
+ * A meeting's kind as the app says it: the whole word ("Discussion"),
+ * never "Dis" or any piece of one (owner, review round 15). Where a row
+ * has no room for it, the row leaves it out rather than cut it.
+ */
+export function meetingKindWords(kind: Meeting["kind"]): { long: string } {
   switch (kind) {
     case "lecture":
-      return { short: "Lec", long: "Lecture" };
+      return { long: "Lecture" };
     case "discussion":
-      return { short: "Dis", long: "Discussion" };
+      return { long: "Discussion" };
     case "lab":
-      return { short: "Lab", long: "Lab" };
+      return { long: "Lab" };
     case "other":
-      return { short: "Mtg", long: "Meeting" };
+      return { long: "Meeting" };
   }
 }
 

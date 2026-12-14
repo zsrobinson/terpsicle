@@ -54,7 +54,7 @@ import {
   ProblemDescriptions,
 } from "./block";
 import { SemesterFoot, useFoot } from "./column-links";
-import { useIndexDepts } from "./data";
+import { useIndexDepts, useTermListSettled } from "./data";
 import { DepartmentColorsProvider } from "./department-colors";
 import {
   CLOSE_DRILL,
@@ -696,6 +696,12 @@ export function Board() {
       : undefined;
   const rows = yearsOf(columns, open);
   const ghosts = useGhosts();
+  // A semester's foot ("View schedule") turns on the term list: the
+  // semesters wait for it, a moment, rather than draw a guess and take it
+  // back (`useTermListSettled`).
+  const termsSettled = useTermListSettled();
+  if (!termsSettled)
+    return <div aria-busy="true" className="@container min-h-dvh" />;
   return (
     <DepartmentColorsProvider>
       <GhostsContext.Provider value={readOnly ? null : ghosts}>

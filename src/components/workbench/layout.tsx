@@ -5,7 +5,6 @@ import {
   lazy,
   type ReactNode,
   Suspense,
-  useEffect,
   useState,
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
@@ -121,10 +120,18 @@ export function WorkbenchSidebar({
   onWidth: (px: number) => void;
   children: ReactNode;
 }) {
-  // Slides only once the page has drawn, so a first paint never plays an
-  // open (styles.css, `[data-slide-panel]`).
+  // Slides only when it's opened or closed, never as it first draws
+  // (styles.css, `[data-slide-panel]`). Set after mount, the slide could
+  // land before the browser's first style pass, and `@starting-style`
+  // then drew a first open from 0: Plan's board took the window's width
+  // and the sidebar slid in over 4 frames, shoving it 359px (review round
+  // 15). Only a change of `open` after the first render turns it on.
   const [slide, setSlide] = useState(false);
-  useEffect(() => setSlide(true), []);
+  const [drawnOpen, setDrawnOpen] = useState(open);
+  if (open !== drawnOpen) {
+    setDrawnOpen(open);
+    setSlide(true);
+  }
   return (
     <aside
       id={id}

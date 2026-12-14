@@ -495,7 +495,6 @@
     container: mk-lane / inline-size;
   }
   .mk-block[data-lanes="2"] .mk-block-place,
-  .mk-block[data-lanes="2"] .mk-block-kind,
   .mk-block[data-lanes="2"] .mk-block-time {
     display: none;
   }
@@ -508,6 +507,52 @@
     .mk-block:not([data-size="s"]) .mk-block-time {
       display: block;
     }
+  }
+}
+
+/* A class's kind, whole, as the scheduler's blocks say it (entries.tsx,
+   `kindPlace`; owner, review round 15: "'Dis': no cut words anywhere"):
+   beside its code where both fit one line ("CMSC330 Discussion" takes
+   104px inside the block's padding); else on its own line under the code
+   where the block has a second line and the word fits it ("Discussion",
+   58px), the time or the room giving way for it; else the code alone, and
+   the block's label says the kind. Never "Dis" or any piece of the word. */
+.mk-block {
+  container-type: inline-size;
+}
+.mk-block .mk-kind-beside,
+.mk-block .mk-kind-below {
+  display: none;
+}
+@media (min-width: 1024px) {
+  @container (min-width: 118px) {
+    .mk-block:not([data-size="s"]) .mk-kind-beside {
+      display: inline;
+    }
+  }
+  @container (min-width: 60px) and (max-width: 117.98px) {
+    .mk-block:not([data-size="s"]) .mk-kind-below {
+      display: block;
+    }
+    .mk-block[data-size="m"]:has(.mk-kind-below) .mk-block-time,
+    .mk-block[data-size="l"]:has(.mk-kind-below) .mk-block-place {
+      display: none;
+    }
+  }
+}
+
+/* A walk's badge sits in its class's bottom right corner: where the time's
+   range would run under it, the start alone ("11am"), whole. The range
+   needs 84px of block: 6px of padding, its 60px, and the badge's 17px. */
+.mk-time-start {
+  display: none;
+}
+@container (max-width: 85px) {
+  .mk-block[data-badged] .mk-time-range {
+    display: none;
+  }
+  .mk-block[data-badged] .mk-time-start {
+    display: inline;
   }
 }
 

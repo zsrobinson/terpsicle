@@ -352,7 +352,8 @@ describe("Course details", () => {
       const sections = screen.getByTestId("sections");
       expect(within(sections).queryByText(/^All meet/)).toBeNull();
       expect(row("0101")).toHaveTextContent(
-        /LecTuTh 9:30–10:45amIRB 0324\s*DisF 9–9:50amCSI 1122/,
+        // Each kind its whole word, never "Lec" or "Dis" (review round 15).
+        /LectureTuTh 9:30–10:45amIRB 0324\s*DiscussionF 9–9:50amCSI 1122/,
       );
       // One level of grouping: professors, and no lecture layer under them.
       expect(

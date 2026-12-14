@@ -56,20 +56,24 @@ import { ProductTabs } from "./product-tabs";
 /**
  * Where the product tabs show, each with its name: from 1360px, where every
  * name fits beside the scheduler's term and plans, unless its tabs need
- * the room (`data-bar-crowd` 2 up, ~/features/schedule/bar-room).
+ * the room (`data-bar-crowd` 3 up on its bar alone,
+ * ~/features/schedule/bar-room): every other bar names its products
+ * wherever they fit (the owner, review round 15).
  * Narrower, the product menu, "terpsicle / Schedule ⌄", in their place:
  * never five marks with no names, and every bar names where you are (the
  * owner, review round 14).
  */
-const WIDE = "min-[1360px]:[:root:not([data-bar-crowd~='2'])_&]:flex";
-const NARROW = "min-[1360px]:[:root:not([data-bar-crowd~='2'])_&]:hidden";
+const WIDE =
+  "min-[1360px]:flex [:root[data-bar-crowd~='3']_[data-bar=schedule]_&]:hidden";
+const NARROW =
+  "min-[1360px]:hidden [:root[data-bar-crowd~='3']_[data-bar=schedule]_&]:flex";
 /**
  * Hidden where the product menu shows (`NARROW`'s complement) and names
  * where you are: the crumb's first step, Home or Settings, says it already
  * (review round 13: one wording, "terpsicle / Home ⌄", on every page).
  */
 const MENU_NAMES_IT =
-  "max-[1359px]:hidden [:root[data-bar-crowd~='2']_&]:hidden";
+  "max-[1359px]:hidden [:root[data-bar-crowd~='3']_[data-bar=schedule]_&]:hidden";
 
 export function AppBar({
   current,
@@ -240,7 +244,7 @@ export function AppBar({
               // And not while the scheduler's tabs need its room
               // (~/features/schedule/bar-room).
               // On whole pixels, as the bar's controls (L6).
-              className="w-whole max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+              className="w-whole max-[1680px]:hidden [:root[data-bar-crowd]_[data-bar=schedule]_&]:hidden"
               Tooltip={WithTooltip}
             />
             <ProductTabs current={current} />
@@ -270,13 +274,16 @@ export function AppBar({
           <>
             <span
               aria-hidden="true"
+              data-bar-divider=""
               className={cn(
                 // The bar's 8px between parts each side of it (L6).
                 "hidden h-5 w-px shrink-0 bg-hairline",
                 context || trail ? (tabbed ? "md:block" : "block") : null,
                 // Where the product menu names the trail's one step, there's
-                // nothing after it to set apart (review round 13).
-                !context && trail?.length === 1 && MENU_NAMES_IT,
+                // nothing after it to set apart (review round 13), Settings
+                // too, whose context is a phone's (round 15: a divider after
+                // "Settings ⌄" with nothing after it).
+                trail?.length === 1 && MENU_NAMES_IT,
               )}
             />
             <Crumb trail={trail} />

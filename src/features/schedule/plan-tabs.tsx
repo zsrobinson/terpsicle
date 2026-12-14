@@ -8,7 +8,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
 import { rememberWidth } from "~/lib/boot-hints";
@@ -40,7 +40,7 @@ import {
   openPlan,
   renamePlan,
 } from "./actions";
-import { nameLacks, useBarRoom } from "./bar-room";
+import { useStripLayout } from "./bar-room";
 import { PLAN_TAB_OPEN, planTabWords } from "./plan-tab-face";
 import { PlanTabsPlaceholder } from "./term-slot";
 
@@ -54,10 +54,13 @@ import { PlanTabsPlaceholder } from "./term-slot";
 //
 // Opening a tab never resizes it (docs/RULES.md, R-A and R-C), as a
 // browser's tab strip: every tab keeps the room its name takes in medium
-// (the open tab's weight, C3), and nothing else. No tab holds room for a
-// … it doesn't show (the owner, review round 13: "Copy of Sched…" cut at
-// 108 of 130px beside the 32px a hidden … kept in every tab), so a click
-// changes no width and no name is cut beside a gap.
+// (the open tab's weight, C3), and nothing else. Tabs fill the tab area
+// from the left, each its whole name; one that doesn't fit whole is in "N
+// more", and opened from there it takes the last tab's place, which goes
+// into "N more" (the owner, review round 15). The …, "N more" and + sit at
+// the tab area's right end, so no tab's width, and no switch, moves them.
+// How many tabs show is the window's width and the schedules' alone
+// (./bar-room), whichever is open.
 
 /** Which plans get a tab. The open plan always does, in its own place. */
 export function splitTabs(
@@ -66,7 +69,9 @@ export function splitTabs(
   maxVisible: number,
 ): { visible: readonly Plan[]; overflow: readonly Plan[] } {
   if (plans.length <= maxVisible) return { visible: plans, overflow: [] };
-  const room = Math.max(1, maxVisible);
+  // No room for even one whole tab: every schedule is in "N more".
+  if (maxVisible <= 0) return { visible: [], overflow: plans };
+  const room = maxVisible;
   let visible = plans.slice(0, room);
   const active = plans.find((p) => p.id === activeId);
   if (active && !visible.includes(active))
@@ -74,97 +79,7 @@ export function splitTabs(
   return { visible, overflow: plans.filter((p) => !visible.includes(p)) };
 }
 
-/**
- * The least a tab gives way to before the strip sends one more schedule to
- * "N more": a few letters of its name.
- */
-const TAB_FLOOR_PX = 80;
-
-/**
- * The most each tab may take so `widths` fill `room`, the widest giving way
- * first (as a browser's tabs do): null when every one fits whole.
- */
-export function tabCap(widths: readonly number[], room: number): number | null {
-  const total = widths.reduce((sum, w) => sum + w, 0);
-  if (total <= room) return null;
-  const sorted = [...widths].sort((a, b) => a - b);
-  let left = room;
-  for (let i = 0; i < sorted.length; i++) {
-    const share = left / (sorted.length - i);
-    const w = sorted[i] ?? 0;
-    if (w > share) return share;
-    left -= w;
-  }
-  return null;
-}
-
-/**
- * How many tabs the bar has room for, from 1 to `max`, and how wide each
- * may be (`cap`). Short of room, the longest names give way first, down to
- * `TAB_FLOOR_PX`; past that the rest go into the "N more" menu, which says
- * how many, instead of running under the bar's status (QA2: "Plan A" over
- * "4 credits" at 1100px). Measured before paint; any change of room or
- * schedules starts over from `max`.
- */
-function useTabsThatFit(max: number, names: string, paused: boolean) {
-  const ref = useRef<HTMLElement>(null);
-  const [fit, setFit] = useState(max);
-  const [cap, setCap] = useState<number | null>(null);
-  const [room, setRoom] = useState(0);
-  useLayoutEffect(() => {
-    const parent = ref.current?.parentElement;
-    if (!parent || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setRoom(parent.clientWidth));
-    observer.observe(parent);
-    return () => observer.disconnect();
-  }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: start over when the room, the plans or their names change
-  useLayoutEffect(() => setFit(max), [max, names, room, paused]);
-  useLayoutEffect(() => {
-    const nav = ref.current;
-    const parent = nav?.parentElement;
-    // Not while a tab is being renamed (its field is wider than the tab),
-    // nor while the strip is held under the pointer (R-A).
-    if (!nav || !parent || paused) return;
-    const tabs = [...nav.querySelectorAll<HTMLElement>("li[data-plan-id]")];
-    let shown = 0;
-    // Each tab's whole width: what it takes now, plus what its name lacks.
-    const whole = tabs.map((li) => {
-      const width = li.getBoundingClientRect().width;
-      shown += width;
-      return width + nameLacks(li);
-    });
-    // The rest of the strip (gaps, "N more", +) keeps its size.
-    const rest = nav.scrollWidth - shown;
-    const next = tabCap(whole, parent.clientWidth - rest);
-    if (next !== null && next < TAB_FLOOR_PX && fit > 1) {
-      // Only if nothing started over in this same commit.
-      setFit((now) => (now === fit ? fit - 1 : now));
-      return;
-    }
-    setCap((now) =>
-      now === next ||
-      (now !== null && next !== null && Math.abs(now - next) < 0.5)
-        ? now
-        : next,
-    );
-  });
-  return { ref, fit, cap };
-}
-
-export function PlanTabs({
-  termId,
-  maxVisible = Number.POSITIVE_INFINITY,
-}: {
-  termId: TermId;
-  /**
-   * The most tabs to show, whatever the room. None by default: the strip's
-   * room decides, so "N more" never hides a schedule beside room for its
-   * tab (the owner, review round 14: "2 more" beside 427px free at 1920
-   * with a cap of five).
-   */
-  maxVisible?: number;
-}) {
+export function PlanTabs({ termId }: { termId: TermId }) {
   const plans = useTermPlans(termId);
   const activeId = useActivePlanId(termId);
   // No mark with one plan: there's nothing to choose between.
@@ -181,23 +96,28 @@ export function PlanTabs({
   // keeps the level its first frame drew (./bar-room).
   const hydrated = useWorkspace((s) => s.hydrated);
   const held = editing !== null || !hydrated;
-  const room = useTabsThatFit(
-    Math.max(1, Math.min(maxVisible, plans.length)),
-    plans.map((p) => p.name).join("\n"),
+  const nav = useRef<HTMLElement>(null);
+  const measure = useRef<HTMLDivElement>(null);
+  // How many tabs show and each slot's width, from the window's width and
+  // the schedules alone (./bar-room): every tab whole, the rest in "N more".
+  const layout = useStripLayout(
+    nav,
+    measure,
+    `${plans.map((p) => p.name).join("\n")}\n${marked ?? ""}`,
+    Math.max(
+      0,
+      plans.findIndex((p) => p.id === activeId),
+    ),
     held,
   );
   // The tabs' width, for their placeholder's on the next first paint.
   const tabsWidth = useRememberedTabsWidth(held);
-  // What grows in the bar gives way before a tab does (./bar-room).
-  useBarRoom(
-    room.ref,
-    plans.map((p) => p.name),
-    held,
+  const { visible, overflow } = splitTabs(
+    plans,
+    activeId,
+    layout?.shown ?? plans.length,
   );
-  const { visible, overflow } = splitTabs(plans, activeId, room.fit);
   const active = plans.find((p) => p.id === activeId);
-  // Room for one tab alone: its name gives way, not the "N more" or the +.
-  const alone = room.fit <= 1;
 
   const rename = (id: string, via: "menu" | "double-click") =>
     setEditing({ id, via });
@@ -208,41 +128,74 @@ export function PlanTabs({
     // plan is `aria-current`. Its hover is the bar's start's one gliding
     // fill (~/components/app-bar), which slides here from the term.
     <nav
-      ref={room.ref}
+      ref={nav}
       aria-label="Schedules"
-      className="flex min-w-0 items-center gap-1"
+      // The whole of the tab area: the tabs fill it from the left, and the
+      // open schedule's …, "N more" and + sit at its right end, so no
+      // tab's width ever moves them (the owner, review round 15).
+      className="relative flex min-w-0 flex-1 items-center gap-1"
     >
       {hydrated ? (
         <>
-          {/* Never narrower than its tabs' whole names, so the bar knows when
-          one more goes into the menu; with one tab, it gives way. */}
-          <ul
-            ref={tabsWidth}
-            className={cn("flex items-center gap-1", alone && "min-w-0")}
+          {/* Every schedule's whole tab, and "N more", unseen: what the
+              strip is laid out from (./bar-room). */}
+          <div
+            ref={measure}
+            aria-hidden="true"
+            inert
+            className="pointer-events-none invisible absolute top-0 left-0 flex h-0 items-start gap-1 overflow-hidden"
           >
-            {visible.map((plan) => (
-              <PlanTab
+            {plans.map((plan) => (
+              <span
                 key={plan.id}
-                plan={plan}
-                active={plan.id === activeId}
-                main={plan.id === marked}
-                mainNote={mainNote}
-                drafts={marked !== undefined}
-                alone={alone}
-                cap={room.cap}
-                renaming={editing?.id === plan.id}
-                onOpen={() => openPlan(termId, plan.id)}
-                onRename={(via) => rename(plan.id, via)}
-                onRenamed={(name) => {
-                  if (name !== null && editing)
-                    renamePlan(plan.id, name, editing.via);
-                  // A new name lays the strip out again, and the bar
-                  // weighs its room anew (./bar-room).
-                  setEditing(null);
-                }}
-              />
+                data-measure-tab={plan.id}
+                className="flex shrink-0"
+              >
+                <span className={tabButtonClass(plan.id === marked, true)}>
+                  {plan.id === marked ? <MainPlanMark /> : null}
+                  <span className="whitespace-nowrap">{plan.name}</span>
+                </span>
+              </span>
             ))}
-          </ul>
+            <span data-measure-more="" className="flex shrink-0">
+              <span className={MORE_CLASS}>
+                0 more
+                <ChevronDown size={12} aria-hidden="true" />
+              </span>
+            </span>
+          </div>
+          {layout === null && !held ? (
+            <PlanTabsPlaceholder />
+          ) : (
+            <ul
+              ref={tabsWidth}
+              className="flex min-w-0 flex-1 items-center gap-1"
+            >
+              {visible.map((plan) => {
+                const own = layout?.widths[plans.indexOf(plan)];
+                return (
+                  <PlanTab
+                    key={plan.id}
+                    plan={plan}
+                    active={plan.id === activeId}
+                    main={plan.id === marked}
+                    mainNote={mainNote}
+                    drafts={marked !== undefined}
+                    width={own}
+                    renaming={editing?.id === plan.id}
+                    onOpen={() => openPlan(termId, plan.id)}
+                    onRename={(via) => rename(plan.id, via)}
+                    onRenamed={(name) => {
+                      if (name !== null && editing)
+                        renamePlan(plan.id, name, editing.via);
+                      // A new name lays the strip out again (./bar-room).
+                      setEditing(null);
+                    }}
+                  />
+                );
+              })}
+            </ul>
+          )}
           {/* One … for the open schedule, right after the tabs (the owner,
               review round 13): no tab holds room for one of its own. */}
           {active ? (
@@ -256,6 +209,7 @@ export function PlanTabs({
           {overflow.length > 0 ? (
             <OverflowMenu
               plans={overflow}
+              open={active && overflow.includes(active) ? active : undefined}
               mainId={marked}
               onOpen={(id) => openPlan(termId, id)}
             />
@@ -274,6 +228,28 @@ export function PlanTabs({
 }
 
 /**
+ * A tab's words and padding, the same on the tab and its unseen measure:
+ * the main schedule's mark first, a little less room before it, and its
+ * name's padding and nothing more (the open schedule's … is after the
+ * tabs, review round 13). `medium`: in the open tab's weight, the room
+ * every tab keeps (R-C).
+ */
+function tabButtonClass(main: boolean, medium: boolean) {
+  return cn(
+    "flex h-7 min-w-11 items-center gap-1 text-sm",
+    main ? "pl-2" : "pl-2.5",
+    "pr-2.5",
+    medium && "font-medium",
+  );
+}
+
+/** "N more"'s look, on the button and its measure. */
+const MORE_CLASS = cn(
+  buttonVariants({ variant: "ghost", size: "sm" }),
+  "tnum h-7 text-muted max-md:min-h-7",
+);
+
+/**
  * Keeps the tabs' width in the frame snapshot (~/lib/boot-hints,
  * `plans`), for the placeholder the next first paint draws in their place
  * (./term-slot): not while they're held or being renamed.
@@ -284,7 +260,9 @@ function useRememberedTabsWidth(held: boolean) {
     const list = ref.current;
     if (!list || held || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      const width = list.getBoundingClientRect().width;
+      // The tabs' own width, not the tab area's they fill from the left.
+      const last = list.lastElementChild?.getBoundingClientRect().right;
+      const width = (last ?? 0) - list.getBoundingClientRect().left;
       if (width > 0) rememberWidth("plans", width);
     });
     observer.observe(list);
@@ -299,8 +277,7 @@ function PlanTab({
   main,
   mainNote,
   drafts,
-  alone,
-  cap,
+  width,
   renaming,
   onOpen,
   onRename,
@@ -314,10 +291,8 @@ function PlanTab({
   main: boolean;
   /** The term has two or more plans: a draft's menu offers Make main plan. */
   drafts: boolean;
-  /** The bar's one tab: its name truncates where the room runs out. */
-  alone: boolean;
-  /** The most it may take, where the strip is short of room. */
-  cap: number | null;
+  /** Its whole width, in whole pixels (./bar-room). */
+  width: number | undefined;
   /** Its name is being edited, in its place. */
   renaming: boolean;
   onOpen: () => void;
@@ -338,8 +313,8 @@ function PlanTab({
       data-glide-item=""
       data-plan-id={plan.id}
       style={{
-        // On a whole pixel, so the tabs after it are too (L6).
-        maxWidth: cap !== null ? Math.floor(cap) : undefined,
+        // Its whole name's width, on a whole pixel, as measured (L6).
+        width,
       }}
       // The open tab, raised: the bar's fill slides on under it rather than
       // fading out beside it (docs/RULES.md, M1), hidden by its paper.
@@ -347,8 +322,7 @@ function PlanTab({
       className={cn(
         // Rhea's toggle at the bar's one height, a 28px pill (docs/RULES.md,
         // R1 and L6). As wide as its name, on whole pixels (L6).
-        "relative flex h-7 w-whole items-center transition-colors",
-        alone ? "min-w-0 shrink" : "shrink-0",
+        "relative flex h-7 w-whole shrink-0 items-center transition-colors",
         RADIUS.control,
         // The open plan: Rhea's active trigger, raised onto paper with a
         // small shadow (in dark, the field's edge), its name medium; the
@@ -374,19 +348,12 @@ function PlanTab({
           onClick={onOpen}
           onDoubleClick={() => onRename("double-click")}
           className={cn(
-            // Never narrower than a thumb, however long the other tabs are.
-            // The name truncates, not the button, whose touch area (styles.css)
-            // reaches past its edges. It fills its tab (P1).
-            // No cap of its own: a name is cut only where the bar is out
-            // of room (`cap`), never beside room to spare (review round
-            // 10: "Engineering heavy…" at 184px with 100px free).
-            "flex h-7 min-w-11 grow items-center gap-1 text-sm outline-offset-[-2px]",
+            // Never narrower than a thumb. It fills its tab (P1). Its name
+            // is whole: a tab that doesn't fit whole is in "N more" (the
+            // owner, review round 15).
+            tabButtonClass(main, false),
+            "grow outline-offset-[-2px]",
             RADIUS.control,
-            // The mark starts the main plan's tab, so it takes a little less room before it.
-            main ? "pl-2" : "pl-2.5",
-            // Its name's padding and nothing more: the open schedule's …
-            // is after the tabs, not in one (review round 13).
-            "pr-2.5",
             planTabWords(active),
           )}
         >
@@ -395,6 +362,7 @@ function PlanTab({
               drawn by CSS so the page has them once), so the open tab's
               weight never widens it (R-C). */}
           <span className="grid min-w-0 grid-cols-[minmax(0,auto)]">
+            {/* Never cut: the tab is its whole name's width (./bar-room). */}
             <span className="truncate [grid-area:1/1]">{plan.name}</span>
             <span
               aria-hidden="true"
@@ -596,10 +564,17 @@ export function RenameInput({
 
 function OverflowMenu({
   plans,
+  open,
   mainId,
   onOpen,
 }: {
   plans: readonly Plan[];
+  /**
+   * The open schedule, where even its tab has no room in the bar: the
+   * button names it, so a screen reader still hears which one is open
+   * (the owner, review round 15).
+   */
+  open?: Plan;
   /** The marked main plan, when it's one of these. */
   mainId: string | undefined;
   onOpen: (id: string) => void;
@@ -611,12 +586,9 @@ function OverflowMenu({
       trigger={
         <button
           type="button"
-          aria-label={`${plans.length} more ${plans.length === 1 ? "schedule" : "schedules"}`}
+          aria-label={`${plans.length} more ${plans.length === 1 ? "schedule" : "schedules"}${open ? `, ${open.name} open` : ""}`}
           data-glide-item=""
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "sm" }),
-            "tnum h-7 text-muted max-md:min-h-7",
-          )}
+          className={MORE_CLASS}
         >
           {plans.length} more
           <ChevronDown size={12} aria-hidden="true" />

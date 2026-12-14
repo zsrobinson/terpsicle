@@ -100,7 +100,7 @@ export const SLOT_WIDTHS = [
 export type SlotWidth = (typeof SLOT_WIDTHS)[number];
 
 /** How many levels the scheduler's bar has (~/features/schedule/bar-room). */
-export const BAR_LEVELS = 4;
+export const BAR_LEVELS = 7;
 
 /**
  * The bands where the bar's growing parts differ (CSS's breakpoints):
@@ -296,7 +296,7 @@ function applyBootHints(
         : null;
     };
     const long = width >= 1536;
-    const picker = px(`term-${long ? "l" : "s"}${level >= 4 ? "5" : ""}`);
+    const picker = px(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`);
     if (picker !== null && picker > 0 && !shared) {
       root.setAttribute(attrs.termWidth, "");
       root.style.setProperty(attrs.termWidthVar, `${picker}px`);

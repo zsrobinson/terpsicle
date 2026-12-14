@@ -38,7 +38,12 @@ import {
   type FourYearSemester,
   useGenerateDrafts,
 } from "~/state/generate-drafts";
-import { useActiveTerm, useCurrentPlan, useTermCatalog } from "~/state/hooks";
+import {
+  useActiveTerm,
+  useCoursesKnown,
+  useCurrentPlan,
+  useTermCatalog,
+} from "~/state/hooks";
 import { useWorkspace } from "~/state/workspace-store";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
@@ -144,6 +149,11 @@ export function GeneratePanel() {
     [blocks, termId],
   );
   const runnable = requestItems(draft.items).length > 0;
+  // The form draws once the schedule is read and each of its courses is
+  // known (its title, or that the term doesn't have it), or the catalog
+  // can't say: then its rows are their final height from the first frame.
+  const formCodes = useMemo(() => draftCourseCodes(draft.items), [draft.items]);
+  const formReady = useCoursesKnown(termId, formCodes) && current !== null;
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
   const busy = mine.kind === "loading" || mine.kind === "running";
@@ -349,6 +359,20 @@ export function GeneratePanel() {
               />
             )}
             <div className="h-4" />
+          </>
+        ) : !formReady ? (
+          // The form's rows, then everything under them, once the schedule
+          // and its courses' titles are in: drawn before them, the filters
+          // sat at y 264, then 580 as the rows came, then 692 as their
+          // titles did (review round 15; the owner: "whatever arrives late
+          // above their contents takes reserved room or goes below").
+          // Nothing is under the skeleton, so nothing moves.
+          <>
+            <SectionHeader title="Courses to fit" />
+            <RowSkeleton
+              rows={Math.max(3, formCodes.length)}
+              label="Loading your courses"
+            />
           </>
         ) : (
           <>

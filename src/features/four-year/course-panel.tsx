@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { MessageText } from "~/components/message-text";
 import { SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
@@ -16,13 +16,16 @@ import {
 import { resolvesWildcard } from "~/core/four-year/wildcards";
 import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import { courseOfferings } from "~/core/history/query";
-import type { CourseCode } from "~/core/schema";
+import type { Course, CourseCode } from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
 import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { campusTimeWords } from "~/core/words";
 import { CourseDetails } from "~/features/course-details/course-details";
-import { useOfferingHistory } from "~/state/offerings";
+import {
+  useOfferingHistory,
+  useOfferingHistoryStatus,
+} from "~/state/offerings";
 import {
   ActionMenu,
   ActionMenuRadioGroup,
@@ -205,6 +208,33 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
   const client = useQueryClient();
   const { placed, resolving, mine } = usePlaced(course.code);
   const facts = usePlanCourseFacts(course, target);
+  // Drawn once its facts and who taught it are in (or failed, or a moment
+  // has passed): drawn as they came, "Who taught it" grew 90 → 274px and
+  // pushed Grades 248px down, and the facts regrouped as "Offered" came
+  // (review round 15's Screens, at 1440).
+  const history = useOfferingHistory([course.code.slice(0, 4)]);
+  const historyStatus = useOfferingHistoryStatus(course.code.slice(0, 4));
+  const ready = useReadyOrLate(facts.settled && history !== null);
+  // Drawn after the wait, what hadn't come waits behind one line, and
+  // shows only when asked: what arrives may not move what's below it; a
+  // press may (owner, review round 15; docs/RULES.md, L6).
+  const drawn = useRef<{
+    late: Record<LatePart, boolean>;
+    course: CourseIndexEntry | Course;
+  } | null>(null);
+  if (ready && drawn.current === null)
+    drawn.current = {
+      late: {
+        facts: !facts.settled,
+        history: history === null,
+        grades: facts.planetTerp.state === "loading",
+      },
+      course: facts.termCourse ?? course,
+    };
+  const [shown, setShown] = useState<ReadonlySet<LatePart>>(new Set());
+  const held = (part: LatePart) =>
+    (drawn.current?.late[part] ?? false) && !shown.has(part);
+  const show = (part: LatePart) => setShown((was) => new Set([...was, part]));
   // Already in the semester you're adding to: no second copy (Search's rows
   // say "Added" for the same reason).
   const inTarget = placed.some((e) => e.term === target);
@@ -241,9 +271,16 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
     </div>
   );
 
+  if (!ready) return <PanelSkeleton code={code} />;
   return (
     <CourseDetails
-      course={facts.termCourse ?? course}
+      // While its facts wait behind their line, the course as it was drawn
+      // (a description arriving would push everything down).
+      course={
+        held("facts")
+          ? (drawn.current?.course ?? course)
+          : (facts.termCourse ?? course)
+      }
       termId={facts.term?.id ?? null}
       offering={facts.offering}
       planetTerp={facts.planetTerp}
@@ -259,8 +296,56 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
           <SeatsAsOf termName={facts.term.name} asOf={facts.seatsAsOf} />
         ) : null
       }
+      wrapFacts={(card) =>
+        held("facts") ? (
+          <div className="mt-3">
+            <LateLine
+              title="When it runs, GPA and seats"
+              state={facts.settled ? "ready" : "loading"}
+              onShow={() => show("facts")}
+            />
+          </div>
+        ) : (
+          card
+        )
+      }
+      wrapGrades={(grades) =>
+        held("grades") ? (
+          <LateLine
+            title="Grades"
+            state={
+              facts.planetTerp.state === "error"
+                ? "failed"
+                : facts.planetTerp.state === "loading"
+                  ? "loading"
+                  : "ready"
+            }
+            onShow={() => show("grades")}
+            onRetry={facts.planetTerp.retry}
+          />
+        ) : (
+          grades
+        )
+      }
     >
-      {() => <WhoTaughtIt course={course} />}
+      {() =>
+        held("history") ? (
+          <LateLine
+            title="Who taught it"
+            state={
+              history !== null
+                ? "ready"
+                : historyStatus.failed
+                  ? "failed"
+                  : "loading"
+            }
+            onShow={() => show("history")}
+            onRetry={historyStatus.retry}
+          />
+        ) : (
+          <WhoTaughtIt course={course} />
+        )
+      }
     </CourseDetails>
   );
 }
@@ -380,6 +465,78 @@ function WhoTaughtIt({ course }: { course: CourseIndexEntry }) {
       )}
     </section>
   );
+}
+
+/** The parts of Plan's course details that can arrive after it's drawn. */
+type LatePart = "facts" | "history" | "grades";
+
+/**
+ * A part of course details that hadn't arrived when the panel was drawn:
+ * one line of the section header's fixed height, its title and where it
+ * is ("Loading", "Couldn't load" with Retry), then Show once it's in. It
+ * never opens on its own, so its arrival moves nothing below it; Show is
+ * the person's own press, which may (owner, review round 15; RULES L6).
+ */
+function LateLine({
+  title,
+  state,
+  onShow,
+  onRetry,
+}: {
+  title: string;
+  state: "loading" | "failed" | "ready";
+  onShow: () => void;
+  onRetry?: () => void;
+}) {
+  return (
+    <section aria-label={title} data-late={state}>
+      <SectionHeader
+        title={title}
+        level={3}
+        count={
+          state === "loading"
+            ? "Loading"
+            : state === "failed"
+              ? "Couldn't load"
+              : undefined
+        }
+        right={
+          state === "failed" && onRetry ? (
+            <Button size="xs" variant="outline" onClick={onRetry}>
+              Retry
+            </Button>
+          ) : state === "ready" ? (
+            <WithTooltip label={`Show ${title.toLowerCase()}`}>
+              <Button size="xs" variant="outline" onClick={onShow}>
+                Show
+              </Button>
+            </WithTooltip>
+          ) : null
+        }
+      />
+    </section>
+  );
+}
+
+/** How long course details waits on its facts before drawing what it has, in ms. */
+const FACTS_WAIT_MS = 2500;
+
+/**
+ * True once `ready` is, or once course details has waited `FACTS_WAIT_MS`
+ * for it: a slow or failed source (offline, PlanetTerp down) shows what's
+ * in, with its own loading or error words, rather than a skeleton for good.
+ */
+function useReadyOrLate(ready: boolean): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const id = setTimeout(() => setLate(true), FACTS_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [ready]);
+  // Once drawn, it stays drawn.
+  const drawn = useRef(false);
+  if (ready || late) drawn.current = true;
+  return drawn.current;
 }
 
 function PanelSkeleton({ code }: { code: CourseCode }) {

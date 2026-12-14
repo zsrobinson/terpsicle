@@ -48,16 +48,18 @@ const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
   // As wide as its words, on whole pixels, so the bar's end is too (L6).
   "w-whole max-md:min-h-7",
-  // Below 1024px it's its icon alone, a square, so a narrow bar has room
-  // for the schedule's name and its term (the owner, review round 14: the
-  // term at every width, and no word cut; at 768px "Engineering heavy
-  // option" and "Spring ’27" were 43px short beside the words; round 4:
-  // "Copy of Plan A" cut below 390px). The tooltip and screen readers keep
-  // them. 28px, the bar's one control size (docs/RULES.md, L6) and the
-  // least a touch screen's bar gives a link (styles.css): its first
-  // paint's placeholder, a span the touch rule skips, is the same width as
-  // the link it becomes.
-  "max-[1023px]:w-7 max-[1023px]:px-0",
+  // Its words wherever they fit, its icon alone, a square, only where they
+  // truly don't (the owner, review round 15): under 430px, a phone's bar,
+  // and on a narrow bar whose plans control has folded its term already
+  // (`data-signin-folded`, ~/features/schedule/plans-menu). The tooltip and
+  // screen readers keep the words. 28px, the bar's one control size
+  // (docs/RULES.md, L6) and the least a touch screen's bar gives a link
+  // (styles.css): its first paint's placeholder, a span the touch rule
+  // skips, is the same width as the link it becomes.
+  "max-[430px]:w-7 max-[430px]:px-0 [[data-signin-folded]_&]:w-7 [[data-signin-folded]_&]:px-0",
+  // And on the scheduler's bar from 1024px, its last level, where not even
+  // one schedule's tab fits beside it (~/features/schedule/bar-room).
+  "[:root[data-bar-crowd~='6']_[data-bar=schedule]_&]:w-7 [:root[data-bar-crowd~='6']_[data-bar=schedule]_&]:px-0",
 );
 
 export function AccountButton({
@@ -411,12 +413,17 @@ function AccountItems({
   );
 }
 
-/** "Sign in": its words, or below 1024px its icon with the words unseen. */
+/** "Sign in": its words, or where they don't fit its icon with the words unseen. */
 function SignInFace() {
   return (
     <>
-      <LogIn aria-hidden="true" className="hidden max-[1023px]:block" />
-      <span className="max-[1023px]:sr-only">Sign in</span>
+      <LogIn
+        aria-hidden="true"
+        className="hidden max-[430px]:block [[data-signin-folded]_&]:block [:root[data-bar-crowd~='6']_[data-bar=schedule]_&]:block"
+      />
+      <span className="max-[430px]:sr-only [[data-signin-folded]_&]:sr-only [:root[data-bar-crowd~='6']_[data-bar=schedule]_&]:sr-only">
+        Sign in
+      </span>
     </>
   );
 }

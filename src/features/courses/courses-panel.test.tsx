@@ -80,7 +80,7 @@ describe("Courses tab", () => {
       /^Your main schedule for Spring 2027 is Schedule A\. Chat, Plan, Todo and your calendar use that one\./,
     );
     await user.click(
-      within(line).getByRole("button", { name: `Make ${planB.name} main` }),
+      within(line).getByRole("button", { name: "Make main schedule" }),
     );
     expect(useWorkspace.getState().mainPlans).toEqual({
       [TEST_TERM_ID]: planB.id,

@@ -116,7 +116,8 @@ describe("a shared four-year plan", () => {
       }),
     ).toBeVisible();
     expect(screen.getByText("Shared four-year plan")).toBeVisible();
-    const fall = screen.getByRole("region", { name: /^Fall 2026$/ });
+    // The semesters are drawn once the term list has had its say.
+    const fall = await screen.findByRole("region", { name: /^Fall 2026$/ });
     expect(within(fall).getByText("CMSC131")).toBeVisible();
     // Never the grade, and no editing.
     expect(screen.queryByText("A")).toBeNull();

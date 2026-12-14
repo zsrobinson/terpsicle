@@ -285,6 +285,26 @@ function coverage(trigger: Locator): Promise<string[]> {
       : t.top <= r.top + 8 || t.bottom >= r.bottom - 8;
     if (Math.abs(off) > 2 && !held)
       out.push(`"${name}" sits ${Math.round(off)}px off its trigger's centre`);
+    // Its gap to its trigger (review round 15, the owner): 6px where a side
+    // keeps it, 2px where none does, never less, never touching or on it.
+    // A 2px one is listed (`FALLBACK`) for the reviewer, not a failure.
+    // From what it sits beside: the part of a whole-row trigger it names
+    // (`data-tooltip-anchor`: a switch row's switch), else the trigger.
+    const anchor = el.getAttribute("data-tooltip-anchor");
+    const a = (
+      (anchor && el.querySelector(anchor)) ||
+      el
+    ).getBoundingClientRect();
+    const gap = Math.max(
+      a.top - t.bottom,
+      t.top - a.bottom,
+      a.left - t.right,
+      t.left - a.right,
+    );
+    if (gap < 1.5)
+      out.push(`"${name}" is ${Math.round(gap * 10) / 10}px from its trigger`);
+    else if (gap < 5.5)
+      out.push(`FALLBACK "${name}" ${Math.round(gap * 10) / 10}px`);
     // Over it at all: the "Remove 0101" tooltip ran 6px over "Switch to
     // 0201" below it. Touching is fine.
     const near = (b: DOMRect) =>
@@ -370,11 +390,90 @@ test("a course's facts tooltips cover none of its controls", {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await expect(tip).toBeVisible();
       await page.waitForTimeout(150);
-      for (const f of await coverage(cell)) bad.push(`${code} ${id}: ${f}`);
+      for (const f of await coverage(cell))
+        if (f.startsWith("FALLBACK"))
+          console.log(`${f} at /schedule/course/${code}, 1280px`);
+        else bad.push(`${code} ${id}: ${f}`);
     }
   }
   expect(bad, "facts tooltips that cover a control").toEqual([]);
 });
+
+/**
+ * How a shown tooltip sits by `trigger`: its gap to the trigger (negative
+ * where it lies over it), and the sibling rows of the trigger's list it
+ * lies over by more than rounding.
+ */
+async function besideItsRow(trigger: Locator) {
+  return trigger.evaluate((el) => {
+    const tip = document.querySelector("[role=tooltip]");
+    if (!tip) return null;
+    const t = tip.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const gap = Math.max(
+      r.top - t.bottom,
+      t.top - r.bottom,
+      r.left - t.right,
+      t.left - r.right,
+    );
+    const row =
+      el.closest("li, [role=row], [data-glide-item]") ??
+      (el.parentElement?.matches("dl, ul, ol") ? el : null);
+    const over = [...(row?.parentElement?.children ?? [])]
+      .filter((c) => c !== row)
+      .map((c) => {
+        const b = c.getBoundingClientRect();
+        const x = Math.min(t.right, b.right) - Math.max(t.left, b.left);
+        const y = Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top);
+        return x > 0.5 && y > 0.5
+          ? (c as HTMLElement).innerText.slice(0, 30)
+          : "";
+      })
+      .filter(Boolean);
+    return { gap: Math.round(gap * 10) / 10, over };
+  });
+}
+
+// Review round 15: "Avg GPA"'s tooltip (296×28) sat over the "Offered ·
+// Fall and spring" row above it. A tooltip never lies over its own trigger
+// (6px off it) and takes a side that covers no other row of its list.
+for (const side of [320, 360, 480])
+  test(`a fact's tooltip covers no other fact, 6px off its own, at the ${side}px sidebar`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop sidebar");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/schedule/course/CMSC351?demo=1");
+    await settle(page);
+    const handle = page.getByRole("separator", { name: "Sidebar width" });
+    if (side === 360) await handle.dblclick();
+    else {
+      await handle.focus();
+      await page.keyboard.press(side === 320 ? "Home" : "End");
+      // Its own tooltip goes with its focus.
+      await handle.blur();
+    }
+    await page.mouse.move(1270, 890);
+    await page.waitForTimeout(300);
+    const tip = page.getByRole("tooltip");
+    const bad: string[] = [];
+    for (const id of ["usually-offered", "average-gpa", "open-seats"]) {
+      const cell = page.getByTestId(id);
+      await page.mouse.move(1270, 890);
+      await expect(tip).toHaveCount(0);
+      const box = await cell.boundingBox();
+      if (!box) throw new Error(`no ${id}`);
+      await page.mouse.move(box.x + 8, box.y + box.height / 2);
+      await expect(tip).toBeVisible();
+      await page.waitForTimeout(150);
+      const look = await besideItsRow(cell);
+      if (!look) throw new Error(`${id}: no tooltip`);
+      if (look.gap < 5.5) bad.push(`${id}: ${look.gap}px from its fact`);
+      for (const o of look.over) bad.push(`${id}: over "${o}"`);
+    }
+    expect(bad).toEqual([]);
+  });
 
 // A sidebar tooltip stays in the sidebar and covers none of its controls
 // (docs/RULES.md, K3): the facts card's "Offered" one sat over the course's
@@ -459,10 +558,10 @@ test("a sidebar tooltip stays in the sidebar and covers none of its controls", {
       if (!opened) continue;
       await page.waitForTimeout(150);
       const found = await coverage(trigger);
+      const where = `${view.path}${view.tab ? ` ${view.tab}` : ""}${view.about ? " about" : ""}`;
       for (const f of found)
-        bad.push(
-          `${view.path}${view.tab ? ` ${view.tab}` : ""}${view.about ? " about" : ""}: ${f}`,
-        );
+        if (f.startsWith("FALLBACK")) console.log(`${f} at ${where}, 1280px`);
+        else bad.push(`${where}: ${f}`);
     }
   }
   expect(bad, "sidebar tooltips that leave it or cover a control").toEqual([]);

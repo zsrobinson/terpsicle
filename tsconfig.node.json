@@ -34,6 +34,9 @@
     // (scripts/build-og-image.ts).
     "src/features/marketing/meta.ts",
     "src/features/marketing/story/plan-a.ts",
+    // A meeting's kind words, which e2e checks every block against
+    // (e2e/calendar-lanes.spec.ts, e2e/marketing.spec.ts).
+    "src/features/course-details/words.ts",
     // The moderation pipeline and its eval set (scripts/moderation-eval.ts).
     "src/server/moderation/classify.ts",
     "src/server/moderation/models.ts",

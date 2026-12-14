@@ -84,10 +84,13 @@ function strayWalks(page: Page) {
           const to = find(toAt, 'to');
           if (!to) { out.push(name + ': its class is not drawn'); continue; }
           const b = to.getBoundingClientRect();
-          // Inside its own class, in the top-right corner.
-          if (p.left < b.left || p.right > b.right + 0.5 || p.top < b.top - 0.5 || p.bottom > b.bottom)
+          // In its own class's bottom-right corner, or, where its words
+          // leave that no room, riding its top-right corner, over its top
+          // padding (review round 15: never on its first line).
+          const riding = Math.abs(p.bottom - (b.top + 4)) <= 1;
+          if (p.left < b.left || p.right > b.right + 0.5 || (riding ? p.top < b.top - 17 : p.top < b.top - 0.5) || p.bottom > b.bottom)
             out.push(name + ': not inside ' + (to.dataset.course || to.getAttribute('aria-label')));
-          if (b.right - p.right > 2 || p.top - b.top > 2)
+          if (b.right - p.right > 2 || (!riding && b.bottom - p.bottom > 2))
             out.push(name + ': not in its corner');
           if (!find(fromAt, 'from')) out.push(name + ': ' + fromAt + ' is not drawn');
         }
@@ -215,6 +218,21 @@ const mondayWalk = (page: Page) =>
     .first();
 
 /** An element's colour, and the colour a token's text class gives. */
+/** An element's fill, and the fill a token's class gives. */
+const fills = (page: Page, selector: string, token: string) =>
+  page.evaluate(
+    ([sel, cls]) => {
+      const probe = document.createElement("span");
+      probe.className = cls;
+      document.body.append(probe);
+      const want = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const el = document.querySelector(sel);
+      return { got: el ? getComputedStyle(el).backgroundColor : null, want };
+    },
+    [selector, token] as const,
+  );
+
 const colours = (page: Page, selector: string, token: string) =>
   page.evaluate(
     ([sel, cls]) => {
@@ -242,14 +260,14 @@ test("a tight walk's badge is part of its class, in the warning colour, and says
   await expect(badge).toHaveAccessibleName(
     "Tight walk: 8 of 10 min from STAT400, ESJ to CSI",
   );
-  // Travel's and Problems' warning tone, as a tight pill's.
-  const tone = await colours(
+  // Filled in Travel's and Problems' warning tone (review round 15).
+  const tone = await fills(
     page,
     '[data-day="M"] [data-walk="badge"]',
-    "text-warn",
+    "bg-warn",
   );
   expect(tone.got).toBe(tone.want);
-  // In CMSC351's corner, and CMSC351's code clear of it.
+  // In CMSC351's bottom-right corner, and CMSC351's code clear of it.
   const cmsc351 = page
     .getByRole("region", { name: "Week calendar" })
     .locator('[data-day="M"] button[data-course="CMSC351"]');
@@ -258,7 +276,7 @@ test("a tight walk's badge is part of its class, in the warning colour, and says
     cmsc351.boundingBox(),
   ]);
   expect(b && c && c.x + c.width - (b.x + b.width)).toBeLessThanOrEqual(2);
-  expect(b && c && b.y - c.y).toBeLessThanOrEqual(2);
+  expect(b && c && c.y + c.height - (b.y + b.height)).toBeLessThanOrEqual(2);
   const code = cmsc351.locator("[data-code-line]").first();
   const box = await code.boundingBox();
   expect(
@@ -301,10 +319,10 @@ test("a not-enough walk's badge is the problem red, and one badge lists every wa
   await expect(badge).toHaveAccessibleName(
     /^Not enough time to walk: \d+ of 10 min from \w+, \w+ to \w+; Not enough time to walk: /,
   );
-  const tone = await colours(
+  const tone = await fills(
     page,
     '[data-day="F"] [data-walk="badge"][data-verdict="insufficient"]',
-    "text-error",
+    "bg-error",
   );
   expect(tone.got).toBe(tone.want);
   // Several walks: a click lists them, each with its way to the route.
@@ -382,3 +400,147 @@ test("a phone's day puts each walk between its own two classes, in Travel's tone
   );
   expect(red.got).toBe(red.want);
 });
+
+// Review round 15: a walk's badge on a narrow block's first line pushed
+// its code down, "STAT" / "400" ~10px below "CMSC" / "351" beside it at
+// 1024px and ~20px at 768; and the 16px ivory dot was easy to miss at
+// 1920. The badge never moves a block's words, so classes that start
+// together start their words together, and it's filled in its tone.
+for (const width of [768, 1024, 1280, 1920])
+  test(`a walk's badge moves no words: same-start blocks share a text top, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a laptop's week");
+    await page.setViewportSize({ width, height: 900 });
+    await openWeek(page, `/schedule?plan=${DENSE}`, false);
+    await page.evaluate("document.fonts.ready.then(() => true)");
+    await page.waitForTimeout(500);
+    const found = await page.evaluate(() => {
+      const out: string[] = [];
+      let badged = 0;
+      for (const day of document.querySelectorAll<HTMLElement>(
+        "[data-calendar-scroll] [data-day]",
+      )) {
+        const byTop = new Map<number, HTMLElement[]>();
+        for (const b of day.querySelectorAll<HTMLElement>(
+          "button[data-course], [data-more]",
+        )) {
+          const top = Math.round(b.getBoundingClientRect().top);
+          byTop.set(top, [...(byTop.get(top) ?? []), b]);
+        }
+        const badges = [
+          ...day.querySelectorAll<HTMLElement>('[data-walk="badge"]'),
+        ].map((x) => x.getBoundingClientRect());
+        for (const blocks of byTop.values()) {
+          const tops = blocks.flatMap((b) => {
+            const line = b.querySelector("[data-code-line]");
+            return line ? [Math.round(line.getBoundingClientRect().top)] : [];
+          });
+          if (new Set(tops).size > 1)
+            out.push(
+              `${day.dataset.day}: ${blocks.map((b) => b.innerText.split("\n")[0]).join(", ")} start their words at ${tops.join(", ")}`,
+            );
+        }
+        // No badge on a word.
+        for (const line of day.querySelectorAll<HTMLElement>(
+          "button[data-course] div, button[data-course] [data-code-line], [data-more] [data-code-line]",
+        )) {
+          if (!line.innerText.trim() || line.children.length > 0) continue;
+          const r = line.getBoundingClientRect();
+          for (const p of badges)
+            if (
+              p.left < r.right &&
+              p.right > r.left &&
+              p.top < r.bottom &&
+              p.bottom > r.top
+            )
+              out.push(`${day.dataset.day}: a badge on "${line.innerText}"`);
+        }
+        badged += badges.length;
+      }
+      return { out, badged };
+    });
+    expect(found.out).toEqual([]);
+    expect(found.badged).toBeGreaterThan(0);
+    // Filled in its tone: the warning fill when tight, the problem fill
+    // when there isn't enough time.
+    for (const [verdict, token] of [
+      ["tight", "bg-warn"],
+      ["insufficient", "bg-error"],
+    ] as const) {
+      const fill = await page.evaluate(
+        ([v, cls]) => {
+          const probe = document.createElement("span");
+          probe.className = cls;
+          document.body.append(probe);
+          const want = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          const badge = document.querySelector(
+            `[data-walk="badge"][data-verdict="${v}"]`,
+          );
+          return {
+            got: badge ? getComputedStyle(badge).backgroundColor : null,
+            want,
+          };
+        },
+        [verdict, token] as const,
+      );
+      expect(fill.got, verdict).toBe(fill.want);
+    }
+  });
+
+// Review round 15, Friday at 390: walk lines wrapped an orphan word
+// ("… Not enough / time", "… · / Tight"), and a tight line's words began
+// at x=111 beside a fine one's 94. Every walk line is one line, whole,
+// from 320 to 430px, its words at one left edge.
+for (const width of [320, 360, 390, 430])
+  test(`a phone's day: every walk line is one whole line at one left edge, at ${width}px`, {
+    tag: "@phone",
+  }, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a phone's day");
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`/schedule?plan=${DENSE}`);
+    await page
+      .getByRole("radio", { name: /^Friday/ })
+      .click({ timeout: 30_000 });
+    const day = page.getByRole("region", { name: "Friday's classes" });
+    await expect(day.locator("[data-walk-line]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.evaluate("document.fonts.ready.then(() => true)");
+    await page.waitForTimeout(500);
+    const lines = await day.locator("[data-walk-line]").evaluateAll((all) =>
+      all.map((button) => {
+        // Its visible words: every text node but a screen reader's.
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        const rects: DOMRect[] = [];
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent?.trim()) continue;
+          if (n.parentElement?.closest(".sr-only")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          rects.push(...range.getClientRects());
+        }
+        const clip = [...button.querySelectorAll<HTMLElement>("*")].find(
+          (el) =>
+            !el.closest(".sr-only") && el.scrollWidth > el.clientWidth + 0.5,
+        );
+        return {
+          words: (button as HTMLElement).innerText,
+          lines: new Set(rects.map((r) => Math.round(r.top))).size,
+          left: Math.round(Math.min(...rects.map((r) => r.left))),
+          right: Math.max(...rects.map((r) => r.right)),
+          edge: button.getBoundingClientRect().right,
+          cut: clip !== undefined,
+        };
+      }),
+    );
+    expect(lines.length).toBeGreaterThan(4);
+    for (const line of lines) {
+      expect(line.lines, line.words).toBe(1);
+      expect(line.cut, line.words).toBe(false);
+      expect(line.right, line.words).toBeLessThanOrEqual(line.edge);
+    }
+    expect(new Set(lines.map((l) => l.left)).size).toBe(1);
+  });

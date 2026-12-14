@@ -79,6 +79,21 @@ export function ReviewsHomePage({
                 Write a review
               </Button>
             </WithTooltip>
+          ) : level === "loading" ? (
+            // Its room, held from the first paint while /api/me says
+            // whether writing is on: arriving after it, the button (a row
+            // of its own on a phone) pushed the list 60px down (owner,
+            // review round 15). Unseen and out of reach until it's real.
+            <Button
+              size="lg"
+              aria-hidden="true"
+              tabIndex={-1}
+              data-room-for="write-a-review"
+              className="pointer-events-none invisible"
+            >
+              <PenLine aria-hidden="true" />
+              Write a review
+            </Button>
           ) : undefined
         }
       />

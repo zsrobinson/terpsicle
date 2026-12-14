@@ -109,6 +109,7 @@ export function Week({
                     key={e.id}
                     data-course={e.course.code}
                     data-lanes={e.lanes}
+                    data-badged={badged ? "" : undefined}
                     // How many lines fit, as the scheduler decides it: the
                     // code always, then the time, then the room.
                     data-size={
@@ -130,18 +131,13 @@ export function Week({
                       width: `calc(${100 / e.lanes}% - 4px)`,
                     }}
                   >
-                    {/* Beside a walk's badge, the code's line stops short
-                        of it, as the scheduler's blocks keep their code
-                        clear of theirs. A phone's line-tall blocks have no
-                        room for both: there the walk is Problems' alone
+                    {/* The words keep their top, badge or not: the walk's
+                        badge sits in the bottom right corner, as the
+                        scheduler's does. A phone's line-tall blocks have no
+                        room for it: there the walk is Problems' alone
                         (marketing.css), as the scheduler keeps it where a
                         block can't hold its badge. */}
-                    <span
-                      className={cn(
-                        "flex items-baseline gap-1 text-2xs",
-                        badged && "sm:pr-4",
-                      )}
-                    >
+                    <span className="flex items-baseline gap-1 text-2xs">
                       {/* Side by side on a phone, the code stacks, as
                           the scheduler's narrow blocks do. */}
                       <span className="mk-code ident shrink-0 font-semibold">
@@ -149,12 +145,16 @@ export function Week({
                         <span>{e.course.code.slice(4)}</span>
                       </span>
                       {e.kind ? (
-                        // The kind's short word, the one the scheduler's
-                        // narrow blocks and course details say ("Dis"):
-                        // "discussion" beside the code was cut short in a
-                        // day's column (review rounds 11 and 12).
-                        <span className="mk-block-line mk-block-kind min-w-0 truncate opacity-80">
-                          {meetingKindWords(e.kind).short}
+                        // The kind, whole, beside the code where both fit
+                        // one line ("CMSC330 Discussion"), as the
+                        // scheduler's blocks say it (entries.tsx,
+                        // `kindPlace`); never "Dis" or any piece of it
+                        // (owner, review round 15; marketing.css).
+                        <span
+                          data-kind=""
+                          className="mk-block-line mk-kind-beside whitespace-nowrap opacity-80"
+                        >
+                          {meetingKindWords(e.kind).long}
                         </span>
                       ) : null}
                       {watched ? (
@@ -166,6 +166,17 @@ export function Week({
                         />
                       ) : null}
                     </span>
+                    {e.kind ? (
+                      // Else on its own line under the code, where the
+                      // block has that line and the word fits it; else
+                      // the code alone, and the label says the kind.
+                      <span
+                        data-kind=""
+                        className="mk-block-line mk-kind-below whitespace-nowrap text-2xs opacity-80"
+                      >
+                        {meetingKindWords(e.kind).long}
+                      </span>
+                    ) : null}
                     {e.lanes > 1 ? (
                       // Two classes side by side: the start time whole
                       // where it fits ("9:30am"), else none, as the
@@ -177,7 +188,18 @@ export function Week({
                       </span>
                     ) : (
                       <span className="mk-block-line mk-block-time tnum truncate text-2xs opacity-80">
-                        {clockRange(e.start, e.end)}
+                        <span className="mk-time-range">
+                          {clockRange(e.start, e.end)}
+                        </span>
+                        {/* Beside a walk's badge in a narrow block, the
+                            start alone, as the scheduler gives way: the
+                            range ran 3px under the badge at 1024px (review
+                            round 15; marketing.css). */}
+                        {badged ? (
+                          <span className="mk-time-start">
+                            {clock(e.start)}
+                          </span>
+                        ) : null}
                       </span>
                     )}
                     <span className="mk-block-line mk-block-place truncate text-2xs opacity-80">
@@ -186,12 +208,12 @@ export function Week({
                     {badged ? (
                       // The calendar's walk badge (entries.tsx, TravelBadge):
                       // a tight walk with no room for its pill in a 10-minute
-                      // gap, in the class it goes to's top right corner,
-                      // 1px in, never a pill across both classes (review
-                      // round 14).
+                      // gap, in the bottom right corner of the class it goes
+                      // to, 1px in, so it never moves the class's words
+                      // (review round 15), never a pill across both classes.
                       <WalkBadgeFace
                         verdict="tight"
-                        className="mk-walk-badge top-px right-px size-4"
+                        className="mk-walk-badge right-px bottom-px size-4"
                       />
                     ) : null}
                   </div>

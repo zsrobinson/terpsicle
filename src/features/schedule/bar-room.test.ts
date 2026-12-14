@@ -1,96 +1,82 @@
 import { describe, expect, it } from "vitest";
 import { barBandOf, frameSnapshotOf } from "~/lib/boot-hints";
-import { barCrowd, crowdThresholds } from "./bar-room";
+import { crowdThresholds, decideBar, stripSlots } from "./bar-room";
 
-describe("barCrowd", () => {
-  // The chip and the credits give 200, the names 250, the marks 60,
-  // Feedback's word 75, the term's tag 30, the wordmark's name 80, the
-  // product's name 70.
-  const grows = [200, 250, 60, 75, 30, 80, 70];
-  const at = (room: number, now = 0) =>
-    barCrowd({ room, need: 300, grows, now });
-
-  it("counts a fit a hair short as a fit, so it never sticks past a reload", () => {
-    // Review round 13, 1024px: 530.953 of room for 461 at level 6, and a
-    // pass later 531: level 7, then held by the pixel of hysteresis.
-    const tight = [0, 0, 0, 0, 44, 77.953, 70];
-    expect(barCrowd({ room: 530.953, need: 461, grows: tight, now: 2 })).toBe(
-      6,
-    );
+describe("stripSlots", () => {
+  it("holds the last slot at the widest tab that may take it", () => {
+    // Three shown of five: the third slot is the widest of the last three.
+    const { slots, need } = stripSlots([100, 80, 90, 160, 120], 3);
+    expect(slots).toEqual([100, 80, 160]);
+    // Three tabs, the …, "N more" (70) and +, 4px apart.
+    expect(need(70)).toBe(340 + 28 + 70 + 28 + 4 * 5);
   });
 
-  it("keeps everything where the tabs fit beside it", () => {
-    expect(at(1065)).toBe(0);
+  it("needs no room for N more where every tab shows", () => {
+    const { slots, need } = stripSlots([100, 80], 2);
+    expect(slots).toEqual([100, 80]);
+    expect(need(70)).toBe(180 + 28 + 28 + 4 * 3);
+  });
+});
+
+describe("decideBar", () => {
+  // Rooms at levels 0 to 6: the chip and credits give 200, the problems'
+  // words 60, the product tabs 300, Feedback's word 75, the tag 40,
+  // "Sign in"'s word 43.
+  const rooms = [300, 500, 560, 860, 935, 975, 1018, 1095];
+  const widths = [100, 120, 140, 160];
+  it("shows every tab at the least level that fits them all", () => {
+    // All four: 520 + 56 + 4 * 5 = 596: level 3 (860).
+    expect(decideBar({ rooms, widths, more: 70 })).toEqual({
+      level: 3,
+      shown: 4,
+    });
   });
 
-  it("gives way in turn: the chip and credits, the names, the marks, Feedback's word, the tag, the wordmark's name, the product's", () => {
-    expect(at(1064)).toBe(1);
-    expect(at(865)).toBe(1);
-    expect(at(864)).toBe(2);
-    expect(at(615)).toBe(2);
-    expect(at(614)).toBe(3);
-    expect(at(555)).toBe(3);
-    expect(at(554)).toBe(4);
-    expect(at(480)).toBe(4);
-    expect(at(479)).toBe(5);
-    expect(at(450)).toBe(5);
-    expect(at(449)).toBe(6);
-    // Room for the product's name but not the wordmark's: it keeps its
-    // name (review round 11, 104px free where both need 148).
-    expect(at(370)).toBe(6);
-    expect(at(369)).toBe(7);
-    expect(at(100)).toBe(7);
+  it("puts a tab in N more only once everything else has given way", () => {
+    const tight = [100, 150, 200, 300, 400, 450, 480, 500];
+    // Four need 596; three (100, 120, 160) need 380 + 56 + 70 + 20 = 526;
+    // two (100, 160) 260 + 56 + 70 + 16 = 402: level 5.
+    expect(decideBar({ rooms: tight, widths, more: 70 })).toEqual({
+      level: 5,
+      shown: 2,
+    });
   });
 
-  it("decides from room that doesn't depend on it, a pixel's give on the way back", () => {
-    expect(at(1065, 6)).toBe(1);
-    expect(at(1066, 6)).toBe(0);
+  it("folds Sign in's word and the wordmark only for the open schedule's own tab", () => {
+    // Two tabs need 100 + 160 + 56 + 70 + 16 = 402; one, 160 + 56 + 70 +
+    // 12 = 298 (its place held at the widest). Room for two only at levels
+    // 6 and 7: one tab, at level 6, not two at 7.
+    const rooms = [100, 150, 200, 250, 280, 290, 300, 410];
+    expect(decideBar({ rooms, widths, more: 70 })).toEqual({
+      level: 6,
+      shown: 1,
+    });
   });
 
-  it("skips what isn't there at this width", () => {
-    expect(
-      barCrowd({
-        room: 400,
-        need: 300,
-        grows: [0, 0, 0, 0, 30, 80, 70],
-        now: 0,
-      }),
-    ).toBe(6);
-    expect(
-      barCrowd({
-        room: 100,
-        need: 300,
-        grows: [0, 250, 60, 0, 0, 0, 0],
-        now: 0,
-      }),
-    ).toBe(3);
-    expect(
-      barCrowd({ room: 100, need: 300, grows: [0, 0, 0, 0, 0, 0, 0], now: 0 }),
-    ).toBe(0);
+  it("is a function of the rooms and widths alone: the same answer every time", () => {
+    const a = decideBar({ rooms, widths, more: 70 });
+    const b = decideBar({ rooms: [...rooms], widths: [...widths], more: 70 });
+    expect(a).toEqual(b);
+  });
+
+  it("counts a fit a hair short as a fit", () => {
+    expect(decideBar({ rooms: [595.95], widths, more: 70 }).shown).toBe(4);
   });
 });
 
 describe("crowdThresholds", () => {
-  it("gives the window width below which each level is taken, 0 past the last that gives", () => {
-    expect(crowdThresholds(1000, [0, 250, 60, 75, 0, 0])).toEqual([
-      1385, 1385, 1135, 1075, 0, 0,
-    ]);
-  });
-
-  it("agrees with barCrowd: the head script's level is the one the bar settles on", () => {
-    const grows = [0, 250, 60, 75, 30, 80, 70];
-    // The window less the strip's room is 700; the tabs need 300.
-    const at = crowdThresholds(700 + 300, grows);
-    for (let width = 900; width <= 1700; width += 7) {
-      const room = width - 700;
-      let level = 0;
-      at.forEach((from, i) => {
-        if (width < from) level = i + 1;
-      });
-      expect(barCrowd({ room, need: 300, grows, now: 0 }), `${width}px`).toBe(
-        level,
-      );
-    }
+  it("agrees with decideBar: the head script's level is the one the bar settles on", () => {
+    const widths = [100, 120, 140, 160];
+    const offsets = [0, 200, 260, 560, 635, 675, 718, 795];
+    const at = (width: number) => offsets.map((o) => width - 1000 + o);
+    const decided = decideBar({ rooms: at(1300), widths, more: 70 });
+    const need = stripSlots(widths, decided.shown).need(70);
+    const kept = crowdThresholds(1300, at(1300), need);
+    let level = 0;
+    kept.forEach((from, i) => {
+      if (1300 < from) level = i + 1;
+    });
+    expect(level).toBe(decided.level);
   });
 });
 
@@ -109,16 +95,16 @@ describe("the bar's bands and snapshot", () => {
     expect(
       frameSnapshotOf({
         bar: {
-          n: [1531, 1300, 1200, 0],
-          w: ["x", 2, 3, 4],
+          n: [1531, 1300, 1250, 1200, 0, 0, 0],
+          w: ["x", 2, 3, 4, 5, 6, 7],
           x: [1, 2, 3],
-          // Seven levels: a snapshot from before the menu's names stopped
-          // folding (review round 14), dropped and measured again.
-          m: [1, 2, 3, 4, 5, 6, 7],
-          z: [1, 2, 3, 4],
+          // Four levels: a snapshot from before round 15's seven, dropped
+          // and measured again.
+          m: [1, 2, 3, 4],
+          z: [1, 2, 3, 4, 5, 6, 7],
         },
       }),
-    ).toEqual({ bar: { n: [1531, 1300, 1200, 0] } });
+    ).toEqual({ bar: { n: [1531, 1300, 1250, 1200, 0, 0, 0] } });
   });
 
   it("keeps only the slots' widths it knows, in range", () => {

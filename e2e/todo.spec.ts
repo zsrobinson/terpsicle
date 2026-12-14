@@ -34,6 +34,10 @@ async function axe(page: Page, what: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+// Floating layers (menus, popovers, tooltips) are dropped from every rule
+// here, where the shared scan (./axe) exempts them from the landmark rule
+// alone. PR 2 (Todo, with Todo's loading state) moves this to the shared
+// scan (the owner, review round 15).
 async function scan(page: Page, what: string) {
   await page.waitForTimeout(250);
   const { violations } = await new AxeBuilder({ page })

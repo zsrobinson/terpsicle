@@ -36,6 +36,12 @@ export interface PlanCourseFacts {
   seatsAsOf: string | null;
   offering: ReturnType<typeof useCourseOffering>;
   planetTerp: ReturnType<typeof useInstructors>;
+  /**
+   * Every fact is in, or has failed: the term, the course in its catalog,
+   * when it runs, its seats and PlanetTerp's grades. Course details waits
+   * for it, so its facts and sections are drawn once, where they stay.
+   */
+  settled: boolean;
 }
 
 export function usePlanCourseFacts(
@@ -99,7 +105,14 @@ export function usePlanCourseFacts(
     },
   );
   const planetTerp = useInstructors(dept);
+  const settled =
+    term !== null &&
+    termCourse !== undefined &&
+    offering !== null &&
+    (seatsEntry === null || seats.data !== undefined || seats.isError) &&
+    planetTerp.state !== "loading";
   return {
+    settled,
     term,
     termCourse,
     seats: seats.data?.seats ?? null,

@@ -148,7 +148,10 @@ export function RoomRow({
         ) : undefined
       }
       trail={
-        <span className="flex flex-col items-end gap-1">
+        // The mark on the time's line, never under it: stacked, an unread
+        // row with no second line was 14px taller, and reading it moved
+        // every row below (review round 15; docs/RULES.md, R-C).
+        <span className="flex h-5 items-center gap-1.5">
           {at ? (
             <time
               dateTime={at}

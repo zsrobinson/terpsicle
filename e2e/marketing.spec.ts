@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { MeetingKindSchema } from "../src/core/schema";
+import { meetingKindWords } from "../src/features/course-details/words";
 import { scan } from "./axe";
 
 // The marketing page at `/` (src/features/marketing): the hero over the
@@ -143,15 +145,43 @@ test("the demo's walk is a badge on its class, clear of the class's code, at eve
         .filter((b) => b.getClientRects().length > 0)
         .map((b) => {
           const block = b.closest(".mk-block");
-          const code = block?.querySelector(".mk-code");
-          const range = document.createRange();
-          if (code) range.selectNodeContents(code);
-          const words = range.getBoundingClientRect();
           const box = b.getBoundingClientRect();
           const outer = block?.getBoundingClientRect();
+          // Every shown word of the block, clear of the badge: none of its
+          // lines sits under it (review round 15).
+          let clear = true;
+          const under: string[] = [];
+          const walk = document.createTreeWalker(
+            block ?? document.body,
+            NodeFilter.SHOW_TEXT,
+          );
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            if ((n.textContent ?? "").trim() === "") continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            for (const r of range.getClientRects()) {
+              if (r.width === 0 || !outer || r.top >= outer.bottom) continue;
+              const x =
+                Math.min(r.right, box.right) - Math.max(r.left, box.left);
+              const y =
+                Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top);
+              if (x > 0.5 && y > 0.5) {
+                clear = false;
+                under.push(
+                  `${(n.textContent ?? "").trim()} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)} vs ${Math.round(box.left)},${Math.round(box.top)}`,
+                );
+              }
+            }
+          }
           return {
             course: block?.getAttribute("data-course"),
-            clear: words.right <= box.left + 0.5 || words.top >= box.bottom,
+            clear,
+            under,
+            // In the class's bottom right corner, 1px in, as the app's.
+            corner:
+              !!outer &&
+              Math.abs(outer.right - 2 - box.right) <= 1.5 &&
+              Math.abs(outer.bottom - 2 - box.bottom) <= 1.5,
             inside:
               !!outer &&
               box.left >= outer.left &&
@@ -165,12 +195,86 @@ test("the demo's walk is a badge on its class, clear of the class's code, at eve
     // too-small blocks keep their walks in Problems.
     expect(found.length, `${width}px`).toBe(width < 640 ? 0 : 3);
     for (const f of found)
-      expect(f, `${width}px`).toEqual({
+      expect(f, `${width}px ${f.under.join("; ")}`).toMatchObject({
         course: "CMSC351",
         clear: true,
+        corner: true,
         inside: true,
       });
   }
+});
+
+// Owner, review round 15: "'Dis': no cut words anywhere, demo or app. A
+// block label shows whole words only." A class's kind is the app's whole
+// word (the app's own list, so a new kind is covered): beside its code
+// where both fit one line, else on its own line under the code where the
+// block has one, else not at all. Never "Dis", "Disc" or any piece.
+const KIND_WORDS = MeetingKindSchema.options.map(
+  (k) => meetingKindWords(k).long,
+);
+
+test("the demo says a class's kind whole, beside its code or under it, or not at all", async ({
+  page,
+}) => {
+  await page.goto("/?stay");
+  await ready(page);
+  const placed = new Set<string>();
+  for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(300);
+    const blocks = await page.locator("[data-week] .mk-block").evaluateAll(
+      (els, kinds) =>
+        els
+          .filter((e) => e.getClientRects().length > 0)
+          .map((block) => {
+            const words = (block as HTMLElement).innerText.split(/[^A-Za-z]+/);
+            const pieces = words.filter(
+              (w) =>
+                w.length >= 2 &&
+                !kinds.includes(w) &&
+                kinds.some((k) => k.startsWith(w)),
+            );
+            const kind = [
+              ...block.querySelectorAll<HTMLElement>("[data-kind]"),
+            ].find((k) => k.getClientRects().length > 0);
+            const inner =
+              block.getBoundingClientRect().right -
+              Number.parseFloat(getComputedStyle(block).paddingRight) +
+              0.5;
+            let at: string | null = null;
+            let whole = true;
+            if (kind) {
+              const r = document.createRange();
+              r.selectNodeContents(kind);
+              const box = r.getBoundingClientRect();
+              whole = box.right <= inner;
+              const code = block
+                .querySelector(".mk-code")
+                ?.getBoundingClientRect();
+              at = code && box.top >= code.bottom - 0.5 ? "below" : "beside";
+            }
+            return {
+              course: (block as HTMLElement).dataset.course,
+              pieces,
+              kind: kind?.innerText.trim() ?? null,
+              at,
+              whole,
+            };
+          }),
+      KIND_WORDS,
+    );
+    for (const b of blocks) {
+      expect(b.pieces, `${width}px ${b.course}`).toEqual([]);
+      if (b.kind === null) continue;
+      expect(KIND_WORDS, `${width}px ${b.course}`).toContain(b.kind);
+      expect(b.whole, `${width}px ${b.course} "${b.kind}"`).toBe(true);
+      placed.add(b.at ?? "");
+    }
+  }
+  // The demo's discussions are never wide enough to share the code's line
+  // (68 to 88px): on the line under it from 1024px, where the blocks have
+  // a second line; the code alone on a phone's one-line blocks.
+  expect([...placed]).toEqual(["below"]);
 });
 
 test("the screen's bar is one line, its parts side by side, at every width", async ({

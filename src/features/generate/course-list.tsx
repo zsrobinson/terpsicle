@@ -429,7 +429,10 @@ function Row({
   return (
     <li
       className={cn(
-        "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1.5 hover:bg-hover",
+        // 8px above and below: between one row's chip and the next's,
+        // a tooltip's 28px and 2px either side, so a row's Remove has its
+        // tooltip 2px off it, never touching it (review round 15).
+        "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-2 hover:bg-hover",
         RADIUS.rowMulti,
       )}
       data-testid={testId}

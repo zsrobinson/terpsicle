@@ -58,7 +58,7 @@ export function PlanHeading({
   );
 }
 
-/** On a draft: "Your main schedule for Spring 2027 is Schedule A", and Make Schedule B main. */
+/** On a draft: "Your main schedule for Spring 2027 is Schedule A", and Make main schedule. */
 export function DraftLine({
   current,
 }: {
@@ -93,12 +93,17 @@ export function DraftLine({
       <WithTooltip
         label={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}. You can undo this`}
       >
+        {/* The schedule's name is in the heading above: said again here,
+            "Make Engineering heavy option (copy) main" wrapped to two lines
+            at the 320px sidebar. A control's label never wraps (review
+            round 15). */}
         <Button
           variant="outline"
           size="sm"
+          className="whitespace-nowrap"
           onClick={() => makeMainPlan(plan.id, "panel")}
         >
-          Make {plan.name} main
+          Make main schedule
         </Button>
       </WithTooltip>
     </div>

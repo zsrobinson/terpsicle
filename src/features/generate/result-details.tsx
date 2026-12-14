@@ -82,7 +82,7 @@ function Code({ code }: { code: string }) {
   return <span className="block w-16 ident font-semibold">{code}</span>;
 }
 
-/** One meeting on its own line: "Lec  MWF 10–10:50am  IRB 0324". */
+/** One meeting on its own line: "Lecture  MWF 10–10:50am  IRB 0324". */
 function MeetingLine({
   meeting,
   kind,
@@ -100,8 +100,13 @@ function MeetingLine({
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
       {kind ? (
-        <span className="w-7 shrink-0 text-muted text-xs">
-          {meetingKindWords(meeting.kind).short}
+        // The kind's whole word, never "Dis" or any piece of one (owner,
+        // review round 15): a 68px column holds "Discussion", the longest.
+        <span
+          className="w-17 shrink-0 whitespace-nowrap text-muted text-xs"
+          data-kind=""
+        >
+          {meetingKindWords(meeting.kind).long}
         </span>
       ) : null}
       <span className="tnum shrink-0">{when}</span>

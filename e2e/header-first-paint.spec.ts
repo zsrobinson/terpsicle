@@ -192,6 +192,24 @@ function slowDisk() {
   };
 }
 
+/**
+ * How many schedules the strip holds: its tabs and those in "N more" (a
+ * tab is its whole name or behind "N more", review round 15).
+ */
+function schedulesHeld(page: Page) {
+  return strip(page).evaluate((nav) => {
+    const more = nav
+      .querySelector(
+        "button[aria-label*=' more schedules'], button[aria-label*=' more schedule']",
+      )
+      ?.getAttribute("aria-label");
+    return (
+      nav.querySelectorAll("li[data-plan-id]").length +
+      Number(more?.split(" ")[0] ?? 0)
+    );
+  });
+}
+
 /** The reviewer's 24-letter name (review round 10). */
 const LONG_NAME = "Engineering heavy option";
 
@@ -223,7 +241,7 @@ async function withSchedules(page: Page, n: 1 | 2 | 3, long = false) {
       .getByRole("button", { name: "Schedule A options" })
       .click();
     await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
-    await expect(tabs).toHaveCount(n);
+    await expect.poll(() => schedulesHeld(page)).toBe(n);
     await strip(page)
       .getByRole("button", { name: "Schedule A", exact: true })
       .click();
@@ -297,16 +315,14 @@ for (const [n, long] of [
       await page.setViewportSize({ width, height: 900 });
       // A visit at this width first, which the frame snapshot keeps.
       await page.goto("/schedule");
-      await expect(strip(page).locator("li")).toHaveCount(n, {
-        timeout: LOAD,
-      });
+      await expect.poll(() => schedulesHeld(page), { timeout: LOAD }).toBe(n);
       await settled(page);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       try {
         await page.reload();
-        await expect(strip(page).locator("li")).toHaveCount(n, {
-          timeout: 60_000,
-        });
+        await expect
+          .poll(() => schedulesHeld(page), { timeout: 60_000 })
+          .toBe(n);
         await settled(page);
       } finally {
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
@@ -476,3 +492,188 @@ for (const width of [1100, 1440, 1680])
       await context.close();
     }
   });
+
+/**
+ * Runs in the page from its first byte: every frame, the bar's end and
+ * each of its parts (the problem count's slot, the status, Share, the
+ * account cluster's controls), as "x width", and each change from the
+ * frame it was first drawn in.
+ */
+function recordBarEnd() {
+  const w = window as unknown as {
+    __end: { changes: string[]; stop: boolean };
+  };
+  w.__end = { changes: [], stop: false };
+  // Each part's box as first drawn, by the element drawn: a page's bar
+  // taking the loading bar's place is new elements, not a move (as the
+  // browser's layout shifts count it, docs/QUALITY-GATE.md).
+  const seen = new Map<string, { el: Element; box: string }>();
+  const t0 = performance.now();
+  const frame = () => {
+    if (w.__end.stop) return;
+    const end = document.querySelector<HTMLElement>(
+      '[data-slot="app-bar"] [data-bar-end]',
+    );
+    if (end) {
+      const parts: [string, Element][] = [["the bar's end", end]];
+      // Each part by what it is, not its place in the list: a placeholder
+      // giving way to what it held the place of is the same part.
+      for (const el of end.querySelectorAll(
+        "[data-problems-slot], [data-credits-slot], [data-save-dot], [data-share-button], [data-testid=feedback-button], [data-slot=account-cluster] a, [data-slot=account-cluster] button, [data-testid=account-placeholder]",
+      )) {
+        const key = el.matches("[data-problems-slot]")
+          ? "problem count"
+          : el.matches("[data-save-dot]")
+            ? "save dot"
+            : (el.getAttribute("data-testid") ??
+              el.getAttribute("aria-label") ??
+              (el.textContent ?? el.tagName).trim().slice(0, 20));
+        parts.push([key, el]);
+      }
+      for (const [key, el] of parts) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 2) continue;
+        const now = `${Math.round(r.left)} ${Math.round(r.width)}`;
+        const was = seen.get(key);
+        if (was === undefined || was.el !== el) seen.set(key, { el, box: now });
+        else if (was.box !== now && w.__end.changes.length < 20) {
+          w.__end.changes.push(
+            `${Math.round(performance.now() - t0)}ms ${key}: ${was.box} → ${now}`,
+          );
+          seen.set(key, { el, box: now });
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+for (const [name, setup] of [
+  [
+    "the scheduler's, its count arriving",
+    async (page: Page) => {
+      await page.goto("/schedule?demo=1");
+      await expect(
+        bar(page)
+          .getByRole("button", { name: /problems?$/ })
+          .first(),
+      ).toBeVisible({ timeout: LOAD });
+    },
+  ],
+  [
+    "Plan's, its count arriving",
+    async (page: Page) => {
+      await page.goto("/plan");
+      await page
+        .getByRole("button", { name: "Start from a sample", exact: true })
+        .click({ timeout: LOAD });
+      await page
+        .getByRole("button", { name: "Computer Science", exact: true })
+        .click();
+      await page.getByRole("button", { name: "Use this sample" }).click();
+      await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", {
+        timeout: LOAD,
+      });
+    },
+  ],
+] as const)
+  test(`the bar's end holds still from its first frame: ${name}`, {
+    tag: "@critical",
+  }, async ({ browser }) => {
+    // Review round 15, CI's Screens on a clean database: the scheduler's
+    // bar's end held room for "99 problems · 9 notes" and "No problems",
+    // then shrank 441 → 376px as "5 problems" came; Plan's slot came and
+    // went as its count arrived (Sign in 1020 → 1074 → 1027). The owner:
+    // "the slot's width is decided before first paint and never changes
+    // on that load."
+    test.setTimeout(180_000);
+    const found: Record<string, string[]> = {};
+    for (const width of [1024, 1280, 1440, 1920]) {
+      // A browser that's never been here, as CI's.
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        await setup(page);
+        await page.addInitScript(recordBarEnd);
+        await page.reload();
+        await expect(
+          bar(page).locator("[data-problems-slot] button[aria-label]").first(),
+        ).not.toHaveAttribute("aria-label", "Checking for problems", {
+          timeout: 40_000,
+        });
+        await page.waitForTimeout(1500);
+        found[`${width}px`] = await page.evaluate(() => {
+          const w = window as unknown as {
+            __end: { changes: string[]; stop: boolean };
+          };
+          w.__end.stop = true;
+          return w.__end.changes;
+        });
+      } finally {
+        await context.close();
+      }
+    }
+    expect(found).toEqual({
+      "1024px": [],
+      "1280px": [],
+      "1440px": [],
+      "1920px": [],
+    });
+  });
+
+test("a first visit's bar draws the level it settles on from its first frame", {
+  tag: "@critical",
+}, async ({ browser }) => {
+  // Review round 15, CI's Screens on a clean database at 1440px: the
+  // wordmark and product tabs drawn on the first paint, then folded away
+  // ("start went away … 546×28 → none"), and the term and tabs moved
+  // 575 → 260 as the menu took their place. The first paint draws the
+  // level the bar settles on (docs/RULES.md, L6).
+  test.setTimeout(240_000);
+  // A dev server's first load of a route can reload the page as it
+  // optimizes what it found (a cold run's whole bar "went" at ~3.3s):
+  // each route loaded once first, in a browser of its own.
+  for (const path of ["/schedule/search?demo=1&q=cmsc", "/schedule?demo=1"]) {
+    const warm = await browser.newContext();
+    try {
+      const page = await warm.newPage();
+      await page.goto(path);
+      await expect(strip(page).locator("li").first()).toBeVisible({
+        timeout: 60_000,
+      });
+      await page.waitForTimeout(2000);
+    } finally {
+      await warm.close();
+    }
+  }
+  const found: Record<string, string[]> = {};
+  for (const path of ["/schedule/search?demo=1&q=cmsc", "/schedule?demo=1"])
+    for (const width of [1024, 1280, 1440, 1920]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(recordBar);
+        await page.goto(path);
+        await expect(strip(page).locator("li").first()).toBeVisible({
+          timeout: LOAD,
+        });
+        await expect(
+          bar(page).locator("[data-problems-slot] button[aria-label]").first(),
+        ).not.toHaveAttribute("aria-label", "Checking for problems", {
+          timeout: 40_000,
+        });
+        await page.waitForTimeout(1500);
+        found[`${path} ${width}px`] = (await stopRecording(page)).faults;
+      } finally {
+        await context.close();
+      }
+    }
+  expect(
+    Object.fromEntries(Object.entries(found).filter(([, f]) => f.length > 0)),
+  ).toEqual({});
+});

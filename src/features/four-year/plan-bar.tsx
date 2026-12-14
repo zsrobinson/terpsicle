@@ -17,7 +17,11 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
-import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
+import {
+  ProblemsSizer,
+  ProblemsSlot,
+  ProblemsStatus,
+} from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -490,18 +494,28 @@ export function PlanBar({
       status={
         // The glyph's width below 1536px, as the scheduler's (./top-bar):
         // at 768px the words' slot left the plan's name "My pl…" (review
-        // round 4). Its words are its name and in its tooltip. The slot
-        // fits the count (review round 9: "4 notes" in 34px of a 56px
-        // slot).
+        // round 4). Its words are its name and in its tooltip. Its room is
+        // the widest the count can show at this width, held from the first
+        // paint while the count comes, the count at its end (the owner,
+        // review round 15: "Reserve one fixed width that holds the widest
+        // message the slot can show at that viewport … Don't shrink to fit
+        // when the count arrives").
         <ProblemsSlot>
-          <ProblemsStatus
-            counts={counts}
-            checking={checking}
-            compact={compact}
-            wordsFrom="2xl"
-            shortcut={planToolShortcut("problems")}
-            onOpen={onOpenProblems}
-          />
+          <div
+            data-problems-room=""
+            className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1]"
+          >
+            <ProblemsSizer compact={compact} wordsFrom="2xl" always />
+            <ProblemsStatus
+              held
+              counts={counts}
+              checking={checking}
+              compact={compact}
+              wordsFrom="2xl"
+              shortcut={planToolShortcut("problems")}
+              onOpen={onOpenProblems}
+            />
+          </div>
         </ProblemsSlot>
       }
     />

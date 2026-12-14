@@ -32,6 +32,7 @@ import {
   MENU_SEPARATOR,
   POPUP_LAYER,
   POSITIONER,
+  underBar,
 } from "./popup";
 import { byPointer, focusWithoutRing } from "./popup-focus";
 import { useDismissOnly } from "./popup-press";
@@ -198,7 +199,7 @@ function ActionMenu({
             align={align}
             sideOffset={6}
             // Keeps it off the screen's edge.
-            collisionPadding={8}
+            collisionPadding={underBar(8)}
           >
             <Menu.Popup
               ref={popup}
@@ -500,7 +501,7 @@ function ActionContextMenu({
               side="right"
               align="start"
               sideOffset={2}
-              collisionPadding={8}
+              collisionPadding={underBar(8)}
             >
               <ContextMenu.Popup
                 ref={popup}
@@ -1332,7 +1333,7 @@ function ActionMenuSub({
           <Menu.Positioner
             {...POSITIONER}
             className={POPUP_LAYER}
-            collisionPadding={8}
+            collisionPadding={underBar(8)}
           >
             <Menu.Popup
               data-slot="action-submenu"

@@ -82,6 +82,9 @@ export function ProblemsSlot({
     <div
       ref={ref}
       data-problems-slot=""
+      // Read by the scheduler's bar, which decides its level once the
+      // slot has its own room (~/features/schedule/bar-room).
+      data-fill={fill}
       className={cn(
         "flex min-w-0 shrink-0 justify-start",
         // As wide as what it holds, on whole pixels (docs/RULES.md, L6).
@@ -113,6 +116,18 @@ const SNAPSHOT_FILL = {
     none: "hidden",
   },
 } as const satisfies Record<string, Record<SlotFill, string>>;
+
+/**
+ * Where a quiet count ("No problems") says its words in a slot sized for
+ * it alone (`quiet`: a term with nothing to count, as a first visit's new
+ * schedule): from 1280px (the owner, review round 15: a bare check beside
+ * 165px free at 1440). By the window's width alone, so the slot's room is
+ * decided before the first paint and holds for the load ("the slot's
+ * width is decided before first paint and never changes on that load").
+ * A slot sized for a count keeps the count's shapes: its words from
+ * 1536px, its glyph narrower, "No problems" too.
+ */
+const QUIET_WORDS = "max-xl:hidden";
 
 /**
  * The least room the scheduler's problem count keeps: unseen, the longest
@@ -169,6 +184,7 @@ export function ProblemsSizer({
       {always ? null : (
         <span
           aria-hidden="true"
+          data-problems-sizer=""
           className={cn(
             SIZER,
             "hidden [:root[data-boot-problems=empty]_&]:flex",
@@ -176,7 +192,7 @@ export function ProblemsSizer({
         >
           <span className="size-3.5 shrink-0" />
           {compact ? null : (
-            <span className={cn("tnum", wordsFrom ? "max-2xl:hidden" : null)}>
+            <span className={cn("tnum", wordsFrom ? QUIET_WORDS : null)}>
               No problems
             </span>
           )}
@@ -231,7 +247,16 @@ export function CreditsPlaceholder() {
       aria-hidden="true"
       className="tnum invisible w-whole max-w-full truncate text-sm [:root[data-boot-credits]_&]:hidden"
     >
-      <span className="font-medium">0</span> credits
+      {/* A visit whose address brings a plan (the demo, a shared link):
+          a two-digit count's room, as its credits most often are, so they
+          land in it (review round 15: 55 → 64px at 1920). */}
+      <span className="font-medium [:root[data-boot-problems=first]_&]:hidden">
+        0
+      </span>
+      <span className="hidden font-medium [:root[data-boot-problems=first]_&]:inline">
+        00
+      </span>{" "}
+      credits
     </span>
   );
 }
@@ -277,6 +302,7 @@ export function ProblemsStatus({
   compact,
   wordsFrom,
   held = false,
+  quiet = false,
   shortcut,
   onOpen,
 }: {
@@ -289,6 +315,11 @@ export function ProblemsStatus({
    * own box is the room (Plan's bar).
    */
   held?: boolean;
+  /**
+   * Its slot holds "No problems" alone (no count is coming): its words
+   * from 1280px (`QUIET_WORDS`), not 1536px.
+   */
+  quiet?: boolean;
   /**
    * Its words only from this width, its glyph and number below it: by CSS,
    * so the first paint already has the count it keeps (ProblemsSlot).
@@ -381,7 +412,9 @@ export function ProblemsStatus({
             <span
               className={cn(
                 "tnum min-w-0 truncate",
-                wordsFrom && "max-2xl:hidden",
+                // A count's words from 1536px; none's wherever they fit.
+                wordsFrom &&
+                  (n === 0 && quiet ? QUIET_WORDS : "max-2xl:hidden"),
               )}
             >
               {words}

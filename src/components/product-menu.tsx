@@ -38,13 +38,17 @@ import { LegalMenuItems } from "./legal-menu-items";
 /**
  * The trigger's names, the wordmark and where you are: on every bar, at
  * every width the menu shows, "terpsicle / Schedule ⌄" (the owner, review
- * round 14: "Products keep their labels whenever there's room"; the
- * scheduler's bar gives its schedules room by other means,
- * ~/features/schedule/bar-room). Below 1024px a shared link's bar folds
+ * round 14: "Products keep their labels whenever there's room"). The
+ * scheduler's bar folds the wordmark's name to its mark, the last thing
+ * it folds, where the open schedule's tab has no room otherwise (level 7,
+ * ~/features/schedule/bar-room; the owner, review round 15); the mark
+ * keeps its name, Terpsicle, and the trigger its tooltip. Below 1024px a
+ * shared link's bar folds
  * the wordmark's: the shared pill's "Save a copy" and ✕ need the room
  * (review round 13: at 768px they drew under Share).
  */
-const WORDMARK_NAME = "flex max-lg:[:root[data-boot-shared]_&]:sr-only";
+const WORDMARK_NAME =
+  "flex max-lg:[:root[data-boot-shared]_&]:sr-only [:root[data-bar-crowd~='7']_[data-bar=schedule]_&]:sr-only";
 const HERE_NAME = "flex";
 
 /** What Home holds, as each product's line says what it's for. */

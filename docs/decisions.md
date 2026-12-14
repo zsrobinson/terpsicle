@@ -1141,6 +1141,11 @@ Revisit if: people don't find the … away from the tab, a count past 99 or ten 
 (changed 2026-12-11, review round 14, owner: "Show 'terpsicle / <page> ⌄' on every page … Products keep their labels whenever there's room." The product tabs show only with their names, from 1360px; narrower, or where the scheduler's tabs need the room, the menu stands for them, so the bar is never five marks with no names. The menu's names never fold. The site's own pages name themselves in it: Sign in, Test sign-in, Privacy, Terms, AI agents, Connect an app. A page not found names none, since it hydrates at another address than the Worker drew it at.)
 Revisit if: Home or Settings gets the product tabs' mark, which would want a mark in the menu too.
 
+### The scheduler's bar: a function of width, schedules and the open one
+2026-12-12 · owner (PR 429, review round 15) · the top bar
+"the bar is a pure function of width + data + which tab is active. ⋯, 'more' and + sit at a fixed place, anchored to the right end of the tab area, so they don't move whatever the tabs' widths. An active tab from overflow takes the last visible slot (the tab it displaces goes into 'more'). Tabs fill from the left with whole names." No tab name is cut. On 1024px (the owner, round 15): "(c) … the open schedule must always be visible by name … R-A holds at every width": the wordmark folds to its mark, the last fold, sized for the widest schedule that might be open; Share was already its icon. Only where even the open one's whole name can't fit is every schedule in "N more", whose accessible name says which is open. The level (chip and credits, the product tabs, Feedback's word, the term's tag, "Sign in"'s word, then the wordmark) is decided from the schedules alone, with the last tab's place held at the widest that may take it, so opening any schedule never changes it; the tabs shown may then be one more where the open one is short. It folds the scheduler's bar only: "Signed in … Decision: the same as signed out, names and the Feedback word whenever there is room" on every other bar. Below 1024px: "no word cut mid-letter, at least 8px between bar parts, shorten the term first, then drop the name"; "Sign in": "words whenever they fit, icon alone only where they truly don't." "No problems": "written whenever it fits", from 1280px by the window's width where the slot holds it alone (no counts in the term; with counts, the count's shapes, words from 1536px, so the scheduler's tabs keep their room at 1440) (changed 2026-12-12, round 15's Screens, owner: "the slot's width is decided before first paint and never changes on that load … If the widest message doesn't fit at some width, the short form decides the slot from the start"; the scheduler's and Plan's slots hold the widest message at that width).
+Revisit if: the room held for a pulled-in tab leaves the tabs one short too often, or people want the level to follow the open tab.
+
 ### What the scheduler's bar folds, and what it never does
 2026-12-11 · owner (PR 429, review round 14) · the top bar
 "The term is missing from the bar at 768, 390 and 320 … Show it at every width. Re-plan what folds first so it fits; nothing may be cut mid-word, and nothing may overlap." "'2 more ⌄' hides two while 427px sits empty: overflow must measure the real free space. Feedback goes icon-only at 1920; it keeps its word whenever there's room." From 1024px the bar folds, in turn, the chip and the credits, the product tabs for the menu, Feedback's word and the term's tag (`bar-room.ts`, four levels where there were seven); then tab names, then "N more", which measures the strip's room with no cap on the tabs. Feedback keeps its word from 1100px wherever the level allows (narrower bars, the shared one included, have no level to weigh it). Below 1024px the plans control keeps the term and its chevron always, and gives way with the tag, then the name's last words, whole, with an ellipsis; a signed-out "Sign in" is its icon alone below 1024px (agent: the 43px a 24-letter name and its term lacked at 768px; the alternatives were folding the wordmark, which the owner wants on every page, or Feedback and Support into the menu, as phones do). Only where not even the name's first word fits beside the ellipsis, a 320px phone, is it cut inside a word.
@@ -1162,6 +1167,16 @@ Revisit if: the unfolding measure shows up in a trace, or the owner wants the pr
 2026-12-11 · owner (PR 429, review round 12) · app-wide
 "Pick one spelling for discussion across landing and app": it was "Dis" on the landing and in course details, "discussion" and "dis" on the calendar's blocks. Every place takes course details' words (`meetingKindWords`), Testudo's own short forms: "Discussion" and "Lab" where they fit, "Dis" where a block is narrow, else none. Capitalised everywhere, as course details' kind column and the phone's day already were. What a screen reader hears ("CMSC330 0101 discussion, …") is a sentence and keeps its lower case.
 Revisit if: a kind gets a short form Testudo doesn't use, or the calendar's blocks drop the word for a mark.
+
+### Plan's course details: a 2.5s wait, then late sections wait behind a line
+2026-12-12 · owner (PR 429, review round 15) · Plan
+"Keep the 2.5s cut-off, and make what happens after it obey L6 instead of listing it as open. After the cut-off, a section that hasn't arrived draws as one fixed-height line in its place ('Who taught it' plus a quiet 'Loading' that becomes 'Couldn't load · Retry' if the source fails). If its data arrives after that, it does not insert itself and push what's below. The line becomes 'Who taught it · Show', and the section opens only on that press (the user's own action may move things; arrival may not). Same pattern for Grades or any other late section in that panel." Course details in Plan waits up to 2.5s for its facts, who taught it and PlanetTerp's grades, then draws once; each part still out (the facts card, Who taught it, Grades) is the section header's line until Show, Retry asking only its own source.
+Revisit if: people often find a section waiting behind Show on a working connection, which would say the 2.5s is too short.
+
+### A block says its kind whole, or not at all
+2026-12-12 · owner (PR 429, review round 15) · Schedule and the landing
+"'Dis': no cut words anywhere, demo or app. A block label shows whole words only. When the course code and kind don't fit on one line, put the kind on its own second line under the course code if the block is tall enough for two lines. If only one line fits, show the course code alone, whole, and let the tooltip and the detail view carry the kind. Never 'Dis', 'Disc' or any fragment." The calendar's blocks and the landing's demo drop the short forms: the whole word beside the code, else on its own line under it (ahead of the time and the place), else the code alone. This narrows the round-12 entry above for blocks; its short forms stay only where course details lists a section's meetings.
+Revisit if: a kind's whole word won't fit even a day-wide block's second line, or people miss the kind on one-line blocks.
 
 ### The week's hint says fewer words before it takes a second line
 2026-12-11 · owner (PR 429, review round 12) · Schedule
@@ -1187,3 +1202,24 @@ Revisit if: people expect signing in to bring the device's colors to every sched
 2026-12-11 · owner (PR 429, review round 14) · Search
 "Search 'CMSC' with '2 credits' lists VMSC660/699/720." Words of four or more letters allow a typo, and "cmsc" was one, so it matched VMSC's and FMSC's codes a letter off and filled a filtered list with other departments. A query word that is one of the term's departments now matches as typed (codes already did); a four-letter word the term has no department for is still a word, typos allowed ("cmsx" finds CMSC).
 Revisit if: people type a department a letter off and expect its neighbour's courses.
+
+### Control labels never wrap; a draft's button says "Make main schedule"
+2026-12-12 · owner (PR 429, review round 15) · Schedule
+"'Make Engineering heavy option (copy) main' pill wraps to two lines, 42px tall, at sidebar 320. Decision: control labels never wrap; the button reads 'Make main schedule'." The schedule's name is in the heading above it, so the button doesn't repeat it, and its label is one line at the 320px sidebar on Courses and Register.
+Revisit if: a draft line ever holds a control whose label can't be short.
+
+### An unread room row is as tall as a read one
+2026-12-12 · owner (PR 429, review round 15) · Chat
+"The unread 'Section 0101' row stacks its dot under the date, so when it's read the CMSC330 header moves y 284→270. Decision: R-C, row height is the same read or unread; dot inline." The unread mark (a dot, or the count) sits on its time's line.
+Revisit if: a row ever needs a third piece of state at its right.
+
+### A tooltip sits off its own trigger, clear of its list's other rows
+2026-12-12 · owner (PR 429, review round 15) · Kit
+"A tooltip never overlaps its own trigger (6px gap) and takes the side that covers no sibling row in the same list." The kit's tooltip places itself beside what a click on its trigger takes: a row's one control (a chat room's name, whose `::after` covers the row) is placed beside the whole row. In the sidebar it tries the sides that cover neither a control nor another row of its trigger's list (a list item, a grid row, a gliding list's item, or a fact of the facts card's list) first; a side over another row but no control comes next, and covering a control comes last.
+Then, on the round's report: "accepted in principle, with one change. In a dense row, first flip the tooltip to another side where it can keep 6px without covering a control. Use a smaller gap only when no side works, and never below 2px, so it never touches or sits on its trigger." Every side is tried at 6px first; 2px only where none works; the touching place is gone. Generate's course rows are 8px above and below (were 6px), so a row's Remove has its tooltip 2px off it rather than touching.
+Revisit if: a dense list leaves no side clear of its rows often enough that its tooltips sit far from their rows.
+
+### Popovers and menus never cover the top bar
+2026-12-12 · owner (PR 429, review round 15) · Kit
+"The reviews popover starts at y=27, over the bar (ends y=48), hiding '/ Plan A'. Decision: popovers and menus never cover the top bar; their collision boundary starts below it." Every popover, menu, context menu and select in the kit takes the family bar's bottom edge as the top of its room (`underBar`, src/components/ui/popup.ts), read as it opens; one too tall for its room scrolls inside it.
+Revisit if: a page wants a popup over its bar (none does).

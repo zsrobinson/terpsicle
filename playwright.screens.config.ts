@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import base from "./playwright.config";
 
@@ -15,6 +16,12 @@ const CAMPUS_TIME = "America/New_York";
 
 export default defineConfig({
   ...base,
+  // An empty test-results/screens/ before each run, so its pictures and
+  // findings are this run's alone (./e2e/screens/global-setup.ts).
+  // Absolute, so a config that spreads this one from elsewhere finds it.
+  globalSetup: fileURLToPath(
+    new URL("./e2e/screens/global-setup.ts", import.meta.url),
+  ),
   testIgnore: ["live/**", "build/**"],
   // A finding is the page's, not flake: a second run would only double a
   // red run's time. A state that doesn't come up is a finding too.

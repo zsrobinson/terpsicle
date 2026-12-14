@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { scan } from "./axe";
 import { clearGenerateCourses } from "./generate-form";
 import { demoPlanOnScreen, openClassBlock } from "./schedule-calendar";
 
@@ -267,20 +267,9 @@ test.describe("forced colors", () => {
   test.use({ forcedColors: "active" });
   test.skip(({ isMobile }) => isMobile, "desktop");
 
-  async function scan(page: Page, what: string) {
-    await page.waitForTimeout(250);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .disableRules("region")
-      .exclude(".maplibregl-canvas")
-      .analyze();
-    expect
-      .soft(
-        violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`),
-        `axe in forced colors: ${what}`,
-      )
-      .toEqual([]);
-  }
+  // The shared scan (./axe), in forced colors: every rule the other specs
+  // check, the landmark rule's exemption for floating layers alone (the
+  // owner, review round 15: this scan had turned the landmark rule off).
 
   const style = (el: Locator, props: string[]) =>
     el.evaluate((node, names) => {

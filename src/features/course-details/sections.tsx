@@ -8,9 +8,11 @@ import {
   Plus,
 } from "lucide-react";
 import {
+  createContext,
   memo,
   type ReactNode,
   type RefCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -201,99 +203,103 @@ function SectionList(props: SectionsProps) {
 
   const groups = groupSectionsByInstructor(course);
   const headed = hasGroupHeaders(groups);
-  const meetings = useMeetingsLayout();
+  const [meetings, kindsFit] = useMeetingsLayout();
   const [only] = groups;
 
   return (
-    <section
-      aria-label="Sections"
-      data-testid="sections"
-      // Its header's jump keeps to its arrow where the bar is narrow.
-      className="@container/sections"
-    >
-      {/* When the seats are from is on the facts card above (./facts). */}
-      <SectionHeader
-        sticky
-        level={props.level}
-        title="Sections"
-        count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
-        right={
-          // Chips and their row's jump 4px apart, as chips in a row are
-          // (docs/RULES.md, C1).
-          <span className="flex items-center gap-1">
-            {n >= ONLY_FITS_FROM ? (
-              <WithTooltip
-                label={
-                  onlyFits
-                    ? "Show every section"
-                    : "Hide sections that don't fit your schedule"
-                }
-              >
-                {/* The one chip size, as every chip (docs/RULES.md, C1). */}
-                <Chip
-                  on={onlyFits}
-                  aria-pressed={onlyFits}
-                  onClick={() => setOnlyFits(!onlyFits)}
+    <KindsFit.Provider value={kindsFit}>
+      <section
+        aria-label="Sections"
+        data-testid="sections"
+        // Its header's jump keeps to its arrow where the bar is narrow.
+        className="@container/sections"
+      >
+        {/* When the seats are from is on the facts card above (./facts). */}
+        <SectionHeader
+          sticky
+          level={props.level}
+          title="Sections"
+          count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
+          right={
+            // Chips and their row's jump 4px apart, as chips in a row are
+            // (docs/RULES.md, C1).
+            <span className="flex items-center gap-1">
+              {n >= ONLY_FITS_FROM ? (
+                <WithTooltip
+                  label={
+                    onlyFits
+                      ? "Show every section"
+                      : "Hide sections that don't fit your schedule"
+                  }
                 >
-                  Only fits
-                </Chip>
-              </WithTooltip>
-            ) : null}
-            <GradesJump onJump={props.onJumpToGrades} />
-          </span>
-        }
-      />
-      {/* One list for hover, every group's rows and the labels between
+                  {/* The one chip size, as every chip (docs/RULES.md, C1). */}
+                  <Chip
+                    on={onlyFits}
+                    aria-pressed={onlyFits}
+                    onClick={() => setOnlyFits(!onlyFits)}
+                  >
+                    Only fits
+                  </Chip>
+                </WithTooltip>
+              ) : null}
+              <GradesJump onJump={props.onJumpToGrades} />
+            </span>
+          }
+        />
+        {/* One list for hover, every group's rows and the labels between
           them: the fill glides from row to row (~/ui/glide). A shared
           plan's rows do nothing on a click, so they have none, and keep
           their own preview fill. */}
-      <div
-        ref={meetings}
-        // Every row's meetings laid out one way (`useMeetingsLayout`).
-        className={cn("group/meetings", !props.readOnly && GLIDE_GROUP)}
-      >
-        {props.readOnly ? null : <GlideFill items={SECTION_GLIDE_ITEMS} />}
-        {many && placed ? (
-          <GroupHeader nested headingLevel={3} title="Your section" />
-        ) : null}
-        {many && placed ? (
-          <ul aria-label="Your section" data-testid="your-section">
-            <SectionRow {...props} section={placed} pinned />
-          </ul>
-        ) : null}
-        {!headed && only ? <GroupNote {...props} group={only} /> : null}
-        {headed
-          ? groups.map((g) => (
-              <InstructorGroupRows
-                key={g.name}
-                {...props}
-                group={g}
-                sections={g.sections.filter(visible)}
-                closed={collapsed.includes(collapsedGroupKey(course.code, g))}
-                onToggle={() => toggleGroup(collapsedGroupKey(course.code, g))}
-                fits={fits}
-              />
-            ))
-          : only
-            ? rows(props, only.sections.filter(visible))
-            : null}
-        {onlyFits && !course.sections.some(visible) ? (
-          <PanelNote
-            action={
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setOnlyFits(false)}
-              >
-                Show every section
-              </Button>
-            }
-          >
-            No section of {course.code} fits your schedule.
-          </PanelNote>
-        ) : null}
-      </div>
-    </section>
+        <div
+          ref={meetings}
+          // Every row's meetings laid out one way (`useMeetingsLayout`).
+          className={cn("group/meetings", !props.readOnly && GLIDE_GROUP)}
+        >
+          {props.readOnly ? null : <GlideFill items={SECTION_GLIDE_ITEMS} />}
+          {many && placed ? (
+            <GroupHeader nested headingLevel={3} title="Your section" />
+          ) : null}
+          {many && placed ? (
+            <ul aria-label="Your section" data-testid="your-section">
+              <SectionRow {...props} section={placed} pinned />
+            </ul>
+          ) : null}
+          {!headed && only ? <GroupNote {...props} group={only} /> : null}
+          {headed
+            ? groups.map((g) => (
+                <InstructorGroupRows
+                  key={g.name}
+                  {...props}
+                  group={g}
+                  sections={g.sections.filter(visible)}
+                  closed={collapsed.includes(collapsedGroupKey(course.code, g))}
+                  onToggle={() =>
+                    toggleGroup(collapsedGroupKey(course.code, g))
+                  }
+                  fits={fits}
+                />
+              ))
+            : only
+              ? rows(props, only.sections.filter(visible))
+              : null}
+          {onlyFits && !course.sections.some(visible) ? (
+            <PanelNote
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setOnlyFits(false)}
+                >
+                  Show every section
+                </Button>
+              }
+            >
+              No section of {course.code} fits your schedule.
+            </PanelNote>
+          ) : null}
+        </div>
+      </section>
+    </KindsFit.Provider>
   );
 }
 
@@ -479,13 +485,19 @@ function useWatchable(
  * again whenever the list's size changes, either way: as the sidebar
  * widens, rows go back inline.
  */
-function useMeetingsLayout(): RefCallback<HTMLElement> {
+function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
   const [box, setBox] = useState<HTMLElement | null>(null);
+  const [kindsFit, setKindsFit] = useState(true);
   useLayoutEffect(() => {
     if (!box) return;
     const watched = new Set<Element>();
     let watch: ResizeObserver | null = null;
     const measure = () => {
+      setKindsFit(
+        kindsFitBeside(
+          box.querySelectorAll<HTMLElement>("[data-meeting-lines]"),
+        ),
+      );
       box.setAttribute(
         "data-meetings",
         meetingsWrap(box.querySelectorAll<HTMLElement>("[data-meeting-lines]"))
@@ -523,11 +535,46 @@ function useMeetingsLayout(): RefCallback<HTMLElement> {
       fonts?.removeEventListener("loadingdone", measure);
     };
   }, [box]);
-  return setBox;
+  return [setBox, kindsFit];
 }
 
 /**
- * A section's meetings, one to a line: "Lec  MWF 10–10:50am  IRB 0324",
+ * A meeting's kind, as its whole word, in a column this wide (`w-17`):
+ * "Discussion" at 12px, the longest, with room to spare.
+ */
+const KIND_WIDTH = 68;
+
+/**
+ * Whether every row's lines hold the kind's whole word before the time:
+ * never "Dis" or any piece of a word (owner, review round 15), so where
+ * one line can't, no line says it (R-E), and the row's name and the
+ * section's details still do. Decided from the times alone, so saying or
+ * dropping the kinds never changes the answer.
+ */
+function kindsFitBeside(boxes: Iterable<HTMLElement>): boolean {
+  for (const box of boxes) {
+    const style = getComputedStyle(box);
+    const width =
+      box.clientWidth -
+      (Number.parseFloat(style.paddingLeft) || 0) -
+      (Number.parseFloat(style.paddingRight) || 0);
+    if (width <= 0) continue;
+    for (const line of box.querySelectorAll<HTMLElement>("[data-line]")) {
+      const time = line.querySelector("[data-time]");
+      if (!time) continue;
+      const gap = Number.parseFloat(getComputedStyle(line).columnGap) || 0;
+      if (KIND_WIDTH + gap + time.getBoundingClientRect().width > width - 1)
+        return false;
+    }
+  }
+  return true;
+}
+
+/** Whether section rows may say their meetings' kinds (`kindsFitBeside`). */
+const KindsFit = createContext(true);
+
+/**
+ * A section's meetings, one to a line: "Lecture  MWF 10–10:50am  IRB 0324",
  * with the room under the time when the list says so (`useMeetingsLayout`).
  */
 function MeetingLines({
@@ -535,7 +582,7 @@ function MeetingLines({
   kind,
 }: {
   meetings: readonly Meeting[];
-  /** Say "Lec", "Dis", "Lab" before the time (see `saysMeetingKinds`). */
+  /** Say "Lecture", "Discussion", "Lab" before the time (`saysMeetingKinds`, `kindsFitBeside`). */
   kind: boolean;
 }) {
   return (
@@ -568,15 +615,21 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
       data-line=""
     >
       {kind ? (
-        <span className="w-7 shrink-0 text-muted text-xs" data-part="">
-          {meetingKindWords(meeting.kind).short}
+        <span
+          className="w-17 shrink-0 whitespace-nowrap text-muted text-xs"
+          data-part=""
+          data-kind=""
+        >
+          {meetingKindWords(meeting.kind).long}
         </span>
       ) : null}
       {/* Each part measured by its words, an inline span: a grid's cell
           stretches to its column, and measured so, a stacked line never
           fit again as the sidebar widened (review round 7). */}
       <span className="tnum shrink-0">
-        <span data-part="">{when}</span>
+        <span data-part="" data-time="">
+          {when}
+        </span>
       </span>
       {place ? (
         <span
@@ -618,7 +671,9 @@ const SectionRow = memo(function SectionRow({
   const counts = seatCounts(seats, key);
   const { bell } = useWatchable(termId, key, readOnly, counts);
   const delivery = deliveryWords(section.delivery);
-  const kinds = useMemo(() => saysMeetingKinds(course), [course]);
+  const says = useMemo(() => saysMeetingKinds(course), [course]);
+  const kindsFit = useContext(KindsFit);
+  const kinds = says && kindsFit;
   const notes = sectionNoteParts(section.notes, section.restriction);
   const dates = section.dates ? formatDateSpan(section.dates) : null;
 

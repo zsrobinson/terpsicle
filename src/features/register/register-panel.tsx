@@ -17,6 +17,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { useAcademicCalendar } from "~/state/data-hooks";
 import {
   useActiveTerm,
+  useCoursesKnown,
   useCurrentPlan,
   useFitContext,
   usePlacedSections,
@@ -51,7 +52,19 @@ export function RegisterPanel() {
     [registeredKeys],
   );
 
-  if (!current) return <PanelSkeleton title="Register" />;
+  // Placed courses whose sections the catalog hasn't brought yet: drawn
+  // before them, the list was empty, then 500px of rows arrived above
+  // "Copy all…" and the rest (review round 15). Until the catalog can say,
+  // the panel is its skeleton, so the list comes in at its height.
+  const placed = useMemo(
+    () =>
+      (current?.plan.courses ?? [])
+        .filter((c) => c.sectionCode !== null)
+        .map((c) => c.courseCode),
+    [current?.plan.courses],
+  );
+  const known = useCoursesKnown(current?.termId ?? null, placed);
+  if (!current || !known) return <PanelSkeleton title="Register" />;
   const { plan, termId, readOnly } = current;
   const termName = term?.name ?? "This term";
   const empty = sections.length === 0;

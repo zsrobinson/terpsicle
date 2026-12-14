@@ -189,11 +189,14 @@ interface Box {
 }
 
 /**
- * A tooltip's gap from its control, and the closer it comes to clear one:
- * Generate's course rows leave exactly a tooltip's height between one
- * row's chip and the next, so a row's Remove may have its tooltip touch it.
+ * A tooltip's gap from its trigger: 6px on whichever side keeps it clear,
+ * every side tried at 6px first; 2px only where no side is clear at 6px
+ * (Generate's course rows leave exactly a tooltip's height between one
+ * row's chip and the next). Never less: it never touches or sits on its
+ * trigger (the owner, review round 15). A row's one control is placed
+ * beside its whole row (`anchorOf`).
  */
-const OFFSETS = [6, 2, 0] as const;
+const OFFSETS = [6, 2] as const;
 /** From the region's edge: a sidebar's 4px, so one fits over its first row. */
 const PADDING = 4;
 /** The narrowest a tooltip beside its control gets, wrapping its words. */
@@ -298,6 +301,7 @@ export function chooseTooltipPlace(
   keep: readonly Box[],
   preferred?: { side?: Side },
   area?: Box,
+  rows: readonly Box[] = [],
 ): Place | null {
   const beside = (s: Side) => s === "left" || s === "right";
   const pref = preferred?.side;
@@ -309,19 +313,20 @@ export function chooseTooltipPlace(
     pref && beside(pref)
       ? [...sideways, ...vertical]
       : [...vertical, ...sideways];
-  const places: Place[] = [
-    ...OFFSETS.flatMap((offset) =>
-      order
-        .filter((s) => !beside(s) || (pref !== undefined && beside(pref)))
-        .map((side) => ({ side, align: "center" as const, offset })),
-    ),
+  // Every side at 6px, then every side at 2px: a closer gap only where no
+  // side keeps 6px (review round 15), never a side tried at 2px before
+  // another at 6px.
+  const tiers: Place[][] = OFFSETS.map((offset, i) => [
+    ...order
+      .filter((s) => !beside(s) || (pref !== undefined && beside(pref)))
+      .map((side) => ({ side, align: "center" as const, offset })),
     // Clear of the whole card: below it first, then above it.
-    ...(area
+    ...(area && i === 0
       ? (["bottom", "top"] as const).map((side) => ({
           side,
           align: "center" as const,
           offset:
-            OFFSETS[0] +
+            offset +
             (side === "bottom"
               ? area.bottom - trigger.bottom
               : trigger.top - area.top),
@@ -329,26 +334,34 @@ export function chooseTooltipPlace(
       : []),
     ...(pref && beside(pref)
       ? []
-      : OFFSETS.flatMap((offset) =>
-          sideways.map((side) => ({ side, align: "center" as const, offset })),
-        )),
-  ];
+      : sideways.map((side) => ({ side, align: "center" as const, offset }))),
+  ]);
   let best: Place | null = null;
   let fewest = Number.POSITIVE_INFINITY;
   let least = Number.POSITIVE_INFINITY;
-  for (const place of places) {
-    const box = tooltipBox(trigger, size, region, place);
-    if (!box) continue;
-    const over = keep.map((c) => overlap(box, c)).filter((a) => a > 0);
-    // Its width, so a narrowed one is that narrow.
-    const found = { ...place, width: box.right - box.left };
-    if (over.length === 0) return found;
-    const area = over.reduce((a, b) => a + b, 0);
-    if (over.length < fewest || (over.length === fewest && area < least)) {
-      fewest = over.length;
-      least = area;
-      best = found;
+  for (const places of tiers) {
+    // Clear of every control but over another row of its list: second best
+    // at this gap, before any closer one.
+    let clearOfControls: Place | null = null;
+    for (const place of places) {
+      const box = tooltipBox(trigger, size, region, place);
+      if (!box) continue;
+      const over = keep.map((c) => overlap(box, c)).filter((a) => a > 0);
+      // Its width, so a narrowed one is that narrow.
+      const found = { ...place, width: box.right - box.left };
+      if (over.length === 0) {
+        if (!rows.some((r) => overlap(box, r) > 0)) return found;
+        clearOfControls ??= found;
+        continue;
+      }
+      const area = over.reduce((a, b) => a + b, 0);
+      if (over.length < fewest || (over.length === fewest && area < least)) {
+        fewest = over.length;
+        least = area;
+        best = found;
+      }
     }
+    if (clearOfControls) return clearOfControls;
   }
   return best;
 }
@@ -378,6 +391,29 @@ function wordsBox(el: Element): Box | null {
   range.selectNodeContents(el);
   const b = range.getBoundingClientRect();
   return b.width > 0 && b.height > 0 ? b : null;
+}
+
+/**
+ * The row a trigger is in, when it's in a list: its list item, a grid row,
+ * a gliding list's item, or the trigger itself where it is a list's child
+ * (a fact of the facts card's `dl`).
+ */
+function rowOf(trigger: Element): Element | null {
+  return (
+    trigger.closest("li, [role=row], [role=listitem], [data-glide-item]") ??
+    (trigger.parentElement?.matches("dl, ul, ol, [role=list]") ? trigger : null)
+  );
+}
+
+/** The boxes of the other rows in a trigger's list, on screen. */
+function siblingRows(trigger: Element): Box[] {
+  const row = rowOf(trigger);
+  const list = row?.parentElement;
+  if (!row || !list) return [];
+  return [...list.children]
+    .filter((c) => c !== row)
+    .map((c) => c.getBoundingClientRect())
+    .filter((b) => b.width > 0 && b.height > 0);
 }
 
 /**
@@ -549,6 +585,11 @@ function WithTooltip({
             keepBoxes(region, anchorOf(trigger, anchor), popup),
             { side: preferred },
             trigger.closest("[data-tooltip-area]")?.getBoundingClientRect(),
+            // The other rows of its trigger's list: "Avg GPA"'s tooltip sat
+            // over the "Offered · Fall and spring" row above it (review
+            // round 15). It takes a side clear of them where one is clear
+            // of its controls too.
+            siblingRows(anchorOf(trigger, anchor)),
           )) || { side: preferred, align: placement?.align ?? "center" },
       );
     };
@@ -597,6 +638,9 @@ function WithTooltip({
           disabled ? undefined : typeof label === "string" ? label : ""
         }
         data-shortcut={shortcut || undefined}
+        // What it sits beside, when that's a part of the trigger (a switch
+        // row's switch): where e2e/tooltips.spec.ts measures its gap.
+        data-tooltip-anchor={anchor || undefined}
         // Its words describe the control while they show.
         aria-describedby={open ? id : undefined}
         onKeyDown={(e) => {
@@ -613,11 +657,8 @@ function WithTooltip({
       <TooltipContent
         id={id}
         ref={popupRef}
-        anchor={
-          anchor
-            ? () =>
-                triggerRef.current ? anchorOf(triggerRef.current, anchor) : null
-            : undefined
+        anchor={() =>
+          triggerRef.current ? anchorOf(triggerRef.current, anchor) : null
         }
         // A card is tall: under its control, where a list or a panel has
         // room, rather than over the bar above.
@@ -686,9 +727,31 @@ function wholeWords(label: React.ReactNode): React.ReactNode {
   );
 }
 
-/** The part of `trigger` a tooltip sits beside: `anchor`, or all of it. */
+/**
+ * The part of `trigger` a tooltip sits beside: `anchor`; else what a click
+ * on it takes, which for a row's one control is the row (its `::after`
+ * covers the row: a chat room's name, ~/features/chat/room-row's
+ * `ROW_LINK`); else all of it. Beside the name alone, a room's tooltip lay
+ * over the right 14px of its own row (review round 15).
+ */
 function anchorOf(trigger: HTMLElement, anchor: string | undefined): Element {
-  return (anchor && trigger.querySelector(anchor)) || trigger;
+  if (anchor) return trigger.querySelector(anchor) || trigger;
+  return hitArea(trigger);
+}
+
+/** The box a click on `el` lands in: its row, when its `::after` covers it. */
+function hitArea(el: HTMLElement): Element {
+  if (typeof getComputedStyle !== "function") return el;
+  const after = getComputedStyle(el, "::after");
+  const covers =
+    after.position === "absolute" &&
+    after.content !== "none" &&
+    after.content !== "" &&
+    after.top === "0px" &&
+    after.left === "0px" &&
+    after.right === "0px" &&
+    after.bottom === "0px";
+  return (covers && el.offsetParent) || el;
 }
 
 /** Whether a control shows words of its own, whole: none cut short. */

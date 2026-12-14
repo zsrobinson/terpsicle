@@ -246,8 +246,9 @@ describe("the first visit", () => {
     await waitFor(() =>
       expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
     );
+    // The semesters are drawn once the term list has had its say.
     for (const term of ["Before UMD", "Fall 2025", "Spring 2029"])
-      expect(screen.getByRole("heading", { name: term })).toBeVisible();
+      expect(await screen.findByRole("heading", { name: term })).toBeVisible();
     // A past semester with nothing in it isn't "Done": its name is enough.
     expect(within(column("Fall 2025")).queryByText("Done")).toBeNull();
     // The semester in progress is Now, as every product tags it.
