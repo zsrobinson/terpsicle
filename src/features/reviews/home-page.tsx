@@ -126,8 +126,11 @@ export function ReviewsHomePage({
         sideProps={{ "aria-label": "More on Reviews" }}
         side={
           <>
-            <YourReviewsColumn />
             <HomeSide data={data} />
+            {/* After the grades: what's yours is known only once this
+                browser's plans are read, and its height with them, so
+                above them its arrival moved the grades (review round 16). */}
+            <YourReviewsColumn />
           </>
         }
       />

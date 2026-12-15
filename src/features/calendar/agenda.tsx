@@ -8,7 +8,14 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import {
   type Connection,
   type CourseCode,
@@ -29,16 +36,18 @@ import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
+import { useCampus } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
 
-export { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
+export { DayAgendaSkeleton };
 
-import { classLabel } from "./labels";
+import { badgeLabel, classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
 import { removedStyle, tintStyle } from "./tint";
+import { WalkBadgeFace } from "./walk-face";
 
 // A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
 // one day, in time order, with the walk between back-to-back classes. The
@@ -134,7 +143,24 @@ export function DayAgenda({
   const first = defaultAgendaDay(model.days, now);
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
-  const rows = agendaRows(column?.entryItems ?? [], column?.pills ?? []);
+  // The walks come with the campus map. The list draws once they're in,
+  // or after the cut-off without them: a walk known later never inserts a
+  // line (review round 16: one came at 4.3s and dropped MATH240 40px); it's
+  // a badge on the class it goes to, as on the week (docs/RULES.md, T9).
+  const { state: campus } = useCampus(false);
+  const classes = (column?.entryItems ?? []).filter(
+    (e) => e.kind === "class" && !e.removed,
+  ).length;
+  const walkMode = useWalkMode(
+    classes < 2 || campus === "ready" || campus === "error",
+    day,
+  );
+  const pills = column?.pills ?? [];
+  const rows = agendaRows(
+    column?.entryItems ?? [],
+    walkMode === "lines" ? pills : [],
+  );
+  if (walkMode === "waiting") return <DayAgendaSkeleton weekFits={weekFits} />;
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
@@ -219,6 +245,9 @@ export function DayAgenda({
                     title={titleOf(item.courseCode)}
                     registered={registered.has(item.sectionKey)}
                     watching={watched?.has(item.sectionKey) ?? false}
+                    lateWalks={
+                      walkMode === "badges" ? lateWalksInto(item, pills) : []
+                    }
                   />
                 ) : (
                   <BlockCard entry={item} />
@@ -237,6 +266,56 @@ export function DayAgenda({
       </div>
     </section>
   );
+}
+
+/** How long the list waits for its walks before it draws without them. */
+const WALKS_CUTOFF_MS = 2500;
+
+/**
+ * Whether the day's walks draw as lines ("lines": they were in when the
+ * list first drew), as badges ("badges": the list drew at the cut-off
+ * without them), or not yet ("waiting"). Once decided it holds for the
+ * view, so nothing the walks bring later moves the list.
+ */
+function useWalkMode(known: boolean, day: Day): "waiting" | "lines" | "badges" {
+  // Decided afresh for each day shown: a day with one class decides at
+  // once, and that mustn't stand for the next day picked.
+  const [held, setHeld] = useState<{
+    day: Day;
+    mode: "waiting" | "lines" | "badges";
+  }>({ day, mode: known ? "lines" : "waiting" });
+  const mode = held.day === day ? held.mode : known ? "lines" : "waiting";
+  useEffect(() => {
+    if (held.day !== day) {
+      setHeld({ day, mode });
+      return;
+    }
+    if (mode !== "waiting") return;
+    if (known) {
+      setHeld({ day, mode: "lines" });
+      return;
+    }
+    const cutoff = window.setTimeout(
+      () => setHeld({ day, mode: "badges" }),
+      WALKS_CUTOFF_MS,
+    );
+    return () => window.clearTimeout(cutoff);
+  }, [known, mode, day, held.day]);
+  return mode;
+}
+
+/** The tight or not-enough walks into a class, worst first. */
+function lateWalksInto(entry: ClassEntry, pills: readonly Pill[]) {
+  return pills
+    .map((p) => p.connection)
+    .filter(
+      (c) =>
+        isTo(c, entry) &&
+        (c.verdict === "tight" || c.verdict === "insufficient"),
+    )
+    .sort((a, b) =>
+      a.verdict === b.verdict ? 0 : a.verdict === "insufficient" ? -1 : 1,
+    );
 }
 
 /** A walk line above a class: its walk, and where from when that isn't the card above. */
@@ -331,12 +410,16 @@ function ClassCard({
   title,
   registered,
   watching,
+  lateWalks = [],
 }: {
   entry: ClassEntry;
   title: string | null;
   registered: boolean;
   watching: boolean;
+  /** Walks into it known after the list drew: its corner badge. */
+  lateWalks?: readonly Connection[];
 }) {
+  const worst = lateWalks[0]?.verdict;
   const place = entry.online
     ? "Online"
     : [entry.building, entry.room].filter(Boolean).join(" ");
@@ -355,16 +438,23 @@ function ClassCard({
           onClick={() =>
             openDrill({ kind: "course", courseCode: entry.courseCode })
           }
-          aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
+          aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}${lateWalks.length > 0 ? `. ${badgeLabel(lateWalks)}` : ""}`}
           data-course={entry.courseCode}
           // Its section and times, for a walk line's test to find its classes.
           data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
           className={cn(
-            "flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 border px-3 py-2 text-left",
+            "relative flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 border px-3 py-2 text-left",
             RADIUS.rowMulti,
+            worst && "pr-7",
           )}
           style={tintStyle(entry.color)}
         >
+          {worst === "tight" || worst === "insufficient" ? (
+            <WalkBadgeFace
+              verdict={worst}
+              className="right-1.5 bottom-1.5 size-4"
+            />
+          ) : null}
           <span className="flex items-baseline gap-2">
             <span className="ident font-semibold text-sm">
               {entry.courseCode}

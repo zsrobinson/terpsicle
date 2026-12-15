@@ -378,3 +378,44 @@ for (const [width, height] of [
       `first at ${JSON.stringify(first)}, ${moved.length} frames elsewhere`,
     ).toEqual([]);
   });
+
+// Review round 16: "Include P/F semesters" and the chart moved down 24px at
+// 0.34s on /reviews at 1280, signed out; locally the grades rose 146px at
+// 3.8s. The column of what's yours, above them, settles at a height only
+// this browser's plans decide. The grades, and what's under them, hold
+// their place from the first frame they're drawn.
+test("the signed-out Reviews grades hold their place from the first frame, at 1280px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the computer's side column");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(`(() => {
+    const seen = (window.__gradeFrames = []);
+    const look = () => {
+      const heading = [...document.querySelectorAll("h2, h3")].find((h) =>
+        /^Grades across UMD/.test(h.textContent || ""),
+      );
+      if (heading) {
+        const r = heading.getBoundingClientRect();
+        seen.push({ t: Math.round(performance.now()), y: Math.round(r.top) });
+      }
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  })()`);
+  await page.goto("/reviews");
+  await hydrated(page);
+  await page.waitForTimeout(6000);
+  const frames = (await page.evaluate("window.__gradeFrames")) as {
+    t: number;
+    y: number;
+  }[];
+  expect(frames.length).toBeGreaterThan(0);
+  const first = frames[0];
+  const moved = frames.filter((f) => f.y !== first?.y);
+  expect(
+    moved.slice(0, 3),
+    `first at ${JSON.stringify(first)}, ${moved.length} frames elsewhere`,
+  ).toEqual([]);
+});

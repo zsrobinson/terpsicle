@@ -74,9 +74,6 @@ export function CourseFacts({
       ref={layout}
       className={cn(DENSE_CARD_SURFACE, "group/facts mt-3 overflow-hidden")}
       data-testid="course-facts"
-      // Its facts' tooltips may sit just under it, clear of the course's
-      // actions above and the links in its foot (docs/RULES.md, K3).
-      data-tooltip-area=""
     >
       {/* Side by side, labels on one shared row and values on the next
           (each fact a subgrid), where every fact's words fit its column on

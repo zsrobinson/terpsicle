@@ -196,37 +196,38 @@ describe("chooseTooltipPlace", () => {
   // actions just above the card, a link in the card's foot under the fact.
   const region = { left: 62, top: 48, right: 422, bottom: 800 };
   const cell = { left: 187, top: 248, right: 296, bottom: 350 };
-  const card = { left: 78, top: 248, right: 405, bottom: 393 };
   const controls = [
     { left: 78, top: 208, right: 259, bottom: 236 },
     { left: 254, top: 355, right: 350, bottom: 371 },
   ];
   const size = { width: 300, height: 28 };
 
-  it("sits just under its card when above and below its fact both cover a control", () => {
-    const place = chooseTooltipPlace(cell, size, region, controls, {}, card);
-    expect(place).toMatchObject({ side: "bottom", offset: 6 + 393 - 350 });
+  // Review round 16, the owner: "Tooltips anchor 6px from their trigger."
+  // It used to sit under the whole card, 71px below "Avg GPA".
+  it("stays 6px from its fact, never moved to its card's edge, where both sides cover a control", () => {
+    const place = chooseTooltipPlace(cell, size, region, controls, {});
+    expect(place?.offset === 6 || place?.offset === 2).toBe(true);
   });
 
   // Review round 15: the facts as rows, "Avg GPA" between "Offered" and
-  // "Open seats". Above it covered no control but lay over the Offered row.
-  it("takes a side clear of its list's other rows where one is clear of controls too", () => {
+  // "Open seats". Where no side at 6px clears the other rows, it lies over
+  // one, 6px from its own (round 16), rather than leaving its trigger.
+  it("lies over a neighbouring row at 6px rather than leave its trigger", () => {
     const gpa = { left: 78, top: 290, right: 405, bottom: 322 };
     const rows = [
       { left: 78, top: 248, right: 405, bottom: 290 },
       { left: 78, top: 322, right: 405, bottom: 354 },
     ];
-    const facts = { left: 78, top: 248, right: 405, bottom: 380 };
     const place = chooseTooltipPlace(
       gpa,
       { width: 296, height: 28 },
       region,
       [],
       {},
-      facts,
       rows,
     );
-    expect(place).toMatchObject({ side: "bottom", offset: 6 + 380 - 322 });
+    expect(place).toMatchObject({ offset: 6 });
+    expect(["top", "bottom"]).toContain(place?.side);
   });
 
   it("still lies over another row rather than a control", () => {
@@ -239,7 +240,6 @@ describe("chooseTooltipPlace", () => {
       region,
       below,
       {},
-      undefined,
       rows,
     );
     expect(place).toMatchObject({ side: "top", offset: 6 });

@@ -111,14 +111,16 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     }
   });
 
-  test("the products show named from 1360px; narrower, the product menu names where you are", async ({
+  test("the products show named where the bar has room; narrower, the product menu names where you are", async ({
     page,
   }) => {
     // The products are named where the bar has the room; narrower, never
     // their marks alone: the product menu stands for them, "terpsicle /
     // Home ⌄", and holds them (the owner, review round 14: "Show
-    // 'terpsicle / <page> ⌄' on every page").
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // 'terpsicle / <page> ⌄' on every page"). Where they fit is the page's
+    // own bar's room, never a fixed width (the owner, review round 16):
+    // Home's has it at 1280px, not at 860.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/home");
     await pageHydrated(page);
     const chat = products(page).getByRole("link", { name: "Chat" });
@@ -128,7 +130,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     await expect.poll(width).toBeGreaterThan(20);
     const trigger = bar(page).locator("[data-bar-menu] button");
     await expect(trigger).toBeHidden();
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 860, height: 900 });
     await expect(products(page)).toBeHidden();
     await expect(trigger).toBeVisible();
     await expect(trigger.locator("[data-menu-name=wordmark]")).toBeVisible();
@@ -185,12 +187,13 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     // there would vanish as the page's own bar takes its place.
     await pageHydrated(page);
     await page.keyboard.press("Tab");
-    // The bar's first control: from 1360px the wordmark, Home; narrower
-    // the product menu that stands for it and the products (review round
-    // 14), its trigger the wordmark's and the page's names.
-    const width = page.viewportSize()?.width ?? 0;
+    // The bar's first control: where the products show named, the
+    // wordmark, Home; folded, the product menu that stands for it and the
+    // products (review round 14), its trigger the wordmark's and the
+    // page's names.
+    const named = await products(page).isVisible();
     await expect(
-      width >= 1360
+      named
         ? bar(page)
             .getByRole("link", { name: /Terpsicle/ })
             .filter({ visible: true })
@@ -298,7 +301,9 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     const reviews = products(page).getByRole("link", { name: /^Reviews/ });
     await expect(reviews).toHaveAttribute("href", /planetterp\.com/);
     await expect(reviews).toHaveAttribute("target", "_blank");
-    await page.setViewportSize({ width: 1280, height: 900 });
+    // Narrow enough for Home's bar to fold them (review round 16: by its
+    // room, not a fixed width).
+    await page.setViewportSize({ width: 860, height: 900 });
     await pageHydrated(page);
     await bar(page).locator("[data-bar-menu] button").click();
     const item = page

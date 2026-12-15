@@ -76,13 +76,20 @@ export function RailFace({
  * A count on a rail or drawer tab (errors and warnings on Problems): red
  * only for errors. The bar says it in words; here it's a glance.
  */
+const COUNT_TONE = {
+  error: "bg-error text-bg",
+  warn: "bg-warn text-bg",
+  accent: "bg-accent text-accent-fg",
+} as const;
+
 export function CountBadge({
   count,
   tone,
   className,
 }: {
-  count: number;
-  tone: "error" | "warn";
+  count: number | string;
+  /** The problem tones, or `accent` for a count that isn't a warning (the bell's unread). */
+  tone: "error" | "warn" | "accent";
   className?: string;
 }) {
   if (count === 0) return null;
@@ -90,8 +97,8 @@ export function CountBadge({
     <span
       aria-hidden="true"
       className={cn(
-        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-2xl px-1 text-center font-mono text-2xs text-bg leading-[15px]",
-        tone === "error" ? "bg-error" : "bg-warn",
+        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-2xl px-1 text-center font-mono text-2xs leading-[15px]",
+        COUNT_TONE[tone],
         className,
       )}
     >

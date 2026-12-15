@@ -325,12 +325,11 @@ function PlacedRow({
             </span>
           ) : null}
         </span>
-        {/* The title on one line, cut short with an ellipsis where the row
-            runs out, its whole words in a tooltip only then (docs/RULES.md,
-            R-E and K3): wrapped, a long one made its row 16px taller than
-            the rest ("…Beginnings to / 1877"; review round 11). Above the
-            row's cover so the pointer reaches it; a click still opens the
-            course, and the button's name says it whole. */}
+        {/* The title on two lines at most, then clamped, as Generate's
+            list has it (the owner, review round 16: one rule for both
+            lists); its whole words in a tooltip where it's clamped. Above
+            the row's cover so the pointer reaches it; a click still opens
+            the course, and the button's name says it whole. */}
         <WithTooltip
           label={course?.title ?? ""}
           wordless
@@ -339,7 +338,7 @@ function PlacedRow({
           <span
             data-row-line=""
             data-course-title=""
-            className="relative z-10 block truncate text-xs"
+            className="relative z-10 line-clamp-2 text-xs"
           >
             {course?.title ?? "\u00a0"}
           </span>

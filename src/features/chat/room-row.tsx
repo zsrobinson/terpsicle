@@ -75,7 +75,11 @@ function LatestLine({
 }) {
   if (!latest)
     return (
-      <Skeleton data-latest-loading="" className="mt-1 h-2.5 w-40 max-w-full" />
+      // The bar in a line box of the text's own height, so the row is the
+      // height it'll be with the message in (review round 16).
+      <span className="flex h-lh items-center">
+        <Skeleton data-latest-loading="" className="h-2.5 w-40 max-w-full" />
+      </span>
     );
   const who =
     latest.author.directoryId === you
@@ -145,7 +149,14 @@ export function RoomRow({
       secondary={
         latest || (latest === undefined && lastMessageAt !== null) ? (
           <LatestLine latest={latest ?? undefined} you={you} />
-        ) : undefined
+        ) : (
+          // An empty line of the same height: a row is one height in every
+          // state, loading included (review round 16: rows went 50 → 36px
+          // about 550ms in, as a newest message came back as nothing).
+          <span aria-hidden="true" data-latest-none="" className="block">
+            {"\u00a0"}
+          </span>
+        )
       }
       trail={
         // The mark on the time's line, never under it: stacked, an unread

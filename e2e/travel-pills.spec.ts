@@ -544,3 +544,59 @@ for (const width of [320, 360, 390, 430])
     }
     expect(new Set(lines.map((l) => l.left)).size).toBe(1);
   });
+
+// Review round 16, at 390 on a slow phone: a walk line came in at 4.3s and
+// MATH240 and everything under it dropped 40px. The day's list waits for its
+// walks up to 2.5s; drawn without them, a walk that comes later inserts no
+// line: it's a badge on the class it goes to.
+test("a phone's day never moves for a walk that comes late: it's a badge on its class", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's day");
+  // The campus map (and so every walk) held until well past the cut-off.
+  let release: () => void = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  // Mock mode's data over HTTP, so the hold below reaches it
+  // (src/state/data-source.ts, as Screens' `dataOverHttp`).
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  await page.route("**/data/geo/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript(`(() => {
+    const seen = (window.__cardFrames = []);
+    const look = () => {
+      const cards = [...document.querySelectorAll('[data-agenda][aria-label="Friday\\'s classes"] [data-at]')];
+      if (cards.length)
+        seen.push(cards.map((c) => c.getAttribute("data-at") + "@" + Math.round(c.getBoundingClientRect().top)).join("|"));
+      if (performance.now() < 20000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  })()`);
+  // The document only: the page's load waits on the held map.
+  await page.goto(`/schedule?plan=${DENSE}`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("radio", { name: /^Friday/ }).click({ timeout: 30_000 });
+  const day = page.getByRole("region", { name: "Friday's classes" });
+  await expect(day.locator("[data-at]").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  // The walks arrive now, after the list drew without them.
+  release();
+  await expect(day.locator('[data-walk="badge"]').first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.waitForTimeout(500);
+  expect(await day.locator("[data-walk-line]").count()).toBe(0);
+  // Every frame of Friday's list, from the first: the same cards, in the
+  // same places.
+  const frames = (await page.evaluate("window.__cardFrames")) as string[];
+  expect(frames.length).toBeGreaterThan(0);
+  expect(
+    frames.filter((f) => f !== frames[0]),
+    `first: ${frames[0]}`,
+  ).toEqual([]);
+});

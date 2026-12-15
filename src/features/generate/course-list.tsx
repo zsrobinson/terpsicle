@@ -399,8 +399,9 @@ function RemoveButton({
 
 /**
  * A row of the list: a mark and the code, with its state and Remove at the
- * right of that line, then its title under them, across the whole row
- * (whole, wrapping, never cut short). The title gets the row's width rather
+ * right of that line, then its title under them, across the whole row,
+ * on two lines at most and then clamped, as the Courses list has it (the
+ * owner, review round 16), its whole name read out. The title gets the row's width rather
  * than the room beside a 96px "Required": beside it, "Introduction to
  * Linear Algebra" wrapped at the 320px sidebar while its neighbours didn't
  * (docs/RULES.md, R-E; review round 8).
@@ -460,7 +461,7 @@ function Row({
       {detail ? (
         <span
           data-row-detail=""
-          className="col-start-2 col-end-4 text-pretty text-muted text-xs"
+          className="col-start-2 col-end-4 line-clamp-2 text-pretty text-muted text-xs"
         >
           {detail}
         </span>

@@ -57,6 +57,11 @@ for (const region of REGIONS)
     // The catalog's departments come late, every run: on a fast machine
     // they beat the first frame and nothing could move, so the test held
     // nothing. What arrives late must not move the region.
+    // Mock mode's data over HTTP, so the hold below reaches it
+    // (src/state/data-source.ts, as Screens' `dataOverHttp`).
+    await page.addInitScript(() =>
+      localStorage.setItem("terpsicle:mock-data", "http"),
+    );
     await page.route("**/data/catalog/*/dept/**", async (route) => {
       await new Promise((done) => setTimeout(done, 2500));
       await route.continue();

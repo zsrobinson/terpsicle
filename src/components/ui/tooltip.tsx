@@ -291,8 +291,10 @@ function overlap(box: Box, c: Box): number {
  * on one of its trigger's four sides and centred on it, moved only as far
  * as the region's edge makes it: never slid along its side to a gap, where
  * it pointed at a neighbour (Travel's "+5 min" sat 159px left of its
- * segment; review round 10). With an `area` (the card its trigger is a
- * part of), it may also sit just above or below the whole of it.
+ * segment; review round 10). Always 6px from its trigger, 2px where no
+ * side keeps 6: never moved off to the edge of the card or list around it
+ * (review round 16: "Avg GPA"'s tooltip sat 71px below its row, over
+ * Prerequisite).
  */
 export function chooseTooltipPlace(
   trigger: Box,
@@ -300,7 +302,6 @@ export function chooseTooltipPlace(
   region: Box,
   keep: readonly Box[],
   preferred?: { side?: Side },
-  area?: Box,
   rows: readonly Box[] = [],
 ): Place | null {
   const beside = (s: Side) => s === "left" || s === "right";
@@ -316,22 +317,11 @@ export function chooseTooltipPlace(
   // Every side at 6px, then every side at 2px: a closer gap only where no
   // side keeps 6px (review round 15), never a side tried at 2px before
   // another at 6px.
-  const tiers: Place[][] = OFFSETS.map((offset, i) => [
+  const tiers: Place[][] = OFFSETS.map((offset) => [
     ...order
       .filter((s) => !beside(s) || (pref !== undefined && beside(pref)))
       .map((side) => ({ side, align: "center" as const, offset })),
     // Clear of the whole card: below it first, then above it.
-    ...(area && i === 0
-      ? (["bottom", "top"] as const).map((side) => ({
-          side,
-          align: "center" as const,
-          offset:
-            offset +
-            (side === "bottom"
-              ? area.bottom - trigger.bottom
-              : trigger.top - area.top),
-        }))
-      : []),
     ...(pref && beside(pref)
       ? []
       : sideways.map((side) => ({ side, align: "center" as const, offset }))),
@@ -584,7 +574,6 @@ function WithTooltip({
             r,
             keepBoxes(region, anchorOf(trigger, anchor), popup),
             { side: preferred },
-            trigger.closest("[data-tooltip-area]")?.getBoundingClientRect(),
             // The other rows of its trigger's list: "Avg GPA"'s tooltip sat
             // over the "Offered · Fall and spring" row above it (review
             // round 15). It takes a side clear of them where one is clear
@@ -757,8 +746,10 @@ function hitArea(el: HTMLElement): Element {
 /** Whether a control shows words of its own, whole: none cut short. */
 function showsWords(el: HTMLElement): boolean {
   if (el.innerText.trim() === "") return false;
+  // Cut across (an ellipsis) or down (a two-line clamp, review round 16).
   return ![el, ...el.querySelectorAll<HTMLElement>("*")].some(
-    (e) => e.scrollWidth > e.clientWidth + 1,
+    (e) =>
+      e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
   );
 }
 

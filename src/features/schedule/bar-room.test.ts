@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { barBandOf, frameSnapshotOf } from "~/lib/boot-hints";
-import { crowdThresholds, decideBar, stripSlots } from "./bar-room";
+import {
+  crowdThresholds,
+  decideBar,
+  decideTerm,
+  stripSlots,
+  TERM_LADDER,
+  termThresholds,
+} from "./bar-room";
 
 describe("stripSlots", () => {
   it("holds the last slot at the widest tab that may take it", () => {
@@ -82,29 +89,33 @@ describe("crowdThresholds", () => {
 
 describe("the bar's bands and snapshot", () => {
   it("bands the window as the CSS does", () => {
-    expect(barBandOf(1023)).toBeNull();
+    expect(barBandOf(767)).toBe("p");
+    expect(barBandOf(768)).toBe("t");
+    expect(barBandOf(1023)).toBe("t");
     expect(barBandOf(1024)).toBe("s");
     expect(barBandOf(1100)).toBe("m");
+    expect(barBandOf(1280)).toBe("l");
     expect(barBandOf(1360)).toBe("n");
     expect(barBandOf(1536)).toBe("w");
     expect(barBandOf(1679)).toBe("w");
     expect(barBandOf(1680)).toBe("x");
   });
 
-  it("keeps only a number for each level of the bar's bands", () => {
+  it("keeps only a number for each level and term fold of a page's bands", () => {
+    const nine = [1531, 1300, 1250, 1200, 0, 0, 0, 1400, 0];
     expect(
       frameSnapshotOf({
         bar: {
+          "schedule:n": nine,
+          "chat:w": ["x", 2, 3, 4, 5, 6, 7, 8, 9],
+          "chat:x": [1, 2, 3],
+          // Round 15's, per band alone and with no term: measured again.
           n: [1531, 1300, 1250, 1200, 0, 0, 0],
-          w: ["x", 2, 3, 4, 5, 6, 7],
-          x: [1, 2, 3],
-          // Four levels: a snapshot from before round 15's seven, dropped
-          // and measured again.
-          m: [1, 2, 3, 4],
-          z: [1, 2, 3, 4, 5, 6, 7],
+          "home:z": nine,
+          "Bad Page:n": nine,
         },
       }),
-    ).toEqual({ bar: { n: [1531, 1300, 1250, 1200, 0, 0, 0] } });
+    ).toEqual({ bar: { "schedule:n": nine } });
   });
 
   it("keeps only the slots' widths it knows, in range", () => {
@@ -119,5 +130,45 @@ describe("the bar's bands and snapshot", () => {
         },
       }),
     ).toEqual({ widths: { "term-s": 125.33, "problems-l": 0 } });
+  });
+});
+
+describe("the term's one order", () => {
+  // The strip's room at each step of TERM_LADDER, 50px more per step.
+  const ladder = (base: number) => TERM_LADDER.map((_, i) => base + 50 * i);
+
+  it("folds the term only as far as the open schedule's own tab needs", () => {
+    expect(decideTerm(ladder(300), 300)).toBe(0);
+    // Short of it until the long form gives way (step 3).
+    expect(decideTerm(ladder(300), 420)).toBe(1);
+    // Then its tag (step 6).
+    expect(decideTerm(ladder(300), 570)).toBe(2);
+    // Never further than its last fold.
+    expect(decideTerm(ladder(0), 5000)).toBe(2);
+  });
+
+  it("never shows less of the term as the window grows", () => {
+    // The owner, review round 16: one order, monotonic in width. The room
+    // grows one for one with the window; whatever the need, a wider window
+    // folds the term no further.
+    for (const need of [200, 333, 421, 560, 700]) {
+      let was = Number.POSITIVE_INFINITY;
+      for (let width = 1024; width <= 1920; width += 10) {
+        const fold = decideTerm(ladder(width - 900), need);
+        expect(fold).toBeLessThanOrEqual(was);
+        was = fold;
+      }
+    }
+  });
+
+  it("agrees with decideTerm: the head script's fold is the one the bar settles on", () => {
+    for (const need of [250, 380, 520]) {
+      const kept = termThresholds(1300, ladder(400), need);
+      let fold = 0;
+      kept.forEach((from, i) => {
+        if (1300 < from) fold = i + 1;
+      });
+      expect(fold, `need ${need}`).toBe(decideTerm(ladder(400), need));
+    }
   });
 });

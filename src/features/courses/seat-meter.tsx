@@ -71,6 +71,14 @@ export function SeatMeter({
             style={{ width: `${Math.round(status.filled * 100)}%` }}
           />
         </span>
+      ) : meter ? (
+        // The bar's place while the seats load (or say nothing), so the words
+        // beside it never jump 56px right as it comes (review round 16).
+        <span
+          aria-hidden="true"
+          data-seat-bar-room=""
+          className="invisible h-1.5 w-12 shrink-0"
+        />
       ) : null}
       <span className={cn("tnum text-xs", WORDS[status.level])}>
         {/* Each " · " held to the count before it, so where the words wrap

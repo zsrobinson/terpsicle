@@ -434,11 +434,13 @@ async function besideItsRow(trigger: Locator) {
   });
 }
 
-// Review round 15: "Avg GPA"'s tooltip (296×28) sat over the "Offered ·
-// Fall and spring" row above it. A tooltip never lies over its own trigger
-// (6px off it) and takes a side that covers no other row of its list.
+// Review round 16, the owner: "Tooltips anchor 6px from their trigger."
+// "Avg GPA"'s tooltip sat 71px below its row, over Prerequisite, moved to
+// the card's edge to clear the other facts (round 15). Every stat's tooltip
+// sits 6px from its own fact (2px only where no side keeps 6), never
+// farther; it may lie over a neighbouring fact rather than leave its own.
 for (const side of [320, 360, 480])
-  test(`a fact's tooltip covers no other fact, 6px off its own, at the ${side}px sidebar`, async ({
+  test(`every stat's tooltip sits 6px from its fact, at the ${side}px sidebar`, async ({
     page,
     isMobile,
   }) => {
@@ -469,8 +471,9 @@ for (const side of [320, 360, 480])
       await page.waitForTimeout(150);
       const look = await besideItsRow(cell);
       if (!look) throw new Error(`${id}: no tooltip`);
-      if (look.gap < 5.5) bad.push(`${id}: ${look.gap}px from its fact`);
-      for (const o of look.over) bad.push(`${id}: over "${o}"`);
+      const at6 = Math.abs(look.gap - 6) <= 0.5;
+      const at2 = Math.abs(look.gap - 2) <= 0.5;
+      if (!at6 && !at2) bad.push(`${id}: ${look.gap}px from its fact`);
     }
     expect(bad).toEqual([]);
   });

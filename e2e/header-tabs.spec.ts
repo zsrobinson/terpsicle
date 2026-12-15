@@ -346,9 +346,10 @@ test("one … after the tabs acts on the open schedule, and a tab's right click 
       }),
     );
   expect(pads, "room after each tab's name").toEqual([10, 10]);
-  // One …, named for the open schedule, after the tabs: with + at the
-  // tab area's right end, 4px apart (the owner, review round 15: "⋯,
-  // 'more' and + … anchored to the right end of the tab area").
+  // One …, named for the open schedule, right after the tabs, 4px on, and
+  // + 4px after it (the owner, review round 16, in place of round 15's
+  // "anchored to the right end of the tab area": "⋯, 'N more' and + sit
+  // right after the last visible tab with the normal gap").
   const options = plans.getByRole("button", { name: / options$/ });
   await expect(options).toHaveCount(1);
   await expect(options).toHaveAccessibleName("Schedule A options");
@@ -358,18 +359,16 @@ test("one … after the tabs acts on the open schedule, and a tab's right click 
     const menu = nav?.querySelector("[data-schedule-menu]");
     const plus = nav?.querySelector("[aria-label='New schedule']");
     if (!nav || !last || !menu || !plus) return null;
-    const room = nav.parentElement?.getBoundingClientRect().right ?? 0;
     return {
-      after:
-        menu.getBoundingClientRect().left >=
-        last.getBoundingClientRect().right + 4,
-      plusAtEnd: Math.round(room - plus.getBoundingClientRect().right),
+      after: Math.round(
+        menu.getBoundingClientRect().left - last.getBoundingClientRect().right,
+      ),
       toPlus: Math.round(
         plus.getBoundingClientRect().left - menu.getBoundingClientRect().right,
       ),
     };
   });
-  expect(anchored).toEqual({ after: true, plusAtEnd: 0, toPlus: 4 });
+  expect(anchored).toEqual({ after: 4, toPlus: 4 });
   await plans
     .getByRole("button", { name: "Copy of Schedule A", exact: true })
     .click();
@@ -859,10 +858,11 @@ test("every control in the bar is one height, 28px, 4px apart in a group and 8px
       // each side; the term's slot holds its picker.
       const gap = Math.round((b.left - a.right) * 10) / 10;
       const parts = b.end ? 1 : 0;
-      // The …, "N more" and + sit at the tab area's right end (round 15):
-      // the room after the last tab is the strip's free room, 4px or more.
+      // The …, "N more" and + sit right after the last tab, 4px on (the
+      // owner, round 16; round 15 had them at the tab area's right end).
       if (b.name.endsWith(" options") && a.group === "tabs") {
-        if (gap < 3.5) gaps.push(`${a.name} → ${b.name}: ${gap}px, not 4+`);
+        if (Math.abs(gap - 4) > 0.5)
+          gaps.push(`${a.name} → ${b.name}: ${gap}px, not 4`);
         continue;
       }
       // At the start, only within a group: between groups stand the
@@ -1613,13 +1613,12 @@ function longNameFaults(page: Page) {
     const nav = header.querySelector<HTMLElement>("nav[aria-label=Schedules]");
     const room = nav?.parentElement;
     if (!nav || !room || !shown(nav)) return faults;
-    // The strip's free room: between its last tab (or its start) and the
-    // … at its right end (round 15).
-    const lastTab = [...nav.querySelectorAll("li[data-plan-id]")].at(-1);
+    // The strip's free room: after its + (right after the tabs, the
+    // owner, round 16), to the tab area's end.
+    const plusEl = nav.querySelector("[aria-label='New schedule']");
     const free =
-      (nav.querySelector("[data-schedule-menu]")?.getBoundingClientRect()
-        .left ?? nav.getBoundingClientRect().right) -
-      (lastTab?.getBoundingClientRect().right ??
+      room.getBoundingClientRect().right -
+      (plusEl?.getBoundingClientRect().right ??
         nav.getBoundingClientRect().left) -
       8;
     // The term, whole wherever the bar has room for it.
@@ -2261,8 +2260,11 @@ test("signed in, the other pages name their products and keep Feedback's word wh
           { message: `${path} at ${width}px: Feedback's word` },
         )
         .toBeGreaterThan(1);
+      // Named at every one of these widths: Home's and Settings' bars have
+      // the room (the owner, review round 16: by the page's own room, not
+      // round 15's 1360px).
       expect(await whereYouAre(page), `${path} at ${width}px`).toBe(
-        width >= 1360 ? `tabs | ${here}` : `terpsicle / [${here}] ⌄`,
+        `tabs | ${here}`,
       );
     }
   }
@@ -2273,7 +2275,9 @@ test("a narrow bar says Sign in in words where they fit", {
 }, async ({ page }) => {
   // Review round 15, the owner: "words whenever they fit, icon alone only
   // where they truly don't, with its accessible name and tooltip. If
-  // 768–1023 has room for 'Sign in', show it."
+  // 768–1023 has room for 'Sign in', show it." At 768 the word and the
+  // term's tag together are 6px short: the tag gives way (the owner,
+  // review round 16).
   for (const width of [768, 900, 1010]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/schedule");
@@ -2366,17 +2370,21 @@ test("two schedules at 1024, signed out: the open one's tab shows whole on every
   for (const name of ["Schedule A", "Copy of Schedule A"]) {
     await openSchedule(page, name);
     await page.mouse.move(512, 600);
-    // + at the tab area's right end, whatever the open tab's width: "Anchor
-    // ⋯, 'N more' and + to the right end of the tab area, not to the end
-    // of the last tab" (the owner, round 15).
+    // The … right after the last tab, 4px on, whatever the open tab's
+    // width (the owner, round 16, in place of round 15's "anchor ⋯, 'N
+    // more' and + to the right end of the tab area"); everySwitch above
+    // holds them still across the switch.
     expect(
       await strip(page).evaluate((nav) => {
-        const plus = nav.querySelector("[aria-label='New schedule']");
-        const end = nav.parentElement?.getBoundingClientRect().right ?? 0;
-        return Math.round(end - (plus?.getBoundingClientRect().right ?? 0));
+        const last = [...nav.querySelectorAll("li[data-plan-id]")].at(-1);
+        const menu = nav.querySelector("[data-schedule-menu]");
+        return Math.round(
+          (menu?.getBoundingClientRect().left ?? 0) -
+            (last?.getBoundingClientRect().right ?? 0),
+        );
       }),
-      `${name} open: + from the tab area's end`,
-    ).toBe(0);
+      `${name} open: the … after the last tab`,
+    ).toBe(4);
     expect(
       (await stripDrawn(page)).tabs.map((t) => t.name),
       `${name} open`,
@@ -2481,14 +2489,14 @@ test("seven schedules: the tabs take the strip's real room, and Feedback its wor
             const more = nav.querySelector<HTMLElement>(
               "button[aria-label*=' more schedules'], button[aria-label*=' more schedule']",
             );
-            const menu = nav.querySelector("[data-schedule-menu]");
+            const plus = nav.querySelector("[aria-label='New schedule']");
             const last = tabs.at(-1);
-            if (!more || !menu || !last) return "ok";
-            // The room between the last tab and the …, at the tab area's
-            // right end (round 15), and the next schedule's whole tab.
+            if (!more || !plus || !last) return "ok";
+            // The room after +, which sits right after the tabs (the
+            // owner, round 16), and the next schedule's whole tab.
             const free =
-              menu.getBoundingClientRect().left -
-              last.getBoundingClientRect().right;
+              (nav.parentElement?.getBoundingClientRect().right ?? 0) -
+              plus.getBoundingClientRect().right;
             const shown = new Set(
               tabs.map((li) => li.getAttribute("data-plan-id")),
             );
@@ -3451,4 +3459,464 @@ test("a phone's More sheet starts every row's words at one x, the theme's too", 
   });
   expect(Object.keys(starts)).toContain("Theme");
   expect(new Set(Object.values(starts)).size, JSON.stringify(starts)).toBe(1);
+});
+
+// Review round 16 ------------------------------------------------------
+
+const TOP_PAGES = [
+  "/home",
+  "/schedule",
+  "/reviews",
+  "/chat",
+  "/plan",
+  "/todo",
+  "/settings",
+] as const;
+
+/** 1024 to 1920px in 40px steps, and 1920. */
+const DESKTOP_SWEEP = [
+  ...Array.from({ length: 23 }, (_, i) => 1024 + 40 * i),
+  1920,
+];
+
+/** Two frames: the bar's level is decided before a paint. */
+const settled = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+
+/** A page's bar loaded and its fonts in, the pointer off it. */
+async function loadBar(page: Page, path: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(path);
+  await expect(
+    bar(page)
+      .getByRole("button", { name: /^Account: / })
+      .or(bar(page).getByRole("link", { name: /^Sign in/ }))
+      .first(),
+  ).toBeVisible({ timeout: LOAD });
+  await page.evaluate(() => document.fonts.ready);
+  await page.mouse.move(width / 2, 600);
+  // What arrives late (a page's context, the problem count) in.
+  await page.waitForTimeout(1500);
+  await settled(page);
+}
+
+/**
+ * What the bar shows and the room it leaves: the free room between what
+ * the bar's start draws and its end (less the 8px between them), and the
+ * width of each part that folds, as drawn now.
+ */
+function foldsNow(page: Page) {
+  return bar(page).evaluate((header) => {
+    const seen = (el: Element | null): el is HTMLElement =>
+      el !== null &&
+      el.getBoundingClientRect().width > 0 &&
+      el.checkVisibility({ visibilityProperty: true });
+    const start = header.querySelector("[data-bar-start]");
+    const end = header.querySelector("[data-bar-end]");
+    const drawn = [
+      ...(start?.querySelectorAll(
+        "a, button, li, svg, [data-bar-divider], [data-crumb] .truncate, [data-term-slot], span",
+      ) ?? []),
+    ].filter(
+      (el) =>
+        seen(el) &&
+        (el.getBoundingClientRect().width > 1 ||
+          el.matches("[data-bar-divider]")) &&
+        getComputedStyle(el).position !== "absolute" &&
+        (el.matches("[data-bar-divider], svg") ||
+          (el.textContent?.trim() ?? "") !== "" ||
+          el.matches("a, button, li")),
+    );
+    const right = Math.max(
+      0,
+      ...drawn.map((el) => el.getBoundingClientRect().right),
+    );
+    const endLeft = end?.getBoundingClientRect().left ?? header.clientWidth;
+    const width = (el: Element | null) =>
+      seen(el) ? el.getBoundingClientRect().width : 0;
+    const word = header.querySelector("[data-feedback-word]");
+    const signIn = header.querySelector<HTMLElement>(
+      "a[href*='signin'], a[href*='sign-in']",
+    );
+    // A divider with nothing drawn after it in the bar's start.
+    const dividers = [...header.querySelectorAll("[data-bar-divider]")]
+      .filter(seen)
+      .filter(
+        (d) =>
+          !drawn.some(
+            (el) =>
+              el !== d &&
+              !el.contains(d) &&
+              el.getBoundingClientRect().left >=
+                d.getBoundingClientRect().right,
+          ),
+      ).length;
+    return {
+      free: Math.round(endLeft - 8 - right),
+      products: width(header.querySelector("nav[aria-label=Products]")),
+      wordmark: width(header.querySelector("[data-frame-region=start] a")),
+      menu: width(header.querySelector("[data-bar-menu]")),
+      chip: width(header.querySelector("[data-testid=early-access]")),
+      feedback: width(header.querySelector("[data-testid=feedback-button]")),
+      feedbackWord: word ? word.getBoundingClientRect().width > 1 : null,
+      signIn: signIn && seen(signIn) ? signIn.getBoundingClientRect().width : 0,
+      orphanDividers: dividers,
+      level: document.documentElement.getAttribute("data-bar-crowd"),
+    };
+  });
+}
+
+type Folds = Awaited<ReturnType<typeof foldsNow>>;
+
+/**
+ * Where the last part folded would show whole in the free room, against
+ * the same page's bar at 1920px (`wide`), where nothing is. The parts fold
+ * in one order (the chip, the product tabs, Feedback's word, "Sign in"'s),
+ * so the last one folded is the one the room should bring back first.
+ */
+function foldedWithRoom(now: Folds, wide: Folds): string[] {
+  const folds = [
+    {
+      what: "chip",
+      folded: now.chip === 0 && wide.chip > 0,
+      extra: wide.chip + 8,
+    },
+    {
+      // The product menu standing for the tabs: they'd take the
+      // wordmark, 8px and the tabs where the menu is.
+      what: "products",
+      folded: now.products === 0 && wide.products > 0,
+      extra: wide.wordmark + 8 + wide.products - now.menu,
+    },
+    {
+      what: "Feedback's word",
+      folded: now.feedbackWord === false && wide.feedbackWord === true,
+      extra: wide.feedback - now.feedback,
+    },
+    {
+      what: "Sign in's word",
+      folded: now.signIn > 0 && now.signIn < wide.signIn,
+      extra: wide.signIn - now.signIn,
+    },
+  ];
+  const last = folds.filter((f) => f.folded).at(-1);
+  return last && now.free >= last.extra
+    ? [`${last.what} folded, ${now.free}px free of ${Math.round(last.extra)}`]
+    : [];
+}
+
+test("every page's bar folds only where its own room runs out, 1024 to 1920px, signed in and out", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 16, the owner: "Product names hidden at 1280 on /chat,
+  // /plan, /settings with 570-840px of empty bar. Fold level must come
+  // from the room the current page's bar actually has (pages without tabs
+  // have lots), never a fixed breakpoint. Words show wherever they fit;
+  // Feedback too. Test: every top-level page, signed in and out,
+  // 1024-1920 in 40px steps, no fold while free room >= the unfolded
+  // width."
+  test.setTimeout(600_000);
+  const faults: string[] = [];
+  for (const signedIn of [false, true]) {
+    if (signedIn) await signInNewUser(page, "/home");
+    for (const path of TOP_PAGES) {
+      await loadBar(page, path, 1920);
+      const wide = await foldsNow(page);
+      for (const width of DESKTOP_SWEEP) {
+        await page.setViewportSize({ width, height: 900 });
+        await settled(page);
+        const now = await foldsNow(page);
+        for (const fault of foldedWithRoom(now, wide))
+          faults.push(
+            `${signedIn ? "in" : "out"} ${path} ${width}px: ${fault}`,
+          );
+      }
+      // And on a load at a narrow width, as on a resize.
+      await loadBar(page, path, 1280);
+      for (const fault of foldedWithRoom(await foldsNow(page), wide))
+        faults.push(`${signedIn ? "in" : "out"} ${path} 1280px load: ${fault}`);
+    }
+  }
+  expect(faults).toEqual([]);
+});
+
+test("no divider ends the bar, on any page, signed in and out", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 16, the owner: "Settings orphan divider after 'Settings
+  // ⌄' (r15 #14). Remove it, plus a test that no separator ends the bar."
+  test.setTimeout(300_000);
+  const faults: string[] = [];
+  for (const signedIn of [false, true]) {
+    if (signedIn) await signInNewUser(page, "/home");
+    for (const path of [...TOP_PAGES, "/settings/notifications"]) {
+      await loadBar(page, path, 1920);
+      for (const width of [1920, 1440, 1280, 1100, 1024, 900, 768]) {
+        await page.setViewportSize({ width, height: 900 });
+        await settled(page);
+        const now = await foldsNow(page);
+        if (now.orphanDividers > 0)
+          faults.push(`${signedIn ? "in" : "out"} ${path} ${width}px`);
+      }
+    }
+  }
+  expect(faults).toEqual([]);
+});
+
+/**
+ * The strip's tabs and the controls after them: each tab's box and its
+ * name's whole width (its unseen measure), and the next control's left.
+ */
+function stripGap(page: Page) {
+  return strip(page).evaluate((nav) => {
+    const tabs = [...nav.querySelectorAll("li[data-plan-id]")];
+    const last = tabs.at(-1);
+    const next = [
+      nav.querySelector("[data-schedule-menu]"),
+      nav.querySelector("button[aria-label*=' more schedule']"),
+      nav.querySelector("button[aria-label='New schedule']"),
+    ]
+      .filter((el) => el !== null && el.getBoundingClientRect().width > 0)
+      .map((el) => el?.getBoundingClientRect().left ?? 0);
+    const measure = Object.fromEntries(
+      [...nav.querySelectorAll("[data-measure-tab]")].map((el) => [
+        el.getAttribute("data-measure-tab"),
+        Math.ceil(el.getBoundingClientRect().width - 0.01),
+      ]),
+    );
+    const overflow = nav.querySelector("button[aria-label*=' more schedule']");
+    return {
+      gap: last
+        ? Math.round(
+            (Math.min(...next) - last.getBoundingClientRect().right) * 10,
+          ) / 10
+        : null,
+      overflow: overflow !== null,
+      // Each tab's width less its own name's, where nothing is behind
+      // "N more".
+      spare: tabs.map(
+        (li) =>
+          Math.round(
+            (li.getBoundingClientRect().width -
+              (measure[li.getAttribute("data-plan-id") ?? ""] ?? 0)) *
+              10,
+          ) / 10,
+      ),
+    };
+  });
+}
+
+test("the …, N more and + sit right after the last tab, 4px on, and a tab is its name's width where none is behind N more", {
+  tag: "@critical",
+}, async ({ page: own, browser }) => {
+  // Review round 16, the owner: "⋯, 'N more' and + sit right after the
+  // last visible tab with the normal gap. Stability on switch comes from
+  // the swap slot ... with no overflow there's no swap slot and no gap."
+  test.setTimeout(300_000);
+  // Signed out in a browser of its own, so signing in starts afresh.
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+  });
+  let page = await context.newPage();
+  const check = async (what: string) => {
+    for (const width of [1024, 1280, 1680, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settled(page);
+      const now = await stripGap(page);
+      expect(now.gap, `${what} at ${width}px`).toBe(4);
+      if (!now.overflow)
+        expect(
+          now.spare,
+          `${what} at ${width}px: no tab wider than its name`,
+        ).toEqual(now.spare.map(() => 0));
+    }
+  };
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/schedule");
+  await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
+  await page.evaluate(() => document.fonts.ready);
+  await check("one schedule, signed out");
+  await strip(page).getByRole("button", { name: "New schedule" }).click();
+  await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
+  await expect(strip(page).locator("li")).toHaveCount(2);
+  await check("two schedules, signed out");
+  await context.close();
+  page = own;
+  await signInNewUser(page, "/schedule");
+  await sevenSchedules(page, 1680);
+  await check("seven schedules, signed in");
+  // And every switch keeps the controls where they were.
+  await everySwitch(page, 1680, [...SEVEN]);
+});
+
+/** The term as the bar draws it, by what it says: its year, season, tag. */
+function termShown(page: Page) {
+  return bar(page).evaluate((header) => {
+    const seen = (el: Element) =>
+      el.getBoundingClientRect().width > 0 &&
+      el.checkVisibility({ visibilityProperty: true });
+    const words = (root: Element | null) =>
+      root
+        ? [...root.querySelectorAll("span")]
+            .filter((el) => el.childElementCount === 0 && seen(el))
+            .map((el) => el.textContent?.trim() ?? "")
+            .filter((t) => t !== "")
+            .join(" ")
+        : "";
+    const slot = header.querySelector("[data-term-slot] button");
+    const plans = header.querySelector("button[aria-label*=', ']");
+    const text =
+      slot && seen(slot)
+        ? words(slot)
+        : plans && seen(plans)
+          ? [
+              words(plans.querySelector("[data-term-name]")),
+              words(plans.querySelector("[data-term-name] + span")),
+            ].join(" ")
+          : "";
+    return text.replace(/\s+/g, " ").trim();
+  });
+}
+
+/** What a term's label says, as a set: its full year, full season, tag. */
+const termParts = (label: string) =>
+  [
+    /\b\d{4}\b/.test(label) ? "year" : null,
+    /\b(Spring|Summer|Fall|Winter)\b/.test(label) ? "season" : null,
+    /\b(Now|Next)\b/.test(label) ? "tag" : null,
+    label !== "" ? "term" : null,
+  ].filter((p) => p !== null);
+
+test("the term's label never shows less as the window grows, 320 to 1920px, 1, 2 and 7 schedules, signed in and out", {
+  tag: "@critical",
+}, async ({ page: own, browser }) => {
+  // Review round 16, the owner: "One fold order, monotonic in width
+  // (wider never shows less): 'Spring 2027 Next' -> 'Spring '27 Next' ->
+  // 'Spring '27' -> 'Sp '27'. Test 320-1920 in 10px steps with 1, 2 and 7
+  // schedules, signed in and out: label content never decreases as width
+  // grows."
+  test.setTimeout(900_000);
+  const faults: string[] = [];
+  // Signed out in a browser of its own, so signing in starts afresh.
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+  });
+  let page = await context.newPage();
+  const sweep = async (what: string) => {
+    let was: { width: number; label: string; parts: string[] } | null = null;
+    for (let width = 320; width <= 1920; width += 10) {
+      await page.setViewportSize({ width, height: 900 });
+      await settled(page);
+      const label = await termShown(page);
+      const parts = termParts(label);
+      if (was?.parts.some((p) => !parts.includes(p)))
+        faults.push(
+          `${what}: "${was.label}" at ${was.width}px, "${label}" at ${width}px`,
+        );
+      was = { width, label, parts };
+    }
+  };
+  const addSchedules = async (count: number) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    for (let i = 0; i < count; i++) {
+      const before = await strip(page).evaluate((nav) => {
+        const more = nav
+          .querySelector("button[aria-label*=' more schedule']")
+          ?.getAttribute("aria-label");
+        return (
+          nav.querySelectorAll("li[data-plan-id]").length +
+          Number(more?.split(" ")[0] ?? 0)
+        );
+      });
+      await strip(page).getByRole("button", { name: "New schedule" }).click();
+      await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
+      await expect
+        .poll(() =>
+          strip(page).evaluate((nav) => {
+            const more = nav
+              .querySelector("button[aria-label*=' more schedule']")
+              ?.getAttribute("aria-label");
+            return (
+              nav.querySelectorAll("li[data-plan-id]").length +
+              Number(more?.split(" ")[0] ?? 0)
+            );
+          }),
+        )
+        .toBe(before + 1);
+    }
+    await page.mouse.move(10, 600);
+  };
+  for (const signedIn of [false, true]) {
+    if (signedIn) {
+      await context.close();
+      page = own;
+      await signInNewUser(page, "/schedule");
+    }
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.goto("/schedule");
+    await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(10, 600);
+    const who = signedIn ? "signed in" : "signed out";
+    await sweep(`${who}, 1 schedule`);
+    await addSchedules(1);
+    await sweep(`${who}, 2 schedules`);
+    await addSchedules(5);
+    await sweep(`${who}, 7 schedules`);
+  }
+  expect(faults).toEqual([]);
+});
+
+test("at 768px a long schedule's name shows where it fits, and the plans menu is labelled and fits the window", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 16, the owner: "768 signed in: no schedule name in the
+  // bar (138px blank), everything inside the term menu, 836px tall in a
+  // 900px window, schedules group unlabelled. Show the open schedule's
+  // name at 768 when it fits (term shortens first); label the first group
+  // 'Schedules'; menus cap at viewport height minus margins and scroll
+  // inside."
+  test.setTimeout(300_000);
+  await signInNewUser(page, "/schedule");
+  await sevenSchedules(page, 1920);
+  await openSchedule(page, "Engineering heavy option (copy)");
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.reload();
+  const control = bar(page).getByRole("button", {
+    name: /, Engineering heavy option \(copy\)$/,
+  });
+  await expect(control).toBeVisible({ timeout: LOAD });
+  await page.evaluate(() => document.fonts.ready);
+  await settled(page);
+  const name = control.locator("[data-plan-name]");
+  await expect(name).toBeVisible();
+  expect(
+    await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 0.5),
+    "the name whole",
+  ).toBe(true);
+  await control.click();
+  const menu = page.locator("[data-slot=action-menu]");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("group").first()).toHaveAccessibleName(
+    "Schedules",
+  );
+  const box = await menu.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      top: r.top,
+      bottom: r.bottom,
+      scrolls:
+        el.scrollHeight <= el.clientHeight + 1 ||
+        getComputedStyle(el).overflowY === "auto",
+    };
+  });
+  expect(box.bottom, "the menu's foot inside the window").toBeLessThanOrEqual(
+    900 - 8,
+  );
+  expect(box.scrolls, "what doesn't fit scrolls inside it").toBe(true);
 });

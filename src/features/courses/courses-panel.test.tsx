@@ -278,6 +278,9 @@ describe("Courses tab", () => {
       expect(
         within(guide).getByRole("heading", { name: "Schedule A is empty" }),
       ).toBeInTheDocument();
+      // On the kit's card, so the week's rules don't run through its words
+      // (review round 16).
+      expect(guide).toHaveAttribute("data-slot", "card");
       expect(
         within(guide).getByText(
           "Search for a course, or tell Generate what you need.",

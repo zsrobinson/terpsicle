@@ -158,7 +158,7 @@ function ScheduleBarPlaceholder() {
               scheduler's own slots are. */}
           <CreditsSlot
             fill="loading"
-            className="max-[1680px]:hidden [:root[data-bar-crowd]_&]:hidden"
+            className="max-md:hidden [:root[data-bar-crowd]_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
           >
             <CreditsPlaceholder />
           </CreditsSlot>

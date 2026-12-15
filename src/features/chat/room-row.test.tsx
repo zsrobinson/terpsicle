@@ -45,6 +45,9 @@ describe("RoomRow's second line", () => {
     // term's messages are gone, or a preview's rooms start empty).
     rowWith(null);
     expect(document.querySelector("[data-latest-loading]")).toBeNull();
+    // Its second line stays, empty, so the row keeps its height (review
+    // round 16: rows went 50 → 36px as the answer came back without one).
+    expect(document.querySelector("[data-latest-none]")).toBeInTheDocument();
   });
 });
 

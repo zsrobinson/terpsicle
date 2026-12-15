@@ -57,8 +57,11 @@ import { PlanTabsPlaceholder } from "./term-slot";
 // (the open tab's weight, C3), and nothing else. Tabs fill the tab area
 // from the left, each its whole name; one that doesn't fit whole is in "N
 // more", and opened from there it takes the last tab's place, which goes
-// into "N more" (the owner, review round 15). The …, "N more" and + sit at
-// the tab area's right end, so no tab's width, and no switch, moves them.
+// into "N more" (the owner, review round 15). The …, "N more" and + sit
+// right after the last tab, 4px on (the owner, review round 16): where some
+// are in "N more", the last tab's place is as wide as the widest name that
+// can stand in it (the tabs behind "N more" and the one they'd displace),
+// so no switch moves them; with none behind it, no wider than its name.
 // How many tabs show is the window's width and the schedules' alone
 // (./bar-room), whichever is open.
 
@@ -104,10 +107,6 @@ export function PlanTabs({ termId }: { termId: TermId }) {
     nav,
     measure,
     `${plans.map((p) => p.name).join("\n")}\n${marked ?? ""}`,
-    Math.max(
-      0,
-      plans.findIndex((p) => p.id === activeId),
-    ),
     held,
   );
   // The tabs' width, for their placeholder's on the next first paint.
@@ -130,9 +129,9 @@ export function PlanTabs({ termId }: { termId: TermId }) {
     <nav
       ref={nav}
       aria-label="Schedules"
-      // The whole of the tab area: the tabs fill it from the left, and the
-      // open schedule's …, "N more" and + sit at its right end, so no
-      // tab's width ever moves them (the owner, review round 15).
+      // The whole of the tab area: the tabs from the left, the open
+      // schedule's …, "N more" and + right after them (the owner, review
+      // round 16).
       className="relative flex min-w-0 flex-1 items-center gap-1"
     >
       {hydrated ? (
@@ -167,12 +166,12 @@ export function PlanTabs({ termId }: { termId: TermId }) {
           {layout === null && !held ? (
             <PlanTabsPlaceholder />
           ) : (
-            <ul
-              ref={tabsWidth}
-              className="flex min-w-0 flex-1 items-center gap-1"
-            >
-              {visible.map((plan) => {
-                const own = layout?.widths[plans.indexOf(plan)];
+            <ul ref={tabsWidth} className="flex min-w-0 items-center gap-1">
+              {visible.map((plan, place) => {
+                // Its place's width: its own name's, or the last place's,
+                // the widest that can stand in it (./bar-room).
+                const own =
+                  layout?.slots[place] ?? layout?.widths[plans.indexOf(plan)];
                 return (
                   <PlanTab
                     key={plan.id}

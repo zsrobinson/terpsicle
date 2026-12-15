@@ -68,7 +68,7 @@ export function TermSlot({
 /**
  * A first visit's: the default term as the picker draws it, unseen, so its
  * slot is at least that wide in this page's font (TermSlot). Its words
- * are `DEFAULT_TERM`'s; its tag gives way at level 5, as the picker's.
+ * are `DEFAULT_TERM`'s, in the term's fold, as the picker's.
  */
 function TermSizer() {
   return (
@@ -89,16 +89,16 @@ function TermSizer() {
           the page to find or read twice. */}
       <span
         data-words={DEFAULT_TERM.short}
-        className="whitespace-nowrap before:content-[attr(data-words)] 2xl:hidden"
+        className="hidden max-lg:inline [:root[data-bar-term]_&]:inline whitespace-nowrap before:content-[attr(data-words)]"
       />
       <span
         data-words={DEFAULT_TERM.name}
-        className="hidden whitespace-nowrap before:content-[attr(data-words)] 2xl:inline"
+        className="inline max-lg:hidden [:root[data-bar-term]_&]:hidden whitespace-nowrap before:content-[attr(data-words)]"
       />
       <span
         data-words={DEFAULT_TERM.tag}
         className={cn(
-          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none before:content-[attr(data-words)] [:root[data-bar-crowd~='5']_&]:hidden",
+          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none before:content-[attr(data-words)] [:root[data-bar-term~='2']_&]:hidden",
           RADIUS.control,
         )}
       />
@@ -156,14 +156,14 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
           "pointer-events-none hidden [:root[data-boot-term]:not([data-boot-shared])_&]:flex",
         )}
       >
-        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term-short) 2xl:before:content-(--boot-term)" />
-        {/* TermTag's look, its word from the snapshot; gone at level 5,
-            as the switcher's (./bar-room). */}
+        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term) max-lg:before:content-(--boot-term-short) [:root[data-bar-term]_&]:before:content-(--boot-term-short)" />
+        {/* TermTag's look, its word from the snapshot; gone at the term's
+            second fold, as the switcher's (./bar-room). */}
         <span
           className={cn(
             "hidden h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs leading-none",
             RADIUS.control,
-            "[:root[data-boot-term-tag]:not([data-bar-crowd~='5'])_&]:inline-flex",
+            "[:root[data-boot-term-tag]:not([data-bar-term~='2'])_&]:inline-flex",
             "[:root[data-boot-term-tag=now]_&]:border-fg [:root[data-boot-term-tag=now]_&]:text-fg",
             "[:root[data-boot-term-tag=now]_&]:before:content-['Now'] [:root[data-boot-term-tag=next]_&]:before:content-['Next']",
           )}

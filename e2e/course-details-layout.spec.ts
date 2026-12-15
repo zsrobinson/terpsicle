@@ -493,6 +493,16 @@ for (const width of [320, 360]) {
     );
     expect(await rows.count()).toBeGreaterThan(2);
     expect(found).toEqual([]);
+    // A title on two lines at most, then clamped, as the Courses list's
+    // (the owner, review round 16; it wrapped to 60 and 76px rows).
+    const tall = await rows.evaluateAll((lis) =>
+      lis
+        .map((li) => li.querySelector<HTMLElement>("[data-row-detail]"))
+        .filter((d): d is HTMLElement => d !== null)
+        .map((d) => Math.round(d.getBoundingClientRect().height))
+        .filter((h) => h > 32),
+    );
+    expect(tall).toEqual([]);
   });
 }
 
@@ -882,7 +892,7 @@ for (const [window, side] of [
   [768, null],
   [1280, null],
 ] as const)
-  test(`every Courses row is one height, its title one line, at a ${window}px window${side ? ` and the ${side}px sidebar` : ""}`, {
+  test(`every Courses row's title is two lines at most, then clamped, at a ${window}px window${side ? ` and the ${side}px sidebar` : ""}`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar");
@@ -904,24 +914,28 @@ for (const [window, side] of [
         return {
           height: Math.round(li.getBoundingClientRect().height),
           title: Math.round(title?.getBoundingClientRect().height ?? 0),
-          cut: title ? title.scrollWidth > title.clientWidth + 1 : false,
+          cut: title ? title.scrollHeight > title.clientHeight + 1 : false,
         };
       }),
     );
     expect(rows).toHaveLength(4);
-    expect(new Set(rows.map((r) => r.height)).size, JSON.stringify(rows)).toBe(
-      1,
-    );
-    for (const row of rows) expect(row.title, JSON.stringify(row)).toBe(16);
+    // Two lines at most, then clamped, as Generate's list (the owner,
+    // review round 16: one rule for both lists).
+    for (const row of rows)
+      expect(row.title, JSON.stringify(row)).toBeLessThanOrEqual(32);
 
-    // Cut short, its tooltip says it whole; whole, it has none (K3).
+    // Clamped, its tooltip says it whole; whole, it has none (K3).
     const long = page
       .getByTestId("course-row-GEOL204")
       .locator("[data-course-title]");
-    expect(rows[1]?.cut).toBe(true);
-    await long.hover();
-    await expect(page.getByRole("tooltip")).toHaveText(GEOL204);
+    // Clamped where two lines aren't enough for it (at the narrow widths).
+    if (rows[1]?.cut) {
+      await long.hover();
+      await expect(page.getByRole("tooltip")).toHaveText(GEOL204);
+    }
+    // Off it, and off the sidebar's handle the resize left focused.
     await page.mouse.move(window - 20, 880);
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
     await expect(page.getByRole("tooltip")).toHaveCount(0);
     await page
       .getByTestId("course-row-CMSC351")
@@ -1560,4 +1574,63 @@ test("a generated result's kinds are whole words in their rows, on a phone", asy
     (k) => !k.whole || k.cut || k.lines !== 1 || !k.inside,
   );
   expect(bad, JSON.stringify(kinds.slice(0, 4))).toEqual([]);
+});
+
+// Review round 16, the 320px sidebar: every section row was 84px, 8px of
+// padding over its words and 24px under them (a hidden two-line slot), and
+// the open section's "In <schedule>" wrapped at 183px beside 100px free. A
+// row is its own words' height, and the lines under its buttons take the
+// row's whole width.
+test("course details' section rows are their words' height at the 320px sidebar", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop sidebar");
+  await openAt(page, "/schedule/course/CMSC351?demo=1", 320);
+  // The open schedule named as the reviewer's was: its "In …" line is long.
+  await page
+    .getByRole("navigation", { name: "Schedules" })
+    .getByRole("button", { name: "Schedule A", exact: true })
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Engineering heavy option (copy)");
+  await page.keyboard.press("Enter");
+  await expect(
+    page
+      .getByText("In Engineering heavy option (copy)", { exact: true })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  const rows = page.locator("[data-section]");
+  await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+  const off = await rows.evaluateAll((lis) =>
+    lis.flatMap((li) => {
+      const r = li.getBoundingClientRect();
+      let top = Number.POSITIVE_INFINITY;
+      let bottom = 0;
+      const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent?.trim()) continue;
+        const el = n.parentElement;
+        if (!el || el.closest(".invisible, [aria-hidden=true]")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const b = range.getBoundingClientRect();
+        if (b.height === 0) continue;
+        top = Math.min(top, b.top);
+        bottom = Math.max(bottom, b.bottom);
+      }
+      const above = Math.round(top - r.top);
+      const below = Math.round(r.bottom - bottom);
+      // The same padding above and below its words, give or take a line's
+      // leading (a pixel or two).
+      return below - above > 4
+        ? [
+            `${li.getAttribute("data-section")}: ${above}px above, ${below}px below`,
+          ]
+        : [];
+    }),
+  );
+  expect(off).toEqual([]);
 });

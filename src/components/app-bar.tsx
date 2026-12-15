@@ -1,12 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
+import {
+  BAR_LEVELS,
+  barPageHere,
+  rememberBar,
+  setCrowd,
+  setTermFold,
+  TERM_FOLDS,
+} from "~/lib/boot-hints";
 import { PRODUCTS, type ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
@@ -32,11 +40,12 @@ import { ProductTabs } from "./product-tabs";
 // scheduler's problem count, where it takes free room and moves nothing;
 // a workbench's status, its tools, its save dot, then Share), and at the end the account cluster
 // (./account-cluster): Feedback, the bell, Support and the account, whose
-// menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5). Below
-// 1360px the tabs fold into the product menu, whose trigger names the
-// product you're in, so the crumb starts at the context there. The chip
-// shows from 1680px, on every bar alike, so the tabs never move between
-// products; narrower, the product menu says it.
+// menu holds the theme, Settings and About (docs/PRODUCT-MODEL.md §2.5).
+// What doesn't fit gives way in one order, by the page's own bar's room
+// (~/features/schedule/bar-room; the owner, review round 16): the chip, the
+// product tabs into the product menu, whose trigger names the product
+// you're in (so the crumb starts at the context there), Feedback's word,
+// "Sign in"'s, and the wordmark's.
 //
 // Below `md`, on a page with the phone's tab bar (~/components/tab-bar), the
 // tab bar is how you move between products, so the bar keeps only the
@@ -54,26 +63,22 @@ import { ProductTabs } from "./product-tabs";
 // the start, and the account control paints from the frame snapshot.
 
 /**
- * Where the product tabs show, each with its name: from 1360px, where every
- * name fits beside the scheduler's term and plans, unless its tabs need
- * the room (`data-bar-crowd` 3 up on its bar alone,
- * ~/features/schedule/bar-room): every other bar names its products
- * wherever they fit (the owner, review round 15).
- * Narrower, the product menu, "terpsicle / Schedule ⌄", in their place:
- * never five marks with no names, and every bar names where you are (the
- * owner, review round 14).
+ * Where the product tabs show, each with its name: wherever this page's bar
+ * has room for every name (`data-bar-crowd` under 3, decided from the bar's
+ * own room: ~/features/schedule/bar-room; the owner, review round 16:
+ * "never a fixed breakpoint"). Folded, the product menu, "terpsicle /
+ * Schedule ⌄", in their place: never five marks with no names, and every
+ * bar names where you are (the owner, review round 14). Below `md`, the
+ * menu (or the phone's tab bar).
  */
-const WIDE =
-  "min-[1360px]:flex [:root[data-bar-crowd~='3']_[data-bar=schedule]_&]:hidden";
-const NARROW =
-  "min-[1360px]:hidden [:root[data-bar-crowd~='3']_[data-bar=schedule]_&]:flex";
+const WIDE = "max-md:hidden [:root[data-bar-crowd~='3']_&]:hidden";
+const NARROW = "md:hidden md:[:root[data-bar-crowd~='3']_&]:flex";
 /**
  * Hidden where the product menu shows (`NARROW`'s complement) and names
  * where you are: the crumb's first step, Home or Settings, says it already
  * (review round 13: one wording, "terpsicle / Home ⌄", on every page).
  */
-const MENU_NAMES_IT =
-  "max-[1359px]:hidden [:root[data-bar-crowd~='3']_[data-bar=schedule]_&]:hidden";
+const MENU_NAMES_IT = "max-md:hidden [:root[data-bar-crowd~='3']_&]:hidden";
 
 export function AppBar({
   current,
@@ -90,6 +95,7 @@ export function AppBar({
   heading = false,
   borderOnScroll = false,
   phoneTitle,
+  levelHere = false,
 }: {
   /** The product you're in; null on Settings and the site's own pages. */
   current: ProductId | null;
@@ -146,6 +152,12 @@ export function AppBar({
    * in (a Reviews course's code), as a Label. Without it, the product's name.
    */
   phoneTitle?: ReactNode;
+  /**
+   * The scheduler's bar decides its own level, with its tabs or its plans
+   * control (~/features/schedule/bar-room); a shared plan's, with neither,
+   * by its room as every other bar does.
+   */
+  levelHere?: boolean;
 }) {
   // Below `md` the phone's tab bar moves between products, where the page
   // has one: the product menu gives way to the product's context.
@@ -154,6 +166,10 @@ export function AppBar({
   const scrolled = useScrolled(borderOnScroll || titled);
   const mobile = useIsMobile();
   const crowded = compact || mobile;
+  // Its level, from its own room; the scheduler's decides its own, with
+  // its tabs (~/features/schedule/bar-room).
+  const header = useRef<HTMLElement>(null);
+  useBarLevel(header, current === "schedule" && !levelHere);
 
   const product = PRODUCTS.find((p) => p.id === current) ?? null;
   // Off the products, where you are comes from the address: Home, Settings
@@ -168,6 +184,7 @@ export function AppBar({
   ) : null;
   return (
     <header
+      ref={header}
       data-slot="app-bar"
       // The shell's view transitions name the bar by this (transitions.css).
       data-family-bar=""
@@ -213,7 +230,7 @@ export function AppBar({
             // The wordmark and product tabs, which the gate's `frame-same`
             // holds still from first paint and across products.
             data-frame-region="start"
-            className={cn("hidden items-center gap-2", WIDE)}
+            className={cn("flex items-center gap-2", WIDE)}
           >
             <div className="flex">
               {/* The wordmark goes Home (docs/decisions.md, "Home is the first
@@ -236,15 +253,12 @@ export function AppBar({
                 </Link>
               </WithTooltip>
             </div>
-            {/* From 1680px only, on every bar: below that the scheduler's bar,
-            with every tab named, needs its room (measured with "Copy of
-            Plan A" open, review round 5), and a chip on the other bars
-            alone would move the marks as you switch products. */}
+            {/* Wherever the bar has room for it, after the scheduler's
+            credits the first thing to give way (level 2,
+            ~/features/schedule/bar-room). */}
             <EarlyAccessChip
-              // And not while the scheduler's tabs need its room
-              // (~/features/schedule/bar-room).
               // On whole pixels, as the bar's controls (L6).
-              className="w-whole max-[1680px]:hidden [:root[data-bar-crowd]_[data-bar=schedule]_&]:hidden"
+              className="w-whole [:root[data-bar-crowd~='2']_&]:hidden"
               Tooltip={WithTooltip}
             />
             <ProductTabs current={current} />
@@ -269,7 +283,7 @@ export function AppBar({
         {named}
         {/* After a divider, from md: the product's context, or off the
         products the page's trail. The product names itself in its tab (or,
-        below 1360px, the product menu), so nothing here says it again. */}
+        folded, the product menu), so nothing here says it again. */}
         {compact ? null : (
           <>
             <span
@@ -282,7 +296,8 @@ export function AppBar({
                 // Where the product menu names the trail's one step, there's
                 // nothing after it to set apart (review round 13), Settings
                 // too, whose context is a phone's (round 15: a divider after
-                // "Settings ⌄" with nothing after it).
+                // "Settings ⌄" with nothing after it; round 16: still
+                // there, as `md:block` won over the old breakpoint).
                 trail?.length === 1 && MENU_NAMES_IT,
               )}
             />
@@ -397,6 +412,96 @@ export function AppBar({
       </div>
     </header>
   );
+}
+
+/**
+ * How far `bar`'s parts overflow it at its level now: what they'd take
+ * whole, every name and word in full, less the bar's own width. Below 0,
+ * that much room is free.
+ */
+function barOverflow(bar: HTMLElement): number {
+  const room = bar.getBoundingClientRect().width;
+  // A size container's own content gives it no width of its own (the
+  // scheduler's plans area, a shared plan's pill in it): measured as any
+  // other box for this.
+  const containers = [
+    ...bar.querySelectorAll<HTMLElement>("[class*='@container']"),
+  ];
+  for (const el of containers) el.style.containerType = "normal";
+  const was = bar.style.width;
+  bar.style.width = "max-content";
+  const need = bar.getBoundingClientRect().width;
+  bar.style.width = was;
+  for (const el of containers) el.style.containerType = "";
+  return need - room;
+}
+
+/**
+ * The level of a bar that has no schedule tabs: the least at which every
+ * part of it shows whole, measured at each level within one layout pass,
+ * so words and names show wherever the page's own bar has room for them,
+ * Feedback's too (the owner, review round 16: "Fold level must come from
+ * the room the current page's bar actually has, never a fixed
+ * breakpoint"). Decided again as the window, the fonts or what the bar
+ * holds change, and kept per page and band for the next first paint. A
+ * phone's bar has no level; the scheduler's decides its own (`skip`).
+ */
+function useBarLevel(bar: RefObject<HTMLElement | null>, skip: boolean) {
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let busy = false;
+    const decide = () => {
+      // While the page's face is coming, the level the first paint drew
+      // stands: one decided in the fallback face moved as the face came.
+      if (
+        skip ||
+        busy ||
+        !el.isConnected ||
+        document.fonts?.status === "loading"
+      )
+        return;
+      const width = window.innerWidth;
+      if (width < 768) {
+        setCrowd(0);
+        setTermFold(0);
+        return;
+      }
+      busy = true;
+      setTermFold(0);
+      const over: number[] = [];
+      for (let l = 0; l <= BAR_LEVELS; l++) {
+        setCrowd(l);
+        over.push(barOverflow(el));
+      }
+      const fit = over.findIndex((n) => n <= 0.1);
+      setCrowd(fit < 0 ? BAR_LEVELS : fit);
+      busy = false;
+      rememberBar(barPageHere(), width, [
+        ...over
+          .slice(0, BAR_LEVELS)
+          .map((n) => Math.round((width + n - 0.1) * 100) / 100),
+        ...Array.from({ length: TERM_FOLDS }, () => 0),
+      ]);
+      watcher.takeRecords();
+    };
+    // What the bar holds arriving or changing (a page's context, the
+    // account) decides it again, before the paint.
+    const watcher = new MutationObserver(decide);
+    watcher.observe(el, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    decide();
+    window.addEventListener("resize", decide);
+    document.fonts?.addEventListener("loadingdone", decide);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener("resize", decide);
+      document.fonts?.removeEventListener("loadingdone", decide);
+    };
+  }, [bar, skip]);
 }
 
 /**

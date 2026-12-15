@@ -1,10 +1,28 @@
 import { cn } from "cn";
 import { ChevronDown, Copy, Layers, Pencil, Plus, Trash2 } from "lucide-react";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import type { Plan, TermId } from "~/core/schema";
+import {
+  BAR_CROWD_ATTR,
+  barPageHere,
+  crowdLevel,
+  FIRST_BAR,
+  readFrame,
+  rememberBar,
+  rememberWidth,
+  setCrowd,
+  setTermFold,
+  TERM_FOLDS,
+} from "~/lib/boot-hints";
 import {
   useActivePlanId,
   useActiveTerm,
@@ -34,6 +52,7 @@ import {
   openPlan,
   renamePlan,
 } from "./actions";
+import type { BarCrowd } from "./bar-room";
 import { RenameInput } from "./plan-tabs";
 import { TermItems, ViewFourYearItem } from "./term-switcher";
 
@@ -57,8 +76,13 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   const marked = useHasDrafts(termId) ? mainId : undefined;
   const catalog = useTermCatalog(termId);
   const [renaming, setRenaming] = useState(false);
+  // This browser's schedules aren't read yet: no name, as none is known
+  // (the owner, review round 16: "Never draw a wrong label"), its place
+  // held at the width it last had.
+  const hydrated = useWorkspace((s) => s.hydrated);
   const button = useRef<HTMLButtonElement>(null);
-  useFolds(button, `${active?.name}\n${term?.id}\n${marked}`);
+  useFolds(button, `${hydrated}\n${active?.name}\n${term?.id}\n${marked}`);
+  useRememberedNameWidth(button, hydrated);
   // An item that sends focus somewhere else (the rename field, Generate's
   // course field): the sheet leaves it there as it closes.
   const sentFocus = useRef(false);
@@ -102,32 +126,38 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           ref={button}
           type="button"
           // Named in full: "Spring 2027, Plan A".
-          aria-label={`${term.name}, ${active?.name ?? "no schedule yet"}`}
+          aria-label={
+            hydrated
+              ? `${term.name}, ${active?.name ?? "no schedule yet"}`
+              : term.name
+          }
           // One control of the bar's one height, 28px, on one line
           // (docs/RULES.md, L6; review round 9: two lines made it 36px
           // beside 28px controls). Nothing in it is ever cut: what doesn't
-          // fit gives way whole, in turn (`useFolds`): the term's tag, then
-          // the term's long form for its short one ("Sp ’27"), then "Sign
-          // in"'s word, then the schedule's name; the term and the chevron
-          // always stay (the owner, review round 15: "no word cut
-          // mid-letter, at least 8px between bar parts, shorten the term
-          // first, then drop the name"). Its container is the bar's plans
-          // slot (./top-bar). As wide as its words, on whole pixels (L6).
+          // fit gives way whole, in the bar's one order (`useFolds`), the
+          // term shortening before the schedule's name goes; the term and
+          // the chevron always stay (the owner, review rounds 15 and 16).
+          // Its container is the bar's plans slot (./top-bar). As wide as
+          // its words, on whole pixels (L6).
           className={cn(
             "flex h-7 w-whole min-w-0 max-w-full items-center gap-2 overflow-hidden whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
             "max-[400px]:px-1",
             RADIUS.control,
           )}
         >
-          <span
-            data-plan-name-part=""
-            className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden"
-          >
-            {active && active.id === marked ? <MainPlanMark /> : null}
-            <span data-plan-name="" className="emph-label text-sm">
-              {active?.name ?? "No schedule yet"}
+          {hydrated ? (
+            <span
+              data-plan-name-part=""
+              className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden"
+            >
+              {active && active.id === marked ? <MainPlanMark /> : null}
+              <span data-plan-name="" className="emph-label text-sm">
+                {active?.name ?? "No schedule yet"}
+              </span>
             </span>
-          </span>
+          ) : (
+            <NameHold />
+          )}
           {/* The term, at every width (the owner, review round 14), 8px
               from the name: in full, or short where the room runs out. */}
           <span className="flex shrink-0 items-center gap-1">
@@ -155,7 +185,10 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         </button>
       }
     >
+      {/* Named as "Term" and "Past terms" below are (the owner, review
+          round 16); under a phone's sheet title, which says it, unseen. */}
       <ActionMenuRadioGroup
+        label="Schedules"
         value={activeId ?? ""}
         onValueChange={(id) => openPlan(termId, id)}
       >
@@ -260,37 +293,160 @@ export function tinyTermName(name: string): string {
 }
 
 /**
- * The plans control's folds, tried in turn (`useFolds`): none, then the
- * tag, the short term, "Sign in"'s icon, and the name; with the name gone,
- * the term in full again where it fits.
+ * The schedule's name's place while this browser's schedules are read: as
+ * wide as it last was (the frame snapshot's `plan-name`), or on a first
+ * visit as a new browser's "Schedule A", unseen, with a skeleton over it,
+ * so the term after it never moves as the name comes.
  */
-const FOLDS = ["", "1", "1 2", "1 2 3", "1 3 4", "1 2 3 4"];
+function NameHold() {
+  return (
+    <span
+      data-plan-name-hold=""
+      aria-hidden="true"
+      className="grid shrink-0 items-center [[data-fold~='4']_&]:hidden"
+    >
+      <span className="invisible overflow-hidden whitespace-nowrap text-sm [grid-area:1/1] emph-label [:root[data-boot-plan-name]_&]:w-(--boot-w-plan-name)">
+        Schedule A
+      </span>
+      <Skeleton className="h-4 w-full [grid-area:1/1]" />
+    </span>
+  );
+}
+
+/** Keeps the name's width for the next first paint's hold (`NameHold`). */
+function useRememberedNameWidth(
+  button: RefObject<HTMLButtonElement | null>,
+  hydrated: boolean,
+) {
+  useEffect(() => {
+    const part = button.current?.querySelector("[data-plan-name-part]");
+    if (!hydrated || !part || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const width = part.getBoundingClientRect().width;
+      if (width > 0) rememberWidth("plan-name", Math.ceil(width - 0.01));
+    });
+    observer.observe(part);
+    return () => observer.disconnect();
+  });
+}
 
 /**
- * The least the plans control folds to fit its room, decided whenever the
- * room or what it says changes, before the paint: 1 hides the term's tag,
- * 2 shortens the term, 3 makes "Sign in" its icon (on the bar, where the
- * account's signed-out entry reads it), 4 drops the schedule's name
- * (`FOLDS`). Each is tried in turn on the control as it is, so what shows
- * is a function of the room and the words alone.
+ * The bar's one order from 768 to 1023px, each step folding all the one
+ * before it did, so a wider window never shows less (the owner, review
+ * round 16): the bar's levels and the plans control's own folds, 1
+ * dropping the term's tag (before "Sign in"'s word, the owner's call), 2
+ * shortening it again ("Sp ’27"), 4 dropping the schedule's name. The
+ * term is never more than "Spring ’27 Next" here, so it shows no more
+ * than the term switcher from 1024px.
+ */
+export const PLANS_LADDER: readonly (readonly [BarCrowd, string])[] = [
+  [0, ""],
+  [1, ""],
+  [2, ""],
+  [3, ""],
+  [4, ""],
+  // The term's tag before "Sign in"'s word: for someone signed out, the
+  // way to sign in matters more than "Next" (the owner, review round 16).
+  [4, "1"],
+  [6, "1"],
+  [7, "1"],
+  [7, "1 2"],
+  [7, "1 2 4"],
+];
+
+/**
+ * The window width below which a tablet's bar drops the term's tag
+ * (`PLANS_LADDER`), as this browser last saw it, or a first visit's.
+ */
+function tagFrom(): number {
+  const key = `${barPageHere()}:t`;
+  return (readFrame().bar?.[key] ?? FIRST_BAR[key])?.[7] ?? 0;
+}
+
+/**
+ * A phone's: "Sign in"'s word first (level 6, the one part of its bar a
+ * level folds), then the plans control's own.
+ */
+const PHONE_LADDER: readonly (readonly [BarCrowd, string])[] = [
+  [0, ""],
+  [6, ""],
+  [6, "1"],
+  [6, "1 2"],
+  [6, "1 2 4"],
+];
+
+/**
+ * The first step of `PLANS_LADDER` at which the plans control shows whole,
+ * decided whenever the room or what it says changes, before the paint,
+ * each step tried on the control as it is, so what shows is a function of
+ * the window's width and the words alone; kept for the next first paint.
  */
 function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: decided again when what it says changes
   useLayoutEffect(() => {
     const el = button.current;
     const room = el?.parentElement;
-    const bar = el?.closest<HTMLElement>("[data-slot=app-bar]");
     if (!el || !room) return;
     const set = (fold: string) => {
       if (fold === "") el.removeAttribute("data-fold");
       else el.setAttribute("data-fold", fold);
-      bar?.toggleAttribute("data-signin-folded", fold.includes("3"));
     };
     const foldToRoom = () => {
-      for (const fold of FOLDS) {
+      const width = window.innerWidth;
+      // The plan tabs stand from 1024px (./bar-room decides there).
+      if (width >= 1024 || !el.checkVisibility()) return;
+      // A phone's never shows the term's tag where a tablet's bar at 768px
+      // drops it (that bar's kept width for its tag, `tagFrom`), or a
+      // wider window would show less (the owner, review round 16).
+      const all =
+        width >= 768
+          ? PLANS_LADDER
+          : tagFrom() > 768
+            ? PHONE_LADDER.filter(([, fold]) => fold.includes("1"))
+            : PHONE_LADDER;
+      // While the page's face is coming, the bar's level stands (./bar-room).
+      const was = crowdLevel(
+        document.documentElement.getAttribute(BAR_CROWD_ATTR),
+      );
+      const ladder =
+        document.fonts?.status === "loading"
+          ? all.filter(([level]) => level === was)
+          : all;
+      setTermFold(0);
+      // How far short each step falls (below 0, its room to spare).
+      const short = ladder.map(([level, fold]) => {
+        setCrowd(level);
         set(fold);
-        if (el.scrollWidth <= el.clientWidth + 0.5) return;
-      }
+        return el.scrollWidth - room.clientWidth;
+      });
+      const fits = short.findIndex((n) => n <= 0.5);
+      const [level, fold] = ladder[fits < 0 ? ladder.length - 1 : fits] ?? [
+        was,
+        "",
+      ];
+      setCrowd(level);
+      set(fold);
+      // As the head script draws it, from the tag's width kept below.
+      setTermFold(width >= 768 && fold.includes("1") ? 1 : 0);
+      if (ladder !== all) return;
+      rememberBar(barPageHere(), width, [
+        ...Array.from({ length: 7 }, (_, i) => {
+          const first = ladder.findIndex(([l]) => l > i);
+          const before = short[first - 1];
+          return before === undefined
+            ? 0
+            : Math.round((width + before - 0.5) * 100) / 100;
+        }),
+        // The window width below which the term's tag gives way here.
+        ...Array.from({ length: TERM_FOLDS }, (_, i) => {
+          if (i > 0) return 0;
+          const first = ladder.findIndex(([, f]) => f.includes("1"));
+          const before = short[first - 1];
+          return before === undefined
+            ? 0
+            : Math.round((width + before - 0.5) * 100) / 100;
+        }),
+      ]);
     };
     foldToRoom();
     if (typeof ResizeObserver === "undefined") return;
@@ -307,7 +463,6 @@ function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
       observer.disconnect();
       window.removeEventListener("resize", foldToRoom);
       document.fonts?.removeEventListener("loadingdone", foldToRoom);
-      bar?.removeAttribute("data-signin-folded");
     };
   }, [key]);
 }

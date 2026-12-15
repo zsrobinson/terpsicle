@@ -44,7 +44,7 @@ export type FrameSnapshot = {
   initials?: string;
   /**
    * The scheduler's term as its picker draws it: "Spring 2027", "Spring
-   * ’27" below 1536px, and its Now or Next tag, if it has one. The one
+   * ’27" where the bar folds it, and its Now or Next tag, if it has one. The one
    * picked, not the default, so a browser on another term paints that one
    * from the first frame (review round 9).
    */
@@ -52,17 +52,19 @@ export type FrameSnapshot = {
   /** The scheduler's sidebar, where it was last closed. */
   sidebar?: "closed";
   /**
-   * The scheduler's bar, per band of window widths (`barBandOf`): for each
-   * of its levels (~/features/schedule/bar-room, `BAR_LEVELS`), the window
-   * width below which the bar takes that level. 0 for a level that gives
-   * nothing back in that band.
+   * Each page's bar, per band of window widths (`barKey`: the page, the
+   * first step of its address, and the band, `barBandOf`): for each of its
+   * levels (~/features/schedule/bar-room, `BAR_LEVELS`), then each of the
+   * scheduler's term's folds (`TERM_FOLDS`), the window width below which
+   * the bar takes it. 0 for one that gives nothing back there. Every page's
+   * own, as each bar has its own room (the owner, review round 16: "Fold
+   * level must come from the room the current page's bar actually has").
    */
-  bar?: Partial<Record<BarBand, number[]>>;
+  bar?: Partial<Record<string, number[]>>;
   /**
    * What the bar's slots last held, in px, so they paint at those widths
    * from the first frame and never leave a hole (docs/RULES.md, L6): the
-   * term picker's (`term-s` below 1536px, `term-l` from it, `5` where the
-   * bar had hidden its tag), the problem count's (`problems-s`, glyph and
+   * term picker's in each of its folds (`termWidthKey`), the problem count's (`problems-s`, glyph and
    * number; `problems-l`, words; `problems-c`, a phone's), the credits'
    * and the schedule tabs' (`plans`, for their placeholder). 0 where it held nothing.
    * And the widths of the bar's parts that give way (`bar-…`), for the
@@ -84,12 +86,12 @@ export const SLOT_WIDTHS = [
   "term-s",
   "term-s5",
   "term-l",
-  "term-l5",
   "problems-c",
   "problems-s",
   "problems-l",
   "credits",
   "plans",
+  "plan-name",
   "bar-chip",
   "bar-credits",
   "bar-tabs",
@@ -99,27 +101,34 @@ export const SLOT_WIDTHS = [
 ] as const;
 export type SlotWidth = (typeof SLOT_WIDTHS)[number];
 
-/** How many levels the scheduler's bar has (~/features/schedule/bar-room). */
+/** How many levels every bar has (~/features/schedule/bar-room). */
 export const BAR_LEVELS = 7;
+/**
+ * How many folds the scheduler's term has, in its one order (the owner,
+ * review round 16): "Spring 2027 Next", then "Spring ’27 Next" (1), then
+ * "Spring ’27" (2).
+ */
+export const TERM_FOLDS = 2;
 
 /**
- * The bands where the bar's growing parts differ (CSS's breakpoints):
- * from 1024px, where the plan tabs show, then the marks, the names, the
- * long term and the chip.
+ * The bands where the bar's parts differ by CSS's breakpoints: a phone's;
+ * from 768px, a tablet's (the scheduler's plans control); from 1024px,
+ * where the plan tabs show; the problem count's words from 1536.
  */
-export type BarBand = "s" | "m" | "n" | "w" | "x";
-const BANDS: readonly BarBand[] = ["s", "m", "n", "w", "x"];
+export type BarBand = "p" | "t" | "s" | "m" | "l" | "n" | "w" | "x";
+const BANDS: readonly BarBand[] = ["p", "t", "s", "m", "l", "n", "w", "x"];
 
 /**
- * Which band `width` is in: the plan tabs from 1024px, the marks from
- * 1100, names from 1360, the problem count's words and the long term from
- * 1536, the chip and the credits from 1680. None below 1024, where a
- * plans menu stands for the tabs.
+ * Which band `width` is in: a phone's, a tablet's from 768px, the plan
+ * tabs from 1024, then 1100, 1280 ("No problems"'s words), 1360, 1536
+ * (the problem count's words) and 1680.
  */
-export function barBandOf(width: number): BarBand | null {
-  if (width < 1024) return null;
+export function barBandOf(width: number): BarBand {
+  if (width < 768) return "p";
+  if (width < 1024) return "t";
   if (width < 1100) return "s";
-  if (width < 1360) return "m";
+  if (width < 1280) return "m";
+  if (width < 1360) return "l";
   if (width < 1536) return "n";
   return width < 1680 ? "w" : "x";
 }
@@ -131,9 +140,147 @@ export function barBandOf(width: number): BarBand | null {
  */
 export const BAR_CROWD_ATTR = "data-bar-crowd";
 
+/**
+ * The scheduler's term's fold on <html> (~/features/schedule/bar-room), as
+ * every fold up to it: "1 2" at 2.
+ */
+export const BAR_TERM_ATTR = "data-bar-term";
+
+/**
+ * Which page's bar `pathname` draws, for its levels in the snapshot: the
+ * first step of the address ("schedule" for /schedule/courses), "home" at
+ * the root. The head script works it out the same way.
+ */
+export function barPageOf(pathname: string, search = ""): string {
+  const [, step = "", next = ""] = pathname.split("/");
+  // An address under the scheduler's that no route has draws the missing
+  // page's bar, not the scheduler's (review round 16, Screens).
+  if (step === "schedule" && !SCHEDULE_STEP.test(next)) return "missing";
+  const params = new URLSearchParams(search);
+  // The demo's and a shared plan's bars hold other schedules: their own.
+  if (step === "schedule" && params.has("plan")) return "shared";
+  if (step === "schedule" && params.has("demo")) return "demo";
+  return /^[a-z-]{1,24}$/.test(step) ? step : "home";
+}
+
+/** The scheduler's routes' second steps (src/routes/schedule.*). */
+const SCHEDULE_STEP =
+  /^(|blocks|connection|course|courses|export|generate|problems|register|result|search|travel)$/;
+
+/** Which page's bar this window shows (`barPageOf`). */
+export function barPageHere(): string {
+  return barPageOf(window.location.pathname, window.location.search);
+}
+
+/**
+ * A first visit's bar, per page and band, where this browser has kept none
+ * (`FrameSnapshot.bar`): what a new, signed-out browser's bar settles on,
+ * measured at one width in each band, so its first paint draws the level
+ * it keeps (docs/RULES.md, L6). A wrong guess costs a first visit a move,
+ * never a later one.
+ */
+export const FIRST_BAR: Readonly<Record<string, number[]>> = {
+  // "page:*": the page's in every band, where its bar has no breakpoint.
+  // A shared plan's (two sections), for any shared link.
+  "shared:l": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
+  "shared:m": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
+  "shared:n": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
+  "shared:s": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
+  "shared:t": [1290.9, 1290.9, 1209.9, 816.9, 739.9, 739.9, 696.9, 0, 0],
+  "shared:w": [1618.9, 1618.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
+  "shared:x": [1618.9, 1618.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
+  "chat:*": [910.9, 910.9, 829.9, 483.9, 406.9, 406.9, 363.9, 0, 0],
+  "demo:l": [
+    1560.9, 1488.9, 1407.9, 1092.9, 1015.9, 1015.9, 972.9, 1390.9, 983.9,
+  ],
+  "demo:m": [
+    1466.9, 1466.9, 1407.9, 1092.9, 1015.9, 1015.9, 972.9, 1390.9, 983.9,
+  ],
+  "demo:n": [
+    1575.9, 1503.9, 1422.9, 1107.9, 1030.9, 1030.9, 987.9, 1390.9, 983.9,
+  ],
+  "demo:p": [407.5, 407.5, 407.5, 407.5, 407.5, 407.5, 0, 0, 0],
+  "demo:s": [
+    1326.9, 1326.9, 1326.9, 1092.9, 1015.9, 1015.9, 972.9, 1294.9, 983.9,
+  ],
+  "demo:t": [1127.5, 1127.5, 1127.5, 883.5, 762.5, 762.5, 719.5, 806.5, 0],
+  "demo:w": [
+    1697.9, 1625.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1390.9, 983.9,
+  ],
+  "demo:x": [
+    1697.9, 1625.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1390.9, 983.9,
+  ],
+  "missing:*": [910.9, 910.9, 829.9, 401.9, 324.9, 324.9, 281.9, 0, 0],
+  "home:*": [965.9, 965.9, 884.9, 470.9, 393.9, 393.9, 350.9, 0, 0],
+  "plan:*": [910.9, 910.9, 829.9, 481.9, 404.9, 404.9, 361.9, 0, 0],
+  "reviews:*": [910.9, 910.9, 829.9, 510.9, 433.9, 433.9, 390.9, 0, 0],
+  "schedule:l": [
+    1478.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+  ],
+  "schedule:m": [
+    1358.9, 1358.9, 1277.9, 962.9, 885.9, 885.9, 842.9, 1286.9, 879.9,
+  ],
+  "schedule:n": [
+    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+  ],
+  "schedule:p": [374.5, 374.5, 374.5, 374.5, 374.5, 374.5, 0, 0, 0],
+  "schedule:s": [
+    1218.9, 1218.9, 1218.9, 962.9, 885.9, 885.9, 842.9, 1212.9, 879.9,
+  ],
+  "schedule:t": [1116.5, 1116.5, 1116.5, 850.5, 729.5, 729.5, 686.5, 773.5, 0],
+  "schedule:w": [
+    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+  ],
+  "schedule:x": [
+    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+  ],
+  "settings:*": [984.9, 984.9, 903.9, 489.9, 412.9, 412.9, 369.9, 0, 0],
+  "signin:*": [972.9, 972.9, 891.9, 477.9, 400.9, 400.9, 357.9, 0, 0],
+  "todo:*": [910.9, 910.9, 829.9, 484.9, 407.9, 407.9, 364.9, 0, 0],
+};
+
+/**
+ * The snapshot's key for the term picker's width in `fold`: in full with
+ * its tag (`term-l`), short with it (`term-s`), short alone (`term-s5`).
+ */
+export function termWidthKey(fold: number): SlotWidth {
+  return fold >= 2 ? "term-s5" : fold === 1 ? "term-s" : "term-l";
+}
+
+/** The snapshot's key for a page's bar in a band. */
+export function barKey(page: string, band: BarBand): string {
+  return `${page}:${band}`;
+}
+
 /** The attribute's value for `level`: "" for none. */
 export function crowdTokens(level: number): string {
   return Array.from({ length: level }, (_, i) => i + 1).join(" ");
+}
+
+/** Puts a bar's level on <html>, for the CSS (`crowdTokens`). */
+export function setCrowd(level: number): void {
+  const root = document.documentElement;
+  if (level === 0) root.removeAttribute(BAR_CROWD_ATTR);
+  else root.setAttribute(BAR_CROWD_ATTR, crowdTokens(level));
+}
+
+/** Puts the scheduler's term's fold on <html>, for the CSS. */
+export function setTermFold(fold: number): void {
+  const root = document.documentElement;
+  if (fold === 0) root.removeAttribute(BAR_TERM_ATTR);
+  else root.setAttribute(BAR_TERM_ATTR, crowdTokens(fold));
+}
+
+/**
+ * Keeps a page's bar's thresholds at this width's band (`FrameSnapshot.bar`)
+ * for the next first paint, where they changed.
+ */
+export function rememberBar(page: string, width: number, at: number[]): void {
+  const key = barKey(page, barBandOf(width));
+  const kept = readFrame().bar?.[key];
+  if (kept && kept.length === at.length && kept.every((n, i) => n === at[i]))
+    return;
+  rememberFrame({ bar: { ...readFrame().bar, [key]: at } });
 }
 
 /** The level an attribute's value names: its highest level. */
@@ -162,6 +309,7 @@ export const BOOT_ATTRS = {
   termTag: "data-boot-term-tag",
   sidebar: "data-boot-sidebar",
   crowd: BAR_CROWD_ATTR,
+  termFold: BAR_TERM_ATTR,
   /** The term picker's, the problem count's and the credits' first widths. */
   termWidth: "data-boot-term-w",
   termWidthVar: "--boot-w-term",
@@ -171,6 +319,9 @@ export const BOOT_ATTRS = {
   creditsVar: "--boot-w-credits",
   /** The schedule tabs' width, for their placeholder's. */
   plansVar: "--boot-w-plans",
+  /** A tablet's plans control's schedule name, for its hold's width. */
+  planName: "data-boot-plan-name",
+  planNameVar: "--boot-w-plan-name",
   /** A shared link's visit: its term is read-only, with no chevron. */
   shared: "data-boot-shared",
 } as const;
@@ -196,6 +347,7 @@ function applyBootHints(
   signedInParam: string,
   attrs: typeof BOOT_ATTRS,
   text: string,
+  firstBar: Record<string, number[]>,
 ) {
   const root = document.documentElement;
   try {
@@ -244,6 +396,67 @@ function applyBootHints(
     const quoted = (value: unknown) =>
       typeof value === "string" && safe.test(value) ? `"${value}"` : null;
     const frame = JSON.parse(window.localStorage.getItem(frameKey) ?? "null");
+    // This page's bar, collapsed as far as it last settled at this width
+    // (barBandOf's bands and barPageOf's page, written out: this runs on
+    // its own), each level up to it named ("1 2 3"), and the scheduler's
+    // term's fold the same way.
+    const width = window.innerWidth;
+    const band =
+      width < 768
+        ? "p"
+        : width < 1024
+          ? "t"
+          : width < 1100
+            ? "s"
+            : width < 1280
+              ? "m"
+              : width < 1360
+                ? "l"
+                : width < 1536
+                  ? "n"
+                  : width < 1680
+                    ? "w"
+                    : "x";
+    // barPageOf's page: the address's first step, the scheduler's demo
+    // its own.
+    const steps = window.location.pathname.split("/");
+    const step = steps[1] ?? "";
+    const page =
+      step === "schedule" &&
+      !/^(|blocks|connection|course|courses|export|generate|problems|register|result|search|travel)$/.test(
+        steps[2] ?? "",
+      )
+        ? "missing"
+        : step === "schedule" && params.has("plan")
+          ? "shared"
+          : step === "schedule" && params.has("demo")
+            ? "demo"
+            : /^[a-z-]{1,24}$/.test(step)
+              ? step
+              : "home";
+    // Where this browser has none kept, a first visit's (`FIRST_BAR`).
+    const key = `${page}:${band}`;
+    const at =
+      frame !== null && typeof frame === "object" && frame.bar?.[key]
+        ? frame.bar[key]
+        : (firstBar[key] ??
+          // A page's "every band" is a wide bar's: a phone's has no level.
+          (band === "p" ? undefined : firstBar[`${page}:*`]));
+    let level = 0;
+    let fold = 0;
+    if (Array.isArray(at))
+      at.forEach((from: unknown, i: number) => {
+        if (typeof from !== "number" || width >= from) return;
+        if (i < 7) level = i + 1;
+        else fold = i - 6;
+      });
+    const named = (n: number) => {
+      const tokens: number[] = [];
+      for (let i = 1; i <= n; i++) tokens.push(i);
+      return tokens.join(" ");
+    };
+    if (level > 0) root.setAttribute(attrs.crowd, named(level));
+    if (fold > 0) root.setAttribute(attrs.termFold, named(fold));
     if (frame === null || typeof frame !== "object") return;
     const initials = quoted(frame.initials);
     if (signedIn === "1" && initials !== null && frame.initials.length <= 3)
@@ -259,33 +472,6 @@ function applyBootHints(
         root.setAttribute(attrs.termTag, term.tag);
     }
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
-    // The scheduler's bar, collapsed as far as it last settled at this
-    // width (barBandOf's bands, written out: this runs on its own), each
-    // level up to it named ("1 2 3").
-    const width = window.innerWidth;
-    const band =
-      width < 1024
-        ? null
-        : width < 1100
-          ? "s"
-          : width < 1360
-            ? "m"
-            : width < 1536
-              ? "n"
-              : width < 1680
-                ? "w"
-                : "x";
-    const at = band && frame.bar ? frame.bar[band] : null;
-    let level = 0;
-    if (Array.isArray(at))
-      at.forEach((from: unknown, i: number) => {
-        if (typeof from === "number" && width < from) level = i + 1;
-      });
-    if (level > 0) {
-      const tokens: number[] = [];
-      for (let i = 1; i <= level; i++) tokens.push(i);
-      root.setAttribute(attrs.crowd, tokens.join(" "));
-    }
     // The slots' widths as they last settled, for this width and level:
     // a slot that held nothing last time draws nothing (no hole).
     const widths = frame.widths ?? {};
@@ -296,7 +482,8 @@ function applyBootHints(
         : null;
     };
     const long = width >= 1536;
-    const picker = px(`term-${long ? "l" : "s"}${level >= 5 ? "5" : ""}`);
+    // The picker's width in the term's fold (`termWidthKey`).
+    const picker = px(fold >= 2 ? "term-s5" : fold === 1 ? "term-s" : "term-l");
     if (picker !== null && picker > 0 && !shared) {
       root.setAttribute(attrs.termWidth, "");
       root.style.setProperty(attrs.termWidthVar, `${picker}px`);
@@ -313,6 +500,11 @@ function applyBootHints(
     const plans = px("plans");
     if (plans !== null && plans > 0)
       root.style.setProperty(attrs.plansVar, `${plans}px`);
+    const planName = px("plan-name");
+    if (planName !== null && planName > 0) {
+      root.setAttribute(attrs.planName, "");
+      root.style.setProperty(attrs.planNameVar, `${planName}px`);
+    }
     const credits = px("credits");
     if (credits !== null) {
       root.setAttribute(attrs.credits, credits > 0 ? "w" : "none");
@@ -323,7 +515,7 @@ function applyBootHints(
   }
 }
 
-export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)});`;
+export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)},${JSON.stringify(FIRST_BAR)});`;
 
 /**
  * The account's answer, on <html> for the frame's CSS: Plan on or off,
@@ -380,11 +572,17 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
   const number = (n: unknown): n is number =>
     typeof n === "number" && Number.isFinite(n);
   if (bar && typeof bar === "object") {
-    const kept: Partial<Record<BarBand, number[]>> = {};
-    for (const band of BANDS) {
-      const at = bar[band];
-      if (Array.isArray(at) && at.length === BAR_LEVELS && at.every(number))
-        kept[band] = [...at];
+    const kept: Partial<Record<string, number[]>> = {};
+    for (const [key, at] of Object.entries(bar)) {
+      const [page = "", band = ""] = key.split(":");
+      if (
+        /^[a-z-]{1,24}$/.test(page) &&
+        (BANDS as readonly string[]).includes(band) &&
+        Array.isArray(at) &&
+        at.length === BAR_LEVELS + TERM_FOLDS &&
+        at.every(number)
+      )
+        kept[key] = [...at];
     }
     if (Object.keys(kept).length > 0) out.bar = kept;
   }

@@ -719,77 +719,44 @@ const SectionRow = memo(function SectionRow({
           {section.code}
         </span>
       }
-      trail={
-        <span className="flex items-center gap-0.5">
-          {bell ? (
-            // Above the row's cover: the bell is its own button.
-            <span className="relative z-10">
-              <SeatBell
-                termId={termId}
-                sectionKey={key}
-                compact
-                full={counts?.open === 0}
-              />
-            </span>
-          ) : null}
-          {readOnly ? null : (
-            // ↵ takes the previewed row (the calendar's keys) or presses
-            // the focused button: shown then, in room the row always keeps,
-            // so showing it moves nothing (docs/RULES.md, R-A). Not on the
-            // plan's own section, where ↵ would take it out.
-            <Kbd
-              aria-hidden="true"
-              data-row-enter=""
-              className={cn(
-                "transition-opacity duration-(--dur-quick)",
-                current
-                  ? "invisible"
-                  : previewed
-                    ? "opacity-100"
-                    : "opacity-0 group-focus-within/row:opacity-100",
-              )}
-            >
-              ↵
-            </Kbd>
-          )}
-          {readOnly ? null : (
-            <RowAction
-              course={course}
-              section={section}
-              placedCode={placedCode}
-              planName={planName}
-              cover={wholeRow}
-            />
-          )}
-        </span>
-      }
     >
       {/* No tooltip: it would only repeat the row (docs/RULES.md, K3).
           Regular weight, placed or not: the row's medium words would
           rewrap its lines as it's picked (docs/RULES.md, R-C). */}
-      <div className="min-w-0 font-normal text-xs leading-5">
-        {section.meetings.length === 0 ? (
-          <span className="text-muted">Contact the department for times</span>
-        ) : (
-          <MeetingLines meetings={section.meetings} kind={kinds} />
-        )}
-        <SectionMeta
-          course={course}
-          section={section}
-          fit={fit}
-          current={current}
-          planName={planName}
-          readOnly={readOnly}
-          seats={seats}
-          sectionKey={key}
-          extras={[delivery, dates]}
-        />
+      {/* A grid: its meetings in the first column with its buttons beside
+          them (placed top right, last in reading and Tab order, after the
+          section's own words), and every line under them across both
+          columns, its seats and "In Plan A" at the row's whole width: in a
+          column of their own they left those lines 183px at the 320px
+          sidebar, and "In Engineering heavy option (copy)" took two
+          (review round 16). */}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 font-normal text-xs leading-5">
+        <div className="col-start-1 row-start-1 min-w-0">
+          {section.meetings.length === 0 ? (
+            <span className="text-muted">Contact the department for times</span>
+          ) : (
+            <MeetingLines meetings={section.meetings} kind={kinds} />
+          )}
+        </div>
+        <div className="col-span-2 min-w-0 font-normal">
+          <SectionMeta
+            course={course}
+            section={section}
+            fit={fit}
+            current={current}
+            planName={planName}
+            readOnly={readOnly}
+            seats={seats}
+            sectionKey={key}
+            extras={[delivery, dates]}
+          />
+        </div>
         {/* Testudo's notes, whole: who can register (amber, as before),
               then the rest, which can be all that tells two sections apart
               ("based on the Android platform"). */}
         {notes.restriction || notes.other || notes.more ? (
           <p
-            className="mt-0.5 text-xs leading-4"
+            className="col-span-2 mt-0.5 text-xs leading-4"
             data-testid={`section-notes-${key}`}
           >
             {notes.restriction ? (
@@ -815,6 +782,53 @@ const SectionRow = memo(function SectionRow({
             ) : null}
           </p>
         ) : null}
+        <span
+          data-section-trail=""
+          className="col-start-2 row-start-1 self-start"
+        >
+          <span className="flex items-center gap-0.5">
+            {bell ? (
+              // Above the row's cover: the bell is its own button.
+              <span className="relative z-10">
+                <SeatBell
+                  termId={termId}
+                  sectionKey={key}
+                  compact
+                  full={counts?.open === 0}
+                />
+              </span>
+            ) : null}
+            {readOnly ? null : (
+              // ↵ takes the previewed row (the calendar's keys) or presses
+              // the focused button: shown then, in room the row always keeps,
+              // so showing it moves nothing (docs/RULES.md, R-A). Not on the
+              // plan's own section, where ↵ would take it out.
+              <Kbd
+                aria-hidden="true"
+                data-row-enter=""
+                className={cn(
+                  "transition-opacity duration-(--dur-quick)",
+                  current
+                    ? "invisible"
+                    : previewed
+                      ? "opacity-100"
+                      : "opacity-0 group-focus-within/row:opacity-100",
+                )}
+              >
+                ↵
+              </Kbd>
+            )}
+            {readOnly ? null : (
+              <RowAction
+                course={course}
+                section={section}
+                placedCode={placedCode}
+                planName={planName}
+                cover={wholeRow}
+              />
+            )}
+          </span>
+        </span>
       </div>
     </ListRow>
   );

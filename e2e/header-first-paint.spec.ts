@@ -677,3 +677,113 @@ test("a first visit's bar draws the level it settles on from its first frame", {
     Object.fromEntries(Object.entries(found).filter(([, f]) => f.length > 0)),
   ).toEqual({});
 });
+
+test("a tablet's plans control never names a schedule it hasn't read", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 16, the owner: "/schedule 768: bar reads 'No schedule yet
+  // Sp '27' for 130-500ms before the real name. Never draw a wrong label;
+  // the name slot holds its width blank or as a skeleton until schedules
+  // are known." A slow disk and CPU, as the reviewer's Slow 4G + 4x CPU.
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto("/schedule");
+  await expect(
+    bar(page).locator("[data-plan-name]").filter({ visible: true }),
+  ).toHaveText("Schedule A", { timeout: LOAD });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { planNames: string[] }).planNames = seen;
+    const look = () => {
+      for (const el of document.querySelectorAll("[data-plan-name]"))
+        if ((el as HTMLElement).checkVisibility())
+          seen.push(el.textContent ?? "");
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.addInitScript(slowDisk);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  try {
+    await page.reload();
+    await expect(
+      bar(page).locator("[data-plan-name]").filter({ visible: true }),
+    ).toHaveText("Schedule A", { timeout: 60_000 });
+    await page.waitForTimeout(500);
+  } finally {
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  }
+  const names = await page.evaluate(
+    () => (window as unknown as { planNames: string[] }).planNames,
+  );
+  expect([...new Set(names)], "every name the control drew").toEqual([
+    "Schedule A",
+  ]);
+});
+
+/**
+ * Runs in the page from its first byte: the bar's start (and its wordmark
+ * and products' region) each frame, and every change to its box after the
+ * frame it first showed in.
+ */
+function recordStart() {
+  const w = window as unknown as { __start: string[] };
+  w.__start = [];
+  const t0 = performance.now();
+  const seen = new Map<string, string>();
+  const frame = () => {
+    for (const selector of [
+      "[data-slot=app-bar] [data-bar-start]",
+      "[data-slot=app-bar] [data-frame-region=start]",
+    ]) {
+      const el = document.querySelector(selector);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const box = (el as HTMLElement).checkVisibility()
+        ? [r.left, r.top, r.width, r.height].map(Math.round).join(",")
+        : "none";
+      const was = seen.get(selector);
+      if (was !== undefined && was !== box)
+        w.__start.push(
+          `${Math.round(performance.now() - t0)}ms ${selector}: ${was} → ${box}`,
+        );
+      seen.set(selector, box);
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+for (const [name, path, width] of [
+  // Review round 16, Screens: a missing page under /schedule drew the
+  // scheduler's level (its chip folded), then its own (546 → 627px).
+  ["a missing page under the scheduler's address", "/schedule/nowhere", 1440],
+  // And a phone's Reviews drew a tablet's level from Reviews' kept widths:
+  // its product menu showed, 28px tall, then went (the start 28 → 20px).
+  ["a phone's Reviews", "/reviews", 390],
+] as const)
+  test(`the bar's start holds still from its first frame: ${name}`, {
+    tag: "@critical",
+  }, async ({ browser }) => {
+    test.setTimeout(120_000);
+    // A browser that's never been here, as CI's.
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(recordStart);
+      await page.goto(path);
+      await expect(bar(page)).toBeVisible({ timeout: LOAD });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(3000);
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { __start: string[] }).__start,
+        ),
+      ).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });

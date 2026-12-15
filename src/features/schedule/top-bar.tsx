@@ -80,6 +80,8 @@ export function TopBar({
       compact={compact}
       feedback="schedule"
       pathname={SCHEDULE_PATH}
+      // A shared plan's bar has no tabs or plans control to decide it.
+      levelHere={sharing}
       context={
         <>
           {term === null ? null : (
@@ -157,10 +159,10 @@ function ScheduleSaveDot({ phone }: { phone: boolean }) {
 }
 
 function Credits() {
-  // Below 1680px the named product tabs, term, plan tabs, the problem count
-  // and Share fill the bar (e2e/header-tabs.spec.ts), and the Courses
-  // panel's header already says "N courses · N credits"
-  // (QA2; docs/decisions.md, "Crowded bars give their context the room").
+  // The first thing to give way where the bar needs the room (level 1,
+  // ./bar-room): the Courses panel's header already says "N courses · N
+  // credits" (QA2; docs/decisions.md, "Crowded bars give their context the
+  // room").
   // From there, a slot that paints at the width the snapshot kept, or, on
   // a first visit, the "0 credits" a new plan shows, held while the plan
   // loads.
@@ -172,7 +174,11 @@ function Credits() {
     <CreditsSlot
       ref={slot}
       fill={fill}
-      className="max-[1680px]:hidden [:root[data-bar-crowd]_[data-bar=schedule]_&]:hidden"
+      // Not on a shared link's visit with no credits' width kept: its
+      // count is unknown until the plan loads, and a guessed room moved
+      // the bar as it came (review round 16: "00 credits" 64px, then "7
+      // credits" 55px at 1440).
+      className="max-md:hidden [:root[data-bar-crowd]_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
     >
       {label === null ? (
         <CreditsPlaceholder />

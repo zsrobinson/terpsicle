@@ -10,6 +10,7 @@ import {
   useLiveQuery,
 } from "~/state/four-year-link";
 import { useActiveTerm } from "~/state/hooks";
+import { Card } from "~/ui/card";
 import { type EmptyAction, EmptyState } from "~/ui/empty-state";
 import { chooseFirstVisitPath } from "./actions";
 
@@ -51,7 +52,9 @@ export function FirstVisit({ plan }: { plan: Plan }) {
         }
       : null;
   return (
-    <div data-testid="first-visit" className="pointer-events-auto">
+    // On the kit's card, so the week's column rules behind it never run
+    // through its words (review round 16).
+    <Card data-testid="first-visit" className="pointer-events-auto max-w-md">
       <EmptyState
         align="center"
         headingLevel={2}
@@ -65,7 +68,7 @@ export function FirstVisit({ plan }: { plan: Plan }) {
         primary={add ?? SEARCH}
         secondary={add ? SEARCH : GENERATE}
       />
-    </div>
+    </Card>
   );
 }
 

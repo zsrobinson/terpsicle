@@ -438,13 +438,14 @@ export function FeedbackForm({
     }
   };
 
-  const context = [
+  // The build id is joined to the item before it with no-break spaces, so
+  // a wrapped line never leaves "· ad9e4ea" alone (review round 16).
+  const context = `${[
     PRODUCT_NAMES[product],
     feedbackPagePath(),
     browserName(navigator.userAgent),
     currentTheme() === "dark" ? "Dark" : "Light",
-    APP_VERSION,
-  ].join(" · ");
+  ].join(" · ")}\u00a0·\u00a0${APP_VERSION}`;
 
   return (
     <form

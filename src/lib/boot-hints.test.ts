@@ -27,6 +27,8 @@ afterEach(() => {
     if (name.startsWith("data-boot-")) root().removeAttribute(name);
   root().removeAttribute("style");
   root().removeAttribute(BOOT_ATTRS.crowd);
+  root().removeAttribute(BOOT_ATTRS.termFold);
+  window.history.replaceState(null, "", "/");
   window.innerWidth = 1024;
 });
 
@@ -182,7 +184,54 @@ describe("the head script", () => {
   it("draws the scheduler's bar at the level it settled on at this width, each level named", () => {
     // 1440px is band "n": levels 1 and 2 below 1500, 3 below 1450.
     window.innerWidth = 1440;
-    rememberFrame({ bar: { n: [1500, 1500, 1450, 1400, 1300, 1300, 1300] } });
+    window.history.replaceState(null, "", "/schedule/courses");
+    rememberFrame({
+      bar: {
+        "schedule:n": [1500, 1500, 1450, 1400, 1300, 1300, 1300, 1460, 0],
+      },
+    });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3");
+    // The term's first fold below 1460, its second never.
+    expect(root().getAttribute(BOOT_ATTRS.termFold)).toBe("1");
+  });
+
+  it("draws each page's bar at its own level, never another page's", () => {
+    // The owner, review round 16: a page without the scheduler's tabs has
+    // the room for its products' names.
+    window.innerWidth = 1200;
+    rememberFrame({
+      bar: {
+        "schedule:m": [1500, 1500, 1500, 1500, 0, 0, 0, 0, 0],
+        "chat:m": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      },
+    });
+    window.history.replaceState(null, "", "/chat");
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
+    window.history.replaceState(null, "", "/schedule");
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3 4");
+  });
+
+  it("draws a missing page under the scheduler's address as its own, and a phone's bar at no level", () => {
+    // Review round 16, Screens: /schedule/nowhere drew the scheduler's
+    // level (its chip folded at 1440px), and a phone's Reviews a wide
+    // bar's (its product menu shown, then gone).
+    window.innerWidth = 1440;
+    window.history.replaceState(null, "", "/schedule/nowhere");
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
+    window.innerWidth = 390;
+    window.history.replaceState(null, "", "/reviews");
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
+  });
+
+  it("draws a first visit's bar at the level a new browser's settles on", () => {
+    // Nothing kept: FIRST_BAR's, so the first paint is the level it keeps.
+    window.innerWidth = 1200;
+    window.history.replaceState(null, "", "/schedule");
     runHeadScript();
     expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3");
   });
@@ -190,7 +239,7 @@ describe("the head script", () => {
   it("holds the bar's slots at the widths they last had", () => {
     window.innerWidth = 1440;
     rememberFrame({
-      bar: { n: [1500, 1500, 1500, 1500, 1500, 1300, 1300] },
+      bar: { "home:n": [1500, 1500, 1500, 1500, 1500, 1300, 1300, 1500, 1500] },
       widths: {
         "term-s": 125.3,
         "term-s5": 98.5,
@@ -200,7 +249,7 @@ describe("the head script", () => {
       },
     });
     runHeadScript();
-    // Level 5: the term without its tag.
+    // The term's second fold: short, without its tag.
     expect(root().hasAttribute(BOOT_ATTRS.termWidth)).toBe(true);
     expect(root().style.getPropertyValue(BOOT_ATTRS.termWidthVar)).toBe(
       "98.5px",

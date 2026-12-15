@@ -135,6 +135,14 @@ describe("the feedback sheet", () => {
     expect(line).not.toHaveClass("break-all");
   });
 
+  it("never leaves the build id alone on a line: it's joined to the item before it", () => {
+    renderForm();
+    const words = screen.getByTestId("feedback-context-line").textContent ?? "";
+    // The build id ("dev" here) follows a no-break space, a no-break dot and
+    // another no-break space: nowhere to wrap between it and the item before.
+    expect(words).toMatch(/\S\u00a0·\u00a0dev$/);
+  });
+
   it("asks an idea what would help", async () => {
     const { user } = renderForm();
     await user.click(screen.getByRole("radio", { name: "Suggest a feature" }));
