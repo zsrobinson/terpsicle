@@ -125,8 +125,11 @@ jobs:
     # (the bar's first-paint checks alone take minutes at 4x CPU), and tests
     # near their own limits failed on the crowded runner (round 8). Three
     # shards grew to 15-19 minutes and one ran out (round 17), so there are
-    # four. WebKit's system packages take apt 1 to 7 more minutes.
-    timeout-minutes: 20
+    # four. A shard is a run of the list in order, so the bar's two specs
+    # (header-first-paint and header-tabs, ~27 worker-minutes) share one,
+    # which takes ~18 minutes where the rest take 9-10; WebKit's system
+    # packages add apt 1 to 7 more. Hence 30.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
