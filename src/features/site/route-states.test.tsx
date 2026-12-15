@@ -10,6 +10,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
+import { locationWith } from "~/state/testing";
 import { TooltipProvider } from "~/ui/tooltip";
 import { RouteError, RoutePending } from "./route-states";
 
@@ -133,10 +134,9 @@ describe("RouteError", () => {
 
   it("reloads for a chunk that didn't arrive, since a failed import stays failed", async () => {
     const reload = vi.fn();
-    vi.spyOn(window, "location", "get").mockReturnValue({
-      ...window.location,
-      reload,
-    });
+    vi.spyOn(window, "location", "get").mockReturnValue(
+      locationWith({ reload }),
+    );
     renderRoutes("/chunk");
     expect(
       await screen.findByText(/a new version just went out/),

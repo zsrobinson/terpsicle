@@ -174,12 +174,21 @@ describe("calendar", () => {
     await act(async () => {
       await switchSection("ENGL393", "0312", "list");
     });
-    const strip = await within(calendar).findByText("No set time:");
+    // The strip drawn over the week's bottom (its unseen copy, under the
+    // hours, only holds its room in what scrolls).
+    const strip = (await within(calendar).findAllByText("No set time:")).find(
+      (el) => el.closest("[aria-hidden=true]") === null,
+    );
+    expect(strip).toBeDefined();
+    // Over the week's bottom, not in its column: the grid keeps its height
+    // and its hours never re-fit as the strip comes (review round 16).
+    expect(strip?.closest(".absolute.bottom-0")).not.toBeNull();
     const scroll = calendar.querySelector("[data-calendar-scroll]");
     expect(scroll).not.toBeNull();
     expect(
       // biome-ignore lint/style/noNonNullAssertion: asserted just above
-      scroll!.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING,
+      scroll!.compareDocumentPosition(strip!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

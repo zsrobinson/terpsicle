@@ -57,6 +57,7 @@ import { TerpsicleDb } from "~/state/db";
 import { termsQuery } from "~/state/query/catalog";
 import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
+import { locationWith } from "~/state/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { Route } from "./plan";
@@ -1755,18 +1756,9 @@ describe("the Samples view", () => {
 
   it("reloads the page for a sample file that didn't arrive", async () => {
     const reload = vi.fn();
-    // The address's own fields (getters, which a spread doesn't copy): the
-    // bar reads the path for its page's fold levels.
-    const real = window.location;
-    const location = vi.spyOn(window, "location", "get").mockReturnValue({
-      ...real,
-      href: real.href,
-      origin: real.origin,
-      pathname: real.pathname,
-      search: real.search,
-      hash: real.hash,
-      reload,
-    });
+    const location = vi
+      .spyOn(window, "location", "get")
+      .mockReturnValue(locationWith({ reload }));
     await seed(aFourYear({ firstTermId: "202608" }));
     templateLoads.fail = new ChunkLoadError(new Error("gone"));
     const user = renderPlan("/plan/samples");

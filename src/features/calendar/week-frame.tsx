@@ -67,10 +67,11 @@ export interface WeekFrameProps {
   /** Strips above the grid that stay while the plan does. */
   top?: ReactNode;
   /**
-   * Strips under the grid: what can only be known once the catalog's data
-   * is in ("No set time"). Arriving there moves nothing on the week; above
-   * the grid it pushed the week 32px down as a result's last department
-   * came (review round 15).
+   * Strips over the grid's bottom: what can only be known once the
+   * catalog's data is in ("No set time"). Arriving there moves nothing on
+   * the week: above the grid it pushed the week 32px down (review round
+   * 15), and under it it took the grid's height and the hours shrank
+   * (round 16).
    */
   bottom?: ReactNode;
   /**
@@ -331,6 +332,13 @@ export function WeekFrame({
           {bottomInset > 0 ? (
             <div aria-hidden="true" style={{ height: bottomInset }} />
           ) : null}
+          {/* The strip's room at the end of what scrolls, so the last hour
+              can scroll clear of it: an unseen copy, its own height. */}
+          {bottom ? (
+            <div aria-hidden="true" className="invisible">
+              {bottom}
+            </div>
+          ) : null}
         </div>
         {center ? (
           <div
@@ -361,8 +369,13 @@ export function WeekFrame({
             {overlay}
           </div>
         ) : null}
+        {/* Over the week's bottom, never under it: in the column it took
+            the grid's height as it came and every hour shrank, the result's
+            calendar moving 43px at 8.8s offline (review round 16, CI). */}
+        {bottom ? (
+          <div className="absolute inset-x-0 bottom-0 z-20 bg-bg">{bottom}</div>
+        ) : null}
       </div>
-      {bottom}
     </section>
   );
 }

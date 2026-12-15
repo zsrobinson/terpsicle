@@ -79,3 +79,27 @@ export function openPlanNow(): Plan | undefined {
   const id = w.activePlanByTerm[TEST_TERM_ID];
   return w.plans.find((p) => p.id === id);
 }
+
+/**
+ * `window.location` with some of it replaced, for a test that stubs it (a
+ * `reload` to watch). Its own address fields are getters a spread doesn't
+ * copy, and the bar reads the path (~/lib/boot-hints, `barPageHere`):
+ * without them, a route's error page threw while drawing its bar and drew
+ * it again, until the test worker ran out of memory (CI, review round 16).
+ */
+export function locationWith(overrides: Partial<Location>): Location {
+  const real = window.location;
+  return {
+    ...real,
+    href: real.href,
+    origin: real.origin,
+    protocol: real.protocol,
+    host: real.host,
+    hostname: real.hostname,
+    port: real.port,
+    pathname: real.pathname,
+    search: real.search,
+    hash: real.hash,
+    ...overrides,
+  } as Location;
+}
