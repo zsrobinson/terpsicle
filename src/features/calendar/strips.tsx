@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { HintWords } from "~/components/workbench/canvas-hint";
-import type { CourseCode, CourseColor } from "~/core/schema";
+import type { CourseCode, CourseColor, Plan } from "~/core/schema";
 import { CourseColorPicker } from "~/features/courses/color-picker";
 import {
   COARSE_POINTER,
@@ -245,6 +245,23 @@ const UNTIMED_WORDS: Record<UntimedSection["reason"], string> = {
   online: "online",
   "times-tba": "times TBA",
 };
+
+/** The strip's height on one line (`min-h-8`). */
+export const UNTIMED_STRIP_HEIGHT = 32;
+
+/**
+ * Whether the plan's own snapshots say the strip will show: a placed
+ * section saved with no set time. Known before the catalog is in, so the
+ * week takes the strip's room from its first frame (review round 18).
+ */
+export function untimedInSnapshots(plan: Pick<Plan, "courses">): boolean {
+  return plan.courses.some(
+    (c) =>
+      c.sectionCode !== null &&
+      c.snapshot !== undefined &&
+      !c.snapshot.meetings.some((m) => m.timed),
+  );
+}
 
 /** "No set time: ENGL393 0312 · online" (SPEC §3.3). */
 export function UntimedStrip({

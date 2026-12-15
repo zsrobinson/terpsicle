@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
@@ -96,6 +97,12 @@ export interface WeekFrameProps {
    */
   fitKey?: string;
   /**
+   * The room `bottom` will take, held from the first frame: what the plan's
+   * own snapshots say it will hold ("No set time" for a saved online
+   * section), so its arrival with the catalog moves nothing.
+   */
+  bottomHold?: number;
+  /**
    * Centered over the hour grid's visible part, right of the gutter, and
    * scrolled with nothing: an empty plan's first visit (`FirstVisit`). Only
    * its own content takes the pointer; the grid around it still does.
@@ -179,6 +186,7 @@ export function WeekFrame({
   overlay,
   holdOverlayRoom = false,
   fitKey = "",
+  bottomHold = 0,
   center,
   children,
   bottomInset = 0,
@@ -215,15 +223,45 @@ export function WeekFrame({
   useLayoutEffect(() => {
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
+  const bottomTaken = Math.max(bottomRoom, bottomHold);
   const available = Math.max(
     0,
-    viewport - DAY_HEADER_HEIGHT - reserved - bottomRoom,
+    viewport - DAY_HEADER_HEIGHT - reserved - bottomTaken,
   );
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
     minHourHeight,
   );
+  // A strip that comes after the week's classes (its department a moment
+  // later, in the next commit) takes its room too where it would cover the
+  // last of them as the week shows (review round 18: "No set time" over
+  // ENGL101's 6:30pm class on first load, its last 15px under it). One
+  // that covers nothing still floats, so the hours hold still (round 16).
+  const hasBottom = Boolean(bottom);
+  const covers = useRef({ bottom: 0, room: 0 });
+  covers.current = {
+    bottom:
+      DAY_HEADER_HEIGHT +
+      reserved +
+      ((Math.min(end, fitEndMinute) - start) / 60) * hourHeight,
+    room: bottomTaken,
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: observed again only as the strip's box comes or goes
+  useLayoutEffect(() => {
+    const box = bottomBox.current;
+    const el = scrollRef.current;
+    if (!box || !el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const height = box.offsetHeight;
+      const { bottom, room } = covers.current;
+      if (height <= room) return;
+      if (bottom > el.scrollTop + el.clientHeight - height + 0.5)
+        flushSync(() => setBottomRoom(height));
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [hasBottom]);
   // An hour added above what was on screen (a 7am section) would push every
   // line down by its height: the view scrolls past it instead, and one
   // taken away scrolls back, before the frame paints.

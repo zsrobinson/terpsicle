@@ -505,13 +505,13 @@ export function PlanBar({
             data-problems-room=""
             className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1]"
           >
-            <ProblemsSizer compact={compact} wordsFrom="2xl" always />
+            <ProblemsSizer compact={compact} wordsFrom="fold" always />
             <ProblemsStatus
               held
               counts={counts}
               checking={checking}
               compact={compact}
-              wordsFrom="2xl"
+              wordsFrom="fold"
               shortcut={planToolShortcut("problems")}
               onOpen={onOpenProblems}
             />

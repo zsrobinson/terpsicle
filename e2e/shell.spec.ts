@@ -542,6 +542,9 @@ test.describe("phone", () => {
 test("every product's start page starts at one x", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   test.skip(isMobile, "one column on a phone already");
   await page.setViewportSize({ width: 1280, height: 800 });
   const xs: Record<string, number> = {};

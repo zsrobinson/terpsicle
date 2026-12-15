@@ -124,10 +124,25 @@ const SNAPSHOT_FILL = {
  * 165px free at 1440). By the window's width alone, so the slot's room is
  * decided before the first paint and holds for the load ("the slot's
  * width is decided before first paint and never changes on that load").
- * A slot sized for a count keeps the count's shapes: its words from
- * 1536px, its glyph narrower, "No problems" too.
+ * A slot sized for a count keeps the count's shapes: its words where the
+ * bar's level leaves them room (`COUNT_WORDS`), its glyph narrower, "No
+ * problems" too.
  */
 const QUIET_WORDS = "max-xl:hidden";
+
+/**
+ * Where a count says its words ("⚠ 7 problems · 1 note"): wherever the
+ * bar has room, folding with the Early access chip at the bar's level 2
+ * (`data-bar-crowd`, ~/lib/bar-folds), its glyph and number then, and on a
+ * phone's bar. From 1536px by the window's width alone, it was "7" beside
+ * 239px of empty bar at 1280 and "1 note" a bare icon beside 291px at 1440
+ * (review round 18). The level is decided from the bar's room before the
+ * first paint, the slot's room with it, so a count arriving still moves
+ * nothing.
+ */
+const COUNT_WORDS = "max-md:hidden [:root[data-bar-crowd~='2']_&]:hidden";
+/** The count's number alone where its words fold (`COUNT_WORDS`). */
+const COUNT_NUMBER = "md:hidden md:[:root[data-bar-crowd~='2']_&]:inline";
 
 /**
  * The least room the scheduler's problem count keeps: unseen, the longest
@@ -149,7 +164,7 @@ export function ProblemsSizer({
   always = false,
 }: {
   compact: boolean;
-  wordsFrom?: "2xl";
+  wordsFrom?: "fold";
   always?: boolean;
 }) {
   const SIZER =
@@ -169,10 +184,8 @@ export function ProblemsSizer({
           <span className="tnum">99</span>
         ) : (
           <>
-            <span className={cn("tnum", wordsFrom && "2xl:hidden")}>99</span>
-            <span
-              className={cn("tnum", wordsFrom ? "max-2xl:hidden" : "hidden")}
-            >
+            <span className={cn("tnum", wordsFrom && COUNT_NUMBER)}>99</span>
+            <span className={cn("tnum", wordsFrom ? COUNT_WORDS : "hidden")}>
               {problemCountWords({ error: 99, warning: 0, info: 9 })}
             </span>
           </>
@@ -317,14 +330,15 @@ export function ProblemsStatus({
   held?: boolean;
   /**
    * Its slot holds "No problems" alone (no count is coming): its words
-   * from 1280px (`QUIET_WORDS`), not 1536px.
+   * from 1280px (`QUIET_WORDS`), not with the bar's level.
    */
   quiet?: boolean;
   /**
-   * Its words only from this width, its glyph and number below it: by CSS,
-   * so the first paint already has the count it keeps (ProblemsSlot).
+   * Its words only where the bar's level leaves them room (`COUNT_WORDS`),
+   * its glyph and number elsewhere: by CSS, so the first paint already has
+   * the count it keeps (ProblemsSlot).
    */
-  wordsFrom?: "2xl";
+  wordsFrom?: "fold";
   /** The Problems view's shortcut, for the tooltip. */
   shortcut?: string;
   onOpen: () => void;
@@ -407,14 +421,14 @@ export function ProblemsStatus({
         ) : (
           <>
             {wordsFrom && n > 0 ? (
-              <span className="tnum 2xl:hidden">{n}</span>
+              <span className={cn("tnum", COUNT_NUMBER)}>{n}</span>
             ) : null}
             <span
               className={cn(
                 "tnum min-w-0 truncate",
-                // A count's words from 1536px; none's wherever they fit.
-                wordsFrom &&
-                  (n === 0 && quiet ? QUIET_WORDS : "max-2xl:hidden"),
+                // A count's words wherever the bar has room; none's
+                // wherever they fit.
+                wordsFrom && (n === 0 && quiet ? QUIET_WORDS : COUNT_WORDS),
               )}
             >
               {words}

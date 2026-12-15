@@ -55,6 +55,9 @@ test("a signed-out visit goes through sign-in and back to the panel", async ({
 test("anyone else signed in gets the plain 404, and the API refuses them", {
   tag: "@critical",
 }, async ({ page, baseURL }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   await signInAs(page, "Test Student", "/privacy");
   await expect(page).toHaveURL(/\/privacy$/);
   for (const path of ["/admin", "/admin/decisions", "/admin/kit"]) {
@@ -78,6 +81,9 @@ test("anyone else signed in gets the plain 404, and the API refuses them", {
 test("the admin publishes, undoes, removes with a reason, then reads the log", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   await signInAs(page, "Test Admin", "/admin");
   await expect(page).toHaveURL(/\/admin$/);
   // Its own page, outside the scheduler's shell, under the family bar.

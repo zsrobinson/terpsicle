@@ -45,9 +45,12 @@ describe("RoomRow's second line", () => {
     // term's messages are gone, or a preview's rooms start empty).
     rowWith(null);
     expect(document.querySelector("[data-latest-loading]")).toBeNull();
-    // Its second line stays, empty, so the row keeps its height (review
-    // round 16: rows went 50 → 36px as the answer came back without one).
-    expect(document.querySelector("[data-latest-none]")).toBeInTheDocument();
+    // One line, never a second line of nothing (review round 18: 54px rows
+    // over an empty line). The list waits for the answer before it draws
+    // (./room-list), so the row doesn't go 50 → 36px (round 16) either.
+    expect(document.querySelector("[data-room-row]")?.textContent).not.toMatch(
+      /\u00a0/,
+    );
   });
 });
 
@@ -113,8 +116,12 @@ describe("RoomRow's height", () => {
     }
   });
 
-  it("keeps its second line for a room with messages, even one whose newest came back as nothing", () => {
+  it("is one line for a room with messages whose newest came back as nothing", () => {
+    // Review round 18: it kept a blank second line, a 54px row.
     draw(FIXTURE_NOW, null);
-    expect(document.querySelector("[data-latest-none]")).toBeInTheDocument();
+    expect(document.querySelector("[data-room-row]")?.textContent).not.toMatch(
+      /\u00a0/,
+    );
+    expect(document.querySelector("[data-latest-loading]")).toBeNull();
   });
 });

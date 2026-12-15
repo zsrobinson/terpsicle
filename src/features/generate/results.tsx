@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { ListRow, MetaSep } from "~/components/panel";
+import { ListRow } from "~/components/panel";
+import { PhraseLine } from "~/components/phrase-line";
 import type { CatalogIndex } from "~/core/catalog";
 import {
   chosenCourses,
@@ -426,7 +427,7 @@ function ResultRow({
     result.equivalents.count > 1 ? (
       <WithTooltip label={equivalentsTip(result.equivalents)} side="top">
         {/* Words, not "×2": a bare multiplier said nothing until hovered. */}
-        <span className="relative z-10 shrink-0 whitespace-nowrap text-faint">
+        <span className="relative z-10 whitespace-nowrap text-faint">
           {result.equivalents.count} ways
         </span>
       </WithTooltip>
@@ -456,48 +457,49 @@ function ResultRow({
         </div>
       }
       secondary={
-        <div className="flex min-w-0 items-center gap-1.5 text-muted">
-          <span
-            data-testid="rank-marks"
-            title={PREFERENCE_LABELS[ranked]}
-            className="flex shrink-0 items-center gap-1"
-          >
-            <ScoreBar score={why.score} />
-            <span>{why.words}</span>
-          </span>
-          <span
-            className="min-w-0 flex-1 truncate"
-            title={
-              [
-                includes,
-                result.filled.length > 0 ? filledTip(result.filled) : null,
-                diffs.length > 0
-                  ? diffs.map(differenceLabel).join(", ")
-                  : apart,
-              ]
-                .filter(Boolean)
-                .join("\n") || undefined
-            }
-          >
-            {includes ? (
-              <>
-                <MetaSep />
-                {included.length ? (
-                  <>
-                    with{" "}
-                    <span className="ident text-fg">
-                      {included.join(" + ")}
-                    </span>
-                  </>
-                ) : (
-                  includes
-                )}
-              </>
-            ) : null}
-            <MetaSep />
-            {apartShort}
-          </span>
-          {ways}
+        // Whole phrases, wrapping between them (R-E): at the 359px sidebar
+        // "1 hr 20 min gaps · Be…" and "· CM…" were cut (review round 18).
+        <div
+          className="overflow-hidden text-muted"
+          title={
+            [
+              includes,
+              result.filled.length > 0 ? filledTip(result.filled) : null,
+              diffs.length > 0 ? diffs.map(differenceLabel).join(", ") : apart,
+            ]
+              .filter(Boolean)
+              .join("\n") || undefined
+          }
+        >
+          <PhraseLine
+            phrases={[
+              <span
+                key="why"
+                data-testid="rank-marks"
+                title={PREFERENCE_LABELS[ranked]}
+                className="inline-flex items-center gap-1 align-middle"
+              >
+                <ScoreBar score={why.score} />
+                <span>{why.words}</span>
+              </span>,
+              ...(includes
+                ? [
+                    included.length ? (
+                      <span key="with">
+                        with{" "}
+                        <span className="ident text-fg">
+                          {included.join(" + ")}
+                        </span>
+                      </span>
+                    ) : (
+                      includes
+                    ),
+                  ]
+                : []),
+              apartShort,
+              ...(ways ? [ways] : []),
+            ]}
+          />
         </div>
       }
       trail={
@@ -529,7 +531,13 @@ function ResultRow({
         </div>
       }
     >
-      <div className="tnum truncate font-medium text-sm">{summary}</div>
+      {/* "5 days · 12:30pm–4:45pm" whole, its phrases wrapping between
+          them at 320px, never "12:30pm–4:45…" (review round 18). */}
+      <div className="tnum overflow-hidden font-medium text-sm">
+        <PhraseLine
+          phrases={[freeDaysLabel(free, result.stats), spanLabel(result.stats)]}
+        />
+      </div>
     </ListRow>
   );
 }

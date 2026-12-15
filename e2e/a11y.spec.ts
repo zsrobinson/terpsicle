@@ -73,6 +73,9 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     test("pages outside the scheduler", async ({ page }) => {
+      // Pages loaded in a loop: three times the one journey's budget
+      // (scripts/e2e-budgets.ts).
+      test.slow();
       for (const path of [
         "/",
         "/privacy",

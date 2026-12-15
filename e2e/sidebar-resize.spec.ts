@@ -428,3 +428,47 @@ test("a section that can't load says so on its line, and Retry asks again", asyn
     page.locator('aside [data-testid="who-taught-it"] dl'),
   ).toBeVisible();
 });
+
+test("Plan's credits hold their width as the catalog comes", async ({
+  page,
+  isMobile,
+}) => {
+  // Review round 18: signed in at 1280 each course's credits drew as a 32px
+  // bar, then "4 cr" at 22px, 10px moving at 1.04s (3.99s at 4x CPU).
+  test.skip(isMobile, "the desktop board");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await samplePlan(page);
+  // Nothing kept of the catalog: it comes over HTTP, held a while.
+  await page.goto("/privacy");
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = () => resolve();
+        request.onerror = () => resolve();
+        request.onblocked = () => resolve();
+      }),
+    QUERY_CACHE_DB_NAME,
+  );
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  await page.route("**/data/**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  const frames = await framesOf(
+    page,
+    "/plan",
+    "#plan-board",
+    "#plan-board li span.tnum.shrink-0",
+  );
+  const widths = frames.map((f) =>
+    f
+      .split(" | ")
+      .map((box) => box.split(" ").at(-1)?.split("x")[0])
+      .join(","),
+  );
+  expect(widths.filter((w) => w !== "").length).toBeGreaterThan(10);
+  expect([...new Set(widths.filter((w) => w !== ""))]).toHaveLength(1);
+});

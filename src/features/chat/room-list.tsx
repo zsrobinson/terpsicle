@@ -1,6 +1,7 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
@@ -35,9 +36,11 @@ import {
   useMainPlan,
 } from "./chat-home";
 import type { ChatGo } from "./nav";
+import { chatLatestQuery } from "./queries";
 import { RoomContextMenu } from "./room-menu";
 import { RoomRow } from "./room-row";
 import { showNote, showUndo, useNow } from "./undo";
+import { chatUnreadQuery } from "./unread-query";
 
 // The chat list (V2.md §8.6): your courses this term, each under a tinted
 // course bar with your rooms ("Everyone", "Nelson's Sections", "Section
@@ -69,6 +72,54 @@ export function useChatList(
   );
 }
 
+/** The longest the list waits for its rooms' newest messages. */
+const LATEST_WAIT_MS = 2000;
+
+/**
+ * Whether every listed course's newest messages have answered (or failed),
+ * or `LATEST_WAIT_MS` has passed: the list draws then, each row its final
+ * height (review round 18: a room whose newest came back as nothing kept a
+ * blank second line, 54px, so rows never went 50 → 36px as it came).
+ */
+function useLatestIn(
+  ready: boolean,
+  termId: TermId | null,
+  list: readonly ChatListCourse[],
+): boolean {
+  const unread = useChatUnread();
+  // Which courses have rooms with messages comes from the unread counts:
+  // until they're in, no ask is enabled and none can have answered.
+  const counted = useQuery({
+    ...chatUnreadQuery(termId),
+    enabled: false,
+  });
+  const countsIn = counted.dataUpdatedAt > 0 || counted.isError;
+  const results = useQueries({
+    queries: list.map(({ courseCode }) => ({
+      ...chatLatestQuery(termId ?? ("" as TermId), courseCode),
+      enabled:
+        termId !== null && unread.some((r) => r.courseCode === courseCode),
+    })),
+  });
+  // Each has answered once: a later ask (a message landing) never takes
+  // the list away again.
+  const answered =
+    ready &&
+    countsIn &&
+    results.every(
+      (r) => r.fetchStatus === "idle" || r.dataUpdatedAt > 0 || r.isError,
+    );
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!ready || answered) return;
+    const timer = setTimeout(() => setWaited(true), LATEST_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [ready, answered]);
+  const [drawn, setDrawn] = useState(false);
+  if ((answered || waited) && !drawn) setDrawn(true);
+  return drawn || answered || (ready && waited);
+}
+
 export function RoomList({
   currentRoom,
   go,
@@ -89,6 +140,7 @@ export function RoomList({
     ? (parseRoomId(currentRoom)?.courseCode ?? null)
     : null;
   const list = useChatList(viewing);
+  const latestIn = useLatestIn(status === "ready", termId, list);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -100,7 +152,9 @@ export function RoomList({
         className="md:min-h-14"
       />
       <PanelBody>
-        {status === "loading" || status === "idle" ? (
+        {status === "loading" ||
+        status === "idle" ||
+        (status === "ready" && !latestIn) ? (
           <RowSkeleton label="Loading your classes" />
         ) : status === "error" ? (
           <InlineError

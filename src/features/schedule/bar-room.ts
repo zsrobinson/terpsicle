@@ -18,9 +18,10 @@ import {
 // never a fixed breakpoint (round 16): what doesn't fit gives way in turn,
 // by level, `data-bar-crowd` on <html> as every level up to it ("1 2 3"),
 // which the CSS reads as `[:root[data-bar-crowd~='3']_&]`: the scheduler's
-// credits (1), the Early access chip (2), the product tabs for the product
-// menu (3), Feedback's word (4), a signed-out "Sign in"'s word (6) and the
-// wordmark's (7); 5 is unused. A bar without schedule tabs takes the least level
+// credits (1), the Early access chip and the problem count's words (2), the
+// product tabs for the product menu (3), Feedback's word (4), a signed-out
+// "Sign in"'s word below 1024px only (6: from there it keeps it, review
+// round 18) and the wordmark's (7); 5 is unused. A bar without schedule tabs takes the least level
 // at which all of it shows whole (~/components/app-bar); a tablet's
 // scheduler, its plans control's order (./plans-menu). Here, from 1024px,
 // the schedule tabs get the room first: everything else gives way before a
@@ -321,10 +322,11 @@ export function useStripLayout(
     // The strip's room at every step of the term's order, then at every
     // level with the term's fold, the bar drawn at each in turn within
     // this layout pass: nothing paints.
-    // The problem count's slot as one control, 28px, whatever its words: it
-    // takes them by the window's width alone (from 1280 and 1536px), and
-    // the term mustn't give way to them, or a wider window would show less
-    // of it (the owner, review round 16).
+    // The problem count's slot as one control, 28px, whatever its words: a
+    // count's come and go with the level (its words fold at 2, review round
+    // 18), "No problems"'s by the window's width (from 1280px), and the
+    // term mustn't give way to them, or a wider window would show less of
+    // it (the owner, review round 16).
     const problems = bar?.querySelector<HTMLElement>("[data-problems-slot]");
     const words = () =>
       Math.max(0, (problems?.getBoundingClientRect().width ?? 0) - ICON);

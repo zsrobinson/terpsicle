@@ -39,7 +39,7 @@ import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
-import { optionLabel, statsLine } from "./labels";
+import { optionLabel, statsPhrases } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
 import { useGenerateRun } from "./run-store";
 import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
@@ -133,22 +133,30 @@ function SameTimes({ others }: { others: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const n = others.length;
   return (
-    <div className="text-muted text-xs">
-      {n === 1 ? "1 other section meets" : `${n} other sections meet`} at the
-      same times ·{" "}
-      <WithTooltip
-        label={open ? "Hide the section numbers" : "Show the section numbers"}
-      >
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto p-0 text-xs"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Hide" : "Show"}
-        </Button>
-      </WithTooltip>
+    <div className="overflow-hidden text-muted text-xs">
+      {/* Between whole phrases only (R-E): "meet at the same / times ·
+          Show" at 320px (review round 18). */}
+      <PhraseLine
+        phrases={[
+          `${n === 1 ? "1 other section meets" : `${n} other sections meet`} at the same times`,
+          <WithTooltip
+            key="show"
+            label={
+              open ? "Hide the section numbers" : "Show the section numbers"
+            }
+          >
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-xs"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? "Hide" : "Show"}
+            </Button>
+          </WithTooltip>,
+        ]}
+      />
       {open ? (
         <p className="mt-0.5">
           <span className="ident text-fg">{others.join(", ")}</span>. Rooms may
@@ -272,12 +280,15 @@ export function ResultDetails() {
       <PanelBody className="pb-6">
         <div className="px-4 pt-4 pb-4">
           <h2 className="emph-title text-base">{optionLabel(found.rank)}</h2>
-          <p className="tnum mt-1 text-sm text-muted">
-            {problems.length === 1
-              ? "1 problem"
-              : `${problems.length} problems`}{" "}
-            (vs {before} in {planName}) · {s.daysOnCampus}{" "}
-            {s.daysOnCampus === 1 ? "day" : "days"} on campus
+          {/* Between whole phrases only (R-E): "5 / days on campus" at
+              320px (review round 18). */}
+          <p className="tnum mt-1 overflow-hidden text-sm text-muted">
+            <PhraseLine
+              phrases={[
+                `${problems.length === 1 ? "1 problem" : `${problems.length} problems`} (vs ${before} in ${planName})`,
+                `${s.daysOnCampus} ${s.daysOnCampus === 1 ? "day" : "days"} on campus`,
+              ]}
+            />
           </p>
           <div className="mt-3 h-[88px]">
             <MiniWeek
@@ -287,11 +298,18 @@ export function ResultDetails() {
               marks={marks}
             />
           </div>
-          <p className="tnum mt-2 text-muted text-xs">
-            {s.firstClass !== null && s.lastClass !== null
-              ? `${formatTime(s.firstClass)} to ${formatTime(s.lastClass)} · `
-              : ""}
-            {statsLine(s)}
+          {/* "3.40 / average GPA" broke at 320px (review round 18). */}
+          <p className="tnum mt-2 overflow-hidden text-muted text-xs">
+            <PhraseLine
+              phrases={[
+                ...(s.firstClass !== null && s.lastClass !== null
+                  ? [
+                      `${formatTime(s.firstClass)} to ${formatTime(s.lastClass)}`,
+                    ]
+                  : []),
+                ...statsPhrases(s),
+              ]}
+            />
           </p>
           {why.length > 0 ? (
             <ul

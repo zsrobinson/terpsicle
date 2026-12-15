@@ -174,7 +174,7 @@ function ScheduleBarPlaceholder() {
       }
       arriving={
         <ProblemsSlot fill="loading">
-          <ProblemsSizer compact={false} wordsFrom="2xl" />
+          <ProblemsSizer compact={false} wordsFrom="fold" />
           <ProblemsPlaceholder />
         </ProblemsSlot>
       }

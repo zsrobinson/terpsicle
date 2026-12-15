@@ -77,8 +77,10 @@ export type FrameSnapshot = {
    * hour: the loading week paints at these when the schedule isn't read
    * yet, so its hour lines are where the loaded week keeps them
    * (docs/RULES.md, L2; review r11: 8am–5pm, then the plan's 8am–6pm).
+   * `untimed`: it had a section with no set time, so the loading week
+   * holds the No set time strip's room too (review round 18).
    */
-  hours?: { start: number; end: number };
+  hours?: { start: number; end: number; untimed?: true };
 };
 
 /** The slots whose widths the snapshot keeps (`FrameSnapshot.widths`). */
@@ -113,7 +115,7 @@ export const TERM_FOLDS = 2;
 /**
  * The bands where the bar's parts differ by CSS's breakpoints: a phone's;
  * from 768px, a tablet's (the scheduler's plans control); from 1024px,
- * where the plan tabs show; the problem count's words from 1536.
+ * where the plan tabs show; then the widths FIRST_BAR is measured at.
  */
 export type BarBand = "p" | "t" | "s" | "m" | "l" | "n" | "w" | "x";
 const BANDS: readonly BarBand[] = ["p", "t", "s", "m", "l", "n", "w", "x"];
@@ -121,7 +123,7 @@ const BANDS: readonly BarBand[] = ["p", "t", "s", "m", "l", "n", "w", "x"];
 /**
  * Which band `width` is in: a phone's, a tablet's from 768px, the plan
  * tabs from 1024, then 1100, 1280 ("No problems"'s words), 1360, 1536
- * (the problem count's words) and 1680.
+ * and 1680.
  */
 export function barBandOf(width: number): BarBand {
   if (width < 768) return "p";
@@ -191,57 +193,57 @@ export function barPageHere(): string {
 export const FIRST_BAR: Readonly<Record<string, number[]>> = {
   // "page:*": the page's in every band, where its bar has no breakpoint.
   // A shared plan's (two sections), for any shared link.
-  "shared:l": [1132.9, 1132.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
-  "shared:m": [1055.9, 1055.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
-  "shared:n": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
-  "shared:s": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
-  "shared:t": [1290.9, 1290.9, 1209.9, 816.9, 739.9, 739.9, 696.9, 0, 0],
-  "shared:w": [1254.9, 1254.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
-  "shared:x": [1618.9, 1618.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
+  "shared:l": [1254.9, 1254.9, 1415.9, 1100.9, 1023.9, 1023.9, 1023.9, 0, 0],
+  "shared:m": [1055.9, 1618.9, 1415.9, 1100.9, 1023.9, 1023.9, 1023.9, 0, 0],
+  "shared:n": [1618.9, 1618.9, 1415.9, 1100.9, 1023.9, 1023.9, 1023.9, 0, 0],
+  "shared:s": [1618.9, 1618.9, 1415.9, 1100.9, 1023.9, 1023.9, 1023.9, 0, 0],
+  "shared:t": [848.9, 1412.9, 1209.9, 816.9, 739.9, 739.9, 696.9, 0, 0],
+  "shared:w": [1447.9, 1618.9, 1415.9, 1100.9, 1023.9, 1023.9, 1023.9, 0, 0],
+  "shared:x": [1618.9, 1618.9, 1415.9, 1100.9, 1023.9, 1023.9, 1023.9, 0, 0],
   "chat:*": [910.9, 910.9, 829.9, 483.9, 406.9, 406.9, 363.9, 0, 0],
   "demo:l": [
-    1196.9, 1196.9, 1407.9, 1092.9, 1015.9, 1015.9, 972.9, 1408.9, 1001.9,
+    1546.9, 1246.9, 1407.9, 1092.9, 1015.9, 1015.9, 1015.9, 1408.9, 1001.9,
   ],
   "demo:m": [
-    1366.9, 1366.9, 1366.9, 1092.9, 1015.9, 1015.9, 972.9, 1352.9, 1001.9,
+    1366.9, 1366.9, 1366.9, 1092.9, 1015.9, 1015.9, 1015.9, 1352.9, 1001.9,
   ],
   "demo:n": [
-    1575.9, 1503.9, 1422.9, 1107.9, 1030.9, 1030.9, 987.9, 1408.9, 1001.9,
+    1697.9, 1625.9, 1422.9, 1107.9, 1030.9, 1030.9, 1030.9, 1408.9, 1001.9,
   ],
   "demo:p": [407.5, 407.5, 407.5, 407.5, 407.5, 407.5, 0, 0, 0],
   "demo:s": [
-    1290.9, 1290.9, 1290.9, 1092.9, 1015.9, 1015.9, 972.9, 1276.9, 1001.9,
+    1290.9, 1290.9, 1290.9, 1092.9, 1015.9, 1015.9, 1015.9, 1276.9, 1001.9,
   ],
   "demo:t": [1127.5, 1127.5, 1127.5, 883.5, 762.5, 762.5, 719.5, 806.5, 0],
   "demo:w": [
-    1333.9, 1333.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1408.9, 1001.9,
+    1526.9, 1625.9, 1422.9, 1107.9, 1030.9, 1030.9, 1030.9, 1408.9, 1001.9,
   ],
   "demo:x": [
-    1697.9, 1625.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1408.9, 1001.9,
+    1697.9, 1625.9, 1422.9, 1107.9, 1030.9, 1030.9, 1030.9, 1408.9, 1001.9,
   ],
   "missing:*": [910.9, 910.9, 829.9, 401.9, 324.9, 324.9, 281.9, 0, 0],
   "home:*": [965.9, 965.9, 884.9, 470.9, 393.9, 393.9, 350.9, 0, 0],
   "plan:*": [910.9, 910.9, 829.9, 481.9, 404.9, 404.9, 361.9, 0, 0],
   "reviews:*": [910.9, 910.9, 829.9, 510.9, 433.9, 433.9, 390.9, 0, 0],
   "schedule:l": [
-    1144.9, 1144.9, 1364.9, 1049.9, 972.9, 972.9, 929.9, 1286.9, 879.9,
+    1144.9, 1144.9, 1364.9, 1049.9, 972.9, 972.9, 972.9, 1286.9, 879.9,
   ],
   "schedule:m": [
-    1057.9, 1057.9, 1258.9, 962.9, 885.9, 885.9, 842.9, 1252.9, 879.9,
+    1057.9, 1057.9, 1258.9, 962.9, 885.9, 885.9, 885.9, 1252.9, 879.9,
   ],
   "schedule:n": [
-    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 987.9, 1286.9, 879.9,
   ],
   "schedule:p": [374.5, 374.5, 374.5, 374.5, 374.5, 374.5, 0, 0, 0],
   "schedule:s": [
-    1182.9, 994.9, 1182.9, 962.9, 885.9, 885.9, 842.9, 1176.9, 879.9,
+    1182.9, 994.9, 1182.9, 962.9, 885.9, 885.9, 885.9, 1176.9, 879.9,
   ],
   "schedule:t": [1116.5, 1116.5, 1116.5, 850.5, 729.5, 729.5, 686.5, 773.5, 0],
   "schedule:w": [
-    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 987.9, 1286.9, 879.9,
   ],
   "schedule:x": [
-    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+    1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 987.9, 1286.9, 879.9,
   ],
   "settings:*": [984.9, 984.9, 903.9, 489.9, 412.9, 412.9, 369.9, 0, 0],
   "signin:*": [972.9, 972.9, 891.9, 477.9, 400.9, 400.9, 357.9, 0, 0],
@@ -520,7 +522,9 @@ function applyBootHints(
         ? value
         : null;
     };
-    const long = width >= 1536;
+    // The problem count's words where the bar keeps its level 2 (review
+    // round 18), as `problemsKey` (~/features/schedule/top-bar).
+    const long = !folded.includes(2);
     // The picker's width in the term's fold (`termWidthKey`).
     const picker = px(fold >= 2 ? "term-s5" : fold === 1 ? "term-s" : "term-l");
     if (picker !== null && picker > 0 && !shared) {
@@ -645,7 +649,10 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
     onTheHour(hours.end) &&
     hours.start < hours.end
   )
-    out.hours = { start: hours.start, end: hours.end };
+    out.hours =
+      hours.untimed === true
+        ? { start: hours.start, end: hours.end, untimed: true }
+        : { start: hours.start, end: hours.end };
   return out;
 }
 

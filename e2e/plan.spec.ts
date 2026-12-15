@@ -197,6 +197,9 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
   page,
   isMobile,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   test.skip(isMobile, "a tablet's width, beside the sidebar");
   // Review round 14: at 768 the sidebar is held at 320px, leaving the board
   // 386px, and the summary's one row (GPA, Credits, GenEds at fixed widths)

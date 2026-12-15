@@ -199,3 +199,70 @@ test("when nothing fits, apply a suggested relaxation", async ({ page }) => {
       .getByRole("combobox", { name: "No classes before: any time" }),
   ).toBeVisible();
 });
+
+test("a result's lines are whole phrases, wrapping only between them, in the list and its details", async ({
+  page,
+}) => {
+  // Review round 18: at the 359px sidebar the results' second lines were
+  // cut ("1 hr 20 min gaps · Be…", "· CM…"), and at 320 the titles
+  // ("5 days · 12:30pm–4:45…") and the details broke inside a phrase
+  // ("5 / days on campus", "3.40 / average GPA", "meet at the same /
+  // times · Show"). R-E: phrases joined by "·" wrap whole (PhraseLine).
+  await page.getByRole("button", { name: "New schedule" }).click();
+  await page.getByRole("menuitem", { name: /Generate schedules/ }).click();
+  await page.getByRole("button", { name: "Generate schedules" }).click();
+  const results = page.getByRole("list", { name: "Generated schedules" });
+  await expect(results.getByRole("listitem").first()).toBeVisible();
+  await expect(results).toHaveAttribute("aria-busy", "false");
+  /** What's cut in `root`: text ending in "…", or a phrase over two lines. */
+  const faults = (selector: string) =>
+    page.locator(selector).evaluateAll((roots) =>
+      roots.flatMap((root) => [
+        ...[...root.querySelectorAll<HTMLElement>("*")]
+          .filter(
+            (el) =>
+              (el.textContent ?? "").trim() !== "" &&
+              el.getBoundingClientRect().width > 0 &&
+              el.scrollWidth > el.clientWidth + 1 &&
+              getComputedStyle(el).textOverflow === "ellipsis",
+          )
+          .map((el) => `cut: ${(el.textContent ?? "").trim().slice(0, 40)}`),
+        ...[...root.querySelectorAll<HTMLElement>("p, div, span")]
+          .filter((el) => {
+            // A line of phrases ("·") whose own words break across lines
+            // between two of its words, outside a PhraseLine's phrase.
+            if (el.closest("[data-phrase]")) return false;
+            if (!(el.textContent ?? "").includes("·")) return false;
+            const text = [...el.childNodes].filter(
+              (n) =>
+                n.nodeType === Node.TEXT_NODE &&
+                /\S \S/.test(n.textContent ?? ""),
+            );
+            return text.some((n) => {
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              return range.getClientRects().length > 1;
+            });
+          })
+          .map((el) => `broken: ${(el.textContent ?? "").trim().slice(0, 40)}`),
+      ]),
+    );
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(300);
+    expect(
+      await faults('[data-testid="generated-plan"]'),
+      `the list at ${width}px`,
+    ).toEqual([]);
+  }
+  await results.getByRole("button", { name: /^Option 2: / }).click();
+  await expect(page.getByRole("heading", { name: "Option 2" })).toBeVisible();
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(300);
+    expect(
+      await faults('[data-testid^="result-section-"], h2 + p, h2 ~ p'),
+      `the details at ${width}px`,
+    ).toEqual([]);
+  }
+});

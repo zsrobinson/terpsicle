@@ -105,7 +105,9 @@ import {
   GhostHint,
   PreviewHint,
   SearchHint,
+  UNTIMED_STRIP_HEIGHT,
   UntimedStrip,
+  untimedInSnapshots,
 } from "./strips";
 import { type CalendarView, useCalendarModel } from "./use-calendar-model";
 import {
@@ -215,6 +217,9 @@ export function Calendar() {
         // The hint's room from the first paint, as the loaded week holds
         // it (review r9: the grid dropped 36px as the plan came in).
         holdOverlayRoom
+        // And the No set time strip's, where the plan's snapshots say it
+        // will show (review round 18).
+        bottomHold={hours.untimed ? UNTIMED_STRIP_HEIGHT : 0}
       />
     );
   const empty = model.columns.every(
@@ -308,6 +313,7 @@ export function Calendar() {
       // Under the week: whether a class has set times is known only once its
       // department is in, and above the grid its arrival moved the week.
       bottom={<UntimedStrip sections={model.untimed} onOpen={openCourse} />}
+      bottomHold={untimedInSnapshots(current.plan) ? UNTIMED_STRIP_HEIGHT : 0}
     >
       {(layout) => (
         <Grid
@@ -332,21 +338,33 @@ export function Calendar() {
  * link's before its sections load), else 8am–5pm. Keeps the snapshot to
  * the open plan's (docs/RULES.md, L2).
  */
-function useWeekHours(current: CalendarView["current"]): HourRange {
+function useWeekHours(
+  current: CalendarView["current"],
+): HourRange & { untimed: boolean } {
   const [remembered] = useState(() => readFrame().hours);
   const own = useMemo(
     () => (current ? planHours(current.plan, current.blocks) : null),
     [current],
   );
+  // Whether "No set time" will show, from the same snapshots: the loading
+  // week holds its room too (review round 18).
+  const untimed = current ? untimedInSnapshots(current.plan) : null;
   const start = own?.start;
   const end = own?.end;
   useEffect(() => {
     if (start !== undefined && end !== undefined)
-      rememberFrame({ hours: { start, end } });
-  }, [start, end]);
-  return (
-    own ?? remembered ?? { start: MIN_CALENDAR_START, end: MIN_CALENDAR_END }
-  );
+      rememberFrame({
+        hours: untimed ? { start, end, untimed: true } : { start, end },
+      });
+  }, [start, end, untimed]);
+  if (own) return { ...own, untimed: untimed ?? false };
+  if (remembered)
+    return {
+      start: remembered.start,
+      end: remembered.end,
+      untimed: remembered.untimed === true,
+    };
+  return { start: MIN_CALENDAR_START, end: MIN_CALENDAR_END, untimed: false };
 }
 
 /**

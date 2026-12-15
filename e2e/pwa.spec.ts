@@ -267,6 +267,9 @@ test.describe("install prompt", () => {
       page,
       context,
     }) => {
+      // Pages loaded in a loop: three times the one journey's budget
+      // (scripts/e2e-budgets.ts).
+      test.slow();
       await watchesASeat(page);
       await expect(watchingToast(page)).toBeVisible({ timeout: 15_000 });
       const sheet = iphoneSetup(page);

@@ -50,14 +50,16 @@ const SIGN_IN_CLASS = cn(
   "w-whole max-md:min-h-7",
   // Its words wherever they fit, its icon alone, a square, only where they
   // truly don't (the owner, review round 15): under 430px, a phone's bar,
-  // and at a bar's level 6, where it needs the room
-  // (~/features/schedule/bar-room). The tooltip and
-  // screen readers keep the words. 28px, the bar's one control size
-  // (docs/RULES.md, L6) and the least a touch screen's bar gives a link
-  // (styles.css): its first paint's placeholder, a span the touch rule
-  // skips, is the same width as the link it becomes.
+  // and below 1024px at a bar's level 6, where the plans control needs the
+  // room (~/features/schedule/bar-room). From 1024px, where the plan tabs
+  // are, the signed-out bar's one way in keeps its word: a schedule goes
+  // into "N more" first (review round 18: "Sign in" a bare icon at 1024).
+  // The tooltip and screen readers keep the words. 28px, the bar's one
+  // control size (docs/RULES.md, L6) and the least a touch screen's bar
+  // gives a link (styles.css): its first paint's placeholder, a span the
+  // touch rule skips, is the same width as the link it becomes.
   "max-[430px]:w-7 max-[430px]:px-0",
-  "[:root[data-bar-crowd~='6']_&]:w-7 [:root[data-bar-crowd~='6']_&]:px-0",
+  "max-lg:[:root[data-bar-crowd~='6']_&]:w-7 max-lg:[:root[data-bar-crowd~='6']_&]:px-0",
 );
 
 export function AccountButton({
@@ -417,9 +419,9 @@ function SignInFace() {
     <>
       <LogIn
         aria-hidden="true"
-        className="hidden max-[430px]:block [:root[data-bar-crowd~='6']_&]:block"
+        className="hidden max-[430px]:block max-lg:[:root[data-bar-crowd~='6']_&]:block"
       />
-      <span className="max-[430px]:sr-only [:root[data-bar-crowd~='6']_&]:sr-only">
+      <span className="max-[430px]:sr-only max-lg:[:root[data-bar-crowd~='6']_&]:sr-only">
         Sign in
       </span>
     </>

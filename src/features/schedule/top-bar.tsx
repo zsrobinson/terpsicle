@@ -20,7 +20,7 @@ import {
 import { SCHEDULE_PATH } from "~/core/routing";
 import { ScheduleShare } from "~/features/share/schedule-share";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
-import { rememberWidth, type SlotWidth } from "~/lib/boot-hints";
+import { crowdFolds, rememberWidth, type SlotWidth } from "~/lib/boot-hints";
 import { useCatalog } from "~/state/catalog-store";
 import { useCampus } from "~/state/data-hooks";
 import {
@@ -237,15 +237,15 @@ function useRememberedWidth(
 }
 
 /**
- * Which of the problem count's shapes the window shows: a phone's (below
+ * Which of the problem count's shapes the bar shows: a phone's (below
  * 768px, the head script's too), the glyph and number (or a quiet "No
- * problems", with its words from 1280px), or words from 1536px. By the
- * window's width alone, as the head script picks it (~/lib/boot-hints).
+ * problems", with its words from 1280px) where the bar has folded its level
+ * 2, or its words (review round 18). As the head script picks it
+ * (~/lib/boot-hints), from the same level.
  */
 const problemsKey = (): SlotWidth => {
-  const width = window.innerWidth;
-  if (width < 768) return "problems-c";
-  return width >= 1536 ? "problems-l" : "problems-s";
+  if (window.innerWidth < 768) return "problems-c";
+  return crowdFolds().includes(2) ? "problems-s" : "problems-l";
 };
 
 /**
@@ -336,15 +336,15 @@ function ProblemsButton({ compact }: { compact: boolean }) {
     // keeps a two-digit count's room (`ProblemsSizer`), the count at its
     // end, and nothing drawn before (round 15: the bar is the window's
     // width and the schedules', not what this load has shown). The glyph's
-    // below 1536px, where the term's plans need the room (as for the
-    // credits), and its words are its name and in its tooltip
+    // where the bar folds its level 2, the term's plans needing the room
+    // (as for the credits), and its words are its name and in its tooltip
     // (ProblemsSlot); "No problems" says its words wherever they fit.
     <ProblemsSlot ref={slot} fill={fill}>
       <div
         data-problems-room=""
         className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1]"
       >
-        <ProblemsSizer compact={compact} wordsFrom="2xl" always={counted} />
+        <ProblemsSizer compact={compact} wordsFrom="fold" always={counted} />
         {shows ? (
           <ProblemsStatus
             held
@@ -352,7 +352,7 @@ function ProblemsButton({ compact }: { compact: boolean }) {
             counts={counts}
             checking={checking}
             compact={compact}
-            wordsFrom="2xl"
+            wordsFrom="fold"
             shortcut={tabById("problems").shortcut}
             onOpen={() => openTab("problems", "click")}
           />

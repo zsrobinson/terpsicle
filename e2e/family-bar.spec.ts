@@ -58,6 +58,9 @@ async function openNames(page: Page) {
 test("every page marks its product in the bar and says where you are", async ({
   page,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   for (const [path, current, where] of [
     ["/reviews", "Reviews", null],
     ["/chat", "Chat", null],

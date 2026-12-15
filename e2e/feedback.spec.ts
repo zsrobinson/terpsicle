@@ -369,3 +369,51 @@ test("every button in the sheet is one height", async ({ page, isMobile }) => {
     heights.join(", "),
   ).toEqual(new Set(["32"]));
 });
+
+test("the context line's dots sit as far from the words after them as before", async ({
+  page,
+  isMobile,
+}) => {
+  // Review round 18: "Schedule ·  /schedule", a double space after each
+  // "·" (a no-break space before it, the slot's empty rest after).
+  test.skip(isMobile, "one line, drawn alike in the drawer");
+  await openDemo(page);
+  await openSheet(page);
+  const line = page.getByTestId("feedback-context-line");
+  await expect(line.locator("[data-phrase]").nth(1)).toBeVisible();
+  const sides = await line.evaluate((el) => {
+    const box = (node: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    const phrases = [...el.querySelectorAll<HTMLElement>("[data-phrase]")];
+    return phrases.slice(1).flatMap((phrase, i) => {
+      const before = phrases[i];
+      const slot = phrase.firstElementChild;
+      const after = slot?.nextSibling;
+      if (!before || !slot || !after) return [];
+      // The dot alone, its spaces trimmed by the slot's line.
+      const text = slot.firstChild;
+      if (!text) return [];
+      const range = document.createRange();
+      const at = (text.textContent ?? "").indexOf("·");
+      range.setStart(text, at);
+      range.setEnd(text, at + 1);
+      const dot = range.getBoundingClientRect();
+      const words = before.lastChild ?? before;
+      // Same row only: a dot that leads a row is clipped out of sight.
+      if (Math.abs(box(words).top - dot.top) > 4) return [];
+      return [
+        Math.round(dot.left - box(words).right),
+        Math.round(box(after).left - dot.right),
+      ];
+    });
+  });
+  expect(sides.length).toBeGreaterThan(1);
+  for (let i = 0; i < sides.length; i += 2)
+    expect(
+      Math.abs((sides[i] ?? 0) - (sides[i + 1] ?? 0)),
+      `space before and after a dot: ${sides.join(", ")}`,
+    ).toBeLessThanOrEqual(1);
+});

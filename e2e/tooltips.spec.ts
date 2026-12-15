@@ -373,6 +373,9 @@ function coverage(trigger: Locator): Promise<string[]> {
 test("a course's facts tooltips cover none of its controls", {
   tag: "@critical",
 }, async ({ page, isMobile }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   test.skip(isMobile, "the desktop sidebar");
   await page.setViewportSize({ width: 1280, height: 800 });
   const tip = page.getByRole("tooltip");

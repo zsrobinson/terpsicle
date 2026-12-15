@@ -772,3 +772,60 @@ test("the list resizes like the other workbenches' sidebars, and keeps its width
   await handle.dblclick();
   await expect.poll(widthOf).toBe(360);
 });
+
+test("a room whose newest message came back as nothing is one line from the list's first frame", async ({
+  page,
+  isMobile,
+}, info) => {
+  // Review round 18: a preview's rooms start empty over a shared database,
+  // so the unread counts say a room has messages and its newest comes back
+  // as nothing: its row kept a second line of nothing, 54px, not 36.
+  test.skip(isMobile, "the list beside the room");
+  test.slow();
+  const { course, section } = courseFor(info);
+  const room = `${TERM}:${course}:${section}`;
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.route("**/api/chat/unread", (route) =>
+    route.fulfill({
+      json: {
+        rooms: [
+          {
+            room,
+            courseCode: course,
+            lastSeq: 3,
+            unread: 0,
+            lastMessageAt: new Date(Date.now() - 3_600_000).toISOString(),
+            muted: false,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/chat/latest", async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    await route.fulfill({ json: { latest: [] } });
+  });
+  // The row's every height, from the frame it's first drawn.
+  await page.addInitScript((id) => {
+    const seen: number[] = [];
+    (window as unknown as { __heights: number[] }).__heights = seen;
+    const look = () => {
+      const row = document.querySelector(`[data-room-row="${id}"]`);
+      const h = row ? Math.round(row.getBoundingClientRect().height) : 0;
+      if (h > 0 && seen.at(-1) !== h) seen.push(h);
+      if (performance.now() < 10_000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, room);
+  await page.goto("/chat");
+  await expect(page.locator(`[data-room-row="${room}"]`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(1500);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __heights: number[] }).__heights,
+    ),
+  ).toEqual([36]);
+});

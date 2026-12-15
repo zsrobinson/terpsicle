@@ -17,7 +17,7 @@ import {
   Undated,
   WeekSummary,
 } from "./sidebar";
-import { WEEK_NAV_REM, WeekNav } from "./todo-bar";
+import { useWeekNavInBar, WEEK_NAV_REM, WeekNav } from "./todo-bar";
 import type { ViewProps } from "./todo-lists";
 import { openItemDetails } from "./workbench-store";
 
@@ -125,14 +125,16 @@ export function PhoneWeek({
     ...props,
     openDetails: (item) => openItemDetails(item.uid),
   };
-  // At large text the bar has room for the week's dates alone: Back, Today
-  // and Ahead lead the page instead (./todo-bar).
+  // At large text, or where the bar has room for the week's dates alone
+  // (a 320px phone signed in), Back, Today and Ahead lead the page instead
+  // (./todo-bar).
   const roomy = useViewportFitsRem(WEEK_NAV_REM);
+  const inBar = useWeekNavInBar((s) => s.inBar);
   return (
     // The band, then the week in its own scroll area under it. A short
     // screen scrolls the whole canvas instead (band and week together).
     <div className="flex min-h-0 flex-1 flex-col [@media(max-height:35rem)]:flex-none">
-      {roomy ? null : (
+      {roomy && inBar ? null : (
         <div className="flex shrink-0 px-3 pt-3">
           <WeekNav anchor={anchor} className="max-md:h-10" />
         </div>

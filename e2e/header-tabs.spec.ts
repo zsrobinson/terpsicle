@@ -722,6 +722,9 @@ function barControls(page: Page) {
 test("the save dot sits just before Share, its neighbour, never between two words", {
   tag: "@critical",
 }, async ({ page }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   // Review round 11: "14 problems ● 25 credits" at 1920 read the dot as a
   // bullet between the two; round 12: "25 credits ●", 8px after the
   // credits and 8px before Share, still read as the credits' mark.
@@ -2027,10 +2030,15 @@ test("the problems slot is never blank: an empty schedule's is its quiet check",
   for (const width of [1024, 1280, 1440, 1536, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.mouse.move(width / 2, 600);
-    // Its slot is decided by the window's width before the first paint
-    // and holds for the load (round 15's Screens): in a term with counts
-    // (the demo's), a count's shapes, its words from 1536px.
-    const folded = width < 1536;
+    // Its slot is decided before the first paint and holds for the load
+    // (round 15's Screens): in a term with counts (the demo's), a count's
+    // shapes, its words where the bar keeps its level 2 (review round 18:
+    // from 1536px by width alone, "7" beside 239px of empty bar at 1280).
+    const folded = await page.evaluate(() =>
+      (document.documentElement.getAttribute("data-bar-crowd") ?? "")
+        .split(" ")
+        .includes("2"),
+    );
     await expect
       .poll(() => problemsDrawn(page), { message: `${width}px` })
       .toEqual(
@@ -2144,8 +2152,9 @@ async function openSchedule(page: Page, name: string) {
       await strip(page)
         .getByRole("button", { name: /^\d+ more schedules?/ })
         .click({ timeout: 2000 });
-    // The main schedule's item says so to a screen reader.
-    const item = page.getByRole("menuitem").filter({ hasText: pattern });
+    // The main schedule's item says so to a screen reader. A pick-one
+    // list: the open one checked (review round 18).
+    const item = page.getByRole("menuitemradio").filter({ hasText: pattern });
     await expect(item).toHaveCount(1, { timeout: 2000 });
     await item.click({ timeout: 2000 });
     await expect(
@@ -2319,6 +2328,9 @@ test("signed in, the other pages name their products and keep Feedback's word wh
 test("a narrow bar says Sign in in words where they fit", {
   tag: "@critical",
 }, async ({ page }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   // Review round 15, the owner: "words whenever they fit, icon alone only
   // where they truly don't, with its accessible name and tooltip. If
   // 768–1023 has room for 'Sign in', show it." At 768 the word and the
@@ -2451,6 +2463,102 @@ test("two schedules at 1024, signed out: the open one's tab shows whole on every
       bar(page).locator("[data-bar-menu] button svg[aria-label=Terpsicle]"),
     ).toBeVisible();
   }
+});
+
+test("the problem count says its words wherever the bar has room for them, not from 1536px", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 18: the count's words came by the window's width alone,
+  // from 1536px: "7" beside 239px of empty bar at 1280, "1 note" a bare
+  // icon beside 291px at 1440. They fold with the Early access chip, at
+  // the bar's level 2, where the room for the longest count up to 99 isn't
+  // there; the slot keeps that room, so a switch still moves nothing.
+  await demoBar(page, 1280);
+  for (const width of [1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    const count = bar(page)
+      .locator("[data-problems-slot] button")
+      .filter({ visible: true })
+      .first();
+    await expect(count, `${width}px`).toHaveAttribute(
+      "aria-label",
+      /^\d+ problems?/,
+      { timeout: LOAD },
+    );
+    // Its words drawn, not its number alone.
+    await expect
+      .poll(
+        () =>
+          count.evaluate((el) =>
+            [...el.querySelectorAll("span")]
+              .filter((s) => s.checkVisibility({ visibilityProperty: true }))
+              .map((s) => s.textContent)
+              .join(""),
+          ),
+        { message: `${width}px` },
+      )
+      .toMatch(/problems?/);
+  }
+});
+
+test("from 1024px a signed-out bar's Sign in keeps its word; a schedule goes into N more first", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 18: at 1024 signed out with two schedules "Sign in" was an
+  // icon alone, the bar's one way in. The primary action keeps its word.
+  test.setTimeout(180_000);
+  await sevenSchedules(page, 1024);
+  for (const width of [1024, 1100]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(width / 2, 600);
+    const signIn = bar(page).getByRole("link", { name: "Sign in" });
+    await expect(signIn, `${width}px`).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          signIn.evaluate((el) =>
+            [...el.querySelectorAll("span")].some(
+              (s) =>
+                s.textContent === "Sign in" &&
+                s.checkVisibility({ visibilityProperty: true }) &&
+                s.getBoundingClientRect().width > 20,
+            ),
+          ),
+        { message: `${width}px` },
+      )
+      .toBe(true);
+    expect(await lesserThanCutNames(page), `${width}px`).toEqual([]);
+  }
+});
+
+test("the overflow's menu marks the open schedule, checked and in medium", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 18: the menu listed the schedules behind "N more" alike,
+  // nothing saying which was open (C3: selected is the hover's fill and
+  // medium weight; a menu's pick checked).
+  test.setTimeout(180_000);
+  await sevenSchedules(page, 1024);
+  const name = "Engineering heavy option (copy)";
+  await openSchedule(page, name);
+  await strip(page)
+    .getByRole("button", { name: /^\d+ more schedules?/ })
+    .click();
+  const items = page.locator("[role=menuitem], [role=menuitemradio]");
+  await expect(items.first()).toBeVisible();
+  const open = items.filter({ hasText: name });
+  await expect(open).toHaveCount(1);
+  await expect(open).toHaveAttribute("aria-checked", "true");
+  expect(await open.evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
+    "500",
+  );
+  // The rest unchecked, in the regular weight.
+  const others = items.filter({ hasNotText: name });
+  expect(await others.count()).toBeGreaterThan(0);
+  for (const item of await others.all())
+    await expect(item).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
 });
 
 test("seven schedules: load, reload, a resize back and coming back draw the same bar", {
@@ -2613,9 +2721,10 @@ test("switching schedules never moves a tab, one with no problems among them", {
   // 212 at 1100), and moved back on the next switch. The owner: the count
   // keeps its slot, so switching schedules never moves the tabs at any
   // width.
-  // From 1536px the count has its words, "6 problems · 1 note": its slot
-  // keeps the longest a count up to 99 runs to there, so their first draw
-  // moves nothing either, nor a reload (the owner, round 13).
+  // Where the bar keeps its level 2 the count has its words, "6 problems ·
+  // 1 note": its slot keeps the longest a count up to 99 runs to there, so
+  // their first draw moves nothing either, nor a reload (the owner, round
+  // 13).
   test.setTimeout(420_000);
   // The reviewer's three, this browser's own so a reload keeps them: a
   // schedule with problems and a note, a copy, and an empty one with a

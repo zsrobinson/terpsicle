@@ -77,6 +77,24 @@ export function weekTitle(first: IsoDate, today: IsoDate): string {
     : `${span}, ${last.slice(0, 4)}`;
 }
 
+/**
+ * The week's dates in fewer letters, for a phone's bar where the whole
+ * range doesn't fit beside Back, Today and Ahead: "Dec 14–20",
+ * "Nov 30–Dec 6" across a month, the year as `weekTitle` adds it. Never cut with
+ * "…" instead (review round 18: "Dec 14 – Dec…" at 375px).
+ */
+export function weekTitleShort(first: IsoDate, today: IsoDate): string {
+  const last = addDays(first, 6);
+  const day = (date: IsoDate) => Number(date.slice(8, 10));
+  const span =
+    first.slice(0, 7) === last.slice(0, 7)
+      ? `${formatShortDate(first)}\u2013${day(last)}`
+      : `${formatShortDate(first)}\u2013${formatShortDate(last)}`;
+  return last.slice(0, 4) === today.slice(0, 4)
+    ? span
+    : `${span}, ${last.slice(0, 4)}`;
+}
+
 /** "Mon, Sep 28". */
 export function shortDayLabel(date: IsoDate): string {
   return `${SHORT[weekdayOf(date)]}, ${formatShortDate(date)}`;

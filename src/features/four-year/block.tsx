@@ -594,7 +594,15 @@ export function EntryBlock({
     settled ? (
       "– cr"
     ) : (
-      <Skeleton className="inline-block h-3 w-8 align-middle" />
+      // As wide as the one-digit count it most likely turns into ("4 cr"),
+      // so the title beside it keeps its width (review round 18: a 32px
+      // bar, then "4 cr" at 22px, 10px moving at 1s).
+      <span className="inline-grid align-middle *:[grid-area:1/1]">
+        <span aria-hidden="true" className="invisible">
+          0 cr
+        </span>
+        <Skeleton className="h-3 w-full self-center" />
+      </span>
     )
   ) : range && range.min !== range.max ? (
     `${range.min}–${range.max} cr`

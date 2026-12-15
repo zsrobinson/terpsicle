@@ -79,6 +79,14 @@ describe("frameSnapshotOf", () => {
     expect(frameSnapshotOf({ hours: { start: 480, end: 1080 } })).toEqual({
       hours: { start: 480, end: 1080 },
     });
+    // And whether the week had a section with no set time (review round
+    // 18), only as true.
+    expect(
+      frameSnapshotOf({ hours: { start: 480, end: 1200, untimed: true } }),
+    ).toEqual({ hours: { start: 480, end: 1200, untimed: true } });
+    expect(
+      frameSnapshotOf({ hours: { start: 480, end: 1200, untimed: "yes" } }),
+    ).toEqual({ hours: { start: 480, end: 1200 } });
     for (const hours of [
       { start: 490, end: 1080 },
       { start: 1080, end: 480 },
@@ -151,9 +159,10 @@ describe("the head script", () => {
     expect(at("/schedule?plan=abc")).toBe("first");
     localStorage.setItem(SIGNED_IN_KEY, "1");
     expect(at("/schedule")).toBe("empty");
-    // The width it last had wins, once there is one: at 1024px the glyph
-    // and number's shape ("No problems"'s words wait for 1280px).
-    rememberFrame({ widths: { "problems-s": 60 } });
+    // The width it last had wins, once there is one: at 1024px, the bar
+    // not folded, the words' shape (round 18: the words fold with the
+    // chip, fold 2, not at a width).
+    rememberFrame({ widths: { "problems-l": 60 } });
     expect(at("/schedule")).toBe("w");
     // An older visit's 0, from when an empty schedule held nothing: a
     // first visit's room.

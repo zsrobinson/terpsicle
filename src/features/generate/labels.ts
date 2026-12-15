@@ -55,6 +55,11 @@ export function seatsShortLabel(stats: PlanStats): string | null {
 
 /** "16 credits · ★ 4.1 average · 3.21 average GPA · Fewest seats: 3 open" */
 export function statsLine(stats: PlanStats): string {
+  return statsPhrases(stats).join(" · ");
+}
+
+/** `statsLine`'s phrases, for a line that wraps only between them (R-E). */
+export function statsPhrases(stats: PlanStats): string[] {
   const parts = [countWords(stats.credits, "credit")];
   if (stats.avgRating !== null)
     parts.push(`★ ${stats.avgRating.toFixed(1)} average`);
@@ -62,7 +67,7 @@ export function statsLine(stats: PlanStats): string {
     parts.push(`${stats.avgGpa.toFixed(2)} average GPA`);
   const seats = seatsLabel(stats);
   if (seats) parts.push(seats);
-  return parts.join(" · ");
+  return parts;
 }
 
 /** "ENGL101 9020 MF 11am", "ENGL101 9009 Tu 12:30pm, Th online" */

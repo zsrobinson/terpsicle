@@ -295,6 +295,9 @@ test("a Reviews page names its product in the sidebar, and every product keeps i
 test("a signed-in visitor never sees the signed-out copy, from the first paint", async ({
   page,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   // Watches the page from its first byte: the server's HTML, hydration, and
   // /api/me's answer. Anything that offers signing in is signed-out copy.
   await page.addInitScript(() => {

@@ -543,6 +543,9 @@ for (const width of [320, 360, 480]) {
   test(`the facts card wraps no fact alone at the ${width}px sidebar`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
+    // Pages loaded in a loop: three times the one journey's budget
+    // (scripts/e2e-budgets.ts).
+    test.slow();
     test.skip(isMobile, "the desktop sidebar's widths");
     await page.setViewportSize({ width: 1280, height: 900 });
     for (const code of ["CMSC351", "CMSC131"]) {
@@ -558,6 +561,9 @@ for (const width of [375, 390]) {
   test(`the facts card wraps no fact alone on a ${width}px phone`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
+    // Pages loaded in a loop: three times the one journey's budget
+    // (scripts/e2e-budgets.ts).
+    test.slow();
     test.skip(!isMobile, "a phone's width");
     await page.setViewportSize({ width, height: 800 });
     for (const code of ["CMSC351", "CMSC131"]) {

@@ -25,6 +25,8 @@ import {
   ActionMenu,
   ActionMenuGroup,
   ActionMenuItem,
+  ActionMenuRadioGroup,
+  ActionMenuRadioItem,
 } from "~/ui/action-menu";
 import { buttonVariants } from "~/ui/button";
 import { FIELD_CLASS } from "~/ui/input";
@@ -640,18 +642,23 @@ function OverflowMenu({
         </button>
       }
     >
-      {plans.map((p) => (
-        <ActionMenuItem
-          key={p.id}
-          icon={p.id === mainId ? <MainPlanMark /> : undefined}
-          onSelect={() => onOpen(p.id)}
-        >
-          {p.name}
-          {p.id === mainId ? (
-            <span className="sr-only">, your main schedule</span>
-          ) : null}
-        </ActionMenuItem>
-      ))}
+      {/* A pick-one list: the open schedule, where it's one of these,
+          checked and in medium, as every menu marks what's picked (C3;
+          review round 18: nothing said which was open). */}
+      <ActionMenuRadioGroup value={open?.id ?? ""} onValueChange={onOpen}>
+        {plans.map((p) => (
+          <ActionMenuRadioItem
+            key={p.id}
+            value={p.id}
+            icon={p.id === mainId ? <MainPlanMark /> : undefined}
+          >
+            {p.name}
+            {p.id === mainId ? (
+              <span className="sr-only">, your main schedule</span>
+            ) : null}
+          </ActionMenuRadioItem>
+        ))}
+      </ActionMenuRadioGroup>
     </ActionMenu>
   );
 }

@@ -28,7 +28,14 @@ export function PhraseLine({
       {phrases.map((phrase, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: phrases are positional
         <span key={i} data-phrase="" className="whitespace-nowrap">
-          <span className="inline-block w-3">{i > 0 ? "\u00a0· " : null}</span>
+          {/* The dot centred in its slot, as much room on each side: a
+              no-break space before it and the slot's rest after it read as
+              a double space after "·" (review round 18: "Schedule ·  /
+              schedule"). The spaces are for a screen reader; the slot's
+              line trims them. */}
+          <span data-phrase-sep="" className="inline-block w-3 text-center">
+            {i > 0 ? " · " : null}
+          </span>
           {phrase}
         </span>
       ))}

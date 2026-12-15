@@ -245,6 +245,9 @@ test("phone: one column, Now first, then Next", async ({ page, isMobile }) => {
 });
 
 test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   test.skip(isMobile, "phones reach Home from the tab bar");
   for (const path of ["/reviews", "/todo"]) {
     await page.goto(path);
@@ -382,4 +385,96 @@ test("signed in: this week by class, checked off with Undo", async ({
     column(page, "now").locator('[data-slot="empty-state"]'),
   ).toBeVisible();
   await expect(callout(page, "sign-in")).toHaveCount(0);
+});
+
+test("the four-year plan's row is its loaded height from the first frame", async ({
+  page,
+}) => {
+  // Review round 18: signed in at 1280, "104 of 120 credits" over its bar
+  // came 26px tall where a 12px placeholder was, the row moving 7px, and
+  // "No problems" came 106px wide where its placeholder was 96.
+  test.slow();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withDemoPlans(page);
+  // A four-year plan on this device, from Plan's empty sample.
+  await page.goto("/plan");
+  await page.getByLabel("I started at UMD in").click();
+  await page.getByRole("option", { name: "Fall 2025" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
+  await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  // The catalog a while after the first frame, as a slow connection has it.
+  await page.route("**/data/**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: Record<string, string[]> = {};
+    (window as unknown as { __rows: typeof seen }).__rows = seen;
+    const look = () => {
+      for (const name of ["Four-year plan", "Spring 2027 Next"]) {
+        const section = [...document.querySelectorAll("section")].find((s) =>
+          s.querySelector("h2, h3")?.textContent?.trim().startsWith(name),
+        );
+        const row = section?.querySelector("li");
+        if (!row) continue;
+        const r = row.getBoundingClientRect();
+        const trail = row.lastElementChild?.getBoundingClientRect();
+        // Its height and its trail's: their words' width is the figure's.
+        const now = `${Math.round(r.height)} ${trail ? Math.round(trail.height) : 0}`;
+        seen[name] ??= [];
+        const list = seen[name];
+        if (list.at(-1) !== now) list.push(now);
+      }
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/home");
+  await expect(section(page, "Four-year plan")).toContainText(/credits/, {
+    timeout: 15_000,
+  });
+  await expect(section(page, "Spring 2027 Next")).toContainText(
+    /\d+ problems?|No problems/,
+  );
+  await page.waitForTimeout(500);
+  const rows = await page.evaluate(
+    () => (window as unknown as { __rows: Record<string, string[]> }).__rows,
+  );
+  expect(rows["Four-year plan"], "the four-year plan's row").toHaveLength(1);
+});
+
+test("from 1024px the bar's end is one width whatever the bar has folded", async ({
+  page,
+}) => {
+  // Screens, round 18: "/home · offline · desktop · light" had the bar's end
+  // grow 77px at 407 ms. The first paint folded Sign in's word (fold 6) and
+  // the account's place took the icon's width, then the bar had the room and
+  // it took the word's. From 1024px Sign in keeps its word (R-E's primary
+  // action), so no fold the bar comes to can move the end.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The account never answers: its place stays held.
+  await page.route("**/api/me*", () => new Promise(() => {}));
+  await page.goto("/home");
+  const end = page.locator("[data-bar-end]").first();
+  await expect(page.getByTestId("account-placeholder")).toBeVisible();
+  const widthWith = (crowd: string | null) =>
+    end.evaluate((el, crowd) => {
+      const root = document.documentElement;
+      if (crowd === null) root.removeAttribute("data-bar-crowd");
+      else root.setAttribute("data-bar-crowd", crowd);
+      return Math.round(el.getBoundingClientRect().width);
+    }, crowd);
+  const open = await widthWith(null);
+  expect(await widthWith("6")).toBe(open);
+  expect(await widthWith("1 2 3 6")).toBe(open);
 });

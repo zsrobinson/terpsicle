@@ -193,8 +193,9 @@ function PlanList({
           )}
           trail={
             catalog === undefined || (catalog && campus === undefined) ? (
-              // The badge's own size (~/ui/badge), so it lands in place.
-              <Skeleton className="h-5 w-24" />
+              // The badge's own size (~/ui/badge), as wide as "No problems"
+              // (106px), so it lands in place (review round 18: 96 → 106).
+              <Skeleton className="h-5 w-26.5" />
             ) : counts ? (
               // The bar's look for the same count: amber for warnings,
               // quiet when there's nothing to fix.

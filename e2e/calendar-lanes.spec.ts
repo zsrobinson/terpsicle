@@ -325,6 +325,9 @@ for (const width of [390, 768, 1024, 1280, 1440, 1920])
   test(`no block says a piece of its kind, at ${width}px`, {
     tag: width < 600 ? "@phone" : "@critical",
   }, async ({ page, isMobile }) => {
+    // Pages loaded in a loop: three times the one journey's budget
+    // (scripts/e2e-budgets.ts).
+    test.slow();
     test.skip(isMobile !== width < 600, "one project per width");
     for (const height of [900, 560]) {
       await page.setViewportSize({ width, height });
@@ -416,6 +419,9 @@ test("a block with one line shows its code alone, its label saying the kind", as
 test("the No set time strip never covers the week's last class as it opens", async ({
   page,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   const evening = encodeShare({
     v: 1,
     termId: "202701",
@@ -441,4 +447,72 @@ test("the No set time strip never covers the week's last class as it opens", asy
       `ENGL101's bottom at ${width}px, above the strip at ${stripTop}`,
     ).toBeLessThanOrEqual(stripTop + 0.5);
   }
+});
+
+// Review round 18: on a first load "No set time: ENGL393 ESM1 · online"
+// still covered ENGL101's 6:30pm class (strip top y868, class end y883).
+// The saved schedule's snapshots fit the hours from the first frame, so
+// when the departments came, with the classes and the strip, nothing the
+// room was taken on had changed, and the strip floated over the last of
+// them. A strip that would cover a class as the week shows takes its room
+// whenever it comes.
+test("the No set time strip that comes after the week's hours still covers none of its classes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Mock mode's data over HTTP, so the hold below reaches it.
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  const evening = encodeShare({
+    v: 1,
+    termId: "202701",
+    sections: ["CMSC351-0101", "ENGL101-0702", "ENGL393-0312"],
+  });
+  await page.goto(`/schedule?plan=${evening}`);
+  await page.getByRole("button", { name: "Save a copy" }).click();
+  await page.waitForURL((url) => !url.searchParams.has("plan"));
+  // Its own schedule now, the hours in its snapshots; the departments a
+  // while after the first frame.
+  await page.route("**/data/catalog/*/dept/**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  // Where the hours' last line is, every frame: the strip's room taken
+  // from the first, so the hours hold still as the departments come.
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { __lines: number[] }).__lines = seen;
+    const look = () => {
+      const label = [
+        ...document.querySelectorAll("[data-calendar-scroll] *"),
+      ].find(
+        (el) => el.children.length === 0 && el.textContent?.trim() === "7pm",
+      );
+      const y = label ? Math.round(label.getBoundingClientRect().top) : 0;
+      if (y > 0 && seen.at(-1) !== y) seen.push(y);
+      if (performance.now() < 8000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.reload();
+  const lowest = page
+    .locator('[data-calendar-scroll] [data-course="ENGL101"]')
+    .first();
+  await expect(lowest).toBeVisible({ timeout: 20_000 });
+  const strip = page.locator("[data-bottom-strip]");
+  await expect(strip).toContainText("ENGL393");
+  await page.evaluate(() => document.fonts.ready);
+  const stripTop = (await strip.boundingBox())?.y ?? 0;
+  const box = await lowest.boundingBox();
+  expect(
+    (box?.y ?? 0) + (box?.height ?? 0),
+    `ENGL101's bottom, above the strip at ${stripTop}`,
+  ).toBeLessThanOrEqual(stripTop + 0.5);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __lines: number[] }).__lines,
+    ),
+    "the 7pm line, as the departments came",
+  ).toHaveLength(1);
 });

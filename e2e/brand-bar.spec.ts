@@ -163,6 +163,9 @@ test("every phone bar leads with a title, at rest", async ({
   page,
   isMobile,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   test.skip(!isMobile, "phones only");
   // The left side is never empty (docs/DESIGN.md §7.8): the product's
   // context where it has one, the product's name otherwise, before any
