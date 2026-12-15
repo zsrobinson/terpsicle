@@ -258,8 +258,8 @@ export function untimedInSnapshots(plan: Pick<Plan, "courses">): boolean {
   return plan.courses.some(
     (c) =>
       c.sectionCode !== null &&
-      c.snapshot !== undefined &&
-      !c.snapshot.meetings.some((m) => m.timed),
+      Boolean(c.snapshot) &&
+      !c.snapshot?.meetings.some((m) => m.timed),
   );
 }
 

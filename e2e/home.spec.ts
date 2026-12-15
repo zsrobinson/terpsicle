@@ -478,3 +478,53 @@ test("from 1024px the bar's end is one width whatever the bar has folded", async
   expect(await widthWith("6")).toBe(open);
   expect(await widthWith("1 2 3 6")).toBe(open);
 });
+
+test("a first visit's bar end holds still when the account's first ask fails", async ({
+  page,
+}) => {
+  // Screens, CI (round 18): "/home · empty · phone · dark" had the bar's end
+  // go 28 → 60px at 475 ms. On a busy server /api/me's first ask failed: a
+  // first visit then counted as signed out with every product off, Sign in
+  // among them, and More stood alone until the second ask brought it back.
+  // What isn't known yet stays as the head script drew it.
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
+  let asks = 0;
+  await page.route("**/api/me*", async (route) => {
+    asks += 1;
+    if (asks === 1) return route.abort("failed");
+    await new Promise((done) => setTimeout(done, 1200));
+    return route.continue();
+  });
+  for (const width of [390, 1440]) {
+    asks = 0;
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __ends: string[] }).__ends = seen;
+      const look = () => {
+        const end = document.querySelector("[data-bar-end]");
+        if (end) {
+          const r = end.getBoundingClientRect();
+          const now = `${Math.round(r.x)} ${Math.round(r.width)}`;
+          if (r.width > 0 && seen.at(-1) !== now) seen.push(now);
+        }
+        if (performance.now() < 10_000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/home");
+    await expect.poll(() => asks, { message: `${width}px` }).toBeGreaterThan(1);
+    await expect(
+      page.locator("[data-bar-end]").getByRole("link", { name: "Sign in" }),
+    ).toBeVisible();
+    await page.waitForTimeout(1500);
+    const ends = await page.evaluate(
+      () => (window as unknown as { __ends: string[] }).__ends,
+    );
+    expect(ends, `${width}px`).toHaveLength(1);
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+  }
+});

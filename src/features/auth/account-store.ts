@@ -44,6 +44,14 @@ export interface AccountState {
   lastKnown: Exclude<AccountStatus, "loading"> | null;
   /** Off until /api/me answers, so nothing flashes where sign-in is off. */
   flags: Flags;
+  /**
+   * Whether `flags` are an answer's, or this browser's last: false while
+   * they're only the default, on a first visit before /api/me has answered
+   * (its first ask failed). Then what they'd decide stays as the head
+   * script drew it (review round 18: Sign in went and came back, moving
+   * the bar's end, when a busy server failed the first ask).
+   */
+  flagsKnown: boolean;
   user: MeUser | null;
   /** The key to subscribe to web push with, while push works here. */
   pushPublicKey: string | null;
@@ -188,12 +196,14 @@ function answerState(answer: MeResult): Partial<AccountState> {
     ? {
         status: "signed-in",
         flags: answer.flags,
+        flagsKnown: true,
         user: answer.user,
         pushPublicKey: answer.pushPublicKey,
       }
     : {
         status: "signed-out",
         flags: answer.flags,
+        flagsKnown: true,
         user: null,
         pushPublicKey: null,
       };
@@ -235,6 +245,7 @@ function mirrorFailure(answer: MeResult | undefined): void {
       : {
           status: "signed-out",
           flags: rememberedFlags() ?? FLAGS_OFF,
+          flagsKnown: rememberedFlags() !== null,
           user: null,
           pushPublicKey: null,
         },
@@ -294,6 +305,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
   status: "loading",
   lastKnown: null,
   flags: FLAGS_OFF,
+  flagsKnown: false,
   user: null,
   pushPublicKey: null,
   deleteAfter: null,
@@ -310,7 +322,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       const known = rememberedFlags();
       set(
         known
-          ? { flags: known, lastKnown: rememberedStatus() }
+          ? { flags: known, flagsKnown: true, lastKnown: rememberedStatus() }
           : { lastKnown: null },
       );
     }

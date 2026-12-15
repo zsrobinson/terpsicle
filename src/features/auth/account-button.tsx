@@ -90,6 +90,9 @@ export function AccountButton({
   const last = useAccount((s) => s.lastKnown);
   const user = useAccount((s) => s.user);
   const signIn = useAccount((s) => s.flags.signIn);
+  // Before any answer or remembered flags (a first visit whose first ask
+  // failed), Sign in's place is the head script's: drawn, as it was.
+  const unsure = useAccount((s) => s.status === "loading" || !s.flagsKnown);
   if (status === "loading" && last !== "signed-out")
     return <AccountPlaceholder />;
   if (status === "signed-in" && user)
@@ -106,13 +109,11 @@ export function AccountButton({
       {/* While /api/me answers after a signed-out visit, the flags are
           this browser's last: sign-in's place follows the head script's
           mark, so nothing moves if it was turned off. */}
-      {signIn || status === "loading" ? (
+      {signIn || unsure ? (
         <SignInLink
           here={signInPage}
           className={
-            status === "loading"
-              ? "[:root[data-boot-signin=off]_&]:hidden"
-              : undefined
+            unsure ? "[:root[data-boot-signin=off]_&]:hidden" : undefined
           }
         />
       ) : null}

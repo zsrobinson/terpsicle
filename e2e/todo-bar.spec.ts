@@ -1,11 +1,44 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEST_FEED_TOKENS, testFeedLink } from "../src/core/todo/test-feed";
-import { signInNewUser } from "./test-user";
+import { accountArea } from "./account";
+import { newTestUserId } from "./test-user";
 
 // Todo's part of the bar: the week's buttons, its dates and ELMS's line
 // (src/features/todo/todo-bar.tsx), signed in, on `pnpm dev:mock`.
 
 const bar = (page: Page) => page.locator('[data-slot="app-bar"]');
+
+/**
+ * Signs a new test user in, its session sent as a header with every
+ * request. Test sign-in's session is a `__Host-` cookie, Secure, and WebKit
+ * keeps none on http://localhost (Chromium counts localhost as secure), so
+ * these run on the phone gate's WebKit too (./landing.spec.ts does the same).
+ */
+async function signInAnywhere(page: Page, path: string): Promise<void> {
+  const userId = newTestUserId();
+  // From the site's own origin, as the page would ask.
+  await page.goto("/privacy");
+  const response = await page.request.post("/api/auth/test-sign-in", {
+    data: { userId, return: path },
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(response.ok(), `test sign-in: ${response.status()}`).toBe(true);
+  const cookies = response
+    .headersArray()
+    .filter((h) => h.name.toLowerCase() === "set-cookie")
+    .map((h) => h.value.split(";")[0]);
+  expect(cookies.length).toBeGreaterThan(0);
+  // The header alone, in every engine: what Chromium kept goes.
+  await page.context().clearCookies();
+  await page.context().setExtraHTTPHeaders({ Cookie: cookies.join("; ") });
+  await page.goto(path);
+  await expect(
+    accountArea(page).getByRole("button", {
+      name: `Account: E2E ${userId.slice(3)}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+}
 
 /** Connects test mode's ELMS feed, so the line says how it synced. */
 async function connectElms(page: Page) {
@@ -46,7 +79,7 @@ test("a phone's bar cuts none of the week's words, its buttons in the bar or lea
   // Review round 18: at 320px "De…" and "Syn…", 31px each; at 375 and 390
   // "Dec 14 – Dec…" (86 and 101px), the line under it cut too.
   test.slow();
-  await signInNewUser(page, "/todo");
+  await signInAnywhere(page, "/todo");
   await connectElms(page);
   for (const width of [390, 375, 320]) {
     await page.setViewportSize({ width, height: 800 });
@@ -70,7 +103,7 @@ test("a phone's bar holds ELMS's line's place from its first frame", {
   // line was out of the bar's flow; "Synced just now" did, and the dates
   // moved up 8px at about 1.9s as the bar took its second line.
   test.slow();
-  await signInNewUser(page, "/todo");
+  await signInAnywhere(page, "/todo");
   await connectElms(page);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.addInitScript(() => {
@@ -115,7 +148,7 @@ test("Todo's bar folds for the week's dates, never for ELMS's line, signed in at
   // line takes the room the bar leaves it, and adds none to what the bar
   // needs: any words in it, the bar's whole width is the same.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await signInNewUser(page, "/todo");
+  await signInAnywhere(page, "/todo");
   await connectElms(page);
   await page.goto("/todo");
   const line = bar(page).locator("h1 + div");

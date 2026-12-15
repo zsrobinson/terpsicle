@@ -131,7 +131,16 @@ for (const scheme of ["light", "dark"] as const) {
       await scan(page, `search results (${scheme})`);
 
       await box.fill("cmsc 351");
-      await page.locator('[data-course-result="CMSC351"]').click();
+      // A phone's results are tapped, as its drawer and tabs are here: a
+      // mouse's click left a pointer hovering where no finger stays, and on
+      // WebKit the drawer settling to half under it opened the grabber's
+      // "Raise the panel" mid-fade for axe (CI, round 18). Base UI opens no
+      // tooltip for a finger's hover.
+      const choose = (code: string) => {
+        const result = page.locator(`[data-course-result="${code}"]`);
+        return isMobile ? result.tap() : result.click();
+      };
+      await choose("CMSC351");
       await expect(
         page.getByRole("heading", { name: "Algorithms" }),
       ).toBeVisible();
@@ -168,7 +177,7 @@ for (const scheme of ["light", "dark"] as const) {
         // `/` goes back to Search from the drill-in.
         await page.keyboard.press("/");
         await box.fill(query);
-        await page.locator(`[data-course-result="${code}"]`).click();
+        await choose(code);
         await expect(page.getByTestId("sections")).toBeVisible();
         await scan(page, `course details: ${code} (${scheme})`);
       }
