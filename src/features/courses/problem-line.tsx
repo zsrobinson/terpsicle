@@ -89,7 +89,7 @@ export function ProblemLine({
         data-problem-line=""
         className="block h-4 text-faint text-xs"
       >
-        {empty ?? (seatsOnly ? "No other problems" : "No problems")}
+        {empty ?? (seatsOnly ? "No problems besides seats" : "No problems")}
       </span>
     );
   return (

@@ -96,6 +96,13 @@ export function setDepartmentColor(
  * used to be; an entry with no department keeps the dot's room, so codes
  * line up down a semester.
  */
+/** The department color of a row's entry, if its department has one. */
+export function useEntryColor(entry: FourYearEntry): CourseColor | undefined {
+  const { colors } = useDepartmentColors();
+  const dept = entryDepartment(entry);
+  return dept === null ? undefined : colors.get(dept);
+}
+
 export function DepartmentDot({
   entry,
   className,
@@ -103,9 +110,7 @@ export function DepartmentDot({
   entry: FourYearEntry;
   className?: string;
 }) {
-  const { colors } = useDepartmentColors();
-  const dept = entryDepartment(entry);
-  const color = dept === null ? undefined : colors.get(dept);
+  const color = useEntryColor(entry);
   const hollow = entry.kind === "wildcard";
   return (
     <span

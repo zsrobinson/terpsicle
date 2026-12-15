@@ -1,4 +1,6 @@
+import { cn } from "cn";
 import { BookmarkPlus, Layers, Search } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Mark } from "~/components/brand/mark";
 import { missingFromPlan } from "~/core/four-year/handoff";
 import type { Plan } from "~/core/schema";
@@ -41,7 +43,7 @@ const GENERATE: EmptyAction = {
 const CODES_SHOWN = 3;
 
 export function FirstVisit({ plan }: { plan: Plan }) {
-  const fromFourYear = useFourYearCourses(plan);
+  const { courses: fromFourYear, ready } = useFourYearCourses(plan);
   const add: EmptyAction | null =
     fromFourYear.length > 0
       ? {
@@ -54,7 +56,14 @@ export function FirstVisit({ plan }: { plan: Plan }) {
   return (
     // On the kit's card, so the week's column rules behind it never run
     // through its words (review round 16).
-    <Card data-testid="first-visit" className="pointer-events-auto max-w-md">
+    // Unseen till this browser's four-year plan has answered: drawn first
+    // without its courses, it grew 48px and moved 24px as "Add …" came
+    // (review round 17), so it comes once, as it stays.
+    <Card
+      data-testid="first-visit"
+      data-ready={ready ? "" : undefined}
+      className={cn("pointer-events-auto max-w-md", !ready && "invisible")}
+    >
       <EmptyState
         align="center"
         headingLevel={2}
@@ -76,12 +85,25 @@ export function FirstVisit({ plan }: { plan: Plan }) {
  * This term's courses in the four-year plan, in this browser, that the plan
  * doesn't have. None for a term Testudo has dropped: that plan is history.
  */
-function useFourYearCourses(plan: Plan) {
+function useFourYearCourses(plan: Plan): {
+  courses: ReturnType<typeof missingFromPlan>;
+  ready: boolean;
+} {
   const { termId } = plan;
   const column = useLiveQuery(termId, () =>
     readFourYearColumn(fourYearLinkDb(), termId),
   );
   const archived = useActiveTerm().term?.status === "archived";
-  if (!column?.hasDoc || archived) return [];
-  return missingFromPlan(column.courses, plan);
+  // A browser whose IndexedDB never answers shows the card without them.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), FOUR_YEAR_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = column !== undefined || archived || waited;
+  if (!column?.hasDoc || archived) return { courses: [], ready };
+  return { courses: missingFromPlan(column.courses, plan), ready };
 }
+
+/** How long the card waits for the four-year plan before showing without. */
+const FOUR_YEAR_WAIT_MS = 2000;

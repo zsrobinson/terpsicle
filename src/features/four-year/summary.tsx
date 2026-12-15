@@ -273,7 +273,10 @@ export function PlanSummary() {
           />
         )}
         <Figure
-          label="Credits"
+          // Everything in the plan, done or not: beside the sidebar's
+          // "Earned 0 cr", a bare "Credits 104 of 120" read as earned
+          // (review round 17).
+          label="Credits in plan"
           figure="Credits"
           className="lg:w-28"
           value={

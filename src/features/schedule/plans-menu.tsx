@@ -141,7 +141,9 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           // its words, on whole pixels (L6).
           className={cn(
             "flex h-7 w-whole min-w-0 max-w-full items-center gap-2 overflow-hidden whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
-            "max-[400px]:px-1",
+            // Below 400px, 4px apart inside it (L6: one group), so a phone's
+            // name fits beside its term and the problem count (review round 17).
+            "max-[400px]:gap-1 max-[400px]:px-1",
             RADIUS.control,
           )}
         >
@@ -150,7 +152,9 @@ export function PlansMenu({ termId }: { termId: TermId }) {
               data-plan-name-part=""
               className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden"
             >
-              {active && active.id === marked ? <MainPlanMark /> : null}
+              {active && active.id === marked ? (
+                <MainPlanMark className="[[data-fold~='3']_&]:hidden" />
+              ) : null}
               <span data-plan-name="" className="emph-label text-sm">
                 {active?.name ?? "No schedule yet"}
               </span>
@@ -180,7 +184,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           <ChevronDown
             size={14}
             aria-hidden="true"
-            className="-ml-1 shrink-0 text-muted"
+            className="-ml-1 shrink-0 text-muted max-[400px]:ml-0 max-[400px]:size-3"
           />
         </button>
       }
@@ -351,6 +355,7 @@ export const PLANS_LADDER: readonly (readonly [BarCrowd, string])[] = [
   [6, "1"],
   [7, "1"],
   [7, "1 2"],
+  [7, "1 2 3"],
   [7, "1 2 4"],
 ];
 
@@ -359,8 +364,13 @@ export const PLANS_LADDER: readonly (readonly [BarCrowd, string])[] = [
  * (`PLANS_LADDER`), as this browser last saw it, or a first visit's.
  */
 function tagFrom(): number {
-  const key = `${barPageHere()}:t`;
-  return (readFrame().bar?.[key] ?? FIRST_BAR[key])?.[7] ?? 0;
+  const page = barPageHere();
+  const key = `${page}:t`;
+  return (
+    (readFrame().bar?.[key] ??
+      FIRST_BAR[key] ??
+      FIRST_BAR[`${page.replace(/\.in$/, "")}:t`])?.[7] ?? 0
+  );
 }
 
 /**
@@ -372,6 +382,8 @@ const PHONE_LADDER: readonly (readonly [BarCrowd, string])[] = [
   [6, ""],
   [6, "1"],
   [6, "1 2"],
+  // The main schedule's mark before its name (review round 17).
+  [6, "1 2 3"],
   [6, "1 2 4"],
 ];
 

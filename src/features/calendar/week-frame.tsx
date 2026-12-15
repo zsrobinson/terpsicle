@@ -87,6 +87,15 @@ export interface WeekFrameProps {
    */
   holdOverlayRoom?: boolean;
   /**
+   * What the week is of, as a key (the plan's own sections): when it
+   * changes, or the fitted hours or the view's height do, the hours fit
+   * above `bottom` as it then is. A strip that comes alone later, with
+   * nothing else on the week changing, floats over it instead (round 16);
+   * one that comes with the class it sits under no longer covers it
+   * (review round 17: ENGL393 online over ENGL101 at 6:30pm).
+   */
+  fitKey?: string;
+  /**
    * Centered over the hour grid's visible part, right of the gutter, and
    * scrolled with nothing: an empty plan's first visit (`FirstVisit`). Only
    * its own content takes the pointer; the grid around it still does.
@@ -169,6 +178,7 @@ export function WeekFrame({
   bottom,
   overlay,
   holdOverlayRoom = false,
+  fitKey = "",
   center,
   children,
   bottomInset = 0,
@@ -195,11 +205,20 @@ export function WeekFrame({
   const measured = useOverlayRoom(overlayBox);
   const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
   const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
-  const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - reserved);
-
   // Fitted to the plan's hours, never to a ghost's beyond them.
   const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
+  // The bottom strip's room, taken only as the week changes anyway.
+  const bottomBox = useRef<HTMLDivElement>(null);
+  const [bottomRoom, setBottomRoom] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: taken again only when these change
+  useLayoutEffect(() => {
+    setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
+  }, [fitKey, fitStart, fitEnd, viewport]);
+  const available = Math.max(
+    0,
+    viewport - DAY_HEADER_HEIGHT - reserved - bottomRoom,
+  );
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
@@ -373,7 +392,13 @@ export function WeekFrame({
             the grid's height as it came and every hour shrank, the result's
             calendar moving 43px at 8.8s offline (review round 16, CI). */}
         {bottom ? (
-          <div className="absolute inset-x-0 bottom-0 z-20 bg-bg">{bottom}</div>
+          <div
+            ref={bottomBox}
+            data-bottom-strip=""
+            className="absolute inset-x-0 bottom-0 z-20 bg-bg"
+          >
+            {bottom}
+          </div>
         ) : null}
       </div>
     </section>

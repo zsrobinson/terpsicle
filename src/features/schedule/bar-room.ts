@@ -1,9 +1,11 @@
 import { type RefObject, useLayoutEffect, useReducer, useState } from "react";
+import { BACK_ROOM, foldThresholds, restoreFolds } from "~/lib/bar-folds";
 import {
   BAR_CROWD_ATTR,
   BAR_LEVELS,
   BAR_TERM_ATTR,
   barPageHere,
+  crowdFolds,
   crowdLevel,
   rememberBar,
   setCrowd,
@@ -39,6 +41,9 @@ import {
 
 /** The strip's gap between its tabs and controls (docs/RULES.md, L6). */
 export const TAB_GAP = 4;
+
+export { foldThresholds, restoreFolds } from "~/lib/bar-folds";
+
 /** The open schedule's …, and New schedule: the bar's 28px. */
 const ICON = 28;
 /** The first level that folds only for the open schedule's tab. */
@@ -49,56 +54,65 @@ const FIT_GIVE = 0.1;
 export type BarCrowd = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /**
- * What the strip needs to show the first `k` slots of `widths` (every
- * schedule's whole tab, in order), the last of them held at the widest it
- * may hold: the k-th tab, or one from "N more" pulled into its place when
- * it's opened, so opening any schedule moves nothing after the tabs (the
- * owner, review round 15; docs/RULES.md, R-A). Then the open schedule's …,
- * "N more" (`more` wide) where some are behind it, and New schedule.
+ * What the strip needs to show the first `k` schedules' tabs, each its own
+ * name's width (review round 17: a place held at the widest name left a
+ * 234px pill around 71px of name), then the open schedule's …, New
+ * schedule and, where some are behind it, the overflow control (`over`
+ * wide), last: it names the open schedule where that's behind it, so a
+ * switch changes only the strip's last control and moves nothing before
+ * it (the owner, review rounds 15 and 16).
  */
 export function stripSlots(
   widths: readonly number[],
   k: number,
-): { slots: number[]; need: (more: number) => number } {
+): { slots: number[]; need: (over: number) => number } {
   const n = widths.length;
   const shown = Math.max(0, Math.min(k, n));
-  const slots = widths.slice(0, Math.max(0, shown - 1));
-  if (shown > 0) slots.push(Math.max(...widths.slice(shown - 1)));
+  const slots = widths.slice(0, shown);
   const tabs = slots.reduce((sum, w) => sum + w, 0);
   return {
     slots,
-    need: (more) => {
+    need: (over) => {
       const behind = shown < n;
       const items = shown + 2 + (behind ? 1 : 0);
-      return tabs + 2 * ICON + (behind ? more : 0) + TAB_GAP * (items - 1);
+      return tabs + 2 * ICON + (behind ? over : 0) + TAB_GAP * (items - 1);
     },
   };
 }
 
+/** The overflow control's width with `shown` tabs: a number, or by count. */
+export type OverWidth = number | ((shown: number) => number);
+
+const overAt = (more: OverWidth, shown: number) =>
+  typeof more === "number" ? more : more(shown);
+
 /**
  * The bar's level and how many tabs it shows, from `rooms` (the strip's
- * room at each level, 0 to 7), every schedule's whole tab, and "N more"'s
- * width: the most tabs that fit whole, at the least level that fits them.
- * Where not even one does, none: every schedule in "N more".
+ * room at each level, 0 to 7), every schedule's whole tab, and the
+ * overflow control's width at each count (`more`): the most tabs that fit
+ * whole, at the least level that fits them. "Sign in"'s word and the
+ * wordmark give way for the first tab, or so every schedule shows and
+ * none is behind the overflow (review round 17: "Schedule A" hidden
+ * behind a 91px "1 more" with 26px free), never for one more tab beside
+ * others still behind it (the owner, review round 15). Where not even one
+ * fits, none: every schedule behind the overflow.
  */
 export function decideBar(input: {
   rooms: readonly number[];
   widths: readonly number[];
-  more: number;
+  more: OverWidth;
 }): { level: BarCrowd; shown: number } {
   const { rooms, widths, more } = input;
   const n = widths.length;
   for (let shown = n; shown >= 0; shown--) {
-    const need = stripSlots(widths, shown).need(more);
-    // "Sign in"'s word and the wordmark give way only so the open
-    // schedule's own tab shows, never for one more beside it (the owner,
-    // review round 15: "Nothing else folds for this").
-    const deepest = shown >= 2 ? OPEN_TAB_LEVEL - 1 : rooms.length - 1;
+    const need = stripSlots(widths, shown).need(overAt(more, shown));
+    const deepest =
+      shown >= 2 && shown < n ? OPEN_TAB_LEVEL - 1 : rooms.length - 1;
     for (let level = 0; level <= Math.min(deepest, rooms.length - 1); level++)
       if ((rooms[level] ?? 0) + FIT_GIVE >= need)
         return { level: level as BarCrowd, shown };
   }
-  // Not even "N more" fits: every schedule behind it, all folded.
+  // Not even the overflow fits: every schedule behind it, all folded.
   return { level: (rooms.length - 1) as BarCrowd, shown: 0 };
 }
 
@@ -252,8 +266,27 @@ export function useStripLayout(
     if (!nav || !parent || !list || paused) return;
     const tabs = [...list.querySelectorAll<HTMLElement>("[data-measure-tab]")];
     const widths = tabs.map((el) => whole(el.getBoundingClientRect().width));
-    const moreEl = list.querySelector<HTMLElement>("[data-measure-more]");
-    const more = whole(moreEl?.getBoundingClientRect().width ?? 0);
+    const span = (selector: string) =>
+      whole(list.querySelector(selector)?.getBoundingClientRect().width ?? 0);
+    const moreWidth = span("[data-measure-more]");
+    // The overflow control's room with `k` tabs shown: the widest it can
+    // say, "N more" or any schedule behind it by name (with "+N" for the
+    // others), whichever is open, so a switch changes nothing in the bar
+    // (the owner, rounds 15 and 16) and nothing holds room inside a tab or
+    // between controls (round 17): what's spare is after the last.
+    const pills = tabs.map((el) =>
+      span(
+        `[data-measure-pill="${CSS.escape(el.getAttribute("data-measure-tab") ?? "")}"]`,
+      ),
+    );
+    const plus = span("[data-measure-plus]");
+    const more = (k: number) =>
+      Math.max(
+        moreWidth,
+        ...pills
+          .slice(k)
+          .map((w) => w + (widths.length - k - 1 > 0 ? TAB_GAP + plus : 0)),
+      );
     // Nothing laid out to measure yet: again next frame, where the page
     // lays out at all; in a test's DOM, every tab, unsized.
     if (widths.length === 0 || widths.some((w) => w === 0)) {
@@ -280,10 +313,11 @@ export function useStripLayout(
       (document.documentElement.getAttribute("data-boot-problems") === "w" &&
         bar?.querySelector("[data-problems-slot][data-fill=loading]") != null);
     const wasLevel = shownCrowd();
+    const wasFolds = crowdFolds();
     const wasTerm = shownTerm();
     // The open schedule's own tab and the strip's controls: what the term
     // folds for, and nothing more.
-    const own = stripSlots(widths, 1).need(more);
+    const own = stripSlots(widths, 1).need(more(1));
     // The strip's room at every step of the term's order, then at every
     // level with the term's fold, the bar drawn at each in turn within
     // this layout pass: nothing paints.
@@ -311,12 +345,28 @@ export function useStripLayout(
     const shown = held
       ? decideBar({ rooms: [rooms[level] ?? 0], widths, more }).shown
       : decided.shown;
-    setCrowd(level);
+    const need = stripSlots(widths, shown).need(more(shown));
+    // What folds: every part up to the level, then each earlier one back
+    // wherever it fits whole beside the tabs (review round 17).
+    const roomWith = (folded: readonly number[]) => {
+      setCrowd(folded);
+      return parent.clientWidth;
+    };
+    const folds = held
+      ? wasFolds
+      : restoreFolds(level, (f) => roomWith(f) + FIT_GIVE >= need + BACK_ROOM);
+    setCrowd(folds);
     if (!held)
       rememberBar(barPageHere(), width, [
-        ...crowdThresholds(width, rooms, stripSlots(widths, shown).need(more)),
+        ...foldThresholds(
+          width,
+          crowdThresholds(width, rooms, need),
+          folds,
+          roomWith(folds) - need,
+        ),
         ...termThresholds(width, ladder, own),
       ]);
+    setCrowd(folds);
     const slots = stripSlots(widths, shown).slots;
     setLayout((was) =>
       was &&

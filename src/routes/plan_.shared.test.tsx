@@ -140,7 +140,7 @@ describe("a shared four-year plan", () => {
     expect(screen.queryByTestId("plan-gpa")).toBeNull();
     expect(screen.queryByTestId("term-gpa")).toBeNull();
     expect(screen.queryByText(/GPA/)).toBeNull();
-    expect(within(summary).getByText("Credits")).toBeVisible();
+    expect(within(summary).getByText("Credits in plan")).toBeVisible();
     const legend = within(summary).getByRole("list", {
       name: "Department colors",
     });

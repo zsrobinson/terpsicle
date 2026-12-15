@@ -416,6 +416,16 @@ describe("Generate", () => {
         section?.instructors[0] ?? "Instructor TBA",
       );
       expect(row).toHaveTextContent(/Seats \d+ · Open \d+|Seats unknown/);
+      // At a 320px sidebar (review round 17): its phrases wrap only whole
+      // ("★" alone at a line's end), a room is never cut ("ARM …"), and
+      // the title leaves no lone last word.
+      const phrases = row.querySelector("[data-phrase-line]");
+      expect(phrases).not.toBeNull();
+      expect(phrases).toHaveTextContent(
+        section?.instructors[0] ?? "Instructor TBA",
+      );
+      expect(row.querySelector(".truncate")).toBeNull();
+      expect(row.querySelector("[title]")).toHaveClass("text-pretty");
     }
 
     const before = termPlans().length;
@@ -521,9 +531,14 @@ describe("Generate", () => {
     expect(
       screen.queryByRole("combobox", { name: "Add a course" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /^\d+ schedules?$/ }),
-    ).toBeVisible();
+    const heading = screen.getByRole("heading", { name: /^\d+ schedules?$/ });
+    expect(heading).toBeVisible();
+    // A status line under the title, as every other tab's header has, so the
+    // title's block centres beside Edit (review round 17: the title sat 8px
+    // above "‹ Edit" and "Best of").
+    expect(heading.nextElementSibling?.textContent).toMatch(
+      /^(Best of [\d,]+\+?|Every combination that fits)$/,
+    );
     // One filled button at a time: the form's isn't here.
     expect(
       screen.queryByRole("button", { name: "Generate schedules" }),

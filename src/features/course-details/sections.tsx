@@ -715,7 +715,17 @@ const SectionRow = memo(function SectionRow({
         if (useUi.getState().previewSection === key) setPreview(null);
       }}
       lead={
-        <span className="block w-9 ident font-semibold text-sm leading-5">
+        // The primary words: medium for the plan's own section, regular
+        // for the rest, as every selected row (docs/RULES.md, C3; review
+        // round 17: placed looked only hovered). In a fixed 36px box, so
+        // the weight moves nothing.
+        <span
+          data-section-code=""
+          className={cn(
+            "block w-9 ident text-sm leading-5",
+            current ? "font-medium" : "font-normal",
+          )}
+        >
           {section.code}
         </span>
       }

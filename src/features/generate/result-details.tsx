@@ -7,6 +7,7 @@ import {
   PanelFooter,
   SectionHeader,
 } from "~/components/panel";
+import { PhraseLine } from "~/components/phrase-line";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
 import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
@@ -109,8 +110,16 @@ function MeetingLine({
           {meetingKindWords(meeting.kind).long}
         </span>
       ) : null}
-      <span className="tnum shrink-0">{when}</span>
-      {place ? <span className="truncate text-muted">{place}</span> : null}
+      {/* The room under its time where both don't fit, never cut
+          ("ARM …", review round 17). */}
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <span className="tnum whitespace-nowrap">{when}</span>
+        {place ? (
+          <span className="whitespace-nowrap text-muted" data-place="">
+            {place}
+          </span>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -342,29 +351,40 @@ export function ResultDetails() {
                 {/* The title has the row's width; what changed sits by the
                     section it's about ("0303 Was 0103"), where beside the
                     title it cut "Organization of Programmin…" short. */}
-                <div className="line-clamp-2" title={course.title}>
+                {/* Pretty: no last line of one short word ("Statistics /
+                    I", review round 17). */}
+                <div className="line-clamp-2 text-pretty" title={course.title}>
                   {course.title}
                 </div>
                 {/* Wraps rather than truncating: its end is the rating
-                    and GPA, numbers a cut-off "3…" made useless. */}
-                <div className="tnum text-muted text-xs">
-                  <span className="ident text-fg">{section.code}</span>
-                  {change ? (
-                    <span
-                      className={cn(
-                        "ml-1.5 bg-accent-soft px-1 text-muted text-xs",
-                        RADIUS.control,
-                      )}
-                    >
-                      {change}
-                    </span>
-                  ) : null}
-                  {" · "}
-                  {section.instructors.length > 0
-                    ? section.instructors.join(", ")
-                    : "Instructor TBA"}
-                  {q?.rating != null ? ` · ★ ${q.rating.toFixed(1)}` : ""}
-                  {q?.gpa != null ? ` · ${q.gpa.toFixed(2)} GPA` : ""}
+                    and GPA, numbers a cut-off "3…" made useless. Between
+                    whole phrases only (R-E): "★" alone at a line's end,
+                    its rating on the next (review round 17). */}
+                <div className="tnum overflow-hidden text-muted text-xs">
+                  <PhraseLine
+                    phrases={[
+                      <span key="code">
+                        <span className="ident text-fg">{section.code}</span>
+                        {change ? (
+                          <span
+                            className={cn(
+                              "ml-1.5 bg-accent-soft px-1 text-muted text-xs",
+                              RADIUS.control,
+                            )}
+                          >
+                            {change}
+                          </span>
+                        ) : null}
+                      </span>,
+                      section.instructors.length > 0
+                        ? section.instructors.join(", ")
+                        : "Instructor TBA",
+                      ...(q?.rating != null
+                        ? [`★ ${q.rating.toFixed(1)}`]
+                        : []),
+                      ...(q?.gpa != null ? [`${q.gpa.toFixed(2)} GPA`] : []),
+                    ]}
+                  />
                 </div>
                 <div className="mt-0.5 flex flex-col text-xs">
                   {section.meetings.length > 0 ? (

@@ -36,6 +36,7 @@ import { changesQuery, seatsQuery } from "~/state/query/catalog";
 import { usePublishedSource } from "~/state/query/published";
 import { useShare } from "~/state/share-store";
 import { useUi } from "~/state/ui-store";
+import { Skeleton } from "~/ui/skeleton";
 import { openTab } from "./actions";
 import { useCatalogFailure } from "./catalog-error";
 import { PlansMenu } from "./plans-menu";
@@ -71,8 +72,9 @@ export function TopBar({
   // Where the shell gave the plan tabs (not a phone's menu, nor a shared
   // plan's pill), a narrow desktop has the one control instead.
   const sharing = useShare((s) => s.shared !== null);
-  const narrow =
-    !compact && term !== null && plans !== null && !sharing && termId;
+  // Decided before the terms are in: waiting on them drew a desktop's term
+  // switcher at 768px first, then this, 170px left (review round 17).
+  const narrow = !compact && term !== null && plans !== null && !sharing;
   return (
     <AppBar
       current="schedule"
@@ -112,7 +114,12 @@ export function TopBar({
             {narrow ? (
               <>
                 <div className="flex min-w-0 flex-1 items-center lg:hidden">
-                  <PlansMenu termId={termId} />
+                  {termId ? (
+                    <PlansMenu termId={termId} />
+                  ) : (
+                    // As the control draws itself till its term is in.
+                    <Skeleton className="h-4 w-32" />
+                  )}
                 </div>
                 <div className="flex min-w-0 flex-1 items-center max-lg:hidden">
                   {plans}
@@ -178,7 +185,7 @@ function Credits() {
       // count is unknown until the plan loads, and a guessed room moved
       // the bar as it came (review round 16: "00 credits" 64px, then "7
       // credits" 55px at 1440).
-      className="max-md:hidden [:root[data-bar-crowd]_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
+      className="max-md:hidden [:root[data-bar-crowd~='1']_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
     >
       {label === null ? (
         <CreditsPlaceholder />

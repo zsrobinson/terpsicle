@@ -217,19 +217,19 @@ describe("splitTabs", () => {
   const ids = (ps: readonly Plan[]) => ps.map((p) => p.name.slice(-1)).join("");
 
   it("shows every tab up to the limit", () => {
-    const { visible, overflow } = splitTabs(plans.slice(0, 5), "planAxxxx", 5);
+    const { visible, overflow } = splitTabs(plans.slice(0, 5), 5);
     expect(ids(visible)).toBe("ABCDE");
     expect(overflow).toEqual([]);
   });
 
-  it("moves the rest into the menu, keeping the open plan visible", () => {
-    expect(ids(splitTabs(plans, "planBxxxx", 5).visible)).toBe("ABCDE");
-    const { visible, overflow } = splitTabs(plans, "planGxxxx", 5);
-    expect(ids(visible)).toBe("ABCDG");
-    expect(ids(overflow)).toBe("EF");
+  it("keeps the same tabs whichever is open: the rest, the open one among them, behind the overflow (review round 17)", () => {
+    const { visible, overflow } = splitTabs(plans, 5);
+    expect(ids(visible)).toBe("ABCDE");
+    expect(ids(overflow)).toBe("FG");
   });
 
-  it("shows just the open plan when there's room for one", () => {
-    expect(ids(splitTabs(plans, "planCxxxx", 1).visible)).toBe("C");
+  it("shows the first tab where there's room for one", () => {
+    expect(ids(splitTabs(plans, 1).visible)).toBe("A");
+    expect(ids(splitTabs(plans, 0).overflow)).toBe("ABCDEFG");
   });
 });

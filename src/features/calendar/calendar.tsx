@@ -287,6 +287,9 @@ export function Calendar() {
       // Its room stays while there's nothing to say, so opening a course
       // never moves the week under the pointer.
       holdOverlayRoom
+      fitKey={current.plan.courses
+        .map((c) => `${c.courseCode} ${c.sectionCode}`)
+        .join(",")}
       center={firstVisit ? <FirstVisit plan={current.plan} /> : null}
       top={
         <>

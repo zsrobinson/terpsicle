@@ -167,65 +167,74 @@ export function barPageOf(pathname: string, search = ""): string {
 const SCHEDULE_STEP =
   /^(|blocks|connection|course|courses|export|generate|problems|register|result|search|travel)$/;
 
-/** Which page's bar this window shows (`barPageOf`). */
+/**
+ * Which page's bar this window shows (`barPageOf`), signed in its own
+ * (".in"): a signed-in bar holds more (Sync, the bell), so a signed-out
+ * visit's levels drew it wrong first and it folded after (review round
+ * 17: /todo's Early access chip went and the bar moved 81px at 0.84s).
+ */
 export function barPageHere(): string {
-  return barPageOf(window.location.pathname, window.location.search);
+  const page = barPageOf(window.location.pathname, window.location.search);
+  return document.documentElement.getAttribute(BOOT_ATTRS.account) === "in"
+    ? `${page}.in`
+    : page;
 }
 
 /**
  * A first visit's bar, per page and band, where this browser has kept none
  * (`FrameSnapshot.bar`): what a new, signed-out browser's bar settles on,
- * measured at one width in each band, so its first paint draws the level
- * it keeps (docs/RULES.md, L6). A wrong guess costs a first visit a move,
+ * measured at one width in each band (1024, 1100, 1280, 1440, 1536 and
+ * 1680 for the scheduler's), so its first paint draws the parts it keeps
+ * folded, each brought back where it fits (docs/RULES.md, L6). A wrong guess costs a first visit a move,
  * never a later one.
  */
 export const FIRST_BAR: Readonly<Record<string, number[]>> = {
   // "page:*": the page's in every band, where its bar has no breakpoint.
   // A shared plan's (two sections), for any shared link.
-  "shared:l": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
-  "shared:m": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
+  "shared:l": [1132.9, 1132.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
+  "shared:m": [1055.9, 1055.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
   "shared:n": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
   "shared:s": [1496.9, 1496.9, 1415.9, 1100.9, 1023.9, 1023.9, 980.9, 0, 0],
   "shared:t": [1290.9, 1290.9, 1209.9, 816.9, 739.9, 739.9, 696.9, 0, 0],
-  "shared:w": [1618.9, 1618.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
+  "shared:w": [1254.9, 1254.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
   "shared:x": [1618.9, 1618.9, 1537.9, 1222.9, 1145.9, 1145.9, 1102.9, 0, 0],
   "chat:*": [910.9, 910.9, 829.9, 483.9, 406.9, 406.9, 363.9, 0, 0],
   "demo:l": [
-    1560.9, 1488.9, 1407.9, 1092.9, 1015.9, 1015.9, 972.9, 1390.9, 983.9,
+    1196.9, 1196.9, 1407.9, 1092.9, 1015.9, 1015.9, 972.9, 1408.9, 1001.9,
   ],
   "demo:m": [
-    1466.9, 1466.9, 1407.9, 1092.9, 1015.9, 1015.9, 972.9, 1390.9, 983.9,
+    1366.9, 1366.9, 1366.9, 1092.9, 1015.9, 1015.9, 972.9, 1352.9, 1001.9,
   ],
   "demo:n": [
-    1575.9, 1503.9, 1422.9, 1107.9, 1030.9, 1030.9, 987.9, 1390.9, 983.9,
+    1575.9, 1503.9, 1422.9, 1107.9, 1030.9, 1030.9, 987.9, 1408.9, 1001.9,
   ],
   "demo:p": [407.5, 407.5, 407.5, 407.5, 407.5, 407.5, 0, 0, 0],
   "demo:s": [
-    1326.9, 1326.9, 1326.9, 1092.9, 1015.9, 1015.9, 972.9, 1294.9, 983.9,
+    1290.9, 1290.9, 1290.9, 1092.9, 1015.9, 1015.9, 972.9, 1276.9, 1001.9,
   ],
   "demo:t": [1127.5, 1127.5, 1127.5, 883.5, 762.5, 762.5, 719.5, 806.5, 0],
   "demo:w": [
-    1697.9, 1625.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1390.9, 983.9,
+    1333.9, 1333.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1408.9, 1001.9,
   ],
   "demo:x": [
-    1697.9, 1625.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1390.9, 983.9,
+    1697.9, 1625.9, 1544.9, 1229.9, 1152.9, 1152.9, 1109.9, 1408.9, 1001.9,
   ],
   "missing:*": [910.9, 910.9, 829.9, 401.9, 324.9, 324.9, 281.9, 0, 0],
   "home:*": [965.9, 965.9, 884.9, 470.9, 393.9, 393.9, 350.9, 0, 0],
   "plan:*": [910.9, 910.9, 829.9, 481.9, 404.9, 404.9, 361.9, 0, 0],
   "reviews:*": [910.9, 910.9, 829.9, 510.9, 433.9, 433.9, 390.9, 0, 0],
   "schedule:l": [
-    1478.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
+    1144.9, 1144.9, 1364.9, 1049.9, 972.9, 972.9, 929.9, 1286.9, 879.9,
   ],
   "schedule:m": [
-    1358.9, 1358.9, 1277.9, 962.9, 885.9, 885.9, 842.9, 1286.9, 879.9,
+    1057.9, 1057.9, 1258.9, 962.9, 885.9, 885.9, 842.9, 1252.9, 879.9,
   ],
   "schedule:n": [
     1523.9, 1460.9, 1379.9, 1064.9, 987.9, 987.9, 944.9, 1286.9, 879.9,
   ],
   "schedule:p": [374.5, 374.5, 374.5, 374.5, 374.5, 374.5, 0, 0, 0],
   "schedule:s": [
-    1218.9, 1218.9, 1218.9, 962.9, 885.9, 885.9, 842.9, 1212.9, 879.9,
+    1182.9, 994.9, 1182.9, 962.9, 885.9, 885.9, 842.9, 1176.9, 879.9,
   ],
   "schedule:t": [1116.5, 1116.5, 1116.5, 850.5, 729.5, 729.5, 686.5, 773.5, 0],
   "schedule:w": [
@@ -237,6 +246,14 @@ export const FIRST_BAR: Readonly<Record<string, number[]>> = {
   "settings:*": [984.9, 984.9, 903.9, 489.9, 412.9, 412.9, 369.9, 0, 0],
   "signin:*": [972.9, 972.9, 891.9, 477.9, 400.9, 400.9, 357.9, 0, 0],
   "todo:*": [910.9, 910.9, 829.9, 484.9, 407.9, 407.9, 364.9, 0, 0],
+  // Signed in, each page's own (`barPageHere`): the bell, Sync and the
+  // account take more than "Sign in" (review round 17).
+  "home.in:*": [932.9, 932.9, 851.9, 437.9, 360.9, 360.9, 360.9, 0, 0],
+  "todo.in:*": [1261.9, 1261.9, 1180.9, 835.9, 758.9, 758.9, 758.9, 0, 0],
+  "chat.in:*": [1023.9, 1023.9, 942.9, 596.9, 519.9, 519.9, 519.9, 0, 0],
+  "plan.in:*": [877.9, 877.9, 796.9, 448.9, 371.9, 371.9, 371.9, 0, 0],
+  "reviews.in:*": [877.9, 877.9, 796.9, 477.9, 400.9, 400.9, 400.9, 0, 0],
+  "settings.in:*": [951.9, 951.9, 870.9, 456.9, 379.9, 379.9, 379.9, 0, 0],
 };
 
 /**
@@ -257,11 +274,26 @@ export function crowdTokens(level: number): string {
   return Array.from({ length: level }, (_, i) => i + 1).join(" ");
 }
 
-/** Puts a bar's level on <html>, for the CSS (`crowdTokens`). */
-export function setCrowd(level: number): void {
+/**
+ * Puts what folds in a bar on <html>, for the CSS: a level, every part up
+ * to it (`crowdTokens`), or the parts themselves, where earlier ones came
+ * back once a later one folded (~/features/schedule/bar-room,
+ * `restoreFolds`).
+ */
+export function setCrowd(folds: number | readonly number[]): void {
   const root = document.documentElement;
-  if (level === 0) root.removeAttribute(BAR_CROWD_ATTR);
-  else root.setAttribute(BAR_CROWD_ATTR, crowdTokens(level));
+  const value =
+    typeof folds === "number" ? crowdTokens(folds) : folds.join(" ");
+  if (value === "") root.removeAttribute(BAR_CROWD_ATTR);
+  else root.setAttribute(BAR_CROWD_ATTR, value);
+}
+
+/** The parts folded on <html> now, as `setCrowd` put them. */
+export function crowdFolds(): number[] {
+  return (document.documentElement.getAttribute(BAR_CROWD_ATTR) ?? "")
+    .split(" ")
+    .map(Number)
+    .filter((n) => n > 0);
 }
 
 /** Puts the scheduler's term's fold on <html>, for the CSS. */
@@ -434,20 +466,27 @@ function applyBootHints(
             : /^[a-z-]{1,24}$/.test(step)
               ? step
               : "home";
-    // Where this browser has none kept, a first visit's (`FIRST_BAR`).
-    const key = `${page}:${band}`;
+    // Signed in, its own (`barPageHere`); where this browser has none
+    // kept, a first visit's (`FIRST_BAR`).
+    const mine = signedIn === "1" ? `${page}.in` : page;
+    const own = `${mine}:${band}`;
+    // A page's "every band" is a wide bar's: a phone's has no level.
+    const first = (p: string) =>
+      firstBar[`${p}:${band}`] ??
+      (band === "p" ? undefined : firstBar[`${p}:*`]);
     const at =
-      frame !== null && typeof frame === "object" && frame.bar?.[key]
-        ? frame.bar[key]
-        : (firstBar[key] ??
-          // A page's "every band" is a wide bar's: a phone's has no level.
-          (band === "p" ? undefined : firstBar[`${page}:*`]));
-    let level = 0;
+      frame !== null && typeof frame === "object" && frame.bar?.[own]
+        ? frame.bar[own]
+        : (first(mine) ?? first(page));
+    // Each part folds below its own width: a part brought back after a
+    // later one folded keeps a threshold under this width
+    // (~/features/schedule/bar-room, `restoreFolds`).
+    const folded: number[] = [];
     let fold = 0;
     if (Array.isArray(at))
       at.forEach((from: unknown, i: number) => {
         if (typeof from !== "number" || width >= from) return;
-        if (i < 7) level = i + 1;
+        if (i < 7) folded.push(i + 1);
         else fold = i - 6;
       });
     const named = (n: number) => {
@@ -455,7 +494,7 @@ function applyBootHints(
       for (let i = 1; i <= n; i++) tokens.push(i);
       return tokens.join(" ");
     };
-    if (level > 0) root.setAttribute(attrs.crowd, named(level));
+    if (folded.length > 0) root.setAttribute(attrs.crowd, folded.join(" "));
     if (fold > 0) root.setAttribute(attrs.termFold, named(fold));
     if (frame === null || typeof frame !== "object") return;
     const initials = quoted(frame.initials);
@@ -576,7 +615,7 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
     for (const [key, at] of Object.entries(bar)) {
       const [page = "", band = ""] = key.split(":");
       if (
-        /^[a-z-]{1,24}$/.test(page) &&
+        /^[a-z-]{1,24}(\.in)?$/.test(page) &&
         (BANDS as readonly string[]).includes(band) &&
         Array.isArray(at) &&
         at.length === BAR_LEVELS + TERM_FOLDS &&

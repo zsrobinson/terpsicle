@@ -290,6 +290,17 @@ export function GeneratePanel() {
                 ? plans(done.result.results.length)
                 : "No schedules"
           }
+          // A status line under the title, as every other tab's: the
+          // title keeps their line and its block is centred beside Edit
+          // and Stop (review round 17: "111 schedules" sat 8px above "‹
+          // Edit" and "Best of", which were centred on the row).
+          sub={
+            busy ? (
+              "Trying every combination"
+            ) : done ? (
+              <BestOf request={done.request} result={done.result} />
+            ) : null
+          }
           right={
             busy ? (
               <WithTooltip label="Stop searching and go back to the form">
@@ -297,8 +308,6 @@ export function GeneratePanel() {
                   Stop
                 </Button>
               </WithTooltip>
-            ) : done ? (
-              <BestOf request={done.request} result={done.result} />
             ) : null
           }
         />

@@ -21,7 +21,7 @@ export const PROBLEMS_TONE_CLASS = {
  * pixels (docs/RULES.md, L6), with the kit's focus ring.
  */
 export const PROBLEMS_CHIP_CLASS =
-  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30";
+  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 max-[400px]:gap-1 max-[400px]:px-2";
 
 /** A count's tone and glyph, the same in the bar and wherever it's quoted. */
 export function problemsLook(counts: Record<Severity, number>) {

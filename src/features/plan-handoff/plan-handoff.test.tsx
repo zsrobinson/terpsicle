@@ -278,6 +278,12 @@ describe("an empty plan's first visit", () => {
       demo: false,
     });
     const guide = await screen.findByTestId("first-visit");
+    // Unseen till the four-year plan has answered, so it never shows
+    // Search and Generate first and then grows (review round 17).
+    if (!guide.hasAttribute("data-ready"))
+      expect(guide).toHaveClass("invisible");
+    await waitFor(() => expect(guide).toHaveAttribute("data-ready"));
+    expect(guide).not.toHaveClass("invisible");
     const add = await within(guide).findByRole("button", {
       name: "Add CMSC351, MATH141 and CMSC216",
     });

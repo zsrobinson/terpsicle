@@ -408,3 +408,37 @@ test("a block with one line shows its code alone, its label saying the kind", as
   expect(await block.innerText()).not.toMatch(/Dis/);
   await expect(block).toHaveAccessibleName(/ECON200 \d{4} discussion/);
 });
+
+// Review round 17: "No set time: ENGL393 0312 · online" came in with
+// ENGL101's 6:30pm class, under it, and covered its last 15px until the
+// week was scrolled. A strip that comes with the classes it sits under
+// takes its room as the hours fit; one that comes alone later floats.
+test("the No set time strip never covers the week's last class as it opens", async ({
+  page,
+}) => {
+  const evening = encodeShare({
+    v: 1,
+    termId: "202701",
+    sections: ["CMSC351-0101", "ENGL101-0702", "ENGL393-0312"],
+  });
+  for (const [width, height] of [
+    [1280, 900],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/schedule?plan=${evening}`);
+    const strip = page.locator("[data-bottom-strip]");
+    await expect(strip).toContainText("No set time", { timeout: 20_000 });
+    const lowest = page
+      .locator('[data-calendar-scroll] [data-course="ENGL101"]')
+      .first();
+    await expect(lowest).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const stripTop = (await strip.boundingBox())?.y ?? 0;
+    const box = await lowest.boundingBox();
+    expect(
+      (box?.y ?? 0) + (box?.height ?? 0),
+      `ENGL101's bottom at ${width}px, above the strip at ${stripTop}`,
+    ).toBeLessThanOrEqual(stripTop + 0.5);
+  }
+});

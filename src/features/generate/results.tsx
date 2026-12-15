@@ -284,12 +284,15 @@ export function BestOf({
   request: GenerateRequest;
   result: GenerateResult;
 }) {
-  if (!result.capped && !result.truncated) return null;
+  if (result.results.length === 0)
+    return <>None fit these courses and filters</>;
+  if (!result.capped && !result.truncated)
+    return <>Every combination that fits</>;
   return (
     <WithTooltip
       label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
     >
-      <span className="tnum whitespace-nowrap text-muted text-xs">
+      <span className="tnum whitespace-nowrap">
         Best of {result.totalFound.toLocaleString()}
         {result.truncated ? "+" : ""}
       </span>

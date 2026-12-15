@@ -258,6 +258,13 @@ describe("the first visit", () => {
     expect(within(column("Spring 2027")).getByText("Next")).toBeVisible();
     expect(within(column("Fall 2027")).getByText("Planned")).toBeVisible();
     expect(screen.getByTestId("plan-credits")).toHaveTextContent("0 of 120");
+    // Named for what it counts, everything in the plan, so beside the
+    // sidebar's "Earned" it doesn't read as earned (review round 17).
+    expect(
+      within(screen.getByRole("region", { name: "Plan summary" })).getByText(
+        "Credits in plan",
+      ),
+    ).toBeVisible();
 
     const [doc] = await saved();
     expect(doc).toMatchObject({ name: "My plan", firstTermId: "202508" });
@@ -796,6 +803,11 @@ describe("a saved plan", () => {
     expect(within(column("Spring 2027")).getAllByText(/CMSC999/)).toHaveLength(
       1,
     );
+    // Its glyph in the department dot's own slot, so one arriving with the
+    // catalog moves the code nothing (review round 17: 22px).
+    const slot = block.querySelector("[data-lead-slot]");
+    expect(slot).toHaveClass("w-3.5");
+    expect(slot?.querySelector("svg")).not.toBeNull();
   });
 });
 

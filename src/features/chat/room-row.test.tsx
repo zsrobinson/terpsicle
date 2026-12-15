@@ -82,3 +82,39 @@ describe("RoomRow's unread mark", () => {
       expect(mark.className).not.toMatch(/\bmt-|\bpy-[1-9]/);
     });
 });
+
+// Review round 17: every row was 54px, a room with no messages holding an
+// empty second line, its name over 26px of nothing. The unread counts are
+// in before the list draws, so a room's lines are known from its first
+// frame: no messages, one line; messages, two (the bar, then the message).
+describe("RoomRow's height", () => {
+  const draw = (
+    lastMessageAt: string | null,
+    latest?: ChatLatestMessage | null,
+  ) =>
+    render(
+      <TooltipProvider delayDuration={0}>
+        <RoomRow
+          room={room}
+          latest={latest}
+          lastMessageAt={lastMessageAt}
+          now={FIXTURE_NOW}
+          onOpen={() => {}}
+        />
+      </TooltipProvider>,
+    );
+
+  it("is one line for a room nobody's written in, loading or loaded", () => {
+    for (const latest of [undefined, null]) {
+      const { unmount } = draw(null, latest);
+      expect(document.querySelector("[data-latest-none]")).toBeNull();
+      expect(document.querySelector("[data-latest-loading]")).toBeNull();
+      unmount();
+    }
+  });
+
+  it("keeps its second line for a room with messages, even one whose newest came back as nothing", () => {
+    draw(FIXTURE_NOW, null);
+    expect(document.querySelector("[data-latest-none]")).toBeInTheDocument();
+  });
+});

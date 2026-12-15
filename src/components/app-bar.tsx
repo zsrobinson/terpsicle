@@ -7,6 +7,7 @@ import type { FeedbackProduct } from "~/core/schema/feedback";
 import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
+import { BACK_ROOM, foldThresholds, restoreFolds } from "~/lib/bar-folds";
 import {
   BAR_LEVELS,
   barPageHere,
@@ -475,12 +476,26 @@ function useBarLevel(bar: RefObject<HTMLElement | null>, skip: boolean) {
         over.push(barOverflow(el));
       }
       const fit = over.findIndex((n) => n <= 0.1);
-      setCrowd(fit < 0 ? BAR_LEVELS : fit);
+      const level = fit < 0 ? BAR_LEVELS : fit;
+      // Every part up to the level, then each earlier one back wherever
+      // the bar still holds it whole (review round 17: "1 note" and Sync
+      // icon-only beside 131–367px of empty bar).
+      const folds = restoreFolds(level, (f) => {
+        setCrowd(f);
+        return barOverflow(el) <= 0.1 - BACK_ROOM;
+      });
+      setCrowd(folds);
+      const spare = -barOverflow(el);
       busy = false;
       rememberBar(barPageHere(), width, [
-        ...over
-          .slice(0, BAR_LEVELS)
-          .map((n) => Math.round((width + n - 0.1) * 100) / 100),
+        ...foldThresholds(
+          width,
+          over
+            .slice(0, BAR_LEVELS)
+            .map((n) => Math.round((width + n - 0.1) * 100) / 100),
+          folds,
+          spare,
+        ),
         ...Array.from({ length: TERM_FOLDS }, () => 0),
       ]);
       watcher.takeRecords();

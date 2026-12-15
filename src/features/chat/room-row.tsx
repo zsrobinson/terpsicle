@@ -149,14 +149,17 @@ export function RoomRow({
       secondary={
         latest || (latest === undefined && lastMessageAt !== null) ? (
           <LatestLine latest={latest ?? undefined} you={you} />
-        ) : (
-          // An empty line of the same height: a row is one height in every
-          // state, loading included (review round 16: rows went 50 → 36px
-          // about 550ms in, as a newest message came back as nothing).
+        ) : lastMessageAt !== null ? (
+          // A room with messages whose newest came back as nothing keeps its
+          // second line, so it stays the height it drew at (review round
+          // 16: rows went 50 → 36px about 550ms in).
           <span aria-hidden="true" data-latest-none="" className="block">
             {"\u00a0"}
           </span>
-        )
+        ) : // Nobody's written in it: one line from the first frame, since
+        // the unread counts are in before the list draws (review round
+        // 17: every row 54px, its name over 26px of nothing).
+        undefined
       }
       trail={
         // The mark on the time's line, never under it: stacked, an unread

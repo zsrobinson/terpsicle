@@ -135,12 +135,25 @@ describe("the feedback sheet", () => {
     expect(line).not.toHaveClass("break-all");
   });
 
-  it("never leaves the build id alone on a line: it's joined to the item before it", () => {
+  it("never leaves the build id alone on a line: it's in one phrase with the theme", () => {
     renderForm();
-    const words = screen.getByTestId("feedback-context-line").textContent ?? "";
-    // The build id ("dev" here) follows a no-break space, a no-break dot and
-    // another no-break space: nowhere to wrap between it and the item before.
-    expect(words).toMatch(/\S\u00a0·\u00a0dev$/);
+    const phrases = [
+      ...screen
+        .getByTestId("feedback-context-line")
+        .querySelectorAll("[data-phrase]"),
+    ];
+    // Each phrase unbreakable, the last the theme with the build id ("dev").
+    for (const p of phrases) expect(p).toHaveClass("whitespace-nowrap");
+    expect(phrases.at(-1)?.textContent).toMatch(/(Light|Dark) · dev$/);
+  });
+
+  it("starts no line with a separator: each phrase leads with its own, clipped where it starts a line (review round 17)", () => {
+    renderForm();
+    const line = screen.getByTestId("feedback-context-line");
+    expect(line).toHaveClass("overflow-hidden");
+    const list = line.querySelector("[data-phrase-line]");
+    expect(list).toHaveClass("-ml-3", "flex-wrap");
+    expect(line.querySelectorAll("[data-phrase]").length).toBe(4);
   });
 
   it("asks an idea what would help", async () => {

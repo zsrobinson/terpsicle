@@ -228,12 +228,50 @@ describe("the head script", () => {
     expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
   });
 
+  it("draws a signed-in bar from what it settled on signed in, never a signed-out visit's (review round 17)", () => {
+    // /todo at 1280 signed in: the chip went and the bar moved 81px at
+    // 0.84s, drawn first at the level a signed-out visit had kept.
+    window.innerWidth = 1280;
+    window.history.replaceState(null, "", "/todo");
+    rememberFrame({
+      bar: {
+        "todo:l": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "todo.in:l": [0, 1300, 0, 0, 0, 0, 0, 0, 0],
+      },
+    });
+    localStorage.setItem(SIGNED_IN_KEY, "1");
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("2");
+    localStorage.removeItem(SIGNED_IN_KEY);
+    root().removeAttribute(BOOT_ATTRS.crowd);
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
+  });
+
+  it("keeps a signed-in page's bar under its own key, and reads it back", () => {
+    expect(
+      frameSnapshotOf({ bar: { "todo.in:l": [0, 0, 0, 0, 0, 0, 0, 0, 0] } })
+        .bar,
+    ).toEqual({ "todo.in:l": [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  });
+
+  it("folds each part below its own width, an earlier part back where it came back", () => {
+    // Part 3 folds below 1500; parts 1 and 2 only below 1200 (brought back).
+    window.innerWidth = 1440;
+    window.history.replaceState(null, "", "/chat");
+    rememberFrame({ bar: { "chat:n": [1200, 1200, 1500, 0, 0, 0, 0, 0, 0] } });
+    runHeadScript();
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("3");
+  });
+
   it("draws a first visit's bar at the level a new browser's settles on", () => {
     // Nothing kept: FIRST_BAR's, so the first paint is the level it keeps.
     window.innerWidth = 1200;
     window.history.replaceState(null, "", "/schedule");
     runHeadScript();
-    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3");
+    // The plan tabs folded, the credits and the chip back beside them
+    // (review round 17: each part folds on its own).
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("3");
   });
 
   it("holds the bar's slots at the widths they last had", () => {

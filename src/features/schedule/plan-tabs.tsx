@@ -65,21 +65,19 @@ import { PlanTabsPlaceholder } from "./term-slot";
 // How many tabs show is the window's width and the schedules' alone
 // (./bar-room), whichever is open.
 
-/** Which plans get a tab. The open plan always does, in its own place. */
+/**
+ * Which plans get a tab: the first `maxVisible`, whichever is open. The
+ * open schedule, where it's past them, is named by the overflow control at
+ * the strip's end instead, so opening it moves no tab, …, or + (review
+ * round 17: the place held for it made a 234px pill around 71px of name).
+ */
 export function splitTabs(
   plans: readonly Plan[],
-  activeId: string | undefined,
   maxVisible: number,
 ): { visible: readonly Plan[]; overflow: readonly Plan[] } {
   if (plans.length <= maxVisible) return { visible: plans, overflow: [] };
-  // No room for even one whole tab: every schedule is in "N more".
-  if (maxVisible <= 0) return { visible: [], overflow: plans };
-  const room = maxVisible;
-  let visible = plans.slice(0, room);
-  const active = plans.find((p) => p.id === activeId);
-  if (active && !visible.includes(active))
-    visible = [...visible.slice(0, room - 1), active];
-  return { visible, overflow: plans.filter((p) => !visible.includes(p)) };
+  const room = Math.max(0, maxVisible);
+  return { visible: plans.slice(0, room), overflow: plans.slice(room) };
 }
 
 export function PlanTabs({ termId }: { termId: TermId }) {
@@ -111,11 +109,7 @@ export function PlanTabs({ termId }: { termId: TermId }) {
   );
   // The tabs' width, for their placeholder's on the next first paint.
   const tabsWidth = useRememberedTabsWidth(held);
-  const { visible, overflow } = splitTabs(
-    plans,
-    activeId,
-    layout?.shown ?? plans.length,
-  );
+  const { visible, overflow } = splitTabs(plans, layout?.shown ?? plans.length);
   const active = plans.find((p) => p.id === activeId);
 
   const rename = (id: string, via: "menu" | "double-click") =>
@@ -162,6 +156,24 @@ export function PlanTabs({ termId }: { termId: TermId }) {
                 <ChevronDown size={12} aria-hidden="true" />
               </span>
             </span>
+            {/* The overflow control naming each schedule, as it does the
+                open one when that's behind it, and its "+N". */}
+            {plans.map((plan) => (
+              <span
+                key={plan.id}
+                data-measure-pill={plan.id}
+                className="flex shrink-0"
+              >
+                <span className={OPEN_OVER_CLASS}>
+                  {plan.id === marked ? <MainPlanMark /> : null}
+                  <span className="whitespace-nowrap">{plan.name}</span>
+                  <ChevronDown size={12} aria-hidden="true" />
+                </span>
+              </span>
+            ))}
+            <span data-measure-plus="" className="flex shrink-0">
+              <span className={PLUS_CLASS}>+0</span>
+            </span>
           </div>
           {layout === null && !held ? (
             <PlanTabsPlaceholder />
@@ -205,6 +217,8 @@ export function PlanTabs({ termId }: { termId: TermId }) {
               onRename={() => rename(active.id, "menu")}
             />
           ) : null}
+          <NewPlanMenu termId={termId} current={active} />
+          {/* Last, so what it says changing moves nothing in the strip. */}
           {overflow.length > 0 ? (
             <OverflowMenu
               plans={overflow}
@@ -213,7 +227,6 @@ export function PlanTabs({ termId }: { termId: TermId }) {
               onOpen={(id) => openPlan(termId, id)}
             />
           ) : null}
-          <NewPlanMenu termId={termId} current={active} />
           {/* What the main plan's tab is, for its aria-describedby. */}
           <span id={mainNote} hidden>
             Your main schedule
@@ -247,6 +260,19 @@ const MORE_CLASS = cn(
   buttonVariants({ variant: "ghost", size: "sm" }),
   "tnum h-7 text-muted max-md:min-h-7",
 );
+
+/**
+ * The overflow control where it names the open schedule: the open tab's
+ * look (raised, its name medium), with the chevron its menu has.
+ */
+const OPEN_OVER_CLASS = cn(
+  tabButtonClass(false, true),
+  "gap-1 pr-2",
+  RADIUS.control,
+);
+
+/** The count of the others behind it, beside the open schedule's name. */
+const PLUS_CLASS = "tnum text-muted text-sm";
 
 /**
  * Keeps the tabs' width in the frame snapshot (~/lib/boot-hints,
@@ -578,6 +604,8 @@ function OverflowMenu({
   mainId: string | undefined;
   onOpen: (id: string) => void;
 }) {
+  // The others behind it, where it names the open one.
+  const others = open ? plans.length - 1 : plans.length;
   return (
     <ActionMenu
       title="More schedules"
@@ -586,10 +614,28 @@ function OverflowMenu({
         <button
           type="button"
           aria-label={`${plans.length} more ${plans.length === 1 ? "schedule" : "schedules"}${open ? `, ${open.name} open` : ""}`}
+          aria-current={open ? "true" : undefined}
           data-glide-item=""
-          className={MORE_CLASS}
+          data-state={open ? "current" : undefined}
+          className={
+            open
+              ? cn(OPEN_OVER_CLASS, PLAN_TAB_OPEN, planTabWords(true))
+              : MORE_CLASS
+          }
         >
-          {plans.length} more
+          {open ? (
+            <>
+              {open.id === mainId ? <MainPlanMark /> : null}
+              <span className="whitespace-nowrap">{open.name}</span>
+              {others > 0 ? (
+                <span aria-hidden="true" className={PLUS_CLASS}>
+                  +{others}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <>{plans.length} more</>
+          )}
           <ChevronDown size={12} aria-hidden="true" />
         </button>
       }

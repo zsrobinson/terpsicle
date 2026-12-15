@@ -66,7 +66,12 @@ import {
   setGrade,
 } from "./actions";
 import { creditKind } from "./credit-panel";
-import { DepartmentColorItems, DepartmentDot } from "./department-colors";
+import {
+  DepartmentColorItems,
+  DepartmentDot,
+  dotStyle,
+  useEntryColor,
+} from "./department-colors";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
 
@@ -509,18 +514,30 @@ function CourseTitle({ entry }: { entry: FourYearCourseEntry }) {
   return <Skeleton className="inline-block h-3 w-3/4 align-middle" />;
 }
 
-/** The problem's quiet mark: a warning glyph, or for a note, an outline one. */
-function ProblemMark({ problems }: { problems: readonly FourYearProblem[] }) {
-  if (problems.length === 0) return null;
+/**
+ * The problem's quiet mark: a warning glyph, or for a note, an outline one
+ * in the department's color, so the row keeps its color in the dot's place.
+ */
+function ProblemMark({
+  problems,
+  entry,
+}: {
+  problems: readonly FourYearProblem[];
+  entry: FourYearEntry;
+}) {
+  const color = useEntryColor(entry);
   const serious = problems.some((p) => p.severity !== "info");
   const Icon = serious ? TriangleAlert : Info;
   return (
     <Icon
       aria-hidden="true"
-      className={cn(
-        "size-3.5 shrink-0 self-center",
-        serious ? "text-warn" : "text-muted",
-      )}
+      data-dept-color={color}
+      className={cn("size-3.5 shrink-0", serious ? "text-warn" : "text-muted")}
+      style={
+        !serious && color
+          ? { color: dotStyle(color).backgroundColor }
+          : undefined
+      }
     />
   );
 }
@@ -589,10 +606,21 @@ export function EntryBlock({
   // title muted and cut to fit, the grade, and the credits at the end.
   const line = (
     <>
-      <DepartmentDot entry={entry} className="self-center" />
       {/* A problem is a small glyph before the code, never a tint on the
-          row (docs/PRODUCT-MODEL.md §3, the four-year grid). */}
-      <ProblemMark problems={problems} />
+          row (docs/PRODUCT-MODEL.md §3, the four-year grid): in the
+          department's dot's place, one slot as wide as the glyph, so one
+          coming with the catalog moves nothing (review round 17: MATH140
+          slid 22px right at 0.7s). */}
+      <span
+        data-lead-slot=""
+        className="flex w-3.5 shrink-0 items-center justify-center self-center"
+      >
+        {problems.length > 0 ? (
+          <ProblemMark problems={problems} entry={entry} />
+        ) : (
+          <DepartmentDot entry={entry} />
+        )}
+      </span>
       {entry.kind === "course" ? (
         <span className="ident shrink-0 font-medium">{entry.code}</span>
       ) : entry.kind === "wildcard" ? (

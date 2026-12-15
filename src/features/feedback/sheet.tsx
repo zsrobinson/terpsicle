@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PhraseLine } from "~/components/phrase-line";
 import { browserName } from "~/core/feedback/context";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { useAccount } from "~/features/auth/account-store";
@@ -438,14 +439,15 @@ export function FeedbackForm({
     }
   };
 
-  // The build id is joined to the item before it with no-break spaces, so
-  // a wrapped line never leaves "· ad9e4ea" alone (review round 16).
-  const context = `${[
+  // Whole phrases, wrapping only between them, no line starting or ending
+  // on "·" (docs/RULES.md, R-E; review round 17: a line began "· Light"),
+  // and the build id kept with the theme, never alone (review round 16).
+  const context = [
     PRODUCT_NAMES[product],
     feedbackPagePath(),
     browserName(navigator.userAgent),
-    currentTheme() === "dark" ? "Dark" : "Light",
-  ].join(" · ")}\u00a0·\u00a0${APP_VERSION}`;
+    `${currentTheme() === "dark" ? "Dark" : "Light"} · ${APP_VERSION}`,
+  ];
 
   return (
     <form
@@ -529,12 +531,13 @@ export function FeedbackForm({
             ) : null}
           </div>
           <p
-            // Words wrap whole ("Linux", not "Linu x"); only a word wider
-            // than the line (a long path) breaks.
-            className="text-pretty break-words text-faint text-xs"
+            // Clips the separator of a phrase that starts a line
+            // (`PhraseLine`); only a phrase wider than the line (a long
+            // path) breaks.
+            className="overflow-hidden break-words text-faint text-xs"
             data-testid="feedback-context-line"
           >
-            {context}
+            <PhraseLine phrases={context} />
           </p>
           {/* Send is the way to try again, right below. */}
           {error ? <InlineError className="py-0" message={error} /> : null}

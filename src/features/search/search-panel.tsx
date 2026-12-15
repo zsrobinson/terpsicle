@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { MetaSep, PanelNote } from "~/components/panel";
+import { PHRASE_LINE_PX, PhraseLine } from "~/components/phrase-line";
 import type { FitContext } from "~/core/fit";
 import type { NotOfferedMatch } from "~/core/history/offered";
 import type { Course, DeptCode, TermId } from "~/core/schema";
@@ -316,40 +317,6 @@ export function resultWords(count: number, notOffered: number): string[] {
     `${count} ${count === 1 ? "course" : "courses"}`,
     ...(notOffered > 0 ? [`${notOffered} not offered this term`] : []),
   ];
-}
-
-/** The result line's leading (`leading-4`). */
-const PHRASE_LINE_PX = 16;
-
-/**
- * Phrases joined by " · ", wrapping only between whole phrases (docs/RULES.md,
- * R-E): "Fits my / schedule" broke one at the 360px sidebar (review round
- * 10). Each separator leads its phrase in a 12px slot, and the line is
- * pulled 12px left inside a box that clips there, so the separator of a
- * phrase that starts a line is out of sight: no line starts or ends on one.
- */
-function PhraseLine({
-  phrases,
-  lines,
-}: {
-  phrases: readonly string[];
-  /** At most this many lines, the rest out of sight (a held bar's). */
-  lines?: number;
-}) {
-  return (
-    <span
-      data-phrase-line=""
-      className={cn("-ml-3 flex flex-wrap", lines && "overflow-hidden")}
-      style={lines ? { maxHeight: lines * PHRASE_LINE_PX } : undefined}
-    >
-      {phrases.map((phrase, i) => (
-        <span key={phrase} data-phrase="" className="whitespace-nowrap">
-          <span className="inline-block w-3">{i > 0 ? "\u00a0· " : null}</span>
-          {phrase}
-        </span>
-      ))}
-    </span>
-  );
 }
 
 const SORT_NAMES: Record<SearchSort, string> = {

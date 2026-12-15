@@ -142,8 +142,13 @@ export function HomeList({
   );
 }
 
-/** A row's height, for reserving rows that haven't come yet. */
-const ROW_REM = 3.5;
+/**
+ * A row's room, for reserving rows that haven't come yet: its 56px and the
+ * 4px under it (the kit's list row, `mb-1`). At 56px, three rows' list came
+ * 12px taller than its skeleton and moved Unread chat under it (review
+ * round 17).
+ */
+export const ROW_REM = 3.75;
 
 /** Rows loading, holding the height the rows will have. */
 export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {

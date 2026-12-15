@@ -698,6 +698,12 @@ test("a tablet's plans control never names a schedule it hasn't read", {
       for (const el of document.querySelectorAll("[data-plan-name]"))
         if ((el as HTMLElement).checkVisibility())
           seen.push(el.textContent ?? "");
+      // A desktop's term switcher, drawn at 768px till the terms were in,
+      // then the plans control in its place (review round 17).
+      for (const el of document.querySelectorAll(
+        "[data-slot=app-bar] [data-term-slot]",
+      ))
+        if ((el as HTMLElement).checkVisibility()) seen.push("term switcher");
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);

@@ -329,6 +329,17 @@ describe("Course details", () => {
       expect(row("0401")).toHaveTextContent("Overlaps CMSC330");
     });
 
+    it("says the plan's own section with medium weight on its code, every other row's regular (review round 17: selected looked only hovered)", async () => {
+      await renderDetails();
+      const code = (r: HTMLElement) =>
+        r.querySelector("[data-section-code]")?.className ?? "";
+      expect(code(row("0301"))).toMatch(/\bfont-medium\b/);
+      for (const other of ["0101", "0201", "0401"]) {
+        expect(code(row(other))).toMatch(/\bfont-normal\b/);
+        expect(code(row(other))).not.toMatch(/\bfont-(medium|semibold)\b/);
+      }
+    });
+
     it("gives every row one icon button: add, switch, or take the plan's own back out", async () => {
       const { user } = await renderDetails();
       expect(

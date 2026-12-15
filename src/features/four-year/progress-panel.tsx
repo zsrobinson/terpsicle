@@ -79,7 +79,11 @@ function CreditRows() {
           secondary={row.detail}
           trail={
             deptsLoading ? (
-              <Skeleton className={cn("h-3 w-10", RADIUS.mark)} />
+              // A line's height (text-xs), as the figure's: at 12px the
+              // row's credits grew 4px as they came (review round 17).
+              <span className="flex h-4 items-center">
+                <Skeleton className={cn("h-3 w-7", RADIUS.mark)} />
+              </span>
             ) : (
               <span data-figure={row.figure}>{cr(row.n)}</span>
             )

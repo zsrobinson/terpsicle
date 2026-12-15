@@ -1249,6 +1249,26 @@ test("a phone's plans control never brings back the term's tag it dropped", {
   expect(seen.length, `the tag ${seen.join(", then ")}`).toBeLessThanOrEqual(1);
 });
 
+test("a 320px phone's bar names its schedule beside the problem count", {
+  tag: "@phone",
+}, async ({ page }) => {
+  // Review round 17: at 320px, "Sp ’27 ⌄" alone, ~90px empty beside it.
+  // Inside the control 4px apart there (L6), and the main schedule's mark
+  // gives way before its name.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/schedule?demo=1");
+  await expect(
+    bar(page).getByRole("button", { name: /problems?$/ }),
+  ).toBeVisible({ timeout: LOAD });
+  await page.evaluate(() => document.fonts.ready);
+  await expect(
+    bar(page).locator("[data-plan-name]").filter({ visible: true }),
+  ).toHaveText("Schedule A");
+  await expect(
+    bar(page).locator("[data-term-name]").filter({ visible: true }),
+  ).toHaveCount(1);
+});
+
 test("a phone's bar names a long plan in full where it fits whole, and its days never touch", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -1274,15 +1294,14 @@ test("a phone's bar names a long plan in full where it fits whole, and its days 
       const name = bar(page).locator("[data-plan-name]").filter({
         visible: true,
       });
-      // In full at 390px, its term short; at 375 there's room for it only
-      // without the term, which always shows, so it's dropped whole (the
-      // owner, review round 15: "shorten the term first, then drop the
-      // name"), never cut.
-      if (width >= 390)
-        await expect(name, `the plan's name at ${at}`).toHaveText(
-          "Copy of Schedule A",
-        );
-      else await expect(name, `the plan's name at ${at}`).toHaveCount(0);
+      // In full at 375 and 390px, its term short: 4px apart inside the
+      // control below 400px (L6, review round 17). Where it doesn't fit
+      // with the term, which always shows, it's dropped whole (the owner,
+      // review round 15: "shorten the term first, then drop the name"),
+      // never cut.
+      await expect(name, `the plan's name at ${at}`).toHaveText(
+        "Copy of Schedule A",
+      );
       await expect(
         bar(page).locator("[data-term-name]").filter({ visible: true }),
         `the term at ${at}`,
@@ -1639,21 +1658,33 @@ function longNameFaults(page: Page) {
       if (tokens.length > 0)
         root.setAttribute("data-bar-crowd", tokens.join(" "));
       else root.removeAttribute("data-bar-crowd");
-      // The tabs shown now, the last place held at the widest that may
-      // take it (round 15: the level is the schedules', whichever is
-      // open), with the …, "N more" and +, 4px apart.
-      const widths = [
+      // The tabs shown now, each its own name's width, then ⋯ and +, and
+      // the overflow control last, held at the widest it can say with this
+      // many shown: "N more", or any schedule behind it by name with "+N"
+      // for the rest (review round 17), 4px apart.
+      const whole = (el: Element | null) =>
+        Math.ceil((el?.getBoundingClientRect().width ?? 0) - 0.01);
+      const measured = [
         ...nav.querySelectorAll<HTMLElement>("[data-measure-tab]"),
-      ].map((el) => Math.ceil(el.getBoundingClientRect().width - 0.01));
+      ];
+      const widths = measured.map(whole);
       const shown = nav.querySelectorAll("li[data-plan-id]").length;
       const behind = shown < widths.length;
-      const more = Math.ceil(
-        (nav.querySelector("[data-measure-more]")?.getBoundingClientRect()
-          .width ?? 0) - 0.01,
+      const plus = whole(nav.querySelector("[data-measure-plus]"));
+      const more = Math.max(
+        whole(nav.querySelector("[data-measure-more]")),
+        ...measured
+          .slice(shown)
+          .map(
+            (el) =>
+              whole(
+                nav.querySelector(
+                  `[data-measure-pill="${CSS.escape(el.getAttribute("data-measure-tab") ?? "")}"]`,
+                ),
+              ) + (widths.length - shown - 1 > 0 ? 4 + plus : 0),
+          ),
       );
-      const tabs =
-        widths.slice(0, Math.max(0, shown - 1)).reduce((a, w) => a + w, 0) +
-        (shown > 0 ? Math.max(...widths.slice(shown - 1)) : 0);
+      const tabs = widths.slice(0, shown).reduce((a, w) => a + w, 0);
       const need =
         tabs + 56 + (behind ? more : 0) + 4 * (shown + 1 + (behind ? 1 : 0));
       const fits = need <= room.clientWidth + 0.1;
@@ -2096,31 +2127,46 @@ async function sevenSchedules(page: Page, width: number) {
 
 /** Opens a schedule by its tab, or from "N more" where it's there. */
 async function openSchedule(page: Page, name: string) {
-  const tab = strip(page).getByRole("button", { name, exact: true });
-  if ((await tab.count()) > 0) await tab.click();
-  else {
-    await strip(page)
-      .getByRole("button", { name: /^\d+ more schedules?/ })
-      .click();
+  const pattern = new RegExp(`^${name.replace(/[()]/g, "\\$&")}(,.*)?$`);
+  // By its tab, or from the overflow's menu where it's there. Picked again
+  // while the strip settles from the last switch: a tab counted mid-layout
+  // isn't there yet, and a menu closing lists its items twice.
+  await expect(async () => {
+    const tab = strip(page).getByRole("button", { name, exact: true });
+    if ((await tab.count()) > 0) {
+      await tab.click({ timeout: 2000 });
+      await expect(
+        strip(page).getByRole("button", { name: `${name} options` }),
+      ).toBeVisible({ timeout: 2000 });
+      return;
+    }
+    if ((await page.getByRole("menu").count()) === 0)
+      await strip(page)
+        .getByRole("button", { name: /^\d+ more schedules?/ })
+        .click({ timeout: 2000 });
     // The main schedule's item says so to a screen reader.
-    const item = page.getByRole("menuitem").filter({
-      hasText: new RegExp(`^${name.replace(/[()]/g, "\\$&")}(,.*)?$`),
-    });
+    const item = page.getByRole("menuitem").filter({ hasText: pattern });
+    await expect(item).toHaveCount(1, { timeout: 2000 });
+    await item.click({ timeout: 2000 });
     await expect(
-      item,
-      `"${name}" in "N more": ${(await page.getByRole("menuitem").allTextContents()).join(" | ")}`,
-    ).toHaveCount(1);
-    await item.click();
-  }
-  // Open: its … names it, and its tab, where the strip has one.
+      strip(page).getByRole("button", { name: `${name} options` }),
+    ).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  // Open: its … names it, and its tab is current, or, where it's behind
+  // the overflow, that control is and names it (review round 17).
   await expect(
     strip(page).getByRole("button", { name: `${name} options` }),
   ).toBeVisible();
-  const tabs = await strip(page).locator("li[data-plan-id]").count();
-  if (tabs > 0)
-    await expect(
-      strip(page).getByRole("button", { name, exact: true }),
-    ).toHaveAttribute("aria-current", "true");
+  const own = strip(page).getByRole("button", { name, exact: true });
+  const current =
+    (await own.count()) > 0
+      ? own
+      : strip(page).getByRole("button", {
+          name: new RegExp(
+            `^\\d+ more schedules?, ${name.replace(/[()]/g, "\\$&")} open$`,
+          ),
+        });
+  await expect(current).toHaveAttribute("aria-current", "true");
 }
 
 /**
@@ -2312,7 +2358,10 @@ async function everySwitch(
   const rest = await stripDrawn(page);
   const still = (d: typeof rest) => ({
     menu: d.menu,
-    more: d.more,
+    // The overflow control is the strip's last: where it starts holds
+    // still, while what it says ("3 more", or the open schedule's name
+    // behind it) sets its width (review round 17).
+    more: d.more ? [d.more[0], d.more[1], d.more[3]] : null,
     plus: d.plus,
     term: d.term,
     tag: d.tag,
@@ -2492,26 +2541,43 @@ test("seven schedules: the tabs take the strip's real room, and Feedback its wor
             const plus = nav.querySelector("[aria-label='New schedule']");
             const last = tabs.at(-1);
             if (!more || !plus || !last) return "ok";
-            // The room after +, which sits right after the tabs (the
-            // owner, round 16), and the next schedule's whole tab.
-            const free =
-              (nav.parentElement?.getBoundingClientRect().right ?? 0) -
-              plus.getBoundingClientRect().right;
+            // The room after +, less the overflow control's held room: the
+            // widest it can say, "N more" or a schedule behind it by name
+            // (review round 17), and the next schedule's whole tab.
+            const w = (sel: string) =>
+              nav.querySelector(sel)?.getBoundingClientRect().width ?? 0;
             const shown = new Set(
               tabs.map((li) => li.getAttribute("data-plan-id")),
             );
-            // The last place is held at the widest that may take it (round 15),
-            // so the widest schedule in "N more" is the one that must fit.
-            const next = [
+            const hidden = [
               ...nav.querySelectorAll<HTMLElement>("[data-measure-tab]"),
             ]
-              .filter((el) => !shown.has(el.dataset.measureTab ?? ""))
-              .sort(
-                (a, b) =>
-                  b.getBoundingClientRect().width -
-                  a.getBoundingClientRect().width,
-              )[0];
-            const need = (next?.getBoundingClientRect().width ?? 0) + 4;
+              .map((el) => el.dataset.measureTab ?? "")
+              .filter((id) => !shown.has(id));
+            const room = (ids: string[]) =>
+              ids.length === 0
+                ? -4
+                : Math.max(
+                    w("[data-measure-more]"),
+                    ...ids.map(
+                      (id) =>
+                        w(`[data-measure-pill="${CSS.escape(id)}"]`) +
+                        (ids.length > 1 ? 4 + w("[data-measure-plus]") : 0),
+                    ),
+                  );
+            const free =
+              (nav.parentElement?.getBoundingClientRect().right ?? 0) -
+              plus.getBoundingClientRect().right -
+              4 -
+              room(hidden);
+            const next = nav.querySelector<HTMLElement>(
+              `[data-measure-tab="${CSS.escape(hidden[0] ?? "")}"]`,
+            );
+            const need =
+              (next?.getBoundingClientRect().width ?? 0) +
+              4 +
+              room(hidden.slice(1)) -
+              room(hidden);
             return need + 4 <= free
               ? `${tabs.length} tabs, "${more.getAttribute("aria-label")}" beside ${free}px free, room for the next (${need}px)`
               : "ok";
@@ -2636,8 +2702,15 @@ test("switching schedules never moves a tab, one with no problems among them", {
     }
     // A reload draws the same strip.
     await page.reload();
+    // Open as a tab, or named by the overflow control (review round 17).
     await expect(
-      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
+      strip(page)
+        .getByRole("button", { name: LONG_NAME, exact: true })
+        .or(
+          strip(page).getByRole("button", {
+            name: new RegExp(`^\\d+ more schedules?, ${LONG_NAME} open$`),
+          }),
+        ),
     ).toBeVisible({ timeout: LOAD });
     await page.evaluate(() => document.fonts.ready);
     await page.mouse.move(width / 2, 600);
@@ -3293,6 +3366,16 @@ test("no control in the bar, the rail, a drill-in's Back, a menu or a popover is
     const back = page.locator("[data-panel-header=drill] button").first();
     await expect(back).toBeVisible({ timeout: LOAD });
     await page.evaluate(() => document.fonts.ready);
+    // Past the drill-in's slide in, which passes through fractions of a
+    // pixel on its way (x = 69.98 a frame before 70).
+    await back.evaluate((el) =>
+      Promise.all(
+        (el.closest("section") ?? el)
+          .getAnimations({ subtree: true })
+          // One cancelled on the way rejects: it has stopped all the same.
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    );
     expect(
       await halfPixels(page, "nav[aria-label='Sidebar tabs'] button"),
       `${width}px rail`,

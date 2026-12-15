@@ -5,6 +5,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
+import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
@@ -131,6 +132,10 @@ function Frame({
  * reader. Only ever one bar: two, even with one hidden, are two bars to
  * anything looking for the bar.
  */
+/** Where the scheduler's bar has its own term: from 1024px, or shared. */
+const TERM_HERE =
+  "max-md:hidden md:max-lg:[:root:not([data-boot-shared])_&]:hidden";
+
 function ScheduleBarPlaceholder() {
   return (
     <AppBar
@@ -139,11 +144,14 @@ function ScheduleBarPlaceholder() {
       pathname={SCHEDULE_PATH}
       context={
         <>
-          {/* A phone's bar has no term of its own: its plans menu says it. */}
-          <TermSlot className="max-md:hidden">
+          {/* A phone's bar has no term of its own: its plans menu says it,
+              and so does a tablet's, but for a shared plan's (review
+              round 17: the term switcher at 768px, then the plans control
+              in its place). */}
+          <TermSlot className={TERM_HERE}>
             <TermPlaceholder />
           </TermSlot>
-          <span aria-hidden="true" className="text-faint max-md:hidden">
+          <span aria-hidden="true" className={cn("text-faint", TERM_HERE)}>
             /
           </span>
           <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
@@ -158,7 +166,7 @@ function ScheduleBarPlaceholder() {
               scheduler's own slots are. */}
           <CreditsSlot
             fill="loading"
-            className="max-md:hidden [:root[data-bar-crowd]_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
+            className="max-md:hidden [:root[data-bar-crowd~='1']_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
           >
             <CreditsPlaceholder />
           </CreditsSlot>

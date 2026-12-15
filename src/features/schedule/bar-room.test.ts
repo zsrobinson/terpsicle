@@ -4,18 +4,20 @@ import {
   crowdThresholds,
   decideBar,
   decideTerm,
+  foldThresholds,
+  restoreFolds,
   stripSlots,
   TERM_LADDER,
   termThresholds,
 } from "./bar-room";
 
 describe("stripSlots", () => {
-  it("holds the last slot at the widest tab that may take it", () => {
-    // Three shown of five: the third slot is the widest of the last three.
+  it("gives every tab its own name's width, never a held place (review round 17: a 234px pill for 71px of name)", () => {
+    // Three shown of five: the first three, each as wide as its name.
     const { slots, need } = stripSlots([100, 80, 90, 160, 120], 3);
-    expect(slots).toEqual([100, 80, 160]);
-    // Three tabs, the …, "N more" (70) and +, 4px apart.
-    expect(need(70)).toBe(340 + 28 + 70 + 28 + 4 * 5);
+    expect(slots).toEqual([100, 80, 90]);
+    // Three tabs, the …, + and the overflow control (70), 4px apart.
+    expect(need(70)).toBe(270 + 28 + 28 + 70 + 4 * 5);
   });
 
   it("needs no room for N more where every tab shows", () => {
@@ -41,22 +43,48 @@ describe("decideBar", () => {
 
   it("puts a tab in N more only once everything else has given way", () => {
     const tight = [100, 150, 200, 300, 400, 450, 480, 500];
-    // Four need 596; three (100, 120, 160) need 380 + 56 + 70 + 20 = 526;
-    // two (100, 160) 260 + 56 + 70 + 16 = 402: level 5.
+    // Four need 596; three (100, 120, 140) need 360 + 56 + 70 + 20 = 506;
+    // two (100, 120) 220 + 56 + 70 + 16 = 362: level 4.
     expect(decideBar({ rooms: tight, widths, more: 70 })).toEqual({
-      level: 5,
+      level: 4,
       shown: 2,
     });
   });
 
-  it("folds Sign in's word and the wordmark only for the open schedule's own tab", () => {
-    // Two tabs need 100 + 160 + 56 + 70 + 16 = 402; one, 160 + 56 + 70 +
-    // 12 = 298 (its place held at the widest). Room for two only at levels
-    // 6 and 7: one tab, at level 6, not two at 7.
-    const rooms = [100, 150, 200, 250, 280, 290, 300, 410];
+  it("folds Sign in's word and the wordmark for one more tab only where that leaves none behind N more", () => {
+    // Two of four need 100 + 120 + 56 + 70 + 16 = 362, room only at level
+    // 7: one tab (100 + 56 + 70 + 12 = 238) at level 4 instead.
+    const rooms = [100, 150, 200, 230, 240, 250, 300, 370];
     expect(decideBar({ rooms, widths, more: 70 })).toEqual({
-      level: 6,
+      level: 4,
       shown: 1,
+    });
+    // Two schedules, both whole at level 7 (100 + 120 + 56 + 12 = 288),
+    // rather than one beside "1 more" (review round 17: "Schedule A"
+    // hidden behind a 91px "1 more" with 26px free).
+    const two = [100, 120];
+    expect(
+      decideBar({
+        rooms: [100, 150, 200, 230, 240, 250, 280, 290],
+        widths: two,
+        more: 91,
+      }),
+    ).toEqual({ level: 7, shown: 2 });
+  });
+
+  it("sizes the overflow control's room for the widest it can say at each count, whichever is open", () => {
+    // The fourth schedule's name (150 wide) can stand in the control at
+    // two or three tabs, so its room is held there, not "N more"'s.
+    const over = (shown: number) => (shown <= 3 ? 150 : 70);
+    // Three: 360 + 56 + 150 + 20 = 586; at level 3 (860).
+    expect(
+      decideBar({ rooms: [300, 500, 560, 860], widths, more: over }),
+    ).toEqual({ level: 3, shown: 4 });
+    // Four (596) and three (586) don't fit 560; two do, 220 + 56 + 150 +
+    // 16 = 442, at level 1 (450).
+    expect(decideBar({ rooms: [300, 450, 560], widths, more: over })).toEqual({
+      level: 1,
+      shown: 2,
     });
   });
 
@@ -68,6 +96,47 @@ describe("decideBar", () => {
 
   it("counts a fit a hair short as a fit", () => {
     expect(decideBar({ rooms: [595.95], widths, more: 70 }).shown).toBe(4);
+  });
+});
+
+describe("restoreFolds", () => {
+  it("brings back each earlier part that fits once a later one folds (review round 17: credits and chip hidden with 311px free)", () => {
+    // Level 3 is needed (the product tabs fold); the credits (1, 60px)
+    // and the chip (2, 90px) fit again in the 230px that leaves.
+    const sizes: Record<number, number> = { 1: 60, 2: 90, 3: 400 };
+    const fits = (folded: readonly number[]) =>
+      [1, 2, 3]
+        .filter((i) => !folded.includes(i))
+        .reduce((sum, i) => sum + (sizes[i] ?? 0), 0) <=
+      230 + 0;
+    expect(restoreFolds(3, fits)).toEqual([3]);
+  });
+
+  it("keeps folded what doesn't fit, later parts first back", () => {
+    const sizes: Record<number, number> = { 1: 60, 2: 90, 3: 400, 4: 75 };
+    // 100px free once 3 and 4 fold: the chip (90) comes back before the credits.
+    const fits = (folded: readonly number[]) =>
+      [1, 2, 3, 4]
+        .filter((i) => !folded.includes(i))
+        .reduce((sum, i) => sum + (sizes[i] ?? 0), 0) <= 100;
+    expect(restoreFolds(4, fits)).toEqual([1, 3, 4]);
+  });
+
+  it("folds nothing at level 0", () => {
+    expect(restoreFolds(0, () => true)).toEqual([]);
+  });
+});
+
+describe("foldThresholds", () => {
+  // Review round 17's gate: Geist too late to be used, the fallback face's
+  // words ~20px narrower brought the credits back 12s in. A part comes back
+  // only with BACK_ROOM to spare, so the head script's width for it is that
+  // much more than where it would just fit.
+  it("gives a part brought back the width where it has 32px to spare", () => {
+    const levels = [1500, 1460, 1380, 1060, 980, 980, 940];
+    expect(foldThresholds(1440, levels, [2], 40)).toEqual([
+      1431.9, 1460, 1380, 1060, 980, 980, 940,
+    ]);
   });
 });
 
