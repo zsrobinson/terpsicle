@@ -180,7 +180,9 @@ describe("Plan's sync", () => {
     });
     stop = startPlanSync("tstudent", vi.fn());
     await vi.waitFor(() => expect(docs()).toEqual([theirs]), WAIT);
-    expect(toasts).toContain("Your account's four-year plan is on this device now");
+    expect(toasts).toContain(
+      "Your account's four-year plan is on this device now",
+    );
     expect(useFourYear.getState().changedBy).toBe("account");
   });
 
