@@ -1,5 +1,10 @@
 import { type RefObject, useLayoutEffect, useReducer, useState } from "react";
-import { BACK_ROOM, foldThresholds, restoreFolds } from "~/lib/bar-folds";
+import {
+  BACK_ROOM,
+  memoByFolds,
+  monotoneFolds,
+  restoreFolds,
+} from "~/lib/bar-folds";
 import {
   BAR_CROWD_ATTR,
   BAR_LEVELS,
@@ -43,7 +48,7 @@ import {
 /** The strip's gap between its tabs and controls (docs/RULES.md, L6). */
 export const TAB_GAP = 4;
 
-export { foldThresholds, restoreFolds } from "~/lib/bar-folds";
+export { restoreFolds } from "~/lib/bar-folds";
 
 /** The open schedule's …, and New schedule: the bar's 28px. */
 const ICON = 28;
@@ -92,11 +97,11 @@ const overAt = (more: OverWidth, shown: number) =>
  * room at each level, 0 to 7), every schedule's whole tab, and the
  * overflow control's width at each count (`more`): the most tabs that fit
  * whole, at the least level that fits them. "Sign in"'s word and the
- * wordmark give way for the first tab, or so every schedule shows and
- * none is behind the overflow (review round 17: "Schedule A" hidden
- * behind a 91px "1 more" with 26px free), never for one more tab beside
- * others still behind it (the owner, review round 15). Where not even one
- * fits, none: every schedule behind the overflow.
+ * wordmark give way for the first tab alone, never for one more (the
+ * owner, review round 15), nor so that every schedule shows (round 17's
+ * exception, dropped in round 19: it folded them at one width and not at
+ * a narrower one). Where not even one fits, none: every schedule behind
+ * the overflow.
  */
 export function decideBar(input: {
   rooms: readonly number[];
@@ -107,8 +112,12 @@ export function decideBar(input: {
   const n = widths.length;
   for (let shown = n; shown >= 0; shown--) {
     const need = stripSlots(widths, shown).need(overAt(more, shown));
-    const deepest =
-      shown >= 2 && shown < n ? OPEN_TAB_LEVEL - 1 : rooms.length - 1;
+    // "Sign in"'s word and the wordmark give way for the open schedule's
+    // own tab alone: never for a tab more, nor so that every schedule
+    // shows (round 17's exception), or the bar folded them at one width
+    // and not narrower (the coordinator, review round 19: a wider window
+    // never shows less).
+    const deepest = shown >= 2 ? OPEN_TAB_LEVEL - 1 : rooms.length - 1;
     for (let level = 0; level <= Math.min(deepest, rooms.length - 1); level++)
       if ((rooms[level] ?? 0) + FIT_GIVE >= need)
         return { level: level as BarCrowd, shown };
@@ -165,21 +174,6 @@ export function termThresholds(
     const room = rooms[first - 1] ?? 0;
     return Math.round((width + need - room - FIT_GIVE) * 100) / 100;
   });
-}
-
-/**
- * The window widths below which the bar takes each level, for the frame
- * snapshot: the strip's room grows with the window, one for one, so level
- * i + 1 is needed below the width where level i's room is `need` short.
- */
-export function crowdThresholds(
-  width: number,
-  rooms: readonly number[],
-  need: number,
-): number[] {
-  return rooms
-    .slice(0, BAR_LEVELS)
-    .map((room) => Math.round((width + need - room - FIT_GIVE) * 100) / 100);
 }
 
 /** The level on <html>, the one the CSS reads. */
@@ -342,30 +336,46 @@ export function useStripLayout(
       setCrowd(l);
       rooms.push(parent.clientWidth);
     }
-    const decided = decideBar({ rooms, widths, more });
+    // The bar `delta`px wider: its room grows one for one with the window.
+    const at = (delta: number) => {
+      const d = decideBar({
+        rooms: rooms.map((room) => room + delta),
+        widths,
+        more,
+      });
+      return { ...d, need: stripSlots(widths, d.shown).need(more(d.shown)) };
+    };
+    const decided = at(0);
     const level = held ? (wasLevel as BarCrowd) : decided.level;
+    // Held, the tabs that fit at the level that stands, by decideBar's own
+    // rule: a tab more never takes Sign in's word or the wordmark (3 tabs
+    // drawn at level 7 at 1100px went to one as the count came, round 19).
     const shown = held
-      ? decideBar({ rooms: [rooms[level] ?? 0], widths, more }).shown
+      ? decideBar({ rooms: rooms.slice(0, level + 1), widths, more }).shown
       : decided.shown;
-    const need = stripSlots(widths, shown).need(more(shown));
     // What folds: every part up to the level, then each earlier one back
-    // wherever it fits whole beside the tabs (review round 17).
-    const roomWith = (folded: readonly number[]) => {
+    // wherever it fits whole beside the tabs (review round 17), and every
+    // part that a wider window folds too, so a wider one never shows less
+    // (the coordinator, review round 19: Feedback a word at 1440 and an
+    // icon at 1280 and 1536, as a tab more showed at each).
+    const roomWith = memoByFolds((folded) => {
       setCrowd(folded);
       return parent.clientWidth;
-    };
-    const folds = held
-      ? wasFolds
-      : restoreFolds(level, (f) => roomWith(f) + FIT_GIVE >= need + BACK_ROOM);
+    });
+    const settled = held
+      ? null
+      : monotoneFolds(width, (delta) => {
+          const d = at(delta);
+          return restoreFolds(
+            d.level,
+            (f) => roomWith(f) + delta + FIT_GIVE >= d.need + BACK_ROOM,
+          );
+        });
+    const folds = settled ? settled.folds : wasFolds;
     setCrowd(folds);
-    if (!held)
+    if (settled)
       rememberBar(barPageHere(), width, [
-        ...foldThresholds(
-          width,
-          crowdThresholds(width, rooms, need),
-          folds,
-          roomWith(folds) - need,
-        ),
+        ...settled.thresholds,
         ...termThresholds(width, ladder, own),
       ]);
     setCrowd(folds);

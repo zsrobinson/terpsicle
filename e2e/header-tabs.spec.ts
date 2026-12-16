@@ -1525,12 +1525,21 @@ test("a renamed schedule's tab gets the room the bar has", {
   await expect
     .poll(() => lesserThanCutNames(page), { message: "after the rename" })
     .toEqual([]);
-  await expect(
-    strip(page).getByRole("button", {
-      name: "Morning-free version",
-      exact: true,
-    }),
-  ).toBeVisible();
+  // Whole, in its tab or, where two tabs would take the wordmark and Sign
+  // in's word, named by the "N more" pill (review round 19: those give
+  // way for the first tab alone, so a wider window never shows less).
+  const named = strip(page).getByRole("button", {
+    name: /^(Morning-free version|\d+ more schedules?, Morning-free version open)$/,
+  });
+  await expect(named).toBeVisible();
+  expect(
+    await named.evaluate((el) =>
+      [...el.querySelectorAll<HTMLElement>("*")].some(
+        (part) => part.scrollWidth > part.clientWidth + 0.5,
+      ),
+    ),
+    "its name cut",
+  ).toBe(false);
 });
 
 test("the New schedule menu is as wide as its items, each on its lines", {
@@ -1584,7 +1593,46 @@ async function longNameBar(page: Page) {
  * crowding level the bar didn't need (one level less fits every tab whole)
  * or a term cut beside free room.
  */
-function longNameFaults(page: Page) {
+async function longNameFaults(page: Page): Promise<string[]> {
+  const faults = await longNameFaultsNow(page);
+  const extra = faults.findIndex((f) => /^level \d+, where/.test(f));
+  if (extra < 0) return faults;
+  // A part folded beyond the least level is right where a wider window
+  // folds it too: a wider window never shows more of the bar than a
+  // narrower one, nor less (the coordinator, review round 19; R-A).
+  const level = Number(faults[extra]?.match(/^level (\d+)/)?.[1]);
+  const size = page.viewportSize();
+  if (!size) return faults;
+  let wider = false;
+  for (let width = size.width + 8; width <= size.width + 640; width += 8) {
+    await page.setViewportSize({ width, height: size.height });
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    const folds = await page.evaluate(() =>
+      (document.documentElement.getAttribute("data-bar-crowd") ?? "")
+        .split(" ")
+        .map(Number),
+    );
+    if (folds.includes(level)) {
+      wider = true;
+      break;
+    }
+  }
+  await page.setViewportSize(size);
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  return wider ? faults.filter((_, i) => i !== extra) : faults;
+}
+
+function longNameFaultsNow(page: Page) {
   return bar(page).evaluate((header) => {
     const faults: string[] = [];
     const shown = (el: Element) =>
@@ -2201,6 +2249,18 @@ function stripDrawn(page: Page) {
           el.checkVisibility({ visibilityProperty: true }) &&
           el.getBoundingClientRect().width > 0 &&
           !el.closest("[aria-hidden=true]") &&
+          // The two names cut to hold the bar still (docs/RULES.md, R-A
+          // and L6; review round 19): a hidden open schedule's in the
+          // "N more" pill, at 10rem, and a phone's plans control's, never
+          // under 3rem. Nowhere else.
+          !(
+            el.closest("button[aria-label*=' more schedule']") &&
+            el.getBoundingClientRect().width <= 160.5
+          ) &&
+          !(
+            el.matches("[data-plan-name]") &&
+            el.getBoundingClientRect().width >= 47.5
+          ) &&
           ((el.childElementCount === 0 &&
             /\u2026$/.test(el.textContent?.trim() ?? "")) ||
             (el.scrollWidth > el.clientWidth + 0.5 &&
@@ -2473,8 +2533,13 @@ test("the problem count says its words wherever the bar has room for them, not f
   // icon beside 291px at 1440. They fold with the Early access chip, at
   // the bar's level 2, where the room for the longest count up to 99 isn't
   // there; the slot keeps that room, so a switch still moves nothing.
-  await demoBar(page, 1280);
-  for (const width of [1280, 1920]) {
+  // From 1680px (review round 19, the demo's two schedules: "⚠ 7" beside
+  // 138px at 1680). Below 1547px a wider window folds them for the
+  // product tabs beside both schedules' tabs, so a narrower one does too
+  // (a wider window never shows less, R-A, round 19), where round 18 drew
+  // them at 1280 in the product tabs' room.
+  await demoBar(page, 1680);
+  for (const width of [1680, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.mouse.move(width / 2, 600);
     const count = bar(page)
@@ -3038,8 +3103,9 @@ test("a narrow bar's plans control shows the term at every width, its tag never 
       if (!now.term) missing.push(`${name} at ${width}px`);
       const words = await nameWordsShown(page);
       // Whole words only, where a whole word has room: below 375px a
-      // name's first word may not (docs/RULES.md, L6).
-      if (width >= 375 && words.squeezed)
+      // name's first word may not; a name cut short to fit, with its "…"
+      // drawn, is the one cut allowed (docs/RULES.md, L6; round 19).
+      if (width >= 375 && words.squeezed && !words.endsInEllipsis)
         cut.push(`${name} at ${width}px: "${words.text}" cut in a word`);
       if (words.dropped && !words.ellipsis && !words.squeezed)
         cut.push(`${name} at ${width}px: "${words.text}" with no ellipsis`);
@@ -3065,7 +3131,13 @@ function nameWordsShown(page: Page) {
       ...header.querySelectorAll<HTMLElement>("button [data-plan-name]"),
     ].find((el) => el.getBoundingClientRect().width > 0);
     if (!line)
-      return { text: "", dropped: false, ellipsis: false, squeezed: false };
+      return {
+        text: "",
+        dropped: false,
+        ellipsis: false,
+        squeezed: false,
+        endsInEllipsis: false,
+      };
     const parts = [...line.children] as HTMLElement[];
     const words = parts.filter((el) => (el.textContent ?? "") !== "");
     const top = line.getBoundingClientRect().top;
@@ -3081,6 +3153,8 @@ function nameWordsShown(page: Page) {
       ellipsis: (more?.getBoundingClientRect().width ?? 0) > 0,
       // Cut where the room ends, inside a word, by its own ellipsis.
       squeezed: line.scrollWidth > line.clientWidth + 0.5,
+      // Its own "…" drawn where it's cut (text-overflow).
+      endsInEllipsis: getComputedStyle(line).textOverflow === "ellipsis",
     };
   });
 }
@@ -4111,4 +4185,217 @@ test("at 768px a long schedule's name shows where it fits, and the plans menu is
     900 - 8,
   );
   expect(box.scrolls, "what doesn't fit scrolls inside it").toBe(true);
+});
+
+/**
+ * The bar's state at each width from 1024 to 1920px, 8px apart: what
+ * folds (`data-bar-crowd`), the term's fold, how many schedule tabs show,
+ * and whether the problem count, Feedback and the credits say their words.
+ */
+async function sweepBar(page: Page) {
+  const states: {
+    width: number;
+    folds: number[];
+    term: number;
+    tabs: number;
+    words: string[];
+  }[] = [];
+  for (let width = 1024; width <= 1920; width += 8) {
+    await page.setViewportSize({ width, height: 900 });
+    // Two frames: the bar decides in a layout effect on resize.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
+    states.push(
+      await page.evaluate((width) => {
+        const root = document.documentElement;
+        const folds = (root.getAttribute("data-bar-crowd") ?? "")
+          .split(" ")
+          .filter(Boolean)
+          .map(Number);
+        const bar = document.querySelector('[data-slot="app-bar"]');
+        // Drawn, not a screen reader's 1px copy (`sr-only`).
+        const seen = (el: Element | null | undefined) =>
+          el instanceof HTMLElement &&
+          el.checkVisibility({ visibilityProperty: true }) &&
+          el.getBoundingClientRect().width > 2;
+        const words: string[] = [];
+        const count = bar?.querySelector("[data-problems-slot] button");
+        if (
+          [...(count?.querySelectorAll("span") ?? [])].some(
+            (s) => seen(s) && /problem|note|warning/.test(s.textContent ?? ""),
+          )
+        )
+          words.push("count");
+        const feedback = bar?.querySelector(
+          '[data-testid="feedback-button"] span',
+        );
+        if (seen(feedback) && feedback?.textContent?.includes("Feedback"))
+          words.push("feedback");
+        if (
+          [...(bar?.querySelectorAll("span, div") ?? [])].some(
+            (s) =>
+              s.children.length === 0 &&
+              /^\d+ credits?$/.test(s.textContent?.trim() ?? "") &&
+              seen(s),
+          )
+        )
+          words.push("credits");
+        return {
+          width,
+          folds,
+          term: Number(root.getAttribute("data-bar-term") ?? 0),
+          tabs: document.querySelectorAll('nav[aria-label="Schedules"] li')
+            .length,
+          words,
+        };
+      }, width),
+    );
+  }
+  return states;
+}
+
+/** Every place a wider window showed less than a narrower one. */
+function lessWhenWider(states: Awaited<ReturnType<typeof sweepBar>>) {
+  const faults: string[] = [];
+  for (const [i, narrow] of states.entries())
+    for (const wide of states.slice(i + 1)) {
+      const at = `${narrow.width} → ${wide.width}px`;
+      for (const f of wide.folds)
+        if (!narrow.folds.includes(f)) faults.push(`${at}: folds ${f}`);
+      if (wide.term > narrow.term) faults.push(`${at}: the term shorter`);
+      if (wide.tabs < narrow.tabs) faults.push(`${at}: fewer tabs`);
+      for (const w of narrow.words)
+        if (!wide.words.includes(w)) faults.push(`${at}: ${w} loses its words`);
+    }
+  // The first place each kind of fault shows, so the message stays short.
+  return [...new Map(faults.map((f) => [f.split(": ")[1], f])).values()];
+}
+
+test("a wider window never shows less of the bar, a schedule behind N more open", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 19: signed in, Feedback a word at 1001–1023, 1440 and 1680
+  // and an icon at 1024, 1280, 1360, 1536 and 1920; the problem count's
+  // words at 1440 and not at 1680 signed out. Every fold is monotonic in
+  // the window's width (docs/RULES.md, R-A).
+  test.setTimeout(240_000);
+  await sevenSchedules(page, 1920);
+  await openSchedule(page, "Engineering heavy option (copy)");
+  const states = await sweepBar(page);
+  expect(lessWhenWider(states)).toEqual([]);
+});
+
+test("a wider window never shows less of Plan's bar", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 19: Plan's "1 note" icon-only at 1280 with 212px empty,
+  // and in words at 1024 with less.
+  test.setTimeout(240_000);
+  await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click({ timeout: 30_000 });
+  await page
+    .getByRole("button", { name: "Computer Science", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
+  await expect(page.locator("#plan-board")).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  const states = await sweepBar(page);
+  expect(lessWhenWider(states)).toEqual([]);
+});
+
+test("a phone's plans control shows the open schedule's name, cut short to fit, before it drops it", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 19, the coordinator: the plans control dropped the open
+  // schedule's name wherever the whole name didn't fit, at 390px with a
+  // 24-letter name and room for 10 of its letters. It cuts the name with
+  // "…" to the room left, never under 3rem, its full name in the control's
+  // label (docs/RULES.md, L6).
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/schedule?demo=1");
+  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
+  await strip(page)
+    .getByRole("button", { name: / options$/ })
+    .click();
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(LONG_NAME);
+  await page.keyboard.press("Enter");
+  const faults: string[] = [];
+  for (const width of [390, 375, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const control = bar(page).getByRole("button", {
+      name: `Spring 2027, ${LONG_NAME}`,
+    });
+    await expect(control).toBeVisible();
+    await page.waitForTimeout(150);
+    const name = await control.evaluate((button) => {
+      const el = button.querySelector<HTMLElement>("[data-plan-name]");
+      if (!el?.checkVisibility()) return null;
+      return {
+        width: el.getBoundingClientRect().width,
+        cut: el.scrollWidth > el.clientWidth + 0.5,
+        ellipsis: getComputedStyle(el).textOverflow === "ellipsis",
+      };
+    });
+    if (!name) faults.push(`${width}px: the name dropped`);
+    else if (name.width < 47.5)
+      faults.push(`${width}px: ${name.width.toFixed(1)}px of the name`);
+    else if (name.cut && !name.ellipsis)
+      faults.push(`${width}px: cut with no "…"`);
+    expect(await barFaults(page), `${width}px`).toEqual([]);
+  }
+  expect(faults).toEqual([]);
+});
+
+test("the N more pill cuts a hidden open schedule's name at 10rem, whole in its label and tooltip", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 19: "Engineering heavy option (copy)" open behind N more
+  // held 260px of the bar, at every switch (R-A holds its room), so the
+  // problem count's words, the credits and Feedback gave way. The pill
+  // cuts the name at 10rem; its label, tooltip and menu say it whole
+  // (docs/RULES.md, R-A).
+  test.setTimeout(240_000);
+  const name = "Engineering heavy option (copy)";
+  await sevenSchedules(page, 1920);
+  await openSchedule(page, name);
+  const pill = strip(page).getByRole("button", {
+    name: new RegExp(`more schedules, ${name.replace(/[()]/g, "\\$&")} open$`),
+  });
+  let seen = 0;
+  const faults: string[] = [];
+  for (let width = 1024; width <= 1920; width += 64) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(150);
+    if ((await pill.count()) === 0) continue;
+    seen += 1;
+    const drawn = await pill.evaluate((button) => {
+      const words = [...button.querySelectorAll<HTMLElement>("span")].find(
+        (el) => el.textContent === button.textContent?.split("+")[0],
+      );
+      return words?.getBoundingClientRect().width ?? -1;
+    });
+    if (drawn < 0) faults.push(`${width}px: no name in the pill`);
+    else if (drawn > 160.5)
+      faults.push(`${width}px: the name ${drawn.toFixed(1)}px wide`);
+  }
+  expect(seen, "the open schedule behind N more at some width").toBeGreaterThan(
+    0,
+  );
+  expect(faults).toEqual([]);
+  // Whole in its tooltip.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  if ((await pill.count()) > 0) {
+    await pill.hover();
+    await expect(page.getByRole("tooltip")).toContainText(name);
+  }
 });

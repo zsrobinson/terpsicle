@@ -8,7 +8,6 @@ import type { SectionDifference } from "~/core/generate/describe";
 import type {
   CourseCode,
   Day,
-  Equivalents,
   GeneratedPlan,
   GenerateRequest,
   PlanStats,
@@ -87,13 +86,14 @@ export function differenceWhen(d: SectionDifference): string {
         : `${d.days}${at}`;
 }
 
-/** The tooltip on "×3": which sections are interchangeable. */
-export function equivalentsTip(equivalents: Equivalents): string {
-  const lines = equivalents.byCourse.map(
-    (c) => `${c.courseCode} ${c.sectionCodes.join(", ")}`,
-  );
-  return `${equivalents.count} ways to get this same week: ${lines.join("; ")}`;
-}
+/**
+ * The tooltip on "N ways": what the ways are. N is how many choices of
+ * sections give this same week; which ones, the details list behind
+ * "Show". One short line: every section number, 26 of them, was a
+ * 177×156px blob over the row's own title (review round 19), and a wider
+ * line under "N ways" lies over the next row's chevron.
+ */
+export const EQUIVALENTS_TIP = "Same week with other sections";
 
 /**
  * What was asked for, in one line above the results (UX-REVIEW §4.8), where

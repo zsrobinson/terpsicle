@@ -762,12 +762,14 @@ describe("Generate", () => {
     const list = await screen.findByRole("list", {
       name: "Generated schedules",
     });
-    // The "N ways" chip explains itself with a real tooltip, not a native title.
+    // The "N ways" chip explains itself with a real tooltip, not a native
+    // title: one short line, not every section number (review round 19);
+    // the details list them.
     const chip = within(list).getAllByText(/^\d+ ways$/)[0] as HTMLElement;
     expect(chip).not.toHaveAttribute("title");
     await user.hover(chip);
     expect(
-      (await screen.findAllByText(/ways to get this same week/))[0],
+      (await screen.findAllByText("Same week with other sections"))[0],
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Option 1: / }));
     const sections = screen.getByRole("list", {

@@ -46,8 +46,11 @@ export type SeatStatus = {
   readonly level: SeatLevel;
   /**
    * Testudo's counts in its words and order: "Seats 36 · Open 12 · Waitlist 0",
-   * "Seats 36 · Open 0 · Holdfile 3", or "Seats unknown". A count Testudo
-   * doesn't show is left out.
+   * "Seats 36 · Open 0 · Waitlist unknown · Holdfile 3", or "Seats unknown".
+   * Every section's words have the same parts: a waitlist Testudo doesn't
+   * show is "unknown", not left out ("Seats 150 · Open 0" beside "… ·
+   * Waitlist 0" read as a different kind of row; review round 19). A
+   * holdfile, which only some sections have, shows where Testudo shows one.
    */
   readonly words: string;
   /** Share of seats taken, 0–1, for the meter; null when unknown. */
@@ -62,7 +65,7 @@ export function seatStatus(counts: SeatCounts | null): SeatStatus {
       ? Math.min(1, Math.max(0, (counts.total - counts.open) / counts.total))
       : 1;
   const parts = [`Seats ${counts.total}`, `Open ${counts.open}`];
-  if (counts.waitlist !== null) parts.push(`Waitlist ${counts.waitlist}`);
+  parts.push(`Waitlist ${counts.waitlist ?? "unknown"}`);
   // Testudo shows a holdfile instead of, or beside, a waitlist for some
   // sections (ARCH271).
   if (counts.holdfile !== null) parts.push(`Holdfile ${counts.holdfile}`);

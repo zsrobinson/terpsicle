@@ -10,9 +10,9 @@ export { CountBadge } from "./rail-face";
 // A workbench's labeled rail (SPEC §2; docs/COHESION.md §4): its views, one
 // button each, with anything else (Install) at the foot. Clicking the open
 // view collapses the sidebar and any view reopens it; each product decides
-// what a click does. The active state is a soft fill and a thin edge bar,
-// no ring or shadow, kept light so the rail doesn't read like a chat app
-// (DESIGN §5).
+// what a click does. The open view is the hover's fill with its icon and
+// words in ink and medium, the rest muted (./rail-face), no ring or shadow,
+// kept light so the rail doesn't read like a chat app (DESIGN §5).
 
 export function WorkbenchRail({
   label,

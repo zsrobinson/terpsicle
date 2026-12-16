@@ -325,6 +325,122 @@ test.describe("desktop", () => {
     expect(count.x + count.width).toBeLessThanOrEqual(bounds.x + bounds.width);
   });
 
+  // Review round 19: a hovered rail tab took the open one's fill and ink,
+  // and at 11px only weight 400 against 500 told them apart, so two tabs
+  // read as open. The open tab alone is ink; a hovered one keeps the
+  // others' muted words under the gliding fill (docs/RULES.md, C3).
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`a hovered rail tab doesn't look open (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await open(page, "/schedule/courses");
+      const rail = page.getByRole("navigation", { name: "Sidebar tabs" });
+      const selected = rail.getByRole("button", {
+        name: "Courses",
+        pressed: true,
+      });
+      await expect(selected).toBeVisible({ timeout: 20_000 });
+      const hovered = rail.getByRole("button", { name: "Register" });
+      const resting = rail.getByRole("button", { name: "Search" });
+      await hovered.hover();
+      await page.waitForTimeout(400);
+      const look = (button: typeof selected) =>
+        button.evaluate((el) => {
+          const words = el.querySelector("span");
+          const icon = el.querySelector("svg");
+          if (!words || !icon) throw new Error("no words or icon");
+          return {
+            words: getComputedStyle(words).color,
+            icon: getComputedStyle(icon).color,
+            weight: getComputedStyle(words).fontWeight,
+          };
+        });
+      const current = await look(selected);
+      const over = await look(hovered);
+      const rest = await look(resting);
+      expect(current.weight).toBe("500");
+      expect(over.weight).toBe("400");
+      // Hover changes the fill alone: the hovered tab's words and icon are
+      // the resting tabs' muted ones, not the open tab's ink.
+      expect(over).toEqual(rest);
+      expect(over.words).not.toBe(current.words);
+      expect(over.icon).not.toBe(current.icon);
+    });
+
+  // Review round 19: on /plan, Year 2's course rows came 29px tall while
+  // their credits waited on the catalog and 28px once "4 cr" came, so each
+  // card's "Add a course" and the rows above it moved up 4–5px at 1.48s.
+  // Every row and "Add a course" is where it'll stay from the first frame.
+  test("Plan's semester cards draw at their loaded height", async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/plan");
+    await page
+      .getByRole("button", { name: "Start from a sample", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Computer Science", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Use this sample" }).click();
+    await expect(
+      page.getByText("Added the Computer Science sample plan to 8 semesters"),
+    ).toBeVisible();
+    await page.waitForTimeout(1000);
+    await page.addInitScript(() =>
+      localStorage.setItem("terpsicle:mock-data", "http"),
+    );
+    // The catalog a while after the first frame, as a slow connection has it.
+    await page.route("**/data/**", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const seen: Record<string, string[]> = {};
+      (window as unknown as { __cards: typeof seen }).__cards = seen;
+      const look = () => {
+        for (const card of document.querySelectorAll("section[data-term]")) {
+          const term = card.getAttribute("data-term") ?? "";
+          const rows = card.querySelectorAll("ul > li");
+          if (rows.length === 0) continue;
+          const top = card.getBoundingClientRect().y;
+          // Each row's height, and "Add a course"'s place in its card.
+          const add = [...card.querySelectorAll("button")].find((b) =>
+            b.textContent?.includes("Add a course"),
+          );
+          const now = [
+            ...[...rows].map((r) =>
+              Math.round(r.getBoundingClientRect().height),
+            ),
+            add ? Math.round(add.getBoundingClientRect().y - top) : "-",
+          ].join(" ");
+          seen[term] ??= [];
+          const list = seen[term];
+          if (list.at(-1) !== now) list.push(now);
+        }
+        if (performance.now() < 9000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/plan");
+    // The catalog in: every semester's credits counted.
+    await expect(page.locator("section[data-term] li").first()).toBeVisible();
+    await expect(page.locator("[data-term-credits-skeleton]")).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(1500);
+    const cards = await page.evaluate(
+      () =>
+        (window as unknown as { __cards: Record<string, string[]> }).__cards,
+    );
+    expect(Object.keys(cards).length).toBeGreaterThanOrEqual(8);
+    for (const [term, looks] of Object.entries(cards))
+      expect(looks, `${term}'s rows and "Add a course"`).toHaveLength(1);
+  });
+
   test("a shared link shows read-only, and Save a copy keeps it", {
     tag: "@critical",
   }, async ({ page }) => {

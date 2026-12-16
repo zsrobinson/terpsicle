@@ -242,3 +242,70 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
     expect(past, `${width}px`).toEqual([]);
   }
 });
+
+test("a course already in the plan moves, and Share names the plan", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop bar and sidebar");
+  // Review round 19: CMSC132, planned in Spring 2027, offered "+ Add to
+  // Fall 2026" as if it were new, and a link "Add to Spring 2027", where it
+  // already was; and Share's tooltip here said "this schedule".
+  await page.goto("/plan");
+  await page.getByLabel("I started at UMD in").click();
+  await page.getByRole("option", { name: "Fall 2025" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
+  await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
+
+  const share = page.getByRole("button", { name: "Share", exact: true });
+  await share.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "Share a link to this four-year plan",
+  );
+
+  // What it needs, in Fall 2026: only Spring 2027 comes after them.
+  const search = page.getByRole("searchbox", { name: "Search courses" });
+  const fall = await semester(page, isMobile, "Fall 2026");
+  await fall.getByRole("button", { name: "Add a course to Fall 2026" }).click();
+  for (const code of ["CMSC131", "MATH140"]) {
+    await search.fill(code);
+    await page
+      .getByRole("button", { name: `Add ${code} to Fall 2026`, exact: true })
+      .click();
+    await expect(fall.getByText(code)).toBeVisible();
+  }
+  const spring = await semester(page, isMobile, "Spring 2027");
+  await spring
+    .getByRole("button", { name: "Add a course to Spring 2027" })
+    .click();
+  await search.fill("CMSC132");
+  await page
+    .getByRole("button", { name: "Add CMSC132 to Spring 2027", exact: true })
+    .click();
+  await expect(spring.getByText("CMSC132")).toBeVisible();
+
+  // Its details, planning Fall 2026, the semester in progress: it moves.
+  await page.goto("/plan/course/CMSC132");
+  const move = page.getByRole("button", { name: "Move to Fall 2026" });
+  await expect(move).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Add to / })).toHaveCount(0);
+  await expect(page.getByText("Fall 2026 is before")).toBeVisible();
+  // Nor a link to put it where it already is.
+  await expect(
+    page.getByRole("button", {
+      name: /^(Add to|Move to|Take again in) Spring 2027$/,
+    }),
+  ).toHaveCount(0);
+  await move.click();
+  await expect(page.getByText("Moved CMSC132 to Fall 2026")).toBeVisible();
+  await expect(fall.getByText("CMSC132")).toBeVisible();
+  await expect(spring.getByText("CMSC132")).toHaveCount(0);
+  // In the semester you're planning now: nothing more to do there.
+  await expect(move).toHaveCount(0);
+});

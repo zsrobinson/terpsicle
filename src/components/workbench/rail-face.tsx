@@ -13,8 +13,11 @@ import { RADIUS } from "~/ui/radius";
  * The button's box: 55px in the rail's 61 inside its rule, 3px each side,
  * on whole pixels (review round 10: 54px put it at x = 3.5). Selected is
  * navigation's one current look, the hover's surface and medium weight,
- * no edge bar (docs/RULES.md, C3; the owner, review round 13). Hover is
- * the rail's gliding fill.
+ * no edge bar (docs/RULES.md, C3; the owner, review round 13), and the
+ * one tab in ink: the rest stay muted, hovered or not, so hover is the
+ * rail's gliding fill alone. A hovered tab took ink too, and at the
+ * rail's 11px words the 400/500 weights were all that told a hovered
+ * tab from the open one: two looked open (review round 19).
  */
 export function railButtonClass({
   selected,
@@ -28,7 +31,7 @@ export function railButtonClass({
   return cn(
     "relative flex w-[55px] flex-col items-center gap-1 py-2 transition-colors",
     RADIUS.row,
-    selected ? "bg-hover-weak text-fg" : "text-muted hover:text-fg",
+    selected ? "bg-hover-weak text-fg" : "text-muted",
     current && !selected && "text-fg",
   );
 }
@@ -48,7 +51,9 @@ export function RailFace({
 }) {
   return (
     <>
-      <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
+      {/* The open tab's icon is drawn a step heavier, as its words go
+          medium: in its fixed box, so nothing moves. */}
+      <Icon size={17} strokeWidth={selected ? 2 : 1.75} aria-hidden="true" />
       {/* Medium when selected, regular otherwise (RULES C3). */}
       <span
         className={cn("text-2xs", selected ? "font-medium" : "font-normal")}

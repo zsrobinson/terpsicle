@@ -50,7 +50,7 @@ export function ShareButton({
   note,
   onCopied,
   onShared,
-  tooltip = "Share a link to this schedule",
+  tooltip,
   children,
   className,
 }: {
@@ -64,8 +64,11 @@ export function ShareButton({
   onCopied?: () => void;
   /** After the share sheet sent the link somewhere: count it. */
   onShared?: () => void;
-  /** The Share icon's tooltip. */
-  tooltip?: string;
+  /**
+   * The Share icon's tooltip, naming what it shares: Plan's said "Share a
+   * link to this schedule", a default meant for Schedule (review round 19).
+   */
+  tooltip: string;
   /** More ways to share, under the note; mounted only while it's open. */
   children?: ReactNode;
   className?: string;

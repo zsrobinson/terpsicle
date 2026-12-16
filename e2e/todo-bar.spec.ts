@@ -164,11 +164,14 @@ test("Todo's bar folds for the week's dates, never for ELMS's line, signed in at
       const status = header.querySelector<HTMLElement>("h1 + div");
       const words = status?.querySelector<HTMLElement>(".tnum");
       if (!status || !words) return -1;
+      // Its own words put back after: the bar decides again as they change.
+      const said = words.textContent;
       words.textContent = text;
       const was = header.style.width;
       header.style.width = "max-content";
       const width = header.getBoundingClientRect().width;
       header.style.width = was;
+      words.textContent = said;
       return width;
     }, words);
   const short = await need("Synced");
@@ -178,4 +181,54 @@ test("Todo's bar folds for the week's dates, never for ELMS's line, signed in at
   );
   // Still drawn whole where the bar has room for it.
   await expect(line).toBeVisible();
+});
+
+test("the week's dates sit on the bar's centre line wherever ELMS's line is hidden", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 19: at 375 and 768 "Dec 14–20" sat at y6–24, its middle
+  // 9px above the bar's controls', over the height of a line held hidden.
+  // Then with ELMS not connected, whose words are wider than "Synced just
+  // now": the line shows its fewest words where it has room, so the dates
+  // neither sit over an unseen line nor move as it loads (Screens, round
+  // 19: 8px at 1.9s at 390).
+  test.slow();
+  await signInAnywhere(page, "/todo");
+  for (const connected of [false, true])
+    for (const width of [320, 375, 390, 768, 1024, 1280]) {
+      if (connected && width === 320) await connectElms(page);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/todo");
+      const title = bar(page).locator("h1");
+      await expect(title).toHaveText(/^[A-Z][a-z]{2} \d/, { timeout: 20_000 });
+      await expect(
+        bar(page)
+          .getByText(connected ? /synced/i : /connected/i)
+          .first(),
+      ).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      const faults = await bar(page).evaluate((header) => {
+        const middle = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return r.top + r.height / 2;
+        };
+        const line = header.querySelector("[data-week-status]");
+        const shown =
+          line instanceof HTMLElement &&
+          line.checkVisibility({ visibilityProperty: true });
+        const title = header.querySelector("h1");
+        const centre = middle(header);
+        // Shown, the dates and the line are one block on the centre line;
+        // hidden, the dates alone are.
+        const block = shown ? title?.parentElement : title;
+        if (!block) return ["no title"];
+        const off = Math.abs(middle(block) - centre);
+        return off > 1.5
+          ? [`${shown ? "with" : "without"} the line, ${off.toFixed(1)}px off`]
+          : [];
+      });
+      expect(faults, `${width}px${connected ? "" : ", not connected"}`).toEqual(
+        [],
+      );
+    }
 });

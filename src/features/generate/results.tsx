@@ -40,7 +40,7 @@ import { PREFERENCE_LABELS } from "./filter-words";
 import {
   differenceLabel,
   differenceWhen,
-  equivalentsTip,
+  EQUIVALENTS_TIP,
   filledTip,
   freeDaysLabel,
   optionLabel,
@@ -49,7 +49,7 @@ import {
   wildcardNote,
 } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
-import { coursesOf, nextPlanNameIn } from "./save";
+import { coursesOf } from "./save";
 import { ScoreBar } from "./score-bar";
 
 // The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
@@ -98,7 +98,6 @@ export function Results({
   // The ranking these came from, not Prefer's latest: the marks explain
   // this order until the new one lands.
   const ranked = preferenceOf(request.rankBy);
-  const nextName = nextPlanNameIn(request.termId);
 
   const rows = useMemo(
     (): Row[] =>
@@ -249,7 +248,6 @@ export function Results({
               colors={colors}
               plan={plan}
               ranked={ranked}
-              nextName={nextName}
               arrowing={arrowing}
             />
           ))}
@@ -349,7 +347,6 @@ function ResultRow({
   colors,
   plan,
   ranked,
-  nextName,
   arrowing,
 }: {
   row: Row;
@@ -363,8 +360,6 @@ function ResultRow({
   plan: Plan | null;
   /** What the list is ranked by. */
   ranked: RankFactor;
-  /** What adding it would name it: "Plan C". */
-  nextName: string;
   /** True while the list moves focus with the arrow keys. */
   arrowing: RefObject<boolean>;
 }) {
@@ -425,27 +420,53 @@ function ResultRow({
     .join(" · ");
   const ways =
     result.equivalents.count > 1 ? (
-      <WithTooltip label={equivalentsTip(result.equivalents)} side="top">
+      // Under its words or beside them, on the row's last line: above, it
+      // lay over the row's own title (review round 19).
+      <WithTooltip label={EQUIVALENTS_TIP} side="bottom">
         {/* Words, not "×2": a bare multiplier said nothing until hovered. */}
-        <span className="relative z-10 whitespace-nowrap text-faint">
+        <span className="whitespace-nowrap text-faint">
           {result.equivalents.count} ways
         </span>
       </WithTooltip>
     ) : null;
 
+  // The row being read, under the pointer or with focus in it: its lines
+  // are labels (`data-label`, docs/RULES.md K3), so neither of its tooltips
+  // lies over its words. Each takes a side clear of them, over the
+  // neighbouring row where it must ("75 ways" lay over the row's own title,
+  // and the chevron's covered the row it opens; review round 19).
+  const [reading, setReading] = useState(false);
+  const words = reading ? "" : undefined;
+
   return (
     <ListRow
       as="li"
       data-testid="generated-plan"
-      // The button's click area covers the row (its `after:`), so the whole
-      // row opens the details with one button and one tab stop.
-      className="relative hover:bg-hover"
+      // A click anywhere on the row opens the details, as its one button
+      // does, the keyboard's one tab stop. Not by stretching the button over
+      // the row (its `after:`): its tooltip then sat beside the whole row,
+      // 23px off the chevron, and opened wherever the pointer crossed a row
+      // (review round 19).
+      className="cursor-pointer hover:bg-hover"
+      onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest("button")) return;
+        openDrill({ kind: "generated-plan", resultId: result.id });
+      }}
       // Like Search (#48): a mouse previews. A finger's tap opens the
       // result, which previews it anyway.
       onPointerEnter={(e) => {
+        setReading(true);
         if (e.pointerType === "mouse") preview.show();
       }}
-      onPointerLeave={preview.hide}
+      onPointerLeave={() => {
+        setReading(false);
+        preview.hide();
+      }}
+      onFocus={() => setReading(true)}
+      onBlur={() => setReading(false)}
+      // Three lines: the columns share a top, so the chevron sits by the
+      // title and its tooltip above it clears the row (review round 19).
+      align="start"
       lead={
         <div className="h-11 w-[60px]">
           <MiniWeek
@@ -471,46 +492,62 @@ function ResultRow({
               .join("\n") || undefined
           }
         >
-          <PhraseLine
-            phrases={[
-              <span
-                key="why"
-                data-testid="rank-marks"
-                title={PREFERENCE_LABELS[ranked]}
-                className="inline-flex items-center gap-1 align-middle"
-              >
-                <ScoreBar score={why.score} />
-                <span>{why.words}</span>
-              </span>,
-              ...(includes
-                ? [
-                    included.length ? (
-                      <span key="with">
-                        with{" "}
-                        <span className="ident text-fg">
-                          {included.join(" + ")}
+          {/* The same parts on the same lines in every row, at every
+              width: what it's ranked by (and what it takes), then what
+              sets it apart ("Best match" on the first) with its ways.
+              Wrapped as one line, "Best match" sat beside the gaps on row
+              1 and "75 ways" alone under it (review round 19). */}
+          <div data-label={words}>
+            <PhraseLine
+              phrases={[
+                <span
+                  key="why"
+                  data-testid="rank-marks"
+                  title={PREFERENCE_LABELS[ranked]}
+                  className="inline-flex items-center gap-1 align-middle"
+                >
+                  <ScoreBar score={why.score} />
+                  <span>{why.words}</span>
+                </span>,
+                ...(includes
+                  ? [
+                      included.length ? (
+                        <span key="with">
+                          with{" "}
+                          <span className="ident text-fg">
+                            {included.join(" + ")}
+                          </span>
                         </span>
-                      </span>
-                    ) : (
-                      includes
-                    ),
-                  ]
-                : []),
-              apartShort,
-              ...(ways ? [ways] : []),
-            ]}
-          />
+                      ) : (
+                        includes
+                      ),
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+          <div data-label={words}>
+            <PhraseLine
+              phrases={[
+                <span key="apart" data-testid="result-apart">
+                  {apartShort}
+                </span>,
+                ...(ways ? [ways] : []),
+              ]}
+            />
+          </div>
         </div>
       }
       trail={
         // Rank, then the drill-in chevron every list uses.
         <div className="flex items-center gap-0.5">
           <span className="text-faint">{rank}</span>
-          {/* Above, not beside: beside it would cover the preview. */}
-          <WithTooltip
-            label={`See every course and section, then add it as ${nextName}`}
-            side="top"
-          >
+          {/* Above the chevron, 6px off, clear of its own row's words,
+              and short: over the row above, "See every course and
+              section, then add it as Schedule C" lay over all of its last
+              line (review round 19). The details say "Add as Schedule C".
+              Beside, it would cover the preview. */}
+          <WithTooltip label="See its sections" side="top">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -523,7 +560,7 @@ function ResultRow({
                 if (arrowing.current) preview.show();
               }}
               onBlur={preview.hide}
-              className="text-faint after:absolute after:inset-0 after:content-['']"
+              className="text-faint"
             >
               <ChevronRight aria-hidden="true" />
             </Button>
@@ -533,7 +570,10 @@ function ResultRow({
     >
       {/* "5 days · 12:30pm–4:45pm" whole, its phrases wrapping between
           them at 320px, never "12:30pm–4:45…" (review round 18). */}
-      <div className="tnum overflow-hidden font-medium text-sm">
+      <div
+        data-label={words}
+        className="tnum overflow-hidden font-medium text-sm"
+      >
         <PhraseLine
           phrases={[freeDaysLabel(free, result.stats), spanLabel(result.stats)]}
         />

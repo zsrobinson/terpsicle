@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { monotoneFolds } from "~/lib/bar-folds";
 import { barBandOf, frameSnapshotOf } from "~/lib/boot-hints";
 import {
-  crowdThresholds,
   decideBar,
   decideTerm,
-  foldThresholds,
   restoreFolds,
   stripSlots,
   TERM_LADDER,
@@ -51,7 +50,7 @@ describe("decideBar", () => {
     });
   });
 
-  it("folds Sign in's word and the wordmark for one more tab only where that leaves none behind N more", () => {
+  it("folds Sign in's word and the wordmark for the open schedule's own tab alone", () => {
     // Two of four need 100 + 120 + 56 + 70 + 16 = 362, room only at level
     // 7: one tab (100 + 56 + 70 + 12 = 238) at level 4 instead.
     const rooms = [100, 150, 200, 230, 240, 250, 300, 370];
@@ -59,9 +58,11 @@ describe("decideBar", () => {
       level: 4,
       shown: 1,
     });
-    // Two schedules, both whole at level 7 (100 + 120 + 56 + 12 = 288),
-    // rather than one beside "1 more" (review round 17: "Schedule A"
-    // hidden behind a 91px "1 more" with 26px free).
+    // Two schedules, both whole only at level 7 (100 + 120 + 56 + 12 =
+    // 288): one beside "1 more" (100 + 56 + 91 + 12 = 259) at level 6.
+    // Round 17 folded the wordmark for both instead, and so folded it at
+    // that width and not a narrower one; a wider window never shows less
+    // (the coordinator, review round 19).
     const two = [100, 120];
     expect(
       decideBar({
@@ -69,7 +70,7 @@ describe("decideBar", () => {
         widths: two,
         more: 91,
       }),
-    ).toEqual({ level: 7, shown: 2 });
+    ).toEqual({ level: 6, shown: 1 });
   });
 
   it("sizes the overflow control's room for the widest it can say at each count, whichever is open", () => {
@@ -127,32 +128,29 @@ describe("restoreFolds", () => {
   });
 });
 
-describe("foldThresholds", () => {
-  // Review round 17's gate: Geist too late to be used, the fallback face's
-  // words ~20px narrower brought the credits back 12s in. A part comes back
-  // only with BACK_ROOM to spare, so the head script's width for it is that
-  // much more than where it would just fit.
-  it("gives a part brought back the width where it has 32px to spare", () => {
-    const levels = [1500, 1460, 1380, 1060, 980, 980, 940];
-    expect(foldThresholds(1440, levels, [2], 40)).toEqual([
-      1431.9, 1460, 1380, 1060, 980, 980, 940,
-    ]);
-  });
-});
-
-describe("crowdThresholds", () => {
-  it("agrees with decideBar: the head script's level is the one the bar settles on", () => {
-    const widths = [100, 120, 140, 160];
-    const offsets = [0, 200, 260, 560, 635, 675, 718, 795];
-    const at = (width: number) => offsets.map((o) => width - 1000 + o);
-    const decided = decideBar({ rooms: at(1300), widths, more: 70 });
-    const need = stripSlots(widths, decided.shown).need(70);
-    const kept = crowdThresholds(1300, at(1300), need);
-    let level = 0;
-    kept.forEach((from, i) => {
-      if (1300 < from) level = i + 1;
+describe("monotoneFolds", () => {
+  // Review round 19: Feedback's word at 1440 but its icon at 1280 and 1536,
+  // as a tab more showed at each. A part folds wherever it folds at any
+  // wider width, and its threshold is the widest such width, plus one.
+  it("folds a part at every width narrower than the widest it folds at", () => {
+    // Part 4 folds only in a band, 1500 to 1599px wide.
+    const decide = (width: number) => (delta: number) =>
+      width + delta >= 1500 && width + delta < 1600 ? [4] : [];
+    expect(monotoneFolds(1280, decide(1280))).toEqual({
+      folds: [4],
+      thresholds: [0, 0, 0, 1600, 0, 0, 0],
     });
-    expect(level).toBe(decided.level);
+    expect(monotoneFolds(1700, decide(1700)).folds).toEqual([]);
+  });
+
+  it("never shows more at a narrower width", () => {
+    const at = (w: number) => (w < 1100 ? [1, 2, 3] : w < 1400 ? [1] : [2]);
+    let was: number[] = [];
+    for (let width = 2000; width >= 1024; width -= 16) {
+      const { folds } = monotoneFolds(width, (delta) => at(width + delta));
+      for (const part of was) expect(folds).toContain(part);
+      was = folds;
+    }
   });
 });
 

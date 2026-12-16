@@ -15,9 +15,9 @@ import { WithTooltip } from "~/ui/tooltip";
 
 // A room in the chat list, on the kit's row (the owner, 2026-09-29): its
 // name ("Everyone", "Nelson's Sections", "Section 0101") with its newest
-// message under it, when that came, and an unread mark in Chat's blue (a
-// dot for one, the count for more). A muted room shows its muted bell at
-// the row's right edge instead. Only your rooms are ever listed.
+// message under it, when that message came, and an unread mark in Chat's
+// blue (a dot for one, the count for more). A muted room shows its muted
+// bell at the row's right edge instead. Only your rooms are ever listed.
 
 /** A row's one control, answering for the whole row (which is `relative`). */
 export const ROW_LINK = "after:absolute after:inset-0";
@@ -120,7 +120,11 @@ export function RoomRow({
    * back as nothing (the room's messages are gone).
    */
   latest?: ChatLatestMessage | null;
-  /** When its newest message was sent, from the unread counts; null before the first. */
+  /**
+   * When its newest message was sent, from the unread counts; null before
+   * the first. Only says whether it has messages (a second line): the time
+   * shown is its newest message's own.
+   */
   lastMessageAt?: string | null;
   /** Your directory id: your own message reads "You: …". */
   you?: string | null;
@@ -131,7 +135,15 @@ export function RoomRow({
   onOpen: () => void;
 }) {
   const bold = unread > 0 && !muted;
-  const at = latest?.createdAt ?? lastMessageAt;
+  // When its newest message was sent, from that message alone: none until
+  // it's in, and none for a room that has none. The unread counts' time is
+  // the room index's, which can outlive the messages (a preview's rooms
+  // start empty over a shared database): "Dec 5" stood over "No messages
+  // yet", and on a room whose newest came at 4.8s it read one day, then
+  // another, 16px narrower (review round 19). Appearing moves nothing: the
+  // unread mark keeps the line's right end, and the name is cut, not
+  // wrapped.
+  const at = latest?.createdAt ?? null;
   return (
     <ListRow
       // A context menu's trigger props and ref (./room-menu).

@@ -20,7 +20,6 @@ import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
-import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import type { HomeLocal } from "./local";
@@ -192,15 +191,15 @@ function PlanList({
             catalog ? creditsLabel(planCredits(plan, catalog.index)) : null,
           )}
           trail={
-            catalog === undefined || (catalog && campus === undefined) ? (
-              // The badge's own size (~/ui/badge), as wide as "No problems"
-              // (106px), so it lands in place (review round 18: 96 → 106).
-              <Skeleton className="h-5 w-26.5" />
-            ) : counts ? (
-              // The bar's look for the same count: amber for warnings,
-              // quiet when there's nothing to fix.
-              <ProblemsCount counts={counts} />
-            ) : null
+            // Drawn once it's known, never held by a placeholder: nothing
+            // known before the catalog says how wide its words will be, and
+            // a placeholder as wide as "No problems" grew to "7 problems ·
+            // 1 note", the count moving 36px left (review round 19; 96 →
+            // 106 in round 18). Appearing moves nothing: the row's height
+            // is its two lines', and its name is cut, not wrapped. The bar's
+            // look for the same count: amber for warnings, quiet when
+            // there's nothing to fix.
+            counts ? <ProblemsCount counts={counts} /> : null
           }
         >
           <WithTooltip label={`See ${plan.name}'s problems`}>

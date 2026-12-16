@@ -65,7 +65,16 @@ describe("RoomRow's unread mark", () => {
         <TooltipProvider delayDuration={0}>
           <RoomRow
             room={room}
-            latest={null}
+            // A room with a message: its time shows (round 19: a room's
+            // time is its newest message's, never the unread counts').
+            latest={{
+              id: "msg_fixture_01",
+              room: room.id,
+              author: aChatAuthor(),
+              text: "anyone get 3b?",
+              deleted: false,
+              createdAt: FIXTURE_NOW,
+            }}
             lastMessageAt={FIXTURE_NOW}
             now={FIXTURE_NOW}
             unread={unread}
@@ -123,5 +132,51 @@ describe("RoomRow's height", () => {
       /\u00a0/,
     );
     expect(document.querySelector("[data-latest-loading]")).toBeNull();
+  });
+});
+
+// Review round 19: CMSC351's "Everyone" said "Dec 5" over "No messages
+// yet", the unread counts' time for a room whose messages weren't there,
+// and Section 0101's time changed as its newest came in at 4.8s. A row's
+// time is its newest message's: none while that's on its way, none for a
+// room without one.
+describe("RoomRow's time", () => {
+  const draw = (latest: ChatLatestMessage | null | undefined) =>
+    render(
+      <TooltipProvider delayDuration={0}>
+        <RoomRow
+          room={room}
+          latest={latest}
+          // The room index's time: a day before the newest message's.
+          lastMessageAt="2026-12-05T15:00:00.000Z"
+          now="2026-12-15T15:00:00.000Z"
+          onOpen={() => {}}
+        />
+      </TooltipProvider>,
+    );
+
+  it("is none for a room whose newest message came back as nothing", () => {
+    draw(null);
+    expect(document.querySelector("time")).toBeNull();
+  });
+
+  it("is none while its newest message is on its way", () => {
+    draw(undefined);
+    expect(document.querySelector("time")).toBeNull();
+  });
+
+  it("is its newest message's, not the unread counts'", () => {
+    draw({
+      id: "msg_fixture_01",
+      room: room.id,
+      author: aChatAuthor(),
+      text: "anyone get 3b?",
+      deleted: false,
+      createdAt: "2026-12-06T15:00:00.000Z",
+    });
+    expect(document.querySelector("time")).toHaveAttribute(
+      "dateTime",
+      "2026-12-06T15:00:00.000Z",
+    );
   });
 });

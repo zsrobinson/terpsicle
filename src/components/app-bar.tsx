@@ -7,7 +7,12 @@ import type { FeedbackProduct } from "~/core/schema/feedback";
 import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
-import { BACK_ROOM, foldThresholds, restoreFolds } from "~/lib/bar-folds";
+import {
+  BACK_ROOM,
+  memoByFolds,
+  monotoneFolds,
+  restoreFolds,
+} from "~/lib/bar-folds";
 import {
   BAR_LEVELS,
   barPageHere,
@@ -475,27 +480,29 @@ function useBarLevel(bar: RefObject<HTMLElement | null>, skip: boolean) {
         setCrowd(l);
         over.push(barOverflow(el));
       }
-      const fit = over.findIndex((n) => n <= 0.1);
-      const level = fit < 0 ? BAR_LEVELS : fit;
-      // Every part up to the level, then each earlier one back wherever
-      // the bar still holds it whole (review round 17: "1 note" and Sync
-      // icon-only beside 131–367px of empty bar).
-      const folds = restoreFolds(level, (f) => {
-        setCrowd(f);
-        return barOverflow(el) <= 0.1 - BACK_ROOM;
+      // The bar `delta`px wider overflows by `delta` less: every part up to
+      // the least level that fits, then each earlier one back wherever the
+      // bar still holds it whole (review round 17: "1 note" and Sync
+      // icon-only beside 131–367px of empty bar), and every part a wider
+      // window folds too, so a wider one never shows less (the
+      // coordinator, review round 19: Plan's "1 note" in words at 1024 and
+      // its icon alone at 1280).
+      const overWith = memoByFolds((folded) => {
+        setCrowd(folded);
+        return barOverflow(el);
+      });
+      const { folds, thresholds } = monotoneFolds(width, (delta) => {
+        const fit = over.findIndex((n) => n - delta <= 0.1);
+        const level = fit < 0 ? BAR_LEVELS : fit;
+        return restoreFolds(
+          level,
+          (f) => overWith(f) - delta <= 0.1 - BACK_ROOM,
+        );
       });
       setCrowd(folds);
-      const spare = -barOverflow(el);
       busy = false;
       rememberBar(barPageHere(), width, [
-        ...foldThresholds(
-          width,
-          over
-            .slice(0, BAR_LEVELS)
-            .map((n) => Math.round((width + n - 0.1) * 100) / 100),
-          folds,
-          spare,
-        ),
+        ...thresholds,
         ...Array.from({ length: TERM_FOLDS }, () => 0),
       ]);
       watcher.takeRecords();

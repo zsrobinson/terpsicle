@@ -829,3 +829,93 @@ test("a room whose newest message came back as nothing is one line from the list
     ),
   ).toEqual([36]);
 });
+
+test("a room's time is its newest message's: none for a room without one, and none until it's in", async ({
+  page,
+  isMobile,
+}, info) => {
+  // Review round 19: CMSC351's "Everyone" said "Dec 5" over "No messages
+  // yet" (the room index's time, for a room whose messages weren't there),
+  // and Section 0101's time read one day, then, as its newest message came
+  // in at 4.8s, another, moving 16px. The time is the newest message's.
+  test.skip(isMobile, "the list beside the room");
+  test.slow();
+  const { course, section } = courseFor(info);
+  const everyone = `${TERM}:${course}`;
+  const room = `${TERM}:${course}:${section}`;
+  const day = 86_400_000;
+  // The room index says both have messages, the newest ten days ago.
+  const indexed = new Date(Date.now() - 10 * day).toISOString();
+  const newest = new Date(Date.now() - 3 * day).toISOString();
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.route("**/api/chat/unread", (route) =>
+    route.fulfill({
+      json: {
+        rooms: [everyone, room].map((id) => ({
+          room: id,
+          courseCode: course,
+          lastSeq: 3,
+          unread: 0,
+          lastMessageAt: indexed,
+          muted: false,
+        })),
+      },
+    }),
+  );
+  // The section's newest message comes after the list's 2s wait; the
+  // answer has none for Everyone.
+  await page.route("**/api/chat/latest", async (route) => {
+    await new Promise((done) => setTimeout(done, 3500));
+    await route.fulfill({
+      json: {
+        latest: [
+          {
+            id: "msg_e2e_round19",
+            room,
+            author: { directoryId: "alexp", name: "Alex Park" },
+            text: "anyone get 3b?",
+            deleted: false,
+            createdAt: newest,
+          },
+        ],
+      },
+    });
+  });
+  // Each room's time, every frame it changes, from the first.
+  await page.addInitScript(
+    (ids) => {
+      const seen: Record<string, string[]> = {};
+      (window as unknown as { __times: typeof seen }).__times = seen;
+      const look = () => {
+        for (const id of ids) {
+          const time = document.querySelector(`[data-room-row="${id}"] time`);
+          const r = time?.getBoundingClientRect();
+          const now =
+            time && r
+              ? `${time.getAttribute("datetime")} ${Math.round(r.x)} ${Math.round(r.width)}`
+              : null;
+          seen[id] ??= [];
+          const list = seen[id];
+          if (now !== null && list.at(-1) !== now) list.push(now);
+        }
+        if (performance.now() < 10_000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    },
+    [everyone, room],
+  );
+  await page.goto("/chat");
+  const row = page.locator(`[data-room-row="${room}"]`);
+  await expect(row).toContainText("anyone get 3b?", { timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const times = await page.evaluate(
+    () => (window as unknown as { __times: Record<string, string[]> }).__times,
+  );
+  // Everyone's newest isn't in the answer (this server's own rooms can
+  // have one live, from other tests): never the index's time.
+  for (const seen of times[everyone] ?? [])
+    expect(seen, "Everyone").not.toMatch(new RegExp(`^${indexed} `));
+  expect(times[room], "the section's room").toHaveLength(1);
+  expect(times[room]?.[0]).toMatch(new RegExp(`^${newest} `));
+});

@@ -133,10 +133,11 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           }
           // One control of the bar's one height, 28px, on one line
           // (docs/RULES.md, L6; review round 9: two lines made it 36px
-          // beside 28px controls). Nothing in it is ever cut: what doesn't
-          // fit gives way whole, in the bar's one order (`useFolds`), the
-          // term shortening before the schedule's name goes; the term and
-          // the chevron always stay (the owner, review rounds 15 and 16).
+          // beside 28px controls). Nothing in it is cut but the name: what
+          // doesn't fit gives way whole, in the bar's one order
+          // (`useFolds`), the term shortening before the schedule's name is
+          // cut short, then goes; the term and the chevron always stay (the
+          // owner, review rounds 15 and 16; the coordinator, round 19).
           // Its container is the bar's plans slot (./top-bar). As wide as
           // its words, on whole pixels (L6).
           className={cn(
@@ -150,12 +151,20 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           {hydrated ? (
             <span
               data-plan-name-part=""
-              className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden"
+              // At fold 5 the name gives way by its end ("Copy of Sch…"),
+              // never below 3rem, before it goes (fold 4): a phone's bar
+              // says which schedule is open wherever a few letters of it
+              // fit (the coordinator, review round 19), 8px from the term
+              // below 400px too, so its "…" never runs into it.
+              className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden [[data-fold~='5']_&]:min-w-12 [[data-fold~='5']_&]:shrink max-[400px]:[[data-fold~='5']_&]:mr-1"
             >
               {active && active.id === marked ? (
                 <MainPlanMark className="[[data-fold~='3']_&]:hidden" />
               ) : null}
-              <span data-plan-name="" className="emph-label text-sm">
+              <span
+                data-plan-name=""
+                className="emph-label text-sm [[data-fold~='5']_&]:truncate"
+              >
                 {active?.name ?? "No schedule yet"}
               </span>
             </span>
@@ -339,7 +348,8 @@ function useRememberedNameWidth(
  * before it did, so a wider window never shows less (the owner, review
  * round 16): the bar's levels and the plans control's own folds, 1
  * dropping the term's tag (before "Sign in"'s word, the owner's call), 2
- * shortening it again ("Sp ’27"), 4 dropping the schedule's name. The
+ * shortening it again ("Sp ’27"), 3 the main schedule's mark, 5 the
+ * schedule's name cut short to fit (never below 3rem), 4 dropping it. The
  * term is never more than "Spring ’27 Next" here, so it shows no more
  * than the term switcher from 1024px.
  */
@@ -356,6 +366,7 @@ export const PLANS_LADDER: readonly (readonly [BarCrowd, string])[] = [
   [7, "1"],
   [7, "1 2"],
   [7, "1 2 3"],
+  [7, "1 2 3 5"],
   [7, "1 2 4"],
 ];
 
@@ -384,6 +395,7 @@ const PHONE_LADDER: readonly (readonly [BarCrowd, string])[] = [
   [6, "1 2"],
   // The main schedule's mark before its name (review round 17).
   [6, "1 2 3"],
+  [6, "1 2 3 5"],
   [6, "1 2 4"],
 ];
 

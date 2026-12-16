@@ -168,7 +168,7 @@ export function PlanTabs({ termId }: { termId: TermId }) {
               >
                 <span className={OPEN_OVER_CLASS}>
                   {plan.id === marked ? <MainPlanMark /> : null}
-                  <span className="whitespace-nowrap">{plan.name}</span>
+                  <span className={PILL_NAME}>{plan.name}</span>
                   <ChevronDown size={12} aria-hidden="true" />
                 </span>
               </span>
@@ -589,6 +589,17 @@ export function RenameInput({
   );
 }
 
+/**
+ * The open schedule's name in the overflow control, where its tab has no
+ * room: cut at 10rem with "…" (the coordinator, review round 19). The
+ * control holds the room of the widest it can say, so a switch moves
+ * nothing (R-A); held at any name's whole width, it left a 200px hole
+ * beside a problem count folded to its glyph. Its label, its tooltip and
+ * the menu say the name whole: the one place a name is cut (docs/RULES.md,
+ * R-A).
+ */
+const PILL_NAME = "max-w-40 truncate whitespace-nowrap";
+
 function OverflowMenu({
   plans,
   open,
@@ -611,7 +622,8 @@ function OverflowMenu({
   return (
     <ActionMenu
       title="More schedules"
-      tooltip="More schedules"
+      // Its name whole where the pill cuts it (`PILL_NAME`).
+      tooltip={open ? `${open.name} · more schedules` : "More schedules"}
       trigger={
         <button
           type="button"
@@ -628,7 +640,7 @@ function OverflowMenu({
           {open ? (
             <>
               {open.id === mainId ? <MainPlanMark /> : null}
-              <span className="whitespace-nowrap">{open.name}</span>
+              <span className={PILL_NAME}>{open.name}</span>
               {others > 0 ? (
                 <span aria-hidden="true" className={PLUS_CLASS}>
                   +{others}

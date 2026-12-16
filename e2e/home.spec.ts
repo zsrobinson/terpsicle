@@ -528,3 +528,57 @@ test("a first visit's bar end holds still when the account's first ask fails", a
     await page.evaluate(() => localStorage.clear());
   }
 });
+
+test("Next's problem count draws once, at its own size and place", async ({
+  page,
+}) => {
+  // Review round 19: signed in at 1280, Spring 2027's count came as a
+  // placeholder as wide as "No problems" (106px), then grew to "7 problems
+  // · 1 note" (142px) and moved 36px left at 0.9s. Nothing known before
+  // the catalog says how wide its words will be, so it's drawn once known.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withDemoPlans(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  // The catalog a while after the first frame, as a slow connection has it.
+  await page.route("**/data/**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __trail: string[] }).__trail = seen;
+    const look = () => {
+      const section = [...document.querySelectorAll("section")].find((s) =>
+        s
+          .querySelector("h2, h3")
+          ?.textContent?.trim()
+          .startsWith("Spring 2027"),
+      );
+      // The plan's row's trail: what's drawn there, at its box.
+      const trail = section
+        ?.querySelector("li")
+        ?.querySelector(":scope > .tnum");
+      const r = trail?.getBoundingClientRect();
+      if (r && r.width > 0) {
+        const now = `${Math.round(r.x)} ${Math.round(r.width)}`;
+        if (seen.at(-1) !== now) seen.push(now);
+      }
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/home");
+  const next = section(page, "Spring 2027 Next");
+  await expect(next).toContainText(/\d+ problems?|No problems/, {
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(1500);
+  const trail = await page.evaluate(
+    () => (window as unknown as { __trail: string[] }).__trail,
+  );
+  expect(trail, "the count's x and width, each frame it changed").toHaveLength(
+    1,
+  );
+});

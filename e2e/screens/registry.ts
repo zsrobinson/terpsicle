@@ -1528,7 +1528,7 @@ export const SCREENS: readonly ScreenState[] = [
     // bar's line says it's loading.
     ready: async (page) => {
       await expect(
-        page.getByText("Loading your deadlines…").first(),
+        page.getByText(/^Loading( your deadlines)?…$/).first(),
       ).toBeAttached(LOAD);
     },
   },

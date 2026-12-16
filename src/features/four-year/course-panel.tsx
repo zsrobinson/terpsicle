@@ -35,7 +35,13 @@ import {
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { addCourse, entryName, pickForPlaceholder, setGrade } from "./actions";
+import {
+  addCourse,
+  entryName,
+  moveEntry,
+  pickForPlaceholder,
+  setGrade,
+} from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
 import { usePlanCourseFacts } from "./course-facts";
 import { useIndexEntry } from "./data";
@@ -72,12 +78,96 @@ function groupWords(groups: readonly (readonly string[])[]): string {
 }
 
 /**
- * Under Add: whether the semester you're adding to comes before what the
- * course needs, from your plan, and the first one that doesn't. Information,
- * like every prerequisite (V3 §2.8): Add still adds where you asked.
+ * What the panel's one action does with a course already in your plan
+ * (review round 19: CMSC132, planned in Spring 2027, offered "+ Add to Fall
+ * 2026" as if it were new, and "Add to Spring 2027", where it was). One
+ * copy in a semester still to come moves, as its block's "Move to…" does:
+ * you're choosing when to take it. A course you've taken or are taking, or
+ * one in the plan twice already, gets another copy, a retake, said so
+ * (`repeated-course` in Problems). Not in the plan: Add.
  */
-function TooEarly({ code }: { code: CourseCode }) {
-  const { doc, target, lookup } = useModel();
+type PlanAction =
+  | { kind: "add" }
+  | { kind: "move"; entry: FourYearCourseEntry }
+  | { kind: "again" };
+
+function planAction(
+  placed: readonly FourYearCourseEntry[],
+  statusOf: (term: FourYearCourseEntry["term"]) => string,
+): PlanAction {
+  const [only] = placed;
+  if (placed.length === 1 && only && statusOf(only.term) === "planned")
+    return { kind: "move", entry: only };
+  return placed.length > 0 ? { kind: "again" } : { kind: "add" };
+}
+
+/** The action's words: "Add to Fall 2026", "Move to Fall 2026", "Take again in Fall 2026". */
+function actionWords(action: PlanAction, term: FourYearCourseEntry["term"]) {
+  const name = fourYearTermLabel(term);
+  return action.kind === "move"
+    ? `Move to ${name}`
+    : action.kind === "again"
+      ? `Take again in ${name}`
+      : `Add to ${name}`;
+}
+
+function doAction(
+  doc: FourYearDoc,
+  code: CourseCode,
+  action: PlanAction,
+  term: FourYearCourseEntry["term"],
+): void {
+  if (action.kind === "move") moveEntry(doc, action.entry, term, "menu");
+  else showAdded(addCourse(doc, code, term, "search"));
+}
+
+/** The panel's one action for a course that isn't in the semester you're planning. */
+function PlanActionButton({
+  code,
+  placed,
+}: {
+  code: CourseCode;
+  placed: readonly FourYearCourseEntry[];
+}) {
+  const { doc, target, statusOf } = useModel();
+  const action = planAction(placed, statusOf);
+  const to = fourYearTermLabel(target);
+  const tooltip =
+    action.kind === "move"
+      ? `Move ${code} from ${fourYearTermLabel(action.entry.term)} to ${to}`
+      : action.kind === "again"
+        ? `Add ${code} to ${to} again, to take it again`
+        : `Add ${code} to ${to}`;
+  return (
+    <WithTooltip label={tooltip}>
+      {/* Filled while it's the panel's one action; once the course is in
+          the plan, its grade is one too (§2.6). */}
+      <Button
+        variant={placed.length > 0 ? "outline" : "default"}
+        onClick={() => doAction(doc, code, action, target)}
+      >
+        {action.kind === "move" ? null : <Plus aria-hidden="true" />}
+        {actionWords(action, target)}
+      </Button>
+    </WithTooltip>
+  );
+}
+
+/**
+ * Under the action: whether the semester you're planning comes before what
+ * the course needs, from your plan, and the first one that doesn't, unless
+ * the course is already there. Information, like every prerequisite (V3
+ * §2.8): the action still does what it says where you asked.
+ */
+function TooEarly({
+  code,
+  placed,
+}: {
+  code: CourseCode;
+  placed: readonly FourYearCourseEntry[];
+}) {
+  const { doc, target, lookup, statusOf } = useModel();
+  const action = planAction(placed, statusOf);
   const entry: FourYearCourseEntry = {
     kind: "course",
     id: "course-details-preview",
@@ -98,20 +188,34 @@ function TooEarly({ code }: { code: CourseCode }) {
       </p>
     );
   if (compareFourYearTerms(first, target) <= 0) return null;
+  // Already there (CMSC132 offered "Add to Spring 2027" where it was), or
+  // the copy that would move is there or later already: just the words.
+  const there =
+    placed.some((e) => e.term === first) ||
+    (action.kind === "move" &&
+      compareFourYearTerms(action.entry.term, first) >= 0);
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-muted text-xs">
       <span>
         {fourYearTermLabel(target)} is before {groupWords(unmet)} in your plan.
       </span>
-      <WithTooltip label={`Add ${code} to ${fourYearTermLabel(first)}`}>
-        <button
-          type="button"
-          onClick={() => showAdded(addCourse(doc, code, first, "search"))}
-          className="inline-flex items-center font-medium text-fg underline underline-offset-2 max-md:min-h-11"
+      {there ? null : (
+        <WithTooltip
+          label={
+            action.kind === "move"
+              ? `Move ${code} to ${fourYearTermLabel(first)}`
+              : `Add ${code} to ${fourYearTermLabel(first)}`
+          }
         >
-          Add to {fourYearTermLabel(first)}
-        </button>
-      </WithTooltip>
+          <button
+            type="button"
+            onClick={() => doAction(doc, code, action, first)}
+            className="inline-flex items-center font-medium text-fg underline underline-offset-2 max-md:min-h-11"
+          >
+            {actionWords(action, first)}
+          </button>
+        </WithTooltip>
+      )}
     </p>
   );
 }
@@ -203,7 +307,7 @@ function usePlaced(code: CourseCode) {
 }
 
 function ListedCourse({ course }: { course: CourseIndexEntry }) {
-  const { doc, target } = useModel();
+  const { target } = useModel();
   const nav = usePlanNav();
   const client = useQueryClient();
   const { placed, resolving, mine } = usePlaced(course.code);
@@ -256,18 +360,8 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
     </div>
   ) : inTarget ? null : (
     <div className="mt-3 space-y-2">
-      <WithTooltip label={`Add ${code} to ${fourYearTermLabel(target)}`}>
-        {/* Filled while it's the panel's one action; once the course is in
-            the plan, its grade is one too (§2.6). */}
-        <Button
-          variant={placed.length > 0 ? "outline" : "default"}
-          onClick={() => showAdded(addCourse(doc, code, target, "search"))}
-        >
-          <Plus aria-hidden="true" />
-          Add to {fourYearTermLabel(target)}
-        </Button>
-      </WithTooltip>
-      <TooEarly code={code} />
+      <PlanActionButton code={code} placed={placed} />
+      <TooEarly code={code} placed={placed} />
     </div>
   );
 
@@ -555,7 +649,7 @@ function PanelSkeleton({ code }: { code: CourseCode }) {
  * typo): what the plan knows of it, Add, and the form to say what it is.
  */
 function UnlistedCourse({ code }: { code: CourseCode }) {
-  const { doc, target } = useModel();
+  const { target } = useModel();
   const { placed, mine } = usePlaced(code);
   const details = placed.find((e) => e.details)?.details ?? null;
   const title = details?.title ? displayTitle(details.title) : null;
@@ -582,17 +676,7 @@ function UnlistedCourse({ code }: { code: CourseCode }) {
           </p>
         )}
       </header>
-      {inTarget ? null : (
-        <WithTooltip label={`Add ${code} to ${fourYearTermLabel(target)}`}>
-          <Button
-            variant={placed.length > 0 ? "outline" : "default"}
-            onClick={() => showAdded(addCourse(doc, code, target, "search"))}
-          >
-            <Plus aria-hidden="true" />
-            Add to {fourYearTermLabel(target)}
-          </Button>
-        </WithTooltip>
-      )}
+      {inTarget ? null : <PlanActionButton code={code} placed={placed} />}
       <InYourPlan code={code} placed={placed} mine={mine} />
       {placed.length > 0 ? (
         <CourseDetailsForm

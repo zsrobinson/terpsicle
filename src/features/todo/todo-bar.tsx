@@ -141,15 +141,27 @@ export const useWeekNavInBar = create<{ inBar: boolean }>(() => ({
 interface BarFit {
   nav: boolean;
   short: boolean;
+  /** ELMS's line's room under the dates: where its fewest words fit. */
+  reserve: boolean;
+  /** Its words whole; where not, its fewest (`tiny`). */
   status: boolean;
 }
+
+/**
+ * The widest of ELMS's line's fewest words (`tiny` in ./elms): the bar
+ * holds the line's room where this fits, and only there.
+ */
+export const TINY_WIDEST = "Not connected";
 
 /**
  * What fits in `room` px, in turn (review round 18: "De…" and "Syn…" at
  * 320px, "Dec 14 – Dec…" at 375 and 390): the buttons and the whole
  * dates; the buttons and the short dates; the whole dates alone; the
- * short dates alone. ELMS's line shows whole beside what's chosen, or not
- * at all. Nothing in the bar is cut with "…".
+ * short dates alone. ELMS's line has its room only where its fewest words
+ * fit (`TINY_WIDEST`), so wherever it has room it shows, whole or in its
+ * fewest words, and the dates hold still as its words change; where it
+ * has none, it's out of the flow and the dates sit on the bar's centre
+ * line (review round 19). Nothing in the bar is cut with "…".
  */
 export function fitWeekBar(sizes: {
   room: number;
@@ -158,8 +170,10 @@ export function fitWeekBar(sizes: {
   long: number;
   short: number;
   status: number;
+  /** `TINY_WIDEST`'s width: the widest of the line's fewest words. */
+  tiny: number;
 }): BarFit {
-  const { room, nav, gap, long, short, status } = sizes;
+  const { room, nav, gap, long, short, status, tiny } = sizes;
   const fits = (withNav: boolean, words: number) =>
     (withNav ? nav + gap : 0) + words <= room + 0.5;
   const [withNav, isShort] = fits(true, long)
@@ -169,7 +183,13 @@ export function fitWeekBar(sizes: {
       : fits(false, long)
         ? [false, false]
         : [false, true];
-  return { nav: withNav, short: isShort, status: fits(withNav, status) };
+  const reserve = fits(withNav, tiny);
+  return {
+    nav: withNav,
+    short: isShort,
+    reserve,
+    status: reserve && fits(withNav, status),
+  };
 }
 
 /** The width `el`'s words take laid out on one line, past any clip. */
@@ -197,6 +217,7 @@ export function TodoBarContext({
   const [fit, setFit] = useState<BarFit>({
     nav: true,
     short: false,
+    reserve: true,
     status: true,
   });
   const first = weekStartOf(anchor);
@@ -223,11 +244,15 @@ export function TodoBarContext({
         short: width("[data-week-sizer=short]"),
         // Its words' own width, drawn or not, cut or not: a range's box
         // runs past a box that clips them.
-        status: line ? wordsWidth(line) : 0,
+        status: line
+          ? wordsWidth(line.querySelector("[data-line-words]") ?? line)
+          : 0,
+        tiny: width("[data-week-sizer=line]"),
       });
       setFit((was) =>
         was.nav === next.nav &&
         was.short === next.short &&
+        was.reserve === next.reserve &&
         was.status === next.status
           ? was
           : next,
@@ -240,8 +265,18 @@ export function TodoBarContext({
     observer.observe(el);
     const line = el.querySelector("[data-week-status]");
     if (line) observer.observe(line);
+    // Its words changing ("Loading…" to "Synced just now") keep its box
+    // (`w-0 min-w-full`), so they're watched themselves.
+    const words = new MutationObserver(decide);
+    if (line)
+      words.observe(line, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
     document.fonts?.addEventListener("loadingdone", decide);
     return () => {
+      words.disconnect();
       observer.disconnect();
       document.fonts?.removeEventListener("loadingdone", decide);
     };
@@ -264,18 +299,26 @@ export function TodoBarContext({
           status ? (
             <span
               data-week-status=""
-              // Whole or not at all: unseen where it doesn't fit, still read
-              // by a screen reader, its line's height kept so the dates hold
-              // still as "Loading your deadlines…" becomes "Synced just now"
-              // (Screens, round 18: the dates moved 8px at 1.9s on a phone).
+              // Where the bar holds its room, always drawn: whole, or its
+              // fewest words ("Not connected") where those don't fit, so
+              // the dates hold still as its words change (Screens, round
+              // 18: they moved 8px at 1.9s) and never sit over an unseen
+              // line (review round 19: 8px off the centre line at 390).
+              // Where it has no room, unseen, still read by a screen
+              // reader, and out of the flow: the dates sit on the centre
+              // line.
               // No part of the bar's own width either (`w-0 min-w-full`):
               // the bar folds for the dates, never for this line, which
               // shows in the room left (review round 18: "Loading your
               // deadlines…", 137px, folded the Early access chip at 1280
               // until "ELMS synced just now", 126px, brought it back).
+              data-line={fit.reserve && !fit.status ? "tiny" : undefined}
               className={cn(
-                "flex w-0 min-w-full items-center gap-1 whitespace-nowrap",
-                !fit.status && "invisible",
+                "relative flex w-0 min-w-full items-center gap-1 whitespace-nowrap",
+                !fit.reserve && "invisible absolute",
+                // Its whole words, laid out unseen beside its fewest, add
+                // nothing to the line's width.
+                fit.reserve && !fit.status && "overflow-hidden",
               )}
             >
               {status}
@@ -283,7 +326,8 @@ export function TodoBarContext({
           ) : null
         }
       />
-      {/* The dates' two forms, unseen, for their widths. */}
+      {/* The dates' two forms and ELMS's settled line, unseen, for their
+          widths. */}
       <span
         aria-hidden="true"
         className="emph-title pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-sm"
@@ -294,6 +338,13 @@ export function TodoBarContext({
         <span data-week-sizer="short" className="tnum">
           {short}
         </span>
+        {/* ELMS's line's widest fewest words, drawn from an attribute,
+            so it's no text of the page's. */}
+        <span
+          data-week-sizer="line"
+          data-words={TINY_WIDEST}
+          className="emph-meta tnum before:content-[attr(data-words)]"
+        />
       </span>
     </div>
   );

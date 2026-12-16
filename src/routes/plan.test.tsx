@@ -569,7 +569,9 @@ describe("a saved plan", () => {
     expect(
       screen.queryByRole("button", { name: /Add to Spring 2027/ }),
     ).toBeNull();
-    // From another semester, adding it is a choice.
+    // From another semester, moving it there is the choice: a second copy
+    // would be a retake (review round 19: "Add to Fall 2026" for a course
+    // already in Spring 2027).
     await act(() =>
       router.navigate({
         to: "/plan/course/$code",
@@ -581,8 +583,11 @@ describe("a saved plan", () => {
       } as never),
     );
     expect(
-      await screen.findByRole("button", { name: /Add to Fall 2026/ }),
+      await screen.findByRole("button", { name: /Move to Fall 2026/ }),
     ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Add to Fall 2026/ }),
+    ).toBeNull();
   });
 
   it("types a grade from a course's panel, and Undo takes it back", async () => {

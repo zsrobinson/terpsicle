@@ -596,8 +596,12 @@ export function EntryBlock({
     ) : (
       // As wide as the one-digit count it most likely turns into ("4 cr"),
       // so the title beside it keeps its width (review round 18: a 32px
-      // bar, then "4 cr" at 22px, 10px moving at 1s).
-      <span className="inline-grid align-middle *:[grid-area:1/1]">
+      // bar, then "4 cr" at 22px, 10px moving at 1s). On the line's
+      // baseline, its unseen words', as the count's own: middle-aligned it
+      // stood a pixel taller than the words, and every row of a semester
+      // waiting on the catalog lost it when the credits came, "Add a course"
+      // moving up 4px (review round 19).
+      <span className="inline-grid *:[grid-area:1/1]">
         <span aria-hidden="true" className="invisible">
           0 cr
         </span>
