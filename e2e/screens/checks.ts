@@ -360,8 +360,10 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
 
 /**
  * The frame's parts that `frame-same` holds still: the bar, its start (the
- * wordmark and product tabs, from 1100px) and the account cluster at its
- * end (docs/PRODUCT-MODEL.md §2.2).
+ * wordmark and product tabs, or the product menu where the bar folds them:
+ * the busy scheduler's bar folds them before its cheaper parts, docs/RULES.md
+ * L6, so the start's place holds across products, not its form) and the
+ * account cluster at its end (docs/PRODUCT-MODEL.md §2.2).
  */
 export const FRAME_REGIONS = {
   bar: '[data-slot="app-bar"]',
@@ -409,8 +411,11 @@ export function measureFrame(regions: Record<string, string>): {
     { x: number; y: number; w: number; h: number } | null
   > = {};
   for (const [region, selector] of Object.entries(regions)) {
-    const el = document.querySelector(selector);
-    const r = el?.getBoundingClientRect();
+    // The first that's drawn: the start is the product tabs or, where the
+    // bar folds them, the product menu in their place.
+    const r = [...document.querySelectorAll(selector)]
+      .map((el) => el.getBoundingClientRect())
+      .find((box) => box.width > 0 && box.height > 0);
     boxes[region] =
       r && r.width > 0 && r.height > 0
         ? {

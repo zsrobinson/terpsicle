@@ -92,19 +92,23 @@ test("every page marks its product in the bar and says where you are", async ({
   }
 });
 
-test("the products are marks with their names in tooltips", async ({
+test("the products show their names, and hovering one repeats nothing", async ({
   page,
 }) => {
-  // Below 1360px, where the tabs are marks (~/components/product-tabs):
-  // wider, every tab shows its name, and a tooltip saying it again would
-  // repeat the visible words (CLAUDE.md, Conventions).
+  // Where the tabs show, every tab shows its name (never five marks with
+  // no names, the owner, review round 14); a hover tooltip saying it again
+  // would repeat the visible words (CLAUDE.md, Conventions), so only
+  // PlanetTerp's, which says more than its name, opens on hover.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/privacy");
   await hydrated(page);
   await page.mouse.move(700, 600);
-  await expect.poll(() => openNames(page)).toEqual([]);
+  await expect
+    .poll(() => openNames(page))
+    .toEqual(["Schedule", "Reviews", "Chat", "Todo"]);
   await tab(page, "Chat").hover();
-  await expect(page.getByRole("tooltip")).toHaveText("View chat");
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
 });
 
 test("switching products from the bar leaves every product where it was", async ({

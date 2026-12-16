@@ -1223,3 +1223,8 @@ Revisit if: a dense list leaves no side clear of its rows often enough that its 
 2026-12-12 · owner (PR 429, review round 15) · Kit
 "The reviews popover starts at y=27, over the bar (ends y=48), hiding '/ Plan A'. Decision: popovers and menus never cover the top bar; their collision boundary starts below it." Every popover, menu, context menu and select in the kit takes the family bar's bottom edge as the top of its room (`underBar`, src/components/ui/popup.ts), read as it opens; one too tall for its room scrolls inside it.
 Revisit if: a page wants a popup over its bar (none does).
+
+### The bar's start holds its place, not its form, across products
+2026-12-16 · agent, under the owner's standing direction (PR 429, review round 21) · Frame
+Cheapest-first folding (round 20) is kept: tabs don't outrank other parts, so the scheduler's busy bar folds its product tabs into the product menu ("terpsicle / Schedule ⌄") at widths where quieter bars still show the tabs. Giving the product tabs the lead instead was tried and rejected: the scheduler then folded Feedback's word, so the account cluster moved between products, and every rule of the fold order (nothing folded would fit, a wider window never shows less) had to bend for it. So the frame's start is whichever of the two is drawn, and `frame-same` holds its place (x, y and height) across products, not its width or form; the product menu carries `data-frame-region="start"` as the tabs do.
+Revisit if: a reviewer finds the switch between tabs and the product menu across products disorienting at a common width (1280–1440px).

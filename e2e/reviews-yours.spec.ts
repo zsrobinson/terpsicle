@@ -12,6 +12,13 @@ import { accountArea, pageHydrated } from "./account";
 // terms' schedules count), so its CMSC351 section, Keiko Ashdown's, is a
 // class you took.
 
+// Waits on PR 7 (Reviews): our Reviews pages are off in production
+// (docs/decisions.md, "Reviews link out to PlanetTerp"), these pages lost
+// their bar's account cluster to the sidebar's foot, and the owner's Dec 9
+// call makes Reviews a thin page inside Terpsicle, which rewrites this spec.
+// Red at 0ca37861 too; not run in CI (no @critical).
+test.fixme(true, "Reviews' own pages are rebuilt as a thin page in PR 7");
+
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
