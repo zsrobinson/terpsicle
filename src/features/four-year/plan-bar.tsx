@@ -481,12 +481,15 @@ export function PlanBar({
       feedback="plan"
       pathname={pathname}
       context={
-        // At large text a phone's bar has no room for the plan's name and
-        // both buttons: the name keeps it, and Undo and Redo are in its
-        // sheet (DocSheet). In rem, so it follows the text size.
+        // Undo and Redo fold as one of the bar's parts (5, ~/lib/bar-folds),
+        // wherever the bar has no room for them, a phone's as a tablet's
+        // at 768px (review round 20: at 390 and 1001px and not at 768).
+        // They're in the plan's sheet too (DocSheet). At large text a
+        // phone's bar has no room for the plan's name and both: the name
+        // keeps it. In rem, so it follows the text size.
         <div className="@container flex min-w-0 flex-1 items-center gap-2">
           <PlanName />
-          <UndoRedo className="@max-[12rem]:hidden" />
+          <UndoRedo className="max-md:@max-[12rem]:hidden [:root[data-bar-crowd~='5']_&]:hidden" />
         </div>
       }
       share={<PlanShare />}

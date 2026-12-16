@@ -340,6 +340,16 @@ describe("Course details", () => {
       }
     });
 
+    it("draws the plan's own section's code in ink and every other row's muted, so a hovered row never reads as placed (review round 20)", async () => {
+      await renderDetails();
+      const code = (r: HTMLElement) =>
+        r.querySelector("[data-section-code]")?.className ?? "";
+      expect(code(row("0301"))).toMatch(/\btext-fg\b/);
+      expect(code(row("0301"))).not.toMatch(/\btext-muted\b/);
+      for (const other of ["0101", "0201", "0401"])
+        expect(code(row(other))).toMatch(/\btext-muted\b/);
+    });
+
     it("gives every row one icon button: add, switch, or take the plan's own back out", async () => {
       const { user } = await renderDetails();
       expect(

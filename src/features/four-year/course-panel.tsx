@@ -121,53 +121,16 @@ function doAction(
   else showAdded(addCourse(doc, code, term, "search"));
 }
 
-/** The panel's one action for a course that isn't in the semester you're planning. */
-function PlanActionButton({
-  code,
-  placed,
-}: {
-  code: CourseCode;
-  placed: readonly FourYearCourseEntry[];
-}) {
-  const { doc, target, statusOf } = useModel();
-  const action = planAction(placed, statusOf);
-  const to = fourYearTermLabel(target);
-  const tooltip =
-    action.kind === "move"
-      ? `Move ${code} from ${fourYearTermLabel(action.entry.term)} to ${to}`
-      : action.kind === "again"
-        ? `Add ${code} to ${to} again, to take it again`
-        : `Add ${code} to ${to}`;
-  return (
-    <WithTooltip label={tooltip}>
-      {/* Filled while it's the panel's one action; once the course is in
-          the plan, its grade is one too (§2.6). */}
-      <Button
-        variant={placed.length > 0 ? "outline" : "default"}
-        onClick={() => doAction(doc, code, action, target)}
-      >
-        {action.kind === "move" ? null : <Plus aria-hidden="true" />}
-        {actionWords(action, target)}
-      </Button>
-    </WithTooltip>
-  );
-}
-
 /**
- * Under the action: whether the semester you're planning comes before what
- * the course needs, from your plan, and the first one that doesn't, unless
- * the course is already there. Information, like every prerequisite (V3
- * §2.8): the action still does what it says where you asked.
+ * Whether the semester you're planning comes before what the course needs,
+ * from your plan: what it still needs there, and the first semester that
+ * has it all (null when nothing in the plan does). Null when it doesn't.
  */
-function TooEarly({
-  code,
-  placed,
-}: {
-  code: CourseCode;
-  placed: readonly FourYearCourseEntry[];
-}) {
-  const { doc, target, lookup, statusOf } = useModel();
-  const action = planAction(placed, statusOf);
+function useTooEarly(
+  code: CourseCode,
+): { unmet: CourseCode[][]; first: FourYearCourseEntry["term"] | null } | null {
+  const { doc, target, lookup } = useModel();
+  if (target === "before") return null;
   const entry: FourYearCourseEntry = {
     kind: "course",
     id: "course-details-preview",
@@ -179,34 +142,114 @@ function TooEarly({
     transcript: null,
   };
   const unmet = unmetPrereqGroups(doc, entry, lookup);
-  if (target === "before" || unmet.length === 0) return null;
+  if (unmet.length === 0) return null;
   const first = firstSemesterMeetingPrereqs(doc, entry, lookup);
+  if (first !== null && compareFourYearTerms(first, target) <= 0) return null;
+  return { unmet, first };
+}
+
+/**
+ * Where the panel's one action takes the course. Add and Take again go to
+ * the semester you're planning: you asked for that one, and the line under
+ * says what it's before (information, V3 §2.8). A move never leads with a
+ * semester the line then warns against (review round 20: CMSC132, planned
+ * in Spring 2027, led with "Move to Fall 2026" over "Fall 2026 is before
+ * CMSC131 or CMSC133, and MATH140 in your plan"): it goes to the first
+ * semester that has what the course needs, when that's later than where it
+ * is, and otherwise there's no move to offer.
+ */
+function actionTerm(
+  action: PlanAction,
+  target: FourYearCourseEntry["term"],
+  early: ReturnType<typeof useTooEarly>,
+): FourYearCourseEntry["term"] | null {
+  if (action.kind !== "move" || early === null) return target;
+  if (early.first === null) return null;
+  return compareFourYearTerms(action.entry.term, early.first) < 0
+    ? early.first
+    : null;
+}
+
+/** The panel's one action for a course that isn't in the semester you're planning. */
+function PlanActionButton({
+  code,
+  placed,
+}: {
+  code: CourseCode;
+  placed: readonly FourYearCourseEntry[];
+}) {
+  const { doc, target, statusOf } = useModel();
+  const action = planAction(placed, statusOf);
+  const to = actionTerm(action, target, useTooEarly(code));
+  if (to === null) return null;
+  const name = fourYearTermLabel(to);
+  const tooltip =
+    action.kind === "move"
+      ? `Move ${code} from ${fourYearTermLabel(action.entry.term)} to ${name}`
+      : action.kind === "again"
+        ? `Add ${code} to ${name} again, to take it again`
+        : `Add ${code} to ${name}`;
+  return (
+    <WithTooltip label={tooltip}>
+      {/* Filled while it's the panel's one action; once the course is in
+          the plan, its grade is one too (§2.6). */}
+      <Button
+        variant={placed.length > 0 ? "outline" : "default"}
+        onClick={() => doAction(doc, code, action, to)}
+      >
+        {action.kind === "move" ? null : <Plus aria-hidden="true" />}
+        {actionWords(action, to)}
+      </Button>
+    </WithTooltip>
+  );
+}
+
+/**
+ * Under the action: whether the semester you're planning comes before what
+ * the course needs, from your plan, and the first one that doesn't, unless
+ * the course is already there or the action above already goes there.
+ * Information, like every prerequisite (V3 §2.8): Add still does what it
+ * says where you asked.
+ */
+function TooEarly({
+  code,
+  placed,
+}: {
+  code: CourseCode;
+  placed: readonly FourYearCourseEntry[];
+}) {
+  const { doc, target, statusOf } = useModel();
+  const action = planAction(placed, statusOf);
+  const early = useTooEarly(code);
+  if (early === null) return null;
+  const { unmet, first } = early;
   if (first === null)
     return (
       <p className="text-muted text-xs">
         Not in your plan yet: {groupWords(unmet)}.
       </p>
     );
-  if (compareFourYearTerms(first, target) <= 0) return null;
-  // Already there (CMSC132 offered "Add to Spring 2027" where it was), or
-  // the copy that would move is there or later already: just the words.
-  const there =
-    placed.some((e) => e.term === first) ||
-    (action.kind === "move" &&
-      compareFourYearTerms(action.entry.term, first) >= 0);
+  if (action.kind === "move") {
+    // The move above goes to `first` already, or there's none: say why
+    // the semester you're planning isn't offered.
+    return (
+      <p className="text-muted text-xs">
+        {actionTerm(action, target, early) === null
+          ? `${fourYearTermLabel(target)} is before ${groupWords(unmet)} in your plan, so ${code} stays in ${fourYearTermLabel(action.entry.term)}.`
+          : `${fourYearTermLabel(target)} is before ${groupWords(unmet)} in your plan.`}
+      </p>
+    );
+  }
+  // Already there (CMSC132 offered "Add to Spring 2027" where it was):
+  // just the words.
+  const there = placed.some((e) => e.term === first);
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-muted text-xs">
       <span>
         {fourYearTermLabel(target)} is before {groupWords(unmet)} in your plan.
       </span>
       {there ? null : (
-        <WithTooltip
-          label={
-            action.kind === "move"
-              ? `Move ${code} to ${fourYearTermLabel(first)}`
-              : `Add ${code} to ${fourYearTermLabel(first)}`
-          }
-        >
+        <WithTooltip label={`Add ${code} to ${fourYearTermLabel(first)}`}>
           <button
             type="button"
             onClick={() => doAction(doc, code, action, first)}

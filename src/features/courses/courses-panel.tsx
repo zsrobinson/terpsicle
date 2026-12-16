@@ -73,6 +73,7 @@ import { DraftLine, PlanHeading } from "./main-plan-line";
 import { ProblemLine } from "./problem-line";
 import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
+import { useSeatsLayout } from "./seats-layout";
 import { sectionLine } from "./section-words";
 
 // The Courses tab (SPEC §3.2): the plan's courses with their sections, seats
@@ -148,7 +149,7 @@ export function CoursesPanel() {
         <div className={GLIDE_GROUP}>
           <GlideFill />
           {placed.length > 0 ? (
-            <ul aria-label={`Courses in ${plan.name}`}>
+            <PlacedList label={`Courses in ${plan.name}`}>
               {placed.map((entry) => (
                 <PlacedRow
                   key={entry.courseCode}
@@ -163,7 +164,7 @@ export function CoursesPanel() {
                   arrive={arrive}
                 />
               ))}
-            </ul>
+            </PlacedList>
           ) : null}
           {/* A shared plan can't bookmark anything, so it gets no "bookmark one" hint. */}
           {bookmarked.length > 0 || (placed.length > 0 && !readOnly) ? (
@@ -200,6 +201,25 @@ export function CoursesPanel() {
         )}
       </PanelBody>
     </div>
+  );
+}
+
+/**
+ * The placed rows, whose seat lines lay out one way, meter beside words or
+ * over them, in every row (`data-seats`, docs/RULES.md R-E).
+ */
+function PlacedList({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const seats = useSeatsLayout();
+  return (
+    <ul ref={seats} aria-label={label} className="group/seats">
+      {children}
+    </ul>
   );
 }
 
@@ -354,7 +374,8 @@ function PlacedRow({
         <SeatMeter
           seats={seats}
           sectionKey={key}
-          className="mt-1 flex flex-wrap gap-y-1"
+          className="mt-1 flex flex-wrap gap-y-1 group-data-[seats=stacked]/seats:flex-col group-data-[seats=stacked]/seats:items-start"
+          line
         />
         {/* One line on every row, there from the first paint: the rows
             are one height and never grow as problems come in. */}

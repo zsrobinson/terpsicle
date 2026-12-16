@@ -103,7 +103,15 @@ export const SLOT_WIDTHS = [
 ] as const;
 export type SlotWidth = (typeof SLOT_WIDTHS)[number];
 
-/** How many levels every bar has (~/features/schedule/bar-room). */
+/**
+ * How many parts of a bar fold (~/lib/bar-folds), each its own token on
+ * <html>: the scheduler's credits (1), the Early access chip and the
+ * problem count's words, a quiet "No problems"'s too (2), the product tabs
+ * for the product menu (3), Feedback's word (4), Plan's Undo and Redo (5),
+ * "Sign in"'s word below 1024px (6) and the wordmark's (7).
+ */
+export const BAR_PARTS = 7;
+/** The levels a tablet's scheduler folds in (~/features/schedule/plans-menu). */
 export const BAR_LEVELS = 7;
 /**
  * How many folds the scheduler's term has, in its one order (the owner,
@@ -184,55 +192,60 @@ export function barPageHere(): string {
 
 /**
  * A first visit's bar, per page and band, where this browser has kept none
- * (`FrameSnapshot.bar`): what a new, signed-out browser's bar settles on,
- * measured at one width in each band (1024, 1100, 1280, 1440, 1536 and
- * 1680 for the scheduler's; review round 19, with every fold monotonic
- * in the window's width), so its first paint draws the parts it keeps
- * folded, each brought back where it fits (docs/RULES.md, L6). A wrong guess costs a first visit a move,
+ * (`FrameSnapshot.bar`): what a new browser's bar settles on at 1440px,
+ * then narrowed to a tablet's and a phone's (review round 20), so its
+ * first paint draws the parts it keeps folded (docs/RULES.md, L6). A wrong guess costs a first visit a move,
  * never a later one.
  */
 export const FIRST_BAR: Readonly<Record<string, number[]>> = {
-  // "page:*": the page's in every band, where its bar has no breakpoint.
-  // A shared plan's (two sections), for any shared link.
-  "shared:l": [1448, 1619, 1416, 1101, 978, 978, 1024, 0, 0],
-  "shared:m": [1448, 1619, 1416, 1101, 978, 978, 1024, 0, 0],
-  "shared:n": [1448, 1619, 1416, 1101, 978, 978, 1024, 0, 0],
-  "shared:s": [1448, 1619, 1416, 1101, 978, 978, 1024, 0, 0],
-  "shared:t": [1242, 1413, 1210, 817, 729, 740, 697, 0, 0],
-  "shared:w": [1448, 1619, 1416, 1101, 978, 978, 1024, 0, 0],
-  "shared:x": [1448, 1619, 1416, 1101, 978, 978, 1024, 0, 0],
-  "chat:*": [862, 911, 830, 484, 361, 361, 407, 0, 0],
-  "demo:l": [1512, 1547, 1408, 1093, 984, 984, 1016, 1408.9, 1001.9],
-  "demo:m": [1319, 1247, 1367, 1093, 984, 984, 1016, 1352.9, 1001.9],
-  "demo:n": [1698, 1626, 1423, 1108, 999, 999, 1031, 1408.9, 1001.9],
-  "demo:p": [407.5, 407.5, 407.5, 407.5, 407.5, 407.5, 0, 0, 0],
-  "demo:s": [1291, 1247, 1291, 1093, 984, 984, 1016, 1276.9, 1001.9],
-  "demo:t": [1127.5, 1127.5, 1127.5, 883.5, 762.5, 762.5, 719.5, 806.5, 0],
-  "demo:w": [1698, 1626, 1423, 1108, 999, 999, 1031, 1408.9, 1001.9],
-  "demo:x": [1698, 1626, 1423, 1108, 999, 999, 1031, 1408.9, 1001.9],
-  "missing:*": [862, 911, 830, 402, 0, 0, 325, 0, 0],
-  "home:*": [917, 966, 885, 471, 348, 348, 394, 0, 0],
-  "plan:*": [862, 911, 830, 482, 359, 359, 405, 0, 0],
-  "reviews:*": [862, 911, 830, 511, 388, 388, 434, 0, 0],
-  "schedule:l": [1439, 1439, 1365, 1050, 927, 927, 973, 1286.9, 879.9],
-  "schedule:m": [1058, 995, 1259, 963, 840, 840, 886, 1252.9, 879.9],
-  "schedule:n": [1524, 1461, 1380, 1065, 942, 942, 988, 1286.9, 879.9],
-  "schedule:p": [374.5, 374.5, 374.5, 374.5, 374.5, 374.5, 0, 0, 0],
-  "schedule:s": [1058, 995, 1183, 963, 840, 840, 886, 1176.9, 879.9],
-  "schedule:t": [1116.5, 1116.5, 1116.5, 850.5, 729.5, 729.5, 686.5, 773.5, 0],
-  "schedule:w": [1524, 1461, 1380, 1065, 942, 942, 988, 1286.9, 879.9],
-  "schedule:x": [1524, 1461, 1380, 1065, 942, 942, 988, 1286.9, 879.9],
-  "settings:*": [936, 985, 904, 490, 367, 367, 413, 0, 0],
-  "signin:*": [924, 973, 892, 478, 355, 355, 401, 0, 0],
-  "todo:*": [862, 911, 830, 485, 362, 362, 408, 0, 0],
+  // "page:*": the page's from 1024px, where its bar is the same in every
+  // band (~/lib/bar-folds); a tablet's and a phone's where they differ.
+  // A shared plan's is for any shared link (two sections).
+  "schedule:*": [894, 1136, 1532, 971, 0, 0, 1049, 831, 816],
+  "schedule:t": [835.5, 1024, 1024, 772.5, 651.5, 651.5, 1024, 695.5, 0],
+  "schedule:p": [768, 768, 768, 768, 364.5, 364.5, 768, 364.5, 0],
+  "demo:*": [938, 1310, 1706, 1110, 0, 0, 1188, 866, 851],
+  "demo:t": [800.5, 1024, 1024, 1024, 684.5, 684.5, 1024, 728.5, 0],
+  "demo:p": [768, 768, 768, 768, 395.5, 395.5, 768, 395.5, 0],
+  "shared:*": [0, 1231, 1627, 1031, 0, 0, 1109, 0, 0],
+  "shared:t": [0, 1024, 1421, 1024, 0, 748, 1024, 0, 0],
+  "shared:p": [0, 768, 768, 768, 0, 0, 768, 0, 0],
+  "home:*": [0, 0, 974, 401, 0, 0, 479, 0, 0],
+  "home:t": [0, 0, 974, 401, 0, 324, 479, 0, 0],
+  "home:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "todo:*": [0, 0, 919, 415, 0, 0, 493, 0, 0],
+  "todo:t": [0, 0, 919, 415, 0, 338, 493, 0, 0],
+  "todo:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "chat:*": [0, 0, 919, 414, 0, 0, 492, 0, 0],
+  "chat:t": [0, 0, 919, 414, 0, 337, 492, 0, 0],
+  "chat:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "plan:*": [0, 0, 919, 412, 0, 0, 490, 0, 0],
+  "plan:t": [0, 0, 919, 412, 0, 335, 490, 0, 0],
+  "plan:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "reviews:*": [0, 0, 919, 441, 0, 0, 519, 0, 0],
+  "reviews:t": [0, 0, 919, 441, 0, 364, 519, 0, 0],
+  "reviews:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "settings:*": [0, 0, 993, 420, 0, 0, 498, 0, 0],
+  "settings:t": [0, 0, 993, 420, 0, 343, 498, 0, 0],
+  "settings:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "signin:*": [0, 0, 981, 408, 0, 0, 486, 0, 0],
+  "signin:t": [0, 0, 981, 408, 0, 331, 486, 0, 0],
+  "signin:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
   // Signed in, each page's own (`barPageHere`): the bell, Sync and the
   // account take more than "Sign in" (review round 17).
-  "home.in:*": [884, 933, 852, 438, 0, 0, 361, 0, 0],
-  "todo.in:*": [1194, 1243, 1162, 817, 694, 694, 740, 0, 0],
-  "chat.in:*": [975, 1024, 943, 597, 474, 474, 520, 0, 0],
-  "plan.in:*": [829, 878, 797, 449, 326, 326, 372, 0, 0],
-  "reviews.in:*": [829, 878, 797, 478, 355, 355, 401, 0, 0],
-  "settings.in:*": [903, 952, 871, 457, 334, 334, 380, 0, 0],
+  "home.in:*": [0, 0, 941, 368, 0, 0, 446, 0, 0],
+  "home.in:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "todo.in:*": [0, 0, 1216.77, 712.77, 0, 0, 790.77, 0, 0],
+  "todo.in:p": [0, 0, 768, 0, 0, 0, 768, 0, 0],
+  "chat.in:*": [0, 0, 1032, 527, 0, 0, 605, 0, 0],
+  "chat.in:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "plan.in:*": [0, 0, 886, 379, 0, 0, 457, 0, 0],
+  "plan.in:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "reviews.in:*": [0, 0, 886, 408, 0, 0, 486, 0, 0],
+  "reviews.in:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "settings.in:*": [0, 0, 960, 387, 0, 0, 465, 0, 0],
+  "settings.in:p": [0, 0, 768, 0, 0, 0, 0, 0, 0],
+  "missing:*": [862, 911, 830, 402, 0, 0, 325, 0, 0],
 };
 
 /**
@@ -255,9 +268,7 @@ export function crowdTokens(level: number): string {
 
 /**
  * Puts what folds in a bar on <html>, for the CSS: a level, every part up
- * to it (`crowdTokens`), or the parts themselves, where earlier ones came
- * back once a later one folded (~/features/schedule/bar-room,
- * `restoreFolds`).
+ * to it (`crowdTokens`), or the parts themselves (~/lib/bar-folds).
  */
 export function setCrowd(folds: number | readonly number[]): void {
   const root = document.documentElement;
@@ -292,6 +303,96 @@ export function rememberBar(page: string, width: number, at: number[]): void {
   if (kept && kept.length === at.length && kept.every((n, i) => n === at[i]))
     return;
   rememberFrame({ bar: { ...readFrame().bar, [key]: at } });
+}
+
+/**
+ * What a page's bar folds at `width` by the thresholds kept for its band
+ * (this browser's, or a first visit's), as the head script draws it: the
+ * parts, and the term's fold. For a narrower band's floor: what folds where
+ * the wider band starts (~/lib/bar-folds, `withFloor`).
+ */
+export function keptFolds(
+  page: string,
+  width: number,
+): { parts: number[]; term: number } {
+  const band = barBandOf(width);
+  const at =
+    readFrame().bar?.[barKey(page, band)] ??
+    FIRST_BAR[barKey(page, band)] ??
+    FIRST_BAR[`${page}:*`] ??
+    FIRST_BAR[barKey(page.replace(/\.in$/, ""), band)] ??
+    FIRST_BAR[`${page.replace(/\.in$/, "")}:*`] ??
+    [];
+  const parts: number[] = [];
+  let term = 0;
+  at.forEach((from, i) => {
+    if (width >= from) return;
+    if (i < BAR_PARTS) parts.push(i + 1);
+    else term = i - BAR_PARTS + 1;
+  });
+  return { parts, term };
+}
+
+/**
+ * What a narrower band's bar folds at least (~/lib/bar-folds,
+ * `withFloor`): what the next band's folds where it starts, so a wider
+ * window never shows less (review round 20: the wordmark, the term's Next
+ * and Feedback's word at 1001px and not at 1024; Plan's Undo at 390 and
+ * not at 768). A phone's, the tablet's at 768px (which holds its own floor,
+ * `floorThresholds`); a tablet's, the bar's at 1024. From 1024px, none.
+ */
+export function bandFloor(
+  page: string,
+  width: number,
+): { parts: number[]; term: number; edge: number } {
+  if (width >= 1024) return { parts: [], term: 0, edge: 0 };
+  const edge = width < 768 ? 768 : 1024;
+  return { ...keptFolds(page, edge), edge };
+}
+
+/**
+ * A narrower band's thresholds with its floor (`bandFloor`) in: what the
+ * next band folds where it starts folds across this whole band, below its
+ * edge, for the head script.
+ */
+export function floorThresholds(
+  at: readonly number[],
+  floor: { parts: readonly number[]; term: number; edge: number },
+): number[] {
+  return at.map((from, i) =>
+    (i < BAR_PARTS && floor.parts.includes(i + 1)) ||
+    (i >= BAR_PARTS && floor.term >= i - BAR_PARTS + 1)
+      ? Math.max(from, floor.edge)
+      : from,
+  );
+}
+
+/**
+ * Keeps a bar's thresholds (`rememberBar`) from 1024px for every band from
+ * there up: nothing in a bar changes by CSS across them, so each is right
+ * for all, and a tablet's floor reads them at 1024 whatever width they were
+ * decided at. Narrower, for `width`'s band alone.
+ */
+export function rememberBands(page: string, width: number, at: number[]): void {
+  const here = BANDS.indexOf(barBandOf(width));
+  const wide = BANDS.indexOf("s");
+  const bands = here >= wide ? BANDS.slice(wide) : [BANDS[here] ?? "p"];
+  const bar = { ...readFrame().bar };
+  let changed = false;
+  for (const band of bands) {
+    const key = barKey(page, band);
+    const kept = bar[key];
+    if (kept && kept.length === at.length && kept.every((n, i) => n === at[i]))
+      continue;
+    bar[key] = at;
+    changed = true;
+  }
+  if (changed) rememberFrame({ bar });
+}
+
+/** The scheduler's term's fold on <html> now, as `setTermFold` put it. */
+export function shownTermFold(): number {
+  return crowdLevel(document.documentElement.getAttribute(BAR_TERM_ATTR));
 }
 
 /** The level an attribute's value names: its highest level. */
@@ -457,14 +558,13 @@ function applyBootHints(
       frame !== null && typeof frame === "object" && frame.bar?.[own]
         ? frame.bar[own]
         : (first(mine) ?? first(page));
-    // Each part folds below its own width: a part brought back after a
-    // later one folded keeps a threshold under this width
-    // (~/features/schedule/bar-room, `restoreFolds`).
+    // Each part folds below its own width (~/lib/bar-folds, `settle`).
     const folded: number[] = [];
     let fold = 0;
     if (Array.isArray(at))
       at.forEach((from: unknown, i: number) => {
         if (typeof from !== "number" || width >= from) return;
+        // BAR_PARTS parts, then the term's folds.
         if (i < 7) folded.push(i + 1);
         else fold = i - 6;
       });
@@ -599,7 +699,7 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
         /^[a-z-]{1,24}(\.in)?$/.test(page) &&
         (BANDS as readonly string[]).includes(band) &&
         Array.isArray(at) &&
-        at.length === BAR_LEVELS + TERM_FOLDS &&
+        at.length === BAR_PARTS + TERM_FOLDS &&
         at.every(number)
       )
         kept[key] = [...at];

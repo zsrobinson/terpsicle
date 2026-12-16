@@ -36,6 +36,7 @@ import { openCourse } from "~/features/courses/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
+import { rowsInView, rowTops } from "~/lib/row-window";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import {
@@ -78,10 +79,13 @@ import { useNotOffered } from "./use-not-offered";
 // calendar; clicking opens its details. The box and rows are the kit's
 // course search (~/ui/course-search), the same as Plan's and Generate's.
 
-/** Every result row has the same height, so the list can be windowed. */
-export const ROW_HEIGHT = 72;
-/** A row and the kit's gap under it (docs/RULES.md, R2): where the next starts. */
-const ROW_PITCH = ROW_HEIGHT + ROW_GAP_PX;
+/**
+ * A result row's height with its title on one line, and the least any row
+ * takes. A longer title wraps, whole (docs/RULES.md, R-E; review round 20:
+ * "Special Topics in History; Global Environmental H…" at every width), so
+ * the windowed list measures each row it draws (`~/lib/row-window`).
+ */
+export const ROW_HEIGHT = 76;
 const OVERSCAN = 6;
 
 export function SearchPanel() {
@@ -504,6 +508,57 @@ function ResultList({
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 800 });
   const setHoverCourse = useUi((s) => s.setHoverCourse);
+  // Each row's height once it's been drawn, by its key, at the list's
+  // width: a title wraps to as many lines as it needs. A row not yet drawn
+  // counts one line's.
+  const keys = useMemo(
+    () => [
+      ...courses.map((c) => c.code),
+      ...notOffered.map((m) => notOfferedKey(m.code)),
+    ],
+    [courses, notOffered],
+  );
+  const [measured, setMeasured] = useState<{
+    width: number;
+    heights: ReadonlyMap<string, number>;
+  }>(() => ({ width: 0, heights: new Map() }));
+  const tops = useMemo(
+    () =>
+      rowTops(
+        keys.map((k) => measured.heights.get(k) ?? ROW_HEIGHT),
+        ROW_GAP_PX,
+      ),
+    [keys, measured],
+  );
+  // Rows above the view that turned out taller or shorter: the list scrolls
+  // by as much, so what's in view stays where it was.
+  const shift = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (shift.current !== 0) {
+      el.scrollTop += shift.current;
+      shift.current = 0;
+    }
+    const width = el.clientWidth;
+    const fresh = width !== measured.width;
+    const heights = new Map(fresh ? [] : measured.heights);
+    let changed = fresh;
+    let above = 0;
+    for (const row of el.querySelectorAll<HTMLElement>("[data-row-key]")) {
+      const key = row.dataset.rowKey ?? "";
+      const height = row.offsetHeight;
+      const was = measured.heights.get(key) ?? ROW_HEIGHT;
+      heights.set(key, height);
+      if (height === was) continue;
+      changed = true;
+      const index = Number(row.dataset.rowIndex);
+      if ((tops[index] ?? 0) + was <= el.scrollTop) above += height - was;
+    }
+    if (!changed) return;
+    shift.current = above;
+    setMeasured({ width, heights });
+  });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -526,7 +581,9 @@ function ResultList({
     onHover(index);
   };
 
-  // Keep the keyboard's row on screen.
+  // Keep the keyboard's row on screen. Only the row's change moves the
+  // list, not its rows being measured.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tops read, not watched
   useEffect(() => {
     const el = ref.current;
     if (fromPointer.current) {
@@ -534,18 +591,15 @@ function ResultList({
       return;
     }
     if (!el || active < 0) return;
-    const top = active * ROW_PITCH;
+    const top = tops[active] ?? 0;
+    const bottom = (tops[active + 1] ?? top + ROW_HEIGHT) - ROW_GAP_PX;
     if (top < el.scrollTop) el.scrollTop = top;
-    else if (top + ROW_HEIGHT > el.scrollTop + el.clientHeight)
-      el.scrollTop = top + ROW_HEIGHT - el.clientHeight;
+    else if (bottom > el.scrollTop + el.clientHeight)
+      el.scrollTop = bottom - el.clientHeight;
   }, [active]);
 
-  const total = courses.length + notOffered.length;
-  const first = Math.max(0, Math.floor(view.top / ROW_PITCH) - OVERSCAN);
-  const last = Math.min(
-    total,
-    Math.ceil((view.top + view.height) / ROW_PITCH) + OVERSCAN,
-  );
+  const total = keys.length;
+  const [first, last] = rowsInView(tops, view.top, view.height, OVERSCAN);
 
   return (
     <div
@@ -562,7 +616,7 @@ function ResultList({
       }
       onPointerLeave={() => setHoverCourse(null)}
     >
-      <div style={{ height: total * ROW_PITCH }} className={GLIDE_GROUP}>
+      <div style={{ height: tops[total] }} className={GLIDE_GROUP}>
         {/* Hover glides from result to result (~/ui/glide). */}
         <GlideFill />
         {courses.slice(first, last).map((course, i) => {
@@ -571,6 +625,7 @@ function ResultList({
             <ResultRow
               key={course.code}
               index={index}
+              top={tops[index] ?? 0}
               course={course}
               fit={fit}
               inPlan={inPlan.get(course.code) ?? null}
@@ -593,8 +648,9 @@ function ResultList({
             const index = Math.max(first, courses.length) + i;
             return (
               <NotOfferedRow
-                key={`not-offered-${match.code}`}
+                key={notOfferedKey(match.code)}
                 index={index}
+                top={tops[index] ?? 0}
                 match={match}
                 active={index === active}
                 onOpen={() => onOpen(index)}
@@ -610,8 +666,12 @@ function ResultList({
   );
 }
 
+/** A not-offered row's key, apart from the term's own rows' codes. */
+const notOfferedKey = (code: string) => `not-offered-${code}`;
+
 function ResultRow({
   index,
+  top,
   course,
   fit,
   inPlan,
@@ -621,6 +681,8 @@ function ResultRow({
   onHover,
 }: {
   index: number;
+  /** Where it starts in the list. */
+  top: number;
   course: Course;
   fit: FitContext | null;
   inPlan: "placed" | "bookmarked" | null;
@@ -666,8 +728,10 @@ function ResultRow({
         if (e.pointerType === "mouse" && !active) onHover();
       }}
       state={active ? "previewed" : undefined}
+      data-row-key={course.code}
+      data-row-index={index}
       className="absolute inset-x-0 cursor-pointer hover:bg-hover"
-      style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
+      style={{ top, minHeight: ROW_HEIGHT }}
       trail={
         inPlan === "placed" ? (
           <span className="text-muted text-xs">In schedule</span>
@@ -690,12 +754,14 @@ function ResultRow({
  */
 function NotOfferedRow({
   index,
+  top,
   match,
   active,
   onOpen,
   onHover,
 }: {
   index: number;
+  top: number;
   match: NotOfferedMatch;
   active: boolean;
   onOpen: () => void;
@@ -723,8 +789,10 @@ function NotOfferedRow({
           if (e.pointerType === "mouse" && !active) onHover();
         }}
         state={active ? "previewed" : undefined}
+        data-row-key={notOfferedKey(match.code)}
+        data-row-index={index}
         className="absolute inset-x-0 cursor-pointer text-muted hover:bg-hover"
-        style={{ top: index * ROW_PITCH, height: ROW_HEIGHT }}
+        style={{ top, minHeight: ROW_HEIGHT }}
       />
     </WithTooltip>
   );

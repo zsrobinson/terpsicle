@@ -78,15 +78,18 @@ function CreditRows() {
           as="li"
           secondary={row.detail}
           trail={
-            deptsLoading ? (
-              // A line's height (text-xs), as the figure's: at 12px the
-              // row's credits grew 4px as they came (review round 17).
-              <span className="flex h-4 items-center">
+            // A line's height (text-xs), as the figure's: at 12px the row's
+            // credits grew 4px as they came (review round 17). And one width,
+            // loading or not, as wide as "120 cr", the figure at its right
+            // end: the bar's 28px went to "0 cr"'s 22 as it came (review
+            // round 20).
+            <span className="flex h-4 min-w-10 items-center justify-end">
+              {deptsLoading ? (
                 <Skeleton className={cn("h-3 w-7", RADIUS.mark)} />
-              </span>
-            ) : (
-              <span data-figure={row.figure}>{cr(row.n)}</span>
-            )
+              ) : (
+                <span data-figure={row.figure}>{cr(row.n)}</span>
+              )}
+            </span>
           }
         >
           {row.label}

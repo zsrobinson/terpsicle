@@ -162,7 +162,9 @@ describe("the head script", () => {
     // The width it last had wins, once there is one: at 1024px, the bar
     // not folded, the words' shape (round 18: the words fold with the
     // chip, fold 2, not at a width).
-    rememberFrame({ widths: { "problems-l": 60 } });
+    // (A first visit's bar folds the words at 1024px, review round 20's
+    // FIRST_BAR: its glyph's shape then.)
+    rememberFrame({ widths: { "problems-l": 60, "problems-s": 48 } });
     expect(at("/schedule")).toBe("w");
     // An older visit's 0, from when an empty schedule held nothing: a
     // first visit's room.
@@ -223,7 +225,7 @@ describe("the head script", () => {
     expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("1 2 3 4");
   });
 
-  it("draws a missing page under the scheduler's address as its own, and a phone's bar at no level", () => {
+  it("draws a missing page under the scheduler's address as its own, and a phone's bar as a tablet's at 768px", () => {
     // Review round 16, Screens: /schedule/nowhere drew the scheduler's
     // level (its chip folded at 1440px), and a phone's Reviews a wide
     // bar's (its product menu shown, then gone).
@@ -231,10 +233,13 @@ describe("the head script", () => {
     window.history.replaceState(null, "", "/schedule/nowhere");
     runHeadScript();
     expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
+    // A phone's folds what a tablet's does at 768px, so a wider window
+    // never shows less (review round 20): Reviews' product tabs, which a
+    // phone draws as its menu anyway, and nothing a wide bar folds.
     window.innerWidth = 390;
     window.history.replaceState(null, "", "/reviews");
     runHeadScript();
-    expect(root().hasAttribute(BOOT_ATTRS.crowd)).toBe(false);
+    expect(root().getAttribute(BOOT_ATTRS.crowd)).toBe("3");
   });
 
   it("draws a signed-in bar from what it settled on signed in, never a signed-out visit's (review round 17)", () => {

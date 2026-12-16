@@ -582,3 +582,62 @@ test("Next's problem count draws once, at its own size and place", async ({
     1,
   );
 });
+
+test("this week's rows draw at their loaded place from the first frame", async ({
+  page,
+}) => {
+  // Review round 20: signed in at 1280, each Todo row's course code was
+  // 59px in the system mono, then 56px once Geist Mono came (it swaps in,
+  // unpreloaded), and the title beside it moved 3px left at 0.83s. The
+  // stand-in takes Geist Mono's room (src/styles/fonts.css).
+  test.slow();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page);
+  const connected = await page.evaluate(async (url) => {
+    const response = await fetch("/api/todo/connect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    return ((await response.json()) as { status: string }).status;
+  }, testFeedLink(TEST_FEED_TOKENS.calendar));
+  expect(connected).toBe("connected");
+  // Geist Mono well after the rows first draw, as a first visit has it.
+  await page.route("**/*geist-mono*.woff2*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __rows: string[] }).__rows = seen;
+    const look = () => {
+      const rows = [...document.querySelectorAll("li[data-home-class]")];
+      const now = rows
+        .map((li) =>
+          [...li.querySelectorAll("a")]
+            .map((a) => {
+              const r = a.getBoundingClientRect();
+              return `${Math.round(r.x)} ${Math.round(r.width)}`;
+            })
+            .join(","),
+        )
+        .join(" | ");
+      if (now && seen.at(-1) !== now) seen.push(now);
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/home");
+  const week = section(page, /^This week/);
+  await expect(week.locator("li[data-home-class]").first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.waitForFunction(() =>
+    document.fonts.check('600 14px "Geist Mono Variable"'),
+  );
+  await page.waitForTimeout(500);
+  const rows = await page.evaluate(
+    () => (window as unknown as { __rows: string[] }).__rows,
+  );
+  expect(rows, "the rows' links, each frame they changed").toHaveLength(1);
+});

@@ -56,7 +56,9 @@
   --font-sans:
     "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono:
+    "Geist Mono Variable", "Geist Mono Fallback DejaVu",
+    "Geist Mono Fallback Liberation", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-bg: var(--bg);
   --color-panel: var(--panel);

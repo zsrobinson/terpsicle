@@ -120,15 +120,16 @@ const SNAPSHOT_FILL = {
 /**
  * Where a quiet count ("No problems") says its words in a slot sized for
  * it alone (`quiet`: a term with nothing to count, as a first visit's new
- * schedule): from 1280px (the owner, review round 15: a bare check beside
- * 165px free at 1440). By the window's width alone, so the slot's room is
- * decided before the first paint and holds for the load ("the slot's
- * width is decided before first paint and never changes on that load").
- * A slot sized for a count keeps the count's shapes: its words where the
- * bar's level leaves them room (`COUNT_WORDS`), its glyph narrower, "No
- * problems" too.
+ * schedule): from 1024px wherever the bar has room for them, folding with
+ * a count's words (2, ~/lib/bar-folds; the owner, review round 15: a bare
+ * check beside 165px free at 1440). By 1280px alone, the bar lost their
+ * room there and folded something a narrower window showed (review round
+ * 20). The bar's folds are decided before the first paint, so the slot's
+ * room holds for the load. A slot sized for a count keeps the count's
+ * shapes: its words where the bar leaves them room (`COUNT_WORDS`), its
+ * glyph elsewhere, "No problems" too.
  */
-const QUIET_WORDS = "max-xl:hidden";
+const QUIET_WORDS = "max-lg:hidden [:root[data-bar-crowd~='2']_&]:hidden";
 
 /**
  * Where a count says its words ("⚠ 7 problems · 1 note"): wherever the
@@ -330,7 +331,7 @@ export function ProblemsStatus({
   held?: boolean;
   /**
    * Its slot holds "No problems" alone (no count is coming): its words
-   * from 1280px (`QUIET_WORDS`), not with the bar's level.
+   * from 1024px where the bar has room (`QUIET_WORDS`).
    */
   quiet?: boolean;
   /**

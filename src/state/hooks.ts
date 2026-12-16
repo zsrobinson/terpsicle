@@ -378,6 +378,29 @@ export function useCreditsLabel(): string | null {
 }
 
 /**
+ * The credits labels of every schedule of the open one's term that can be
+ * counted now: the bar's credits hold the widest of them, so opening
+ * another schedule moves nothing after them (docs/RULES.md, R-A; review
+ * round 20: "0 credits" for an empty schedule moved the problem count 9px).
+ */
+export function useTermCreditsLabels(): string[] {
+  const current = useCurrentPlan();
+  const termId = current?.termId ?? null;
+  const plans = useTermPlans(termId);
+  const catalog = useTermCatalog(termId);
+  return useMemo(
+    () =>
+      plans.flatMap((plan) => {
+        if (plan.courses.every((c) => c.sectionCode === null))
+          return [creditsLabel({ min: 0, max: 0 })];
+        if (!catalog || !placedDeptsLoaded(plan, catalog)) return [];
+        return [creditsLabel(planCredits(plan, catalog.index))];
+      }),
+    [plans, catalog],
+  );
+}
+
+/**
  * Whether every placed course's department has loaded (or failed to, or
  * isn't listed any more), so what the plan shows from them is whole: its
  * credits, and its classes on the calendar. Before, a placed section draws

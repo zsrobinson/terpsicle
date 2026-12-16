@@ -75,7 +75,9 @@ async function roves(
 
 test.describe("arrow keys", () => {
   test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Where the product tabs show (review round 20: the bar's costliest
+    // part, they come back last, past 1700px on the demo's bar).
+    await page.setViewportSize({ width: 1920, height: 900 });
     await page.goto("/schedule?demo=1");
     await expect(page.getByTestId(/^course-row-/).first()).toBeVisible({
       timeout: LOAD,

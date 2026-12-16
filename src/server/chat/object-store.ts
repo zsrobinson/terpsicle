@@ -237,6 +237,15 @@ export class ObjectStore {
     );
   }
 
+  /** The room's newest seq given out (shown or not), or null with no messages yet. */
+  lastSeq(room: RoomId): number | null {
+    if (!this.#ready) return null;
+    const row = this.sql
+      .exec("SELECT last_seq FROM rooms WHERE room_id = ?", room)
+      .toArray()[0];
+    return row ? Number(row.last_seq) : null;
+  }
+
   /** Stores a new message at the room's next seq; the room's row comes with its first. */
   insertMessage(m: Omit<MessageRow, "seq" | "deleted_at">): MessageRow {
     this.ensure();

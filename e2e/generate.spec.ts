@@ -134,15 +134,22 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
   await page.keyboard.press("Escape");
   await expect(page.getByText("Previewing Option 1.")).toHaveCount(0);
 
-  // The second one, added: it's the next plan, and it opens. (The bar folds
-  // the other plans into "+2" when it's short of room, so only the open
-  // tab is checked by name.)
+  // The second one, added: it's the next plan, and it opens: its tab, or
+  // the overflow control naming it where its tab has no room (the bar
+  // brings tabs back as the room allows, review round 20).
   await results.getByRole("button", { name: /^Option 2: / }).click();
   await page.getByRole("button", { name: "Add as Schedule C" }).click();
-  const planC = planTabs(page).getByRole("button", {
-    name: "Schedule C",
-    exact: true,
-  });
+  const open = (name: string) =>
+    planTabs(page)
+      .getByRole("button", { name, exact: true })
+      .or(
+        page
+          .getByRole("navigation", { name: "Schedules" })
+          .getByRole("button", {
+            name: new RegExp(`^\\d+ more schedules?, ${name} open$`),
+          }),
+      );
+  const planC = open("Schedule C");
   await expect(planC).toHaveAttribute("aria-current", "true");
   const toast = page.locator("[data-sonner-toast]");
   await expect(toast).toContainText("Added Schedule C");
@@ -150,9 +157,7 @@ test("generate from Schedule A's courses, re-rank with Prefer, and add one as Sc
   // Undo takes it away again, back to Schedule A.
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(planC).toHaveCount(0);
-  await expect(
-    planTabs(page).getByRole("button", { name: "Schedule A", exact: true }),
-  ).toHaveAttribute("aria-current", "true");
+  await expect(open("Schedule A")).toHaveAttribute("aria-current", "true");
 });
 
 test("when nothing fits, apply a suggested relaxation", async ({ page }) => {

@@ -290,22 +290,42 @@ test("a course already in the plan moves, and Share names the plan", async ({
     .click();
   await expect(spring.getByText("CMSC132")).toBeVisible();
 
-  // Its details, planning Fall 2026, the semester in progress: it moves.
+  // Its details, planning Fall 2026, the semester in progress: Fall 2026
+  // is before what it needs, so the panel doesn't lead with a move there
+  // (review round 20: "Move to Fall 2026" over the line warning that Fall
+  // 2026 is before CMSC131 or CMSC133, and MATH140). It says why it stays.
   await page.goto("/plan/course/CMSC132");
+  await expect(
+    page.getByText(
+      "Fall 2026 is before CMSC131 or CMSC133, and MATH140 in your plan, so CMSC132 stays in Spring 2027.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: /^(Add to|Move to|Take again in) /,
+    }),
+  ).toHaveCount(0);
+
+  // A course whose move is fine: it leads with it, and it moves.
+  await page.goto("/plan");
+  const spring2 = await semester(page, isMobile, "Spring 2027");
+  await spring2
+    .getByRole("button", { name: "Add a course to Spring 2027" })
+    .click();
+  await search.fill("ENGL101");
+  await page
+    .getByRole("button", { name: "Add ENGL101 to Spring 2027", exact: true })
+    .click();
+  await expect(spring2.getByText("ENGL101")).toBeVisible();
+  await page.goto("/plan/course/ENGL101");
   const move = page.getByRole("button", { name: "Move to Fall 2026" });
   await expect(move).toBeVisible();
   await expect(page.getByRole("button", { name: /^Add to / })).toHaveCount(0);
-  await expect(page.getByText("Fall 2026 is before")).toBeVisible();
-  // Nor a link to put it where it already is.
-  await expect(
-    page.getByRole("button", {
-      name: /^(Add to|Move to|Take again in) Spring 2027$/,
-    }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Fall 2026 is before")).toHaveCount(0);
   await move.click();
-  await expect(page.getByText("Moved CMSC132 to Fall 2026")).toBeVisible();
-  await expect(fall.getByText("CMSC132")).toBeVisible();
-  await expect(spring.getByText("CMSC132")).toHaveCount(0);
+  await expect(page.getByText("Moved ENGL101 to Fall 2026")).toBeVisible();
+  await expect(fall.getByText("ENGL101")).toBeVisible();
+  await expect(spring2.getByText("ENGL101")).toHaveCount(0);
   // In the semester you're planning now: nothing more to do there.
   await expect(move).toHaveCount(0);
 });

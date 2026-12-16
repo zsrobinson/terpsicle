@@ -582,9 +582,15 @@ describe("a saved plan", () => {
         }),
       } as never),
     );
+    // Its prerequisites aren't in this plan, so the panel doesn't lead
+    // with a move it then warns against (review round 20: "Move to Fall
+    // 2026" over "Fall 2026 is before …"): it says what's missing.
+    await waitFor(() =>
+      expect(document.body.textContent).toMatch(/Not in your plan yet: /),
+    );
     expect(
-      await screen.findByRole("button", { name: /Move to Fall 2026/ }),
-    ).toBeVisible();
+      screen.queryByRole("button", { name: /Move to Fall 2026/ }),
+    ).toBeNull();
     expect(
       screen.queryByRole("button", { name: /Add to Fall 2026/ }),
     ).toBeNull();

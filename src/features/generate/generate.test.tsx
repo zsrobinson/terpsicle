@@ -363,6 +363,55 @@ describe("Generate", () => {
     reload.mockRestore();
   });
 
+  it("compares each row with the plan its details compare it with, and names the option once", async () => {
+    // Review round 20: Option 2's row said "CMSC330 0307", what set it
+    // apart from Option 1, unsaid, while its details, "Compared with
+    // Schedule A", marked ENGL101 1601 and STAT400 0423; and the details
+    // said "Option 2" in the header and again as a heading 50px under it.
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const list = await screen.findByRole("list", {
+      name: "Generated schedules",
+    });
+    expect(screen.getByTestId("results-compared-with")).toHaveTextContent(
+      `Sections that differ from ${demoPlan.name}`,
+    );
+    const rows = within(list).getAllByTestId("generated-plan");
+    // A row that names a section: the first one it names.
+    const at = rows.findIndex((row) =>
+      /^[A-Z]{4}\d{3}[A-Z]? \d{4}/.test(
+        within(row).getByTestId("result-apart").textContent ?? "",
+      ),
+    );
+    expect(at).toBeGreaterThanOrEqual(0);
+    const [course, section] = (
+      within(rows[at] as HTMLElement).getByTestId("result-apart").textContent ??
+      ""
+    ).split(" ");
+    await user.click(
+      within(rows[at] as HTMLElement).getByRole("button", {
+        name: new RegExp(`^Option ${at + 1}: .*vs ${demoPlan.name}: `),
+      }),
+    );
+    expect(
+      screen.getByText(`Compared with ${demoPlan.name}`),
+    ).toBeInTheDocument();
+    // The details mark that section as a change from the same plan.
+    expect(
+      within(
+        screen.getByRole("list", { name: "Courses and sections" }),
+      ).getByTestId(`result-section-${course}-${section}`),
+    ).toHaveTextContent(/New|Was /);
+    // "Option N" on screen once, in the header beside Back; the heading
+    // is for a screen reader.
+    expect(
+      screen.getByRole("heading", { name: `Option ${at + 1}` }),
+    ).toHaveClass("sr-only");
+  });
+
   it("generates ranked plans, opens one by its arrow, and adds it as the next plan", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
@@ -910,8 +959,11 @@ describe("Generate", () => {
       name: "Generated schedules",
     });
     const rows = within(list).getAllByTestId("generated-plan");
-    expect(rows[0]).toHaveTextContent("Best match");
-    // Later rows name the sections that differ from Option 1.
+    // Each row names the sections that differ from the open plan, which
+    // the list names once (review round 20: they were Option 1's).
+    expect(screen.getByTestId("results-compared-with")).toHaveTextContent(
+      `Sections that differ from ${demoPlan.name}`,
+    );
     expect(rows[1]).toHaveTextContent(/(CMSC351|MUSC130|PHIL140) \d{4}/);
 
     const filters = screen.getByRole("toolbar", {

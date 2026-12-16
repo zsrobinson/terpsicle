@@ -272,7 +272,8 @@ function InboxPanel({
             <RowSkeleton rows={4} label="Loading your notifications" />
           ) : items.length === 0 ? (
             <PanelNote>
-              Nothing new. Notifications show up here, pushed or not.
+              Nothing new. Open seats, chat mentions and replies, and tasks due
+              soon show up here, even with push off.
             </PanelNote>
           ) : null}
         </div>

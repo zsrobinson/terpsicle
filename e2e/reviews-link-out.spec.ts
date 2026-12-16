@@ -51,7 +51,9 @@ test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "the phone's tab bar has its own test");
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Wide enough for the scheduler's product tabs, which come back after
+  // its cheaper parts (docs/RULES.md, L6; ~/lib/boot-hints' FIRST_BAR).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   const tabs = page.getByRole("navigation", { name: "Products" });
   const reviews = tabs.getByRole("link", { name: "Reviews on PlanetTerp" });

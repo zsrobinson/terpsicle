@@ -119,3 +119,64 @@
   descent-override: 28.95%;
   line-gap-override: 0%;
 }
+
+/* The code face, Geist Mono, keeps @fontsource's `swap` (it isn't
+   preloaded: it's asked for when a page first sets a code), so its
+   stand-in takes its room: a system mono scaled to Geist Mono's advance,
+   4/7 of the em against DejaVu Sans Mono's 0.602 and Liberation Mono's
+   0.6, with its ascent and descent. Review round 20: on /home every
+   Todo row's code was 59px in DejaVu Sans Mono, then 56px once Geist Mono
+   came, and the title beside it moved 3px left (e2e/home.spec.ts). Each
+   system face is a family of its own, since one face has one size-adjust;
+   the stack tries them in order (styles.css, --font-mono). */
+@font-face {
+  font-family: "Geist Mono Fallback DejaVu";
+  font-style: normal;
+  font-weight: 100 549;
+  src:
+    local("DejaVu Sans Mono"), local("DejaVuSansMono"), local("Menlo"),
+    local("Menlo-Regular");
+  size-adjust: 94.92%;
+  ascent-override: 105.88%;
+  descent-override: 31.08%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback DejaVu";
+  font-style: normal;
+  font-weight: 550 900;
+  src:
+    local("DejaVu Sans Mono Bold"), local("DejaVuSansMono-Bold"),
+    local("Menlo Bold"), local("Menlo-Bold");
+  size-adjust: 94.92%;
+  ascent-override: 105.88%;
+  descent-override: 31.08%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback Liberation";
+  font-style: normal;
+  font-weight: 100 549;
+  src:
+    local("Liberation Mono"), local("LiberationMono-Regular"),
+    local("Courier New"), local("CourierNewPSMT");
+  size-adjust: 95.24%;
+  ascent-override: 105.53%;
+  descent-override: 30.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback Liberation";
+  font-style: normal;
+  font-weight: 550 900;
+  src:
+    local("Liberation Mono Bold"), local("LiberationMono-Bold"),
+    local("Courier New Bold"), local("CourierNewPS-BoldMT");
+  size-adjust: 95.24%;
+  ascent-override: 105.53%;
+  descent-override: 30.98%;
+  line-gap-override: 0%;
+}

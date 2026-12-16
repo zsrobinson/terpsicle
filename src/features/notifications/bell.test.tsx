@@ -223,7 +223,7 @@ describe("Notifications", () => {
     await user.click(await bell());
     expect(
       await screen.findByText(
-        "Nothing new. Notifications show up here, pushed or not.",
+        "Nothing new. Open seats, chat mentions and replies, and tasks due soon show up here, even with push off.",
       ),
     ).toBeVisible();
   });

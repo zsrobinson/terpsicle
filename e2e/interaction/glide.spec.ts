@@ -80,7 +80,9 @@ test("the bar's start is one list: the fill slides across it, never fading betwe
 }, async ({ page }) => {
   // Review round 7: the fill faded out between the term and the plan tabs
   // (two lists 25px apart), and the wordmark had none (docs/RULES.md, M1).
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Where the product tabs show, the wordmark a link of its own (review
+  // round 20: the tabs come back last, past 1700px on the demo's bar).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule?demo=1");
   const start = page.locator('[data-slot="app-bar"]');
   const plans = start.getByRole("navigation", { name: "Schedules" });

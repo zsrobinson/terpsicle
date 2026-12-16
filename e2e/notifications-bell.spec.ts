@@ -270,7 +270,9 @@ test("with nothing unread, the list says so in a line and links to settings", as
   }
   const list = page.getByRole("dialog", { name: "Notifications" });
   await expect(
-    list.getByText("Nothing new. Notifications show up here, pushed or not."),
+    list.getByText(
+      "Nothing new. Open seats, chat mentions and replies, and tasks due soon show up here, even with push off.",
+    ),
   ).toBeVisible();
   await expect(list.getByRole("button", { name: "Mark all read" })).toHaveCount(
     0,

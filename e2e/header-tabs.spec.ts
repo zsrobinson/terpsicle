@@ -34,8 +34,45 @@ const strip = (page: Page) =>
 const productTabs = (page: Page) =>
   bar(page).getByRole("navigation", { name: "Products" });
 
-/** Where every tab shows its name (~/components/product-tabs). */
-const NAMED_FROM = 1360;
+/**
+ * The open schedule's tab, or the overflow control where it names it: the
+ * tab comes back as the bar has room for it, cheapest first among the
+ * bar's parts (review round 20, ~/lib/bar-folds).
+ */
+const openNamed = (page: Page, name: string) =>
+  strip(page)
+    .getByRole("button", { name, exact: true })
+    .or(
+      strip(page).getByRole("button", {
+        name: new RegExp(
+          `^\\d+ more schedules?, ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} open$`,
+        ),
+      }),
+    );
+
+/**
+ * Opens the open schedule's actions: its … where every tab shows, else the
+ * overflow control, which holds them where some are behind it (review
+ * round 20: a … after Plan A's tab, for a schedule behind "N more", read as
+ * Plan A's).
+ */
+const scheduleActions = (page: Page) =>
+  strip(page)
+    .getByRole("button", { name: / options$|^\d+ more schedules?(,|$)/ })
+    .click();
+
+/**
+ * Where the demo's bar shows the product tabs, by the thresholds it keeps
+ * (~/lib/boot-hints, `rememberBands`): the bar's costliest part, they come
+ * back last (review round 20, ~/lib/bar-folds), past 1700px on this bar,
+ * where round 14 had them from 1360px.
+ */
+async function namedFrom(page: Page) {
+  return page.evaluate(() => {
+    const frame = JSON.parse(localStorage.getItem("terpsicle:frame") ?? "{}");
+    return (frame.bar?.["demo:x"] as number[] | undefined)?.[2] ?? 0;
+  });
+}
 const PRODUCT_IDS = ["schedule", "reviews", "chat", "plan", "todo"] as const;
 
 /** The scheduler's demo bar, loaded, with the pointer off it. */
@@ -120,9 +157,9 @@ async function sweep(
   }
 }
 
-// The demo's two schedules take the names' room at 1360px
-// (~/features/schedule/bar-room), so the widest and a middle width.
-for (const width of [1440, 1920])
+// Where the product tabs show on the demo's bar (review round 20: past
+// 1700px, `namedFrom`; round 14's 1440 now draws the product menu).
+for (const width of [1800, 1920])
   test(`no tab moves while the pointer sweeps the tabs, at ${width}px`, {
     tag: "@critical",
   }, async ({ page }) => {
@@ -160,10 +197,16 @@ test("below the named width the product menu stands for the tabs, never their ma
   // Review round 14, the owner: "Signed out at 1440 it's five unlabelled
   // icons and no page name." The tabs show with their names or not at
   // all: narrower, "terpsicle / Schedule ⌄".
-  await demoBar(page, NAMED_FROM - 20);
+  await demoBar(page, 1920);
+  // Once the bar has decided and kept it.
+  await expect
+    .poll(() => namedFrom(page), { message: "where the tabs show" })
+    .toBeGreaterThan(1024);
+  const from = await namedFrom(page);
+  await demoBar(page, from - 20);
   await expect(productTabs(page)).toBeHidden();
   expect(await whereYouAre(page)).toBe("terpsicle / [Schedule] ⌄");
-  await demoBar(page, NAMED_FROM + 80);
+  await demoBar(page, Math.min(1920, from + 20));
   expect(await whereYouAre(page)).toBe("tabs: [Schedule]");
   // A named tab's tooltip would only repeat its name: none on hover.
   const at = await centreOf(page, "plan");
@@ -190,7 +233,8 @@ const fillShownNextFrame = (page: Page) =>
 test("the tabs' hover fill clears within a frame of the pointer leaving", {
   tag: "@critical",
 }, async ({ page }) => {
-  await demoBar(page, 1440);
+  // Where the product tabs show (review round 20, `namedFrom`).
+  await demoBar(page, 1920);
   const nav = await productTabs(page).boundingBox();
   if (!nav) throw new Error("no product tabs");
   const outside = (p: { x: number; y: number }) =>
@@ -242,7 +286,10 @@ test("the hover fill slides from the term onto the open schedule's tab, never fa
 
 /** The scheduler's bar with "Copy of Schedule A" beside Schedule A, Schedule A open. */
 async function twoPlans(page: Page, width: number) {
-  await page.setViewportSize({ width, height: 900 });
+  // Made where both have a tab, so each has its … (review round 20: where
+  // a tab is behind "N more", narrower, the overflow control holds the
+  // open schedule's actions instead).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   const plans = bar(page).getByRole("navigation", { name: "Schedules" });
   await plans.getByRole("button", { name: "New schedule" }).click({
@@ -256,6 +303,7 @@ async function twoPlans(page: Page, width: number) {
   await expect(
     plans.getByRole("button", { name: "Schedule A options" }),
   ).toBeVisible();
+  await page.setViewportSize({ width, height: 900 });
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(width / 2, 600);
   return plans;
@@ -268,8 +316,10 @@ test("opening a plan's tab moves nothing, and the pointer stays on its tab", {
   // left as Schedule A gave up its …, and grew a … under the pointer, so a
   // second click opened the menu (docs/RULES.md, R-A). Round 13, the
   // owner: no tab holds a … of its own; one … after the tabs acts on the
-  // open schedule, so a tab is all tab, end to end.
-  const plans = await twoPlans(page, 1280);
+  // open schedule, so a tab is all tab, end to end. At 1440px, where both
+  // have a tab (review round 20: narrower, a tab costs more than the
+  // bar's lesser parts, which come back first; ~/lib/bar-folds).
+  const plans = await twoPlans(page, 1440);
   const tabs = plans.locator("li");
   const rects = () =>
     tabs.evaluateAll((els) =>
@@ -330,7 +380,8 @@ test("one … after the tabs acts on the open schedule, and a tab's right click 
   // name at medium weight and nothing else. The schedule actions move to
   // one ⋯ button right after the tab group that acts on the selected
   // schedule (right-click on a tab can open the same menu for that tab)."
-  const plans = await twoPlans(page, 1280);
+  // At 1440px, where both have a tab (review round 20).
+  const plans = await twoPlans(page, 1440);
   // No tab holds a … of its own, nor room for one: its name's padding.
   expect(await plans.locator("li button[aria-label$=' options']").count()).toBe(
     0,
@@ -460,7 +511,11 @@ test("every plan has a tab, or a count in the overflow, at every width", {
             (nav) =>
               nav.querySelectorAll("li").length +
               [...nav.querySelectorAll("button")]
-                .map((b) => /^(\d+) more schedules?$/.exec(b.ariaLabel ?? ""))
+                .map((b) =>
+                  // "2 more schedules", or ", Schedule A open" after it
+                  // where it names the open one (review round 17).
+                  /^(\d+) more schedules?(,|$)/.exec(b.ariaLabel ?? ""),
+                )
                 .reduce((n, m) => n + Number(m?.[1] ?? 0), 0),
           ),
         { message: `${width}px: tabs and the overflow's count` },
@@ -468,24 +523,26 @@ test("every plan has a tab, or a count in the overflow, at every width", {
       .toBe(2);
     expect(await barFaults(page), `${width}px`).toEqual([]);
   }
-  // Where there's room, both tabs, and no overflow.
-  for (const width of [1280, 1440, 1920]) {
+  // Where there's room, both tabs, and no overflow (review round 20: from
+  // about 1312px, as a tab comes back after the bar's cheaper parts).
+  for (const width of [1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(plans.locator("li"), `${width}px`).toHaveCount(2);
     await expect(more, `${width}px`).toHaveCount(0);
   }
 });
 
-test("two schedules, and three, each have a tab, with no overflow", {
+test("two schedules, and three, each have a tab where the bar has room, with no overflow", {
   tag: "@critical",
 }, async ({ page }) => {
   // The owner (review round 7): two and three schedules each show as tabs
-  // at every desktop width. What grows with the window (the product names
-  // from 1360px, the chip and the credits from 1680) gives way first
-  // (~/features/schedule/bar-room), then the longest names; a wider window
-  // never shows fewer tabs.
+  // at every desktop width. Review round 20 changed that: the bar's parts,
+  // the term's steps and the tabs come back cheapest first, so nothing
+  // folded would fit (~/lib/bar-folds), and a tab, dearer than Feedback's
+  // word or the wordmark, comes back after them: two tabs from about
+  // 1312px, three by 1680. A wider window still never shows fewer tabs.
   test.setTimeout(90_000);
-  const plans = await twoPlans(page, 1280);
+  const plans = await twoPlans(page, 1440);
   const more = plans.getByRole("button", { name: /^\d+ more schedules?/ });
   const check = async (names: string[], widths: number[]) => {
     for (const width of widths) {
@@ -504,18 +561,12 @@ test("two schedules, and three, each have a tab, with no overflow", {
       expect(await barFaults(page), `${width}px`).toEqual([]);
     }
   };
-  await check(
-    ["Schedule A", "Copy of Schedule A"],
-    [1280, 1360, 1440, 1680, 1920],
-  );
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await check(["Schedule A", "Copy of Schedule A"], [1440, 1680, 1920]);
+  await page.setViewportSize({ width: 1920, height: 900 });
   await plans.getByRole("button", { name: "New schedule" }).click();
   await page.getByRole("menuitem", { name: /Empty schedule/ }).click();
   await page.mouse.move(640, 600);
-  await check(
-    ["Schedule A", "Copy of Schedule A", "Schedule B"],
-    [1280, 1360, 1440, 1680, 1920],
-  );
+  await check(["Schedule A", "Copy of Schedule A", "Schedule B"], [1680, 1920]);
 
   // Never fewer tabs as the window widens, 1024px to 1920.
   const counts: string[] = [];
@@ -548,45 +599,13 @@ function lesserThanCutNames(page: Page) {
     const cut = [...header.querySelectorAll<HTMLElement>("li .truncate")]
       .filter((name) => name.scrollWidth > name.clientWidth + 0.5)
       .map((name) => `"${name.textContent}" (${name.clientWidth}px)`);
-    // A schedule in "N more" whose whole tab would fit with everything
-    // lesser folded (round 15: a tab is whole or in "N more", and only
-    // once all else has given way), measured at the last level.
-    const nav = header.querySelector("nav[aria-label=Schedules]");
-    const more = nav?.querySelector(
-      "button[aria-label*=' more schedules'], button[aria-label*=' more schedule']",
-    );
-    if (nav && more) {
-      const root = document.documentElement;
-      const was = root.getAttribute("data-bar-crowd");
-      // "Sign in"'s word and the wordmark fold only for the open tab's own
-      // room (levels 6 and 7, round 15): one more tab beside it is weighed
-      // at level 5.
-      const already = nav.querySelectorAll("li[data-plan-id]").length;
-      root.setAttribute(
-        "data-bar-crowd",
-        already > 0 ? "1 2 3 4 5" : "1 2 3 4 5 6 7",
-      );
-      const tabs = [...nav.querySelectorAll("li[data-plan-id]")];
-      const shown = new Set(tabs.map((li) => li.getAttribute("data-plan-id")));
-      // The last place is held at the widest that may take it (round 15),
-      // so the widest schedule in "N more" is the one that must fit.
-      const next = [...nav.querySelectorAll<HTMLElement>("[data-measure-tab]")]
-        .filter((el) => !shown.has(el.dataset.measureTab ?? ""))
-        .sort(
-          (a, b) =>
-            b.getBoundingClientRect().width - a.getBoundingClientRect().width,
-        )[0];
-      const menu = nav.querySelector("[data-schedule-menu]");
-      const start =
-        tabs.at(-1)?.getBoundingClientRect().right ??
-        nav.getBoundingClientRect().left - 4;
-      const free = (menu?.getBoundingClientRect().left ?? 0) - start;
-      const need = (next?.getBoundingClientRect().width ?? 0) + 8;
-      if (was === null) root.removeAttribute("data-bar-crowd");
-      else root.setAttribute("data-bar-crowd", was);
-      if (next && need <= free + 0.5)
-        cut.push(`"${next.textContent}" in N more beside ${free}px`);
-    }
+    // A schedule in "N more" whose tab would fit is e2e/bar-fit.spec.ts's
+    // to find (review round 20): the bar's parts, the term's steps and the
+    // tabs come back cheapest first, so one behind "N more" beside a
+    // lesser part shown is right where its tab costs more than that part
+    // (~/lib/bar-folds). Round 15's "once all else has given way" weighed
+    // a tab at the folds of every lesser part, which left those parts
+    // folded beside room for them.
     if (cut.length === 0) return [];
     const shown = (el: Element) =>
       el.getBoundingClientRect().width > 1 &&
@@ -621,7 +640,7 @@ test("no schedule's name is cut while anything lesser in the bar has room", {
   // Review round 8: at 1100px "Sched…", "Copy of …", "Sch…" beside a whole
   // "Feedback", the Next tag, "terpsicle / Schedule" and an empty slot.
   test.setTimeout(120_000);
-  const plans = await twoPlans(page, 1280);
+  const plans = await twoPlans(page, 1440);
   // A second visit, as most are: the bar's slots fit what they hold from
   // the frame snapshot (a first visit keeps them at their fixed widths).
   await page.reload();
@@ -1511,12 +1530,15 @@ test("a renamed schedule's tab gets the room the bar has", {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto("/schedule?demo=1");
-  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
+  await expect(strip(page).locator("li").first()).toBeVisible({
+    timeout: LOAD,
+  });
   await page.evaluate(() => document.fonts.ready);
-  await strip(page)
-    .getByRole("button", { name: "Schedule B", exact: true })
-    .click();
-  await strip(page).getByRole("button", { name: "Schedule B options" }).click();
+  // By its tab, or from "N more" where it's there (review round 20: at
+  // 1024px the demo's second tab may be behind it), and its actions, its
+  // … or the overflow control's.
+  await openSchedule(page, "Schedule B");
+  await scheduleActions(page);
   await page.getByRole("menuitem", { name: /^Rename/ }).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("Morning-free version");
@@ -1525,21 +1547,32 @@ test("a renamed schedule's tab gets the room the bar has", {
   await expect
     .poll(() => lesserThanCutNames(page), { message: "after the rename" })
     .toEqual([]);
-  // Whole, in its tab or, where two tabs would take the wordmark and Sign
-  // in's word, named by the "N more" pill (review round 19: those give
-  // way for the first tab alone, so a wider window never shows less).
+  // Whole in its tab or, where its tab costs more than the room the bar
+  // has, named by the "N more" pill, cut at 8rem at most and whole in its
+  // label (review round 20: a tab comes back after the bar's cheaper
+  // parts; R-A).
   const named = strip(page).getByRole("button", {
     name: /^(Morning-free version|\d+ more schedules?, Morning-free version open)$/,
   });
   await expect(named).toBeVisible();
-  expect(
-    await named.evaluate((el) =>
-      [...el.querySelectorAll<HTMLElement>("*")].some(
-        (part) => part.scrollWidth > part.clientWidth + 0.5,
-      ),
+  const drawn = await named.evaluate((el) => ({
+    pill: el.matches("[aria-label*=' more schedule']"),
+    cut: [...el.querySelectorAll<HTMLElement>("*")].some(
+      (part) => part.scrollWidth > part.clientWidth + 0.5,
     ),
-    "its name cut",
-  ).toBe(false);
+    width: Math.max(
+      0,
+      ...[...el.querySelectorAll<HTMLElement>("span")]
+        .filter((part) => part.textContent === "Morning-free version")
+        .map((part) => part.getBoundingClientRect().width),
+    ),
+  }));
+  if (drawn.pill)
+    expect(
+      drawn.width,
+      "its name in the pill, at most 8rem",
+    ).toBeLessThanOrEqual(128.5);
+  else expect(drawn.cut, "its name cut").toBe(false);
 });
 
 test("the New schedule menu is as wide as its items, each on its lines", {
@@ -1565,7 +1598,9 @@ const LONG_NAME = "Engineering heavy option";
  * "Copy of Schedule A" and Schedule B, the long one open.
  */
 async function longNameBar(page: Page) {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Made where every schedule has a tab, then at 1440px (review round 20:
+  // narrower, a tab comes back after the bar's cheaper parts).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule?demo=1");
   await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
   await strip(page).getByRole("button", { name: "Schedule A options" }).click();
@@ -1582,6 +1617,7 @@ async function longNameBar(page: Page) {
   await expect(
     strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(720, 600);
 }
@@ -1589,47 +1625,13 @@ async function longNameBar(page: Page) {
 /**
  * What's wrong with the bar's plans at this width: a name or term cut
  * with no ellipsis, a chevron or a name drawn past its control, a gap of
- * less than 8px after the phone's plans control, and, from 1024px, a
- * crowding level the bar didn't need (one level less fits every tab whole)
- * or a term cut beside free room.
+ * less than 8px after the phone's plans control, or a term cut beside
+ * free room. Whether a folded part would fit is e2e/bar-fit.spec.ts's
+ * (review round 20: the bar folds a set of parts, cheapest back first, not
+ * a level; this one's "one level less fits" weighed a level's folds).
  */
 async function longNameFaults(page: Page): Promise<string[]> {
-  const faults = await longNameFaultsNow(page);
-  const extra = faults.findIndex((f) => /^level \d+, where/.test(f));
-  if (extra < 0) return faults;
-  // A part folded beyond the least level is right where a wider window
-  // folds it too: a wider window never shows more of the bar than a
-  // narrower one, nor less (the coordinator, review round 19; R-A).
-  const level = Number(faults[extra]?.match(/^level (\d+)/)?.[1]);
-  const size = page.viewportSize();
-  if (!size) return faults;
-  let wider = false;
-  for (let width = size.width + 8; width <= size.width + 640; width += 8) {
-    await page.setViewportSize({ width, height: size.height });
-    await page.evaluate(
-      () =>
-        new Promise((done) =>
-          requestAnimationFrame(() => requestAnimationFrame(done)),
-        ),
-    );
-    const folds = await page.evaluate(() =>
-      (document.documentElement.getAttribute("data-bar-crowd") ?? "")
-        .split(" ")
-        .map(Number),
-    );
-    if (folds.includes(level)) {
-      wider = true;
-      break;
-    }
-  }
-  await page.setViewportSize(size);
-  await page.evaluate(
-    () =>
-      new Promise((done) =>
-        requestAnimationFrame(() => requestAnimationFrame(done)),
-      ),
-  );
-  return wider ? faults.filter((_, i) => i !== extra) : faults;
+  return longNameFaultsNow(page);
 }
 
 function longNameFaultsNow(page: Page) {
@@ -1683,13 +1685,16 @@ function longNameFaultsNow(page: Page) {
     const nav = header.querySelector<HTMLElement>("nav[aria-label=Schedules]");
     const room = nav?.parentElement;
     if (!nav || !room || !shown(nav)) return faults;
-    // The strip's free room: after its + (right after the tabs, the
-    // owner, round 16), to the tab area's end.
-    const plusEl = nav.querySelector("[aria-label='New schedule']");
+    // The strip's free room: after its + and the overflow control (right
+    // after the tabs, the owner, round 16), to the tab area's end.
+    const ends = [
+      ...nav.querySelectorAll(
+        "[aria-label='New schedule'], button[aria-label*=' more schedule']",
+      ),
+    ].map((el) => el.getBoundingClientRect().right);
     const free =
       room.getBoundingClientRect().right -
-      (plusEl?.getBoundingClientRect().right ??
-        nav.getBoundingClientRect().left) -
+      (ends.length > 0 ? Math.max(...ends) : nav.getBoundingClientRect().left) -
       8;
     // The term, whole wherever the bar has room for it.
     for (const name of header.querySelectorAll<HTMLElement>(
@@ -1697,52 +1702,6 @@ function longNameFaultsNow(page: Page) {
     ))
       if (shown(name) && cut(name) && free > 0)
         faults.push(`the term "${name.textContent}" cut beside ${free}px`);
-    // The least level that fits: one less, drawn now, doesn't.
-    const root = document.documentElement;
-    const now = root.getAttribute("data-bar-crowd");
-    const level = Math.max(
-      0,
-      ...(now ?? "").split(" ").map((t) => Number(t) || 0),
-    );
-    if (level > 0) {
-      const tokens = Array.from({ length: level - 1 }, (_, i) => i + 1);
-      if (tokens.length > 0)
-        root.setAttribute("data-bar-crowd", tokens.join(" "));
-      else root.removeAttribute("data-bar-crowd");
-      // The tabs shown now, each its own name's width, then ⋯ and +, and
-      // the overflow control last, held at the widest it can say with this
-      // many shown: "N more", or any schedule behind it by name with "+N"
-      // for the rest (review round 17), 4px apart.
-      const whole = (el: Element | null) =>
-        Math.ceil((el?.getBoundingClientRect().width ?? 0) - 0.01);
-      const measured = [
-        ...nav.querySelectorAll<HTMLElement>("[data-measure-tab]"),
-      ];
-      const widths = measured.map(whole);
-      const shown = nav.querySelectorAll("li[data-plan-id]").length;
-      const behind = shown < widths.length;
-      const plus = whole(nav.querySelector("[data-measure-plus]"));
-      const more = Math.max(
-        whole(nav.querySelector("[data-measure-more]")),
-        ...measured
-          .slice(shown)
-          .map(
-            (el) =>
-              whole(
-                nav.querySelector(
-                  `[data-measure-pill="${CSS.escape(el.getAttribute("data-measure-tab") ?? "")}"]`,
-                ),
-              ) + (widths.length - shown - 1 > 0 ? 4 + plus : 0),
-          ),
-      );
-      const tabs = widths.slice(0, shown).reduce((a, w) => a + w, 0);
-      const need =
-        tabs + 56 + (behind ? more : 0) + 4 * (shown + 1 + (behind ? 1 : 0));
-      const fits = need <= room.clientWidth + 0.1;
-      if (now) root.setAttribute("data-bar-crowd", now);
-      if (fits)
-        faults.push(`level ${level}, where ${level - 1} fits (${free}px free)`);
-    }
     return faults;
   });
 }
@@ -1787,16 +1746,22 @@ test("a 24-letter schedule name: cut with an ellipsis only where there's no room
   }
 });
 
-/** The bar's level on <html> (~/features/schedule/bar-room), 0 for none. */
+/**
+ * The bar's folds on <html> (~/features/schedule/bar-room), in order, ""
+ * for none: a set of parts, not a level (review round 20, ~/lib/bar-folds).
+ */
 const crowdNow = (page: Page) =>
   page.evaluate(() =>
-    Math.max(
-      0,
-      ...(document.documentElement.getAttribute("data-bar-crowd") ?? "")
-        .split(" ")
-        .map((t) => Number(t) || 0),
-    ),
+    (document.documentElement.getAttribute("data-bar-crowd") ?? "")
+      .split(" ")
+      .filter((t) => t !== "")
+      .sort()
+      .join(" "),
   );
+
+/** Whether the bar folds its part `part` now (the wordmark is 7). */
+const folds = async (page: Page, part: number) =>
+  (await crowdNow(page)).split(" ").includes(String(part));
 
 test("a resized bar takes the new width's level with the pointer on it", {
   tag: "@critical",
@@ -1838,9 +1803,10 @@ test("the same schedules draw the same bar before and after a reload", {
   // Review round 11: at 1280 the same three schedules drew the product
   // marks before a reload and "terpsicle / Schedule" after. This
   // browser's own schedules, which a reload keeps: the level after it is
-  // the level before, at every band.
+  // the level before, at every band. Made where each has a tab (review
+  // round 20: narrower, a tab comes back after the bar's cheaper parts).
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
   for (const name of ["Schedule B", "Schedule C"]) {
@@ -1872,9 +1838,7 @@ test("the same schedules draw the same bar before and after a reload", {
     // beside 104px free at 1100; round 14: it never folds).
     if (width === 1100) expect(await hereNamed(page), `${width}px`).toBe(true);
     await page.reload();
-    await expect(
-      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
-    ).toBeVisible({ timeout: LOAD });
+    await expect(openNamed(page, LONG_NAME)).toBeVisible({ timeout: LOAD });
     await page.mouse.move(width / 2, 600);
     await expect
       .poll(() => longNameFaults(page), { message: `${width}px, reloaded` })
@@ -1895,9 +1859,7 @@ test("the same schedules draw the same bar before and after a reload", {
       .toEqual([]);
     expect(await hereNamed(page), `${width}px`).toBe(true);
     expect(await whereYouAre(page), `${width}px`).toBe(
-      (await crowdNow(page)) >= 7
-        ? "/ [Schedule] ⌄"
-        : "terpsicle / [Schedule] ⌄",
+      (await folds(page, 7)) ? "/ [Schedule] ⌄" : "terpsicle / [Schedule] ⌄",
     );
   }
 });
@@ -1908,7 +1870,8 @@ test("the same schedules draw the same bar before and after a reload", {
  * the pointer off the bar.
  */
 async function ownThreeSchedules(page: Page, width: number) {
-  await page.setViewportSize({ width, height: 900 });
+  // Made where each has a tab (review round 20), then at `width`.
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
   for (const name of ["Schedule B", "Schedule C"]) {
@@ -1929,6 +1892,7 @@ async function ownThreeSchedules(page: Page, width: number) {
   await expect(
     strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
   ).toBeVisible();
+  await page.setViewportSize({ width, height: 900 });
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(width / 2, 600);
 }
@@ -1990,9 +1954,7 @@ test("opening a tab with the pointer left on it resizes no tab and cuts no name"
     }
     // A reload draws the same tabs.
     await page.reload();
-    await expect(
-      strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
-    ).toBeVisible({ timeout: LOAD });
+    await expect(openNamed(page, LONG_NAME)).toBeVisible({ timeout: LOAD });
     await page.evaluate(() => document.fonts.ready);
     await page.mouse.move(width / 2, 600);
     await expect
@@ -2071,7 +2033,9 @@ test("the problems slot is never blank: an empty schedule's is its quiet check",
   // room is tight, with the same width rules. At 1024 'Engineering heav…'
   // is cut beside a 73px blank."
   test.setTimeout(120_000);
-  await demoBar(page, 1280);
+  // Made where three have a tab (review round 20: narrower, a tab comes
+  // back after the bar's cheaper parts).
+  await demoBar(page, 1920);
   await strip(page).getByRole("button", { name: "New schedule" }).click();
   await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
   await expect(strip(page).locator("li")).toHaveCount(3);
@@ -2145,16 +2109,12 @@ async function sevenSchedules(page: Page, width: number) {
   await page.goto("/schedule");
   await expect(strip(page).locator("li")).toHaveCount(1, { timeout: LOAD });
   const rename = async (name: string) => {
-    await strip(page)
-      .getByRole("button", { name: / options$/ })
-      .click();
+    await scheduleActions(page);
     await page.getByRole("menuitem", { name: /^Rename/ }).click();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(name);
     await page.keyboard.press("Enter");
-    await expect(
-      strip(page).getByRole("button", { name: `${name} options` }),
-    ).toBeVisible();
+    await expect(openNamed(page, name)).toBeVisible();
   };
   await rename(SEVEN[0]);
   for (const [i, name] of SEVEN.slice(1).entries()) {
@@ -2184,46 +2144,36 @@ async function sevenSchedules(page: Page, width: number) {
 /** Opens a schedule by its tab, or from "N more" where it's there. */
 async function openSchedule(page: Page, name: string) {
   const pattern = new RegExp(`^${name.replace(/[()]/g, "\\$&")}(,.*)?$`);
+  // Open: its tab is current, or, where it's behind the overflow, that
+  // control is and names it (review round 17). Its actions are its … where
+  // every tab shows, else the overflow control's (review round 20).
+  const own = strip(page).getByRole("button", { name, exact: true });
+  const pill = strip(page).getByRole("button", {
+    name: new RegExp(
+      `^\\d+ more schedules?, ${name.replace(/[()]/g, "\\$&")} open$`,
+    ),
+  });
   // By its tab, or from the overflow's menu where it's there. Picked again
   // while the strip settles from the last switch: a tab counted mid-layout
   // isn't there yet, and a menu closing lists its items twice.
   await expect(async () => {
-    const tab = strip(page).getByRole("button", { name, exact: true });
-    if ((await tab.count()) > 0) {
-      await tab.click({ timeout: 2000 });
-      await expect(
-        strip(page).getByRole("button", { name: `${name} options` }),
-      ).toBeVisible({ timeout: 2000 });
-      return;
+    if ((await own.count()) > 0) await own.click({ timeout: 2000 });
+    else {
+      if ((await page.getByRole("menu").count()) === 0)
+        await strip(page)
+          .getByRole("button", { name: /^\d+ more schedules?/ })
+          .click({ timeout: 2000 });
+      // The main schedule's item says so to a screen reader. A pick-one
+      // list: the open one checked (review round 18).
+      const item = page.getByRole("menuitemradio").filter({ hasText: pattern });
+      await expect(item).toHaveCount(1, { timeout: 2000 });
+      await item.click({ timeout: 2000 });
     }
-    if ((await page.getByRole("menu").count()) === 0)
-      await strip(page)
-        .getByRole("button", { name: /^\d+ more schedules?/ })
-        .click({ timeout: 2000 });
-    // The main schedule's item says so to a screen reader. A pick-one
-    // list: the open one checked (review round 18).
-    const item = page.getByRole("menuitemradio").filter({ hasText: pattern });
-    await expect(item).toHaveCount(1, { timeout: 2000 });
-    await item.click({ timeout: 2000 });
-    await expect(
-      strip(page).getByRole("button", { name: `${name} options` }),
-    ).toBeVisible({ timeout: 2000 });
+    await expect(own.or(pill).first()).toHaveAttribute("aria-current", "true", {
+      timeout: 2000,
+    });
   }).toPass({ timeout: 20_000 });
-  // Open: its … names it, and its tab is current, or, where it's behind
-  // the overflow, that control is and names it (review round 17).
-  await expect(
-    strip(page).getByRole("button", { name: `${name} options` }),
-  ).toBeVisible();
-  const own = strip(page).getByRole("button", { name, exact: true });
-  const current =
-    (await own.count()) > 0
-      ? own
-      : strip(page).getByRole("button", {
-          name: new RegExp(
-            `^\\d+ more schedules?, ${name.replace(/[()]/g, "\\$&")} open$`,
-          ),
-        });
-  await expect(current).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
 /**
@@ -2251,11 +2201,11 @@ function stripDrawn(page: Page) {
           !el.closest("[aria-hidden=true]") &&
           // The two names cut to hold the bar still (docs/RULES.md, R-A
           // and L6; review round 19): a hidden open schedule's in the
-          // "N more" pill, at 10rem, and a phone's plans control's, never
+          // "N more" pill, at 8rem, and a phone's plans control's, never
           // under 3rem. Nowhere else.
           !(
             el.closest("button[aria-label*=' more schedule']") &&
-            el.getBoundingClientRect().width <= 160.5
+            el.getBoundingClientRect().width <= 128.5
           ) &&
           !(
             el.matches("[data-plan-name]") &&
@@ -2354,9 +2304,11 @@ test("signed in, the other pages name their products and keep Feedback's word wh
   for (const width of [1280, 1680, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/schedule");
-    await expect(strip(page).locator("li").first()).toBeVisible({
-      timeout: LOAD,
-    });
+    // Its tabs, or, narrower, its overflow control (review round 20: a tab
+    // comes back after the bar's cheaper parts).
+    await expect(
+      strip(page).getByRole("button", { name: /^\d+ more schedules?/ }),
+    ).toBeVisible({ timeout: LOAD });
     for (const [path, here] of [
       ["/home", "Home"],
       ["/settings", "Settings"],
@@ -2485,35 +2437,57 @@ test("two schedules at 1024, signed out: the open one's tab shows whole on every
   // Review round 15, the owner: "the open schedule must always be visible
   // by name … Make the room by folding … the wordmark folds to the logo
   // mark alone." At 1024px two schedules showed no tab at all ("2 more").
+  // Review round 20: a tab comes back after the bar's cheaper parts
+  // (~/lib/bar-folds), so at 1024px the open one may be named by the
+  // overflow control instead, whole ("Copy of Schedule A" is under its
+  // 8rem); everySwitch holds everything still across the switch.
   test.setTimeout(120_000);
   await twoPlans(page, 1280);
   await everySwitch(page, 1024, ["Schedule A", "Copy of Schedule A"]);
   for (const name of ["Schedule A", "Copy of Schedule A"]) {
     await openSchedule(page, name);
     await page.mouse.move(512, 600);
-    // The … right after the last tab, 4px on, whatever the open tab's
-    // width (the owner, round 16, in place of round 15's "anchor ⋯, 'N
-    // more' and + to the right end of the tab area"); everySwitch above
-    // holds them still across the switch.
-    expect(
-      await strip(page).evaluate((nav) => {
-        const last = [...nav.querySelectorAll("li[data-plan-id]")].at(-1);
-        const menu = nav.querySelector("[data-schedule-menu]");
-        return Math.round(
-          (menu?.getBoundingClientRect().left ?? 0) -
-            (last?.getBoundingClientRect().right ?? 0),
-        );
-      }),
-      `${name} open: the … after the last tab`,
-    ).toBe(4);
-    expect(
-      (await stripDrawn(page)).tabs.map((t) => t.name),
-      `${name} open`,
-    ).toContain(name);
+    const drawn = await stripDrawn(page);
+    if (drawn.tabs.some((t) => t.name === name)) {
+      // The … right after the last tab, 4px on, whatever the open tab's
+      // width (the owner, round 16, in place of round 15's "anchor ⋯, 'N
+      // more' and + to the right end of the tab area"), where every tab
+      // shows.
+      if (drawn.moreName) continue;
+      expect(
+        await strip(page).evaluate((nav) => {
+          const last = [...nav.querySelectorAll("li[data-plan-id]")].at(-1);
+          const menu = nav.querySelector("[data-schedule-menu]");
+          return Math.round(
+            (menu?.getBoundingClientRect().left ?? 0) -
+              (last?.getBoundingClientRect().right ?? 0),
+          );
+        }),
+        `${name} open: the … after the last tab`,
+      ).toBe(4);
+    } else {
+      expect(drawn.moreName, `${name} open`).toMatch(
+        new RegExp(`, ${name} open$`),
+      );
+      // Drawn by name in the control, cut at 8rem at most (R-A), whole in
+      // its label (above).
+      expect(
+        await strip(page)
+          .getByRole("button", { name: /more schedules?, .* open$/ })
+          .evaluate((el) => {
+            const name = [...el.querySelectorAll<HTMLElement>("span")].find(
+              (s) => s.textContent !== "" && !s.closest("[aria-hidden=true]"),
+            );
+            const w = name?.getBoundingClientRect().width ?? 0;
+            return w > 40 && w <= 128.5;
+          }),
+        `${name} open: its name drawn, at most 8rem`,
+      ).toBe(true);
+    }
   }
   // Where the room came from the wordmark (the last fold, round 15), it
   // gave way to its mark, which keeps its name.
-  if ((await crowdNow(page)) >= 7) {
+  if (await folds(page, 7)) {
     expect(
       await bar(page)
         .locator("[data-bar-menu] [data-menu-name=wordmark]")
@@ -2597,6 +2571,57 @@ test("from 1024px a signed-out bar's Sign in keeps its word; a schedule goes int
   }
 });
 
+test("a schedule behind N more, open: its actions are the overflow control's, never a … after another's tab, and Rename renames it there", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // Review round 20, finding 8: with the open schedule behind "N more",
+  // the … sat after Plan A's tab, so it read as Plan A's. The open
+  // schedule's actions are next to its own name, in the one control that
+  // names it; and its Rename showed no field there (only a tab drew one).
+  test.setTimeout(120_000);
+  const plans = await twoPlans(page, 1920);
+  // A width with Schedule A's tab and the copy behind the overflow.
+  let found = 0;
+  for (let width = 1360; width >= 1024 && found === 0; width -= 8) {
+    await page.setViewportSize({ width, height: 900 });
+    await settled(page);
+    const tabs = await plans.locator("li[data-plan-id]").count();
+    const more = await plans
+      .getByRole("button", { name: /^1 more schedule/ })
+      .count();
+    if (tabs === 1 && more === 1) found = width;
+  }
+  expect(found, "a width with one tab and one behind N more").toBeGreaterThan(
+    0,
+  );
+  await page.mouse.move(found / 2, 600);
+  await openSchedule(page, "Copy of Schedule A");
+  const pill = plans.getByRole("button", {
+    name: "1 more schedule, Copy of Schedule A open",
+  });
+  await expect(pill).toBeVisible();
+  // No … anywhere in the strip: Schedule A's tab has none after it.
+  await expect(plans.getByRole("button", { name: / options$/ })).toHaveCount(0);
+  await pill.click();
+  const menu = page.getByRole("menu");
+  // Headed by the open schedule's name, its actions first.
+  await expect(
+    menu.getByRole("group", { name: "Copy of Schedule A" }),
+  ).toBeVisible();
+  await menu.getByRole("menuitem", { name: /^Rename/ }).click();
+  const field = bar(page).getByRole("textbox", { name: "Schedule name" });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Copy of Schedule A");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Plan Q");
+  await page.keyboard.press("Enter");
+  await expect(openNamed(page, "Plan Q")).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(field).toHaveCount(0);
+});
+
 test("the overflow's menu marks the open schedule, checked and in medium", {
   tag: "@critical",
 }, async ({ page }) => {
@@ -2618,8 +2643,11 @@ test("the overflow's menu marks the open schedule, checked and in medium", {
   expect(await open.evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
     "500",
   );
-  // The rest unchecked, in the regular weight.
-  const others = items.filter({ hasNotText: name });
+  // The rest unchecked, in the regular weight: the pick-one list's (the
+  // open schedule's actions head the menu, review round 20).
+  const others = page
+    .locator("[role=menuitemradio]")
+    .filter({ hasNotText: name });
   expect(await others.count()).toBeGreaterThan(0);
   for (const item of await others.all())
     await expect(item).toHaveAttribute("aria-checked", "false");
@@ -2638,10 +2666,9 @@ test("seven schedules: load, reload, a resize back and coming back draw the same
   await openSchedule(page, "Engineering heavy option (copy)");
   const settled = async (width: number) => {
     await page.mouse.move(width / 2, 600);
+    // Its tab, or the overflow control naming it (review round 20).
     await expect(
-      strip(page).getByRole("button", {
-        name: "Engineering heavy option (copy) options",
-      }),
+      openNamed(page, "Engineering heavy option (copy)"),
     ).toBeVisible({ timeout: LOAD });
     await page.evaluate(() => document.fonts.ready);
     let now = await stripDrawn(page);
@@ -2746,12 +2773,17 @@ test("seven schedules: the tabs take the strip's real room, and Feedback its wor
             const next = nav.querySelector<HTMLElement>(
               `[data-measure-tab="${CSS.escape(hidden[0] ?? "")}"]`,
             );
+            // The last one in brings the open schedule's … (review round
+            // 20: it shows only where every tab does).
             const need =
               (next?.getBoundingClientRect().width ?? 0) +
               4 +
               room(hidden.slice(1)) -
-              room(hidden);
-            return need + 4 <= free
+              room(hidden) +
+              (hidden.length === 1 ? w("[data-schedule-menu]") || 32 : 0);
+            // 8px to spare, as every part of the bar (review round 20,
+            // ~/lib/bar-folds).
+            return need + 8 <= free
               ? `${tabs.length} tabs, "${more.getAttribute("aria-label")}" beside ${free}px free, room for the next (${need}px)`
               : "ok";
           }),
@@ -2793,8 +2825,9 @@ test("switching schedules never moves a tab, one with no problems among them", {
   test.setTimeout(420_000);
   // The reviewer's three, this browser's own so a reload keeps them: a
   // schedule with problems and a note, a copy, and an empty one with a
-  // long name.
-  await page.setViewportSize({ width: 1280, height: 900 });
+  // long name. Made where each has a tab (review round 20: narrower, a tab
+  // comes back after the bar's cheaper parts).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto(
     `/schedule?plan=${encodeShare({
       v: 1,
@@ -2827,9 +2860,7 @@ test("switching schedules never moves a tab, one with no problems among them", {
   await page.getByRole("menuitem", { name: /^Empty schedule/ }).click();
   await expect(strip(page).locator("li")).toHaveCount(3);
   // The empty one, open, renamed: no courses, nothing to count.
-  await strip(page)
-    .getByRole("button", { name: / options$/ })
-    .click();
+  await scheduleActions(page);
   await page.getByRole("menuitem", { name: /^Rename/ }).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(LONG_NAME);
@@ -3085,9 +3116,7 @@ test("a narrow bar's plans control shows the term at every width, its tag never 
     LONG_NAME,
   ]) {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await strip(page)
-      .getByRole("button", { name: / options$/ })
-      .click();
+    await scheduleActions(page);
     await page.getByRole("menuitem", { name: /^Rename/ }).click();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(name);
@@ -3319,7 +3348,12 @@ test("every page's bar reads one way: terpsicle / where you are ⌄", {
       ).toBeVisible({ timeout: LOAD });
       await page.evaluate(() => document.fonts.ready);
       const now = await whereYouAre(page);
-      const menu = `terpsicle / [${here}] ⌄`;
+      // The wordmark gives way to its mark where it has no room, its name
+      // kept (review round 20: a part as any other, cheapest back first,
+      // ~/lib/bar-folds; round 15 kept it for the open tab's room alone).
+      const menu = (await folds(page, 7))
+        ? `/ [${here}] ⌄`
+        : `terpsicle / [${here}] ⌄`;
       const tabs = product ? `tabs: [${here}]` : `tabs | ${here}`;
       if (now !== menu && now !== tabs)
         found.push(`${path} at ${width}px: ${now}`);
@@ -3338,10 +3372,9 @@ test("every page's bar reads one way: terpsicle / where you are ⌄", {
     const now = await whereYouAre(page);
     // The wordmark gives way to its mark only at the last level, for the
     // open schedule's tab (the owner, review round 15).
-    const menu =
-      (await crowdNow(page)) >= 7
-        ? "/ [Schedule] ⌄"
-        : "terpsicle / [Schedule] ⌄";
+    const menu = (await folds(page, 7))
+      ? "/ [Schedule] ⌄"
+      : "terpsicle / [Schedule] ⌄";
     if (now !== menu && now !== "tabs: [Schedule]")
       found.push(`three schedules at ${width}px: ${now}`);
   }
@@ -3436,9 +3469,7 @@ test("a pointer resting on the bar as it loads doesn't hold a stale level", {
   // The pointer on the bar, on none of its controls, as the page loads.
   await bar(page).waitFor({ timeout: LOAD });
   await page.mouse.move(5, 24);
-  await expect(
-    strip(page).getByRole("button", { name: LONG_NAME, exact: true }),
-  ).toBeVisible({ timeout: LOAD });
+  await expect(openNamed(page, LONG_NAME)).toBeVisible({ timeout: LOAD });
   expect(
     await bar(page).evaluate((el) => el.matches(":hover")),
     "the pointer on the bar",
@@ -3459,8 +3490,11 @@ test("the rename field fits the bar and shows a long name from its start", {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto("/schedule?demo=1");
-  await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
-  await strip(page).getByRole("button", { name: "Schedule A options" }).click();
+  await expect(strip(page).getByRole("button").first()).toBeVisible({
+    timeout: LOAD,
+  });
+  // Its …, or the overflow control's actions (review round 20).
+  await scheduleActions(page);
   await page.getByRole("menuitem", { name: /^Rename/ }).click();
   const field = bar(page).getByRole("textbox", { name: "Schedule name" });
   await page.keyboard.press("ControlOrMeta+a");
@@ -3837,43 +3871,53 @@ function foldsNow(page: Page) {
   });
 }
 
-type Folds = Awaited<ReturnType<typeof foldsNow>>;
-
 /**
- * Where the last part folded would show whole in the free room, against
- * the same page's bar at 1920px (`wide`), where nothing is. The parts fold
- * in one order (the chip, the product tabs, Feedback's word, "Sign in"'s),
- * so the last one folded is the one the room should bring back first.
+ * Each part the bar folds now that would show with 8px to spare, unfolded
+ * alone, measured as the bar measures it (~/components/app-bar,
+ * `barOverflow`: every part whole, the schedule strip's pill at the widest
+ * it holds). Round 16 estimated a part's room from the 1920px bar, which
+ * missed what the folded bar draws in its place (the product menu's
+ * "terpsicle /", the page's context, ~80px), and weighed only the last
+ * part to fold; the parts come back cheapest first now (review round 20,
+ * ~/lib/bar-folds), so each is weighed.
  */
-function foldedWithRoom(now: Folds, wide: Folds): string[] {
-  const folds = [
-    {
-      what: "chip",
-      folded: now.chip === 0 && wide.chip > 0,
-      extra: wide.chip + 8,
-    },
-    {
-      // The product menu standing for the tabs: they'd take the
-      // wordmark, 8px and the tabs where the menu is.
-      what: "products",
-      folded: now.products === 0 && wide.products > 0,
-      extra: wide.wordmark + 8 + wide.products - now.menu,
-    },
-    {
-      what: "Feedback's word",
-      folded: now.feedbackWord === false && wide.feedbackWord === true,
-      extra: wide.feedback - now.feedback,
-    },
-    {
-      what: "Sign in's word",
-      folded: now.signIn > 0 && now.signIn < wide.signIn,
-      extra: wide.signIn - now.signIn,
-    },
-  ];
-  const last = folds.filter((f) => f.folded).at(-1);
-  return last && now.free >= last.extra
-    ? [`${last.what} folded, ${now.free}px free of ${Math.round(last.extra)}`]
-    : [];
+function foldedWithRoom(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const header = document.querySelector<HTMLElement>('[data-slot="app-bar"]');
+    if (!header) return ["no bar"];
+    const free = () => {
+      const containers = [
+        ...header.querySelectorAll<HTMLElement>("[class*='@container']"),
+      ];
+      for (const el of containers) el.style.containerType = "normal";
+      const room = header.getBoundingClientRect().width;
+      const was = header.style.width;
+      header.style.width = "max-content";
+      const need = header.getBoundingClientRect().width;
+      header.style.width = was;
+      for (const el of containers) el.style.containerType = "";
+      return room - need;
+    };
+    const crowd = root.getAttribute("data-bar-crowd") ?? "";
+    const tokens = crowd.split(" ").filter(Boolean);
+    const before = free();
+    const faults: string[] = [];
+    for (const token of tokens) {
+      root.setAttribute(
+        "data-bar-crowd",
+        tokens.filter((t) => t !== token).join(" "),
+      );
+      const left = free();
+      if (before - left > 0.5 && left >= 8)
+        faults.push(
+          `part ${token} folded (${Math.round(before - left)}px), ${Math.round(before)}px free`,
+        );
+    }
+    if (crowd === "") root.removeAttribute("data-bar-crowd");
+    else root.setAttribute("data-bar-crowd", crowd);
+    return faults;
+  });
 }
 
 test("every page's bar folds only where its own room runs out, 1024 to 1920px, signed in and out", {
@@ -3892,19 +3936,17 @@ test("every page's bar folds only where its own room runs out, 1024 to 1920px, s
     if (signedIn) await signInNewUser(page, "/home");
     for (const path of TOP_PAGES) {
       await loadBar(page, path, 1920);
-      const wide = await foldsNow(page);
       for (const width of DESKTOP_SWEEP) {
         await page.setViewportSize({ width, height: 900 });
         await settled(page);
-        const now = await foldsNow(page);
-        for (const fault of foldedWithRoom(now, wide))
+        for (const fault of await foldedWithRoom(page))
           faults.push(
             `${signedIn ? "in" : "out"} ${path} ${width}px: ${fault}`,
           );
       }
       // And on a load at a narrow width, as on a resize.
       await loadBar(page, path, 1280);
-      for (const fault of foldedWithRoom(await foldsNow(page), wide))
+      for (const fault of await foldedWithRoom(page))
         faults.push(`${signedIn ? "in" : "out"} ${path} 1280px load: ${fault}`);
     }
   }
@@ -3994,7 +4036,10 @@ test("the …, N more and + sit right after the last tab, 4px on, and a tab is i
       await page.setViewportSize({ width, height: 900 });
       await settled(page);
       const now = await stripGap(page);
-      expect(now.gap, `${what} at ${width}px`).toBe(4);
+      // With no tab (review round 20: every schedule behind the overflow
+      // control, narrower than its cheapest tab's room) there's no gap.
+      if (now.gap !== null || !now.overflow)
+        expect(now.gap, `${what} at ${width}px`).toBe(4);
       if (!now.overflow)
         expect(
           now.spare,
@@ -4322,9 +4367,7 @@ test("a phone's plans control shows the open schedule's name, cut short to fit, 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/schedule?demo=1");
   await expect(strip(page).locator("li")).toHaveCount(2, { timeout: LOAD });
-  await strip(page)
-    .getByRole("button", { name: / options$/ })
-    .click();
+  await scheduleActions(page);
   await page.getByRole("menuitem", { name: /^Rename/ }).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(LONG_NAME);
@@ -4356,14 +4399,14 @@ test("a phone's plans control shows the open schedule's name, cut short to fit, 
   expect(faults).toEqual([]);
 });
 
-test("the N more pill cuts a hidden open schedule's name at 10rem, whole in its label and tooltip", {
+test("the N more pill cuts a hidden open schedule's name at 8rem, whole in its label and tooltip", {
   tag: "@critical",
 }, async ({ page }) => {
   // Review round 19: "Engineering heavy option (copy)" open behind N more
   // held 260px of the bar, at every switch (R-A holds its room), so the
   // problem count's words, the credits and Feedback gave way. The pill
-  // cuts the name at 10rem; its label, tooltip and menu say it whole
-  // (docs/RULES.md, R-A).
+  // cuts the name at 8rem (10rem till review round 20, the coordinator's
+  // call); its label, tooltip and menu say it whole (docs/RULES.md, R-A).
   test.setTimeout(240_000);
   const name = "Engineering heavy option (copy)";
   await sevenSchedules(page, 1920);
@@ -4385,7 +4428,7 @@ test("the N more pill cuts a hidden open schedule's name at 10rem, whole in its 
       return words?.getBoundingClientRect().width ?? -1;
     });
     if (drawn < 0) faults.push(`${width}px: no name in the pill`);
-    else if (drawn > 160.5)
+    else if (drawn > 128.5)
       faults.push(`${width}px: the name ${drawn.toFixed(1)}px wide`);
   }
   expect(seen, "the open schedule behind N more at some width").toBeGreaterThan(

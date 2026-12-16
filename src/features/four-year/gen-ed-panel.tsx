@@ -56,11 +56,11 @@ function Pips({ p }: { p: GenEdProgress }) {
  */
 export const GEN_ED_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
-function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
+function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
   const nav = usePlanNav();
   const met = p.short === 0;
   const code = p.searchCodes[0];
-  const find = findColumn && !met && code !== undefined;
+  const find = canFind && !met && code !== undefined;
   return (
     <ListRow
       as="li"
@@ -68,12 +68,15 @@ function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
       data-row-target={find ? "" : undefined}
       className={cn(find && "relative")}
       secondary={<span className="tnum">{genEdProgressLabel(p)}</span>}
-      // The pips sit in the right-hand column, where Credits' figures sit,
-      // so every row's name starts at the panel's gutter.
-      trail={<Pips p={p} />}
-      action={
-        findColumn ? (
-          !met && code ? (
+      // The pips sit at the row's right end, where Credits' figures sit, on
+      // every row: a short category's "Find" goes before them, so they
+      // never move as categories fill (review round 20: while the plan's
+      // courses loaded, every category was short, so a Find column stood
+      // beside them; once in, it went and four rows' pips jumped 68px
+      // right at 0.81s).
+      trail={
+        <span className="flex items-center justify-end gap-2">
+          {find && code ? (
             <WithTooltip label={`Search for ${code} courses`}>
               <Button
                 variant="ghost"
@@ -101,10 +104,9 @@ function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
                 Find
               </Button>
             </WithTooltip>
-          ) : (
-            <span />
-          )
-        ) : undefined
+          ) : null}
+          <Pips p={p} />
+        </span>
       }
     >
       <span className="block truncate">
@@ -145,10 +147,8 @@ export function GenEdPanel({
 }) {
   const { genEds } = useModel();
   const readOnly = usePlanReadOnly();
-  // One "Find" column for the whole list once any category is short, so
-  // the pips line up on every row.
-  const findColumn =
-    !readOnly && genEds.progress.some((p) => p.short > 0 && p.searchCodes[0]);
+  // A short category's row finds a course for it; a shared plan's can't.
+  const canFind = !readOnly;
   return (
     <div className="pb-2">
       {/* One list, so hover glides across the groups' labels from row to
@@ -200,7 +200,7 @@ export function GenEdPanel({
               ) : null}
               <ul>
                 {rows.map((p) => (
-                  <Row key={p.requirement.id} p={p} findColumn={findColumn} />
+                  <Row key={p.requirement.id} p={p} canFind={canFind} />
                 ))}
               </ul>
             </section>

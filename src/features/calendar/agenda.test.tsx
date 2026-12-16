@@ -16,8 +16,8 @@ import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { agendaRows, defaultAgendaDay } from "./agenda";
-import type { ClassEntry, Pill } from "./layout";
+import { agendaOverlaps, agendaRows, defaultAgendaDay } from "./agenda";
+import type { BlockEntry, ClassEntry, Pill } from "./layout";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 
@@ -88,6 +88,24 @@ describe("a phone's day", () => {
     expect(
       within(day).getByText(/Walk times are Terpsicle estimates/),
     ).toBeVisible();
+  });
+
+  it("says in words which classes overlap (review round 20: two 10am classes listed with nothing marking the clash)", async () => {
+    // Plan A's ENGL393 0101 overlaps CMSC330's TuTh 9:30am lecture.
+    await renderDemoPhone("Tu");
+    const day = await screen.findByRole("region", {
+      name: "Tuesday's classes",
+    });
+    const card = (code: string) =>
+      within(day).getAllByRole("button", {
+        name: new RegExp(`^${code} \\d{4}, `),
+      })[0];
+    const cmsc330 = card("CMSC330");
+    const engl393 = card("ENGL393");
+    expect(cmsc330).toHaveAccessibleName(/, overlaps ENGL393\b/);
+    expect(cmsc330).toHaveTextContent("Overlaps ENGL393");
+    expect(engl393).toHaveAccessibleName(/, overlaps CMSC330\b/);
+    expect(engl393).toHaveTextContent("Overlaps CMSC330");
   });
 
   it("moves to another day, and to the week, and back", async () => {
@@ -257,5 +275,66 @@ describe("agendaRows", () => {
       // from further up, is left to Travel.
       [">tight"],
     ]);
+  });
+});
+
+// Review round 20, Wednesday at 390: STAT400 and CMSC351, both 10–10:50am,
+// were listed one after the other with nothing marking the clash.
+describe("agendaOverlaps", () => {
+  const at = (
+    key: string,
+    start: number,
+    end: number,
+    dates: ClassEntry["dates"] = null,
+  ): ClassEntry => ({
+    kind: "class",
+    key: `${key}:${start}:W`,
+    day: "W",
+    start,
+    end,
+    sectionKey: key as ClassEntry["sectionKey"],
+    courseCode: key.slice(0, 7) as ClassEntry["courseCode"],
+    sectionCode: key.slice(8) as ClassEntry["sectionCode"],
+    meetingKind: "lecture",
+    building: null,
+    room: null,
+    online: false,
+    dates,
+    color: "violet",
+  });
+
+  it("names what each class overlaps, and nothing for back-to-back ones", () => {
+    const stat = at("STAT400-0111", 600, 650);
+    const cmsc = at("CMSC351-0101", 600, 650);
+    const engl = at("ENGL101-0702", 650, 700);
+    const lunch: BlockEntry = {
+      kind: "block",
+      key: "lunch:W",
+      day: "W",
+      start: 640,
+      end: 700,
+      blockId: "blk_lunch" as BlockEntry["blockId"],
+      label: "Lunch",
+    };
+    const overlaps = agendaOverlaps([engl, cmsc, stat, lunch]);
+    expect(overlaps.get(stat.key)).toEqual(["CMSC351", "Lunch"]);
+    expect(overlaps.get(cmsc.key)).toEqual(["STAT400", "Lunch"]);
+    // 10:50 to 11:40 starts as the others end: no overlap with them.
+    expect(overlaps.get(engl.key)).toEqual(["Lunch"]);
+    expect(overlaps.has(lunch.key)).toBe(false);
+  });
+
+  it("leaves out a class just removed, and summer sections whose dates never meet", () => {
+    const a = at("CMSC351-0101", 600, 650, {
+      start: "2027-06-01",
+      end: "2027-07-09",
+    });
+    const b = at("STAT400-0111", 600, 650, {
+      start: "2027-07-12",
+      end: "2027-08-20",
+    });
+    const gone: ClassEntry = { ...at("MATH240-0101", 600, 650), removed: true };
+    const overlaps = agendaOverlaps([a, b, gone]);
+    expect(overlaps.size).toBe(0);
   });
 });

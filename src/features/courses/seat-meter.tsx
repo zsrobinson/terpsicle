@@ -31,6 +31,7 @@ export function SeatMeter({
   sectionKey,
   meter = true,
   stacked = false,
+  line = false,
   className,
 }: {
   /** The seats file's map, or null before it loads. */
@@ -40,6 +41,8 @@ export function SeatMeter({
   meter?: boolean;
   /** Words over the meter, right-aligned: a list row's trail column. */
   stacked?: boolean;
+  /** One of a list's seat lines, laid out alike (`data-seat-line`, R-E). */
+  line?: boolean;
   className?: string;
 }) {
   const status = seatStatus(seatCounts(seats, sectionKey));
@@ -51,6 +54,7 @@ export function SeatMeter({
         className,
       )}
       data-seat-level={status.level}
+      data-seat-line={line ? "" : undefined}
     >
       {meter && status.filled !== null ? (
         <span

@@ -30,6 +30,7 @@ import {
   usePlanProblemsState,
   useProblemCounts,
   useTermCatalog,
+  useTermCreditsLabels,
   useTermPlans,
 } from "~/state/hooks";
 import { changesQuery, seatsQuery } from "~/state/query/catalog";
@@ -174,6 +175,7 @@ function Credits() {
   // a first visit, the "0 credits" a new plan shows, held while the plan
   // loads.
   const label = useCreditsLabel();
+  const others = [...new Set(useTermCreditsLabels())];
   const slot = useRef<HTMLDivElement>(null);
   const fill: SlotFill = label === null ? "loading" : "shown";
   useRememberedWidth(slot, () => "credits", fill);
@@ -190,7 +192,21 @@ function Credits() {
       {label === null ? (
         <CreditsPlaceholder />
       ) : (
-        <CreditsStatus label={label} />
+        // As wide as the widest of the term's schedules' credits, unseen,
+        // this one's at its end, so a switch moves nothing (R-A).
+        <span className="grid min-w-0 justify-items-end *:[grid-area:1/1]">
+          {others
+            .filter((other) => other !== label)
+            .map((other) => (
+              // A flex box, so it's as tall as the label in it, not the
+              // line a block's text would set (a 24px row put the slot
+              // on a half pixel).
+              <span key={other} aria-hidden="true" className="invisible flex">
+                <CreditsStatus label={other} />
+              </span>
+            ))}
+          <CreditsStatus label={label} />
+        </span>
       )}
     </CreditsSlot>
   );
@@ -239,7 +255,7 @@ function useRememberedWidth(
 /**
  * Which of the problem count's shapes the bar shows: a phone's (below
  * 768px, the head script's too), the glyph and number (or a quiet "No
- * problems", with its words from 1280px) where the bar has folded its level
+ * problems", with its words where the bar has room) where the bar has folded its level
  * 2, or its words (review round 18). As the head script picks it
  * (~/lib/boot-hints), from the same level.
  */

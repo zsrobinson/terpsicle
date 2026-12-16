@@ -7,15 +7,14 @@ import type { FeedbackProduct } from "~/core/schema/feedback";
 import { settingsSectionAt } from "~/features/settings/sections";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useScrolled } from "~/hooks/use-scrolled";
+import { comeOrder, settle, withFloor } from "~/lib/bar-folds";
 import {
-  BACK_ROOM,
-  memoByFolds,
-  monotoneFolds,
-  restoreFolds,
-} from "~/lib/bar-folds";
-import {
-  BAR_LEVELS,
+  BAR_PARTS,
+  bandFloor,
   barPageHere,
+  crowdFolds,
+  floorThresholds,
+  rememberBands,
   rememberBar,
   setCrowd,
   setTermFold,
@@ -443,23 +442,40 @@ function barOverflow(bar: HTMLElement): number {
 }
 
 /**
- * The level of a bar that has no schedule tabs: the least at which every
- * part of it shows whole, measured at each level within one layout pass,
- * so words and names show wherever the page's own bar has room for them,
- * Feedback's too (the owner, review round 16: "Fold level must come from
+ * What a bar that has no schedule tabs folds: its parts come back in one
+ * order as its room grows, the cheapest first, as many as leave 8px to
+ * spare (~/lib/bar-folds; review round 20: Plan's "1 note" icon-only
+ * beside 312px of empty bar), measured with each part shown within one
+ * layout pass, so words and names show wherever the page's own bar has
+ * room for them (the owner, review round 16: "Fold level must come from
  * the room the current page's bar actually has, never a fixed
- * breakpoint"). Decided again as the window, the fonts or what the bar
- * holds change, and kept per page and band for the next first paint. A
- * phone's bar has no level; the scheduler's decides its own (`skip`).
+ * breakpoint"). Decided again as the fonts or what the bar holds change;
+ * as the window alone changes, the widths each part shows from stand.
+ * Kept per page and band for the next first paint. Below 1024px, at least
+ * what the next band folds where it starts (`bandFloor`), so a wider
+ * window never shows less; a phone's bar has nothing else of its own to
+ * fold. The scheduler's decides its own (`skip`).
  */
 function useBarLevel(bar: RefObject<HTMLElement | null>, skip: boolean) {
   useLayoutEffect(() => {
     const el = bar.current;
     if (!el) return;
     let busy = false;
+    // The last decision, and the bar's overflow with each set of folds it
+    // measured, at the width it was decided at.
+    let last: {
+      width: number;
+      over: Map<string, number>;
+      order: string[];
+      from: number[];
+      idle: string[];
+    } | null = null;
+    const ids = Array.from({ length: BAR_PARTS }, (_, i) => `p${i + 1}`);
+    const partsOff = (on: readonly string[]) =>
+      ids.filter((id) => !on.includes(id)).map((id) => Number(id.slice(1)));
     const decide = () => {
-      // While the page's face is coming, the level the first paint drew
-      // stands: one decided in the fallback face moved as the face came.
+      // While the page's face is coming, what the first paint drew stands:
+      // folds decided in the fallback face moved as the face came.
       if (
         skip ||
         busy ||
@@ -467,61 +483,101 @@ function useBarLevel(bar: RefObject<HTMLElement | null>, skip: boolean) {
         document.fonts?.status === "loading"
       )
         return;
+      busy = true;
       const width = window.innerWidth;
+      const page = barPageHere();
+      const floor = bandFloor(page, width);
+      setTermFold(0);
       if (width < 768) {
-        setCrowd(0);
-        setTermFold(0);
+        // A phone's bar: what a tablet's folds at 768px.
+        setCrowd(floor.parts);
+        rememberBar(
+          page,
+          width,
+          floorThresholds(
+            Array.from({ length: BAR_PARTS + TERM_FOLDS }, () => 0),
+            floor,
+          ),
+        );
+        busy = false;
+        watcher.takeRecords();
         return;
       }
-      busy = true;
-      setTermFold(0);
-      const over: number[] = [];
-      for (let l = 0; l <= BAR_LEVELS; l++) {
-        setCrowd(l);
-        over.push(barOverflow(el));
-      }
-      // The bar `delta`px wider overflows by `delta` less: every part up to
-      // the least level that fits, then each earlier one back wherever the
-      // bar still holds it whole (review round 17: "1 note" and Sync
-      // icon-only beside 131–367px of empty bar), and every part a wider
-      // window folds too, so a wider one never shows less (the
-      // coordinator, review round 19: Plan's "1 note" in words at 1024 and
-      // its icon alone at 1280).
-      const overWith = memoByFolds((folded) => {
-        setCrowd(folded);
-        return barOverflow(el);
-      });
-      const { folds, thresholds } = monotoneFolds(width, (delta) => {
-        const fit = over.findIndex((n) => n - delta <= 0.1);
-        const level = fit < 0 ? BAR_LEVELS : fit;
-        return restoreFolds(
-          level,
-          (f) => overWith(f) - delta <= 0.1 - BACK_ROOM,
+      // The decision stands as the window alone changes: with the folds
+      // on <html> now, the bar overflows by what it did, less the
+      // window's change. Anything else decides it again.
+      const then = last?.over.get(crowdFolds().join(" "));
+      const stands =
+        last !== null &&
+        then !== undefined &&
+        Math.abs(then - (width - last.width) - barOverflow(el)) < 0.5;
+      if (!stands) {
+        const over = new Map<string, number>();
+        const { order, short, idle } = comeOrder(
+          ids.map((id, i) => ({ id, rank: BAR_PARTS - i })),
+          (on) => {
+            const folds = partsOff(on);
+            setCrowd(folds);
+            const value = barOverflow(el);
+            over.set(folds.join(" "), value);
+            return value;
+          },
         );
-      });
-      setCrowd(folds);
+        const { from } = settle(width, short);
+        last = { width, over, order, from, idle };
+        rememberBands(
+          page,
+          width,
+          floorThresholds(
+            [
+              ...ids.map((id) => {
+                const i = order.indexOf(id);
+                return idle.includes(id) || i < 0 ? 0 : (from[i] ?? 0);
+              }),
+              ...Array.from({ length: TERM_FOLDS }, () => 0),
+            ],
+            floor,
+          ),
+        );
+      }
+      const decided = last;
+      if (decided) {
+        const on = decided.order.filter(
+          (id, i) =>
+            width >= (decided.from[i] ?? 0) || decided.idle.includes(id),
+        );
+        const folds = withFloor(partsOff(on), floor.parts);
+        setCrowd(folds);
+        // A floor's folds, measured once for the next change.
+        const key = folds.join(" ");
+        if (!decided.over.has(key))
+          decided.over.set(key, barOverflow(el) + (width - decided.width));
+      }
       busy = false;
-      rememberBar(barPageHere(), width, [
-        ...thresholds,
-        ...Array.from({ length: TERM_FOLDS }, () => 0),
-      ]);
       watcher.takeRecords();
     };
     // What the bar holds arriving or changing (a page's context, the
     // account) decides it again, before the paint.
-    const watcher = new MutationObserver(decide);
+    const watcher = new MutationObserver(() => {
+      last = null;
+      decide();
+    });
     watcher.observe(el, {
       childList: true,
       subtree: true,
       characterData: true,
     });
     decide();
+    const anew = () => {
+      last = null;
+      decide();
+    };
     window.addEventListener("resize", decide);
-    document.fonts?.addEventListener("loadingdone", decide);
+    document.fonts?.addEventListener("loadingdone", anew);
     return () => {
       watcher.disconnect();
       window.removeEventListener("resize", decide);
-      document.fonts?.removeEventListener("loadingdone", decide);
+      document.fonts?.removeEventListener("loadingdone", anew);
     };
   }, [bar, skip]);
 }

@@ -65,7 +65,9 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
   test("has the products as marks, says where you are, and ends with the account", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Where the demo's bar has room for the product tabs (review round 20:
+    // its costliest part, they come back last, past 1700px here).
+    await page.setViewportSize({ width: 1920, height: 900 });
     await page.goto("/schedule?demo=1");
     await expect(products(page).getByRole("link")).toHaveText([
       "Schedule",

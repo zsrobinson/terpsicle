@@ -19,6 +19,7 @@ import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import {
   type Connection,
   type CourseCode,
+  CourseCodeSchema,
   type Day,
   parseSectionKey,
 } from "~/core/schema";
@@ -30,6 +31,7 @@ import {
   formatTimeRange,
   spokenTimeRange,
 } from "~/core/time/format";
+import { dateSpansIntersect, timesOverlap } from "~/core/time/week";
 import { VERDICT_WORDS } from "~/core/travel";
 import { undo } from "~/features/schedule/actions";
 import { chooseTool } from "~/features/schedule/drawer-strip";
@@ -160,6 +162,7 @@ export function DayAgenda({
     column?.entryItems ?? [],
     walkMode === "lines" ? pills : [],
   );
+  const clashes = agendaOverlaps(column?.entryItems ?? []);
   if (walkMode === "waiting") return <DayAgendaSkeleton weekFits={weekFits} />;
   const count = (d: Day) =>
     model.columns
@@ -245,6 +248,7 @@ export function DayAgenda({
                     title={titleOf(item.courseCode)}
                     registered={registered.has(item.sectionKey)}
                     watching={watched?.has(item.sectionKey) ?? false}
+                    overlaps={clashes.get(item.key) ?? []}
                     lateWalks={
                       walkMode === "badges" ? lateWalksInto(item, pills) : []
                     }
@@ -389,6 +393,56 @@ export function agendaRows(
   });
 }
 
+/**
+ * What each class on the day overlaps, by its card's key: the other
+ * classes' codes and the blocks' labels, in the day's order, each once
+ * (review round 20: STAT400 and CMSC351, both 10–10:50am, were listed one
+ * after the other with nothing saying they clash). A class ending as the
+ * next starts doesn't overlap it, and a summer section's dates must meet.
+ * A class just removed overlaps nothing. Pure.
+ */
+export function agendaOverlaps(
+  entries: readonly (ClassEntry | BlockEntry)[],
+): Map<string, string[]> {
+  const live = [...entries]
+    .filter((e) => !(e.kind === "class" && e.removed))
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const out = new Map<string, string[]>();
+  for (const e of live) {
+    if (e.kind !== "class") continue;
+    const names = live
+      .filter(
+        (o) =>
+          o !== e &&
+          !(o.kind === "class" && o.sectionKey === e.sectionKey) &&
+          timesOverlap(o, e) &&
+          (o.kind === "block" || dateSpansIntersect(o.dates, e.dates)),
+      )
+      .map((o) => (o.kind === "class" ? o.courseCode : o.label));
+    const unique = [...new Set(names)];
+    if (unique.length > 0) out.set(e.key, unique);
+  }
+  return out;
+}
+
+/** "STAT400", "STAT400 and Lunch", "STAT400, MATH240 and Lunch". */
+function listWords(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** `listWords`, with a course code set as one (`ident`) and a block's label as words. */
+function ListOf({ names }: { names: readonly string[] }) {
+  return names.map((name, i) => (
+    <span key={name}>
+      {i === 0 ? "" : i === names.length - 1 ? " and " : ", "}
+      <span className={cn(CourseCodeSchema.safeParse(name).success && "ident")}>
+        {name}
+      </span>
+    </span>
+  ));
+}
+
 /** The time column's two lines: "11:30", "am" (the clock words, `formatTime`). */
 function TimeColumn({ start }: { start: number }) {
   const words = formatTime(start);
@@ -410,12 +464,15 @@ function ClassCard({
   title,
   registered,
   watching,
+  overlaps = [],
   lateWalks = [],
 }: {
   entry: ClassEntry;
   title: string | null;
   registered: boolean;
   watching: boolean;
+  /** What else on the day meets at the same time: said in words. */
+  overlaps?: readonly string[];
   /** Walks into it known after the list drew: its corner badge. */
   lateWalks?: readonly Connection[];
 }) {
@@ -438,7 +495,7 @@ function ClassCard({
           onClick={() =>
             openDrill({ kind: "course", courseCode: entry.courseCode })
           }
-          aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}${lateWalks.length > 0 ? `. ${badgeLabel(lateWalks)}` : ""}`}
+          aria-label={`${classLabel(entry)}${overlaps.length > 0 ? `, overlaps ${listWords(overlaps)}` : ""}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}${lateWalks.length > 0 ? `. ${badgeLabel(lateWalks)}` : ""}`}
           data-course={entry.courseCode}
           // Its section and times, for a walk line's test to find its classes.
           data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
@@ -481,6 +538,23 @@ function ClassCard({
             {registered ? <span>Registered</span> : null}
             {watching ? <span>Watching for a seat</span> : null}
           </span>
+          {/* The clash in words with its icon, never colour alone, as the
+              grid's overlap and Problems say it. */}
+          {overlaps.length > 0 ? (
+            <span
+              data-overlaps=""
+              className="flex items-start gap-1 font-medium text-xs"
+            >
+              <TriangleAlert
+                size={12}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+              />
+              <span className="min-w-0 text-pretty">
+                Overlaps <ListOf names={overlaps} />
+              </span>
+            </span>
+          ) : null}
         </button>
       </WithTooltip>
     </div>

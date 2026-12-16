@@ -220,6 +220,7 @@ export function Results({
           {note}
         </p>
       ))}
+      <ComparedWith plan={plan} />
       {/* Hover glides from result to result (~/ui/glide). */}
       <div className={GLIDE_GROUP}>
         <GlideFill />
@@ -296,6 +297,26 @@ export function BestOf({
         {result.truncated ? "+" : ""}
       </span>
     </WithTooltip>
+  );
+}
+
+/**
+ * What each row's sections are compared with, said once over the list, as
+ * the details say it over theirs ("Compared with Schedule A"): the open
+ * schedule, or with none, Option 1. Once, not on every row: beside "75
+ * ways" the name pushed the row's line past its 205px at 1280 (review
+ * round 20, where the rows named Option 1's differences unsaid).
+ */
+function ComparedWith({ plan }: { plan: Plan | null }) {
+  return (
+    <p
+      data-testid="results-compared-with"
+      className="px-4 pt-1 pb-2 text-muted text-xs"
+    >
+      {plan
+        ? `Sections that differ from ${plan.name}`
+        : "Sections that differ from Option 1"}
+    </p>
   );
 }
 
@@ -392,17 +413,33 @@ function ResultRow({
       ? `with ${included.join(" + ")}`
       : "No optional courses"
     : null;
+  // What sets it apart, against what the list says it's compared with
+  // (`ComparedWith`): the open schedule, as its details compare it
+  // ("Compared with Schedule A", each section "Was 0702"), so the row and
+  // its details name the same sections (review round 20: the row said
+  // "CMSC330 0307", Option 1's difference, under details that listed
+  // ENGL101 1601 and STAT400 0423). With no open schedule, against Option 1.
+  const fromPlan = plan
+    ? changes.flatMap((c) =>
+        c.kind === "added" || c.kind === "switched" || c.kind === "placed"
+          ? [{ courseCode: c.courseCode, sectionCode: c.to }]
+          : [],
+      )
+    : null;
+  const listed = <T,>(named: readonly T[], words: (d: T) => string) =>
+    `${named.slice(0, DIFFS_SHOWN).map(words).join(", ")}${named.length > DIFFS_SHOWN ? ` +${named.length - DIFFS_SHOWN}` : ""}`;
   const apartIn = (words: (d: (typeof diffs)[number]) => string) =>
-    rank === 1
-      ? "Best match"
-      : diffs.length > 0
-        ? `${diffs
-            .slice(0, DIFFS_SHOWN)
-            .map(words)
-            .join(
-              ", ",
-            )}${diffs.length > DIFFS_SHOWN ? ` +${diffs.length - DIFFS_SHOWN}` : ""}`
-        : "Otherwise as Option 1";
+    plan && fromPlan
+      ? fromPlan.length > 0
+        ? listed(fromPlan, (d) => `${d.courseCode} ${d.sectionCode}`)
+        : changes.length > 0
+          ? `Without ${listed(changes, (c) => c.courseCode)}`
+          : "Same sections"
+      : rank === 1
+        ? "Best match"
+        : diffs.length > 0
+          ? listed(diffs, words)
+          : "Otherwise as Option 1";
   // The name says when; the row shows the sections alone, which fit beside
   // the preference's words ("CMSC131 0105 MTuWThF 1pm" cut to "C…").
   const apart = apartIn(
@@ -413,7 +450,11 @@ function ResultRow({
   const line = [
     why.words,
     includes,
-    apart,
+    plan
+      ? `vs ${plan.name}: ${apart}`
+      : rank > 1
+        ? `vs Option 1: ${apart}`
+        : apart,
     result.equivalents.count > 1 ? `${result.equivalents.count} ways` : null,
   ]
     .filter(Boolean)
@@ -486,7 +527,13 @@ function ResultRow({
             [
               includes,
               result.filled.length > 0 ? filledTip(result.filled) : null,
-              diffs.length > 0 ? diffs.map(differenceLabel).join(", ") : apart,
+              plan && fromPlan
+                ? fromPlan.length > 0
+                  ? `vs ${plan.name}: ${fromPlan.map((d) => `${d.courseCode} ${d.sectionCode}`).join(", ")}`
+                  : apart
+                : diffs.length > 0
+                  ? diffs.map(differenceLabel).join(", ")
+                  : apart,
             ]
               .filter(Boolean)
               .join("\n") || undefined

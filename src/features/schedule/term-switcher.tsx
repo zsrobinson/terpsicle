@@ -320,8 +320,8 @@ function TermItem({
 /**
  * What the term picker draws, and a shared plan's read-only term: its name,
  * in full or short, and its Now or Next tag, as the term's fold has them
- * (./bar-room, `TERM_LADDER`: "Spring 2027 Next", "Spring ’27 Next",
- * "Spring ’27", never less as the window grows; short below 1024px, where
+ * (./bar-room: "Spring 2027 Next", "Spring ’27 Next", "Spring ’27", never
+ * less as the window grows; short below 1024px, where
  * only a shared link draws it), and the chevron, at every width. Read-only, no
  * chevron and no room for one: its slot fits it (./term-slot).
  */

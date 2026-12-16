@@ -11,11 +11,16 @@ import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import type { Plan, TermId } from "~/core/schema";
+import { withFloor } from "~/lib/bar-folds";
 import {
   BAR_CROWD_ATTR,
+  BAR_PARTS,
+  bandFloor,
   barPageHere,
+  crowdFolds,
   crowdLevel,
   FIRST_BAR,
+  floorThresholds,
   readFrame,
   rememberBar,
   rememberWidth,
@@ -436,25 +441,43 @@ function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
         document.fonts?.status === "loading"
           ? all.filter(([level]) => level === was)
           : all;
+      // At least what the next band folds where it starts: the bar's at
+      // 1024px for a tablet's, its tag too where that's gone there, a
+      // tablet's at 768 for a phone's (review round 20: the wordmark, Next
+      // and Feedback's word at 1001px, and not at 1024).
+      const page = barPageHere();
+      const floor = bandFloor(page, width);
+      const dropsTag = width >= 768 && floor.term >= 2;
+      const step = ([level, fold]: readonly [BarCrowd, string]) => ({
+        parts: withFloor(
+          Array.from({ length: level }, (_, i) => i + 1),
+          floor.parts,
+        ),
+        fold:
+          dropsTag && !fold.split(" ").includes("1")
+            ? ["1", ...fold.split(" ").filter(Boolean)].sort().join(" ")
+            : fold,
+      });
       setTermFold(0);
       // How far short each step falls (below 0, its room to spare).
-      const short = ladder.map(([level, fold]) => {
-        setCrowd(level);
+      const short = ladder.map((rung) => {
+        const { parts, fold } = step(rung);
+        setCrowd(parts);
         set(fold);
         return el.scrollWidth - room.clientWidth;
       });
       const fits = short.findIndex((n) => n <= 0.5);
-      const [level, fold] = ladder[fits < 0 ? ladder.length - 1 : fits] ?? [
-        was,
-        "",
-      ];
-      setCrowd(level);
+      const rung = ladder[fits < 0 ? ladder.length - 1 : fits];
+      const { parts, fold } = rung
+        ? step(rung)
+        : { parts: crowdFolds(), fold: "" };
+      setCrowd(parts);
       set(fold);
       // As the head script draws it, from the tag's width kept below.
       setTermFold(width >= 768 && fold.includes("1") ? 1 : 0);
       if (ladder !== all) return;
-      rememberBar(barPageHere(), width, [
-        ...Array.from({ length: 7 }, (_, i) => {
+      const at = [
+        ...Array.from({ length: BAR_PARTS }, (_, i) => {
           const first = ladder.findIndex(([l]) => l > i);
           const before = short[first - 1];
           return before === undefined
@@ -470,7 +493,16 @@ function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
             ? 0
             : Math.round((width + before - 0.5) * 100) / 100;
         }),
-      ]);
+      ];
+      // The floor across the band, for the head script and a phone's.
+      rememberBar(
+        page,
+        width,
+        floorThresholds(at, {
+          ...floor,
+          term: width >= 768 ? (dropsTag ? 1 : 0) : 0,
+        }),
+      );
     };
     foldToRoom();
     if (typeof ResizeObserver === "undefined") return;

@@ -218,7 +218,10 @@ const LONG_NAME = "Engineering heavy option";
  * `long`, Schedule A renamed `LONG_NAME`.
  */
 async function withSchedules(page: Page, n: 1 | 2 | 3, long = false) {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Where each has a tab, and its … (review round 20: narrower, a tab comes
+  // back after the bar's cheaper parts, and the overflow control holds the
+  // open schedule's actions).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule?demo=1");
   const tabs = strip(page).locator("li");
   await expect(tabs).toHaveCount(2, { timeout: LOAD });

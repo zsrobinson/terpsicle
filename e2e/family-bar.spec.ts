@@ -61,6 +61,10 @@ test("every page marks its product in the bar and says where you are", async ({
   // Pages loaded in a loop: three times the one journey's budget
   // (scripts/e2e-budgets.ts).
   test.slow();
+  // Wide enough for the demo's product tabs: its bar brings back every part
+  // cheaper than the tabs first (docs/RULES.md, L6), so they show from
+  // ~1706px (~/lib/boot-hints' FIRST_BAR).
+  await page.setViewportSize({ width: 1920, height: 900 });
   for (const [path, current, where] of [
     ["/reviews", "Reviews", null],
     ["/chat", "Chat", null],

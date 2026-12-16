@@ -183,6 +183,95 @@ test.describe("desktop", () => {
     await expect(page.getByText(/^\d+ courses?$/)).toBeVisible();
   });
 
+  // A result's title is whole, wrapping to as many lines as it takes, at
+  // every width (docs/RULES.md, R-E; review round 20: "Special Topics in
+  // History; Global Environmental H…" cut at 327px of 353 from 1024 to
+  // 1920), and its row grows to hold it, never into the next.
+  test("every result's title is whole, its row holding it, at every width", async ({
+    page,
+  }) => {
+    await page.keyboard.press("/");
+    await searchBox(page).fill("special topics");
+    await expect(page.locator("[data-course-result]").first()).toBeVisible();
+    const sidebarAt = async (width: number) => {
+      const handle = page.getByRole("separator", { name: "Sidebar width" });
+      if (width === 360) await handle.dblclick();
+      else {
+        await handle.focus();
+        await page.keyboard.press(width === 320 ? "Home" : "End");
+      }
+      await expect
+        .poll(async () =>
+          Math.round(
+            (
+              await page
+                .getByRole("complementary", { name: "Sidebar" })
+                .boundingBox()
+            )?.width ?? 0,
+          ),
+        )
+        .toBe(width);
+    };
+    for (const [window, sidebar] of [
+      [1024, 360],
+      [1280, 360],
+      [1440, 360],
+      [1920, 360],
+      [1280, 320],
+      [1280, 480],
+    ] as const) {
+      await page.setViewportSize({ width: window, height: 900 });
+      await sidebarAt(sidebar);
+      await page.waitForTimeout(300);
+      const rows = await page
+        .locator("[data-course-result]")
+        .evaluateAll((els) =>
+          els
+            .map((row) => {
+              const box = row.getBoundingClientRect();
+              // The title: the line after the code's.
+              const title = row.querySelector<HTMLElement>(
+                ":scope > div > span:nth-of-type(2)",
+              );
+              const style = title ? getComputedStyle(title) : null;
+              return {
+                code: row.getAttribute("data-course-result") ?? "",
+                title: title?.textContent ?? "",
+                top: box.top,
+                bottom: box.bottom,
+                cut:
+                  !title ||
+                  title.scrollWidth > title.clientWidth + 1 ||
+                  style?.textOverflow === "ellipsis" ||
+                  style?.whiteSpace === "nowrap",
+                // Its words inside its row.
+                spills: title
+                  ? title.getBoundingClientRect().bottom > box.bottom + 0.5
+                  : true,
+              };
+            })
+            .sort((a, b) => a.top - b.top),
+        );
+      const where = `${window}px, ${sidebar}px sidebar`;
+      expect(rows.length, where).toBeGreaterThan(3);
+      // Some title wraps here: the check isn't of short ones alone.
+      expect(
+        rows.some((r) => r.bottom - r.top > 80),
+        where,
+      ).toBe(true);
+      for (const [i, r] of rows.entries()) {
+        expect(r.cut, `${r.code} "${r.title}" at ${where}`).toBe(false);
+        expect(r.spills, `${r.code} at ${where}`).toBe(false);
+        const next = rows[i + 1];
+        if (next)
+          expect(
+            next.top,
+            `${next.code} under ${r.code} at ${where}`,
+          ).toBeGreaterThanOrEqual(r.bottom);
+      }
+    }
+  });
+
   test("filter chips narrow the results", async ({ page }) => {
     await page.keyboard.press("/");
     await searchBox(page).fill("cmsc");

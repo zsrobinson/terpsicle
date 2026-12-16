@@ -28,7 +28,12 @@ test.afterEach(async () => {
 
 /** A fresh browser profile: its own IndexedDB, as another device has. */
 async function device(browser: Browser, baseURL?: string): Promise<Page> {
-  const context = await browser.newContext({ baseURL });
+  // Wide enough for every schedule's tab (review round 20: narrower, a tab
+  // comes back after the bar's cheaper parts, behind "N more" till then).
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1920, height: 900 },
+  });
   contexts.push(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));

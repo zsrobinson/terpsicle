@@ -279,10 +279,14 @@ export function ResultDetails() {
     <>
       <PanelBody className="pb-6">
         <div className="px-4 pt-4 pb-4">
-          <h2 className="emph-title text-base">{optionLabel(found.rank)}</h2>
+          {/* Named once on screen, by the header's "Option 2" beside Back:
+              a heading saying it again 50px under it read as a stutter
+              (review round 20). Still the page's heading for a screen
+              reader. */}
+          <h2 className="sr-only">{optionLabel(found.rank)}</h2>
           {/* Between whole phrases only (R-E): "5 / days on campus" at
               320px (review round 18). */}
-          <p className="tnum mt-1 overflow-hidden text-sm text-muted">
+          <p className="tnum overflow-hidden text-sm text-muted">
             <PhraseLine
               phrases={[
                 `${problems.length === 1 ? "1 problem" : `${problems.length} problems`} (vs ${before} in ${planName})`,

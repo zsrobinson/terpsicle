@@ -931,7 +931,8 @@ function ControlParts() {
           title={<SheetTitle render={<span />}>Notifications</SheetTitle>}
         />
         <p className="px-4 py-3 text-muted text-xs">
-          Nothing new. Notifications show up here, pushed or not.
+          Nothing new. Open seats, chat mentions and replies, and tasks due soon
+          show up here, even with push off.
         </p>
       </Sheet>
       <Sheet

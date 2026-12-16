@@ -715,15 +715,17 @@ const SectionRow = memo(function SectionRow({
         if (useUi.getState().previewSection === key) setPreview(null);
       }}
       lead={
-        // The primary words: medium for the plan's own section, regular
-        // for the rest, as every selected row (docs/RULES.md, C3; review
-        // round 17: placed looked only hovered). In a fixed 36px box, so
-        // the weight moves nothing.
+        // The primary words: the plan's own section's code in ink at
+        // medium weight, every other row's muted and regular, hovered or
+        // not, as the rail's tabs (docs/RULES.md, C3). Weight alone barely
+        // shows in a four-digit mono code, so a hovered row read as the
+        // placed one, told apart only by the check (review rounds 17 and
+        // 20). In a fixed 36px box, so the weight moves nothing.
         <span
           data-section-code=""
           className={cn(
             "block w-9 ident text-sm leading-5",
-            current ? "font-medium" : "font-normal",
+            current ? "font-medium text-fg" : "font-normal text-muted",
           )}
         >
           {section.code}
