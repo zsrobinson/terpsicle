@@ -321,8 +321,6 @@ export function RoomView({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        // As tall as the list's header beside it: one hairline across.
-        className="md:min-h-14"
         back={compact ? back : undefined}
         title={room.name}
         status={
@@ -549,7 +547,6 @@ export function RoomSkeleton({ back }: { back?: BackTo }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        className="md:min-h-14"
         back={back}
         title={<Skeleton className="my-0.5 h-4 w-40" />}
         status={<Skeleton className="my-0.5 h-3 w-24" />}

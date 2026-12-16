@@ -64,7 +64,9 @@ export function FourYearLine({ plan }: { plan: Plan }) {
             to="/plan"
             search={{ semester: termId }}
             onClick={() => crossLinkClicked("schedule", "plan")}
-            className="inline-flex min-h-11 items-center gap-1 text-muted underline underline-offset-2 hover:text-fg md:min-h-0"
+            // Every "View …" link one way: the product's mark and medium words,
+            // no underline (docs/DESIGN.md §7.9; review round 21).
+            className="inline-flex min-h-11 items-center gap-2 font-medium text-fg md:min-h-7"
           >
             <IntegrationLabel product="plan" />
           </Link>

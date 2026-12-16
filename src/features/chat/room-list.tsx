@@ -148,8 +148,9 @@ export function RoomList({
         size="panel"
         title="Your classes"
         status={<RoomsFrom />}
-        // The room's header beside it is as tall: one hairline across.
-        className="md:min-h-14"
+        // The kit's 48px panel header, as the room's beside it and every
+        // other product's: one hairline across the frame (review round 21:
+        // 56px here put Chat's rule 7px under Schedule's and Plan's).
       />
       <PanelBody>
         {status === "loading" ||
@@ -228,7 +229,9 @@ function CourseGroup({
     >
       <GroupHeader
         className={cn(
-          "max-md:mt-0 max-md:border-t-0",
+          // On the card's own fill: the page's colour here made the head a
+          // band and every room under it read as filled (review round 21).
+          "max-md:mt-0 max-md:border-t-0 max-md:bg-transparent",
           RADIUS.denseContainerTopPhone,
         )}
         headingLevel={3}

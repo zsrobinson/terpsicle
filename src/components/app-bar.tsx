@@ -272,8 +272,6 @@ export function AppBar({
         <div
           // Measured by the scheduler's bar (~/features/schedule/bar-room).
           data-bar-menu=""
-          // The start, where the product tabs fold (the gate's `frame-same`).
-          data-frame-region="start"
           className={cn(
             "flex shrink-0",
             compact ? null : NARROW,

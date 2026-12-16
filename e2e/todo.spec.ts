@@ -138,7 +138,9 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
 
   // The first visit: the empty week, what lands there, and its two ways in.
   await expect(page.getByText(/^Connect ELMS to see what's due/)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
+  // The week's range: "Sep 28 – Oct 4", or a phone's "Dec 14–20" within a
+  // month.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\d ?– ?\w/);
   await expect(elms(page)).toContainText("ELMS isn't connected");
   await axe(page, "first visit");
 
@@ -239,7 +241,9 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
 
   // An old link to the month or the list opens the week.
   await page.goto("/todo?view=month");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
+  // The week's range: "Sep 28 – Oct 4", or a phone's "Dec 14–20" within a
+  // month.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\d ?– ?\w/);
   await expect(page.getByRole("checkbox").first()).toBeVisible();
 
   // ?day= opens that day's week (the due-tomorrow push links there).

@@ -531,10 +531,11 @@ describe("syncing, in the bar", () => {
     expect(
       await within(bar).findByText("ELMS synced 14 minutes ago"),
     ).toBeVisible();
-    // No sync header in the sidebar: it starts with Add a task.
-    expect(
-      within(sidebar()).getAllByRole("heading", { level: 2 })[0],
-    ).toHaveTextContent("Add task");
+    // No sync header in the sidebar: its panel header names it, and Add a
+    // task comes next (review round 21).
+    const headings = within(sidebar()).getAllByRole("heading", { level: 2 });
+    expect(headings[0]).toHaveTextContent(/^Your tasks$/);
+    expect(headings[1]).toHaveTextContent("Add task");
     const user = userEvent.setup();
     const settings = await openElms(user);
     // Both syncs: ELMS, and the account's own tasks.

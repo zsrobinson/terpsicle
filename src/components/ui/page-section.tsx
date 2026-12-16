@@ -70,11 +70,13 @@ export function PageSection({
     >
       <div
         className={cn(
-          // A section narrower than 22rem (a phone at 320) puts the aside
+          // A section narrower than 19rem (a phone at 320) puts the aside
           // under the title rather than squeezing it onto two lines (RULES
           // L4). By the section's width, never its content's, so words
-          // arriving late never move what's below.
-          "flex items-baseline justify-between gap-3 @max-[22rem]/section:flex-col @max-[22rem]/section:items-start @max-[22rem]/section:gap-1",
+          // arriving late never move what's below. Not 22rem: Home's side
+          // column (about 342px) then set its "View …" under the title while
+          // the main column set it beside (review round 21).
+          "flex items-baseline justify-between gap-3 @max-[19rem]/section:flex-col @max-[19rem]/section:items-start @max-[19rem]/section:gap-1",
           // A phone puts the aside under the larger title, not beside it.
           size === "display" &&
             "max-sm:flex-col max-sm:items-start max-sm:gap-1",

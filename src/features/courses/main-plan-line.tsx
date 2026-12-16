@@ -1,10 +1,9 @@
-import { cn } from "cn";
 import { termLabel } from "~/core/catalog/terms";
 import { makeMainPlan, openPlan } from "~/features/schedule/actions";
 import { planLabel } from "~/features/schedule/plan-label";
 import { type CurrentPlan, useHasDrafts, useMainPlan } from "~/state/hooks";
+import { Badge } from "~/ui/badge";
 import { Button } from "~/ui/button";
-import { RADIUS } from "~/ui/radius";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -29,30 +28,19 @@ export function PlanHeading({
   current: Pick<CurrentPlan, "source" | "plan">;
 }) {
   const standing = useStanding(current);
-  // Its badges are the status line's own 16px, so a panel header with one
-  // sets its title where every other panel's sits (review round 6: 1px).
+  // The kit's Badge, neutral like the bar's "Next" (docs/RULES.md, K4):
+  // a status, never the product's hue, which read as an error beside the
+  // name (review round 21). The main schedule keeps its mark.
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="truncate">{planLabel(current)}</span>
       {standing?.isMain ? (
-        <span
-          className={cn(
-            "inline-flex h-4 shrink-0 items-center gap-1 border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs leading-none",
-            RADIUS.control,
-          )}
-        >
+        <Badge className="font-normal">
           <MainPlanMark className="size-1.5" />
           Main schedule
-        </span>
+        </Badge>
       ) : standing ? (
-        <span
-          className={cn(
-            "inline-flex h-4 shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs leading-none",
-            RADIUS.control,
-          )}
-        >
-          Draft
-        </span>
+        <Badge className="font-normal text-muted">Draft</Badge>
       ) : null}
     </span>
   );

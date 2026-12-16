@@ -22,18 +22,18 @@ describe("syncToast", () => {
     });
     expect(syncToast(firstSignIn({ uploaded: 1, fromAccount: 3 }))).toEqual({
       title: "Your schedule is saved to your account",
-      description: "Your account's 3 other schedules are here too.",
+      description: "Your account's 3 other schedules are on this device too.",
     });
     expect(syncToast(firstSignIn({ fromAccount: 1 }))).toEqual({
-      title: "Your account's schedule is here",
+      title: "Your account's schedule is on this device now",
     });
     // Once "your", not twice ("Your 7 schedules from your account are here").
     expect(syncToast(firstSignIn({ fromAccount: 7 }))).toEqual({
-      title: "Your account's 7 schedules are here",
+      title: "Your account's 7 schedules are on this device now",
     });
     expect(syncToast(firstSignIn({ uploaded: 3, fromAccount: 1 }))).toEqual({
       title: "Your 3 schedules are saved to your account",
-      description: "Your account's other schedule is here too.",
+      description: "Your account's other schedule is on this device too.",
     });
     expect(
       syncToast(
@@ -62,7 +62,7 @@ describe("syncToast", () => {
       title:
         "Schedule A from this device is saved as Schedule A (copy) (and 1 more the same way)",
       description:
-        "Your account had a different version, and you have both now. Your account's other schedule is here too.",
+        "Your account had a different version, and you have both now. Your account's other schedule is on this device too.",
     });
   });
 
@@ -90,13 +90,13 @@ describe("syncToast", () => {
         }),
       )?.description,
     ).toBe(
-      "Your account's 2 other schedules and its four-year plan are here too.",
+      "Your account's 2 other schedules and its four-year plan are on this device too.",
     );
     expect(
       syncToast(
         firstSignIn({ fourYear: { uploaded: 0, fromAccount: 1, open: null } }),
       ),
-    ).toEqual({ title: "Your account's four-year plan is here" });
+    ).toEqual({ title: "Your account's four-year plan is on this device now" });
     expect(
       syncToast(
         firstSignIn({
@@ -140,7 +140,7 @@ describe("syncToast", () => {
           },
         }),
       ),
-    ).toEqual({ title: "Your account's four-year plan is here" });
+    ).toEqual({ title: "Your account's four-year plan is on this device now" });
     // This device's went up under its own name; the account's is open.
     expect(
       syncToast(

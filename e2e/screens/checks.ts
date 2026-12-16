@@ -360,10 +360,8 @@ export async function layoutShifts(page: Page): Promise<Finding[]> {
 
 /**
  * The frame's parts that `frame-same` holds still: the bar, its start (the
- * wordmark and product tabs, or the product menu where the bar folds them:
- * the busy scheduler's bar folds them before its cheaper parts, docs/RULES.md
- * L6, so the start's place holds across products, not its form) and the
- * account cluster at its end (docs/PRODUCT-MODEL.md §2.2).
+ * wordmark and product tabs, from 1100px) and the account cluster at its
+ * end (docs/PRODUCT-MODEL.md §2.2).
  */
 export const FRAME_REGIONS = {
   bar: '[data-slot="app-bar"]',
@@ -371,6 +369,17 @@ export const FRAME_REGIONS = {
   account: '[data-slot="account-cluster"]',
 } as const;
 export type FrameRegion = keyof typeof FRAME_REGIONS;
+
+/**
+ * Across products the start is the product tabs or, where a busy bar folds
+ * them, the product menu in their place: its place holds, not its form
+ * (docs/decisions.md, round 21). First paint against settled keeps the
+ * tabs alone, as before.
+ */
+export const ACROSS_FRAME_REGIONS: Record<FrameRegion, string> = {
+  ...FRAME_REGIONS,
+  start: '[data-frame-region="start"], [data-slot="app-bar"] [data-bar-menu]',
+};
 
 /** A region's box in CSS pixels, whole; null where it isn't drawn. */
 export type RegionBox = { x: number; y: number; w: number; h: number };
@@ -412,8 +421,13 @@ export function measureFrame(regions: Record<string, string>): {
   > = {};
   for (const [region, selector] of Object.entries(regions)) {
     // The first that's drawn: the start is the product tabs or, where the
-    // bar folds them, the product menu in their place.
+    // bar folds them, the product menu in their place. Below md the start
+    // isn't the frame's (the tabs never show there), so the phone's menu,
+    // which a public page draws at its own place, is left out.
     const r = [...document.querySelectorAll(selector)]
+      .filter(
+        (el) => window.innerWidth >= 768 || !el.matches("[data-bar-menu]"),
+      )
       .map((el) => el.getBoundingClientRect())
       .find((box) => box.width > 0 && box.height > 0);
     boxes[region] =

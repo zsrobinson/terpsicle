@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MetaSep, PanelNote } from "~/components/panel";
+import { PanelNote } from "~/components/panel";
 import { PHRASE_LINE_PX, PhraseLine } from "~/components/phrase-line";
 import type { FitContext } from "~/core/fit";
 import type { NotOfferedMatch } from "~/core/history/offered";
@@ -814,25 +814,36 @@ function ResultSummaryLine({
     case "none":
       return "No sections this term";
     case "some":
-      return sectionCountWords(summary.sections, summary.fit);
+      return (
+        <PhraseLine
+          phrases={sectionCountWords(summary.sections, summary.fit).split(
+            " · ",
+          )}
+        />
+      );
     case "one": {
       const words = summary.fit ? resultFitWords(summary.fit) : null;
+      // Each meeting and the fit its own phrase, wrapping whole (R-E).
       return (
-        <>
-          {summary.when}
-          {words && summary.fit ? (
-            <>
-              <MetaSep />
-              <span
-                className={
-                  summary.fit.kind === "fits" ? TONE_TEXT.ok : TONE_TEXT.warn
-                }
-              >
-                {words}
-              </span>
-            </>
-          ) : null}
-        </>
+        <PhraseLine
+          phrases={[
+            ...summary.when.split(" · "),
+            ...(words && summary.fit
+              ? [
+                  <span
+                    key="fit"
+                    className={
+                      summary.fit.kind === "fits"
+                        ? TONE_TEXT.ok
+                        : TONE_TEXT.warn
+                    }
+                  >
+                    {words}
+                  </span>,
+                ]
+              : []),
+          ]}
+        />
       );
     }
   }

@@ -80,7 +80,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
         THE_ACCOUNTS,
       );
       const also = accountOnly.words
-        ? `${accountOnly.words} ${accountOnly.many ? "are" : "is"} here too.`
+        ? `${accountOnly.words} ${accountOnly.many ? "are" : "is"} on this device too.`
         : "";
 
       // Something of this device's was saved under a new name: that's the
@@ -115,7 +115,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
       );
       if (fromAccount.words)
         return {
-          title: `${fromAccount.words} ${fromAccount.many ? "are" : "is"} here`,
+          title: `${fromAccount.words} ${fromAccount.many ? "are" : "is"} on this device now`,
         };
       return null;
     }

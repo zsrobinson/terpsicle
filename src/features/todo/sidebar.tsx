@@ -22,6 +22,7 @@ import { Button } from "~/ui/button";
 import { useCelebrate } from "~/ui/celebrate";
 import type { ConfettiColor, ConfettiSize } from "~/ui/confetti";
 import { ListRow } from "~/ui/list-row";
+import { PageHeader } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { ScheduleLink } from "./calendar";
@@ -602,6 +603,9 @@ export function TodoSidebar({
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
+      {/* The kit's 48px panel header, as every workbench's sidebar opens
+          (docs/RULES.md, L5; review round 21: Todo's opened on a band). */}
+      <PageHeader size="panel" title="Your tasks" />
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone
             asks over the week (./phone-week). */}
