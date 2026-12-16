@@ -30,17 +30,19 @@ export function PlanHeading({
   const standing = useStanding(current);
   // The kit's Badge, neutral like the bar's "Next" (docs/RULES.md, K4):
   // a status, never the product's hue, which read as an error beside the
-  // name (review round 21). The main schedule keeps its mark.
+  // name (review round 21). The main schedule keeps its mark. At 16px, the
+  // status line's height, so a panel header with one sets its title where
+  // every other panel's sits (review round 6; e2e/panels.spec.ts).
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="truncate">{planLabel(current)}</span>
       {standing?.isMain ? (
-        <Badge className="font-normal">
+        <Badge className="h-4 px-1.5 font-normal">
           <MainPlanMark className="size-1.5" />
           Main schedule
         </Badge>
       ) : standing ? (
-        <Badge className="font-normal text-muted">Draft</Badge>
+        <Badge className="h-4 px-1.5 font-normal text-muted">Draft</Badge>
       ) : null}
     </span>
   );
