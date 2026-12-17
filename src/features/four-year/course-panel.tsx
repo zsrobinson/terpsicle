@@ -20,8 +20,8 @@ import type { Course, CourseCode } from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
 import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
-import { campusTimeWords } from "~/core/words";
 import { CourseDetails } from "~/features/course-details/course-details";
+import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import {
   useOfferingHistory,
   useOfferingHistoryStatus,
@@ -428,9 +428,12 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
       }
       action={action}
       aside={<InYourPlan code={code} placed={placed} mine={mine} />}
+      // Schedule's foot, words and times alike: "Seats as of Sep 24" and,
+      // while details may be behind, "Check Testudo" (review round 24:
+      // "Spring 2027's seats as of Sep 24 at 10:30 PM" here).
       seatsFoot={
         facts.term && facts.seatsAsOf ? (
-          <SeatsAsOf termName={facts.term.name} asOf={facts.seatsAsOf} />
+          <SeatsFreshnessRow termId={facts.term.id} course={code} />
         ) : null
       }
       wrapFacts={(card) =>
@@ -538,30 +541,6 @@ function InYourPlan({
         </Fact>
       ) : null}
     </dl>
-  );
-}
-
-/** "Spring 2027's seats as of 2:10 PM": the facts card's foot. */
-function SeatsAsOf({ termName, asOf }: { termName: string; asOf: string }) {
-  // The words move from "2:10 PM" to "yesterday at 2:10 PM" overnight.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  const at = campusTimeWords(asOf, now);
-  return (
-    <WithTooltip
-      label={`Testudo's own seat counts for ${termName}, from ${at}`}
-    >
-      <p
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
-        tabIndex={0}
-        className="px-3 py-1.5 text-muted text-xs outline-none focus-visible:bg-hover"
-      >
-        {termName}'s seats as of {at}
-      </p>
-    </WithTooltip>
   );
 }
 

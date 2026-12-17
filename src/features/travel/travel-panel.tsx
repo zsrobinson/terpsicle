@@ -262,11 +262,16 @@ export function ConnectionRow({
           {c.walkMinutes !== null ? (
             <>
               <MetaSep />
+              {/* The day list's words for the same walk (review round 24:
+                  "8 min walk · 10 min gap" under "~8 min walk · 10 min
+                  between"). */}
+              <span aria-hidden="true">~</span>
+              <span className="sr-only">About </span>
               {c.walkMinutes} min walk
             </>
           ) : null}
           <MetaSep />
-          {formatDuration(c.gapMinutes)} gap
+          {formatDuration(c.gapMinutes)} between
         </span>
       </button>
     </ListRow>

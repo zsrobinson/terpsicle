@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { PanelFooter, SectionHeader } from "~/components/panel";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
+import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -28,15 +29,15 @@ export function DegreeAuditNote() {
   return (
     <p className="text-muted text-xs">
       Terpsicle doesn't check your major's requirements.{" "}
+      {/* A way off the site names it and wears the arrow, as "Check
+          Testudo" does (review round 24). */}
       <WithTooltip label="UMD's degree audit, in a new tab">
-        <a
+        <OutsideLink
           href={UACHIEVE_URL}
-          target="_blank"
-          rel="noreferrer"
           className="text-fg underline underline-offset-2"
         >
-          Your degree audit does.
-        </a>
+          Check it in UAchieve
+        </OutsideLink>
       </WithTooltip>
     </p>
   );

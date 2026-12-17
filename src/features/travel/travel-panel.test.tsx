@@ -68,7 +68,7 @@ describe("Travel tab", () => {
     });
     expect(tight).toHaveLength(1);
     expect(tight[0]).toHaveTextContent(
-      "MWF · ESJ → CSI · 8 min walk · 10 min gap",
+      "MWF · ESJ → CSI · ~About 8 min walk · 10 min between",
     );
     // The tight one comes first, with its status on the right.
     const rows = within(back).getAllByRole("listitem");
@@ -94,7 +94,7 @@ describe("Travel tab", () => {
       within(apart).getByRole("button", {
         name: /^CMSC330 to ECON200, Tue and Thu: Plenty of time/,
       }),
-    ).toHaveTextContent("3 hr 15 min gap");
+    ).toHaveTextContent("3 hr 15 min between");
     expect(apart).toHaveTextContent("Over 30 min · not on the calendar");
   });
 
