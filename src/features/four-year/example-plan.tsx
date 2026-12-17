@@ -163,7 +163,7 @@ export function ExamplePlan({ first }: { first: TermId }) {
               i > 1 && "max-sm:hidden",
             )}
           >
-            <p className="flex items-baseline gap-2 px-3 pt-2.5 pb-1">
+            <p className="flex items-baseline gap-2 px-3 pt-3 pb-1">
               <span className="emph-heading">{fourYearTermLabel(term)}</span>
               <span className="tnum ml-auto text-muted text-xs">
                 {credits} cr
