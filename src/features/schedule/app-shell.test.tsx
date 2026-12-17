@@ -255,11 +255,17 @@ describe("AppShell", () => {
     // leaves them room, the number (when there's one) where it doesn't
     // (review round 18: from 1536px by width alone, "7" beside 239px of
     // empty bar at 1280). The words are its name.
-    const words = Array.from(count.querySelectorAll("span")).find((span) =>
-      /problem/.test(span.textContent ?? ""),
-    );
-    expect(words?.className).toContain("[:root[data-bar-crowd~='2']_&]:hidden");
-    expect(words?.className).not.toContain("2xl");
+    // The button can be named before its words' span draws (a busy runner,
+    // main's CI on a9516bf7 and #433's): waited for, not read at once.
+    const words = await waitFor(() => {
+      const span = Array.from(count.querySelectorAll("span")).find((s) =>
+        /problem/.test(s.textContent ?? ""),
+      );
+      expect(span).toBeDefined();
+      return span as HTMLSpanElement;
+    });
+    expect(words.className).toContain("[:root[data-bar-crowd~='2']_&]:hidden");
+    expect(words.className).not.toContain("2xl");
     for (const span of count.querySelectorAll("span"))
       if (/^\d+$/.test(span.textContent ?? ""))
         expect(span.className.split(" ")).toContain(
