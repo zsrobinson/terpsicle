@@ -110,47 +110,33 @@ export const EXAMPLE_SEMESTERS: readonly (readonly ExampleBlock[])[] = [
   ],
 ];
 
+/**
+ * A course as the board draws it, read-only: one line, its dot, its code,
+ * its title muted, its credits at the end; no box of its own (review, final
+ * round: the example drew cards inside the semester's card, which the board
+ * it previews never does).
+ */
 function Block({ block }: { block: ExampleBlock }) {
   return (
-    <li
-      className={cn(
-        "space-y-0.5 border bg-raised px-2 py-1.5",
-        RADIUS.row,
-        block.kind === "placeholder"
-          ? "border-hairline-strong border-dashed"
-          : "border-hairline",
-      )}
-    >
-      <span className="flex items-baseline gap-2">
-        <span className="min-w-0 truncate font-semibold">
-          {block.kind === "course" ? (
-            <span className="ident">{block.code}</span>
-          ) : (
-            <>
-              Any <span className="ident">{block.code}</span> course
-            </>
-          )}
-        </span>
-        <span className="tnum ml-auto shrink-0 text-muted text-xs">
-          {block.credits} cr
-        </span>
+    <li className="flex h-8 min-w-0 items-center gap-2 px-2 text-xs">
+      <span className="flex w-3.5 shrink-0 justify-center" aria-hidden="true">
+        {block.kind === "course" ? (
+          <span className={cn("size-1.5 bg-faint", RADIUS.dot)} />
+        ) : null}
       </span>
-      <span className="block truncate text-muted text-xs">{block.title}</span>
-      {block.kind === "course" && block.genEds ? (
-        <span className="flex flex-wrap gap-1">
-          {block.genEds.map((code) => (
-            <span
-              key={code}
-              className={cn(
-                "ident border border-hairline px-1 text-2xs text-muted leading-[14px]",
-                RADIUS.control,
-              )}
-            >
-              {code}
-            </span>
-          ))}
-        </span>
-      ) : null}
+      <span className="min-w-0 truncate">
+        {block.kind === "course" ? (
+          <span className="ident font-medium">{block.code}</span>
+        ) : (
+          <span className="font-medium">
+            Any <span className="ident">{block.code}</span> course
+          </span>
+        )}{" "}
+        <span className="text-muted">{block.title}</span>
+      </span>
+      <span className="tnum ml-auto shrink-0 text-muted">
+        {block.credits} cr
+      </span>
     </li>
   );
 }
@@ -177,13 +163,13 @@ export function ExamplePlan({ first }: { first: TermId }) {
               i > 1 && "max-sm:hidden",
             )}
           >
-            <p className="flex items-baseline gap-2 px-2 pt-2 pb-1.5">
+            <p className="flex items-baseline gap-2 px-3 pt-2.5 pb-1">
               <span className="emph-heading">{fourYearTermLabel(term)}</span>
               <span className="tnum ml-auto text-muted text-xs">
-                {blocks.length} courses · {credits} cr
+                {credits} cr
               </span>
             </p>
-            <ul className="flex flex-col gap-1 px-1.5 pb-1.5">
+            <ul className="flex flex-col px-1 pb-1.5">
               {blocks.map((block, k) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a semester can hold the same placeholder twice
                 <Block key={k} block={block} />
