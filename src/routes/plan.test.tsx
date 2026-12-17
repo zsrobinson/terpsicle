@@ -908,18 +908,19 @@ describe("the semesters, a year to a row", () => {
     ).toEqual(["202608", "202701"]);
   });
 
-  it("shows a winter or summer only with a course, and adds one from the year's menu", async () => {
+  it("shows a winter or summer only with a course, and adds one from its button beside the year (the owner, Dec 9)", async () => {
     await seed(PLAN);
     const user = renderPlan();
     const year = await screen.findByRole("region", {
       name: "Year 2, 2026–27",
     });
     expect(within(year).queryByRole("region", { name: /^Winter/ })).toBeNull();
+    // Small real buttons beside the year's name, one per term it can add.
+    expect(
+      within(year).getByRole("button", { name: "Add Summer 2027" }),
+    ).toHaveTextContent("Summer");
     await user.click(
-      within(year).getByRole("button", { name: "Year 2 options" }),
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Add Winter 2027" }),
+      within(year).getByRole("button", { name: "Add Winter 2027" }),
     );
     // Search adds to it, and the card stands in its place meanwhile.
     await waitFor(() =>
