@@ -31,12 +31,10 @@ describe("listedProducts", () => {
 describe("productLink", () => {
   const reviews = PRODUCTS[1];
 
-  it("sends the purple tab to PlanetTerp while our Reviews pages are off", () => {
+  it("keeps the purple tab in the app while our Reviews pages are off: the thin page (the owner, Dec 9)", () => {
     expect(productLink(reviews, { reviewsPages: false }, "schedule")).toEqual({
-      href: "https://planetterp.com",
-      outside: true,
-      hint: "On PlanetTerp",
-      tooltip: "Reviews on PlanetTerp. Opens in a new tab.",
+      href: "/reviews",
+      outside: false,
     });
   });
 
