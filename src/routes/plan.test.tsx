@@ -18,7 +18,6 @@ import {
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChunkLoadError } from "~/components/panel-load-boundary";
 import { LOCAL_DB_NAME } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
@@ -29,10 +28,7 @@ import {
   validDocs,
   whenSaved,
 } from "~/features/four-year/store";
-import {
-  PLAN_BOARD_ID,
-  PLAN_SIDEBAR_ID,
-} from "~/features/four-year/workbench-store";
+import { PLAN_SIDEBAR_ID } from "~/features/four-year/workbench-store";
 import {
   resetSyncedPrefsForTests,
   syncedPrefs,
@@ -57,7 +53,6 @@ import { TerpsicleDb } from "~/state/db";
 import { termsQuery } from "~/state/query/catalog";
 import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
-import { locationWith } from "~/state/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { Route } from "./plan";
@@ -211,7 +206,7 @@ afterEach(() => {
 });
 
 describe("the first visit", () => {
-  it("offers a sample and the transcript, from the semester you pick, and Empty semesters is the first sample", async () => {
+  it("offers empty semesters and the transcript, from the semester you pick", async () => {
     const user = renderPlan();
     expect(
       await screen.findByRole("heading", {
@@ -219,7 +214,7 @@ describe("the first visit", () => {
         name: "Start your four-year plan",
       }),
     ).toBeVisible();
-    for (const name of ["Start from a sample", "Import your transcript"])
+    for (const name of ["Start your plan", "Import your transcript"])
       expect(screen.getByRole("button", { name })).toBeVisible();
     expect(screen.queryByText("Coming next")).toBeNull();
     const started = screen.getByLabelText("I started at UMD in");
@@ -232,20 +227,12 @@ describe("the first visit", () => {
     await user.click(started);
     await user.click(await screen.findByRole("option", { name: "Fall 2025" }));
     expect(example).toHaveTextContent(/^ExampleFall 2025/);
-    await user.click(
-      screen.getByRole("button", { name: "Start from a sample" }),
-    );
-    // Empty semesters is the first in Samples' list.
-    const list = await screen.findByRole("list", { name: "By major" });
-    const [empty] = within(list).getAllByRole("button");
-    expect(empty).toHaveTextContent("Empty semesters");
-    await user.click(empty as HTMLElement);
-    await user.click(screen.getByRole("button", { name: "Use this sample" }));
+    // Empty semesters, and Search to fill them (sample plans are gone).
+    await user.click(screen.getByRole("button", { name: "Start your plan" }));
 
     expect(await screen.findByText("My plan")).toBeVisible();
-    // The button went away with the Samples view: focus lands on the semesters.
     await waitFor(() =>
-      expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
+      expect(router.state.location.pathname).toBe("/plan/search"),
     );
     // The semesters are drawn once the term list has had its say.
     for (const term of ["Before UMD", "Fall 2025", "Spring 2029"])
@@ -272,21 +259,17 @@ describe("the first visit", () => {
 });
 
 describe("the first visit's ways in", () => {
-  it("lands focus on the view they open, and Use this sample on the semesters", async () => {
+  it("lands focus on the view they open", async () => {
     const user = renderPlan();
     await user.click(
-      await screen.findByRole("button", { name: "Start from a sample" }),
+      await screen.findByRole("button", { name: "Start your plan" }),
     );
     await waitFor(() =>
       expect(document.getElementById(PLAN_SIDEBAR_ID)).toHaveFocus(),
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Computer Science" }),
-    );
-    await user.click(screen.getByRole("button", { name: "Use this sample" }));
-    await waitFor(() =>
-      expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
-    );
+    expect(
+      await screen.findByRole("searchbox", { name: "Search courses" }),
+    ).toBeVisible();
   });
 });
 
@@ -1642,40 +1625,12 @@ describe("on a phone", () => {
 
   it("arrives at peek on a link to a view, so the semesters show", async () => {
     await seed(PLAN);
-    renderPlan("/plan/samples");
+    renderPlan("/plan/problems");
     const { content } = await drawer();
     expect(content).toHaveAttribute("data-snap", "peek");
     expect(
-      screen.getByRole("button", { name: "Samples. Raise the panel" }),
+      screen.getByRole("button", { name: "Problems. Raise the panel" }),
     ).toBeVisible();
-  });
-
-  it("lowers the drawer onto the semesters once a sample plan is added", async () => {
-    await seed(aFourYear({ firstTermId: "202608" }));
-    const user = renderPlan("/plan/samples");
-    const { content } = await drawer();
-    await user.click(
-      await screen.findByRole("button", { name: "Computer Science" }),
-    );
-    await user.click(screen.getByRole("button", { name: "Use this sample" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
-    expect(content).toHaveAttribute("data-snap", "peek");
-    // At rest it names the tool, and never a figure the semesters show.
-    expect(
-      screen.getByRole("button", { name: "Progress. Raise the panel" }),
-    ).toBeVisible();
-  });
-
-  it("opens the first visit's Samples with the drawer at half, the semesters above it", async () => {
-    const user = renderPlan();
-    await user.click(
-      await screen.findByRole("button", { name: "Start from a sample" }),
-    );
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/plan/samples"),
-    );
-    const { content } = await drawer();
-    expect(content).toHaveAttribute("data-snap", "half");
   });
 
   it("opens the first visit's import as a page of its own, with no drawer", async () => {
@@ -1699,7 +1654,7 @@ describe("the sidebar", () => {
   it.each([
     // The GenEds' count is the summary line's: the view's header is its name.
     ["/plan", "Progress", null],
-    ["/plan/samples", "Samples", /^A major's courses, semester by semester$/],
+    ["/plan/problems", "Problems", null],
   ])(
     "starts %s with its view's one header, and no figure of the summary line's",
     async (path, title, line) => {
@@ -1751,68 +1706,6 @@ describe("the sidebar", () => {
       within(sidebar).getByText(/Terpsicle doesn't check your major's/),
     ).toBeVisible();
     expect(screen.getAllByTestId("plan-credits")).toHaveLength(1);
-  });
-});
-
-describe("the Samples view", () => {
-  it("previews the picked sample on the semesters: its courses as ghosts, and the ones it leaves tagged", async () => {
-    await seed(PLAN);
-    const user = renderPlan("/plan/samples");
-    await user.click(
-      await screen.findByRole("button", { name: "Computer Science" }),
-    );
-    await waitFor(() =>
-      expect(router.state.location.href).toContain("sample=cmsc-2026"),
-    );
-    // Its first semester is the plan's first, empty: filled with ghosts.
-    const fall = column("Fall 2025");
-    await waitFor(() =>
-      expect(fall.querySelectorAll("[data-ghost]").length).toBeGreaterThan(0),
-    );
-    expect(within(fall).getByText("MATH140")).toBeVisible();
-    // Spring 2027 has CMSC351: it stays as it is, said, not faded.
-    const spring = column("Spring 2027");
-    expect(within(spring).getByText("Stays as is")).toBeVisible();
-    expect(spring.querySelectorAll("[data-ghost]")).toHaveLength(0);
-    // Nothing changed yet: leaving Samples leaves the plan as it was.
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/plan"));
-    expect(document.querySelectorAll("[data-ghost]")).toHaveLength(0);
-    expect((await saved())[0]?.entries).toHaveLength(2);
-  });
-
-  it("says the sample plans didn't load, under its header, and Try again loads them", async () => {
-    await seed(aFourYear({ firstTermId: "202608" }));
-    templateLoads.fail = new Error("The sample files didn't answer");
-    const user = renderPlan("/plan/samples");
-    const view = await screen.findByRole("region", {
-      name: "Sample plans",
-    });
-    expect(
-      await within(view).findByText(/^Something went wrong on our side/),
-    ).toBeVisible();
-    // The router's own error state, not the error's text.
-    expect(screen.queryByText(/didn't answer/)).toBeNull();
-    await user.click(within(view).getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByRole("button", { name: "Computer Science" }),
-    ).toBeVisible();
-  });
-
-  it("reloads the page for a sample file that didn't arrive", async () => {
-    const reload = vi.fn();
-    const location = vi
-      .spyOn(window, "location", "get")
-      .mockReturnValue(locationWith({ reload }));
-    await seed(aFourYear({ firstTermId: "202608" }));
-    templateLoads.fail = new ChunkLoadError(new Error("gone"));
-    const user = renderPlan("/plan/samples");
-    expect(
-      await screen.findByText(/a new version just went out/),
-    ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(reload).toHaveBeenCalledOnce();
-    location.mockRestore();
   });
 });
 

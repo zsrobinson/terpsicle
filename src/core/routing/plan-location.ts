@@ -5,11 +5,10 @@ import type { PlanTab } from "~/core/schema/plan-url";
 // of them. Each view's route names its view in `staticData.planView`, which
 // is how the page knows which one is open.
 
-/** Each view's route. Samples is `templates` in code (CONTEXT.md, "Template"). */
+/** Each view's route. */
 export const PLAN_VIEW_PATHS = {
   progress: "/plan",
   problems: "/plan/problems",
   search: "/plan/search",
-  templates: "/plan/samples",
   import: "/plan/import",
 } as const satisfies Record<PlanTab, string>;

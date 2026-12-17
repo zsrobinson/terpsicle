@@ -14,13 +14,7 @@ test("Progress's credits and pips paint where they stay", async ({
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120");
 
   // Every frame's figures and pips, from the first, on a fresh load.

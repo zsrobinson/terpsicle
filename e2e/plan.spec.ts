@@ -67,12 +67,8 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
 
   // A course, from the semester's own "Add a course".
@@ -209,19 +205,14 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
     await page.goto("/plan");
     const summary = page.getByRole("region", { name: "Plan summary" });
     const start = page.getByRole("button", {
-      name: "Start from a sample",
+      name: "Start your plan",
       exact: true,
     });
-    // A first visit starts the sample; the next ones open it.
+    // A first visit opens the demo plan; the next ones open it.
     await expect(start.or(summary)).toBeVisible({ timeout: 20_000 });
     if (await start.isVisible()) {
       await pageHydrated(page);
-      await start.click();
-      // A full major's, so every figure has its widest words.
-      await page
-        .getByRole("button", { name: "Computer Science", exact: true })
-        .click();
-      await page.getByRole("button", { name: "Use this sample" }).click();
+      await page.goto("/plan?demo=1");
     }
     await expect(summary.getByTestId("plan-credits")).toHaveText(/\d/, {
       timeout: 20_000,
@@ -255,12 +246,8 @@ test("a course already in the plan moves, and Share names the plan", async ({
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
 
   const share = page.getByRole("button", { name: "Share", exact: true });

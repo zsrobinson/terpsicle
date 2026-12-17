@@ -150,13 +150,7 @@ test("Plan's Progress draws one rule between its sections and none inside one", 
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   const genEds = page.getByRole("region", { name: "GenEds", exact: true });
   await expect(genEds).toBeVisible();
   await expect(

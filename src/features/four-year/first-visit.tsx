@@ -1,4 +1,4 @@
-import { FileText, LayoutGrid } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { useState } from "react";
 import { Mark } from "~/components/brand/mark";
 import { defaultFirstTerm } from "~/core/four-year/terms";
@@ -6,7 +6,7 @@ import type { IsoDate } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
 import { EmptyExample } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
-import { createDocForImport, createDocForTemplates } from "./actions";
+import { createDocForImport, createEmptyDoc } from "./actions";
 import { ExamplePlan } from "./example-plan";
 import { FirstTermSelect } from "./first-term-select";
 import type { PlanNav } from "./model";
@@ -47,13 +47,15 @@ export function PlanFirstVisit({
             : "Lay out every semester and watch your credits add up to 120, saved in this browser with nothing to sign up for."
         }
         primary={{
-          label: "Start from a sample",
-          icon: <LayoutGrid aria-hidden="true" />,
-          hint: "A major's courses by semester, or empty semesters to fill yourself",
+          // Empty semesters, and Search to fill them: sample plans are gone
+          // (the owner, Dec 9: "i'd rather you scrap it").
+          label: "Start your plan",
+          icon: <Plus aria-hidden="true" />,
+          hint: "Empty semesters from your first, and Search to add courses",
           onClick: () => {
-            createDocForTemplates(first);
+            createEmptyDoc(first);
             arriveWithDrawerUp();
-            nav.go({ tab: "templates" });
+            nav.go({ tab: "search" });
             focusOnceShown(PLAN_SIDEBAR_ID);
           },
         }}

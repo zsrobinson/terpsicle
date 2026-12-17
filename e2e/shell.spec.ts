@@ -379,13 +379,7 @@ test.describe("desktop", () => {
     test.slow();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/plan");
-    await page
-      .getByRole("button", { name: "Start from a sample", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Computer Science", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Use this sample" }).click();
+    await page.goto("/plan?demo=1");
     await expect(
       page.getByText("Added the Computer Science sample plan to 8 semesters"),
     ).toBeVisible();

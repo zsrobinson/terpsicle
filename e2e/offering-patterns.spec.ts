@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { showPlanBoard } from "./plan-drawer";
+import { lowerPlanDrawer, showPlanBoard } from "./plan-drawer";
 import { raiseDrawer } from "./sidebar";
 
 // Offering patterns (docs/decisions.md, "Offering patterns from the
@@ -104,18 +104,18 @@ test("Plan notes a spring-only course in a fall, and moves it", async ({
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  // It opens Search; a phone lowers the drawer onto the semesters.
+  if (isMobile) await lowerPlanDrawer(page);
   // Both semesters are light already, so moving makes no new problem and
   // the Move is offered.
   await add(page, isMobile, "Fall 2027", "CMSC452");
   await add(page, isMobile, "Spring 2028", "CMSC434");
 
   await page.goto("/plan/problems");
+  // A phone's drawer rests at peek on arrival (docs/decisions.md).
+  if (isMobile) await raiseDrawer(page);
   // The shared problem list's row (~/components/problem-list).
   const note = page.getByTestId("problem-unlikely-term").filter({
     hasText: "CMSC452 is usually spring only",

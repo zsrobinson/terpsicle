@@ -105,12 +105,8 @@ async function signedInWithPlan(page: Page, user: string) {
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   await addCourse(page, "CMSC351");
   await signIn(page, user);
   await saved(page);
@@ -140,12 +136,8 @@ test("a four-year plan goes up at sign-in, and two devices see each other's edit
   await laptop.getByLabel("I started at UMD in").click();
   await laptop.getByRole("option", { name: "Fall 2025" }).click();
   await laptop
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await laptop
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await laptop.getByRole("button", { name: "Use this sample" }).click();
   await addCourse(laptop, "CMSC351");
   await expect(savedInBrowser(laptop)).toBeVisible();
 
@@ -199,12 +191,8 @@ test("a second device opens the account's four-year plan, and keeps its own as a
   await phone.getByLabel("I started at UMD in").click();
   await phone.getByRole("option", { name: "Fall 2025" }).click();
   await phone
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await phone
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await phone.getByRole("button", { name: "Use this sample" }).click();
   await addCourse(phone, "MATH240");
   await signIn(phone, user);
 

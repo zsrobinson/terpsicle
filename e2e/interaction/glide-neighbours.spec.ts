@@ -82,12 +82,8 @@ async function samplePlan(page: Page) {
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
 }
 
 test("Plan's semester card: one fill from Add a course to its links", async ({

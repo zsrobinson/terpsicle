@@ -6,7 +6,6 @@ import {
   Copy,
   Eraser,
   FileText,
-  LayoutGrid,
   Map as MapIcon,
   Pencil,
   Plus,
@@ -107,14 +106,9 @@ function RenameField({
 }
 
 /**
- * Samples and Import, off the rail (docs/PRODUCT-MODEL.md §2.1): a panel
- * view with Back, and a reading page. The plan's menu is their way in once
- * the plan exists, beside the first visit's.
+ * Import, off the rail (docs/PRODUCT-MODEL.md §2.1): a reading page. The
+ * plan's menu is its way in once the plan exists, beside the first visit's.
  */
-function openSamples(nav: PlanNav): void {
-  nav.go({ tab: "templates", ...CLOSE_DRILL }, { drill: true });
-}
-
 function openImport(nav: PlanNav): void {
   nav.go({ tab: "import", ...CLOSE_DRILL });
 }
@@ -123,22 +117,13 @@ function openImport(nav: PlanNav): void {
 function FillItems() {
   const nav = usePlanNav();
   return (
-    <>
-      <ActionMenuItem
-        icon={<LayoutGrid aria-hidden="true" />}
-        tooltip="A major's courses by semester, to fill your empty semesters"
-        onSelect={() => openSamples(nav)}
-      >
-        Sample plans
-      </ActionMenuItem>
-      <ActionMenuItem
-        icon={<FileText aria-hidden="true" />}
-        tooltip="Add the courses you've taken from Testudo's unofficial transcript"
-        onSelect={() => openImport(nav)}
-      >
-        Import your transcript
-      </ActionMenuItem>
-    </>
+    <ActionMenuItem
+      icon={<FileText aria-hidden="true" />}
+      tooltip="Add the courses you've taken from Testudo's unofficial transcript"
+      onSelect={() => openImport(nav)}
+    >
+      Import your transcript
+    </ActionMenuItem>
   );
 }
 

@@ -157,24 +157,20 @@ async function oneSchedule(page: Page) {
   await settle(page);
 }
 
-/** Plan, from its Computer Science sample. */
+/** Plan, with the Computer Science demo plan (`/plan?demo=1`). */
 async function planPage(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/plan");
   const start = page.getByRole("button", {
-    name: "Start from a sample",
+    name: "Start your plan",
     exact: true,
   });
   const board = page.locator("#plan-board");
-  // A first visit starts the sample; a signed-in one may have a plan.
+  // A first visit opens the demo plan; a signed-in one may have a plan.
   await expect(start.or(board).first()).toBeVisible({ timeout: 30_000 });
   if (await start.isVisible()) {
     await pageHydrated(page);
-    await start.click();
-    await page
-      .getByRole("button", { name: "Computer Science", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Use this sample" }).click();
+    await page.goto("/plan?demo=1");
   }
   await expect(board).toBeVisible({ timeout: 30_000 });
   await settle(page);

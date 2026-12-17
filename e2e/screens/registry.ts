@@ -277,20 +277,13 @@ async function openAccountMenu(page: Page) {
 /** Plan's fixed day (as its specs use): Fall 2026, eight semesters ahead. */
 const PLAN_CLOCK = "2026-09-26T16:00:00Z";
 
-/** The sample plan's credits, in the grid's summary line. */
+/** The demo plan's credits, in the grid's summary line. */
 const sampleCredits = (page: Page) =>
   expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", LOAD);
 
-/** The Computer Science sample plan, picked and used from the first visit. */
+/** The Computer Science demo plan (`/plan?demo=1`). */
 async function samplePlan(page: Page) {
-  await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   await sampleCredits(page);
 }
 
@@ -472,16 +465,12 @@ async function googleButton(page: Page) {
   return button;
 }
 
-/** Plan's sample plan, with a course whose title runs long (GEOL204). */
+/** A new plan with a course whose title runs long (GEOL204). */
 async function longTitlePlan(page: Page) {
   await page.goto("/plan");
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
   await fall.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await fall.getByRole("button", { name: "Add a course to Fall 2026" }).click();
@@ -1267,7 +1256,7 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/plan",
-    state: "sample plan",
+    state: "demo plan",
     kind: "filled",
     path: "/plan",
     clock: PLAN_CLOCK,
@@ -1341,10 +1330,10 @@ export const SCREENS: readonly ScreenState[] = [
     setup: longTitlePlan,
     ready: text(LONG_TITLE),
   },
-  ...(["search", "problems", "samples"] as const).map(
+  ...(["search", "problems"] as const).map(
     (tab): ScreenState => ({
       route: `/plan/${tab}`,
-      state: "sample plan",
+      state: "demo plan",
       kind: "filled",
       path: `/plan/${tab}`,
       clock: PLAN_CLOCK,
@@ -1376,43 +1365,13 @@ export const SCREENS: readonly ScreenState[] = [
       await page.getByRole("searchbox", { name: "Search courses" }).blur();
     },
   },
-  // Samples, a sample picked: its courses as ghosts on the semesters, and
-  // the one the plan already fills tagged "Stays as is".
-  {
-    route: "/plan/samples",
-    state: "previewing a sample",
-    kind: "filled",
-    path: "/plan/samples?sample=cmsc-2026",
-    clock: PLAN_CLOCK,
-    setup: longTitlePlan,
-    ready: async (page) => {
-      await expect(page.getByText("Stays as is").first()).toBeVisible(LOAD);
-      await expect(page.locator("[data-ghost]").first()).toBeAttached(LOAD);
-    },
-  },
-  // Samples from the first visit: nothing picked yet, the drawer at half.
-  {
-    route: "/plan/samples",
-    state: "first visit",
-    kind: "empty",
-    path: "/plan",
-    clock: PLAN_CLOCK,
-    ready: async (page) => {
-      await page
-        .getByRole("button", { name: "Start from a sample", exact: true })
-        .click();
-      await expect(
-        page.getByText("Pick a sample to see it on your semesters."),
-      ).toBeVisible(LOAD);
-    },
-  },
   // Import, a reading page of steps: for a plan that has courses, and for
   // an empty one (the first visit's "Import your transcript", whose click
   // e2e/plan-import.spec.ts follows). Each opens at the page itself, so the
   // capture measures Import's layout, not Plan's on the way there.
   {
     route: "/plan/import",
-    state: "sample plan",
+    state: "demo plan",
     kind: "filled",
     path: "/plan/import",
     clock: PLAN_CLOCK,

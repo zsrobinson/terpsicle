@@ -281,14 +281,7 @@ test("Plan's course rows show the pointer, never grab", async ({
   test.skip(isMobile, "a pointer's cursor, on a desktop");
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
-  await page.goto("/plan");
-  await page.getByLabel("I started at UMD in").click();
-  await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click();
-  await page.locator("[data-sample=cmsc-2026]").click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   const rows = page.locator("li[data-entry-id]");
   await expect(rows.first()).toBeVisible();
   const off = await rows.evaluateAll((lis) =>

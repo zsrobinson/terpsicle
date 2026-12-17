@@ -56,12 +56,10 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  // It opens Search; a phone lowers the drawer onto the semesters.
+  if (isMobile) await lowerPlanDrawer(page);
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
   await add(page, isMobile, "cmsc4xx", "Add CMSC4XX to Spring 2027");
@@ -161,12 +159,10 @@ test("a second visit in the same page fills the empty plan an earlier visit made
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  // It opens Search; a phone lowers the drawer onto the semesters.
+  if (isMobile) await lowerPlanDrawer(page);
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
 

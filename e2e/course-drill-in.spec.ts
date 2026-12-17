@@ -80,12 +80,8 @@ test("a course in Plan opens in Plan's drill-in, and Back returns", async ({
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   const spring = page.getByRole("region", { name: "Spring 2027", exact: true });
   await spring
     .getByRole("button", { name: "Add a course to Spring 2027" })

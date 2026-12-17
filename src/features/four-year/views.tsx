@@ -1,7 +1,6 @@
 import {
   CircleAlert,
   FileText,
-  LayoutGrid,
   LayoutList,
   type LucideIcon,
   Search,
@@ -62,12 +61,6 @@ export const PLAN_VIEWS: readonly PlanToolInfo[] = [
 /** The places off the rail. */
 const OTHER_VIEWS: readonly PlanViewInfo[] = [
   {
-    tab: "templates",
-    label: "Samples",
-    tip: "Sample plans",
-    icon: LayoutGrid,
-  },
-  {
     tab: "import",
     label: "Import",
     tip: "Import your transcript",
@@ -86,7 +79,7 @@ export function planToolShortcut(tab: PlanTab): string | undefined {
   return PLAN_VIEWS.find((v) => v.tab === tab)?.shortcut;
 }
 
-/** Whether a place is a tool on the rail (Samples and Import aren't). */
+/** Whether a place is a tool on the rail (Import isn't). */
 export function isPlanTool(tab: PlanTab): boolean {
   return PLAN_VIEWS.some((v) => v.tab === tab);
 }
@@ -121,7 +114,7 @@ export function PlanView({
   tab: PlanTab;
   /** The header's one line: "1 problem". */
   status?: ReactNode;
-  /** Before the title: a panel view's Back (Samples). */
+  /** Before the title: a panel view's Back. */
   lead?: ReactNode;
   /** Pinned under the body: the panel's one action, or Progress's way out. */
   footer?: ReactNode;

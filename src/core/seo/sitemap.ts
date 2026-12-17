@@ -22,7 +22,7 @@ export interface SitemapEntry {
 
 /**
  * The pages every deploy has, each its canonical URL: a product's views
- * (`/schedule/search`, `/plan/samples`) canonicalize to it (products.ts).
+ * (`/schedule/search`, `/plan/search`) canonicalize to it (products.ts).
  * No `lastModified`: nothing records when one of these last changed in a
  * way a reader would notice, and a deploy date would say they all change
  * every day. The Worker appends Reviews' pages after them

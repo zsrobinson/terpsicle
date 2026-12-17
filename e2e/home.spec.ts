@@ -401,12 +401,8 @@ test("the four-year plan's row is its loaded height from the first frame", async
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
   await page.waitForTimeout(1000);
   await page.addInitScript(() =>
