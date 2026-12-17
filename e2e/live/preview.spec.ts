@@ -210,7 +210,7 @@ test("/ shows the marketing page to a first visit, and /privacy and /terms load"
   ).toBeVisible();
 });
 
-test("our Reviews pages go to PlanetTerp while they're off", async ({
+test("while our Reviews pages are off, /reviews is the thin page and the rest go to PlanetTerp", async ({
   page,
 }) => {
   // REVIEWS_PAGES_ENABLED is unset on previews (wrangler.jsonc), and on
@@ -224,15 +224,21 @@ test("our Reviews pages go to PlanetTerp while they're off", async ({
     flags: { reviewsPages: boolean };
   };
   test.skip(flags.reviewsPages, "This deployment has our Reviews pages on.");
-  // Each address answers a 302 to its PlanetTerp twin, not followed here.
-  for (const [path, to] of [
-    ["/reviews", "https://planetterp.com"],
-    ["/reviews/cmsc351", "https://planetterp.com/course/CMSC351"],
-  ] as const) {
-    const response = await page.request.get(path, { maxRedirects: 0 });
-    expect(response.status(), path).toBe(302);
-    expect(response.headers().location, path).toBe(to);
-  }
+  // The front door stays ours: the thin page in the frame (the owner,
+  // Dec 9: "Make Reviews a thin page inside Terpsicle").
+  const front = await page.goto("/reviews");
+  expect(front?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "Reviews", level: 1 }),
+  ).toBeVisible();
+  // Every other address answers a 302 to its PlanetTerp twin, not followed.
+  const response = await page.request.get("/reviews/cmsc351", {
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(302);
+  expect(response.headers().location).toBe(
+    "https://planetterp.com/course/CMSC351",
+  );
 });
 
 test("the public product pages render and hydrate", async ({ page }) => {
