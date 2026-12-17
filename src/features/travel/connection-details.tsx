@@ -15,6 +15,7 @@ import { formatTime } from "~/core/time";
 import { travelMath, VERDICT_WORDS, verdictMessage } from "~/core/travel";
 import { openTab } from "~/features/schedule/actions";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
+import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
 import { TEXT } from "~/lib/emphasis";
 import { useCampus } from "~/state/data-hooks";
@@ -52,15 +53,20 @@ export function ConnectionDetails() {
   const catalog = useTermCatalog(current?.termId ?? null);
   const connections = usePlanConnections();
   const connection = connections.find((c) => c.id === entry.connectionId);
+  // Gone from the schedule on screen (another schedule opened or made from
+  // here, a fix taken, an old link): the app corrects itself back to the
+  // tool it was opened from, in place, rather than standing on a page that says there's nothing
+  // (the redesign report: a new schedule made from here landed on "This
+  // connection isn't in the schedule anymore").
+  const gone = Boolean(catalog?.complete) && !connection;
+  useEffect(() => {
+    if (gone) goTo({ tab: currentView().tab, drill: null }, { replace: true });
+  }, [gone]);
 
   if (!connection)
     return (
       <PanelBody className="px-4 py-4 text-muted text-xs">
-        {catalog?.complete ? (
-          "This connection isn't in the schedule anymore. It changed when the schedule did."
-        ) : (
-          <DetailsSkeleton />
-        )}
+        <DetailsSkeleton />
       </PanelBody>
     );
   return <Details connection={connection} all={connections} />;

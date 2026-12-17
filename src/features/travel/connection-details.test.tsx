@@ -158,10 +158,11 @@ describe("connection details", () => {
     expect(useUi.getState().previewSection).toBeNull();
   });
 
-  it("says so when the connection left the schedule", async () => {
+  it("goes back to its tool when the connection left the schedule (the redesign report)", async () => {
     await openConnection("M:NOPE100-0101#0>CMSC351-0301#0");
+    await waitFor(() => expect(currentView().drill).toBeNull());
     expect(
-      await screen.findByText(/This connection isn't in the schedule anymore/),
-    ).toBeInTheDocument();
+      screen.queryByText(/isn't in the schedule anymore/),
+    ).not.toBeInTheDocument();
   });
 });
