@@ -114,6 +114,7 @@ Rhea's scale: `--radius: 0.625rem` (the owner's preset `b27GcrRo` has the defaul
 - Settings' Seat alerts row wears a filled bell among outline icons: it's the glossary's "Watching" mark, the one every seat watch wears across the app, so it stays filled (round 23).
 - A tool's panel header in a rail with no facts to give (the scheduler's Travel and Generate, Plan's Progress) keeps its status line's room, so its title sits where every other tool's does and switching tools never moves it (design review r7). Only a header in no tool row centres a lone title (round 23). Never fill that line with a description.
 - Chat's list header says where its rooms come from ("Rooms from Schedule A, your Spring 2027 schedule", its picker for the main schedule; "Rooms you've opened" with none): a fact and a control, not a descriptive subhead (rounds 23 and 24 disagreed; decided round 24).
+- Relative times differ between captures that run at different clocks: Plan's screens run at a fixed Sep 26 (`PLAN_CLOCK`), Schedule's at today, so the same Sep 24 counts read "Seats as of 2 days ago" in one and "Seats as of Sep 24" in the other. Both are `relativeWords` on the same time (round 26).
 - On a busy bar the product tabs fold into the product menu while a quieter product's bar shows them at the same width; the start keeps its place (L6, round 21).
 
 ## Status
