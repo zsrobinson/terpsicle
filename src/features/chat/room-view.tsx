@@ -32,7 +32,7 @@ import {
   typingWords,
   whenWords,
 } from "~/core/chat";
-import { chatRulesSeen, withChatRulesSeen } from "~/core/prefs";
+import { chatRulesSeenNow, withChatRulesSeen } from "~/core/prefs";
 import {
   type ChatMessageId,
   type ChatReportReason,
@@ -99,8 +99,8 @@ function adoptLegacyRulesSeen(): void {
 }
 
 /**
- * Rules shown once per course, the first time you open its chat on any
- * device: "seen" is a synced pref (~/features/prefs), so it follows the
+ * Rules shown once for all of Chat, the first time you open a room on any
+ * device (Got it, or a first post, in any course closes them): "seen" is a synced pref (~/features/prefs), so it follows the
  * account. Null until the account's prefs have been read, so a new device
  * doesn't flash rules you've already closed elsewhere.
  */
@@ -112,7 +112,7 @@ function useRulesSeen(courseCode: CourseCode): {
   const prefs = useSyncedPrefs();
   const settled = useAccountPrefsSettled();
   return {
-    seen: prefs === null || !settled ? null : chatRulesSeen(prefs, courseCode),
+    seen: chatRulesSeenNow(prefs, settled),
     markSeen: () =>
       void saveSyncedPrefs((p) => withChatRulesSeen(p, [courseCode])),
   };
@@ -471,7 +471,7 @@ function useQuotes(
 }
 
 /**
- * "Posting here", the first time you open a course's chat: two plain lines
+ * "Posting here", the first time you open a room: two plain lines
  * over the composer, where you'd post. "Got it" or a first post closes it on
  * every device (a synced pref).
  */
@@ -492,7 +492,7 @@ function PostingHere({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
       </div>
-      <WithTooltip label="Hide this for this course">
+      <WithTooltip label="Hide this in every room">
         <Button
           size="sm"
           variant="outline"
@@ -808,7 +808,13 @@ function Messages({
                 <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
               ))}
               <PanelNote className="py-6 text-center">
-                <p>No messages yet.</p>
+                {/* What to do, where you can (PRODUCT-MODEL §9 item 26;
+                    review round 24): the composer is right under it. */}
+                <p>
+                  {writable
+                    ? "No messages yet. Write the first one below."
+                    : "No messages yet."}
+                </p>
               </PanelNote>
             </>
           ) : (
