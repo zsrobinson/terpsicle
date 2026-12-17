@@ -49,7 +49,6 @@ function Switch({
       className={cn(
         "flex items-center gap-2 text-left transition-colors",
         haptic && "relative",
-        unavailable && "cursor-default",
         className,
       )}
       {...props}

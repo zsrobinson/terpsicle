@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
-import { WithTooltip } from "~/ui/tooltip";
+import { RADIUS } from "~/ui/radius";
 import {
   SETTINGS_SECTIONS,
   type SettingsSection,
@@ -51,8 +53,17 @@ export function SettingsPage() {
     : visibleSections({ signedIn: status === "signed-in", seatAlerts });
   return (
     <SitePage>
-      <PageHeader title="Settings" />
-      <nav aria-label="Settings" aria-busy={status === "loading"}>
+      {/* The page's one h1, for a screen reader: the bar's crumb already
+          says "Settings", and a second title under it said it twice
+          (review round 12). */}
+      <PageHeader title="Settings" className="sr-only" />
+      <nav
+        aria-label="Settings"
+        aria-busy={status === "loading"}
+        // Hover glides from row to row (~/ui/glide).
+        className={GLIDE_GROUP}
+      >
+        <GlideFill />
         <ul className="flex flex-col">
           {sections.map((section) => (
             <li
@@ -78,35 +89,42 @@ const HELD_ROW: Record<SettingsSection["shows"], string | undefined> = {
 
 function SectionRow({ section }: { section: SettingsSection }) {
   const Icon = section.icon;
+  // No tooltip: the name and the line under it say what's there (RULES K3).
   return (
-    <WithTooltip label={section.tooltip}>
-      <Link
-        to={section.path}
-        data-settings-section={section.id}
-        // Rhea's item: inset so the words line up with the column, a
-        // rounded fill on hover and the soft gray where it's the page
-        // you're on, never inverted, and no rules between rows.
-        className="-mx-2 block rounded-lg text-fg transition-colors hover:bg-hover data-[status=active]:bg-accent-soft"
+    <Link
+      to={section.path}
+      data-settings-section={section.id}
+      // Rhea's item: the list's gliding fill on hover, inset like the
+      // heading's rule on both sides, and the same weak fill where it's the
+      // page you're on, its name in medium (RULES C3). No rules between rows.
+      className={cn(
+        "group block text-fg transition-colors data-[status=active]:bg-hover-weak",
+        RADIUS.rowMulti,
+      )}
+    >
+      <ListRow
+        className={cn("mx-0 px-2", RADIUS.rowMulti)}
+        lead={
+          <Icon
+            size={16}
+            aria-hidden="true"
+            fill={section.filled ? "currentColor" : "none"}
+            className="text-muted"
+          />
+        }
+        secondary={<SectionLine id={section.id} />}
+        trail={
+          <ChevronRight size={14} aria-hidden="true" className="text-muted" />
+        }
       >
-        <ListRow
-          className="mx-0 rounded-lg px-2"
-          lead={
-            <Icon
-              size={16}
-              aria-hidden="true"
-              fill={section.filled ? "currentColor" : "none"}
-              className="text-muted"
-            />
-          }
-          secondary={<SectionLine id={section.id} />}
-          trail={
-            <ChevronRight size={14} aria-hidden="true" className="text-muted" />
-          }
+        <span
+          data-section-title=""
+          className="group-data-[status=active]:font-medium"
         >
-          <span className="font-medium">{section.title}</span>
-        </ListRow>
-      </Link>
-    </WithTooltip>
+          {section.title}
+        </span>
+      </ListRow>
+    </Link>
   );
 }
 

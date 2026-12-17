@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { termLabel } from "~/core/catalog/terms";
 import type { StripCell } from "~/core/history/offering-pattern";
+import { RADIUS } from "~/ui/radius";
 
 // An offering pattern at a glance (docs/decisions.md, "Offering patterns
 // from the history"): a course's falls and springs over the window, a
@@ -59,7 +60,8 @@ export function OfferingStrip({
                     : "not on record"
               }`}
               className={cn(
-                "block h-2.5 w-2 rounded-[1px] border",
+                "block h-2.5 w-2 border",
+                RADIUS.mark,
                 cell.state === "offered" &&
                   (quiet ? "border-muted bg-muted" : "border-fg bg-fg"),
                 cell.state === "not-offered" && "border-hairline-strong",

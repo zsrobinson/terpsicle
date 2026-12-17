@@ -1,4 +1,6 @@
-// Plan names: "Plan A", "Plan B", …, "Plan Z", "Plan AA", … and "Copy of X".
+// Schedule names (the owner, 2026-12-10: "schedules" in Schedule):
+// "Schedule A", "Schedule B", …, "Schedule Z", "Schedule AA", … and
+// "Copy of X". Names saved before then ("Plan A") stay as they are.
 
 /** Max plan name length, matching `PlanNameSchema`. */
 export const PLAN_NAME_MAX = 60;
@@ -15,16 +17,16 @@ function letters(n: number): string {
   return s;
 }
 
-/** The first "Plan <letters>" not already taken in the term. */
+/** The first "Schedule <letters>" not already taken in the term. */
 export function nextPlanName(taken: Iterable<string>): string {
   const names = new Set(taken);
   for (let i = 0; ; i++) {
-    const name = `Plan ${letters(i)}`;
+    const name = `Schedule ${letters(i)}`;
     if (!names.has(name)) return name;
   }
 }
 
-/** "Copy of Plan A", then "Copy of Plan A 2", … trimmed to fit. */
+/** "Copy of Schedule A", then "Copy of Schedule A 2", … trimmed to fit. */
 export function copyName(source: string, taken: Iterable<string>): string {
   const names = new Set(taken);
   const base = `Copy of ${source}`;

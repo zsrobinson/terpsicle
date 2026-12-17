@@ -13,6 +13,10 @@ import { liveToasts } from "./toasts";
 // and staying closed; an empty device's one way in; and signed in, this
 // week's deadlines by class, checked off with Undo.
 
+// Home reads the person's own clock (review r10: one today with the
+// scheduler), so these run as a student in College Park, on New York's.
+test.use({ timezoneId: "America/New_York" });
+
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -85,7 +89,7 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
     "No schedule for Fall 2026 on this device.",
   );
   const next = section(page, "Spring 2027 Next");
-  await expect(next).toContainText("Plan A");
+  await expect(next).toContainText("Schedule A");
   await expect(next).toContainText(/\d+ courses · \d+ credits/);
   await expect(next).toContainText(/\d+ problems?|No problems/);
   // Todo and Chat need an account: one callout says what signing in adds,
@@ -110,16 +114,49 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and one
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   expect(new Set(tops).size).toBe(3);
 
-  // No product is current on Home: Home is (the desktop sidebar's).
+  // No product is current on Home: Home is, the bar's wordmark (its link
+  // to Home) from md, where the products are tabs beside it.
   await expect(
     page
       .getByRole("navigation", { name: "Products" })
       .locator("[aria-current=page]")
       .filter({ visible: true }),
-  ).toHaveText(isMobile ? [] : ["Home"]);
+  ).toHaveCount(0);
+  if (!isMobile)
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("link", { name: /Terpsicle/ })
+        .filter({ visible: true })
+        .first(),
+    ).toHaveAttribute("aria-current", "page");
 
-  await next.getByRole("link", { name: /^Plan A/ }).click();
+  await next.getByRole("link", { name: /^Schedule A/ }).click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
+});
+
+// Home's count is the bar's: the same problems from the same inputs, the
+// walks between buildings included (review round 12: Home said 14 where
+// the bar said 18; it counted Next without the campus map).
+test("Next's problem count is the scheduler's", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-28T13:00:00Z"));
+  await withDemoPlans(page);
+  const words = /^\d+ problems?$|^No problems$/;
+  const bar = page
+    .getByRole("banner")
+    .getByRole("button", { name: words })
+    .filter({ visible: true })
+    .first();
+  await expect(bar).toBeVisible();
+  // Settled: the walks between buildings in.
+  await page.waitForTimeout(1500);
+  const barCount = await bar.getAttribute("aria-label");
+  await page.goto("/home");
+  const next = section(page, "Spring 2027 Next");
+  await expect(next.getByText(words)).toHaveText(barCount ?? "");
+  // And it stays so: no smaller number first, no change after.
+  await page.waitForTimeout(1500);
+  await expect(next.getByText(words)).toHaveText(barCount ?? "");
 });
 
 test("in the term: today's classes, the next one marked, with the walk between buildings", async ({
@@ -153,7 +190,7 @@ test("in the term: today's classes, the next one marked, with the walk between b
   );
   // Next is Fall 2027, which the demo has no plan for: its section says so.
   await expect(section(page, "Fall 2027 Next")).toContainText(
-    "No plan for Fall 2027 yet.",
+    "No schedule for Fall 2027 yet.",
   );
 });
 
@@ -208,6 +245,9 @@ test("phone: one column, Now first, then Next", async ({ page, isMobile }) => {
 });
 
 test("the wordmark goes Home, from any product", async ({ page, isMobile }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   test.skip(isMobile, "phones reach Home from the tab bar");
   for (const path of ["/reviews", "/todo"]) {
     await page.goto(path);
@@ -345,4 +385,259 @@ test("signed in: this week by class, checked off with Undo", async ({
     column(page, "now").locator('[data-slot="empty-state"]'),
   ).toBeVisible();
   await expect(callout(page, "sign-in")).toHaveCount(0);
+});
+
+test("the four-year plan's row is its loaded height from the first frame", async ({
+  page,
+}) => {
+  // Review round 18: signed in at 1280, "104 of 120 credits" over its bar
+  // came 26px tall where a 12px placeholder was, the row moving 7px, and
+  // "No problems" came 106px wide where its placeholder was 96.
+  test.slow();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withDemoPlans(page);
+  // A four-year plan on this device, from Plan's empty sample.
+  await page.goto("/plan");
+  await page.getByLabel("I started at UMD in").click();
+  await page.getByRole("option", { name: "Fall 2025" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Empty semesters", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Use this sample" }).click();
+  await expect(page.getByRole("button", { name: /^My plan/ })).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  // The catalog a while after the first frame, as a slow connection has it.
+  await page.route("**/data/**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: Record<string, string[]> = {};
+    (window as unknown as { __rows: typeof seen }).__rows = seen;
+    const look = () => {
+      for (const name of ["Four-year plan", "Spring 2027 Next"]) {
+        const section = [...document.querySelectorAll("section")].find((s) =>
+          s.querySelector("h2, h3")?.textContent?.trim().startsWith(name),
+        );
+        const row = section?.querySelector("li");
+        if (!row) continue;
+        const r = row.getBoundingClientRect();
+        const trail = row.lastElementChild?.getBoundingClientRect();
+        // Its height and its trail's: their words' width is the figure's.
+        const now = `${Math.round(r.height)} ${trail ? Math.round(trail.height) : 0}`;
+        seen[name] ??= [];
+        const list = seen[name];
+        if (list.at(-1) !== now) list.push(now);
+      }
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/home");
+  await expect(section(page, "Four-year plan")).toContainText(/credits/, {
+    timeout: 15_000,
+  });
+  await expect(section(page, "Spring 2027 Next")).toContainText(
+    /\d+ problems?|No problems/,
+  );
+  await page.waitForTimeout(500);
+  const rows = await page.evaluate(
+    () => (window as unknown as { __rows: Record<string, string[]> }).__rows,
+  );
+  expect(rows["Four-year plan"], "the four-year plan's row").toHaveLength(1);
+});
+
+test("from 1024px the bar's end is one width whatever the bar has folded", async ({
+  page,
+}) => {
+  // Screens, round 18: "/home · offline · desktop · light" had the bar's end
+  // grow 77px at 407 ms. The first paint folded Sign in's word (fold 6) and
+  // the account's place took the icon's width, then the bar had the room and
+  // it took the word's. From 1024px Sign in keeps its word (R-E's primary
+  // action), so no fold the bar comes to can move the end.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The account never answers: its place stays held.
+  await page.route("**/api/me*", () => new Promise(() => {}));
+  await page.goto("/home");
+  const end = page.locator("[data-bar-end]").first();
+  await expect(page.getByTestId("account-placeholder")).toBeVisible();
+  const widthWith = (crowd: string | null) =>
+    end.evaluate((el, crowd) => {
+      const root = document.documentElement;
+      if (crowd === null) root.removeAttribute("data-bar-crowd");
+      else root.setAttribute("data-bar-crowd", crowd);
+      return Math.round(el.getBoundingClientRect().width);
+    }, crowd);
+  const open = await widthWith(null);
+  expect(await widthWith("6")).toBe(open);
+  expect(await widthWith("1 2 3 6")).toBe(open);
+});
+
+test("a first visit's bar end holds still when the account's first ask fails", async ({
+  page,
+}) => {
+  // Screens, CI (round 18): "/home · empty · phone · dark" had the bar's end
+  // go 28 → 60px at 475 ms. On a busy server /api/me's first ask failed: a
+  // first visit then counted as signed out with every product off, Sign in
+  // among them, and More stood alone until the second ask brought it back.
+  // What isn't known yet stays as the head script drew it.
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
+  let asks = 0;
+  await page.route("**/api/me*", async (route) => {
+    asks += 1;
+    if (asks === 1) return route.abort("failed");
+    await new Promise((done) => setTimeout(done, 1200));
+    return route.continue();
+  });
+  for (const width of [390, 1440]) {
+    asks = 0;
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __ends: string[] }).__ends = seen;
+      const look = () => {
+        const end = document.querySelector("[data-bar-end]");
+        if (end) {
+          const r = end.getBoundingClientRect();
+          const now = `${Math.round(r.x)} ${Math.round(r.width)}`;
+          if (r.width > 0 && seen.at(-1) !== now) seen.push(now);
+        }
+        if (performance.now() < 10_000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/home");
+    await expect.poll(() => asks, { message: `${width}px` }).toBeGreaterThan(1);
+    await expect(
+      page.locator("[data-bar-end]").getByRole("link", { name: "Sign in" }),
+    ).toBeVisible();
+    await page.waitForTimeout(1500);
+    const ends = await page.evaluate(
+      () => (window as unknown as { __ends: string[] }).__ends,
+    );
+    expect(ends, `${width}px`).toHaveLength(1);
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
+test("Next's problem count draws once, at its own size and place", async ({
+  page,
+}) => {
+  // Review round 19: signed in at 1280, Spring 2027's count came as a
+  // placeholder as wide as "No problems" (106px), then grew to "7 problems
+  // · 1 note" (142px) and moved 36px left at 0.9s. Nothing known before
+  // the catalog says how wide its words will be, so it's drawn once known.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withDemoPlans(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("terpsicle:mock-data", "http"),
+  );
+  // The catalog a while after the first frame, as a slow connection has it.
+  await page.route("**/data/**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __trail: string[] }).__trail = seen;
+    const look = () => {
+      const section = [...document.querySelectorAll("section")].find((s) =>
+        s
+          .querySelector("h2, h3")
+          ?.textContent?.trim()
+          .startsWith("Spring 2027"),
+      );
+      // The plan's row's trail: what's drawn there, at its box.
+      const trail = section
+        ?.querySelector("li")
+        ?.querySelector(":scope > .tnum");
+      const r = trail?.getBoundingClientRect();
+      if (r && r.width > 0) {
+        const now = `${Math.round(r.x)} ${Math.round(r.width)}`;
+        if (seen.at(-1) !== now) seen.push(now);
+      }
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/home");
+  const next = section(page, "Spring 2027 Next");
+  await expect(next).toContainText(/\d+ problems?|No problems/, {
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(1500);
+  const trail = await page.evaluate(
+    () => (window as unknown as { __trail: string[] }).__trail,
+  );
+  expect(trail, "the count's x and width, each frame it changed").toHaveLength(
+    1,
+  );
+});
+
+test("this week's rows draw at their loaded place from the first frame", async ({
+  page,
+}) => {
+  // Review round 20: signed in at 1280, each Todo row's course code was
+  // 59px in the system mono, then 56px once Geist Mono came (it swaps in,
+  // unpreloaded), and the title beside it moved 3px left at 0.83s. The
+  // stand-in takes Geist Mono's room (src/styles/fonts.css).
+  test.slow();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page);
+  const connected = await page.evaluate(async (url) => {
+    const response = await fetch("/api/todo/connect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    return ((await response.json()) as { status: string }).status;
+  }, testFeedLink(TEST_FEED_TOKENS.calendar));
+  expect(connected).toBe("connected");
+  // Geist Mono well after the rows first draw, as a first visit has it.
+  await page.route("**/*geist-mono*.woff2*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __rows: string[] }).__rows = seen;
+    const look = () => {
+      const rows = [...document.querySelectorAll("li[data-home-class]")];
+      const now = rows
+        .map((li) =>
+          [...li.querySelectorAll("a")]
+            .map((a) => {
+              const r = a.getBoundingClientRect();
+              return `${Math.round(r.x)} ${Math.round(r.width)}`;
+            })
+            .join(","),
+        )
+        .join(" | ");
+      if (now && seen.at(-1) !== now) seen.push(now);
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/home");
+  const week = section(page, /^This week/);
+  await expect(week.locator("li[data-home-class]").first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.waitForFunction(() =>
+    document.fonts.check('600 14px "Geist Mono Variable"'),
+  );
+  await page.waitForTimeout(500);
+  const rows = await page.evaluate(
+    () => (window as unknown as { __rows: string[] }).__rows,
+  );
+  expect(rows, "the rows' links, each frame they changed").toHaveLength(1);
 });

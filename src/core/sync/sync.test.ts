@@ -8,6 +8,7 @@ import {
   aSettingsDoc,
   aSettingsSyncDoc,
 } from "~/fixtures";
+import { planCourseColors } from "../color";
 import {
   DEFAULT_TRAVEL_SETTINGS,
   PlanSchema,
@@ -54,10 +55,10 @@ const SPRING = "202701";
 const FALL = "202608";
 const LATER = "2026-09-26T09:00:00.000Z";
 
-const planA = aPlan({ id: "plan_a_0001", name: "Plan A", order: 0 });
+const planA = aPlan({ id: "plan_a_0001", name: "Schedule A", order: 0 });
 const planB = aPlan({
   id: "plan_b_0001",
-  name: "Plan B",
+  name: "Schedule B",
   order: 1,
   courses: [aPlanCourse(), aSavedCourse()],
 });
@@ -271,21 +272,24 @@ describe("mapping tables and docs", () => {
 
 describe("conflictCopyName", () => {
   it("adds (copy), then counts up", () => {
-    expect(conflictCopyName("Plan A", [])).toBe("Plan A (copy)");
-    expect(conflictCopyName("Plan A", ["Plan A (copy)"])).toBe(
-      "Plan A (copy 2)",
+    expect(conflictCopyName("Schedule A", [])).toBe("Schedule A (copy)");
+    expect(conflictCopyName("Schedule A", ["Schedule A (copy)"])).toBe(
+      "Schedule A (copy 2)",
     );
     expect(
-      conflictCopyName("Plan A", ["Plan A (copy)", "Plan A (copy 2)"]),
-    ).toBe("Plan A (copy 3)");
+      conflictCopyName("Schedule A", [
+        "Schedule A (copy)",
+        "Schedule A (copy 2)",
+      ]),
+    ).toBe("Schedule A (copy 3)");
   });
 
   it("counts on from the original name for a copy of a copy", () => {
-    expect(conflictCopyName("Plan A (copy)", ["Plan A (copy)"])).toBe(
-      "Plan A (copy 2)",
+    expect(conflictCopyName("Schedule A (copy)", ["Schedule A (copy)"])).toBe(
+      "Schedule A (copy 2)",
     );
-    expect(conflictCopyName("Plan A (copy 2)", ["Plan A (copy)"])).toBe(
-      "Plan A (copy 2)",
+    expect(conflictCopyName("Schedule A (copy 2)", ["Schedule A (copy)"])).toBe(
+      "Schedule A (copy 2)",
     );
   });
 
@@ -318,9 +322,17 @@ describe("resolvePlanConflict", () => {
     expect(samePlanContent(placed, { ...placed, registered: [] })).toBe(true);
   });
 
+  it("counts a plan's own course hues as work", () => {
+    const placed = { ...planA, courses: [aPlanCourse()] };
+    const own = { ...placed, colors: { CMSC351: "amber" as const } };
+    expect(samePlanContent(placed, own)).toBe(false);
+    // None and an empty map are the same: older plans have no field.
+    expect(samePlanContent(placed, { ...placed, colors: {} })).toBe(true);
+  });
+
   it("keeps both when they differ: the server's stays, this device's becomes a copy", () => {
     const local = { ...planA, courses: [aPlanCourse()] };
-    const server = { ...planA, name: "Plan A", courses: [aSavedCourse()] };
+    const server = { ...planA, name: "Schedule A", courses: [aSavedCourse()] };
     const result = resolvePlanConflict({ ...input, local, server });
     expect(result).toEqual({
       kind: "keep-both",
@@ -328,7 +340,7 @@ describe("resolvePlanConflict", () => {
       copy: {
         ...local,
         id: "plan_copy_01",
-        name: "Plan A (copy)",
+        name: "Schedule A (copy)",
         order: 2,
         createdAt: LATER,
         updatedAt: LATER,
@@ -345,15 +357,17 @@ describe("resolvePlanConflict", () => {
 
   it("names the copy against the server's names, not this device's old one", () => {
     const local = { ...planA, name: "Mine", courses: [] };
-    const server = { ...planA, name: "Plan B (copy)" };
+    const server = { ...planA, name: "Schedule B (copy)" };
     const result = resolvePlanConflict({ ...input, local, server });
     expect(result.kind === "keep-both" && result.copy.name).toBe("Mine (copy)");
     const clash = resolvePlanConflict({
       ...input,
-      local: { ...planA, name: "Plan B", courses: [] },
-      server: { ...planA, name: "Plan C" },
+      local: { ...planA, name: "Schedule B", courses: [] },
+      server: { ...planA, name: "Schedule C" },
     });
-    expect(clash.kind === "keep-both" && clash.copy.name).toBe("Plan B (copy)");
+    expect(clash.kind === "keep-both" && clash.copy.name).toBe(
+      "Schedule B (copy)",
+    );
   });
 
   it("lets an edit win over a delete, either way", () => {
@@ -506,14 +520,18 @@ describe("mergeSettings", () => {
 
 describe("isUntouchedPlan", () => {
   it("is a default name with no courses", () => {
-    expect(isUntouchedPlan(aPlan({ name: "Plan A", courses: [] }))).toBe(true);
-    expect(isUntouchedPlan(aPlan({ name: "Plan AB", courses: [] }))).toBe(true);
-    expect(isUntouchedPlan(aPlan({ name: "Plan A" }))).toBe(false);
+    expect(isUntouchedPlan(aPlan({ name: "Schedule A", courses: [] }))).toBe(
+      true,
+    );
+    expect(isUntouchedPlan(aPlan({ name: "Schedule AB", courses: [] }))).toBe(
+      true,
+    );
+    expect(isUntouchedPlan(aPlan({ name: "Schedule A" }))).toBe(false);
     expect(isUntouchedPlan(aPlan({ name: "Fall ideas", courses: [] }))).toBe(
       false,
     );
     expect(
-      isUntouchedPlan(aPlan({ name: "Plan A", courses: [aSavedCourse()] })),
+      isUntouchedPlan(aPlan({ name: "Schedule A", courses: [aSavedCourse()] })),
     ).toBe(false);
   });
 });
@@ -546,13 +564,13 @@ describe("firstSignInUnion", () => {
   it("keeps the account's plans and adds this device's after them, renaming a clash", () => {
     const mine = aPlan({
       id: "plan_mine_01",
-      name: "Plan B",
+      name: "Schedule B",
       order: 0,
       courses: [aSavedCourse("ENGL101")],
     });
     const theirs = aPlanSyncDoc({
       rev: 3,
-      body: aPlan({ id: "plan_acct_01", name: "Plan B", order: 0 }),
+      body: aPlan({ id: "plan_acct_01", name: "Schedule B", order: 0 }),
     });
     const result = firstSignInUnion({
       ...base,
@@ -562,10 +580,10 @@ describe("firstSignInUnion", () => {
     });
     expect(result.tables.plans).toEqual([
       theirs.body,
-      { ...mine, name: "Plan B (copy)", order: 1, updatedAt: LATER },
+      { ...mine, name: "Schedule B (copy)", order: 1, updatedAt: LATER },
     ]);
     expect(result.renamed).toEqual([
-      { id: mine.id, from: "Plan B", to: "Plan B (copy)" },
+      { id: mine.id, from: "Schedule B", to: "Schedule B (copy)" },
     ]);
     expect(result.sync.docs[planDocKey("plan_acct_01")]).toEqual({
       rev: 3,
@@ -576,20 +594,26 @@ describe("firstSignInUnion", () => {
   });
 
   it("never renames onto a name this device already uses", () => {
-    const a = aPlan({ id: "plan_mine_01", name: "Plan B", order: 0 });
-    const b = aPlan({ id: "plan_mine_02", name: "Plan B (copy)", order: 1 });
+    const a = aPlan({ id: "plan_mine_01", name: "Schedule B", order: 0 });
+    const b = aPlan({
+      id: "plan_mine_02",
+      name: "Schedule B (copy)",
+      order: 1,
+    });
     const result = firstSignInUnion({
       ...base,
       local: tables({ plans: [a, b] }),
       server: [
-        aPlanSyncDoc({ body: aPlan({ id: "plan_acct_01", name: "Plan B" }) }),
+        aPlanSyncDoc({
+          body: aPlan({ id: "plan_acct_01", name: "Schedule B" }),
+        }),
       ],
       newId: ids(),
     });
     expect(result.tables.plans.map((p) => p.name)).toEqual([
-      "Plan B",
-      "Plan B (copy 2)",
-      "Plan B (copy)",
+      "Schedule B",
+      "Schedule B (copy 2)",
+      "Schedule B (copy)",
     ]);
   });
 
@@ -605,7 +629,11 @@ describe("firstSignInUnion", () => {
   });
 
   it("leaves out an untouched auto-made plan only where the account has plans", () => {
-    const empty = aPlan({ id: "plan_auto_01", name: "Plan A", courses: [] });
+    const empty = aPlan({
+      id: "plan_auto_01",
+      name: "Schedule A",
+      courses: [],
+    });
     const emptyFall = { ...empty, id: "plan_auto_02", termId: FALL };
     const result = firstSignInUnion({
       ...base,
@@ -650,7 +678,7 @@ describe("firstSignInUnion", () => {
     const copy = {
       ...edited,
       id: "plan_new_0001",
-      name: "Plan A (copy)",
+      name: "Schedule A (copy)",
       order: 1,
       createdAt: LATER,
       updatedAt: LATER,
@@ -706,6 +734,66 @@ describe("firstSignInUnion", () => {
     expect(more.tables.blocks).toEqual([aBlock(), gym]);
     expect(more.tables.colors).toEqual({ CMSC351: "blue" });
     expect(more.sync.docs[SETTINGS_DOC_KEY]?.dirty).toBe(true);
+  });
+
+  // The account's colors win the merge, so a schedule from this device would
+  // repaint in them: CMSC351 turned the account's violet beside MATH240's
+  // (review round 14). Every schedule it brings keeps the hues it had here.
+  it("keeps every hue this device painted its schedules in, whatever the account's colors", () => {
+    const placed = (courseCode: string) => aPlanCourse({ courseCode });
+    const heavy = aPlan({
+      id: "plan_heavy_01",
+      name: "Engineering heavy option",
+      courses: [placed("CMSC351"), placed("MATH240"), placed("STAT400")],
+      colors: { STAT400: "pink" },
+    });
+    const edited = {
+      ...planA,
+      courses: [placed("CMSC351"), placed("HIST200")],
+    };
+    const local = tables({
+      plans: [heavy, edited],
+      colors: { CMSC351: "green", MATH240: "violet", HIST200: "orange" },
+    });
+    const account = aSettingsSyncDoc({
+      body: aSettingsDoc({
+        colors: { CMSC351: "violet", MATH240: "violet", HIST200: "pink" },
+      }),
+    });
+    const result = firstSignInUnion({
+      ...base,
+      local,
+      server: [
+        account,
+        aPlanSyncDoc({
+          body: aPlan({ id: "plan_acct_01", name: "Engineering heavy option" }),
+        }),
+        aPlanSyncDoc({ body: planA }),
+      ],
+      newId: ids(),
+    });
+    expect(result.tables.colors.CMSC351).toBe("violet");
+    const painted = (id: string) => {
+      const plan = result.tables.plans.find((p) => p.id === id);
+      if (!plan) throw new Error(`no plan ${id}`);
+      return planCourseColors(plan, result.tables.colors);
+    };
+    const here = (plan: typeof heavy) => planCourseColors(plan, local.colors);
+    // Uploaded, renamed for a clash, as it looked here.
+    expect(painted(heavy.id)).toMatchObject({
+      CMSC351: here(heavy).CMSC351,
+      MATH240: here(heavy).MATH240,
+      STAT400: "pink",
+    });
+    // The copy of a schedule the account holds differently, the same.
+    const [copy] = result.copies;
+    expect(copy).toBeDefined();
+    expect(painted(copy?.id ?? "")).toMatchObject({
+      CMSC351: "green",
+      HIST200: "orange",
+    });
+    // The account's own schedule keeps the account's colors.
+    expect(painted(planA.id).CMSC351).toBe("violet");
   });
 });
 
@@ -811,5 +899,69 @@ describe("planSyncReducer", () => {
     const s = run([{ type: "edited", keys: [a] }]);
     expect(run([{ type: "edited", keys: [a] }], s)).toBe(s);
     expect(run([{ type: "push-failed", keys: [a] }], s)).toBe(s);
+  });
+});
+
+// Plan.colors (review round 12): optional and additive. A row saved before
+// it parses with none, a build that doesn't know it reads a new row without
+// rejecting it, and a plan's own hues ride its doc from one device to
+// another unchanged, painting the same there.
+describe("a plan's own course hues", () => {
+  const own = aPlan({
+    id: "plan_hues_01",
+    courses: [aPlanCourse({ courseCode: "CMSC351" })],
+    colors: { CMSC351: "amber" },
+  });
+
+  it("is optional: an old row parses with none, and a new one keeps them", () => {
+    const { colors: _, ...old } = own;
+    const parsed = PlanSchema.parse(JSON.parse(JSON.stringify(old)));
+    expect("colors" in parsed).toBe(false);
+    expect(PlanSchema.parse(JSON.parse(JSON.stringify(own))).colors).toEqual({
+      CMSC351: "amber",
+    });
+  });
+
+  it("is ignored, not refused, by a build that doesn't know it", () => {
+    // A build from before the field: the same schema without it. zod's
+    // objects strip a key they don't know, so the row still loads.
+    const before = PlanSchema.omit({ colors: true });
+    const parsed = before.safeParse(JSON.parse(JSON.stringify(own)));
+    expect(parsed.success).toBe(true);
+    expect(parsed.data && "colors" in parsed.data).toBe(false);
+  });
+
+  it("goes out in its plan's push and comes back from a pull as it was", () => {
+    const before = tables({ colors: { CMSC351: "blue" } });
+    const after = { ...before, plans: [...before.plans, own] };
+    expect(changedDocKeys(before, after)).toEqual([planDocKey(own.id)]);
+    // Over the wire, as the push and pull carry it.
+    const body = docBody(after, planDocKey(own.id));
+    const doc = SyncDocSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          kind: "plan",
+          id: own.id,
+          rev: 7,
+          updatedAt: LATER,
+          body,
+        }),
+      ),
+    );
+    if (doc.kind !== "plan") throw new Error("not a plan doc");
+    const other = applyDoc(tables({ colors: { CMSC351: "blue" } }), doc);
+    const arrived = other.plans.find((p) => p.id === own.id);
+    expect(arrived).toEqual(own);
+    expect(planCourseColors(arrived ?? own, other.colors).CMSC351).toBe(
+      "amber",
+    );
+    // Changing only the hue makes its plan dirty, and nothing else.
+    const recolored = {
+      ...after,
+      plans: after.plans.map((p) =>
+        p.id === own.id ? { ...p, colors: { CMSC351: "pink" as const } } : p,
+      ),
+    };
+    expect(changedDocKeys(after, recolored)).toEqual([planDocKey(own.id)]);
   });
 });

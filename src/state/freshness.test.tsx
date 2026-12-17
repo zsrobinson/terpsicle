@@ -125,4 +125,20 @@ describe("useSeatsFreshness for one department", () => {
       text: "Seats as of 30 minutes ago",
     });
   });
+
+  // Review round 17: "Seats unknown" first, then "Seats as of 3 hours ago"
+  // 46px wider, its start moving left as the counts came.
+  it("says nothing while the counts the manifest has are still coming", () => {
+    load();
+    useCatalog.setState((s) => ({
+      byTerm: {
+        [fixtureTermId]: {
+          ...(s.byTerm[fixtureTermId] as TermCatalog),
+          seats: null,
+        },
+      },
+    }));
+    const { result } = renderHook(() => useSeatsFreshness(fixtureTermId));
+    expect(result.current).toEqual({ state: "loading", text: "", asOf: null });
+  });
 });

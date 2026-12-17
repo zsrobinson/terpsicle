@@ -37,7 +37,11 @@ const products = () =>
 
 describe("the missing page", () => {
   beforeEach(() => {
-    useAccount.setState({ flags: { ...FLAGS_OFF, reviewsPages: true } });
+    // The account known: the products wait for its flags (round 18).
+    useAccount.setState({
+      status: "signed-out",
+      flags: { ...FLAGS_OFF, reviewsPages: true },
+    });
   });
 
   it("offers the course the address names first", async () => {

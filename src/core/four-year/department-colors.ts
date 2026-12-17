@@ -1,6 +1,5 @@
-import { defaultCourseColor } from "../color/color";
+import { courseColors, type PaletteColor } from "../color/color";
 import {
-  COURSE_COLORS,
   type CourseCode,
   type CourseColor,
   DEPARTMENT_COLORS_MAX,
@@ -12,7 +11,7 @@ import type { FourYearDoc, FourYearEntry } from "../schema/four-year";
 
 // Plan colors blocks by department, as people color a four-year spreadsheet:
 // every CMSC course one tint, every SOCY another. The tints are the course
-// palette (`COURSE_COLORS`, contrast-checked in both themes). A department
+// palette (`COURSE_PALETTE`, contrast-checked in both themes). A department
 // you pick a color for keeps it everywhere (synced prefs' `plan` key); the
 // rest get a default worked out from the plan, never stored.
 
@@ -43,12 +42,11 @@ export function entryDepartment(entry: FourYearEntry): DeptCode | null {
 }
 
 /**
- * A color for every department in the plan. Your picks win. Every other
- * department gets the palette color least used by those already colored,
- * and among those the hue farthest from theirs (`distinctColor`), so a
- * legend of four reads as four colors, not violet beside indigo. Ties go
- * by a hash of its name (`defaultCourseColor`), so CMSC tends to be the
- * same color in every plan.
+ * A color for every department in the plan. Your picks win (a retired
+ * color paints as its stand-in). Every other department gets the color a
+ * course added after the ones before it would (`courseColors`): one no
+ * other shows while one is free, far round the wheel from theirs, so a
+ * legend of four reads as four far-apart colors.
  *
  * Departments are colored most blocks first, then alphabetically: the
  * departments a plan is mostly made of claim their colors first, and adding
@@ -60,7 +58,7 @@ export function entryDepartment(entry: FourYearEntry): DeptCode | null {
 export function departmentColors(
   doc: Pick<FourYearDoc, "entries">,
   overrides: Readonly<Partial<Record<DeptCode, CourseColor>>>,
-): Map<DeptCode, CourseColor> {
+): Map<DeptCode, PaletteColor> {
   const blocks = new Map<DeptCode, number>();
   for (const entry of doc.entries) {
     const dept = entryDepartment(entry);
@@ -69,68 +67,20 @@ export function departmentColors(
   const order = [...blocks].sort(
     ([a, m], [b, n]) => n - m || (a < b ? -1 : a > b ? 1 : 0),
   );
-  const out = new Map<DeptCode, CourseColor>();
-  const used: CourseColor[] = [];
-  for (const [dept] of order) {
-    const picked = overrides[dept];
-    if (picked === undefined) continue;
-    out.set(dept, picked);
-    used.push(picked);
-  }
-  for (const [dept] of order) {
-    if (out.has(dept)) continue;
-    const color = distinctColor(dept, used);
-    out.set(dept, color);
-    used.push(color);
-  }
+  // As a schedule paints its courses: your picks, then each of the rest
+  // after the departments before it (courseColors).
+  const depts = order.map(([dept]) => dept);
+  const colors = courseColors(
+    depts.map((dept) => ({ courseCode: dept, meetings: [] })),
+    overrides,
+  );
   // Insertion order is the coloring order; callers read by department.
-  return out;
-}
-
-// Each palette tint's rough hue in degrees, to keep neighbours apart.
-const HUE: Record<CourseColor, number> = {
-  blue: 220,
-  green: 140,
-  amber: 45,
-  violet: 270,
-  cyan: 190,
-  pink: 330,
-  lime: 90,
-  indigo: 240,
-  orange: 25,
-  teal: 170,
-};
-
-function hueGap(a: number, b: number): number {
-  const d = Math.abs(a - b) % 360;
-  return Math.min(d, 360 - d);
-}
-
-/** The least-used color whose hue sits farthest from those used. */
-function distinctColor(
-  dept: DeptCode,
-  used: readonly CourseColor[],
-): CourseColor {
-  const first = defaultCourseColor(dept, []);
-  if (used.length === 0) return first;
-  const uses = new Map<CourseColor, number>();
-  for (const c of used) uses.set(c, (uses.get(c) ?? 0) + 1);
-  const n = COURSE_COLORS.length;
-  const startAt = COURSE_COLORS.indexOf(first);
-  let best = first;
-  let bestUses = Number.POSITIVE_INFINITY;
-  let bestGap = -1;
-  for (let k = 0; k < n; k++) {
-    const color = COURSE_COLORS[(startAt + k) % n] ?? first;
-    const u = uses.get(color) ?? 0;
-    const gap = Math.min(...used.map((c) => hueGap(HUE[c], HUE[color])));
-    if (u < bestUses || (u === bestUses && gap > bestGap)) {
-      best = color;
-      bestUses = u;
-      bestGap = gap;
-    }
-  }
-  return best;
+  return new Map(
+    depts.flatMap((dept) => {
+      const color = colors[dept];
+      return color ? [[dept, color] as const] : [];
+    }),
+  );
 }
 
 /** The department colors you've picked in Plan. */

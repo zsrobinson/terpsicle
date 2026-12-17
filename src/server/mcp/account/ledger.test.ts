@@ -5,7 +5,7 @@ import { AGENT_EXCLUSIONS } from "./ledger";
 import { PLAN_WRITE_TOOLS } from "./plan-writes";
 import { ACCOUNT_TOOLS } from "./tools";
 
-// The parity ledger (docs/MCP.md, "Signed-in server"): every signed-in
+// The parity ledger (docs/MCP.md, "Signing in"): every signed-in
 // route is a tool or a written exclusion, so a new one can't skip the
 // question.
 
@@ -24,7 +24,7 @@ const signedIn = Object.entries(ROUTES)
   .filter(([, r]) => r.auth === "user")
   .map(([name]) => name);
 
-describe("the signed-in MCP server's parity ledger", () => {
+describe("the account tools' parity ledger", () => {
   it("maps every signed-in route to a tool or a written reason", () => {
     const missing = signedIn.filter(
       (name) => !covered.has(name) && !(name in AGENT_EXCLUSIONS),

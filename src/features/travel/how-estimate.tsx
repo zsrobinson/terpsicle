@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useId, useState } from "react";
 import {
   type Connection,
@@ -8,6 +9,7 @@ import {
 } from "~/core/schema";
 import { connectionToExplain, travelMath } from "~/core/travel";
 import { track } from "~/lib/analytics";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { estimateLine } from "./words";
 
@@ -52,7 +54,10 @@ export function HowEstimate({
       {open ? (
         <div
           id={id}
-          className="mt-2 flex flex-col gap-2 rounded-lg bg-panel p-3 leading-relaxed"
+          className={cn(
+            "mt-2 flex flex-col gap-2 bg-panel p-3 leading-relaxed",
+            RADIUS.denseContainer,
+          )}
         >
           <p>
             We measure the {travel.accessible ? "accessible " : ""}walking path

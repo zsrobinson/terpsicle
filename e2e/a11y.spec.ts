@@ -49,7 +49,9 @@ async function openTab(page: Page, isMobile: boolean, label: string) {
   // Every panel has a heading; Courses is headed by the plan's name.
   await expect(
     page
-      .getByRole("heading", { name: label === "Courses" ? "Plan A" : label })
+      .getByRole("heading", {
+        name: label === "Courses" ? "Schedule A" : label,
+      })
       .first(),
   ).toBeVisible();
   // On a phone, raise a resting drawer so the whole panel is on screen.
@@ -71,6 +73,9 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     test("pages outside the scheduler", async ({ page }) => {
+      // Pages loaded in a loop: three times the one journey's budget
+      // (scripts/e2e-budgets.ts).
+      test.slow();
       for (const path of [
         "/",
         "/privacy",
@@ -126,7 +131,16 @@ for (const scheme of ["light", "dark"] as const) {
       await scan(page, `search results (${scheme})`);
 
       await box.fill("cmsc 351");
-      await page.locator('[data-course-result="CMSC351"]').click();
+      // A phone's results are tapped, as its drawer and tabs are here: a
+      // mouse's click left a pointer hovering where no finger stays, and on
+      // WebKit the drawer settling to half under it opened the grabber's
+      // "Raise the panel" mid-fade for axe (CI, round 18). Base UI opens no
+      // tooltip for a finger's hover.
+      const choose = (code: string) => {
+        const result = page.locator(`[data-course-result="${code}"]`);
+        return isMobile ? result.tap() : result.click();
+      };
+      await choose("CMSC351");
       await expect(
         page.getByRole("heading", { name: "Algorithms" }),
       ).toBeVisible();
@@ -163,7 +177,7 @@ for (const scheme of ["light", "dark"] as const) {
         // `/` goes back to Search from the drill-in.
         await page.keyboard.press("/");
         await box.fill(query);
-        await page.locator(`[data-course-result="${code}"]`).click();
+        await choose(code);
         await expect(page.getByTestId("sections")).toBeVisible();
         await scan(page, `course details: ${code} (${scheme})`);
       }
@@ -209,12 +223,16 @@ for (const scheme of ["light", "dark"] as const) {
         // A phone's term and plan are one control, opening the plans sheet.
         await page
           .getByRole("banner")
-          .getByRole("button", { name: /Plan A/ })
+          .getByRole("button", { name: /Schedule A/ })
           .click();
-        await expect(page.getByRole("dialog", { name: "Plans" })).toBeVisible();
+        await expect(
+          page.getByRole("dialog", { name: "Schedules" }),
+        ).toBeVisible();
         await scan(page, `plans sheet (${scheme})`);
         await page.keyboard.press("Escape");
-        await expect(page.getByRole("dialog", { name: "Plans" })).toBeHidden();
+        await expect(
+          page.getByRole("dialog", { name: "Schedules" }),
+        ).toBeHidden();
       } else {
         await page
           .getByRole("button", { name: /options$/ })
@@ -224,7 +242,7 @@ for (const scheme of ["light", "dark"] as const) {
         await scan(page, `plan menu (${scheme})`);
         await page.keyboard.press("Escape");
 
-        await page.getByRole("button", { name: "New plan" }).click();
+        await page.getByRole("button", { name: "New schedule" }).click();
         await expect(page.getByRole("menu")).toBeVisible();
         await scan(page, `new plan menu (${scheme})`);
         await page.keyboard.press("Escape");
@@ -291,8 +309,8 @@ for (const scheme of ["light", "dark"] as const) {
       await scan(page, `generate wildcard suggestion (${scheme})`);
       await field.press("Enter");
       await expect(page.getByTestId("gen-wildcard-CMSC4XX")).toBeVisible();
-      await page.getByRole("button", { name: "Generate plans" }).click();
-      const results = page.getByRole("list", { name: "Generated plans" });
+      await page.getByRole("button", { name: "Generate schedules" }).click();
+      const results = page.getByRole("list", { name: "Generated schedules" });
       await expect(results.getByRole("listitem").first()).toBeVisible();
       await scan(page, `generate results (${scheme})`);
       await results.getByRole("button").first().click();
@@ -311,9 +329,9 @@ test.describe("reduced motion", () => {
     if (isMobile)
       await page
         .getByRole("banner")
-        .getByRole("button", { name: /Plan A/ })
+        .getByRole("button", { name: /Schedule A/ })
         .click();
-    else await page.getByRole("button", { name: "New plan" }).click();
+    else await page.getByRole("button", { name: "New schedule" }).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     expect(

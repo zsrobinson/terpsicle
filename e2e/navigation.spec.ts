@@ -33,6 +33,11 @@ async function reload(page: Page) {
 
 const calendar = (page: Page) =>
   page.getByRole("region", { name: "Week calendar" });
+/**
+ * A class on the week. On a desktop a click opens its tool strip and a
+ * double click its course (e2e/calendar.spec.ts); on a phone a tap opens
+ * the course.
+ */
 const block = (page: Page, code: string) =>
   calendar(page)
     .getByRole("button", { name: new RegExp(`^${code} \\d{4}`) })
@@ -54,11 +59,11 @@ test.describe("desktop", () => {
   test.beforeEach(({ page }) => open(page));
 
   test("course to course, then Back and Back", async ({ page }) => {
-    await block(page, "CMSC351").click();
+    await block(page, "CMSC351").dblclick();
     await expect(openView(page)).toHaveText("CMSC351");
     await expect(back(page, "Courses")).toBeVisible();
 
-    await block(page, "CMSC330").click();
+    await block(page, "CMSC330").dblclick();
     await expect(openView(page)).toHaveText("CMSC330");
     // One Back, to where you came from: no trail of crumbs to aim at.
     await expect(back(page, "CMSC351")).toBeVisible();
@@ -77,8 +82,8 @@ test.describe("desktop", () => {
   test("the browser's Back and Forward match the app's Back", async ({
     page,
   }) => {
-    await block(page, "CMSC351").click();
-    await block(page, "CMSC330").click();
+    await block(page, "CMSC351").dblclick();
+    await block(page, "CMSC330").dblclick();
     await expect(openView(page)).toHaveText("CMSC330");
 
     await page.goBack();
@@ -107,14 +112,16 @@ test.describe("desktop", () => {
     const tabs = page.getByRole("navigation", { name: "Sidebar tabs" });
     await tabs.getByRole("button", { name: "Travel" }).click();
     await expect(page).toHaveURL(tabUrl("travel"));
-    const plans = page.getByRole("navigation", { name: "Plans" });
-    await plans.getByRole("button", { name: "Plan B", exact: true }).click();
+    const plans = page.getByRole("navigation", { name: "Schedules" });
+    await plans
+      .getByRole("button", { name: "Schedule B", exact: true })
+      .click();
     await expect(page).toHaveURL(/planId=plan_demo_b/);
-    await expect(page).toHaveTitle(/^Plan B/);
+    await expect(page).toHaveTitle(/^Schedule B/);
 
     await page.goBack();
     await expect(page).toHaveURL(/planId=plan_demo_a/);
-    await expect(page).toHaveTitle(/^Plan A/);
+    await expect(page).toHaveTitle(/^Schedule A/);
     await page.goBack();
     await expect(page).toHaveURL(tabUrl("courses"));
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
@@ -123,8 +130,8 @@ test.describe("desktop", () => {
   test("a reload shows the same view, and Back still works", async ({
     page,
   }) => {
-    await block(page, "CMSC351").click();
-    await block(page, "CMSC330").click();
+    await block(page, "CMSC351").dblclick();
+    await block(page, "CMSC330").dblclick();
     await expect(openView(page)).toHaveText("CMSC330");
 
     await reload(page);

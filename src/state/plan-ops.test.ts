@@ -37,8 +37,8 @@ describe("reduceWorkspace", () => {
       create("summerAA", SUMMER),
     );
     expect(plansInTerm(w.plans, SPRING).map((p) => p.name)).toEqual([
-      "Plan A",
-      "Plan B",
+      "Schedule A",
+      "Schedule B",
     ]);
     expect(activePlanId(w, SPRING)).toBe("planBBBB");
     expect(activePlanId(w, SUMMER)).toBe("summerAA");
@@ -52,9 +52,9 @@ describe("reduceWorkspace", () => {
       now: NOW,
     });
     expect(plansInTerm(w.plans, SPRING).map((p) => p.name)).toEqual([
-      "Plan A",
-      "Copy of Plan A",
-      "Plan B",
+      "Schedule A",
+      "Copy of Schedule A",
+      "Schedule B",
     ]);
     expect(activePlanId(w, SPRING)).toBe("copyAAAA");
   });
@@ -84,7 +84,7 @@ describe("reduceWorkspace", () => {
       now: NOW,
     });
     expect(plansInTerm(w.plans, SPRING)).toMatchObject([
-      { id: "freshAAA", name: "Plan A", courses: [] },
+      { id: "freshAAA", name: "Schedule A", courses: [] },
     ]);
     expect(activePlanId(w, SPRING)).toBe("freshAAA");
   });
@@ -149,7 +149,7 @@ describe("main plans in the workspace", () => {
     expect(apply(w, { type: "plan/make-main", planId: "planBBBB" })).toBe(w);
   });
 
-  it("passes main to the next tab when the main plan is deleted", () => {
+  it("passes main to the next tab when the main schedule is deleted", () => {
     const w = apply(three, { type: "plan/make-main", planId: "planBBBB" });
     expect(mainId(apply(w, remove("planBBBB")))).toBe("planCCCC");
     expect(mainId(apply(three, remove("planAAAA")))).toBe("planBBBB");

@@ -1,5 +1,5 @@
-// Terpsicle as an OAuth 2.1 authorization server, for the signed-in MCP
-// server at /mcp/account (docs/MCP.md, "Signed-in server"; docs/AUTH.md,
+// Terpsicle as an OAuth 2.1 authorization server, for the account tools on
+// the MCP server at /mcp (docs/MCP.md, "Signing in"; docs/AUTH.md,
 // "Apps that act for you"). @cloudflare/workers-oauth-provider does the
 // protocol: metadata (RFC 8414), the token endpoint with rotating refresh
 // tokens and revocation (RFC 7009), PKCE S256 only, exact redirect URIs,
@@ -12,7 +12,7 @@
 // Google sign-in as the app, then the consent page (/oauth/consent) shows
 // the app's name, its domain, where access goes, the scopes and the account.
 // Approving writes a row to D1 agent_grants (./agent-grants.ts), which
-// Settings lists and /mcp/account checks on every call.
+// Settings lists and /mcp checks on every call with a token.
 //
 // This file reads the session cookie, so it lives in src/server/auth
 // (CLAUDE.md, "Accounts and privacy").
@@ -55,8 +55,8 @@ export const REGISTER_PATH = "/oauth/register";
 export const AS_METADATA_PATH = "/.well-known/oauth-authorization-server";
 /** The app's consent page (src/routes/oauth.consent.tsx). */
 export const CONSENT_PAGE_PATH = "/oauth/consent";
-/** The signed-in MCP server, the one resource these tokens are for. */
-export const ACCOUNT_MCP_PATH = "/mcp/account";
+/** The MCP server, the one resource these tokens are for. */
+export const MCP_RESOURCE_PATH = "/mcp";
 
 /** Access tokens live an hour; a refresh brings a new one. */
 export const ACCESS_TOKEN_TTL_S = 3_600;
@@ -95,13 +95,13 @@ export function oauthOrigin(url: URL): string | null {
   return LOOPBACK.has(host) ? url.origin : null;
 }
 
-export function accountResource(origin: string): string {
-  return `${origin}${ACCOUNT_MCP_PATH}`;
+export function mcpResource(origin: string): string {
+  return `${origin}${MCP_RESOURCE_PATH}`;
 }
 
 /** What a grant's tokens carry, sealed by the library under the token. */
 export interface GrantProps {
-  /** agent_grants.id: the D1 row /mcp/account checks. */
+  /** agent_grants.id: the D1 row /mcp checks. */
   grant: string;
 }
 
@@ -115,7 +115,7 @@ export function authorizationServer(
   if (known) return known;
   const server = new OAuthAuthorizationServer<Env>({
     issuer: origin,
-    resources: [accountResource(origin)],
+    resources: [mcpResource(origin)],
     authorizeEndpoint: `${origin}${AUTHORIZE_PATH}`,
     tokenEndpoint: `${origin}${TOKEN_PATH}`,
     clientRegistrationEndpoint: `${origin}${REGISTER_PATH}`,

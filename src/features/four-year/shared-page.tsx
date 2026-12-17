@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { cn } from "cn";
 import { Copy } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isDefaultFourYearName } from "~/core/four-year/reducer";
@@ -17,6 +18,7 @@ import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Board } from "./board";
 import { startFourYear } from "./data";
@@ -140,7 +142,12 @@ function Shared({ share }: { share: FourYearShare }) {
             </PageSection>
             {/* No count beside it: the summary line over the semesters has it. */}
             <PageSection title="GenEds">
-              <div className="-mx-4 md:mx-0 md:overflow-hidden md:rounded-xl md:border md:border-hairline">
+              <div
+                className={cn(
+                  "-mx-4 md:mx-0 md:overflow-hidden md:border md:border-hairline",
+                  RADIUS.denseContainerWide,
+                )}
+              >
                 <GenEdPanel columns />
               </div>
             </PageSection>

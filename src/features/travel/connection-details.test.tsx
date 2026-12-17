@@ -58,6 +58,27 @@ describe("connection details", () => {
     });
   });
 
+  // Review round 14: the Estimate's math was 12px beside the other rows'
+  // 14px values (Leave, Arrive by, Distance).
+  it("says the Estimate at the size of the rows beside it", async () => {
+    await openConnection(TIGHT);
+    const math = await screen.findByText(
+      "1,999 ft at 3.0 mph = 7.6 min, rounded up to 8 min",
+    );
+    const distance = screen.getByText("1,999 ft");
+    const sizes = (el: HTMLElement) => {
+      const out: string[] = [];
+      for (let e: HTMLElement | null = el; e && e.tagName !== "DL"; ) {
+        out.push(
+          ...[...e.classList].filter((c) => /^text-(xs|sm|base)$/.test(c)),
+        );
+        e = e.parentElement;
+      }
+      return out;
+    };
+    expect(sizes(math)).toEqual(sizes(distance));
+  });
+
   it("hides the map, quietly, when there's no route geometry", async () => {
     await openConnection(TIGHT);
     expect(
@@ -137,10 +158,10 @@ describe("connection details", () => {
     expect(useUi.getState().previewSection).toBeNull();
   });
 
-  it("says so when the connection left the plan", async () => {
+  it("says so when the connection left the schedule", async () => {
     await openConnection("M:NOPE100-0101#0>CMSC351-0301#0");
     expect(
-      await screen.findByText(/This connection isn't in the plan anymore/),
+      await screen.findByText(/This connection isn't in the schedule anymore/),
     ).toBeInTheDocument();
   });
 });

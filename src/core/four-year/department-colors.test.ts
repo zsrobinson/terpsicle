@@ -1,11 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { defaultCourseColor } from "~/core/color";
-import {
-  COURSE_COLORS,
-  DEPARTMENT_COLORS_MAX,
-  SyncedPrefsSchema,
-} from "~/core/schema";
+import { COURSE_PALETTE, nextCourseColor } from "~/core/color";
+import { DEPARTMENT_COLORS_MAX, SyncedPrefsSchema } from "~/core/schema";
 import type { FourYearEntry } from "~/core/schema/four-year";
 import {
   aFourYear,
@@ -79,7 +75,7 @@ describe("departmentColors", () => {
   it("colors every department, the biggest first, each its own color", () => {
     const colors = departmentColors(plan, {});
     expect([...colors.keys()]).toEqual(["CMSC", "MATH", "SOCY"]);
-    expect(colors.get("CMSC")).toBe(defaultCourseColor("CMSC", []));
+    expect(colors.get("CMSC")).toBe(nextCourseColor([]));
     expect(new Set(colors.values()).size).toBe(3);
   });
 
@@ -160,16 +156,16 @@ describe("departmentColors", () => {
       ],
     });
     const colors = [...departmentColors(doc, {}).values()];
-    const close = new Set(["violet", "indigo", "blue"]);
-    expect(colors.filter((c) => close.has(c)).length).toBeLessThanOrEqual(1);
+    // Four departments, four colors: any two of the six read as different.
+    expect(new Set(colors).size).toBe(colors.length);
   });
 
   it("spreads over the whole palette before repeating a color", () => {
     const depts = [..."ABCDEFGHIJK"].map((letter) => letter.repeat(4));
     const doc = aFourYear({ entries: depts.map((d) => course(`${d}100`)) });
     const colors = [...departmentColors(doc, {}).values()];
-    expect(new Set(colors.slice(0, COURSE_COLORS.length)).size).toBe(
-      COURSE_COLORS.length,
+    expect(new Set(colors.slice(0, COURSE_PALETTE.length)).size).toBe(
+      COURSE_PALETTE.length,
     );
   });
 });

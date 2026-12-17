@@ -7,8 +7,8 @@ import { TooltipProvider } from "./tooltip";
 
 describe("Input", () => {
   it("is one height (44px on phones, 32px on a desktop) and one border", () => {
-    render(<Input aria-label="Plan name" defaultValue="Plan A" />);
-    const field = screen.getByRole("textbox", { name: "Plan name" });
+    render(<Input aria-label="Schedule name" defaultValue="Schedule A" />);
+    const field = screen.getByRole("textbox", { name: "Schedule name" });
     // Rhea's soft filled field: a fill, no outline at rest, its focus ring.
     expect(field).toHaveClass(
       "h-11",
@@ -17,7 +17,7 @@ describe("Input", () => {
       "border-transparent",
       "focus-visible:ring-3",
     );
-    expect(field).toHaveValue("Plan A");
+    expect(field).toHaveValue("Schedule A");
   });
 });
 
@@ -66,5 +66,22 @@ describe("SearchField", () => {
     expect(
       screen.queryByRole("button", { name: "Clear the search" }),
     ).toBeNull();
+  });
+});
+
+describe("SearchField's shortcut hint", () => {
+  it("shows only where there's a keyboard: never on a touch screen or a phone's layout (review round 10)", () => {
+    render(
+      <TooltipProvider>
+        <SearchField
+          aria-label="Search courses"
+          value=""
+          readOnly
+          hint={<kbd>/</kbd>}
+        />
+      </TooltipProvider>,
+    );
+    const hint = screen.getByText("/").parentElement;
+    expect(hint).toHaveClass("pointer-coarse:hidden", "max-md:hidden");
   });
 });

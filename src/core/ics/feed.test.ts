@@ -110,11 +110,11 @@ describe("feedTermIds: this term and next", () => {
 });
 
 describe("feedPlanFor: the one place that picks the feed's plan", () => {
-  const a = aPlan({ id: "plan_first", name: "Plan A", order: 0 });
-  const b = aPlan({ id: "plan_second", name: "Plan B", order: 1 });
+  const a = aPlan({ id: "plan_first", name: "Schedule A", order: 0 });
+  const b = aPlan({ id: "plan_second", name: "Schedule B", order: 1 });
   const other = aPlan({ id: "plan_fall_only", termId: "202608", order: -1 });
 
-  it("is the term's main plan, else its first tab", () => {
+  it("is the term's main schedule, else its first tab", () => {
     expect(feedPlanFor(SPRING, [b, a, other], {})?.id).toBe("plan_first");
     expect(feedPlanFor(SPRING, [b, a, other], { [SPRING]: b.id })?.id).toBe(
       "plan_second",

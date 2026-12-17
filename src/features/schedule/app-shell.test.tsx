@@ -233,8 +233,11 @@ describe("AppShell", () => {
 
   it("the problem count opens Problems", async () => {
     const { user } = await renderShell();
-    // An empty plan has no count: nothing to check yet.
-    expect(screen.queryByRole("button", { name: "No problems" })).toBeNull();
+    // An empty plan's slot is never blank: its quiet check, which opens
+    // Problems too (the owner, review round 14).
+    expect(
+      await screen.findByRole("button", { name: "No problems" }),
+    ).toBeVisible();
     await act(async () => {
       await switchSection("CMSC131", "0101", "list");
     });
@@ -242,21 +245,26 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { name: "Problems" })).toBeVisible();
   });
 
-  it("below 1536px the problem count is its glyph and number, so the plans keep the room", async () => {
+  it("the problem count's words fold with the bar's level 2, its number in their place, so the plans keep the room", async () => {
     await renderShell();
     await act(async () => {
       await switchSection("CMSC131", "0101", "list");
     });
     const count = await screen.findByRole("button", { name: /problems?$/ });
-    // By CSS, so the first paint has it: the words only from 2xl, and the
-    // number (when there's one) only below it. The words are its name.
+    // By CSS, so the first paint has it: the words wherever the bar's level
+    // leaves them room, the number (when there's one) where it doesn't
+    // (review round 18: from 1536px by width alone, "7" beside 239px of
+    // empty bar at 1280). The words are its name.
     const words = Array.from(count.querySelectorAll("span")).find((span) =>
       /problem/.test(span.textContent ?? ""),
     );
-    expect(words?.className).toContain("max-2xl:hidden");
+    expect(words?.className).toContain("[:root[data-bar-crowd~='2']_&]:hidden");
+    expect(words?.className).not.toContain("2xl");
     for (const span of count.querySelectorAll("span"))
       if (/^\d+$/.test(span.textContent ?? ""))
-        expect(span.className.split(" ")).toContain("2xl:hidden");
+        expect(span.className.split(" ")).toContain(
+          "md:[:root[data-bar-crowd~='2']_&]:inline",
+        );
   });
 });
 
@@ -324,7 +332,7 @@ describe("Tabs whose route loads on first use", () => {
       await user.click(railTab("Register"));
       // The kit's inline error: a quiet status in the panel, never an alert.
       const words = await screen.findByText(
-        "Couldn't load Register. Check your connection, then reload. Your plans are saved.",
+        "Couldn't load Register. Check your connection, then reload. Your schedules and plans are saved.",
       );
       expect(words.closest("[role=status]")).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();

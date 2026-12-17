@@ -1,7 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { create } from "zustand";
 import type { IsoDate } from "~/core/schema";
 import {
   isThisWeek,
@@ -9,6 +16,7 @@ import {
   shiftWeek,
   weekStartOf,
   weekTitle,
+  weekTitleShort,
 } from "~/core/todo";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { BarTitle } from "~/ui/page-header";
@@ -42,7 +50,8 @@ export function useNow(): { now: number; today: IsoDate } {
  * phone's bar too, where each control gets the bar's height to tap
  * (styles.css).
  */
-const GROUP = cn(SEGMENTS, "max-md:h-7");
+// A row, not equal columns: Back and Ahead are icons beside a word.
+const GROUP = cn(SEGMENTS, "inline-flex max-md:h-7");
 const ARROW = cn(SEGMENT, "w-7 px-0 [&_svg]:size-4");
 
 /**
@@ -89,7 +98,7 @@ export function WeekNav({
             role="link"
             aria-disabled="true"
             aria-current="page"
-            className={cn(SEGMENT, "cursor-default hover:bg-accent-soft")}
+            className={SEGMENT}
           >
             Today
           </a>
@@ -119,6 +128,77 @@ export function WeekNav({
   );
 }
 
+/**
+ * Where Back, Today and Ahead are: in the bar beside the week's dates, or
+ * leading the page (./phone-week) where the bar has no room for both. The
+ * bar decides, by the room it has (`TodoBarContext`).
+ */
+export const useWeekNavInBar = create<{ inBar: boolean }>(() => ({
+  inBar: true,
+}));
+
+/** What the bar's room holds: the week's buttons, the dates' form, ELMS's line. */
+interface BarFit {
+  nav: boolean;
+  short: boolean;
+  /** ELMS's line's room under the dates: where its fewest words fit. */
+  reserve: boolean;
+  /** Its words whole; where not, its fewest (`tiny`). */
+  status: boolean;
+}
+
+/**
+ * The widest of ELMS's line's fewest words (`tiny` in ./elms): the bar
+ * holds the line's room where this fits, and only there.
+ */
+export const TINY_WIDEST = "Not connected";
+
+/**
+ * What fits in `room` px, in turn (review round 18: "De…" and "Syn…" at
+ * 320px, "Dec 14 – Dec…" at 375 and 390): the buttons and the whole
+ * dates; the buttons and the short dates; the whole dates alone; the
+ * short dates alone. ELMS's line has its room only where its fewest words
+ * fit (`TINY_WIDEST`), so wherever it has room it shows, whole or in its
+ * fewest words, and the dates hold still as its words change; where it
+ * has none, it's out of the flow and the dates sit on the bar's centre
+ * line (review round 19). Nothing in the bar is cut with "…".
+ */
+export function fitWeekBar(sizes: {
+  room: number;
+  nav: number;
+  gap: number;
+  long: number;
+  short: number;
+  status: number;
+  /** `TINY_WIDEST`'s width: the widest of the line's fewest words. */
+  tiny: number;
+}): BarFit {
+  const { room, nav, gap, long, short, status, tiny } = sizes;
+  const fits = (withNav: boolean, words: number) =>
+    (withNav ? nav + gap : 0) + words <= room + 0.5;
+  const [withNav, isShort] = fits(true, long)
+    ? [true, false]
+    : fits(true, short)
+      ? [true, true]
+      : fits(false, long)
+        ? [false, false]
+        : [false, true];
+  const reserve = fits(withNav, tiny);
+  return {
+    nav: withNav,
+    short: isShort,
+    reserve,
+    status: reserve && fits(withNav, status),
+  };
+}
+
+/** The width `el`'s words take laid out on one line, past any clip. */
+function wordsWidth(el: Element): number {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().width;
+}
+
 /** Back, Today and Ahead, then the week and how ELMS is. */
 export function TodoBarContext({
   anchor: asked,
@@ -130,16 +210,142 @@ export function TodoBarContext({
 }) {
   const { today } = useNow();
   const anchor = asked ?? today;
+  // At large text (rem) the bar's controls grow too: the dates alone.
   const roomy = useViewportFitsRem(WEEK_NAV_REM);
+  const box = useRef<HTMLDivElement>(null);
+  const navWidth = useRef(0);
+  const [fit, setFit] = useState<BarFit>({
+    nav: true,
+    short: false,
+    reserve: true,
+    status: true,
+  });
+  const first = weekStartOf(anchor);
+  const long = weekTitle(first, today);
+  const short = weekTitleShort(first, today);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again as the words change
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const decide = () => {
+      const room = el.getBoundingClientRect().width;
+      // Not laid out (a test's DOM): as drawn.
+      if (room <= 0) return;
+      const nav = el.querySelector(":scope > nav");
+      if (nav) navWidth.current = nav.getBoundingClientRect().width;
+      const width = (selector: string) =>
+        el.querySelector(selector)?.getBoundingClientRect().width ?? 0;
+      const line = el.querySelector<HTMLElement>("[data-week-status]");
+      const next = fitWeekBar({
+        room,
+        nav: navWidth.current,
+        gap: Number.parseFloat(getComputedStyle(el).columnGap) || 0,
+        long: width("[data-week-sizer=long]"),
+        short: width("[data-week-sizer=short]"),
+        // Its words' own width, drawn or not, cut or not: a range's box
+        // runs past a box that clips them.
+        status: line
+          ? wordsWidth(line.querySelector("[data-line-words]") ?? line)
+          : 0,
+        tiny: width("[data-week-sizer=line]"),
+      });
+      setFit((was) =>
+        was.nav === next.nav &&
+        was.short === next.short &&
+        was.reserve === next.reserve &&
+        was.status === next.status
+          ? was
+          : next,
+      );
+      useWeekNavInBar.setState({ inBar: next.nav });
+    };
+    decide();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(decide);
+    observer.observe(el);
+    const line = el.querySelector("[data-week-status]");
+    if (line) observer.observe(line);
+    // Its words changing ("Loading…" to "Synced just now") keep its box
+    // (`w-0 min-w-full`), so they're watched themselves.
+    const words = new MutationObserver(decide);
+    if (line)
+      words.observe(line, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    document.fonts?.addEventListener("loadingdone", decide);
+    return () => {
+      words.disconnect();
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", decide);
+    };
+  }, [long, short]);
+  const nav = roomy && fit.nav;
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3 max-md:gap-2">
-      {roomy ? <WeekNav anchor={anchor} /> : null}
+    <div
+      ref={box}
+      className="relative flex min-w-0 flex-1 items-center gap-3 max-md:gap-2"
+    >
+      {nav ? <WeekNav anchor={anchor} /> : null}
       <BarTitle
+        className="flex-1"
         title={
-          <span className="tnum">{weekTitle(weekStartOf(anchor), today)}</span>
+          <span className="tnum whitespace-nowrap">
+            {fit.short ? short : long}
+          </span>
         }
-        status={status}
+        status={
+          status ? (
+            <span
+              data-week-status=""
+              // Where the bar holds its room, always drawn: whole, or its
+              // fewest words ("Not connected") where those don't fit, so
+              // the dates hold still as its words change (Screens, round
+              // 18: they moved 8px at 1.9s) and never sit over an unseen
+              // line (review round 19: 8px off the centre line at 390).
+              // Where it has no room, unseen, still read by a screen
+              // reader, and out of the flow: the dates sit on the centre
+              // line.
+              // No part of the bar's own width either (`w-0 min-w-full`):
+              // the bar folds for the dates, never for this line, which
+              // shows in the room left (review round 18: "Loading your
+              // deadlines…", 137px, folded the Early access chip at 1280
+              // until "ELMS synced just now", 126px, brought it back).
+              data-line={fit.reserve && !fit.status ? "tiny" : undefined}
+              className={cn(
+                "relative flex w-0 min-w-full items-center gap-1 whitespace-nowrap",
+                !fit.reserve && "invisible absolute",
+                // Its whole words, laid out unseen beside its fewest, add
+                // nothing to the line's width.
+                fit.reserve && !fit.status && "overflow-hidden",
+              )}
+            >
+              {status}
+            </span>
+          ) : null
+        }
       />
+      {/* The dates' two forms and ELMS's settled line, unseen, for their
+          widths. */}
+      <span
+        aria-hidden="true"
+        className="emph-title pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-sm"
+      >
+        <span data-week-sizer="long" className="tnum">
+          {long}
+        </span>
+        <span data-week-sizer="short" className="tnum">
+          {short}
+        </span>
+        {/* ELMS's line's widest fewest words, drawn from an attribute,
+            so it's no text of the page's. */}
+        <span
+          data-week-sizer="line"
+          data-words={TINY_WIDEST}
+          className="emph-meta tnum before:content-[attr(data-words)]"
+        />
+      </span>
     </div>
   );
 }

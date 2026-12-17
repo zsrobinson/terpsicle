@@ -1,7 +1,7 @@
-// D1's side of the signed-in MCP server (docs/MCP.md, "Signed-in server";
+// D1's side of the MCP server's account tools (docs/MCP.md, "Signing in";
 // migrations/0031_agent_grants.sql): one row per app a person let act for
 // them. KV (the OAuth library's) holds the tokens; this row is what Settings
-// lists and what /mcp/account checks on every call, so deleting it stops
+// lists and what /mcp checks on every call with a token, so deleting it stops
 // the app at once, wherever KV's copies still are.
 import { knownScopes } from "~/core/agents/scopes";
 import { type UserRow, UserRowSchema } from "~/core/schema";

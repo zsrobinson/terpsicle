@@ -97,7 +97,8 @@ export function ReviewsSearch(props: SearchBoxProps) {
   // A sheet's box is the sheet's point: it has the focus already.
   useSearchKey(() => {
     const field = box.current;
-    if (!field) return false;
+    // Hidden (the bar's box below md, where the phone's sheet has the key).
+    if (!field || field.offsetParent === null) return false;
     field.focus();
     field.select();
     return true;

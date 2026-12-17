@@ -11,9 +11,11 @@ import { WorkbenchDrawer } from "./drawer";
 function Harness({
   start = "half",
   drawer = true,
+  status = "4 courses, 14 credits",
 }: {
   start?: DrawerSnap;
   drawer?: boolean;
+  status?: string | null;
 }) {
   const [snap, setSnap] = useState<DrawerSnap>(start);
   const [sheet, setSheet] = useState(false);
@@ -32,7 +34,7 @@ function Harness({
             getSnap={() => snap}
             onSnap={setSnap}
             title="Sidebar"
-            peek={{ name: "Courses", status: "4 courses, 14 credits" }}
+            peek={{ name: "Courses", status }}
             header={
               <nav aria-label="Tools">
                 <button type="button">Search</button>
@@ -59,6 +61,14 @@ const PEEK = /Raise the panel$/;
 const indent = () => document.querySelector("[data-sheet-indent]");
 
 describe("WorkbenchDrawer", () => {
+  it("holds the status's place while it's counted, never a wrong number", async () => {
+    render(<Harness start="peek" status={null} />);
+    const row = await screen.findByRole("button", { name: PEEK });
+    expect(row).toHaveAccessibleName("Courses. Raise the panel");
+    expect(row.querySelector("[data-slot=skeleton]")).not.toBeNull();
+    expect(row).not.toHaveTextContent(/credit/);
+  });
+
   it("is the sidebar, open beside the page and never modal", async () => {
     render(<Harness />);
     const el = await drawer();

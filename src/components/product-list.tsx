@@ -18,6 +18,14 @@ const ROW_LINK = "after:absolute after:inset-0";
 /** Each product, with its mark and what you'd find there. */
 export function ProductList() {
   const flags = useAccount((s) => s.flags);
+  // Which products are listed waits for the account's flags (or what this
+  // browser last saw of them): drawn before, the list grew a row as they
+  // came and moved 58px (review round 18, the missing page). Nothing is
+  // under it, so drawing it then moves nothing.
+  const known = useAccount(
+    (s) => s.status !== "loading" || s.lastKnown !== null,
+  );
+  if (!known) return null;
   return (
     <nav aria-label="Where to go">
       <ul className="-mx-4">

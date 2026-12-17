@@ -18,6 +18,7 @@ import { lazyComponent } from "~/lib/lazy-component";
 import { api } from "~/server/fns/api";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useInstructors, usePlanetTerpStatus } from "~/state/data-hooks";
+import { buttonVariants } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Skeleton } from "~/ui/skeleton";
@@ -99,14 +100,31 @@ export function ReviewsPreviewButton({
       type="button"
       aria-expanded={open}
       aria-haspopup="dialog"
+      aria-label="Reviews"
       onPointerDown={phone ? () => void PreviewSheet.preload() : undefined}
       onClick={phone ? () => onOpenChange(!open) : undefined}
+      // The kit's outline button at the chips' 28px and 14px, as course
+      // details' every jump and menu is ("Grades ↓"): one size and one look
+      // per role in the panel (docs/RULES.md, C1). Open, it keeps the hover.
       className={cn(
-        "flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs transition-colors max-md:h-11",
-        open ? "bg-hover text-fg" : "text-muted hover:bg-hover hover:text-fg",
+        buttonVariants({ variant: "outline", size: "sm" }),
+        "whitespace-nowrap @max-[21rem]/sections:px-1",
       )}
     >
-      <IntegrationLabel product="reviews">Reviews</IntegrationLabel>
+      {/* Its mark alone where Sections is narrow (the 320px sidebar), as
+          "Grades ↓" keeps to its arrow, so the instructor's rating beside
+          it stays whole. */}
+      <IntegrationLabel
+        product="reviews"
+        iconOnly
+        className="hidden @max-[21rem]/sections:inline-block"
+      />
+      <IntegrationLabel
+        product="reviews"
+        className="@max-[21rem]/sections:hidden"
+      >
+        Reviews
+      </IntegrationLabel>
     </button>
   );
   const tooltip = `What students say about ${name}, and their grades in ${course.code}`;
@@ -121,7 +139,9 @@ export function ReviewsPreviewButton({
   if (phone)
     return (
       <>
-        <WithTooltip label={tooltip}>{trigger}</WithTooltip>
+        <WithTooltip label={tooltip} wordless>
+          {trigger}
+        </WithTooltip>
         {/* Mounted from the first open, so its code comes with it. */}
         {open || opened ? (
           <PreviewSheet open={open} onOpenChange={onOpenChange} name={name}>
@@ -132,7 +152,10 @@ export function ReviewsPreviewButton({
     );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <WithTooltip label={tooltip}>
+      {/* Only where it's its mark alone (`wordless`): beside "Reviews" it
+          said little more, and in the instructors' rows it had nowhere to
+          sit clear of a section's buttons (docs/RULES.md, K3). */}
+      <WithTooltip label={tooltip} wordless>
         <PopoverTrigger render={trigger} />
       </WithTooltip>
       <PopoverContent

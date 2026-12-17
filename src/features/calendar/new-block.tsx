@@ -4,8 +4,10 @@ import { DAYS, type Day } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTimeRange } from "~/core/time";
 import { addBlock } from "~/features/schedule/actions";
 import { Button } from "~/ui/button";
+import { ChipRadioGroup } from "~/ui/chip";
 import { Input } from "~/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // Drag to block time (SPEC §3.3, §3.8): the outline while dragging, then a
@@ -54,14 +56,37 @@ export function draftLabel(draft: BlockDraft): string {
   return `${days} · ${formatTimeRange(draft.start, draft.end)}`;
 }
 
-/** The outline of the time being blocked, in one day column. */
-export function DraftOutline({ style }: { style: CSSProperties }) {
+/**
+ * The outline of the time being blocked, in one day column, with the range
+ * it covers drawn in it as it grows (review r8: the times showed only in
+ * the popup, after letting go). `range` only in the drag's first day.
+ */
+export function DraftOutline({
+  style,
+  range,
+}: {
+  style: CSSProperties;
+  range?: { start: number; end: number };
+}) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute z-30 rounded-md border-[1.5px] border-fg/60 bg-accent-soft"
+      data-draft-outline=""
+      className={cn(
+        "pointer-events-none absolute z-30 overflow-hidden border-[1.5px] border-fg/60 bg-accent-soft",
+        RADIUS.block,
+      )}
       style={style}
-    />
+    >
+      {range ? (
+        <span
+          data-draft-range=""
+          className="tnum block truncate px-1.5 pt-0.5 font-medium text-2xs text-fg leading-4"
+        >
+          {formatTimeRange(range.start, range.end)}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -128,19 +153,18 @@ export function NewBlockPopover({
             placeholder="What's this time for?"
             className="mt-1.5"
           />
-          <div className="mt-2 flex flex-wrap gap-1">
-            {BLOCK_PRESETS.map((preset) => (
-              <WithTooltip key={preset} label={`Block this time for ${preset}`}>
-                <button
-                  type="button"
-                  onClick={() => save(preset)}
-                  className="h-6 rounded-md border border-hairline px-1.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg"
-                >
-                  {preset}
-                </button>
-              </WithTooltip>
-            ))}
-          </div>
+          {/* A preset fills the label; Add saves it, as a typed one. */}
+          <ChipRadioGroup
+            label="Presets"
+            options={BLOCK_PRESETS.map((preset) => ({
+              value: preset,
+              label: preset,
+              hint: `Label it "${preset}"`,
+            }))}
+            value={label}
+            onValueChange={setLabel}
+            className="mt-2"
+          />
           <div className="mt-3 flex justify-end gap-1">
             <WithTooltip label="Don't add a block" shortcut="Esc">
               <Button type="button" variant="ghost" size="sm" onClick={onDone}>

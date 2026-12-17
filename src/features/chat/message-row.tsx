@@ -59,6 +59,7 @@ import { Button } from "~/ui/button";
 import { Textarea } from "~/ui/input";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   noteFrequentReaction,
@@ -346,7 +347,10 @@ function ReplyQuote({
       <span
         aria-hidden="true"
         data-reply-line=""
-        className="ml-4 -translate-x-px h-2.5 w-[25px] shrink-0 self-end rounded-tl-md border-hairline-strong border-t-2 border-l-2"
+        className={cn(
+          "ml-4 -translate-x-px h-2.5 w-[25px] shrink-0 self-end border-hairline-strong border-t-2 border-l-2",
+          RADIUS.blockTopLeft,
+        )}
       />
       {quote.deleted ? (
         <p className="min-w-0 truncate italic">{REPLY_UNAVAILABLE_WORDS}</p>
@@ -704,7 +708,7 @@ function Reactions({
               className={cn(
                 CHIP,
                 yours
-                  ? "border-fg bg-accent-soft text-fg"
+                  ? "border-fg bg-hover text-fg"
                   : "border-hairline-strong text-muted hover:bg-hover",
               )}
             >
@@ -860,7 +864,8 @@ function Toolbar({
         // Floats over the message's corner on a desktop. A phone's tap opens
         // it under the message instead, where it covers nothing (the name
         // and time would sit under it on a narrow screen).
-        "z-10 w-fit items-center rounded-xl border border-keyline bg-raised shadow-offset max-md:mt-1 max-md:ml-auto md:absolute md:-top-3 md:right-4",
+        "z-10 w-fit items-center border border-keyline bg-raised shadow-offset max-md:mt-1 max-md:ml-auto md:absolute md:-top-3 md:right-4",
+        RADIUS.denseContainer,
         shown || menuOpen || pickerOpen
           ? "flex"
           : "hidden group-focus-within:flex md:group-hover:flex",

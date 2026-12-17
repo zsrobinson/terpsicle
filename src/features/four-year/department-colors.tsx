@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { RotateCcw } from "lucide-react";
 import {
   type CSSProperties,
   createContext,
@@ -6,14 +7,19 @@ import {
   useContext,
   useMemo,
 } from "react";
-import { COURSE_COLOR_LABELS, courseColorTokens } from "~/core/color";
+import {
+  COURSE_COLOR_LABELS,
+  COURSE_PALETTE,
+  courseColorTokens,
+  paintedColor,
+} from "~/core/color";
 import {
   departmentColorOverrides,
   departmentColors,
   entryDepartment,
   withDepartmentColor,
 } from "~/core/four-year/department-colors";
-import { COURSE_COLORS, type CourseColor, type DeptCode } from "~/core/schema";
+import type { CourseColor, DeptCode } from "~/core/schema";
 import type { FourYearEntry } from "~/core/schema/four-year";
 import { saveSyncedPrefs, useSyncedPrefs } from "~/features/prefs/synced-prefs";
 import {
@@ -22,6 +28,7 @@ import {
   ActionMenuRadioItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
+import { RADIUS } from "~/ui/radius";
 import { useModel } from "./model";
 
 /**
@@ -89,6 +96,13 @@ export function setDepartmentColor(
  * used to be; an entry with no department keeps the dot's room, so codes
  * line up down a semester.
  */
+/** The department color of a row's entry, if its department has one. */
+export function useEntryColor(entry: FourYearEntry): CourseColor | undefined {
+  const { colors } = useDepartmentColors();
+  const dept = entryDepartment(entry);
+  return dept === null ? undefined : colors.get(dept);
+}
+
 export function DepartmentDot({
   entry,
   className,
@@ -96,16 +110,15 @@ export function DepartmentDot({
   entry: FourYearEntry;
   className?: string;
 }) {
-  const { colors } = useDepartmentColors();
-  const dept = entryDepartment(entry);
-  const color = dept === null ? undefined : colors.get(dept);
+  const color = useEntryColor(entry);
   const hollow = entry.kind === "wildcard";
   return (
     <span
       aria-hidden="true"
       data-dept-color={color}
       className={cn(
-        "block size-2 shrink-0 rounded-full",
+        "block size-2 shrink-0",
+        RADIUS.dot,
         hollow && color && "border-[1.5px]",
         className,
       )}
@@ -125,14 +138,14 @@ export function ColorDot({ color }: { color: CourseColor }) {
   return (
     <span
       aria-hidden="true"
-      className="block size-3 shrink-0 rounded-full"
+      className={cn("block size-3 shrink-0", RADIUS.dot)}
       style={dotStyle(color)}
     />
   );
 }
 
 /**
- * The ten palette colors and "Reset to automatic", for an action menu (the
+ * The palette colors and "Reset to automatic", for an action menu (the
  * legend's) or a submenu (a row's "Color for CMSC").
  */
 export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
@@ -141,17 +154,23 @@ export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
   return (
     <>
       <ActionMenuRadioGroup
-        value={current ?? ""}
+        value={current === undefined ? "" : paintedColor(current)}
         onValueChange={(value) => {
-          const color = COURSE_COLORS.find((c) => c === value);
+          const color = COURSE_PALETTE.find((c) => c === value);
           if (color) setDepartmentColor(dept, color);
         }}
       >
-        {COURSE_COLORS.map((color) => (
+        {COURSE_PALETTE.map((color) => (
           <ActionMenuRadioItem
             key={color}
             value={color}
-            icon={<ColorDot color={color} />}
+            icon={
+              // In an icon's 16px box, so the words start at one x with
+              // Reset's (docs/RULES.md, K5).
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <ColorDot color={color} />
+              </span>
+            }
           >
             {COURSE_COLOR_LABELS[color]}
           </ActionMenuRadioItem>
@@ -160,6 +179,9 @@ export function DepartmentColorItems({ dept }: { dept: DeptCode }) {
       <ActionMenuSeparator />
       <ActionMenuItem
         disabled={!picked.has(dept)}
+        // An icon like the colors' dots, so its words start where theirs
+        // do (docs/RULES.md, K5).
+        icon={<RotateCcw aria-hidden="true" />}
         tooltip="The color Plan works out from your plan"
         onSelect={() => setDepartmentColor(dept, null)}
       >

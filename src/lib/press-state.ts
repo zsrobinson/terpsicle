@@ -1,0 +1,57 @@
+// A finger's press shows on the first frame it touches (docs/RULES.md, P6).
+// Browsers hold `:active` back from a touch: Chrome on Android waits to see
+// whether the finger scrolls (no fill for the first ~100ms, and none at all
+// in a test's touch), and iOS Safari sets it only on a page that listens for
+// touches. So a touch or pen press marks what it's on, and everything around
+// that, with `data-touch-press`, as `:active` would be set, and the press styles
+// (styles.css: `active:`, `group-active:` and the hover-to-press rules) read
+// either. A finger that starts to scroll is a cancelled press
+// (`pointercancel`): the mark goes as the scroll begins. A mouse's `:active`
+// is already immediate.
+
+// Not `data-pressed`: Base UI sets that on a pressed toggle and an open
+// menu's trigger.
+const PRESSED = "data-touch-press";
+
+let marked: Element[] = [];
+
+function clear(): void {
+  for (const element of marked) element.removeAttribute(PRESSED);
+  marked = [];
+}
+
+/** Marks `target` and its ancestors pressed, as `:active` would be. */
+export function markPressed(target: EventTarget | null): void {
+  clear();
+  let element = target instanceof Element ? target : null;
+  while (element && element !== document.documentElement) {
+    element.setAttribute(PRESSED, "");
+    marked.push(element);
+    element = element.parentElement;
+  }
+}
+
+/** Ends the press `markPressed` began. */
+export const endPress = clear;
+
+function onPointerDown(event: PointerEvent): void {
+  if (event.pointerType === "mouse" || !event.isPrimary) return;
+  markPressed(event.target);
+}
+
+let installed = false;
+
+/** Listens for presses, once (the root layout's first effect). */
+export function installPressState(): void {
+  if (installed) return;
+  installed = true;
+  const options = { capture: true, passive: true } as const;
+  window.addEventListener("pointerdown", onPointerDown, options);
+  for (const type of ["pointerup", "pointercancel"] as const)
+    window.addEventListener(type, endPress, options);
+  // The page hidden mid-press (a tab that opened another site) never sees
+  // the finger lift.
+  window.addEventListener("pagehide", endPress, options);
+  // iOS Safari applies `:active` only on a page that listens for touches.
+  window.addEventListener("touchstart", () => {}, options);
+}

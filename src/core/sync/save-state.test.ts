@@ -78,7 +78,7 @@ describe("saveState", () => {
 
   it("says when the account is full, and what happens to new plans", () => {
     expect(saveState({ ...base, sync: "full" }).detail).toBe(
-      "Your account holds 200 plans. New plans stay on this device until you delete one.",
+      "Your account holds 200 schedules. New schedules stay on this device until you delete one.",
     );
     expect(saveState({ ...base, sync: "full-four-year" }).detail).toBe(
       "Your account holds 20 four-year plans. New ones stay on this device until you delete one.",

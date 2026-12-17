@@ -1,16 +1,20 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { COURSE_COLOR_LABELS } from "~/core/color";
 import {
-  COURSE_COLORS,
-  type CourseCode,
-  type CourseColor,
-} from "~/core/schema";
+  COURSE_COLOR_LABELS,
+  COURSE_PALETTE,
+  paintedColor,
+} from "~/core/color";
+import type { CourseCode, CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { setCourseColor } from "~/features/schedule/actions";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
+
+/** The dot's 24px box, pulled in 6px a side: the row lays out around 12px. */
+const DOT_BOX = "-m-1.5 flex size-6 shrink-0 items-center justify-center";
 
 /**
  * A course's color dot. Clicking it opens a small palette (SPEC §3.2); the
@@ -32,11 +36,15 @@ export function CourseColorPicker({
   const dot = (
     <span
       aria-hidden="true"
-      className="block size-2 rounded-full"
+      className={cn("block size-2", RADIUS.dot)}
       style={dotStyle(color)}
     />
   );
-  if (readOnly) return <span className={cn("p-1", className)}>{dot}</span>;
+  // A shared view's dot sits in the button's own box, so a shared row lays
+  // out as your own does: its dot on the code's line and its words at the
+  // same x (review round 13: a `p-1` box put the dot on the title's line
+  // and the words 4px further left).
+  if (readOnly) return <span className={cn(DOT_BOX, className)}>{dot}</span>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <WithTooltip label={`Change ${courseCode}'s color`}>
@@ -46,7 +54,9 @@ export function CourseColorPicker({
               type="button"
               aria-label={`${courseCode} color: ${COURSE_COLOR_LABELS[color]}`}
               className={cn(
-                "-m-1.5 flex size-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-hover aria-expanded:bg-hover",
+                DOT_BOX,
+                "transition-colors hover:bg-hover aria-expanded:bg-hover",
+                RADIUS.control,
                 className,
               )}
             />
@@ -56,12 +66,12 @@ export function CourseColorPicker({
         </PopoverTrigger>
       </WithTooltip>
       <PopoverContent className="w-auto p-2" aria-label="Course colors">
-        <div className="grid grid-cols-5 gap-1.5">
-          {COURSE_COLORS.map((c) => (
+        <div className="grid grid-cols-6 gap-1.5">
+          {COURSE_PALETTE.map((c) => (
             <Swatch
               key={c}
               color={c}
-              selected={c === color}
+              selected={c === paintedColor(color)}
               onPick={() => {
                 setCourseColor(courseCode, c);
                 setOpen(false);
@@ -91,7 +101,8 @@ export function Swatch({
         aria-label={COURSE_COLOR_LABELS[color]}
         onClick={onPick}
         className={cn(
-          "flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 hover:ring-hairline-strong",
+          "flex size-6 items-center justify-center ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 hover:ring-hairline-strong",
+          RADIUS.control,
           selected && "ring-2 ring-fg/70 hover:ring-fg/70",
         )}
         style={dotStyle(color)}

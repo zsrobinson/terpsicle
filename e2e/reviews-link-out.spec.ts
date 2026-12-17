@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { pageHydrated } from "./account";
 import { lowerPlanDrawer } from "./plan-drawer";
+import { raiseDrawer } from "./sidebar";
 import { liveToasts } from "./toasts";
 
 // Reviews as production has it once our pages are off (docs/decisions.md,
@@ -51,7 +52,9 @@ test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "the phone's tab bar has its own test");
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Wide enough for the scheduler's product tabs, which come back after
+  // its cheaper parts (docs/RULES.md, L6; ~/lib/boot-hints' FIRST_BAR).
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   const tabs = page.getByRole("navigation", { name: "Products" });
   const reviews = tabs.getByRole("link", { name: "Reviews on PlanetTerp" });
@@ -71,13 +74,9 @@ test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
   // This page stays where it was.
   await expect(page).toHaveURL(/\/schedule/);
 
-  // Folded to its marks, the mark still goes out, and says so.
+  // A page without the sidebar keeps the bar's product menu where its tabs
+  // don't fit, and the menu says where it goes.
   await page.setViewportSize({ width: 900, height: 800 });
-  await expect(reviews).toBeVisible();
-  await linksOut(reviews);
-
-  // A page without the sidebar keeps the bar's product menu, which says
-  // where it goes.
   await page.goto("/privacy");
   await pageHydrated(page);
   await page
@@ -125,9 +124,12 @@ test("Schedule's preview is PlanetTerp's, credited, and leads there", async ({
   const button = page
     .getByRole("button", { name: "Reviews", exact: true })
     .first();
-  // On a phone, course details sit in the workbench drawer, a sheet's opener.
-  if (isMobile) await button.tap();
-  else await button.click();
+  // On a phone, course details sit in the workbench drawer, which rests at
+  // peek on arrival (docs/decisions.md): raised, its Reviews shows.
+  if (isMobile) {
+    await raiseDrawer(page);
+    await button.tap();
+  } else await button.click();
   const preview = page.locator("[data-instructor]").first();
   await expect(preview).toBeVisible();
   await expect(preview.getByTestId("pt-credit")).toHaveText(

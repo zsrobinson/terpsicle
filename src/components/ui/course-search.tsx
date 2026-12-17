@@ -260,8 +260,9 @@ export function creditsLabel(min: number, max: number): string {
 /**
  * One course in any product's results: the code, credits and GenEds, then
  * the title, then what that product knows about it (`meta`: sections and
- * fit in Schedule). `compact` is one line, for a suggestion list. The rest
- * of the props go to the kit's `ListRow`.
+ * fit in Schedule). `compact` is one line (its title wrapping under itself
+ * where it must), for a suggestion list. The rest of the props go to the
+ * kit's `ListRow`.
  */
 export function CourseResultRow({
   code,
@@ -291,7 +292,9 @@ export function CourseResultRow({
     density === "compact" ? (
       <span className="flex min-w-0 items-baseline gap-2">
         <span className="ident shrink-0 font-semibold text-xs">{code}</span>
-        <span className="truncate text-muted text-xs">{title}</span>
+        {/* Whole, wrapping under itself: a title is never cut (docs/
+            RULES.md, R-E). */}
+        <span className="min-w-0 text-muted text-xs">{title}</span>
         {meta ? (
           <span className="ml-auto shrink-0 text-muted text-xs">{meta}</span>
         ) : null}
@@ -319,9 +322,15 @@ export function CourseResultRow({
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block truncate text-sm">{title}</span>
+        {/* Whole, on as many lines as it takes: never "Special Topics in
+            History; Global Environmental H…" (review round 20). */}
+        <span data-result-title="" className="mt-0.5 block text-sm">
+          {title}
+        </span>
         {meta ? (
-          <span className="tnum mt-0.5 block truncate text-muted text-xs">
+          // Whole too: a meta line wraps between its phrases, never cut
+          // ("· Overlaps CM…", review round 21).
+          <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs leading-4">
             {meta}
           </span>
         ) : null}

@@ -1,5 +1,5 @@
-// The signed-in MCP server's plan writes (`plans:write`; docs/MCP.md,
-// "Signed-in server"). An agent changes plans the way another device of
+// The MCP account tools' plan writes (`plans:write`; docs/MCP.md,
+// "Signing in"). An agent changes plans the way another device of
 // the person's would: read the stored docs with their revs, apply one
 // action with the app's own reducer (Schedule's `plansReducer`, Plan's
 // `fourYearReducer`), and push what changed through sync's own `push`, each
@@ -180,7 +180,7 @@ export const PLAN_WRITE_TOOLS = [
     scope: "plans:write",
     routes: ["sync/push"],
     description:
-      'Start a new, empty schedule plan in a term, after the term\'s other plans (named "Plan B" and so on unless a name is given). Add courses with terpsicle_add_course.',
+      'Start a new, empty schedule plan in a term, after the term\'s other plans (named "Schedule B" and so on unless a name is given). Add courses with terpsicle_add_course.',
     inputSchema: z.object({
       term: McpTermSchema,
       name: PlanNameSchema.optional(),

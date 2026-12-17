@@ -104,8 +104,8 @@ export function TermsPage() {
 
         <LegalSection title="Your account and your data">
           <p>
-            Schedule and Plan work without an account, and keep your plans in
-            your browser. Under Your data in{" "}
+            Schedule and Plan work without an account, and keep your schedules
+            and plans in your browser. Under Your data in{" "}
             <ProseLink
               to="/settings/your-data"
               tooltip="Download your data, or delete your account"

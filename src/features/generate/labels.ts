@@ -8,7 +8,6 @@ import type { SectionDifference } from "~/core/generate/describe";
 import type {
   CourseCode,
   Day,
-  Equivalents,
   GeneratedPlan,
   GenerateRequest,
   PlanStats,
@@ -55,6 +54,11 @@ export function seatsShortLabel(stats: PlanStats): string | null {
 
 /** "16 credits · ★ 4.1 average · 3.21 average GPA · Fewest seats: 3 open" */
 export function statsLine(stats: PlanStats): string {
+  return statsPhrases(stats).join(" · ");
+}
+
+/** `statsLine`'s phrases, for a line that wraps only between them (R-E). */
+export function statsPhrases(stats: PlanStats): string[] {
   const parts = [countWords(stats.credits, "credit")];
   if (stats.avgRating !== null)
     parts.push(`★ ${stats.avgRating.toFixed(1)} average`);
@@ -62,7 +66,7 @@ export function statsLine(stats: PlanStats): string {
     parts.push(`${stats.avgGpa.toFixed(2)} average GPA`);
   const seats = seatsLabel(stats);
   if (seats) parts.push(seats);
-  return parts.join(" · ");
+  return parts;
 }
 
 /** "ENGL101 9020 MF 11am", "ENGL101 9009 Tu 12:30pm, Th online" */
@@ -82,13 +86,14 @@ export function differenceWhen(d: SectionDifference): string {
         : `${d.days}${at}`;
 }
 
-/** The tooltip on "×3": which sections are interchangeable. */
-export function equivalentsTip(equivalents: Equivalents): string {
-  const lines = equivalents.byCourse.map(
-    (c) => `${c.courseCode} ${c.sectionCodes.join(", ")}`,
-  );
-  return `${equivalents.count} ways to get this same week: ${lines.join("; ")}`;
-}
+/**
+ * The tooltip on "N ways": what the ways are. N is how many choices of
+ * sections give this same week; which ones, the details list behind
+ * "Show". One short line: every section number, 26 of them, was a
+ * 177×156px blob over the row's own title (review round 19), and a wider
+ * line under "N ways" lies over the next row's chevron.
+ */
+export const EQUIVALENTS_TIP = "Same week with other sections";
 
 /**
  * What was asked for, in one line above the results (UX-REVIEW §4.8), where
@@ -173,10 +178,10 @@ const SMALL_NUMBERS = [
  * how many courses every plan had to hold: "No plan fits all five."
  */
 export function nothingFitsTitle(required: number): string {
-  if (required <= 0) return "No plan fits.";
-  if (required === 1) return "No plan fits that course.";
-  if (required === 2) return "No plan fits both.";
-  return `No plan fits all ${SMALL_NUMBERS[required] ?? required.toLocaleString("en-US")}.`;
+  if (required <= 0) return "No schedule fits.";
+  if (required === 1) return "No schedule fits that course.";
+  if (required === 2) return "No schedule fits both.";
+  return `No schedule fits all ${SMALL_NUMBERS[required] ?? required.toLocaleString("en-US")}.`;
 }
 
 /** "CMSC351 and MATH240 always overlap." */

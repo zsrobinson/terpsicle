@@ -8,6 +8,7 @@ import {
   TODO_FILE_WORDS,
 } from "~/core/todo";
 import { track } from "~/lib/analytics";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { importTodoFile } from "./todo-mutations";
 
@@ -96,7 +97,8 @@ export function FileDrop() {
           onDragLeave={() => setOver(false)}
           onDrop={onDrop}
           className={cn(
-            "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-hairline-strong border-dashed px-3 py-3 text-muted transition-colors hover:bg-hover hover:text-fg peer-focus-visible:outline-2 peer-focus-visible:outline-fg peer-focus-visible:outline-offset-2",
+            RADIUS.control,
+            "flex min-h-11 cursor-pointer items-center gap-2 border border-hairline-strong border-dashed px-3 py-3 text-muted transition-colors hover:bg-hover hover:text-fg peer-focus-visible:outline-2 peer-focus-visible:outline-fg peer-focus-visible:outline-offset-2",
             over && "bg-hover text-fg",
             busy && "pointer-events-none opacity-60",
           )}

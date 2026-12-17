@@ -1,11 +1,20 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { courseDept } from "~/core/catalog";
+import { buildCatalogIndex } from "~/core/catalog/catalog-index";
 import type { Problem } from "~/core/schema";
-import { demoPlanB, fixtureTermId, mockDataSource } from "~/fixtures";
+import {
+  aCourse,
+  aPlan,
+  aSection,
+  demoPlanB,
+  fixtureTermId,
+  mockDataSource,
+} from "~/fixtures";
+import type { TermCatalog } from "./catalog-store";
 import { useCatalog } from "./catalog-store";
 import { createBucketDataSource } from "./data-source";
-import { usePlanProblemsState } from "./hooks";
+import { placedDeptsLoaded, usePlanProblemsState } from "./hooks";
 import { createTestQueryClient } from "./query/testing";
 import { loadStores } from "./testing";
 import { useWorkspace } from "./workspace-store";
@@ -14,7 +23,7 @@ import { useWorkspace } from "./workspace-store";
 // and never "cancelled" for a section whose department isn't.
 
 const TERM = fixtureTermId;
-// Plan B has CMSC320 0301, which the catalog no longer lists (cancelled).
+// Schedule B has CMSC320 0301, which the catalog no longer lists (cancelled).
 const CANCELLED = "CMSC320-0301";
 const planDepts = [
   ...new Set(demoPlanB.courses.map((c) => courseDept(c.courseCode))),
@@ -81,5 +90,34 @@ describe("usePlanProblemsState", () => {
     const first = result.current;
     rerender();
     expect(result.current).toBe(first);
+  });
+});
+
+describe("placedDeptsLoaded", () => {
+  const course = aCourse({ code: "CMSC351", sections: [aSection()] });
+  const plan = aPlan({
+    courses: [{ courseCode: "CMSC351", sectionCode: "0101", snapshot: null }],
+  });
+  const catalog = (
+    depts: TermCatalog["depts"],
+    indexed: boolean,
+  ): TermCatalog =>
+    ({
+      manifest: { departments: [{ code: "CMSC" }] },
+      depts,
+      index: buildCatalogIndex(TERM, indexed ? [course] : []),
+    }) as unknown as TermCatalog;
+
+  it("waits on a department that hasn't loaded", () => {
+    expect(placedDeptsLoaded(plan, catalog({ CMSC: "loading" }, false))).toBe(
+      false,
+    );
+  });
+
+  it("knows a course already in the index while a poll refetches its department", () => {
+    // The department reads "loading" again; its course is still there.
+    expect(placedDeptsLoaded(plan, catalog({ CMSC: "loading" }, true))).toBe(
+      true,
+    );
   });
 });

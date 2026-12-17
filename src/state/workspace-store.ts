@@ -31,7 +31,7 @@ export interface UndoEntry {
 export interface ChangeNotice {
   seq: number;
   kind: "commit" | "undo" | "redo";
-  /** Past tense and specific: "Deleted Plan B". */
+  /** Past tense and specific: "Deleted Schedule B". */
   label: string;
   /** Destructive or structural changes get a toast with an Undo button. */
   toast: boolean;
@@ -42,7 +42,7 @@ export interface ChangeNotice {
 export interface CommitOptions {
   /** Show the Undo toast. Default true; quiet edits (rename) pass false. */
   toast?: boolean;
-  /** The toast's second line ("Plan A is your main plan for Spring 2027 again."). */
+  /** The toast's second line ("Schedule A is your main schedule for Spring 2027 again."). */
   description?: string;
 }
 

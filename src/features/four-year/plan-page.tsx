@@ -454,7 +454,14 @@ export function PlanPage({
         // plan under the two ways in, and the site's footer.
         <div className="flex min-h-dvh flex-col bg-bg text-fg">
           <SiteHeader />
-          <ProductPage width="app" footer className="gap-8 pt-6">
+          {/* The footer once it's known to stay: drawn while the plans
+              were read, it sat at the window's bottom, then went as the
+              plan came (review round 17's load shifts). */}
+          <ProductPage
+            width="app"
+            footer={phase !== "loading"}
+            className="gap-8 pt-6"
+          >
             {phase === "loading" ? (
               <PageSkeleton label="Loading your four-year plans" />
             ) : (

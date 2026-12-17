@@ -101,7 +101,7 @@ function userId(ctx: UserContext): string {
 
 /**
  * Whose watches, however they reached us: the app's signed-in session, or
- * (once the signed-in MCP lands) an agent acting under the person's grant.
+ * an agent at /mcp acting under the person's grant.
  * Both open the person's watches with their own key.
  */
 export interface WatchOwner {

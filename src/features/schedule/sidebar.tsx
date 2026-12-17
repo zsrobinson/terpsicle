@@ -16,6 +16,8 @@ import {
   PanelLoadBoundary,
 } from "~/components/panel-load-boundary";
 import { DrillBackBar } from "~/components/workbench/back-bar";
+import { CoursesSkeleton } from "~/components/workbench/courses-skeleton";
+import { TravelSkeleton } from "~/components/workbench/travel-skeleton";
 import {
   CONNECTION_PATH,
   COURSE_PATH,
@@ -291,9 +293,24 @@ function Layer({
   );
 }
 
+/**
+ * A tab's own loading shape, where the generic one (rows of dots) isn't
+ * what loads (review r10: Travel's sat 64px above its connections; r11:
+ * Courses' rows came in 28px lower and 62px further apart).
+ */
+const TAB_SKELETONS: Partial<Record<RailTab, () => ReactNode>> = {
+  courses: () => <CoursesSkeleton />,
+  travel: TravelSkeleton,
+};
+
 function TabPanel({ tab }: { tab: RailTab }) {
   const Panel = useRouteComponent(TAB_PATHS[tab]);
-  const skeleton = <PanelSkeleton title={tabById(tab).label} />;
+  const Skeleton = TAB_SKELETONS[tab];
+  const skeleton = Skeleton ? (
+    <Skeleton />
+  ) : (
+    <PanelSkeleton title={tabById(tab).label} />
+  );
   if (!Panel) return skeleton;
   // A tab's route chunk loads on first use; the skeleton shows meanwhile.
   return (

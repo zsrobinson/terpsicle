@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { scan } from "./axe";
 import { lowerPlanDrawer } from "./plan-drawer";
+import { raiseDrawer } from "./sidebar";
 
 // Transfer and exam credit Testudo can't match (docs/V3.md §2.10), on
 // `pnpm dev:mock`: a synthetic transcript with IB credit, a community
@@ -76,7 +77,7 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   await page.getByRole("button", { name: "Import your transcript" }).click();
   await expect(
     page.getByText(
-      "Your transcript is read here, in your browser, and never saved or sent. Only the courses you import are saved.",
+      "Your transcript stays in this browser. Only the courses you add are saved.",
     ),
   ).toBeVisible();
   await page.getByLabel("Paste it here").fill(PASTE);
@@ -107,6 +108,9 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
 
   // Problems asks what the GEOL credit counts as, and opens its drill-in.
   await page.goto("/plan/problems");
+  // A phone's drawer rests at peek on arrival (docs/decisions.md): raised,
+  // its rows show.
+  if (isMobile) await raiseDrawer(page);
   const problems = page.getByRole("group", { name: "Problems", exact: true });
   const row = problems
     .getByRole("listitem")

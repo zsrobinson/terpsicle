@@ -1,6 +1,7 @@
+import { cn } from "cn";
 import type { CourseCode, DeptCode, TermId } from "~/core/schema";
 import { testudoCourseUrl } from "~/core/schema/keys";
-import { campusTimeWords } from "~/core/words";
+import { campusTimeWords, relativeWords } from "~/core/words";
 import {
   type CatalogFreshness as CatalogFreshnessValue,
   type SeatsFreshnessState,
@@ -9,6 +10,7 @@ import {
   useSeatsFreshness,
 } from "~/state/data-hooks";
 import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // When the data on screen is from, quietly (docs/ACCURACY.md): seat counts
@@ -38,7 +40,9 @@ function seatsTip(
     case "loading":
       return "";
     case "live":
-      return `Testudo's own seat counts, from ${at}, checked every few minutes`;
+      // One line, so it fits under the card's foot, clear of "Check
+      // Testudo" beside it and the description below (review round 9).
+      return `Testudo's own counts, from ${at}`;
     case "behind":
       return `Testudo didn't answer for ${dept ?? "this department"} on the last check, so these are its counts from ${at}`;
     case "offline":
@@ -61,13 +65,28 @@ export const LIVE_DOT_MS = 60 * 60_000;
 export function SeatsFreshness({
   termId,
   dept = null,
+  asOf: given = null,
 }: {
   termId: TermId;
   /** The department on screen, when its counts can be older than the term's. */
   dept?: DeptCode | null;
+  /**
+   * When the counts shown came from elsewhere (Plan's course facts): their
+   * time, said as the scheduler says its own while the term's catalog
+   * isn't loaded here (review round 25: Plan's card ended in an empty row).
+   */
+  asOf?: string | null;
 }) {
-  const fresh = useSeatsFreshness(termId, dept);
   const now = useNow();
+  const loaded = useSeatsFreshness(termId, dept);
+  const fresh =
+    loaded.state === "loading" && given
+      ? {
+          state: "live" as const,
+          text: `Seats as of ${relativeWords(given, now)}`,
+          asOf: given,
+        }
+      : loaded;
   if (!fresh.text) return null;
   const at = fresh.asOf ? campusTimeWords(fresh.asOf, now) : "";
   const recent =
@@ -81,13 +100,16 @@ export function SeatsFreshness({
         tabIndex={0}
         data-testid="seats-freshness"
         data-state={fresh.state}
-        className="flex shrink-0 items-center gap-1.5 rounded-sm text-xs text-faint"
+        className={cn(
+          "flex shrink-0 items-center gap-1.5 text-xs text-faint",
+          RADIUS.mark,
+        )}
       >
         {recent ? (
           <span
             aria-hidden="true"
             data-testid="seats-live"
-            className="size-1.5 rounded-full bg-ok"
+            className={cn("size-1.5 bg-ok", RADIUS.dot)}
           />
         ) : null}
         {fresh.text}
@@ -135,7 +157,7 @@ export function CatalogFreshness({
         <span
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
           tabIndex={0}
-          className="rounded-sm"
+          className={cn("", RADIUS.mark)}
         >
           {value.text}
           <span className="sr-only">
@@ -167,9 +189,12 @@ export function CatalogFreshness({
 export function SeatsFreshnessRow({
   termId,
   course,
+  asOf = null,
 }: {
   termId: TermId;
   course?: CourseCode;
+  /** The counts' own time, where the term's catalog isn't loaded (Plan). */
+  asOf?: string | null;
 }) {
   return (
     <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-0.5 px-4 py-1">
@@ -181,6 +206,7 @@ export function SeatsFreshnessRow({
       <SeatsFreshness
         termId={termId}
         dept={course ? course.slice(0, 4) : null}
+        asOf={asOf}
       />
     </div>
   );

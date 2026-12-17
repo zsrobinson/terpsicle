@@ -314,3 +314,40 @@ test("a dead address that names an instructor offers their reviews", async ({
     page.getByRole("link", { name: "View reviews" }),
   ).toHaveAttribute("href", "/reviews/ashdown-keiko");
 });
+
+test("the missing page's products are drawn once, the list the size it stays", async ({
+  page,
+}) => {
+  // Review round 18: on a first visit to /generate the list of products
+  // grew a row as the account's flags came, and moved 58px at 0.8–1.3s.
+  await page.route("**/api/me", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { __heights: number[] }).__heights = seen;
+    const look = () => {
+      const list = document.querySelector('nav[aria-label="Where to go"] ul');
+      const h = list ? Math.round(list.getBoundingClientRect().height) : 0;
+      if (h > 0 && seen.at(-1) !== h) seen.push(h);
+      if (performance.now() < 8000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/generate");
+  await expect(
+    page.getByRole("heading", { name: "Nothing's at this address", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Where to go" }).getByRole("link", {
+      name: /^Plan/,
+    }),
+  ).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(300);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __heights: number[] }).__heights,
+    ),
+  ).toHaveLength(1);
+});

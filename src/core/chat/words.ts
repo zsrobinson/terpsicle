@@ -112,14 +112,14 @@ export function professorRoomDescription(
   who: string,
   codes: string,
 ): string {
-  return `People in ${who}'s sections of ${courseCode} (${codes}), from their plans`;
+  return `People in ${who}'s sections of ${courseCode} (${codes}), from their schedules`;
 }
 
 export function sectionRoomDescription(
   courseCode: CourseCode,
   sectionCode: SectionCode,
 ): string {
-  return `People in section ${sectionCode} of ${courseCode}, from their plans`;
+  return `People in section ${sectionCode} of ${courseCode}, from their schedules`;
 }
 
 /**

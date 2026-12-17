@@ -29,8 +29,8 @@ function ids() {
   return () => `plan_import_${String(++n).padStart(4, "0")}`;
 }
 
-const planA = aPlan({ id: "plan_mine_a", name: "Plan A" });
-const planB = aPlan({ id: "plan_mine_b", name: "Plan B", order: 1 });
+const planA = aPlan({ id: "plan_mine_a", name: "Schedule A" });
+const planB = aPlan({ id: "plan_mine_b", name: "Schedule B", order: 1 });
 const fourYear = aFourYear({ id: "fouryear_mine", name: "CS major" });
 
 const browserFile = (tables = aSyncedTables()): DataExport =>
@@ -156,7 +156,7 @@ describe("adding a file", () => {
   it("adds what's new and keeps everything you have", () => {
     const fall = aPlan({
       id: "plan_theirs_c",
-      name: "Plan C",
+      name: "Schedule C",
       termId: "202701",
     });
     const file = browserFile(
@@ -174,10 +174,10 @@ describe("adding a file", () => {
     );
     expect(plan.tables.fourYear).toEqual([fourYear]);
     expect(plan.added).toEqual({
-      plans: [{ id: "plan_theirs_c", name: "Plan C", termId: "202701" }],
+      plans: [{ id: "plan_theirs_c", name: "Schedule C", termId: "202701" }],
       fourYear: [{ id: "fouryear_mine", name: "CS major" }],
     });
-    // Plan A is the same in both: nothing to add.
+    // Schedule A is the same in both: nothing to add.
     expect(plan.same).toEqual({ plans: 1, fourYear: 0 });
   });
 
@@ -193,12 +193,16 @@ describe("adding a file", () => {
     const mine = plan.tables.plans.find((p) => p.id === planA.id);
     expect(mine).toEqual(planA);
     expect(plan.added.plans).toEqual([
-      { id: "plan_import_0001", name: "Plan A (copy)", termId: planA.termId },
+      {
+        id: "plan_import_0001",
+        name: "Schedule A (copy)",
+        termId: planA.termId,
+      },
     ]);
   });
 
   it("renames one whose name you already use in that term", () => {
-    const other = aPlan({ id: "plan_theirs_a", name: "Plan A" });
+    const other = aPlan({ id: "plan_theirs_a", name: "Schedule A" });
     const plan = planImport({
       current,
       file: browserFile(aSyncedTables({ plans: [other] })),
@@ -207,7 +211,7 @@ describe("adding a file", () => {
       now: NOW,
     });
     expect(plan.added.plans).toEqual([
-      { id: "plan_theirs_a", name: "Plan A (copy)", termId: other.termId },
+      { id: "plan_theirs_a", name: "Schedule A (copy)", termId: other.termId },
     ]);
   });
 
@@ -267,8 +271,8 @@ describe("adding a file", () => {
     const file = browserFile(
       aSyncedTables({
         plans: [
-          aPlan({ id: "plan_theirs_c", name: "Plan C" }),
-          aPlan({ id: "plan_theirs_d", name: "Plan D" }),
+          aPlan({ id: "plan_theirs_c", name: "Schedule C" }),
+          aPlan({ id: "plan_theirs_d", name: "Schedule D" }),
         ],
         fourYear: [fourYear],
       }),
@@ -280,7 +284,7 @@ describe("adding a file", () => {
       newId: ids(),
       now: NOW,
     });
-    expect(importSummary(plan)).toBe("Adds 2 plans and 1 four-year plan.");
+    expect(importSummary(plan)).toBe("Adds 2 schedules and 1 four-year plan.");
     const nothing = planImport({
       current,
       file: browserFile(current),
@@ -297,7 +301,7 @@ describe("adding a file", () => {
       current: mine,
       file: browserFile(
         aSyncedTables({
-          plans: [aPlan({ id: "plan_theirs_c", name: "Plan C" })],
+          plans: [aPlan({ id: "plan_theirs_c", name: "Schedule C" })],
           fourYear: [fourYear],
           colors: { MATH141: "green" },
         }),

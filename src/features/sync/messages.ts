@@ -9,10 +9,8 @@ export interface SyncToast {
   description?: string;
 }
 
-const plans = (n: number) => (n === 1 ? "plan" : "plans");
-
 /**
- * "Your 3 plans and your four-year plan", "Your 2 four-year plans": plans
+ * "Your 3 schedules and your four-year plan", "Your 2 four-year plans": plans
  * and four-year plans counted together (V3 §2.4), and whether that's one
  * thing or more. `owner` starts the words and `again` names the owner after
  * "and"; `other` says "other" before plans, for the account's own.
@@ -24,9 +22,9 @@ function counted(
 ): { words: string; many: boolean } {
   const parts: string[] = [];
   const more = words.other ? "other " : "";
-  if (planCount === 1) parts.push(`${words.owner} ${more}plan`);
+  if (planCount === 1) parts.push(`${words.owner} ${more}schedule`);
   else if (planCount > 1)
-    parts.push(`${words.owner} ${planCount} ${more}plans`);
+    parts.push(`${words.owner} ${planCount} ${more}schedules`);
   const owner = parts.length > 0 ? words.again : words.owner;
   if (fourYearCount === 1) parts.push(`${owner} four-year plan`);
   else if (fourYearCount > 1)
@@ -38,9 +36,7 @@ function kept(list: readonly { from: string; to: string }[]): string {
   const [first, ...rest] = list;
   if (!first) return "";
   const more =
-    rest.length === 0
-      ? ""
-      : ` (and ${rest.length} more ${plans(rest.length)} the same way)`;
+    rest.length === 0 ? "" : ` (and ${rest.length} more the same way)`;
   return `${first.from} was kept as ${first.to}${more}.`;
 }
 
@@ -50,8 +46,6 @@ const BOTH_VERSIONS =
 
 const YOURS = { owner: "Your", again: "your" };
 const THE_ACCOUNTS = { owner: "Your account's", again: "its", other: true };
-/** "Your account's 7 plans": one "your", where "Your 7 plans from your account" had two. */
-const ACCOUNTS = { owner: "Your account's", again: "its" };
 
 /** The toast for a notice, or null when there's nothing worth saying. */
 export function syncToast(notice: SyncNotice): SyncToast | null {
@@ -67,7 +61,10 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           .filter(Boolean)
           .join(" ");
         return details
-          ? { title: "Your plans are up to date", description: details }
+          ? {
+              title: "Your schedules and plans are up to date",
+              description: details,
+            }
           : null;
       }
       // Plan opens the account's four-year plan (QA P4). Say so when this
@@ -81,7 +78,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
         THE_ACCOUNTS,
       );
       const also = accountOnly.words
-        ? `${accountOnly.words} ${accountOnly.many ? "are" : "is"} here too.`
+        ? `${accountOnly.words} ${accountOnly.many ? "are" : "is"} on this device too.`
         : "";
 
       // Something of this device's was saved under a new name: that's the
@@ -90,9 +87,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
       const [first, ...rest] = [...notice.renamed, ...notice.copies];
       if (first) {
         const more =
-          rest.length === 0
-            ? ""
-            : ` (and ${rest.length} more ${plans(rest.length)} the same way)`;
+          rest.length === 0 ? "" : ` (and ${rest.length} more the same way)`;
         const why = notice.renamed.length > 0 ? ALREADY_HAD : BOTH_VERSIONS;
         return {
           title: `${first.from} from this device is saved as ${first.to}${more}`,
@@ -111,15 +106,11 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           title: `${uploaded.words} ${uploaded.many ? "are" : "is"} saved to your account`,
           ...(description ? { description } : {}),
         };
-      const fromAccount = counted(
-        notice.fromAccount,
-        notice.fourYear.fromAccount,
-        ACCOUNTS,
-      );
-      if (fromAccount.words)
-        return {
-          title: `${fromAccount.words} ${fromAccount.many ? "are" : "is"} here`,
-        };
+      // Only the account's schedules arriving on a device with none of its
+      // own: nothing changed that needs saying, and what came is on the
+      // page. The toast landed mid-canvas on whatever page you'd opened,
+      // Chat's empty room included, two review rounds running (21, 22;
+      // docs/decisions.md, "Signing in says nothing when nothing changed").
       return null;
     }
     case "conflict-copy":
@@ -136,7 +127,7 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           }
         : {
             title: "Your account is full",
-            description: `It holds ${SYNC_MAX_PLANS} plans. New plans stay on this device until you delete one.`,
+            description: `It holds ${SYNC_MAX_PLANS} schedules. New schedules stay on this device until you delete one.`,
           };
   }
 }

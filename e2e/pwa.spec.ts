@@ -267,6 +267,9 @@ test.describe("install prompt", () => {
       page,
       context,
     }) => {
+      // Pages loaded in a loop: three times the one journey's budget
+      // (scripts/e2e-budgets.ts).
+      test.slow();
       await watchesASeat(page);
       await expect(watchingToast(page)).toBeVisible({ timeout: 15_000 });
       const sheet = iphoneSetup(page);
@@ -282,7 +285,7 @@ test.describe("install prompt", () => {
       // The new account's first sync has its own toast, about a second
       // after the watch's: let it come first, or a scan reads it entering.
       await expect(
-        page.getByText("Your plan is saved to your account"),
+        page.getByText("Your schedule is saved to your account"),
       ).toBeVisible();
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });

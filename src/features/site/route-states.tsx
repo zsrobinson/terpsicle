@@ -9,15 +9,27 @@ import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
-import { CreditsSlot, ProblemsSlot } from "~/components/workbench/status";
+import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
+import {
+  CreditsPlaceholder,
+  CreditsSlot,
+  ProblemsPlaceholder,
+  ProblemsSizer,
+  ProblemsSlot,
+} from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
-import { TermPlaceholder, TermSlot } from "~/features/schedule/term-slot";
+import {
+  PlanTabsPlaceholder,
+  TermPlaceholder,
+  TermSlot,
+} from "~/features/schedule/term-slot";
+import { SharePlaceholder } from "~/features/share/share-button";
 import { logError } from "~/lib/activity-log";
-import { BAR_ICON_BUTTON } from "~/ui/button";
+import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
-import { PageSkeleton, Skeleton } from "~/ui/skeleton";
+import { PageSkeleton } from "~/ui/skeleton";
 import { TooltipProvider } from "~/ui/tooltip";
 import { SiteHeader } from "./site-page";
 
@@ -120,16 +132,11 @@ function Frame({
  * reader. Only ever one bar: two, even with one hidden, are two bars to
  * anything looking for the bar.
  */
+/** Where the scheduler's bar has its own term: from 1024px, or shared. */
+const TERM_HERE =
+  "max-md:hidden md:max-lg:[:root:not([data-boot-shared])_&]:hidden";
+
 function ScheduleBarPlaceholder() {
-  // The save dot's slot: first in the status from md, beside the account
-  // on a phone, as AppBar places the real one.
-  const saveSlot = (className: string) => (
-    <span
-      aria-hidden="true"
-      data-save-dot=""
-      className={cn("size-6 shrink-0", className)}
-    />
-  );
   return (
     <AppBar
       current="schedule"
@@ -137,33 +144,58 @@ function ScheduleBarPlaceholder() {
       pathname={SCHEDULE_PATH}
       context={
         <>
-          {/* A phone's bar has no term of its own: its plans menu says it. */}
-          <TermSlot className="max-md:hidden">
+          {/* A phone's bar has no term of its own: its plans menu says it,
+              and so does a tablet's, but for a shared plan's (review
+              round 17: the term switcher at 768px, then the plans control
+              in its place). */}
+          <TermSlot className={TERM_HERE}>
             <TermPlaceholder />
           </TermSlot>
-          <span aria-hidden="true" className="text-faint max-md:hidden">
+          <span aria-hidden="true" className={cn("text-faint", TERM_HERE)}>
             /
           </span>
-          <div className="flex h-8 min-w-0 flex-1 items-center overflow-hidden">
-            <Skeleton className="h-4 w-16 shrink-0" />
+          <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
+            <PlanTabsPlaceholder />
           </div>
         </>
       }
       status={
         <>
-          {saveSlot("max-md:hidden")}
-          <CreditsSlot className="w-24 max-2xl:hidden" />
-          <ProblemsSlot compact={false} wordsFrom="2xl" />
+          {/* At the widths the frame snapshot kept, and gone where the
+              scheduler's tabs need the room (data-bar-crowd), as the
+              scheduler's own slots are. */}
+          <CreditsSlot
+            fill="loading"
+            className="max-md:hidden [:root[data-bar-crowd~='1']_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
+          >
+            <CreditsPlaceholder />
+          </CreditsSlot>
         </>
+      }
+      arriving={
+        <ProblemsSlot fill="loading">
+          <ProblemsSizer compact={false} wordsFrom="fold" />
+          <ProblemsPlaceholder />
+        </ProblemsSlot>
       }
       share={
         <>
+          {/* The save dot's slot, Share's neighbour from md, as AppBar
+              places the real one; a phone's is after Share (below). */}
           <span
             aria-hidden="true"
-            data-share-slot=""
-            className={cn(BAR_ICON_BUTTON, "pointer-events-none invisible")}
+            data-save-dot=""
+            className="size-7 shrink-0 max-md:hidden"
           />
-          {saveSlot("md:hidden")}
+          <SharePlaceholder />
+          {/* A phone's save dot, beside the account where AppBar puts it:
+              drawn where this browser was signed in last, as the real one
+              is (~/features/sync/save-dot). */}
+          <span
+            aria-hidden="true"
+            data-save-dot=""
+            className="hidden size-7 shrink-0 max-md:[:root[data-boot-account=in]_&]:block"
+          />
         </>
       }
     />
@@ -178,7 +210,21 @@ export function RoutePending() {
   if (pending === "none") return null;
   if (pending === "bar") return <Frame placeholder />;
   if (pending === "schedule")
-    return <Frame placeholder bar={<ScheduleBarPlaceholder />} />;
+    return (
+      <Frame placeholder bar={<ScheduleBarPlaceholder />}>
+        {/* A phone opens on its day: the day's skeleton from the first
+            frame, where the calendar will draw it, never a blank page
+            under the bar (review round 6). */}
+        <div
+          aria-hidden="true"
+          className="flex min-h-0 flex-1 flex-col md:hidden"
+        >
+          <DayAgendaSkeleton weekFits />
+        </div>
+        {/* The frame's end: the page is drawn once this is parsed. */}
+        <span id={SCHEDULE_FIRST_FRAME_END} hidden />
+      </Frame>
+    );
   return (
     <Frame placeholder>
       <ProductPage width="reading">

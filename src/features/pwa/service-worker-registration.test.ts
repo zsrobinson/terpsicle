@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { locationWith } from "~/state/testing";
 import {
   registerServiceWorker,
   shouldRegisterServiceWorker,
@@ -144,7 +145,7 @@ describe("watchForUpdates", () => {
       apply = fn;
     });
     const reload = vi.fn();
-    vi.stubGlobal("location", { ...window.location, reload });
+    vi.stubGlobal("location", locationWith({ reload }));
     try {
       apply();
       expect(waiting.postMessage).toHaveBeenCalledWith({

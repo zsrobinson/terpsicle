@@ -2,6 +2,7 @@ import { termLabel } from "~/core/catalog/terms";
 import { makeMainPlan, openPlan } from "~/features/schedule/actions";
 import { planLabel } from "~/features/schedule/plan-label";
 import { type CurrentPlan, useHasDrafts, useMainPlan } from "~/state/hooks";
+import { Badge } from "~/ui/badge";
 import { Button } from "~/ui/button";
 import { MainPlanMark } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
@@ -20,31 +21,34 @@ function useStanding(current: Pick<CurrentPlan, "source" | "plan"> | null) {
   return { main, isMain: main.id === current.plan.id };
 }
 
-/** The panel's title: the plan's name, with "Main plan" or "Draft" beside it. */
+/** The panel's title: the plan's name, with "Main schedule" or "Draft" beside it. */
 export function PlanHeading({
   current,
 }: {
   current: Pick<CurrentPlan, "source" | "plan">;
 }) {
   const standing = useStanding(current);
+  // The kit's Badge, neutral like the bar's "Next" (docs/RULES.md, K4):
+  // a status, never the product's hue, which read as an error beside the
+  // name (review round 21). The main schedule keeps its mark. At 16px, the
+  // status line's height, so a panel header with one sets its title where
+  // every other panel's sits (review round 6; e2e/panels.spec.ts).
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="truncate">{planLabel(current)}</span>
       {standing?.isMain ? (
-        <span className="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-md border border-product-schedule-line px-1 font-normal text-product-schedule-text text-xs">
+        <Badge className="h-4 px-1.5 font-normal">
           <MainPlanMark className="size-1.5" />
-          Main plan
-        </span>
+          Main schedule
+        </Badge>
       ) : standing ? (
-        <span className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-hairline-strong px-1.5 font-normal text-muted text-xs">
-          Draft
-        </span>
+        <Badge className="h-4 px-1.5 font-normal text-muted">Draft</Badge>
       ) : null}
     </span>
   );
 }
 
-/** On a draft: "Your main plan for Spring 2027 is Plan A", and Make Plan B main. */
+/** On a draft: "Your main schedule for Spring 2027 is Schedule A", and Make main schedule. */
 export function DraftLine({
   current,
 }: {
@@ -63,7 +67,7 @@ export function DraftLine({
       <p className="flex items-start gap-2">
         <MainPlanMark className="mt-1.5" />
         <span>
-          Your main plan for {term} is{" "}
+          Your main schedule for {term} is{" "}
           <WithTooltip label={`Open ${main.name}`}>
             <button
               type="button"
@@ -79,12 +83,17 @@ export function DraftLine({
       <WithTooltip
         label={`Chat, Plan, Todo and your calendar will use ${plan.name} for ${term}. You can undo this`}
       >
+        {/* The schedule's name is in the heading above: said again here,
+            "Make Engineering heavy option (copy) main" wrapped to two lines
+            at the 320px sidebar. A control's label never wraps (review
+            round 15). */}
         <Button
           variant="outline"
           size="sm"
+          className="whitespace-nowrap"
           onClick={() => makeMainPlan(plan.id, "panel")}
         >
-          Make {plan.name} main
+          Make main schedule
         </Button>
       </WithTooltip>
     </div>

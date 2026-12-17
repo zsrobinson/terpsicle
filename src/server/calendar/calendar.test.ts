@@ -394,7 +394,7 @@ describe("GET /cal/<token>.ics", () => {
       "tstudent",
       aPlan({
         id: "plan_first",
-        name: "Plan A",
+        name: "Schedule A",
         order: 0,
         courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" })],
       }),
@@ -403,7 +403,7 @@ describe("GET /cal/<token>.ics", () => {
       "tstudent",
       aPlan({
         id: "plan_second",
-        name: "Plan B",
+        name: "Schedule B",
         order: 1,
         courses: [aPlanCourse({ courseCode: "PHYS261", sectionCode: "0101" })],
       }),
@@ -450,7 +450,7 @@ describe("GET /cal/<token>.ics", () => {
     expect(body).toContain("SUMMARY:CMSC351 Lecture");
     expect(body).toContain("LOCATION:IRB 0324");
     expect(body).toContain("DTSTART;TZID=America/New_York:20270127T100000");
-    // Plan B isn't the feed's plan.
+    // Schedule B isn't the feed's plan.
     expect(body).not.toContain("PHYS261");
     expect(body).toContain("SUMMARY:Due: Project 2 (CMSC216)");
     expect(body).toContain("SUMMARY:Due: Study group");
@@ -475,7 +475,7 @@ describe("GET /cal/<token>.ics", () => {
     expect(await (await fetchFeed(url)).text()).toContain("PHYS261 Lab");
   });
 
-  it("holds the main plan's classes, not the first tab's, once another is main", async () => {
+  it("holds the main schedule's classes, not the first tab's, once another is main", async () => {
     const student = await signIn("tstudent");
     await savePlan(
       "tstudent",
@@ -489,7 +489,7 @@ describe("GET /cal/<token>.ics", () => {
       "tstudent",
       aPlan({
         id: "plan_second",
-        name: "Plan B",
+        name: "Schedule B",
         order: 1,
         courses: [aPlanCourse({ courseCode: "PHYS261", sectionCode: "0101" })],
       }),

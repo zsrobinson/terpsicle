@@ -20,12 +20,13 @@ import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
-import { Skeleton } from "~/ui/skeleton";
 import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import type { HomeLocal } from "./local";
 import {
   HOME_ROW,
+  HOME_ROW_TARGET,
+  HomeList,
   HomeNote,
   HomeSection,
   HomeSkeleton,
@@ -57,7 +58,8 @@ export function NextPlanSection({
 }: {
   local: HomeLocal;
   next: TermId | null;
-  campus: CampusMap | null;
+  /** Undefined while it loads: the count waits for it, as the bar's has it. */
+  campus: CampusMap | null | undefined;
   now: number;
   snapshot: HomeSnapshot;
 }) {
@@ -86,8 +88,8 @@ export function NextPlanSection({
         <HomeNote>Next semester's classes aren't listed yet.</HomeNote>
       ) : plan === null ? (
         <HomeNote>
-          No plan for {termLabel(next)} yet. Start one in Schedule when you're
-          ready to register.
+          No schedule for {termLabel(next)} yet. Start one in Schedule when
+          you're ready to register.
         </HomeNote>
       ) : (
         <PlanRows
@@ -106,7 +108,7 @@ export function NextPlanSection({
 interface PlanRowsProps {
   plan: Plan;
   local: HomeLocal;
-  campus: CampusMap | null;
+  campus: CampusMap | null | undefined;
   catalog: ReturnType<typeof usePlanCatalog>["catalog"];
   retry: () => void;
   snapshot: HomeSnapshot;
@@ -146,8 +148,12 @@ function PlanList({
   /** Seat alerts are on: watches have rows. */
   watching: boolean;
 }) {
+  // The scheduler's own count: the same problems from the same inputs, the
+  // walks between buildings included, so it waits for the campus map
+  // rather than say a smaller number first (review round 12: 14 here, 18
+  // in the bar).
   const counts = useMemo(() => {
-    if (!catalog) return null;
+    if (!catalog || campus === undefined) return null;
     const problems = planProblems({
       plan,
       index: catalog.index,
@@ -176,24 +182,29 @@ function PlanList({
 
   return (
     <>
-      <ul aria-label={`${plan.name}, ${termLabel(plan.termId)}`}>
+      <HomeList label={`${plan.name}, ${termLabel(plan.termId)}`}>
         <ListRow
           as="li"
           // The count sits on the plan's name, not between its two lines.
           align="start"
-          className={`${HOME_ROW} relative hover:bg-hover`}
+          className={`${HOME_ROW} relative`}
+          {...HOME_ROW_TARGET}
           secondary={planLine(
             plan,
             catalog ? creditsLabel(planCredits(plan, catalog.index)) : null,
           )}
           trail={
-            catalog === undefined ? (
-              <Skeleton className="h-3 w-20" />
-            ) : counts && !empty ? (
-              // The bar's look for the same count: amber for warnings,
-              // quiet when there's nothing to fix.
-              <ProblemsCount counts={counts} />
-            ) : null
+            // Drawn once it's known, never held by a placeholder: nothing
+            // known before the catalog says how wide its words will be, and
+            // a placeholder as wide as "No problems" grew to "7 problems ·
+            // 1 note", the count moving 36px left (review round 19; 96 →
+            // 106 in round 18). Appearing moves nothing: the row's height
+            // is its two lines', and its name is cut, not wrapped. The bar's
+            // look for the same count: amber for warnings, quiet when
+            // there's nothing to fix.
+            // An empty plan's row has no count: nothing to fix in it, and
+            // it opens the plan (the redesign report).
+            counts && !empty ? <ProblemsCount counts={counts} /> : null
           }
         >
           <WithTooltip
@@ -212,7 +223,7 @@ function PlanList({
         {opened?.map((w) => (
           <OpenWatchRow key={`${w.courseCode}-${w.sectionCode}`} w={w} />
         ))}
-      </ul>
+      </HomeList>
       {catalog === null ? (
         <InlineError
           message={`Couldn't load ${termLabel(plan.termId)}'s classes, so its credits and problems aren't counted.`}
@@ -232,7 +243,8 @@ function OpenWatchRow({ w }: { w: OpenWatch }) {
   return (
     <ListRow
       as="li"
-      className={`${HOME_ROW} relative hover:bg-hover`}
+      className={`${HOME_ROW} relative`}
+      {...HOME_ROW_TARGET}
       lead={<BellRing size={14} aria-hidden="true" className="text-muted" />}
       trail={<span className="tnum text-fg">{seatsOpenWords(w.open)}</span>}
     >

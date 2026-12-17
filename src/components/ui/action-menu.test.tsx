@@ -48,23 +48,23 @@ function Plans({
     <TooltipProvider delayDuration={0}>
       <p data-testid="plan">{plan}</p>
       <ActionMenu
-        title="Plans"
+        title="Schedules"
         description="Spring 2027"
         tooltip="Switch plans"
-        trigger={<button type="button">Plan A</button>}
+        trigger={<button type="button">Schedule A</button>}
       >
         <ActionMenuRadioGroup value={plan} onValueChange={setPlan}>
           <ActionMenuRadioItem value="a" hint="5 courses · 16 credits">
-            Plan A
+            Schedule A
           </ActionMenuRadioItem>
           <ActionMenuRadioItem value="b" hint="3 courses · 9 credits">
-            Plan B
+            Schedule B
           </ActionMenuRadioItem>
         </ActionMenuRadioGroup>
         <ActionMenuSeparator />
         <ActionMenuGroup label="This plan">
           <ActionMenuItem icon={<Plus />} shortcut="N" onSelect={onNew}>
-            New plan
+            New schedule
           </ActionMenuItem>
           <ActionMenuCheckboxItem
             checked={weekends}
@@ -73,10 +73,10 @@ function Plans({
             Show weekends
           </ActionMenuCheckboxItem>
           <ActionMenuLinkItem href="#generate">
-            Generate plans…
+            Generate schedules…
           </ActionMenuLinkItem>
           <ActionMenuItem variant="destructive" onSelect={onDelete}>
-            Delete Plan A
+            Delete Schedule A
           </ActionMenuItem>
         </ActionMenuGroup>
       </ActionMenu>
@@ -89,22 +89,22 @@ describe("ActionMenu on a desktop", () => {
     screenIs(false);
     const user = userEvent.setup();
     render(<Plans />);
-    const trigger = screen.getByRole("button", { name: "Plan A" });
+    const trigger = screen.getByRole("button", { name: "Schedule A" });
     // Every control has a tooltip: the kit's WithTooltip marks it.
     expect(trigger).toHaveAttribute("data-tooltip");
     await user.click(trigger);
-    const menu = await screen.findByRole("menu", { name: "Plans" });
+    const menu = await screen.findByRole("menu", { name: "Schedules" });
     expect(menu).toHaveAttribute("data-slot", "action-menu");
     expect(screen.queryByRole("dialog")).toBeNull();
     // The title names it; only the sheet shows it.
     expect(screen.queryByText("Spring 2027")).toBeNull();
     expect(
-      screen.getByRole("menuitemradio", { name: /Plan A/ }),
+      screen.getByRole("menuitemradio", { name: /Schedule A/ }),
     ).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("group", { name: "This plan" })).toBeVisible();
     // Shortcuts show on a desktop.
     expect(
-      screen.getByRole("menuitem", { name: /New plan/ }),
+      screen.getByRole("menuitem", { name: /New schedule/ }),
     ).toHaveTextContent("N");
   });
 
@@ -113,8 +113,10 @@ describe("ActionMenu on a desktop", () => {
     const user = userEvent.setup();
     const onNew = vi.fn();
     render(<Plans onNew={onNew} />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
-    await user.click(await screen.findByRole("menuitem", { name: /New plan/ }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /New schedule/ }),
+    );
     expect(onNew).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
@@ -123,9 +125,9 @@ describe("ActionMenu on a desktop", () => {
     screenIs(false);
     const user = userEvent.setup();
     render(<Plans />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
     await user.click(
-      await screen.findByRole("menuitemradio", { name: /Plan B/ }),
+      await screen.findByRole("menuitemradio", { name: /Schedule B/ }),
     );
     expect(screen.getByTestId("plan")).toHaveTextContent("b");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
@@ -141,7 +143,7 @@ describe("ActionMenu on a desktop", () => {
     await screen.findByRole("menu");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    expect(screen.getByRole("button", { name: "Plan A" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Schedule A" })).toHaveFocus();
   });
 });
 
@@ -150,21 +152,21 @@ describe("ActionMenu on a phone", () => {
     screenIs(true);
     const user = userEvent.setup();
     render(<Plans />);
-    const trigger = screen.getByRole("button", { name: "Plan A" });
+    const trigger = screen.getByRole("button", { name: "Schedule A" });
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     expect(trigger).toHaveAttribute("data-tooltip");
     await user.click(trigger);
-    const sheet = await screen.findByRole("dialog", { name: "Plans" });
+    const sheet = await screen.findByRole("dialog", { name: "Schedules" });
     expect(sheet).toHaveAttribute("data-slot", "action-sheet");
     expect(sheet).toHaveTextContent("Spring 2027");
-    expect(screen.getByRole("menu", { name: "Plans" })).toBeVisible();
-    const current = screen.getByRole("menuitemradio", { name: /Plan A/ });
+    expect(screen.getByRole("menu", { name: "Schedules" })).toBeVisible();
+    const current = screen.getByRole("menuitemradio", { name: /Schedule A/ });
     expect(current).toHaveAttribute("aria-checked", "true");
     // Focus starts on what's chosen.
     await waitFor(() => expect(current).toHaveFocus());
     // No keyboard on a phone, so no shortcuts.
     expect(
-      screen.getByRole("menuitem", { name: /New plan/ }),
+      screen.getByRole("menuitem", { name: /New schedule/ }),
     ).not.toHaveTextContent(/N$/);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
   });
@@ -174,22 +176,22 @@ describe("ActionMenu on a phone", () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
     render(<Plans onDelete={onDelete} />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
     await user.click(
-      await screen.findByRole("menuitem", { name: "Delete Plan A" }),
+      await screen.findByRole("menuitem", { name: "Delete Schedule A" }),
     );
     expect(onDelete).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: "Plan A" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Schedule A" })).toHaveFocus();
   });
 
   it("picks one of a set, and closes", async () => {
     screenIs(true);
     const user = userEvent.setup();
     render(<Plans />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
     await user.click(
-      await screen.findByRole("menuitemradio", { name: /Plan B/ }),
+      await screen.findByRole("menuitemradio", { name: /Schedule B/ }),
     );
     expect(screen.getByTestId("plan")).toHaveTextContent("b");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -199,7 +201,7 @@ describe("ActionMenu on a phone", () => {
     screenIs(true);
     const user = userEvent.setup();
     render(<Plans />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
     const weekends = await screen.findByRole("menuitemcheckbox", {
       name: "Show weekends",
     });
@@ -213,14 +215,18 @@ describe("ActionMenu on a phone", () => {
     screenIs(true);
     const user = userEvent.setup();
     render(<Plans />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
-    const first = await screen.findByRole("menuitemradio", { name: /Plan A/ });
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
+    const first = await screen.findByRole("menuitemradio", {
+      name: /Schedule A/,
+    });
     await waitFor(() => expect(first).toHaveFocus());
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("menuitemradio", { name: /Plan B/ })).toHaveFocus();
+    expect(
+      screen.getByRole("menuitemradio", { name: /Schedule B/ }),
+    ).toHaveFocus();
     await user.keyboard("{End}");
     expect(
-      screen.getByRole("menuitem", { name: "Delete Plan A" }),
+      screen.getByRole("menuitem", { name: "Delete Schedule A" }),
     ).toHaveFocus();
     await user.keyboard("{ArrowDown}");
     expect(first).toHaveFocus();
@@ -255,22 +261,24 @@ describe("ActionMenu on an iPhone", () => {
     const user = userEvent.setup();
     const onNew = vi.fn();
     render(<Plans onNew={onNew} />);
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
-    await screen.findByRole("menuitemradio", { name: /Plan B/ });
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
+    await screen.findByRole("menuitemradio", { name: /Schedule B/ });
     for (const item of screen.getAllByRole("menuitemradio"))
       expect(item.querySelectorAll("input[data-haptic-tap]")).toHaveLength(1);
     expect(
       overlay(screen.getByRole("menuitemcheckbox", { name: "Show weekends" })),
     ).not.toBeNull();
     expect(
-      overlay(screen.getByRole("menuitem", { name: /Generate plans/ })),
+      overlay(screen.getByRole("menuitem", { name: /Generate schedules/ })),
     ).not.toBeNull();
     expect(
-      overlay(screen.getByRole("menuitem", { name: "Delete Plan A" })),
+      overlay(screen.getByRole("menuitem", { name: "Delete Schedule A" })),
     ).toBeNull();
 
     // A finger lands on the switch: the item's own click runs, once.
-    const tick = overlay(screen.getByRole("menuitem", { name: /New plan/ }));
+    const tick = overlay(
+      screen.getByRole("menuitem", { name: /New schedule/ }),
+    );
     if (!(tick instanceof HTMLElement)) throw new Error("no switch");
     await user.click(tick);
     expect(onNew).toHaveBeenCalledOnce();
@@ -312,7 +320,7 @@ function Renaming() {
       title="Plans"
       tooltip="Switch plans"
       finalFocus={() => (sent.current ? false : null)}
-      trigger={<button type="button">Plan A</button>}
+      trigger={<button type="button">Schedule A</button>}
     >
       <ActionMenuItem
         onSelect={() => {
@@ -364,7 +372,7 @@ describe("ActionMenu's more-words and staying open", () => {
         <Renaming />
       </TooltipProvider>,
     );
-    await user.click(screen.getByRole("button", { name: "Plan A" }));
+    await user.click(screen.getByRole("button", { name: "Schedule A" }));
     await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
     const field = await screen.findByRole("textbox", { name: "Name" });
     await waitFor(() => expect(field).toHaveFocus());
@@ -720,13 +728,13 @@ describe("a press-twice item (big deletes)", () => {
     return (
       <TooltipProvider delayDuration={0}>
         <ActionMenu
-          title="Plan A"
-          tooltip="Plan A options"
-          trigger={<button type="button">Plan A options</button>}
+          title="Schedule A"
+          tooltip="Schedule A options"
+          trigger={<button type="button">Schedule A options</button>}
         >
           <ActionMenuItem
             variant="destructive"
-            confirm="Delete Plan A?"
+            confirm="Delete Schedule A?"
             onSelect={onDelete}
           >
             Delete
@@ -742,10 +750,14 @@ describe("a press-twice item (big deletes)", () => {
       const onDelete = vi.fn();
       const user = userEvent.setup();
       render(<Deleting onDelete={onDelete} />);
-      await user.click(screen.getByRole("button", { name: "Plan A options" }));
+      await user.click(
+        screen.getByRole("button", { name: "Schedule A options" }),
+      );
       await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
       expect(onDelete).not.toHaveBeenCalled();
-      const asking = screen.getByRole("menuitem", { name: "Delete Plan A?" });
+      const asking = screen.getByRole("menuitem", {
+        name: "Delete Schedule A?",
+      });
       expect(asking).toHaveAttribute("data-armed");
       expect(screen.queryByRole("dialog", { name: /delete/i })).toBeNull();
       await user.click(asking);
@@ -759,10 +771,12 @@ describe("a press-twice item (big deletes)", () => {
       const onDelete = vi.fn();
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       render(<Deleting onDelete={onDelete} />);
-      await user.click(screen.getByRole("button", { name: "Plan A options" }));
+      await user.click(
+        screen.getByRole("button", { name: "Schedule A options" }),
+      );
       await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
       expect(
-        screen.getByRole("menuitem", { name: "Delete Plan A?" }),
+        screen.getByRole("menuitem", { name: "Delete Schedule A?" }),
       ).toBeInTheDocument();
       await vi.advanceTimersByTimeAsync(4100);
       const calm = await screen.findByRole("menuitem", { name: "Delete" });

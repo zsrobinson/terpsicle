@@ -166,9 +166,15 @@ const NUMBER_PREFIX = /^\d{1,3}[A-Z]?$/;
  */
 function queryDept(search: CourseSearch, query: string): string | null {
   const first = queryTokens(query)[0]?.toUpperCase() ?? "";
-  if (!/^[A-Z]{4}$/.test(first)) return null;
-  const next = search.codes[lowerBound(search.codes, first)] ?? "";
-  return next.startsWith(first) ? first : null;
+  return isDept(search, first) ? first : null;
+}
+
+/** Whether `word` is one of the term's departments ("cmsc"). */
+function isDept(search: CourseSearch, word: string): boolean {
+  const dept = word.toUpperCase();
+  if (!/^[A-Z]{4}$/.test(dept)) return false;
+  const next = search.codes[lowerBound(search.codes, dept)] ?? "";
+  return next.startsWith(dept);
 }
 
 /**
@@ -176,7 +182,8 @@ function queryDept(search: CourseSearch, query: string): string | null {
  * 1. the exact code, then other codes the query is a prefix of, in code order;
  * 2. codes whose number starts with the query ("351"), in code order;
  * 3. everything else MiniSearch finds, by relevance (from two characters on),
- *    the query's department first.
+ *    the query's department first. A word that's one of the term's
+ *    departments matches as typed, never as a typo of another.
  */
 export function searchCourses(
   search: CourseSearch,
@@ -202,8 +209,12 @@ export function searchCourses(
       if (code.slice(4).startsWith(compact)) take(code);
   // One character matches a prefix of nearly every word; only codes are useful.
   if (compact.length < MIN_TEXT_QUERY) return out;
+  // A department the term has is a code, typed as meant: fuzzing it would
+  // find every department a letter off ("cmsc" finding VMSC and FMSC).
   const hits = search.mini
-    .search(withoutStopWords(query))
+    .search(withoutStopWords(query), {
+      fuzzy: (term) => (isDept(search, term) ? false : fuzziness(term)),
+    })
     .map((hit) => hit.id as CourseCode);
   const dept = queryDept(search, query);
   if (dept) for (const code of hits) if (code.startsWith(dept)) take(code);

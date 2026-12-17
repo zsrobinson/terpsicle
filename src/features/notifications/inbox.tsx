@@ -39,6 +39,7 @@ import {
   PopoverContent,
   pressedOn,
 } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
@@ -194,7 +195,7 @@ function InboxRow({
         unread ? (
           <span
             aria-hidden="true"
-            className="mt-1.5 block size-2 rounded-full bg-fg"
+            className={cn("mt-1.5 block size-2 bg-fg", RADIUS.dot)}
           />
         ) : undefined
       }
@@ -271,7 +272,8 @@ function InboxPanel({
             <RowSkeleton rows={4} label="Loading your notifications" />
           ) : items.length === 0 ? (
             <PanelNote>
-              Nothing new. Notifications show up here, pushed or not.
+              Nothing new. Open seats, chat mentions and replies, and tasks due
+              soon show up here, even with push off.
             </PanelNote>
           ) : null}
         </div>

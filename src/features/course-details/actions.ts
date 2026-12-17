@@ -1,6 +1,8 @@
+import { courseMeetings } from "~/core/color";
 import type { CourseCode } from "~/core/schema";
 import { editablePlan } from "~/features/courses/actions";
 import { track } from "~/lib/analytics";
+import { useCatalog } from "~/state/catalog-store";
 import { nowIso } from "~/state/ids";
 import { useWorkspace } from "~/state/workspace-store";
 
@@ -19,6 +21,14 @@ export function bookmarkCourse(courseCode: CourseCode): boolean {
       courseCode,
       section: null,
       now: nowIso(),
+      // Its color keeps clear of these, as its dot and ghosts showed it.
+      meetings: courseMeetings(
+        useCatalog
+          .getState()
+          .byTerm[plan.termId]?.index.courses.get(courseCode) ?? {
+          sections: [],
+        },
+      ),
     },
     `Bookmarked ${courseCode}`,
   );

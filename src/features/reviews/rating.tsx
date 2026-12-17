@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useState } from "react";
 import {
   type CombinedRating,
@@ -5,6 +6,7 @@ import {
   formatStars,
 } from "~/core/reviews";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { RADIUS } from "~/ui/radius";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { StarMark } from "~/ui/stars";
 import { WithTooltip } from "~/ui/tooltip";
@@ -61,7 +63,10 @@ export function CombinedRatingBadge({
           onClick={() => {
             if (phone) setOpen(true);
           }}
-          className="hit tnum inline-flex items-center gap-1 rounded-md text-muted transition-colors hover:text-fg"
+          className={cn(
+            "hit tnum inline-flex items-center gap-1 text-muted transition-colors hover:text-fg",
+            RADIUS.control,
+          )}
         >
           {face}
         </button>

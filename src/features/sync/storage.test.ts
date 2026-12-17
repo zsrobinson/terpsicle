@@ -17,7 +17,7 @@ import { dexieSyncStorage, markEdited } from "./storage";
 let db: TerpsicleDb;
 let count = 0;
 const planA = aPlan({ id: "plan_a_0001" });
-const planB = aPlan({ id: "plan_b_0001", name: "Plan B", order: 1 });
+const planB = aPlan({ id: "plan_b_0001", name: "Schedule B", order: 1 });
 
 describe("dexieSyncStorage", () => {
   beforeEach(async () => {

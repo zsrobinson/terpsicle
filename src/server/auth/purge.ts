@@ -134,7 +134,7 @@ export const SYSTEM_TABLES = ["d1_migrations", "_cf_KV", "_cf_METADATA"];
 
 export interface PurgeEnv extends AccountKeyBucket {
   DB: D1Database;
-  /** The signed-in MCP server's OAuth records (./oauth.ts). */
+  /** The MCP account tools' OAuth records (./oauth.ts). */
   OAUTH_KV: KVNamespace;
   COURSE_CHAT: CourseChatNamespace;
 }

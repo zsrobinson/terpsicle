@@ -1,18 +1,24 @@
 # The MCP server
 
-`https://terpsicle.com/mcp` is a public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server. It lets AI agents (Claude, ChatGPT, Codex, Copilot, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes. It has no sign-in and touches no one's data: every answer comes from the files under `/data` (`docs/DATA.md` §2). Someone's own plans and Todo are on the signed-in server at `/mcp/account` ("Signed-in server", below).
+`https://terpsicle.com/mcp` is Terpsicle's [Model Context Protocol](https://modelcontextprotocol.io) server, and its only address. It lets AI apps (Claude, ChatGPT, Gemini, anything that speaks MCP) reason about University of Maryland courses with the data Terpsicle already publishes: those `umd_` tools need no sign-in and touch no one's data, since every answer comes from the files under `/data` (`docs/DATA.md` §2). The same server's account tools act on someone's own plans, Todo and seat watches, for an app they signed in and allowed ("Signing in", below).
 
 ## Connecting
 
-- **Claude Code:** `claude mcp add --transport http terpsicle https://terpsicle.com/mcp`
-- **Claude (web, desktop):** Settings → Connectors → Add custom connector, URL `https://terpsicle.com/mcp`.
-- **Anything else:** a Streamable HTTP server at `https://terpsicle.com/mcp`, no auth.
+`/agents` covers the three personal AI apps the owner supports, Claude, ChatGPT and Gemini: the address with Copy, and a link to each app's own help page on adding a custom connector, never steps of ours, since those apps change their menus often (docs/decisions.md, "Three apps on /agents, their own help pages"). The links were checked 2026-12-10:
+
+- **Claude:** [Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). Free plans get one custom connector.
+- **ChatGPT:** [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461) (Plugins, then Add custom MCP server; web only).
+- **Gemini:** [Connect & manage custom apps for Gemini Apps](https://support.google.com/gemini/answer/17209137). It needs the US, 18 or older and a personal Google account: work and school accounts, Terpmail included, can't add one. Terpsicle's own sign-in is still the person's UMD account.
+
+For developers and CLIs (not on `/agents`): any MCP client can add a Streamable HTTP server at `https://terpsicle.com/mcp`, such as `claude mcp add --transport http terpsicle https://terpsicle.com/mcp`. There's no auth for course data, and OAuth when an account tool is called ("Signing in"). Codex and Grok Build sign in up front, from their own login commands.
 
 `GET /mcp` in a browser explains this in plain text (with a `405`, as the protocol asks). `GET /mcp/server-card` is the server card (SEP-2127) for registries and clients.
 
 ## Tools
 
-All are read-only, idempotent and closed-world (`readOnlyHint`, `idempotentHint`, `openWorldHint: false`). Names start with `umd_` so they don't collide with other servers' (a Canvas server has courses too).
+The public tools are below. The account tools are listed beside them for everyone ("Signing in").
+
+All public tools are read-only, idempotent and closed-world (`readOnlyHint`, `idempotentHint`, `openWorldHint: false`). Names start with `umd_` so they don't collide with other servers' (a Canvas server has courses too).
 
 | Tool | What it answers | Reads |
 |---|---|---|
@@ -52,15 +58,15 @@ The server's `instructions` say how the tools fit together, the formats, and how
 ## How it's served
 
 - **SDK:** the official `@modelcontextprotocol/server` (v2), `createMcpHandler`. It speaks the 2026-07-28 protocol (stateless, no `initialize`, no session id) and answers 2025-era clients statelessly too (its default `legacy: "stateless"`). A fresh `McpServer` per request, so any isolate answers any call. Cloudflare's `agents` package wraps the same handler but needs `nodejs_compat` and a large dependency tree; hand-rolling JSON-RPC would mean owning the protocol's header and version rules.
-- **Route:** `src/server/worker.ts` sends `/mcp` and `/mcp/*` to `handleMcp` (`src/server/mcp/handler.ts`), beside `/data` and `/api`. The SDK stays in the server bundle; no client chunk imports it.
-- **Origins:** CORS `*`, like `/data`. The spec's Origin check guards local servers against DNS rebinding; a public server that reads no cookies has nothing for it to protect.
-- **Limits:** 600 calls a minute per address (generous, since hosted clients such as Claude's connectors call from a few addresses shared by all their users), from Cloudflare's rate-limiting binding (`MCP_RATE_LIMIT` in `wrangler.jsonc`; counted per Cloudflare location). Over it: `429` with `Retry-After`. Previews have no binding and no limit. Request bodies are capped at 64 KB, tool arguments at 400 elements, and the generator at 150,000 search steps (about a second).
+- **Route:** `src/server/worker.ts` sends `/mcp`, `/mcp/*` and `/.well-known/oauth-protected-resource[/*]` to `handleMcp` (`src/server/mcp/handler.ts`), beside `/data` and `/api`. The SDK stays in the server bundle; no client chunk imports it. `/mcp/account`, where the account tools lived until 2026-12-09, answers `410` with a pointer to `/mcp`.
+- **Origins:** CORS `*`, like `/data`, with `Authorization` allowed and `WWW-Authenticate` exposed. The spec's Origin check guards local servers against DNS rebinding; a server that reads no cookies, only bearer tokens, has nothing for it to protect.
+- **Limits:** with no token, 600 calls a minute per address (generous, since hosted clients such as Claude's connectors call from a few addresses shared by all their users), from Cloudflare's rate-limiting binding (`MCP_RATE_LIMIT` in `wrangler.jsonc`; counted per Cloudflare location). With a token, per connected app instead ("Signing in"). Over either: `429` with `Retry-After`. Previews have no binding and no limit. Request bodies are capped at 64 KB, tool arguments at 400 elements, and the generator at 150,000 search steps (about a second).
 - **Reads:** `src/server/mcp/data.ts` reads R2 `DATA` and checks each file against its schema, through a reader made per request: a read in flight is shared only within its request (workerd won't let another request wait on it). Across requests an isolate keeps settled values only: up to 48 hashed department files and, in a pool of their own that a broad search can't empty, the index files (search rows, the offered file, PlanetTerp's index, the routes) and what's derived from them (the search index over ~15,000 courses, the decoded routes). Hashed files never change (`DATA.md` §2.2). Fixed-name files (the term list, manifests) are read fresh each request, since they say which hashed files are current. It keeps checked values rather than reusing `r2PublishedFiles`' raw JSON because checking the big files against their schemas is the cost; the Worker has no TanStack Query.
-- **Caching:** answers are `no-store` (they depend on the body). `tools/list` carries a public one-hour cache hint.
+- **Caching:** answers are `no-store` (they depend on the body). `tools/list` carries a public one-hour cache hint: it's the same list for everyone, signed in or not.
 
 ## Testing
 
-`src/core/mcp/*.test.ts` cover the views, terms, offering answers and the schedule check. `src/server/mcp/handler.test.ts` runs every tool through the handler over a seeded bucket, as a 2025-era client and as a 2026-07-28 one, plus the card, the browser `GET`, CORS, the rate limit, the 40-department cap and section keys however they're written. `src/server/mcp/data.test.ts` covers what the cache keeps.
+`src/core/mcp/*.test.ts` cover the views, terms, offering answers and the schedule check. `src/server/mcp/handler.test.ts` runs every tool through the handler over a seeded bucket, as a 2025-era client and as a 2026-07-28 one, plus the card, the browser `GET`, CORS, the rate limit, the 40-department cap and section keys however they're written. `src/server/mcp/data.test.ts` covers what the cache keeps. The account tools and sign-in are tested in `src/server/mcp/account/` ("Signing in").
 
 To try it by hand against production data, point any MCP client at a preview (`https://pr-<n>-terpsicle.zsrobinson.workers.dev/mcp`) or production, or use the MCP Inspector: `npx @modelcontextprotocol/inspector`, transport Streamable HTTP.
 
@@ -70,29 +76,52 @@ To try it by hand against production data, point any MCP client at a preview (`h
 - Course and section resources (`terpsicle://course/CMSC351`) if clients start reading resources well.
 - Plan's requirement data, if Plan grows any: degree audit stays out of scope (`docs/decisions.md`).
 
-## Signed-in server
+## Signing in
 
-`https://terpsicle.com/mcp/account` acts for one person, for an app they allowed. It serves their own Terpsicle: plans, four-year plan (never grades), settings, Todo and seat watches. Public `/mcp` stays as above: no sign-in, `umd_` tools only.
+The same `/mcp` acts for one person, for an app they allowed: their own plans, four-year plan (never grades), settings, Todo and seat watches. Since 2026-12-09 this is the only address (docs/decisions.md, "One MCP address, sign in when needed"); the separate `/mcp/account` is gone.
+
+### Optional auth
+
+`/mcp` is an OAuth protected resource (RFC 9728) whose token is optional (`src/server/mcp/account/handler.ts`):
+
+- **No token:** `initialize`, `tools/list` and the public tools answer as always, limited per address. An account tool answers `401` before anything runs, with `WWW-Authenticate: Bearer realm="OAuth", resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp", scope="read <what the tool needs>"`, so one sign-in covers the call. There's no `error` code, because the request had no token (RFC 6750 §3.1).
+- **ChatGPT, no token:** the account tool's own answer instead, `isError` with `_meta["mcp/www_authenticate"]` holding the challenge plus `error` and `error_description`, as its Apps SDK asks. OpenAI's staff say a plain `401` on a tool call doesn't reliably open its sign-in. ChatGPT is recognised by its MCP client's name, `openai-mcp`, in the `User-Agent` or a 2026-07-28 call's clientInfo (`isChatGpt`). This is unconfirmed live: the owner's test is the check.
+- **A token:** the library checks it (audience `<origin>/mcp`, expiry) and the D1 grant row, then the same server answers, with the account tools working for that token's account. A bad, expired or disconnected token gets `401 invalid_token`, even for a public tool, so the client learns its sign-in ended.
+- **A token missing a scope:** `403 insufficient_scope` naming every scope to ask for (step-up, below).
+
+**Who sees what.** `tools/list` is the same for everyone: the public tools, then the account tools. Each account tool's description ends "Needs sign-in to Terpsicle with the … scope (…)". Every tool carries `_meta.securitySchemes`: `noauth` on public tools, `oauth2` with its scopes on account tools. ChatGPT reads these; other clients ignore them. Listing the account tools before sign-in is what makes clients offer sign-in at all: a client opens it only when the model calls an account tool. No client we found lists tools again after signing in, so tools that appeared only with a token would never be seen. The server's `instructions` say which tools need sign-in.
+
+**How clients handle it** (checked 2026-12-09, from each client's docs or source):
+
+| Client | No token | Signing in |
+|---|---|---|
+| Claude (web, desktop, mobile) | Public tools work | On an account tool's `401`, an inline Connect card, then the call runs again ("lazy authentication", claude.com/docs/connectors/building/lazy-authentication) |
+| Claude Code | Public tools work | The `401` tells the model to ask the person to run `/mcp`, and they sign in there |
+| ChatGPT (developer mode, apps) | Public tools work | From the tool's error answer (above). Its mixed mode was still reported flaky in November 2026 |
+| VS Code (Copilot) | Public tools work | On any `401` or `403`, it signs in and retries |
+| Gemini (custom apps) | Signs in when the app is added, not on a `401`, by Google's docs: all or nothing for a server like ours | Discovers `/.well-known/oauth-authorization-server`, registers by DCR (its redirects are on `oauth-redirect*.googleusercontent.com`), and asks for its own default scopes, not the challenge's. The consent page offers every scope whatever was asked, so the person allows writes there; there's no step-up mid-chat. It sends no `resource`, and the library's tokens are then for `/mcp`, its only resource (tested). It reuses one refresh token, which the library allows: the token presented stays valid as the previous one |
+| Codex | Likely treats the server as needing sign-in once it finds the metadata | `codex mcp login terpsicle` |
+| Grok Build | Its docs say OAuth servers need sign-in first | Its MCP menu |
 
 ### Connecting
 
-Add `https://terpsicle.com/mcp/account` as a Streamable HTTP server. The first call gets `401` with a challenge naming the resource's metadata, and a client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones) opens Terpsicle's sign-in by itself: UMD-only Google sign-in, then the consent page (`/oauth/consent`), which shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once. `/agents` gives the address and what each scope allows under "Connect your own Terpsicle", and Connected apps links there.
+Add `https://terpsicle.com/mcp` as a Streamable HTTP server; there's nothing else to add. The first call to an account tool opens Terpsicle's sign-in in any client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones): UMD-only Google sign-in, then the consent page (`/oauth/consent`). That page shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once. `/agents` covers this under "Connect your own Terpsicle", and Connected apps links there.
 
 ### Authorization
 
-Terpsicle is the OAuth 2.1 authorization server, with [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) 1.x (`src/server/auth/oauth.ts`). It needs no nodejs_compat (Web Crypto and KV only), so it fits beside the rest of the Worker; it does need the `global_fetch_strictly_public` flag, so a Client ID Metadata Document's fetch can't reach one of our own hosts.
+Terpsicle is the OAuth 2.1 authorization server, with [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) 1.x (`src/server/auth/oauth.ts`). It needs no nodejs_compat (Web Crypto and KV only), so it fits beside the rest of the Worker. It does need the `global_fetch_strictly_public` flag, so a Client ID Metadata Document's fetch can't reach one of our own hosts.
 
-- **Discovery:** `/.well-known/oauth-protected-resource/mcp/account` (RFC 9728; `scopes_supported: ["read"]`, the baseline) and `/.well-known/oauth-authorization-server` (RFC 8414; every scope). The issuer is the request's own origin when it's ours (production, a PR preview, localhost), so a preview's tokens name the preview.
-- **Clients:** Client ID Metadata Documents first (the app's `client_id` is an https URL whose document names it), Dynamic Client Registration at `/oauth/register` as the fallback. PKCE S256 required of every client (the library asks it only of public ones; `/oauth/authorize` refuses any request without it, confidential clients included), exact redirect URIs, `iss` on every redirect (RFC 9207), resource indicators (RFC 8707: tokens are for `/mcp/account` alone).
-- **Tokens:** access tokens last an hour; refresh tokens rotate on use and end after 30 days unused (`refreshTokenIdleTTL`) or 180 days in all. A refresh counts as use for "last used" and the daily idle sweep.
+- **Discovery:** `/.well-known/oauth-protected-resource/mcp` (RFC 9728; `resource` is `<origin>/mcp`, `scopes_supported: ["read"]`, the baseline), also served at the bare `/.well-known/oauth-protected-resource`, and `/.well-known/oauth-authorization-server` (RFC 8414; every scope). Any other resource's metadata is a `404`. The issuer is the request's own origin when it's ours (production, a PR preview, localhost), so a preview's tokens name the preview. On any other host the public tools still answer, but nothing offers sign-in.
+- **Clients:** Client ID Metadata Documents first (the app's `client_id` is an https URL whose document names it), with Dynamic Client Registration at `/oauth/register` as the fallback. PKCE S256 is required of every client: the library asks it only of public ones, so `/oauth/authorize` refuses any request without it, confidential clients included. Redirect URIs must match exactly, every redirect carries `iss` (RFC 9207), and tokens are for `<origin>/mcp` alone (resource indicators, RFC 8707).
+- **Tokens:** access tokens last an hour. Refresh tokens rotate on use and end after 30 days unused (`refreshTokenIdleTTL`) or 180 days in all. A refresh counts as use for "last used" and the daily idle sweep. Migration 0032 deleted the grants made for `/mcp/account` before 2026-12-09: their tokens name the old resource, and their rows are gone.
 - **Scopes offered:** `read`, `plans:write`, `todo:write` and `alerts`. A scope is offered (consent page, `scopes_supported`) only once its tools exist, so nobody allows something that gains power later without a new yes. KV `OAUTH_KV` keeps tokens, codes and secrets only as hashes; the token's props hold only the grant's id.
-- **Consent:** `GET /oauth/authorize` checks the request, sends someone signed out through `/signin` and back (the request waits in KV ten minutes, since its URL is too long for a return path), and opens `/oauth/consent?h=<handle>`. The handle works once, for ten minutes, in that browser (the library's `__Host-` cookie) and for that account. The page posts Allow or Don't allow with fetch and gets `{ location }` back, because the app's CSP (`form-action 'self'`) would stop a plain form's redirect to the app.
-- **Grants:** each Allow writes a row in D1 `agent_grants` (DATA.md §7.13), which `/mcp/account` checks on every call along with the account being active. Disconnect and deleting the account (at its start, not a week later) delete the rows and revoke the grants in KV, so an app stops on its next call and can't refresh; cancelling a deletion doesn't bring apps back (people connect them again). The purge revokes anything left. A new Allow for the same app (a step-up, or connecting again) replaces its earlier grant: the old tokens stop and Settings lists the app once, so a second device on the same app takes over from the first.
+- **Consent:** `GET /oauth/authorize` checks the request, then sends someone signed out through `/signin` and back. The request waits in KV for ten minutes, since its URL is too long for a return path. Then it opens `/oauth/consent?h=<handle>`. The handle works once, for ten minutes, in that browser (the library's `__Host-` cookie) and for that account. The page posts Allow or Don't allow with fetch and gets `{ location }` back, because the app's CSP (`form-action 'self'`) would stop a plain form's redirect to the app.
+- **Grants:** each Allow writes a row in D1 `agent_grants` (DATA.md §7.13). `/mcp` checks that row on every call with a token, along with the account being active. Disconnect and deleting the account (at its start, not a week later) delete the rows and revoke the grants in KV, so an app stops on its next call and can't refresh. Cancelling a deletion doesn't bring apps back: people connect them again. The purge revokes anything left. A new Allow for the same app (a step-up, or connecting again) replaces its earlier grant. The old tokens stop and Settings lists the app once, so a second device on the same app takes over from the first.
 - **Step-up:** a tool whose scope the token lacks answers `403` with `error="insufficient_scope"` and every scope to ask for (what the token has, plus the missing one), before anything runs.
 
 ### Tools
 
-Every tool works on the account its token was granted by; the tool context is built from the grant's row, and no tool takes an account, user or directory ID. Each calls the same service function as the app's route, with the token's account as the session. Annotations on every tool (`readOnlyHint`, `destructiveHint` on deletes, `idempotentHint` where it holds).
+Every account tool works on the account its token was granted by; the tool context is built from the grant's row, and no tool takes an account, user or directory ID. Each calls the same service function as the app's route, with the token's account as the session. Annotations on every tool (`readOnlyHint`, `destructiveHint` on deletes, `idempotentHint` where it holds).
 
 | Tool | Scope | Stands in for |
 |---|---|---|
@@ -113,8 +142,8 @@ Every tool works on the account its token was granted by; the tool context is bu
 
 ### Limits and logs
 
-600 calls a minute per address (the public server's binding, its own key) and 1,200 tool calls an hour per connected app (D1 counters). `GET /oauth/authorize` (a person's browser) allows 120 an hour per address; `/oauth/register` 600 an hour per address and `/oauth/token` 6,000 an hour per client id, since hosted apps call both from a few shared addresses. The consent POST needs the session and our origin. Each tool call logs its name, how it ended and how long it took; never its arguments, its answer or who called it. The OAuth library's errors log their code and status only.
+With a token, each connected app gets 600 calls a minute (the same binding, keyed by the grant) and 1,200 tool calls an hour (D1 counters), so people on a hosted client's shared addresses don't share a limit. Without a token, the per-address limit above applies. `GET /oauth/authorize` (a person's browser) allows 120 an hour per address; `/oauth/register` 600 an hour per address and `/oauth/token` 6,000 an hour per client id, since hosted apps call both from a few shared addresses. The consent POST needs the session and our origin. Each tool call logs its name, how it ended and how long it took; never its arguments, its answer or who called it. The OAuth library's errors log their code and status only.
 
 ### Testing
 
-`src/server/mcp/account/account.test.ts` runs the whole flow through the Worker: registration, sign-in and back, consent, the code for tokens, refresh with rotation, and tool calls; then a wrong redirect URI, no PKCE, Don't allow, another account's consent page, token A against B's data, grades in no answer, scope step-up, Disconnect, account deletion and the purge. On a preview, sign in with test mode's users (`/auth/test`) to try a real client; a real Google sign-in on production needs a person.
+`src/server/mcp/account/account.test.ts` runs the whole flow through the Worker: both metadata paths, the public tools with no token, the account tools listed to everyone, an account tool with no token (the `401` challenge, and ChatGPT's answer), a bad token, the old address's `410`, registration, sign-in and back, consent, the code for tokens, refresh with rotation, and tool calls; then a wrong redirect URI, no PKCE, Don't allow, another account's consent page, token A against B's data, grades in no answer, scope step-up, the public tools with a token, Disconnect, account deletion and the purge. On a preview, sign in with test mode's users (`/auth/test`) to try a real client; a real Google sign-in on production needs a person.

@@ -14,6 +14,7 @@ import {
   weekSpan,
   weekStartOf,
   weekTitle,
+  weekTitleShort,
 } from "./weeks";
 
 // Todo's week. 2026-09-29 is a Tuesday.
@@ -78,6 +79,16 @@ describe("weeks", () => {
     expect(weekTitle("2026-09-28", TODAY)).toBe("Sep 28 – Oct 4");
     expect(weekTitle("2026-12-28", TODAY)).toBe("Dec 28 – Jan 3, 2027");
     expect(shortDayLabel("2026-10-02")).toBe("Fri, Oct 2");
+  });
+
+  it('have a shorter title for a phone\'s bar, never cut (review round 18: "Dec 14 – Dec…")', () => {
+    expect(weekTitleShort("2026-12-14", "2026-12-15")).toBe("Dec 14\u201320");
+    expect(weekTitleShort("2026-09-28", TODAY)).toBe("Sep 28\u2013Oct 4");
+    expect(weekTitleShort("2026-12-28", TODAY)).toBe("Dec 28\u2013Jan 3, 2027");
+    for (const first of ["2026-12-14", "2026-09-28", "2026-12-28"] as const)
+      expect(weekTitleShort(first, TODAY).length).toBeLessThan(
+        weekTitle(first, TODAY).length,
+      );
   });
 });
 

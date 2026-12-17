@@ -60,7 +60,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("tooltip")).toHaveCount(0);
 
-    const plan = page.getByRole("button", { name: "Plan A" });
+    const plan = page.getByRole("button", { name: "Schedule A" });
     await check(page, `menu (${scheme})`, page.getByRole("menu"), () =>
       plan.click(),
     );
@@ -75,7 +75,7 @@ for (const scheme of ["light", "dark"] as const) {
     await check(
       page,
       `popover (${scheme})`,
-      page.getByRole("dialog", { name: "Share Plan A" }),
+      page.getByRole("dialog", { name: "Share Schedule A" }),
       () => share.click(),
     );
     await expect(share).toBeFocused();

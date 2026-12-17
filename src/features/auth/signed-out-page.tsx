@@ -12,10 +12,11 @@ import { type SignInFrom, useSignInAction } from "./sign-in-panel";
 // (docs/PRODUCT-MODEL.md §4.4 rule 12), one template in every product:
 // the product's mark, a page title naming what you get, one sentence, Google's
 // button, then an optional plain list ("Before you sign in") and an optional
-// example below it in flow. Its words keep the reading width, but the page
-// is the app's width whether or not it has an example, so every product's
-// signed-out page starts at the same left edge and switching tabs doesn't
-// move the title. Read like a page, so it has the footer.
+// example below it in flow. The app's column, as every product's start
+// page has (Plan's, Todo's, Reviews'), so a product's start sits at one x
+// whichever you open (Chat's sat 200px right of Plan's at 1280px; review
+// round 10); its words keep to the reading width inside it, and an example
+// takes the whole column. Read like a page, so it has the footer.
 //
 // Google's button is drawn on a signed-out page only here and on /signin
 // (`src/components/design-tokens.test.ts`). Schedule and Plan never need

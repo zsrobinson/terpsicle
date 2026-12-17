@@ -27,6 +27,6 @@ export const COURSE_ACTIONS = {
   remove: {
     label: "Remove",
     tooltip: (code: CourseCode) =>
-      `Remove ${code} from this plan. You can undo this`,
+      `Remove ${code} from this schedule. You can undo this`,
   },
 } as const;

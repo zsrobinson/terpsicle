@@ -46,7 +46,7 @@ describe("instructorsToReview", () => {
     ]);
   });
 
-  it("reads a term's schedule from its main plan, not the one changed last", () => {
+  it("reads a term's schedule from its main schedule, not the one changed last", () => {
     const plans = [
       aPlan({
         id: "plan_a",

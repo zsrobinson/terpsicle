@@ -23,20 +23,30 @@ import { tabBarAt } from "~/core/routing/tab-bar";
 
 /**
  * A chunk that never fails: one that doesn't arrive (offline, or a deploy
- * removed it) is asked for again each time the browser comes back online,
- * and until then the frame waits. Its server HTML stays as it is meanwhile,
- * with links that work as plain links. A failed `lazy()` reached the
- * router's failure state instead and took the page with it.
+ * removed it) is asked for again when the browser comes back online, and,
+ * where it failed though the browser says it's online (a dropped request,
+ * or one that failed after "online" had already fired, which nothing would
+ * have asked again: review round 10), after a wait that doubles up to 30s.
+ * Until then the frame waits. Its server HTML stays as it is meanwhile,
+ * with links that work as plain links, and that's where it rests where a
+ * browser keeps the failed fetch for the page's life (Chromium 153 does):
+ * never a reload to force it, which could lose what's being typed
+ * (docs/decisions.md, "A frame whose code didn't arrive stays as served").
+ * A failed `lazy()` reached the router's failure state instead and took
+ * the page with it.
  */
-function untilLoaded<T>(load: () => Promise<T>): Promise<T> {
+function untilLoaded<T>(load: () => Promise<T>, wait = 1000): Promise<T> {
   return load().catch(
     () =>
       new Promise<T>((resolve) => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const retry = () => {
           window.removeEventListener("online", retry);
-          resolve(untilLoaded(load));
+          clearTimeout(timer);
+          resolve(untilLoaded(load, Math.min(wait * 2, 30_000)));
         };
         window.addEventListener("online", retry);
+        if (navigator.onLine) timer = setTimeout(retry, wait);
       }),
   );
 }

@@ -31,6 +31,7 @@ import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import {
   Select,
   SelectContent,
@@ -298,7 +299,10 @@ export function Composer({
           shortcut="Q"
           side="top"
         >
-          <div className="relative">
+          {/* The kit field's fill, under the highlights (the field itself is
+              clear so they show): in light it had neither fill nor edge
+              (review round 21). */}
+          <div className={cn("relative bg-input/50", RADIUS.control)}>
             <div
               ref={layer}
               aria-hidden="true"

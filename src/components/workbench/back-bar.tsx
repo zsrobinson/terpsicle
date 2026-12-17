@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { BackButton } from "~/ui/page-header";
+import { BackButton, PANEL_HEADER_ROW } from "~/ui/page-header";
 import { WithTooltip } from "~/ui/tooltip";
 
 /**
@@ -28,7 +28,7 @@ export function DrillBackBar({
     <div
       // One row, in place of the panel's header (the gate's panel-anatomy).
       data-panel-header="drill"
-      className="flex h-12 shrink-0 items-center gap-2 border-hairline border-b px-4"
+      className={cn("flex items-center gap-2 px-4", PANEL_HEADER_ROW)}
     >
       <WithTooltip
         label={same ? "Back" : `Back to ${back.label}`}

@@ -1,4 +1,4 @@
-// The signed-in MCP server's own tools (docs/MCP.md, "Signed-in server"):
+// The MCP server's account tools (docs/MCP.md, "Signing in"):
 // one person's Terpsicle, for an app they connected. Every tool works on
 // the account its token was granted by, and only that one: the context is
 // built from the token (./handler.ts), and no tool takes an account, user

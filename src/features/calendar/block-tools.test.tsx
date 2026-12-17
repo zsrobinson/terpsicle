@@ -118,8 +118,8 @@ describe("BlockTools", () => {
       "aria-pressed",
       "true",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Teal" }));
-    expect(actions.setCourseColor).toHaveBeenCalledWith(CODE, "teal");
+    fireEvent.click(screen.getByRole("button", { name: "Orange" }));
+    expect(actions.setCourseColor).toHaveBeenCalledWith(CODE, "orange");
     expect(onClose).toHaveBeenCalledOnce();
     expect(anchor.current).toHaveFocus();
   });

@@ -5,13 +5,17 @@ import * as React from "react";
 import { GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
+  MENU_CHECK,
+  MENU_CHECK_ROOM,
   MENU_ITEM,
   MENU_POPUP,
   MENU_SEPARATOR,
   POPUP_LAYER,
   POSITIONER,
+  underBar,
 } from "./popup";
 import { focusBackQuietly } from "./popup-focus";
+import { useDismissOnly } from "./popup-press";
 
 // The kit's dropdown menu, on Base UI's Menu, in Ink: a raised card with a
 // hairline, 14px items and a quick pop-in (reference prototype `Menu`).
@@ -52,6 +56,8 @@ function DropdownMenuContent({
   ...props
 }: ContentProps) {
   const popup = React.useRef<HTMLDivElement>(null);
+  // A press outside only closes it (docs/RULES.md, P5).
+  useDismissOnly(popup);
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
@@ -60,7 +66,7 @@ function DropdownMenuContent({
         align={align}
         alignOffset={alignOffset}
         // Keeps menus off the screen's edge on phones.
-        collisionPadding={collisionPadding}
+        collisionPadding={underBar(collisionPadding)}
         {...POSITIONER}
         className={POPUP_LAYER}
       >
@@ -126,7 +132,9 @@ function DropdownMenuItemText({
     <span className="min-w-0 flex-1">
       <span className="block truncate">{label}</span>
       {hint ? (
-        <span className="block truncate text-xs text-muted">{hint}</span>
+        <span data-item-hint="" className="block truncate text-xs text-muted">
+          {hint}
+        </span>
       ) : null}
     </span>
   );
@@ -147,9 +155,9 @@ function ItemCheck({ radio }: { radio?: boolean }) {
     ? MenuPrimitive.RadioItemIndicator
     : MenuPrimitive.CheckboxItemIndicator;
   return (
-    <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
+    <span className={MENU_CHECK}>
       <Indicator>
-        <CheckIcon className="size-3.5" />
+        <CheckIcon className="size-4" />
       </Indicator>
     </span>
   );
@@ -165,7 +173,7 @@ function DropdownMenuRadioItem({
   return (
     <MenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={cn(MENU_ITEM, "pr-7", className)}
+      className={cn(MENU_ITEM, MENU_CHECK_ROOM, className)}
       closeOnClick={closeOnClick}
       {...props}
     >
@@ -185,7 +193,7 @@ function DropdownMenuCheckboxItem({
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      className={cn(MENU_ITEM, "pr-7", className)}
+      className={cn(MENU_ITEM, MENU_CHECK_ROOM, className)}
       {...props}
     >
       {children}
@@ -206,6 +214,7 @@ function DropdownMenuLabel({
   return (
     <div
       data-slot="dropdown-menu-label"
+      data-glide-skip=""
       className={cn("px-2 py-1 text-xs text-muted", className)}
       {...props}
     />
@@ -257,7 +266,7 @@ function DropdownMenuSubTrigger({
   return (
     <MenuPrimitive.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
-      className={cn(MENU_ITEM, "data-popup-open:bg-hover", className)}
+      className={cn(MENU_ITEM, "data-popup-open:bg-hover-weak", className)}
       {...props}
     >
       {children}
@@ -283,7 +292,7 @@ function DropdownMenuSubContent({
       <MenuPrimitive.Positioner
         sideOffset={sideOffset}
         alignOffset={alignOffset}
-        collisionPadding={collisionPadding}
+        collisionPadding={underBar(collisionPadding)}
         {...POSITIONER}
         className={POPUP_LAYER}
       >

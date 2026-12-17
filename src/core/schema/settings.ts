@@ -61,5 +61,10 @@ export const SettingsRowSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("prefs"), value: SyncedPrefsSchema }),
   /** Plan sync's account and pull cursor (DATA.md §5). */
   z.object({ key: z.literal("sync"), value: LocalSyncMetaSchema }),
+  /**
+   * Set once this device has stored the colors round 9 painted its courses
+   * with (`freezeCourseColors`, review r10), so that runs once. Local only.
+   */
+  z.object({ key: z.literal("colorsFrozen"), value: z.literal(true) }),
 ]);
 export type SettingsRow = z.infer<typeof SettingsRowSchema>;

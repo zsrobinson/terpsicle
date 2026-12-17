@@ -21,6 +21,7 @@ import { CHAT_TEXT_MAX } from "~/core/schema";
 import { Button } from "~/ui/button";
 import { Textarea } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
 // The composer (V2.md §8.6): plain text, Enter to send and Shift+Enter for a
@@ -204,7 +205,10 @@ export function Composer({
           id={listId}
           role="listbox"
           aria-label="Mention someone in this room"
-          className="absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden rounded-2xl border border-keyline bg-raised py-1 shadow-pop"
+          className={cn(
+            "absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
+            RADIUS.denseContainer,
+          )}
         >
           {mentions.matches.map((who, i) => (
             <div
@@ -221,7 +225,7 @@ export function Composer({
               // Classmates' names: boxed out of feedback screenshots.
               data-private=""
               className={cn(
-                "cursor-default truncate px-3 py-1.5 text-fg text-xs max-md:py-3",
+                "truncate px-3 py-1.5 text-fg text-xs max-md:py-3",
                 i === mentions.active && "bg-hover",
               )}
             >

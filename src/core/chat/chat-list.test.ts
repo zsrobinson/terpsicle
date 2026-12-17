@@ -182,7 +182,7 @@ describe("chatList", () => {
     });
   });
 
-  it("ignores a main plan from another term", () => {
+  it("ignores a main schedule from another term", () => {
     expect(
       chatList({
         termId: "202608",

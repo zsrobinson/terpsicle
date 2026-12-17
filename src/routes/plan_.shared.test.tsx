@@ -116,7 +116,8 @@ describe("a shared four-year plan", () => {
       }),
     ).toBeVisible();
     expect(screen.getByText("Shared four-year plan")).toBeVisible();
-    const fall = screen.getByRole("region", { name: /^Fall 2026$/ });
+    // The semesters are drawn once the term list has had its say.
+    const fall = await screen.findByRole("region", { name: /^Fall 2026$/ });
     expect(within(fall).getByText("CMSC131")).toBeVisible();
     // Never the grade, and no editing.
     expect(screen.queryByText("A")).toBeNull();
@@ -139,7 +140,7 @@ describe("a shared four-year plan", () => {
     expect(screen.queryByTestId("plan-gpa")).toBeNull();
     expect(screen.queryByTestId("term-gpa")).toBeNull();
     expect(screen.queryByText(/GPA/)).toBeNull();
-    expect(within(summary).getByText("Credits")).toBeVisible();
+    expect(within(summary).getByText("Credits in plan")).toBeVisible();
     const legend = within(summary).getByRole("list", {
       name: "Department colors",
     });

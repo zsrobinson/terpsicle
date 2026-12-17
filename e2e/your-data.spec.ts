@@ -59,12 +59,12 @@ test("a browser's plans go into the file, and into another browser after a previ
   const other = await freshPage(browser, baseURL);
   await other.goto("/settings/your-data");
   await choose(other, path);
-  const preview = other.getByText(/^Adds \d+ plans?/);
+  const preview = other.getByText(/^Adds \d+ schedules?/);
   await expect(preview).toBeVisible();
   await scan(other, "Your data, a file's preview");
   // Nothing is added until asked.
   await other.getByRole("button", { name: "Add to this browser" }).click();
-  await expect(other.getByText(/^Added \d+ plans?/)).toBeVisible();
+  await expect(other.getByText(/^Added \d+ schedules?/)).toBeVisible();
   await expect(preview).toHaveCount(0);
 
   // The same file again: everything in it is here now.
@@ -89,7 +89,7 @@ test("Undo takes out what a file added", async ({ page, browser, baseURL }) => {
   await other.getByRole("button", { name: "Undo" }).click();
   // Added again, the file adds everything once more: Undo took it all out.
   await choose(other, path);
-  await expect(other.getByText(/^Adds \d+ plans?/)).toBeVisible();
+  await expect(other.getByText(/^Adds \d+ schedules?/)).toBeVisible();
   await other.context().close();
 });
 
@@ -110,7 +110,7 @@ test("an account's file carries the account, and adding one saves to it", async 
   ).toBeVisible();
   await choose(page, path);
   await page.getByRole("button", { name: "Add to your account" }).click();
-  await expect(page.getByText(/^Added \d+ plans?/)).toBeVisible();
+  await expect(page.getByText(/^Added \d+ schedules?/)).toBeVisible();
 
   const { file } = await download(page);
   expect(file.from).toBe("account");

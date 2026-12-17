@@ -1,6 +1,13 @@
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  Armchair,
+  CalendarCheck,
+  ChartNoAxesColumnIncreasing,
+  ChevronDown,
+  GraduationCap,
+  Hash,
+} from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { GEN_ED_LABELS, type GenEdCode } from "~/core/schema";
 import {
   CREDIT_OPTIONS,
@@ -13,13 +20,18 @@ import {
   ActionMenuCheckboxItem,
   ActionMenuGroup,
 } from "./action-menu";
-import { CHIP_ROWS, chipClass } from "./chip";
+import { CHIP_ROWS, Chip } from "./chip";
 import { WithTooltip } from "./tooltip";
 
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
 // toggles, the kit's chips (./chip), selected while they're narrowing the
 // results. A product shows the ones its data can answer: Plan has no
-// sections, so no Fits my plan or Open seats.
+// sections, so no Fits my schedule or Open seats. Each has its own icon,
+// which its check takes the place of while it's on. A pick-many chip says
+// what it picked in place of its label ("400s", "300s, 400s", "3 levels";
+// the owner, review round 11: "Level" alone said nothing of the pick, and
+// the summary line under the chips that named them only repeated them), so
+// a chip holds no room for words it isn't showing (docs/RULES.md, C1, R-C).
 
 export type FilterName =
   | "gen-eds"
@@ -29,9 +41,9 @@ export type FilterName =
   | "level";
 
 export const ALL_FILTERS: readonly FilterName[] = [
+  "fits",
   "gen-eds",
   "credits",
-  "fits",
   "open-seats",
   "level",
 ];
@@ -51,40 +63,52 @@ function toggle<T>(list: readonly T[], value: T): T[] {
     : [...list, value];
 }
 
-/** "Gen-eds", "DSHU", "Gen-eds · 3": short, so the chips stay on one line. */
-function summary(label: string, picked: readonly string[]): string {
-  if (picked.length === 0) return label;
-  if (picked.length === 1) return picked[0] ?? label;
-  return `${label} · ${picked.length}`;
-}
-
 export function FilterChips({
   filters,
   onChange,
   show = ALL_FILTERS,
+  onMenuOpenChange,
 }: {
   filters: SearchFilters;
   /** A chip changed: the new filters, and which chip. */
   onChange: (next: SearchFilters, name: FilterName) => void;
   show?: readonly FilterName[];
+  /**
+   * A chip's menu opened or closed: what's under the chips holds its
+   * layout while one is open (docs/RULES.md, R-A).
+   */
+  onMenuOpenChange?: (open: boolean) => void;
 }) {
   const change = (name: FilterName, next: SearchFilters) =>
     onChange(next, name);
   return (
-    // One line at the sidebar's usual width (DESIGN §4, the owner's "one
-    // line under the search bar"). A narrower sidebar, a phone, or a laptop
-    // at 400% zoom wraps them rather than cutting the last one off: a row
-    // that scrolled sideways showed "Leve" and read as broken (QA S9;
-    // WCAG 1.4.10).
+    // Under the search bar, wrapping onto a second line where they don't
+    // fit (the 360px sidebar): every chip keeps its "on" width (RULES R-C),
+    // so a toggle never rewraps the row or moves what's under it. Never a
+    // sideways scroll, which hid the last chip behind a fade (QA S9).
     <div
       data-testid="search-filters"
-      className={cn("flex flex-wrap items-center gap-x-0.5", CHIP_ROWS)}
+      className={cn("flex flex-wrap items-center gap-x-1", CHIP_ROWS)}
     >
+      {show.includes("fits") ? (
+        <ToggleChip
+          // Its whole name on the chip (the owner, round 7: "Fits my schedule").
+          label="Fits my schedule"
+          icon={<CalendarCheck />}
+          tooltip="Only courses with a section that fits your classes, blocks and travel time"
+          on={filters.fitsMyPlan}
+          onToggle={() =>
+            change("fits", { ...filters, fitsMyPlan: !filters.fitsMyPlan })
+          }
+        />
+      ) : null}
       {show.includes("gen-eds") ? (
         <MultiChip
           label="Gen-eds"
+          icon={<GraduationCap />}
           tooltip="Only courses that count for these GenEds. Typing one, like DSNS, picks it too"
           picked={filters.genEds}
+          many="gen-eds"
           options={GEN_EDS.map((code) => ({
             value: code,
             label: (
@@ -103,14 +127,18 @@ export function FilterChips({
             })
           }
           heading="Counts for all of"
+          onOpenChange={onMenuOpenChange}
         />
       ) : null}
       {show.includes("credits") ? (
         <MultiChip
           label="Credits"
+          icon={<Hash />}
           tooltip="Only courses worth these credits. Typing 3cr picks one too"
           picked={filters.credits}
-          format={(n) => (n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n))}
+          format={creditWords}
+          shown={creditChipWords}
+          many="credit counts"
           options={CREDIT_OPTIONS.map((n) => ({
             value: n,
             label:
@@ -124,34 +152,32 @@ export function FilterChips({
               credits: toggle(filters.credits, n),
             })
           }
-        />
-      ) : null}
-      {show.includes("fits") ? (
-        <ToggleChip
-          label="Fits my plan"
-          tooltip="Only courses with a section that fits your classes, blocks and travel time"
-          on={filters.fitsMyPlan}
-          onToggle={() =>
-            change("fits", { ...filters, fitsMyPlan: !filters.fitsMyPlan })
-          }
+          onOpenChange={onMenuOpenChange}
         />
       ) : null}
       {show.includes("open-seats") ? (
         <ToggleChip
           label="Open seats"
           shown="Open"
+          icon={<Armchair />}
           tooltip="Only courses with a section that has a seat open"
           on={filters.openSeats}
           onToggle={() =>
-            change("open-seats", { ...filters, openSeats: !filters.openSeats })
+            change("open-seats", {
+              ...filters,
+              openSeats: !filters.openSeats,
+            })
           }
         />
       ) : null}
       {show.includes("level") ? (
         <MultiChip
           label="Level"
+          icon={<ChartNoAxesColumnIncreasing />}
           tooltip="Only courses at these levels. Typing 400s picks one too"
           picked={filters.levels}
+          format={levelWords}
+          many="levels"
           options={LEVEL_OPTIONS.map((n) => ({
             value: n,
             label: `${n}-level`,
@@ -159,6 +185,7 @@ export function FilterChips({
           onToggle={(n) =>
             change("level", { ...filters, levels: toggle(filters.levels, n) })
           }
+          onOpenChange={onMenuOpenChange}
         />
       ) : null}
     </div>
@@ -168,6 +195,7 @@ export function FilterChips({
 function ToggleChip({
   label,
   shown = label,
+  icon,
   tooltip,
   on,
   onToggle,
@@ -175,66 +203,100 @@ function ToggleChip({
   label: string;
   /** A shorter word on the chip; its name stays `label`, which starts with it (WCAG 2.5.3). */
   shown?: string;
+  icon: ReactNode;
   tooltip: string;
   on: boolean;
   onToggle: () => void;
 }) {
   return (
     <WithTooltip label={tooltip}>
-      <button
-        type="button"
+      <Chip
+        on={on}
+        icon={icon}
         aria-pressed={on}
         aria-label={shown === label ? undefined : label}
         onClick={onToggle}
-        className={cn(chipClass(on), "px-1.5")}
       >
         {shown}
-      </button>
+      </Chip>
     </WithTooltip>
   );
 }
 
 function MultiChip<T extends string | number>({
   label,
+  icon,
   tooltip,
   picked,
   options,
   onToggle,
   format = String,
+  shown,
+  many,
   heading,
+  onOpenChange,
 }: {
   label: string;
+  icon: ReactNode;
   tooltip: string;
   picked: readonly T[];
   options: readonly { value: T; label: ReactNode }[];
   onToggle: (value: T) => void;
+  /** A pick as its accessible name says it ("400s", "5+"). */
   format?: (value: T) => string;
+  /** One or two picks as the chip says them, if not joined by ", ". */
+  shown?: (picks: readonly string[]) => string;
+  /** Three picks or more, counted: "3 levels". */
+  many: string;
   heading?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const active = picked.length > 0;
   const ordered = options
     .map((o) => o.value)
     .filter((v) => picked.includes(v))
     .map(format);
+  // Its label while off; on, what it picked (docs/RULES.md, C1): one or
+  // two by name, more counted, so a chip never grows past a few words.
+  const words = !active
+    ? label
+    : ordered.length > 2
+      ? `${ordered.length} ${many}`
+      : (shown ?? ((p) => p.join(", ")))(ordered);
+  // While its menu is open the chip keeps the words and the width it opened
+  // with, and turns on (its check) at once: the menu's row says what was
+  // picked. Its words become the picks as the menu closes, the row
+  // rewrapping with them in one step while nothing is under the pointer
+  // (the owner, review round 13: new words that widened it moved the row
+  // under the open menu, round 12; words cut to "2 cred…" to keep its
+  // width, round 13, read as broken). docs/RULES.md, R-A, C1.
+  const chip = useRef<HTMLButtonElement>(null);
+  const [held, setHeld] = useState<{ words: string; width: number } | null>(
+    null,
+  );
   return (
     <ActionMenu
       title={label}
       tooltip={tooltip}
-      className="max-h-80 min-w-[200px]"
+      className="min-w-[200px]"
+      onOpenChange={(open) => {
+        const width = chip.current?.getBoundingClientRect().width;
+        setHeld(open && width !== undefined ? { words, width } : null);
+        onOpenChange?.(open);
+      }}
       trigger={
-        <button
-          type="button"
+        <Chip
+          ref={chip}
+          on={active}
+          icon={icon}
           aria-label={active ? `${label}: ${ordered.join(", ")}` : label}
-          // The chevron's own space is the pill's end, and every chip here
-          // is 2px tighter than the kit's, so the five fit one line in the
-          // 360px sidebar (DESIGN §4): about 320px of its 328px.
-          className={cn(chipClass(active), "pr-0.5 pl-1.5")}
+          data-held={held === null ? undefined : ""}
+          style={held === null ? undefined : { width: held.width }}
         >
-          <span className={cn(active && label === "Gen-eds" && "ident")}>
-            {summary(label, ordered)}
-          </span>
-          <ChevronDown size={10} aria-hidden="true" />
-        </button>
+          {held?.words ?? words}
+          {/* Rhea's inline-end icon: the chip's end tightens around it. */}
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
+        </Chip>
       }
     >
       <ActionMenuGroup label={heading}>
@@ -251,3 +313,12 @@ function MultiChip<T extends string | number>({
     </ActionMenu>
   );
 }
+
+/** A credits pick as its chip and its name say it: "3", "5+". */
+const creditWords = (n: number) =>
+  n === CREDIT_OPTIONS.at(-1) ? `${n}+` : String(n);
+/** A level pick: "400s". */
+const levelWords = (n: number) => `${n}s`;
+/** Credits on their chip: "3 credits", "1 credit", "3, 5+ credits". */
+const creditChipWords = (picks: readonly string[]) =>
+  `${picks.join(", ")} ${picks.length === 1 && picks[0] === "1" ? "credit" : "credits"}`;

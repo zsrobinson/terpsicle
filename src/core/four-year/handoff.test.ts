@@ -24,12 +24,17 @@ import {
 const SPRING = "202701";
 const FALL = "202608";
 
-describe("the link: the term's main plan", () => {
+describe("the link: the term's main schedule", () => {
   const a = aPlan({ id: "planAAAA", termId: SPRING, order: 0 });
-  const b = aPlan({ id: "planBBBB", termId: SPRING, name: "Plan B", order: 1 });
+  const b = aPlan({
+    id: "planBBBB",
+    termId: SPRING,
+    name: "Schedule B",
+    order: 1,
+  });
   const fall = aPlan({ id: "fallAAAA", termId: FALL, order: 0 });
 
-  it("opens the main plan, else the first tab, whichever tab is open", () => {
+  it("opens the main schedule, else the first tab, whichever tab is open", () => {
     const courses = ["CMSC351"];
     expect(
       planHandoff(SPRING, [b, a, fall], { [SPRING]: "planBBBB" }, courses),
@@ -161,11 +166,11 @@ describe("missingFromPlan and placedInPlan", () => {
 
 describe("the words", () => {
   it("says what the new plan has", () => {
-    expect(handoffToast("Plan A", 5)).toBe(
-      "Plan A has your 5 courses from your four-year plan. Pick sections for each.",
+    expect(handoffToast("Schedule A", 5)).toBe(
+      "Schedule A has your 5 courses from your four-year plan. Pick sections for each.",
     );
-    expect(handoffToast("Plan A", 1)).toBe(
-      "Plan A has your course from your four-year plan. Pick a section for it.",
+    expect(handoffToast("Schedule A", 1)).toBe(
+      "Schedule A has your course from your four-year plan. Pick a section for it.",
     );
   });
 
@@ -204,14 +209,14 @@ describe("the words", () => {
     );
   });
 
-  it("says how many have sections while the main plan is short, and nothing once it isn't", () => {
-    expect(sectionsLine("Plan A", { placed: 2, total: 4 })).toBe(
-      "2 of 4 have sections in Plan A",
+  it("says how many have sections while the main schedule is short, and nothing once it isn't", () => {
+    expect(sectionsLine("Schedule A", { placed: 2, total: 4 })).toBe(
+      "2 of 4 have sections in Schedule A",
     );
-    expect(sectionsLine("Plan B", { placed: 0, total: 1 })).toBe(
-      "0 of 1 has sections in Plan B",
+    expect(sectionsLine("Schedule B", { placed: 0, total: 1 })).toBe(
+      "0 of 1 has sections in Schedule B",
     );
-    expect(sectionsLine("Plan A", { placed: 4, total: 4 })).toBeNull();
-    expect(sectionsLine("Plan A", { placed: 0, total: 0 })).toBeNull();
+    expect(sectionsLine("Schedule A", { placed: 4, total: 4 })).toBeNull();
+    expect(sectionsLine("Schedule A", { placed: 0, total: 0 })).toBeNull();
   });
 });

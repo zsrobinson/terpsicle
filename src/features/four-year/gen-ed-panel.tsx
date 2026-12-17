@@ -5,6 +5,7 @@ import {
   genEdProgressLabel,
 } from "~/core/four-year/gen-ed";
 import { Button } from "~/ui/button";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { GroupHeader, ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
@@ -48,24 +49,43 @@ function Pips({ p }: { p: GenEdProgress }) {
   );
 }
 
-function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
+/**
+ * What the GenEds' gliding fill goes to: only a row that does something (a
+ * short category, whose whole row is its "Find"). A met category's row does
+ * nothing, so it takes no fill (docs/RULES.md, C3).
+ */
+export const GEN_ED_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
+
+function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
   const nav = usePlanNav();
   const met = p.short === 0;
   const code = p.searchCodes[0];
+  const find = canFind && !met && code !== undefined;
   return (
     <ListRow
       as="li"
+      // The whole row is "Find"'s target: its button covers the row.
+      data-row-target={find ? "" : undefined}
+      className={cn(find && "relative")}
       secondary={<span className="tnum">{genEdProgressLabel(p)}</span>}
-      // The pips sit in the right-hand column, where Credits' figures sit,
-      // so every row's name starts at the panel's gutter.
-      trail={<Pips p={p} />}
-      action={
-        findColumn ? (
-          !met && code ? (
+      // The pips sit at the row's right end, where Credits' figures sit, on
+      // every row: a short category's "Find" goes before them, so they
+      // never move as categories fill (review round 20: while the plan's
+      // courses loaded, every category was short, so a Find column stood
+      // beside them; once in, it went and four rows' pips jumped 68px
+      // right at 0.81s).
+      trail={
+        <span className="flex items-center justify-end gap-2">
+          {find && code ? (
             <WithTooltip label={`Search for ${code} courses`}>
               <Button
                 variant="ghost"
                 size="row"
+                // Covers the row, so a click anywhere on it finds a course
+                // (the row's pointer and fill). Positioned by the row, not
+                // the button: no press nudge, which would make the button
+                // the cover's box mid-click and lose the click.
+                className="static before:absolute before:inset-0 active:not-aria-[haspopup]:translate-none"
                 aria-label={`Find ${/^[AEFHILMNORSX]/.test(code) ? "an" : "a"} ${code} course`}
                 onClick={() => {
                   nav.go({
@@ -84,10 +104,9 @@ function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
                 Find
               </Button>
             </WithTooltip>
-          ) : (
-            <span />
-          )
-        ) : undefined
+          ) : null}
+          <Pips p={p} />
+        </span>
       }
     >
       <span className="block truncate">
@@ -116,45 +135,77 @@ function Row({ p, findColumn }: { p: GenEdProgress; findColumn: boolean }) {
 export function GenEdPanel({
   columns = false,
   nested = false,
+  glide = true,
 }: {
   columns?: boolean;
   nested?: boolean;
+  /**
+   * Its own gliding fill over all four groups. Off where the page around it
+   * draws one over a longer list (Progress, with its credit rows).
+   */
+  glide?: boolean;
 }) {
   const { genEds } = useModel();
   const readOnly = usePlanReadOnly();
-  // One "Find" column for the whole list once any category is short, so
-  // the pips line up on every row.
-  const findColumn =
-    !readOnly && genEds.progress.some((p) => p.short > 0 && p.searchCodes[0]);
+  // A short category's row finds a course for it; a shared plan's can't.
+  const canFind = !readOnly;
   return (
     <div className="pb-2">
-      <div className={cn(columns && "md:grid md:grid-cols-2")}>
-        {GROUPS.map((group, i) => (
-          <section
-            key={group}
-            aria-label={group}
-            className={cn(
-              columns && i % 2 === 1 && "md:border-hairline md:border-l",
-            )}
-          >
-            <GroupHeader
-              title={group}
-              headingLevel={nested ? 4 : 3}
-              nested={nested}
-              // The section's own band sits right above the first group.
+      {/* One list, so hover glides across the groups' labels from row to
+          row (~/ui/glide). */}
+      <div
+        className={cn(
+          glide && GLIDE_GROUP,
+          columns && "md:grid md:grid-cols-2",
+        )}
+      >
+        {glide ? <GlideFill items={GEN_ED_GLIDE_ITEMS} /> : null}
+        {GROUPS.map((group, i) => {
+          const rows = genEds.progress.filter(
+            (p) => p.requirement.group === group,
+          );
+          // A group of one row that has its name ("I-Series", "Diversity")
+          // needs no label: the row says it. It keeps every other row's
+          // pitch: no space stands in for the label it doesn't need.
+          const only = rows.length === 1 ? rows[0] : undefined;
+          const labelled = only?.requirement.label !== group;
+          return (
+            <section
+              key={group}
+              aria-label={group}
               className={cn(
-                nested && (i === 0 || (columns && i === 1)) && "border-t-0",
+                columns && i % 2 === 1 && "md:border-hairline md:border-l",
               )}
-            />
-            <ul>
-              {genEds.progress
-                .filter((p) => p.requirement.group === group)
-                .map((p) => (
-                  <Row key={p.requirement.id} p={p} findColumn={findColumn} />
+            >
+              {labelled ? (
+                <GroupHeader
+                  // Under Progress's "GenEds", a step under it: the same
+                  // small size, a step lighter in weight and ink, so a group
+                  // never outweighs the section that holds it (docs/RULES.md,
+                  // T3).
+                  title={
+                    nested ? (
+                      <span className="emph-secondary">{group}</span>
+                    ) : (
+                      group
+                    )
+                  }
+                  headingLevel={nested ? 4 : 3}
+                  nested={nested}
+                  // Groups inside a section are set apart by space and their
+                  // label, not a rule: the one rule is between Progress's
+                  // sections (docs/RULES.md, S1, S2).
+                  className={cn(nested && i > 0 && "mt-1")}
+                />
+              ) : null}
+              <ul>
+                {rows.map((p) => (
+                  <Row key={p.requirement.id} p={p} canFind={canFind} />
                 ))}
-            </ul>
-          </section>
-        ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
       {/* Not an audit: Progress names the degree audit at its foot. */}
       <PanelNote className="text-xs">

@@ -1,24 +1,32 @@
-// `/mcp/account`: the signed-in MCP server (docs/MCP.md, "Signed-in
-// server"). An OAuth protected resource (RFC 9728): a call without a valid
-// token gets 401 with a challenge naming its metadata, and a tool that needs
-// a scope the token lacks gets 403 `insufficient_scope` naming every scope
-// to ask for, so the app can step up in one round trip.
+// The signed-in half of `/mcp` (docs/MCP.md, "Signing in"). One address
+// serves everyone: a call with no token gets the public umd_ tools, and a
+// call with a token gets the same server plus the account's own tools,
+// for the account that token was granted by.
 //
-// A token is good only while its D1 agent_grants row is there and the
-// account is active (../../auth/agent-grants.ts): Disconnect, deleting the
-// account and the purge stop an app at once. Everything a tool does is for
-// that row's account: the tool context is built from it and nothing else.
+// `/mcp` is an OAuth protected resource (RFC 9728) with optional auth:
+// - No token: public tools answer as always. An account tool answers 401
+//   with a challenge naming the resource's metadata and the scopes the tool
+//   needs, before anything runs, so a client that signs in when needed
+//   (Claude, VS Code, …) opens Terpsicle's sign-in.
+// - A token: checked by the library (audience, expiry) and against its D1
+//   agent_grants row with the account active (../../auth/agent-grants.ts),
+//   so Disconnect, deleting the account and the purge stop an app at once.
+//   A bad or ended token is a 401 `invalid_token`, even for a public tool:
+//   the client should know its sign-in ended.
+// - A tool whose scope the token lacks: 403 `insufficient_scope` naming
+//   every scope to ask for, so the app can step up in one round trip.
 //
-// Bearer tokens, no cookies: any origin may call it (CORS `*`, like /mcp).
-// Limits per address (Cloudflare's binding) and per grant (D1 counters).
-// Logs say which tool, how it ended and how long it took; never arguments,
-// answers or who.
+// Everything a tool does is for the token's account: the tool context is
+// built from the grant's row and nothing else. Limits: per grant (the
+// rate-limiting binding per minute, D1 counters per hour), since hosted
+// clients share a few addresses among all their users. Logs say which tool,
+// how it ended and how long it took; never arguments, answers or who.
 import {
   insufficientScope,
   type OAuthResourceContext,
   OAuthResourceServer,
 } from "@cloudflare/workers-oauth-provider";
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   type AgentScope,
@@ -30,22 +38,18 @@ import {
 import type { UserRow } from "~/core/schema";
 import type { AgentGrantRow } from "~/core/schema/agents";
 import { SEAT_WATCH_TOOLS } from "../../alerts/agent-tools";
-import { clientIp } from "../../api/http";
 import { liveGrant, touchGrant } from "../../auth/agent-grants";
 import { isTestMode } from "../../auth/config";
 import {
-  ACCOUNT_MCP_PATH,
-  accountResource,
   authorizationServer,
   type GrantProps,
-  oauthOrigin,
+  mcpResource,
 } from "../../auth/oauth";
 import { toAuthUser } from "../../auth/session";
 import { hit } from "../../counters";
 import { userDataForRequest } from "../../security/user-keys";
 import { mcpData } from "../data";
 import { ToolInputError } from "../lookup";
-import { MCP_SERVER_VERSION } from "../server";
 import { PLAN_WRITE_TOOLS } from "./plan-writes";
 import {
   type AccountTool,
@@ -59,23 +63,24 @@ const ACCOUNT_TOOLS: readonly AccountTool[] = [
   ...PLAN_WRITE_TOOLS,
 ];
 
-export const ACCOUNT_MCP_SERVER_NAME = "terpsicle-account";
-
 /** Tool calls per connected app per hour. */
 export const CALLS_PER_GRANT_PER_HOUR = 1_200;
-const MAX_BODY_BYTES = 64 * 1024;
 
-export const ACCOUNT_INSTRUCTIONS = `The signed-in person's own Terpsicle (University of Maryland planning): their schedule plans, four-year plan, settings, Todo and seat watches. Everything here is theirs alone; nothing reaches anyone else.
+/** RFC 9728's metadata for /mcp, and the bare well-known path some clients try first. */
+export const RESOURCE_METADATA_PREFIX = "/.well-known/oauth-protected-resource";
+export const RESOURCE_METADATA_PATH = `${RESOURCE_METADATA_PREFIX}/mcp`;
 
-How the tools fit:
-- terpsicle_list_plans, terpsicle_get_four_year_plan and terpsicle_get_settings read what they've planned. Use Terpsicle's public server (https://terpsicle.com/mcp, umd_ tools) for course data, sections, seats and checking a schedule.
-- terpsicle_create_plan, terpsicle_add_course, terpsicle_remove_course and the other plan tools change their plans, as another of their devices would; the four-year tools add, move and remove courses in Plan. Confirm before deleting anything.
-- terpsicle_list_todo lists what's due; the task tools add, check off and delete their own tasks.
+/** The address the account tools had until 2026-12-09; it answers 410 now. */
+export const OLD_ACCOUNT_PATH = "/mcp/account";
+
+/** What the server's instructions add about the account tools. */
+export const ACCOUNT_INSTRUCTIONS = `Their own Terpsicle (sign-in needed): the terpsicle_ tools and the seat-watch tools act for one signed-in person, on their own account only.
+- terpsicle_list_plans, terpsicle_get_four_year_plan and terpsicle_get_settings read what they've planned; terpsicle_list_todo lists what's due.
+- terpsicle_create_plan, terpsicle_add_course, terpsicle_remove_course and the other plan tools change their plans, as another of their devices would; the four-year tools add, move and remove courses in Plan. The task tools add, check off and delete their own Todo tasks. Confirm before deleting anything.
 - umd_watch_section asks Terpsicle to alert them when a seat opens; pass on what its answer's tellThem says.
+- Calling one of these without signing in asks the person to sign in to Terpsicle with their UMD Google account. Reading needs the read scope; changing plans needs plans:write, changing Todo needs todo:write, seat watches need alerts. When a call says it needs a scope, ask the person, then authorize again. Grades are never shared, and some things stay in the app: Chat, reviews, ELMS's link, devices and deleting the account.`;
 
-Scopes: read is always granted. Changing plans needs plans:write, changing Todo needs todo:write, and seat watches need alerts; when a call answers that it needs a scope, ask the person, then authorize again. Grades are never shared, and some things stay in the app: Chat, reviews, ELMS's link, devices and deleting the account.`;
-
-/** Every tool on the server: the account's own, then seat watches (unchanged). */
+/** Every account tool and the scope it needs: the account's own, then seat watches. */
 export const ACCOUNT_TOOL_SCOPES: Record<string, AgentScope> =
   Object.fromEntries([
     ...ACCOUNT_TOOLS.map((t) => [t.name, t.scope]),
@@ -90,38 +95,14 @@ interface LiveGrantProps extends GrantProps {
   live: { grant: AgentGrantRow; user: UserRow };
 }
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Mcp-Session-Id, Last-Event-ID",
-  "Access-Control-Expose-Headers":
-    "WWW-Authenticate, MCP-Protocol-Version, Mcp-Session-Id",
-  "Access-Control-Max-Age": "86400",
-};
-
-function withCors(response: Response): Response {
-  const out = new Response(response.body, response);
-  for (const [name, value] of Object.entries(CORS_HEADERS))
-    out.headers.set(name, value);
-  if (!out.headers.has("Cache-Control"))
-    out.headers.set("Cache-Control", "no-store");
-  return out;
-}
-
-function rpcError(status: number, message: string, headers = {}): Response {
-  return new Response(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      error: { code: -32000, message },
-    }),
-    {
-      status,
-      headers: { "Content-Type": "application/json", ...headers },
-    },
-  );
-}
+/** Who's calling, as the server's tools see it. */
+export type Caller =
+  | { kind: "anonymous"; origin: string | null }
+  | {
+      kind: "signed-in";
+      ctx: AccountToolContext;
+      granted: readonly string[];
+    };
 
 /** Rate-limit bindings are absent where wrangler doesn't set one up. */
 type Limiter = {
@@ -146,7 +127,108 @@ async function calledTools(request: Request): Promise<string[]> {
   });
 }
 
-type Answer = { content: { type: "text"; text: string }[]; isError?: boolean };
+/** The account tools a request calls, with what each needs. */
+export async function accountToolsCalled(
+  request: Request,
+): Promise<{ name: string; scope: AgentScope }[]> {
+  return (await calledTools(request)).flatMap((name) =>
+    Object.hasOwn(ACCOUNT_TOOL_SCOPES, name)
+      ? [{ name, scope: ACCOUNT_TOOL_SCOPES[name] as AgentScope }]
+      : [],
+  );
+}
+
+export function rpcError(
+  status: number,
+  message: string,
+  headers: Record<string, string> = {},
+): Response {
+  return new Response(
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32000, message },
+    }),
+    {
+      status,
+      headers: { "Content-Type": "application/json", ...headers },
+    },
+  );
+}
+
+/** The challenge a call with no token gets (RFC 6750 §3: no error code). */
+function signInChallenge(origin: string, scopes: readonly string[]): string {
+  return `Bearer realm="OAuth", resource_metadata="${origin}${RESOURCE_METADATA_PATH}", scope="${scopes.join(" ")}"`;
+}
+
+/**
+ * ChatGPT opens its sign-in from a tool's error answer, not from a 401, and
+ * wants `error` and `error_description` in the challenge it reads there
+ * (Apps SDK, "Authentication").
+ */
+function chatGptChallenge(
+  origin: string,
+  name: string,
+  scope: AgentScope,
+): string {
+  return `${signInChallenge(origin, stepUpScopes([], [scope]))}, error="invalid_token", error_description="${name} needs you to sign in to Terpsicle"`;
+}
+
+const ClientInfoSchema = z.object({
+  params: z.object({
+    _meta: z.object({
+      "io.modelcontextprotocol/clientInfo": z.object({ name: z.string() }),
+    }),
+  }),
+});
+
+/**
+ * Whether a call is from ChatGPT, which needs the sign-in prompt as a tool
+ * answer rather than a 401 (docs/MCP.md, "Signing in"). Its MCP client
+ * names itself openai-mcp, in its User-Agent and, on 2026-07-28 calls, in
+ * each request's clientInfo.
+ */
+export async function isChatGpt(request: Request): Promise<boolean> {
+  if (/^openai-mcp\b/i.test(request.headers.get("User-Agent") ?? ""))
+    return true;
+  const body: unknown = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  const info = ClientInfoSchema.safeParse(body);
+  return (
+    info.success &&
+    /^openai-mcp\b/i.test(
+      info.data.params._meta["io.modelcontextprotocol/clientInfo"].name,
+    )
+  );
+}
+
+/**
+ * An account tool called with no token: 401 and the challenge, asking for
+ * the base scope plus whatever the tools need, so one sign-in covers it.
+ */
+export function signInNeeded(
+  origin: string,
+  calls: readonly { name: string; scope: AgentScope }[],
+): Response {
+  const scopes = stepUpScopes(
+    [],
+    calls.map((c) => c.scope),
+  );
+  const names = calls.map((c) => c.name).join(", ");
+  return rpcError(
+    401,
+    `${names} acts on the person's own Terpsicle, so it needs them to sign in. Their app will open Terpsicle's sign-in; once they allow it, call again.`,
+    { "WWW-Authenticate": signInChallenge(origin, scopes) },
+  );
+}
+
+type Answer = {
+  content: { type: "text"; text: string }[];
+  isError?: boolean;
+  _meta?: Record<string, unknown>;
+};
 
 /** A tool's answer as compact JSON, and one log line with no content in it. */
 async function answer(
@@ -176,101 +258,132 @@ async function answer(
 }
 
 /**
- * A tool past the token's scopes, if the 403 before the SDK ever missed it
- * (a message shape `calledTools` doesn't read): refused again here.
+ * A tool the caller can't use yet, if the HTTP answer before the SDK ever
+ * missed it (a message shape `calledTools` doesn't read): refused again
+ * here, in words, with the challenge in `_meta` as ChatGPT's apps read it.
  */
-function beyondScope(name: string, scope: AgentScope): Answer {
+function notAllowed(caller: Caller, name: string, scope: AgentScope): Answer {
+  if (caller.kind === "signed-in")
+    return {
+      content: [
+        {
+          type: "text",
+          text: `${name} needs the ${scope} scope, which this connection doesn't have. Ask the person, then authorize again.`,
+        },
+      ],
+      isError: true,
+    };
   return {
     content: [
       {
         type: "text",
-        text: `${name} needs the ${scope} scope, which this connection doesn't have. Ask the person, then authorize again.`,
+        text: caller.origin
+          ? `${name} needs the person to sign in to Terpsicle. Ask them to connect their account, then call again.`
+          : `${name} needs sign-in, which this address doesn't offer. Use https://terpsicle.com/mcp.`,
       },
     ],
     isError: true,
+    ...(caller.origin
+      ? {
+          _meta: {
+            "mcp/www_authenticate": [
+              chatGptChallenge(caller.origin, name, scope),
+            ],
+          },
+        }
+      : {}),
   };
 }
 
-function buildAccountServer(
-  ctx: AccountToolContext,
-  granted: readonly string[],
-): McpServer {
-  const server = new McpServer(
-    {
-      name: ACCOUNT_MCP_SERVER_NAME,
-      version: MCP_SERVER_VERSION,
-      title: "Terpsicle (your account)",
-    },
-    { instructions: ACCOUNT_INSTRUCTIONS, maxToolInputElements: 400 },
-  );
+/** ChatGPT's per-tool sign-in marker (Apps SDK `securitySchemes`). */
+function signInMeta(scope: AgentScope) {
+  return {
+    securitySchemes: [{ type: "oauth2", scopes: stepUpScopes([], [scope]) }],
+  };
+}
+
+/** What every account tool's description ends with, the same for everyone. */
+function needs(scope: AgentScope): string {
+  return ` Needs sign-in to Terpsicle with the ${scope} scope (${SCOPE_WORDS[scope].toLowerCase()}).`;
+}
+
+/**
+ * The account tools on `server`. Everyone sees them in tools/list, signed
+ * in or not, so a model can reach for one and the client then offers
+ * sign-in (docs/decisions.md, "One MCP address, sign in when needed").
+ */
+export function registerAccountTools(server: McpServer, caller: Caller): void {
+  const granted = caller.kind === "signed-in" ? caller.granted : [];
   for (const t of ACCOUNT_TOOLS)
     server.registerTool(
       t.name,
       {
         title: t.title,
-        description: `${t.description} Needs the ${t.scope} scope: ${SCOPE_WORDS[t.scope]}.`,
+        description: `${t.description}${needs(t.scope)}`,
         inputSchema: t.inputSchema,
         annotations: t.annotations,
+        _meta: signInMeta(t.scope),
       },
       (args: unknown) =>
-        covers(granted, [t.scope])
-          ? answer(t.name, () => t.run(ctx, t.inputSchema.parse(args) as never))
-          : beyondScope(t.name, t.scope),
+        caller.kind === "signed-in" && covers(granted, [t.scope])
+          ? answer(t.name, () =>
+              t.run(caller.ctx, t.inputSchema.parse(args) as never),
+            )
+          : notAllowed(caller, t.name, t.scope),
     );
-  const watchCtx = {
-    env: ctx.env,
-    data: ctx.mcp,
-    owner: {
-      userId: ctx.user.id,
-      data: ctx.data,
-      now: ctx.now,
-      via: "agent" as const,
-      waitUntil: ctx.waitUntil,
-    },
-  };
   for (const t of SEAT_WATCH_TOOLS)
     server.registerTool(
       t.name,
       {
         title: t.title,
-        description: `${t.description} Needs the ${t.scope} scope.`,
+        description: `${t.description}${needs(t.scope)}`,
         inputSchema: t.inputSchema,
         annotations: t.annotations,
+        _meta: signInMeta(t.scope),
       },
-      (args: unknown) =>
-        covers(granted, [t.scope])
-          ? answer(t.name, () =>
-              t.run(watchCtx, t.inputSchema.parse(args) as never),
-            )
-          : beyondScope(t.name, t.scope),
+      (args: unknown) => {
+        if (caller.kind !== "signed-in" || !covers(granted, [t.scope]))
+          return notAllowed(caller, t.name, t.scope);
+        const { ctx } = caller;
+        const watchCtx = {
+          env: ctx.env,
+          data: ctx.mcp,
+          owner: {
+            userId: ctx.user.id,
+            data: ctx.data,
+            now: ctx.now,
+            via: "agent" as const,
+            waitUntil: ctx.waitUntil,
+          },
+        };
+        return answer(t.name, () =>
+          t.run(watchCtx, t.inputSchema.parse(args) as never),
+        );
+      },
     );
-  return server;
 }
 
-async function serve(
+/** Serves a request with a valid token: limits, step-up, then the server. */
+type ServeSignedIn = (request: Request, caller: Caller) => Promise<Response>;
+
+async function serveSignedIn(
   request: Request,
   env: AccountEnv,
   ctx: OAuthResourceContext<LiveGrantProps>,
   now: Date,
+  serve: ServeSignedIn,
 ): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname !== ACCOUNT_MCP_PATH)
-    return rpcError(
-      404,
-      `Not found. The signed-in MCP endpoint is ${ACCOUNT_MCP_PATH}.`,
-    );
   const { grant, user } = ctx.props.live;
 
   if (request.method === "POST") {
     const limiter: Limiter | undefined = env.MCP_RATE_LIMIT;
     if (limiter) {
-      const { success } = await limiter.limit({
-        key: `mcp-account:${clientIp(request)}`,
-      });
+      const { success } = await limiter.limit({ key: `mcp-grant:${grant.id}` });
       if (!success)
         return rpcError(
           429,
-          "Too many requests from this address. Wait a minute and try again.",
+          "Too many requests: an app can make 600 calls a minute. Wait a minute and try again.",
           { "Retry-After": "60" },
         );
     }
@@ -289,17 +402,13 @@ async function serve(
 
     // Step-up: a tool whose scope wasn't granted answers 403 before the
     // SDK runs anything, naming everything to ask for.
-    for (const name of await calledTools(request)) {
-      const needed = Object.hasOwn(ACCOUNT_TOOL_SCOPES, name)
-        ? ACCOUNT_TOOL_SCOPES[name]
-        : undefined;
-      if (needed && !covers(ctx.auth.scope, [needed]))
+    for (const { name, scope } of await accountToolsCalled(request))
+      if (!covers(ctx.auth.scope, [scope]))
         return insufficientScope(
           ctx.auth,
-          stepUpScopes(ctx.auth.scope, [needed]),
-          `${name} needs the ${needed} scope.`,
+          stepUpScopes(ctx.auth.scope, [scope]),
+          `${name} needs the ${scope} scope.`,
         );
-    }
     ctx.waitUntil(touchGrant(env.DB, grant, now));
   }
 
@@ -313,27 +422,29 @@ async function serve(
     request,
     waitUntil: (p) => ctx.waitUntil(p),
   };
-  const handler = createMcpHandler(
-    () => buildAccountServer(toolCtx, ctx.auth.scope),
-    {
-      maxRequestBodySize: MAX_BODY_BYTES,
-    },
-  );
-  return handler.fetch(request);
+  return serve(request, {
+    kind: "signed-in",
+    ctx: toolCtx,
+    granted: ctx.auth.scope,
+  });
 }
 
-/** Made per request: it's cheap, and `now` is the request's. */
-function resourceServer(
+/**
+ * /mcp's protected-resource side for one of our origins: its metadata, and
+ * any request that carries a token. Made per request: it's cheap, and
+ * `now` is the request's.
+ */
+export function resourceServer(
   origin: string,
   now: () => Date,
+  serve: ServeSignedIn,
 ): OAuthResourceServer<AccountEnv, LiveGrantProps> {
-  const resource = accountResource(origin);
   return new OAuthResourceServer<AccountEnv, LiveGrantProps>({
     resourceMetadata: {
-      resource,
+      resource: mcpResource(origin),
       authorization_servers: [origin],
       bearer_methods_supported: ["header"],
-      resource_name: "Terpsicle (your account)",
+      resource_name: "Terpsicle",
     },
     requiredScopes: [...BASE_SCOPES],
     validateToken: (env) => async (forResource, token) => {
@@ -351,31 +462,25 @@ function resourceServer(
       return { ...valid, props: { grant: props.data.grant, live } };
     },
     handler: {
-      fetch: (request, env, ctx) => serve(request, env, ctx, now()),
+      fetch: (request, env, ctx) =>
+        serveSignedIn(request, env, ctx, now(), serve),
     },
   });
 }
 
-/** RFC 9728's metadata for /mcp/account (the resource server answers it). */
-export const ACCOUNT_RESOURCE_METADATA_PATH = `/.well-known/oauth-protected-resource${ACCOUNT_MCP_PATH}`;
-
-export function isAccountMcpPath(pathname: string): boolean {
-  return (
-    pathname === ACCOUNT_MCP_PATH ||
-    pathname.startsWith(`${ACCOUNT_MCP_PATH}/`) ||
-    pathname === ACCOUNT_RESOURCE_METADATA_PATH
-  );
-}
-
-export async function handleAccountMcp(
+/** The metadata, at /.well-known/oauth-protected-resource/mcp or the bare path. */
+export function resourceMetadata(
   request: Request,
   env: AccountEnv,
   ctx: ExecutionContext,
-  now: () => Date = () => new Date(),
+  origin: string,
+  now: () => Date,
 ): Promise<Response> {
-  const origin = oauthOrigin(new URL(request.url));
-  if (!origin) return new Response("Not found", { status: 404 });
-  if (request.method === "OPTIONS")
-    return withCors(new Response(null, { status: 204 }));
-  return withCors(await resourceServer(origin, now).fetch(request, env, ctx));
+  const url = new URL(request.url);
+  // The bare path names no resource; /mcp is the only one, so it answers too.
+  if (url.pathname === RESOURCE_METADATA_PREFIX)
+    url.pathname = RESOURCE_METADATA_PATH;
+  return resourceServer(origin, now, () => {
+    throw new Error("metadata needs no handler");
+  }).fetch(new Request(url, request), env, ctx);
 }

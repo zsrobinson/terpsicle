@@ -499,7 +499,7 @@ export function aPlan(overrides: Partial<Plan> = {}): Plan {
   return {
     id: "plan_fixture_a",
     termId: fixtureTermId,
-    name: "Plan A",
+    name: "Schedule A",
     order: 0,
     createdAt: FIXTURE_NOW,
     updatedAt: FIXTURE_NOW,
@@ -596,7 +596,7 @@ export function aSharePayload(
   return {
     v: 1,
     termId: fixtureTermId,
-    name: "Plan A",
+    name: "Schedule A",
     sections: ["CMSC351-0101"],
     ...overrides,
   };
@@ -1368,7 +1368,7 @@ export function aFeedbackContext(
     ],
     plan: {
       termId: fixtureTermId,
-      name: "Plan A",
+      name: "Schedule A",
       sections: ["CMSC351 0101"],
       bookmarks: ["MUSC130"],
       blocks: [{ label: "Lunch", days: "MWF", start: "12:00", end: "13:00" }],

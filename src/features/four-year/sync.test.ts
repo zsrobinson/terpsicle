@@ -180,7 +180,8 @@ describe("Plan's sync", () => {
     });
     stop = startPlanSync("tstudent", vi.fn());
     await vi.waitFor(() => expect(docs()).toEqual([theirs]), WAIT);
-    expect(toasts).toContain("Your account's four-year plan is here");
+    // Nothing changed that needs saying: it's on the page (round 22).
+    expect(toasts).toEqual([]);
     expect(useFourYear.getState().changedBy).toBe("account");
   });
 

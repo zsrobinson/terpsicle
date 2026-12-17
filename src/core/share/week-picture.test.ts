@@ -36,7 +36,7 @@ const engl393 = aCourse({
 
 function layout(sections: readonly SectionRef[], colors = {}) {
   return weekPictureLayout({
-    title: "Plan A",
+    title: "Schedule A",
     subtitle: "Spring 2027",
     sections,
     colors,
@@ -66,7 +66,7 @@ describe("weekPictureLayout", () => {
       "5pm",
     ]);
     expect(week.grid.height).toBe(9 * WEEK_PICTURE.hourHeight);
-    expect(week.title).toBe("Plan A");
+    expect(week.title).toBe("Schedule A");
     expect(week.subtitle).toBe("Spring 2027");
     expect(week.footer).toBeNull();
   });
@@ -74,7 +74,7 @@ describe("weekPictureLayout", () => {
   it("puts each meeting in its day's column, at its time, in its course color", () => {
     const week = layout([ref(cmsc351), ref(engl393)], {
       CMSC351: "green",
-      ENGL393: "purple",
+      ENGL393: "violet",
     });
     // MWF for CMSC351, TuTh for ENGL393.
     expect(week.classes).toHaveLength(5);
@@ -92,7 +92,7 @@ describe("weekPictureLayout", () => {
     const tenAm = week.grid.y + 2 * WEEK_PICTURE.hourHeight;
     expect(cmsc?.y).toBeCloseTo(tenAm + 1);
     const engl = week.classes.filter((c) => c.code === "ENGL393");
-    expect(engl.map((c) => c.color)).toEqual(["purple", "purple"]);
+    expect(engl.map((c) => c.color)).toEqual(["violet", "violet"]);
     expect(engl[0]?.time).toBe("2pm–3:15pm");
     // Every box stays inside the grid.
     for (const c of week.classes) {
@@ -184,7 +184,7 @@ describe("weekPictureLayout", () => {
 
 describe("weekPictureFileName", () => {
   it("names the file for the plan", () => {
-    expect(weekPictureFileName("Plan A")).toBe("Plan A week.png");
+    expect(weekPictureFileName("Schedule A")).toBe("Schedule A week.png");
   });
 
   it("drops what a file system won't take", () => {

@@ -12,6 +12,13 @@ import { accountArea, pageHydrated } from "./account";
 // terms' schedules count), so its CMSC351 section, Keiko Ashdown's, is a
 // class you took.
 
+// Waits on PR 7 (Reviews): our Reviews pages are off in production
+// (docs/decisions.md, "Reviews link out to PlanetTerp"), these pages lost
+// their bar's account cluster to the sidebar's foot, and the owner's Dec 9
+// call makes Reviews a thin page inside Terpsicle, which rewrites this spec.
+// Red at 0ca37861 too; not run in CI (no @critical).
+test.fixme(true, "Reviews' own pages are rebuilt as a thin page in PR 7");
+
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -31,7 +38,7 @@ async function hydrated(page: Page) {
   ).toBeVisible();
 }
 
-/** The demo's main plan on this device, copied into Summer 2026. */
+/** The demo's main schedule on this device, copied into Summer 2026. */
 async function tookLastSummer(page: Page) {
   await page.goto("/schedule/courses?demo=1");
   await expect(
@@ -53,7 +60,7 @@ async function tookLastSummer(page: Page) {
     const tx = db.transaction("plans", "readwrite");
     tx.objectStore("plans").put({
       ...main,
-      // In place of the demo's own summer plan, so it's the term's main plan.
+      // In place of the demo's own summer plan, so it's the term's main schedule.
       id: "plan_demo_summer",
       termId: "202605",
       name: "Summer plan",
@@ -295,6 +302,9 @@ test("a Reviews page names its product in the sidebar, and every product keeps i
 test("a signed-in visitor never sees the signed-out copy, from the first paint", async ({
   page,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
   // Watches the page from its first byte: the server's HTML, hydration, and
   // /api/me's answer. Anything that offers signing in is signed-out copy.
   await page.addInitScript(() => {

@@ -1,3 +1,4 @@
+import { SunMoon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { type Theme, ThemeSchema } from "~/core/schema";
 import { track } from "~/lib/analytics";
@@ -24,6 +25,7 @@ export function ThemeMenuItems() {
   return (
     <ActionMenuSegments
       label="Theme"
+      icon={<SunMoon aria-hidden="true" className="text-muted" />}
       value={theme}
       options={OPTIONS}
       onValueChange={(value) => {

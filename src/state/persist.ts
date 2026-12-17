@@ -1,8 +1,12 @@
+import { freezeCourseColors, freezeOrder } from "~/core/color";
 import {
   BlockSchema,
+  type CourseCode,
+  type CourseColor,
   CourseColorPrefSchema,
   DEFAULT_TRAVEL_SETTINGS,
   DEFAULT_UI_PREFS,
+  type Plan,
   PlanSchema,
   type SettingsRow,
   SettingsRowSchema,
@@ -48,16 +52,27 @@ export async function hydrate(
     rows.find((r) => r.key === "travel")?.value ?? DEFAULT_TRAVEL_SETTINGS;
   const drafts = rows.find((r) => r.key === "generate")?.value ?? {};
   const mainPlans = rows.find((r) => r.key === "mainPlans")?.value ?? {};
-
-  useWorkspace.setState({
-    plans: validRows("plans", PlanSchema, plans),
-    blocks: validRows("blocks", BlockSchema, blocks),
-    colors: Object.fromEntries(
+  const savedPlans = validRows("plans", PlanSchema, plans);
+  const savedColors = await frozenColors(
+    db,
+    freezeOrder(
+      savedPlans,
+      new Set(Object.values(ui.activePlanByTerm)),
+      new Set(Object.values(mainPlans)),
+    ),
+    Object.fromEntries(
       validRows("courseColors", CourseColorPrefSchema, colors).map((c) => [
         c.courseCode,
         c.color,
       ]),
     ),
+    rows.some((r) => r.key === "colorsFrozen"),
+  );
+
+  useWorkspace.setState({
+    plans: savedPlans,
+    blocks: validRows("blocks", BlockSchema, blocks),
+    colors: savedColors,
     activePlanByTerm: ui.activePlanByTerm,
     mainPlans,
     travel,
@@ -79,6 +94,36 @@ export async function hydrate(
     collapsedGroups: ui.collapsedGroups,
     sidebarWidth: ui.sidebarWidth,
   });
+}
+
+/**
+ * Once per device, the first load after review r10: every saved course's
+ * color as round 9 painted it, stored (`freezeCourseColors`), so no
+ * schedule changes color when colors stop being worked out on each paint.
+ * Marked done only once there's a course to keep, so a device whose plans
+ * arrive by sync after this load still freezes them on its next. `plans`
+ * come in `freezeOrder`: a course two plans painted differently keeps the
+ * color of the one open in its term.
+ */
+async function frozenColors(
+  db: TerpsicleDb,
+  plans: readonly Plan[],
+  colors: Readonly<Record<CourseCode, CourseColor>>,
+  done: boolean,
+): Promise<Readonly<Record<CourseCode, CourseColor>>> {
+  if (done || !plans.some((p) => p.courses.length > 0)) return colors;
+  const frozen = freezeCourseColors(plans, colors);
+  const put = Object.entries(frozen).flatMap(([courseCode, color]) =>
+    colors[courseCode] === color ? [] : [{ courseCode, color }],
+  );
+  // Not stored, it runs again next load; this one still paints them so.
+  await db
+    .transaction("rw", [db.courseColors, db.settings], async () => {
+      if (put.length) await db.courseColors.bulkPut(put);
+      await db.settings.put({ key: "colorsFrozen", value: true });
+    })
+    .catch(console.error);
+  return frozen;
 }
 
 /** Marks the stores loaded without storage (IndexedDB blocked or broken). */

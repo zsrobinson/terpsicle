@@ -1,4 +1,4 @@
-// Connected apps' routes (docs/MCP.md, "Signed-in server"), signed in only.
+// Connected apps' routes (docs/MCP.md, "Signing in"), signed in only.
 // Apart from ~/server/fns/api so only /settings and /oauth/consent carry them.
 import {
   AgentDisconnectInputSchema,

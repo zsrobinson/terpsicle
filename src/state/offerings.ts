@@ -72,3 +72,30 @@ export function useOfferingHistory(
     combine,
   });
 }
+
+/**
+ * Whether a department's history couldn't load (its manifest or its file),
+ * and a way to ask for just what failed again: what a section that shows
+ * it says after it gave up ("Couldn't load · Retry").
+ */
+export function useOfferingHistoryStatus(dept: DeptCode): {
+  failed: boolean;
+  retry: () => void;
+} {
+  const source = usePublishedSource((s) => s.source);
+  const manifest = useQuery(historyManifestQuery(source));
+  const entry = historyDept(manifest.data, dept);
+  const files = useQueries({
+    queries: (entry ? [entry] : []).map((e) => historyDeptQuery(source, e)),
+  });
+  const file = files[0];
+  const failed =
+    manifest.data === undefined
+      ? manifest.isError
+      : file !== undefined && file.data === undefined && file.isError;
+  return {
+    failed,
+    retry: () =>
+      void (manifest.data === undefined ? manifest.refetch() : file?.refetch()),
+  };
+}

@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { Ellipsis, LogOut, Settings, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  Ellipsis,
+  LogIn,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AboutItems } from "~/components/product-menu";
 import { ThemeMenuItems } from "~/components/theme-toggle";
@@ -17,6 +24,7 @@ import {
   usePhoneMenus,
 } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { REMOVE_TOOLTIP, signOutFailure, useAccount } from "./account-store";
 import { Avatar } from "./avatar";
@@ -32,13 +40,26 @@ import { currentPath } from "./sign-in-panel";
 //
 // While /api/me answers it draws what this browser last saw, from the frame
 // snapshot the head script read before the first paint (~/lib/boot-hints):
-// the initials in their circle, or "Sign in" and ⋯, unseen. Nothing moves
-// when the answer comes.
+// the initials in their circle, or "Sign in" and ⋯. Nothing moves when
+// the answer comes.
 
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  "max-md:min-h-7",
+  // As wide as its words, on whole pixels, so the bar's end is too (L6).
+  "w-whole max-md:min-h-7",
+  // Its words wherever they fit, its icon alone, a square, only where they
+  // truly don't (the owner, review round 15): under 430px, a phone's bar,
+  // and below 1024px at a bar's level 6, where the plans control needs the
+  // room (~/features/schedule/bar-room). From 1024px, where the plan tabs
+  // are, the signed-out bar's one way in keeps its word: a schedule goes
+  // into "N more" first (review round 18: "Sign in" a bare icon at 1024).
+  // The tooltip and screen readers keep the words. 28px, the bar's one
+  // control size (docs/RULES.md, L6) and the least a touch screen's bar
+  // gives a link (styles.css): its first paint's placeholder, a span the
+  // touch rule skips, is the same width as the link it becomes.
+  "max-[430px]:w-7 max-[430px]:px-0",
+  "max-lg:[:root[data-bar-crowd~='6']_&]:w-7 max-lg:[:root[data-bar-crowd~='6']_&]:px-0",
 );
 
 export function AccountButton({
@@ -50,8 +71,7 @@ export function AccountButton({
   /** Where its menu opens: under it, or beside it. */
   side?: "bottom" | "right";
   /**
-   * The page is sign-in itself: "Sign in" keeps its place but isn't
-   * offered a second time.
+   * The page is sign-in itself: "Sign in" is drawn as the page you're on.
    */
   signInPage?: boolean;
   /**
@@ -70,6 +90,9 @@ export function AccountButton({
   const last = useAccount((s) => s.lastKnown);
   const user = useAccount((s) => s.user);
   const signIn = useAccount((s) => s.flags.signIn);
+  // Before any answer or remembered flags (a first visit whose first ask
+  // failed), Sign in's place is the head script's: drawn, as it was.
+  const unsure = useAccount((s) => s.status === "loading" || !s.flagsKnown);
   if (status === "loading" && last !== "signed-out")
     return <AccountPlaceholder />;
   if (status === "signed-in" && user)
@@ -86,13 +109,11 @@ export function AccountButton({
       {/* While /api/me answers after a signed-out visit, the flags are
           this browser's last: sign-in's place follows the head script's
           mark, so nothing moves if it was turned off. */}
-      {signIn || status === "loading" ? (
+      {signIn || unsure ? (
         <SignInLink
-          hidden={signInPage}
+          here={signInPage}
           className={
-            status === "loading"
-              ? "[:root[data-boot-signin=off]_&]:hidden"
-              : undefined
+            unsure ? "[:root[data-boot-signin=off]_&]:hidden" : undefined
           }
         />
       ) : null}
@@ -104,7 +125,7 @@ export function AccountButton({
 /**
  * The control's box while /api/me answers, from the frame snapshot: the
  * initials where this browser was last signed in, else "Sign in" and ⋯,
- * unseen. A placeholder, so nothing in it can be pressed.
+ * drawn as they'll be. A placeholder, so nothing in it can be pressed.
  */
 function AccountPlaceholder() {
   return (
@@ -121,19 +142,26 @@ function AccountPlaceholder() {
       >
         {/* The initials' circle, as Avatar draws it, with the snapshot's
             letters (empty, never a guess, when there are none). */}
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent font-medium text-2xs text-accent-fg before:content-(--boot-initials)" />
+        <span
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center bg-accent font-medium text-2xs text-accent-fg before:content-(--boot-initials)",
+            RADIUS.dot,
+          )}
+        />
       </span>
-      <span className="invisible hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
+      {/* Drawn, as they'll be: the bar's end is its final shape from the
+          first frame, not filled in after the rest (review round 9). */}
+      <span className="pointer-events-none hidden items-center gap-1 [:root[data-boot-account=out]_&]:flex">
         <span
           className={cn(
             SIGN_IN_CLASS,
             "[:root[data-boot-signin=off]_&]:hidden",
           )}
         >
-          Sign in
+          <SignInFace />
         </span>
         <span className={BAR_ICON_BUTTON}>
-          <Ellipsis size={16} />
+          <Ellipsis size={16} strokeWidth={1.75} />
         </span>
       </span>
     </span>
@@ -142,24 +170,31 @@ function AccountPlaceholder() {
 
 /**
  * "Sign in", to /signin and back to this page. On the sign-in page itself
- * it keeps its place, unseen, so the bar's end is the same everywhere.
+ * it's drawn all the same, the page you're on (`here`): the bar's end is
+ * the same everywhere, and what its first frame drew stays (the owner,
+ * review round 14: an unseen placeholder painted "Sign in", then took it
+ * away, leaving a hole in the bar).
  */
 function SignInLink({
-  hidden,
+  here,
   className,
 }: {
-  hidden: boolean;
+  here: boolean;
   className?: string;
 }) {
-  // Its place alone: nothing to press or hear.
-  if (hidden)
+  if (here)
     return (
-      <span
-        aria-hidden="true"
-        className={cn(SIGN_IN_CLASS, "invisible", className)}
-      >
-        Sign in
-      </span>
+      // Its tooltip is the pitch it has on every page: never its own
+      // words again (CLAUDE.md), and its name where it's its icon alone.
+      <WithTooltip label={signInPitch(pagePathname())}>
+        <a
+          href="/signin"
+          aria-current="page"
+          className={cn(SIGN_IN_CLASS, className)}
+        >
+          <SignInFace />
+        </a>
+      </WithTooltip>
     );
   return (
     <WithTooltip label={signInPitch(pagePathname())}>
@@ -171,7 +206,7 @@ function SignInLink({
         }}
         className={cn(SIGN_IN_CLASS, className)}
       >
-        Sign in
+        <SignInFace />
       </a>
     </WithTooltip>
   );
@@ -191,7 +226,11 @@ function MoreMenu({
       tooltip="Settings, theme and more"
       align="end"
       side={side}
-      className="w-[300px]"
+      // At least 300px, and as wide as its widest row (the Theme row), so
+      // nothing in it ever runs past its edge or scrolls it sideways; in
+      // whole pixels, so its end-aligned edge isn't on a half pixel
+      // (review round 10: x = 963.5).
+      className="w-whole min-w-[300px]"
       trigger={
         <button type="button" aria-label="More" className={BAR_ICON_BUTTON}>
           <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -284,7 +323,10 @@ function AccountMenu({
             <span
               aria-hidden="true"
               data-testid="account-note"
-              className="absolute top-0.5 right-0.5 size-2 rounded-full bg-fg ring-2 ring-bg"
+              className={cn(
+                "absolute top-0.5 right-0.5 size-2 bg-fg ring-2 ring-bg",
+                RADIUS.dot,
+              )}
             />
           ) : null}
         </button>
@@ -349,7 +391,7 @@ function AccountItems({
       <ActionMenuSeparator />
       <ActionMenuItem
         keepOpen
-        tooltip="Your plans stay on this device"
+        tooltip="Your schedules and plans stay on this device"
         icon={<LogOut aria-hidden="true" className="text-muted" />}
         onSelect={() => run(false)}
       >
@@ -368,6 +410,21 @@ function AccountItems({
           <p role="status">{failed}</p>
         </ActionMenuText>
       ) : null}
+    </>
+  );
+}
+
+/** "Sign in": its words, or where they don't fit its icon with the words unseen. */
+function SignInFace() {
+  return (
+    <>
+      <LogIn
+        aria-hidden="true"
+        className="hidden max-[430px]:block max-lg:[:root[data-bar-crowd~='6']_&]:block"
+      />
+      <span className="max-[430px]:sr-only max-lg:[:root[data-bar-crowd~='6']_&]:sr-only">
+        Sign in
+      </span>
     </>
   );
 }

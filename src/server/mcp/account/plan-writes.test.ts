@@ -34,7 +34,7 @@ import { createWorker } from "../../worker";
 import { clearPublishedCache, mcpData } from "../data";
 import { save } from "./plan-writes";
 
-// Plan writes from a connected app (docs/MCP.md, "Signed-in server"): each
+// Plan writes from a connected app (docs/MCP.md, "Signing in"): each
 // goes through sync as another device would, and a four-year write keeps
 // the doc's grades without ever showing them.
 
@@ -132,7 +132,7 @@ async function connected(id: string, scopes: string[]): Promise<string> {
 }
 
 async function rpc(token: string, name: string, args: object = {}) {
-  return send(`${ORIGIN}/mcp/account`, {
+  return send(`${ORIGIN}/mcp`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -343,7 +343,7 @@ describe("plan writes", () => {
         mcp: mcpData(env.DATA),
         now: new Date(),
         origin: ORIGIN,
-        request: new Request(`${ORIGIN}/mcp/account`),
+        request: new Request(`${ORIGIN}/mcp`),
         waitUntil: () => {},
       },
       () => {

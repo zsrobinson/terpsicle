@@ -284,7 +284,11 @@ test("course details in the scheduler link to the instructor's reviews", async (
   // Keiko Ashdown's group, the open one (the plan has her 0301). Its
   // Reviews button wears Reviews' mark and opens a preview over the list.
   const reviews = page.getByRole("button", { name: "Reviews" }).last();
-  await expect(reviews.locator('[data-mark="reviews"]')).toBeVisible();
+  // Its mark, the one drawn at this width (a narrow Sections draws the mark
+  // alone, by a container query).
+  await expect(
+    reviews.locator('[data-mark="reviews"]').filter({ visible: true }),
+  ).toHaveCount(1);
   await reviews.click();
   const preview = page.locator('[data-instructor="Keiko Ashdown"]');
   await expect(preview).toBeVisible();
@@ -330,3 +334,88 @@ for (const scheme of ["light", "dark"] as const)
         )
         .toEqual([]);
     });
+
+// Owner, review round 15: "fix the signed-out Reviews list moving down as
+// it loads (reserve its room on first paint)". From the first frame that
+// draws it to settled, the front door's list (its first split layout: the
+// search, the numbers and the lists) never moves, on a phone and a computer.
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const)
+  test(`the signed-out Reviews list holds its place from the first frame, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    // A phone's 390px on the phone project; a computer's 1440 on desktop.
+    test.skip(isMobile !== (width === 390), "the phone project is 390px");
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(`(() => {
+      const seen = (window.__listFrames = []);
+      const look = () => {
+        const list = document.querySelector('[data-slot="split-layout"]');
+        if (list) {
+          const r = list.getBoundingClientRect();
+          seen.push({ t: Math.round(performance.now()), x: Math.round(r.left), y: Math.round(r.top) });
+        }
+        if (performance.now() < 8000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    })()`);
+    await page.goto("/reviews");
+    await hydrated(page);
+    await page.waitForTimeout(1500);
+    const frames = (await page.evaluate("window.__listFrames")) as {
+      t: number;
+      x: number;
+      y: number;
+    }[];
+    expect(frames.length).toBeGreaterThan(0);
+    const first = frames[0];
+    const moved = frames.filter((f) => f.x !== first?.x || f.y !== first?.y);
+    expect(
+      moved.slice(0, 3),
+      `first at ${JSON.stringify(first)}, ${moved.length} frames elsewhere`,
+    ).toEqual([]);
+  });
+
+// Review round 16: "Include P/F semesters" and the chart moved down 24px at
+// 0.34s on /reviews at 1280, signed out; locally the grades rose 146px at
+// 3.8s. The column of what's yours, above them, settles at a height only
+// this browser's plans decide. The grades, and what's under them, hold
+// their place from the first frame they're drawn.
+test("the signed-out Reviews grades hold their place from the first frame, at 1280px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the computer's side column");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(`(() => {
+    const seen = (window.__gradeFrames = []);
+    const look = () => {
+      const heading = [...document.querySelectorAll("h2, h3")].find((h) =>
+        /^Grades across UMD/.test(h.textContent || ""),
+      );
+      if (heading) {
+        const r = heading.getBoundingClientRect();
+        seen.push({ t: Math.round(performance.now()), y: Math.round(r.top) });
+      }
+      if (performance.now() < 9000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  })()`);
+  await page.goto("/reviews");
+  await hydrated(page);
+  await page.waitForTimeout(6000);
+  const frames = (await page.evaluate("window.__gradeFrames")) as {
+    t: number;
+    y: number;
+  }[];
+  expect(frames.length).toBeGreaterThan(0);
+  const first = frames[0];
+  const moved = frames.filter((f) => f.y !== first?.y);
+  expect(
+    moved.slice(0, 3),
+    `first at ${JSON.stringify(first)}, ${moved.length} frames elsewhere`,
+  ).toEqual([]);
+});

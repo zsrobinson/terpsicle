@@ -47,20 +47,22 @@ const create = (id: string, termId = SPRING, name?: string): PlanAction => ({
 });
 
 describe("plan names", () => {
-  it("counts Plan A, B, … Z, AA", () => {
-    expect(nextPlanName([])).toBe("Plan A");
-    expect(nextPlanName(["Plan A", "Plan C"])).toBe("Plan B");
+  it("counts Schedule A, B, … Z, AA", () => {
+    expect(nextPlanName([])).toBe("Schedule A");
+    expect(nextPlanName(["Schedule A", "Schedule C"])).toBe("Schedule B");
     const az = Array.from(
       { length: 26 },
-      (_, i) => `Plan ${String.fromCharCode(65 + i)}`,
+      (_, i) => `Schedule ${String.fromCharCode(65 + i)}`,
     );
-    expect(nextPlanName(az)).toBe("Plan AA");
-    expect(nextPlanName([...az, "Plan AA"])).toBe("Plan AB");
+    expect(nextPlanName(az)).toBe("Schedule AA");
+    expect(nextPlanName([...az, "Schedule AA"])).toBe("Schedule AB");
   });
 
   it("names copies", () => {
-    expect(copyName("Plan A", [])).toBe("Copy of Plan A");
-    expect(copyName("Plan A", ["Copy of Plan A"])).toBe("Copy of Plan A 2");
+    expect(copyName("Schedule A", [])).toBe("Copy of Schedule A");
+    expect(copyName("Schedule A", ["Copy of Schedule A"])).toBe(
+      "Copy of Schedule A 2",
+    );
     const long = "x".repeat(60);
     expect(copyName(long, []).length).toBe(PLAN_NAME_MAX);
     expect(copyName(long, [copyName(long, [])]).endsWith(" 2")).toBe(true);
@@ -82,11 +84,11 @@ describe("plans reducer", () => {
       create("plan-0004", SPRING, "Mine"),
     ]);
     expect(plansInTerm(s, SPRING).map((p) => [p.name, p.order])).toEqual([
-      ["Plan A", 0],
-      ["Plan B", 1],
+      ["Schedule A", 0],
+      ["Schedule B", 1],
       ["Mine", 2],
     ]);
-    expect(plansInTerm(s, FALL).map((p) => p.name)).toEqual(["Plan A"]);
+    expect(plansInTerm(s, FALL).map((p) => p.name)).toEqual(["Schedule A"]);
     for (const p of s.plans) expect(PlanSchema.safeParse(p).success).toBe(true);
     expect(run([create("plan-0001")], s)).toBe(s);
   });
@@ -105,9 +107,9 @@ describe("plans reducer", () => {
       { type: "plan/duplicate", planId: "plan-0001", id: "plan-0003", now: T1 },
     ]);
     expect(plansInTerm(s, SPRING).map((p) => p.name)).toEqual([
-      "Plan A",
-      "Copy of Plan A",
-      "Plan B",
+      "Schedule A",
+      "Copy of Schedule A",
+      "Schedule B",
     ]);
     const copy = s.plans.find((p) => p.id === "plan-0003");
     expect(copy?.courses).toEqual(s.plans[0]?.courses);

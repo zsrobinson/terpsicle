@@ -296,7 +296,7 @@ describe("the term and the open plan", () => {
   it("a plan tab pushes; an edit that moves the open plan replaces", async () => {
     const { router } = await renderDemo();
     const b = demoPlans[1];
-    if (!b) throw new Error("no Plan B");
+    if (!b) throw new Error("no Schedule B");
     act(() => openPlan(TEST_TERM_ID, b.id));
     expect(currentPath()).toContain(`planId=${b.id}`);
     expect(historyIndex(router)).toBe(1);
