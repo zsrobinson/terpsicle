@@ -164,13 +164,7 @@ for (const width of [768, 1024, 1280, 1440])
     test.skip(isMobile, "the desktop sidebar");
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/plan");
-    await page
-      .getByRole("button", { name: "Start from a sample", exact: true })
-      .click({ timeout: 30_000 });
-    await page
-      .getByRole("button", { name: "Computer Science", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Use this sample" }).click();
+    await page.goto("/plan?demo=1");
     await expect(page.locator("#plan-board")).toBeVisible({ timeout: 30_000 });
     await page.addInitScript(() => {
       const frames: string[] = [];
@@ -254,13 +248,7 @@ async function framesOf(
 async function samplePlan(page: Page) {
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
   await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click({ timeout: 30_000 });
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   await expect(page.locator("#plan-board")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1000);
 }

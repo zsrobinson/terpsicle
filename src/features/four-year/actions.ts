@@ -2,12 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { wildcardLabel } from "~/core/catalog/wildcard";
 import { displayTitle } from "~/core/four-year/display-title";
 import { type FourYearAction, fourYearReducer } from "~/core/four-year/reducer";
-import {
-  templateAddedLabel,
-  templateFit,
-  templateRef,
-  templateSemesters,
-} from "~/core/four-year/templates";
+import { templateRef, templateSemesters } from "~/core/four-year/templates";
 import { fourYearTermLabel } from "~/core/four-year/terms";
 import { importSummary } from "~/core/four-year/transcript";
 import { choicesForWildcard } from "~/core/four-year/wildcards";
@@ -61,12 +56,22 @@ export function createDocForImport(firstTermId: TermId): void {
     track("four_year_created", { source: "import" });
 }
 
-/** The empty state's "Start from a sample": a plan to add one to. */
-export function createDocForTemplates(firstTermId: TermId): void {
+/** The empty state's "Start your plan": empty semesters to fill. */
+export function createEmptyDoc(firstTermId: TermId): void {
   if (
     dispatch({ type: "create", id: newLocalId(), firstTermId, now: nowIso() })
   )
-    track("four_year_created", { source: "template" });
+    track("four_year_created", { source: "empty" });
+}
+
+/**
+ * `/plan?demo=1`: the Computer Science plan, as the scheduler's demo is its
+ * demo schedule. Loaded on demand: no page carries it otherwise.
+ */
+export async function openDemoPlan(firstTermId: TermId): Promise<void> {
+  const { loadTemplates } = await import("./template-files");
+  const [template] = await loadTemplates();
+  if (template) newDocFromTemplate(template, firstTermId);
 }
 
 export function duplicateDoc(doc: FourYearDoc): void {
@@ -459,38 +464,7 @@ export function removeGrades(doc: FourYearDoc, term?: FourYearTerm): void {
   );
 }
 
-/**
- * Samples' "Use this sample" (V3 §2.11): fills the plan's empty semesters from
- * its first one, and never touches a semester that has something.
- */
-export function applyTemplate(
-  doc: FourYearDoc,
-  template: FourYearTemplate,
-): boolean {
-  const { fills } = templateFit(doc, template);
-  const changed = dispatch(
-    {
-      type: "apply-template",
-      docId: doc.id,
-      template: templateRef(template),
-      semesters: templateSemesters(template, newLocalId),
-      now: nowIso(),
-    },
-    templateAddedLabel(template, fills.length),
-  );
-  if (changed) track("template_applied", { template: template.id });
-  return changed;
-}
-
-/**
- * The Samples view's "Empty semesters": no sample, the plan's own empty
- * semesters to fill. Counted with the samples, as `empty`.
- */
-export function chooseEmptySemesters(): void {
-  track("template_applied", { template: "empty" });
-}
-
-/** "Start a new four-year plan from it": a new four-year plan with the sample, in one step Undo takes back. */
+/** A new four-year plan with a template's courses, in one step Undo takes back (`?demo=1`). */
 export function newDocFromTemplate(
   template: FourYearTemplate,
   firstTermId: TermId,

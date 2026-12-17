@@ -164,12 +164,8 @@ test("Plan's course menu opens the course on PlanetTerp", async ({
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
   await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
+    .getByRole("button", { name: "Start your plan", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Empty semesters", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
   // A phone stacks every semester on the page: its card, scrolled to the
   // top of the board, as a person would to use it.
   const fall = page.getByRole("region", { name: "Fall 2026", exact: true });

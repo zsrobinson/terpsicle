@@ -360,30 +360,20 @@ export const ROUTE_BUDGETS: readonly {
   },
   // Plan's layout and every view's route: GenEd at `/plan/`, and each other
   // view, which a link can open first.
-  ...[
-    "/plan",
-    "/plan/",
-    "/plan/problems",
-    "/plan/search",
-    "/plan/samples",
-    "/plan/import",
-  ].map((route) => ({
-    route,
-    budget: PLAN_BUDGET,
-    never: [
-      // Samples asks when the four-year plan starts with the kit's Select,
-      // so a link straight to it carries Base UI's select (as Generate's
-      // does on /schedule). Every other Plan route stays without it: the
-      // first visit, which asks too, is its own chunk (v3/cohesion-plan).
-      ...PLAN_ROUTE_NEVER_EAGER.filter(
-        (r) =>
-          route !== "/plan/samples" ||
-          !r.pattern.test("node_modules/@base-ui/react/select/index.mjs"),
-      ),
-      ADMIN_NEVER_EAGER,
-      TODO_NEVER_EAGER,
-    ],
-  })),
+  ...["/plan", "/plan/", "/plan/problems", "/plan/search", "/plan/import"].map(
+    (route) => ({
+      route,
+      budget: PLAN_BUDGET,
+      never: [
+        // The first visit, which asks when the plan starts with the kit's
+        // Select, is its own chunk (v3/cohesion-plan): no Plan route carries
+        // Base UI's select eagerly.
+        ...PLAN_ROUTE_NEVER_EAGER,
+        ADMIN_NEVER_EAGER,
+        TODO_NEVER_EAGER,
+      ],
+    }),
+  ),
   // Todo keeps `/`'s rules: no Dexie and no scheduler stores (course colors
   // are a raw IndexedDB read).
   ...["/todo/", "/todo/connect"].map((route) => ({

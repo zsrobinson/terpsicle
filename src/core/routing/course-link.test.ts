@@ -65,7 +65,6 @@ describe("planTabAt", () => {
     expect(planTabAt("/plan")).toBe("progress");
     expect(planTabAt("/plan/")).toBe("progress");
     expect(planTabAt("/plan/search")).toBe("search");
-    expect(planTabAt("/plan/samples")).toBe("templates");
     expect(planTabAt("/plan/course/CMSC351")).toBeNull();
     expect(planTabAt("/chat")).toBeNull();
   });

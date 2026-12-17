@@ -354,7 +354,7 @@ One section in a list: its code, every meeting, a fit label, seats, and one add,
 Whether a section works with the plan: no overlap, enough time to get there, and clear of blocks. Fit labels are words ("Fits", "Overlaps ENGL393", "Not enough time after CMSC330").
 
 **Ghost**:
-A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections"). In Plan, a sample plan's courses previewed on the semesters they'd fill while Samples has it picked: a dashed outline around text at full contrast, never faded.
+A dashed preview of another section on the calendar while a course is open. Sections at identical times share one ghost ("0101–0106 · 6 sections").
 
 **Block**:
 Busy time you add, with a label (Lunch, Work, Gym, Club) and no place. It counts for fit, Problems and Generate, and never for travel.
@@ -646,7 +646,7 @@ _Avoid_: course details (that's the scheduler's course drill-in), override
 Pasting Testudo's unofficial transcript into Plan, on its own reading page: copy it, paste it, then check what will be added and "Add 14 courses". The paste never leaves the browser and is never saved; only the courses you add are, and grades stay private.
 
 **Template**:
-A hand-made starting four-year plan for a major, credited to its source. Copy calls it a **sample plan**, listed by major in Plan's Samples view. Picking one previews it on the semesters as ghosts, the ones you've filled tagged "Stays as is"; "Use this sample" fills only empty semesters.
+A hand-made starting four-year plan for a major, credited to its source. No page offers one any more (the owner, Dec 9: sample plans are gone); the Computer Science one is Plan's demo plan at `/plan?demo=1`, for demos and tests, as the scheduler's `?demo=1`. A plan that started from one keeps its record of it.
 
 **Empty semesters**:
 The first sample in Plan's Samples list while your plan has nothing in it: start with every semester blank and add courses yourself. Code says `chooseEmptySemesters`.

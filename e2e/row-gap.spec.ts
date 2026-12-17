@@ -78,13 +78,7 @@ test("rows sit 4px apart on Plan's board", {
 }, async ({ page, isMobile }) => {
   test.skip(isMobile, "the board at 1440");
   await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click({ timeout: 20_000 });
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   await expect(page.locator("li[data-entry-id]").nth(3)).toBeVisible();
   expect(await gaps(page)).toEqual([]);
 });

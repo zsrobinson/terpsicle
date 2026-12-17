@@ -1175,12 +1175,8 @@ test("Schedule and Plan draw the sidebar's line with one element, the handle on 
       await page.getByLabel("I started at UMD in").click();
       await page.getByRole("option", { name: "Fall 2025" }).click();
       await page
-        .getByRole("button", { name: "Start from a sample", exact: true })
+        .getByRole("button", { name: "Start your plan", exact: true })
         .click();
-      await page
-        .getByRole("button", { name: "Empty semesters", exact: true })
-        .click();
-      await page.getByRole("button", { name: "Use this sample" }).click();
     }
     const aside = page.getByRole("complementary", { name: "Sidebar" });
     const divider = aside.locator("[data-sidebar-divider]");
@@ -1439,12 +1435,8 @@ test("no slot in the bar is wider than what it holds, first visit and after", {
         const page = await context.newPage();
         for (const visit of ["first visit", "reload"]) {
           if (visit === "first visit") {
-            await page.goto(path);
-            // Plan starts at its setup: its sample, a plan with notes.
-            if (path === "/plan")
-              await page
-                .getByRole("button", { name: "Start from a sample" })
-                .click({ timeout: LOAD });
+            // Plan starts at its demo plan, a plan with notes.
+            await page.goto(path === "/plan" ? "/plan?demo=1" : path);
           } else await page.reload();
           await expect(
             bar(page).locator("[data-share-button]").first(),
@@ -4343,13 +4335,7 @@ test("a wider window never shows less of Plan's bar", {
   await page.clock.setFixedTime(new Date("2026-09-26T16:00:00Z"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click({ timeout: 30_000 });
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   await expect(page.locator("#plan-board")).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
   const states = await sweepBar(page);
