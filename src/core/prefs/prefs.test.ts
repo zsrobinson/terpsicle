@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { SettingsDocSchema, SyncedPrefsSchema } from "../schema";
-import { CHAT_RULES_SEEN_MAX, chatRulesSeen, withChatRulesSeen } from "./prefs";
+import {
+  CHAT_RULES_SEEN_MAX,
+  chatRulesSeen,
+  chatRulesSeenNow,
+  withChatRulesSeen,
+} from "./prefs";
 
 describe("chat room rules seen", () => {
-  it("are remembered per course", () => {
+  it("are one acknowledgement for all of Chat: any course's counts", () => {
     const prefs = withChatRulesSeen({}, ["CMSC351"]);
-    expect(chatRulesSeen(prefs, "CMSC351")).toBe(true);
-    expect(chatRulesSeen(prefs, "MATH140")).toBe(false);
-    expect(chatRulesSeen({}, "CMSC351")).toBe(false);
+    expect(chatRulesSeen(prefs)).toBe(true);
+    expect(chatRulesSeen({})).toBe(false);
+  });
+
+  it("are known at once when this device has them seen, and wait for the account otherwise", () => {
+    const seen = withChatRulesSeen({}, ["CMSC351"]);
+    expect(chatRulesSeenNow(seen, false)).toBe(true);
+    expect(chatRulesSeenNow({}, false)).toBeNull();
+    expect(chatRulesSeenNow({}, true)).toBe(false);
+    expect(chatRulesSeenNow(null, true)).toBeNull();
   });
 
   it("add each course once, and change nothing for one already seen", () => {
@@ -23,8 +35,8 @@ describe("chat room rules seen", () => {
     );
     const prefs = withChatRulesSeen(withChatRulesSeen({}, many), ["MATH140"]);
     expect(prefs.chatRules?.seen).toHaveLength(CHAT_RULES_SEEN_MAX);
-    expect(chatRulesSeen(prefs, "MATH140")).toBe(true);
-    expect(chatRulesSeen(prefs, "CMSC000")).toBe(false);
+    expect(prefs.chatRules?.seen.at(-1)).toBe("MATH140");
+    expect(prefs.chatRules?.seen).not.toContain("CMSC000");
   });
 });
 

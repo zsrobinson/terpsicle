@@ -116,6 +116,7 @@ Rhea's scale: `--radius: 0.625rem` (the owner's preset `b27GcrRo` has the defaul
 - Chat's list header says where its rooms come from ("Rooms from Schedule A, your Spring 2027 schedule", its picker for the main schedule; "Rooms you've opened" with none): a fact and a control, not a descriptive subhead (rounds 23 and 24 disagreed; decided round 24).
 - Relative times differ between captures that run at different clocks: Plan's screens run at a fixed Sep 26 (`PLAN_CLOCK`), Schedule's at today, so the same Sep 24 counts read "Seats as of 2 days ago" in one and "Seats as of Sep 24" in the other. Both are `relativeWords` on the same time (round 26).
 - Plan's draggable course rows show the pointer, not `grab`: a click opens the course and there's no handle; dragging shows the browser's own cursor (P1, review r10).
+- A Chat room on a phone hides the tab bar while it's open: its composer takes the bottom edge, as a messaging app's does, and the room's Back leads out (`data-hides-tab-bar`). Not a page outside the frame.
 - On a busy bar the product tabs fold into the product menu while a quieter product's bar shows them at the same width; the start keeps its place (L6, round 21).
 
 ## Status
