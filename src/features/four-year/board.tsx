@@ -604,7 +604,7 @@ function BeforeRow() {
   );
 }
 
-/** The winter and summer a year can add: what its ⋯ offers. */
+/** The winter and summer a year can add: its buttons beside its name. */
 function yearOpenings(
   year: number,
   columns: readonly FourYearTerm[],
@@ -614,42 +614,39 @@ function yearOpenings(
   );
 }
 
-/** A year's ⋯: adds its winter or summer, by opening Search pointed at it. */
-function YearMenu({ year, label }: { year: number; label: string }) {
+/**
+ * A year's winter and summer, as small real buttons beside its name (the
+ * owner, Dec 9: "winter/summer should likely be a little more obvious, maybe
+ * as real but small buttons next to the year name"); each opens Search
+ * pointed at its term, as the year's ⋯ used to.
+ */
+function YearOpenings({ year, label }: { year: number; label: string }) {
   const { columns } = useModel();
   const nav = usePlanNav();
   const openings = yearOpenings(year, columns);
   if (openings.length === 0) return null;
   return (
-    <ActionMenu
-      title={label}
-      tooltip={`Add a winter or summer to ${label}`}
-      align="start"
-      className="w-[200px]"
-      trigger={
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`${label} options`}
-          className="size-6 shrink-0 text-muted"
-        >
-          <MoreHorizontal aria-hidden="true" />
-        </Button>
-      }
-    >
-      {openings.map((term) => (
-        <ActionMenuItem
-          key={term}
-          icon={<Plus aria-hidden="true" />}
-          onSelect={() => {
-            nav.go(addCourseSearch(term));
-            focusSearch("column");
-          }}
-        >
-          Add {fourYearTermLabel(term)}
-        </ActionMenuItem>
-      ))}
-    </ActionMenu>
+    <div className="flex items-center gap-1.5">
+      {openings.map((term) => {
+        const name = fourYearTermLabel(term);
+        return (
+          <WithTooltip key={term} label={`Add ${name} to ${label}`}>
+            <Button
+              variant="outline"
+              size="xs"
+              aria-label={`Add ${name}`}
+              onClick={() => {
+                nav.go(addCourseSearch(term));
+                focusSearch("column");
+              }}
+            >
+              <Plus aria-hidden="true" />
+              {name.split(" ")[0]}
+            </Button>
+          </WithTooltip>
+        );
+      })}
+    </div>
   );
 }
 
@@ -665,11 +662,11 @@ function YearRow({ row, index }: { row: FourYearRow; index: number }) {
   const years = academicYearLabel(row.year);
   return (
     <section aria-label={`${name}, ${years}`} data-year={row.year}>
-      <div className="mb-1.5 flex min-h-7 items-center gap-1 px-1 max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:bg-bg max-md:px-4 max-md:py-1.5">
+      <div className="mb-1.5 flex min-h-7 items-center gap-3 px-1 max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:bg-bg max-md:px-4 max-md:py-1.5">
         <h2 className="emph-label tnum text-xs">
           {name} · {years}
         </h2>
-        {readOnly ? null : <YearMenu year={row.year} label={name} />}
+        {readOnly ? null : <YearOpenings year={row.year} label={name} />}
       </div>
       <div className="grid gap-3 @xl:grid-cols-2">
         {row.terms.map((term) => (
@@ -686,7 +683,7 @@ export function Board() {
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   const hasBefore = doc.entries.some((e) => e.term === "before");
-  // A winter or summer a year's ⋯ added shows while Search adds to it,
+  // A winter or summer a year's button added shows while Search adds to it,
   // though nothing's in it yet.
   const adding =
     !readOnly && nav.search.tab === "search" ? nav.search.semester : undefined;
