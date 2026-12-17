@@ -28,7 +28,10 @@ const sidebar = (page: Page) =>
 async function openAt(page: Page, path: string, width: number) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(path);
-  await expect.poll(() => widthOf(page)).toBe(360);
+  // The sidebar's first width comes with the page's code, which a loaded
+  // CI runner can take past the 5s default to run (shard failure on
+  // 95e85d1, passing on re-run).
+  await expect.poll(() => widthOf(page), { timeout: 15_000 }).toBe(360);
   if (width === 360) return;
   // Dragged to it, as a person would (the saved width loads after paint).
   const handle = page.getByRole("separator", { name: "Sidebar width" });
@@ -171,7 +174,12 @@ for (const width of [320, 360]) {
 
 /** Each section row's height and whether its rooms sit under its times. */
 async function sectionLayout(page: Page) {
-  await expect(page.locator("[data-section]").first()).toBeVisible();
+  // A fresh page's sections arrive with its term's data: on a loaded CI
+  // runner that's past the 5s default (shard failures on 95e85d1 and
+  // ac9aaf3, passing on re-run).
+  await expect(page.locator("[data-section]").first()).toBeVisible({
+    timeout: 15_000,
+  });
   // A frame for the list to measure itself after a resize.
   await page.waitForTimeout(300);
   return page.evaluate(() =>
