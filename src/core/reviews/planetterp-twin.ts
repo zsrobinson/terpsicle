@@ -16,10 +16,14 @@ import {
 // /course/CMSC351, the old /reviews/instructors/… and /reviews/courses/…
 // addresses the same way, a history page (someone PlanetTerp doesn't know,
 // `?course=CMSC351`) to its course, and the rest to PlanetTerp's front page.
-// /reviews/mine stays ours: an author can still see and delete theirs.
+// /reviews/mine stays ours: an author can still see and delete theirs. So
+// does /reviews itself: while our pages are off it's the thin page in the
+// frame, which the purple tab opens (the owner, Dec 9: "Make Reviews a thin
+// page inside Terpsicle"; docs/decisions.md, "Reviews is a thin page in the
+// frame").
 
 /** Our own Reviews pages that keep rendering while the others go. */
-const KEPT = new Set(["/reviews/mine"]);
+const KEPT = new Set(["/reviews", "/reviews/mine"]);
 
 /**
  * The PlanetTerp address for a path of ours, or null when it isn't a
