@@ -7,6 +7,13 @@ import {
 } from "@playwright/test";
 import { accountArea } from "./account";
 
+// Two devices a test, each a browser context with its own sign-in and pull:
+// 15–18s locally, so the 30s default left CI's 2-core runners no room
+// (shard failures on 95e85d1, 5cfe2a9 and ac9aaf3, each passing on re-run).
+test.beforeEach(() => {
+  test.slow();
+});
+
 // Four-year plans sync like the scheduler's plans (docs/V3.md §2.4): the real
 // /api/sync routes over the dev server's local D1, and two browser contexts
 // signed in as the same person in test mode, as two devices would be. Each
