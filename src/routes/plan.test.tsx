@@ -1317,6 +1317,31 @@ describe("the URL", () => {
     ).toBeVisible();
   });
 
+  it("one course for another takes its place: Back goes to the view, not through each course (the owner, Dec 9)", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search?q=cmsc42");
+    await user.click(
+      await screen.findByRole("button", { name: /^CMSC420 3 cr/ }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Advanced Data Structures" }),
+    ).toBeVisible();
+    const spring = await screen.findByRole("region", { name: "Spring 2027" });
+    await user.click(
+      within(spring).getAllByRole("button", {
+        name: /^CMSC351/,
+      })[0] as HTMLElement,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Algorithms" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Back to Search" }));
+    expect(
+      await screen.findByRole("searchbox", { name: "Search courses" }),
+    ).toHaveValue("cmsc42");
+    expect(router.state.location.search).not.toHaveProperty("course");
+  });
+
   it("opens the view a link names, with its search", async () => {
     await seed(PLAN);
     renderPlan("/plan/search?q=cmsc42");

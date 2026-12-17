@@ -150,16 +150,16 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { name: "Search" })).toBeVisible();
   });
 
-  it("course to course shows one Back, to the course before, never a trail", async () => {
+  it("course to course keeps one Back, to the tab, and leaves no trail (the owner, Dec 9)", async () => {
     const { user } = await renderShell({ routes: fakeRoutes });
     await user.click(railTab("Search"));
     await user.click(screen.getByRole("button", { name: "CMSC351" }));
     act(() => openDrill({ kind: "course", courseCode: "CMSC330" }));
     expect(screen.getByText("Details for CMSC330")).toBeVisible();
-    const back = screen.getByRole("button", { name: "Back to CMSC351" });
-    expect(screen.queryByRole("button", { name: "Back to Search" })).toBeNull();
-    await user.click(back);
-    expect(screen.getByText("Details for CMSC351")).toBeVisible();
+    // CMSC330 took CMSC351's place: Back goes where you came from.
+    expect(
+      screen.queryByRole("button", { name: "Back to CMSC351" }),
+    ).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back to Search" }));
     expect(screen.getByRole("heading", { name: "Search" })).toBeVisible();
   });

@@ -289,7 +289,14 @@ export function openDrill(entry: DrillEntry): void {
     if (tab) goTo({ tab: view.tab, drill: entry }, { replace: true });
     return;
   }
-  goTo({ tab: view.tab, drill: entry });
+  // One course's details for another (or one connection for another) takes
+  // its place, keeping its Back to the tab: looking through five courses
+  // doesn't leave five entries to walk back through (the owner, Dec 9).
+  // Something deeper (a course's connection) still pushes.
+  goTo(
+    { tab: view.tab, drill: entry },
+    { replace: view.drill?.kind === entry.kind },
+  );
 }
 
 /**

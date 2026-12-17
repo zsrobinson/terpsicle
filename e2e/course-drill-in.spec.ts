@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { raiseDrawer } from "./sidebar";
 
 // A course opens in the workbench that can act on it (docs/PRODUCT-MODEL.md
 // §2.6), on `pnpm dev:mock`: an old `/courses/$code` link lands in
@@ -22,9 +23,12 @@ const back = (page: Page, to: string) =>
 
 test("an old course link opens Schedule's drill-in over Search", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/courses/cmsc351");
   await expect(page).toHaveURL(/\/schedule\/course\/CMSC351\?/);
+  // A phone's drawer rests at peek on arrival (docs/decisions.md).
+  if (isMobile) await raiseDrawer(page);
   const url = new URL(page.url());
   expect(url.searchParams.get("tab")).toBe("search");
   // The term students are registering for.
@@ -44,9 +48,13 @@ test("an old course link opens Schedule's drill-in over Search", async ({
   await expect(page).toHaveURL(/\/schedule\/search/);
 });
 
-test("an old link's view is where the panel lands", async ({ page }) => {
+test("an old link's view is where the panel lands", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/courses/CMSC351?view=grades");
   await expect(page).toHaveURL(/\/schedule\/course\/CMSC351\?/);
+  if (isMobile) await raiseDrawer(page);
   await expect(page.getByTestId("grades")).toBeInViewport();
 
   // The course page's own `?tab=` still works; About opens in place.

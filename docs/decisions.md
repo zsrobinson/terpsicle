@@ -470,7 +470,7 @@ Revisit if: the router can keep an outlet's past matches mounted (React's `<Acti
 ### Back, not breadcrumbs
 2026-09-26 · owner · one feature
 Drill-ins get one "Back" to where you came from; drilling course to course doesn't stack crumbs.
-Revisit if: people get lost in deep drill-ins.
+Revisit if: people get lost in deep drill-ins. (changed 2026-12-17, the owner's Dec 9 note, "clicking around to multiple just to check details out means you have like a million things in the history to click back through": one course's details for another, in Schedule and Plan, replaces its history entry, so Back and the browser's Back go to the tool you came from, not through every course you looked at. A deeper move, a course's connection, still pushes.)
 
 ### One section list, grouped by professor
 2026-09-26 · owner · one feature

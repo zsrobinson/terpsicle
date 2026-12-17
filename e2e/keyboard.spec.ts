@@ -122,11 +122,9 @@ test("the plan menu works from the keyboard and gives focus back", async ({
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(
-    page
-      .getByRole("navigation", { name: "Schedules" })
-      .getByRole("button", { name: "Copy of Schedule A", exact: true }),
-  ).toBeVisible();
+  // The copy is open: its tab, or behind "N more" where the bar folds it
+  // (docs/RULES.md L6), so the page's title says so.
+  await expect(page).toHaveTitle(/^Copy of Schedule A/);
 });
 
 test("the color picker works from the keyboard", async ({ page }) => {

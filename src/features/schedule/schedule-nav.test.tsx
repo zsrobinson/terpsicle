@@ -213,19 +213,18 @@ describe("history", () => {
     const { router } = await renderShell({ routes });
     act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
     act(() => openDrill({ kind: "course", courseCode: "CMSC330" }));
+    // One course for another replaced its entry (the owner, Dec 9).
+    expect(historyIndex(router)).toBe(1);
     act(() => {
       goBack();
     });
     await settle();
-    expect(currentView().drill).toMatchObject({ courseCode: "CMSC351" });
-    expect(historyIndex(router)).toBe(1);
+    expect(currentView().drill).toBeNull();
+    expect(historyIndex(router)).toBe(0);
     act(() => router.history.forward());
     await settle();
     expect(currentView().drill).toMatchObject({ courseCode: "CMSC330" });
     expect(screen.getByText("Details for CMSC330")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Back to CMSC351" }),
-    ).toBeVisible();
   });
 
   it("closing a view goes somewhere new: it pushes, and Back reopens it", async () => {
