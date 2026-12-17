@@ -1,4 +1,4 @@
-import { Share2, X } from "lucide-react";
+import { Link2, X } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { BOOT_ATTRS } from "~/lib/boot-hints";
 import { Badge } from "~/ui/badge";
@@ -40,7 +40,9 @@ export function SharedPill({
       {/* The kit's badge, a pill like every other tag in the bar (review
           round 13: a 146×28 rectangle with square corners among pills). */}
       <Badge data-shared-tag="" className="min-w-0 bg-shared-soft text-shared">
-        <Share2 aria-hidden="true" />
+        {/* A link, for where it came from: Share's own icon sits in the
+            same bar (the redesign report: two Share icons on a phone). */}
+        <Link2 aria-hidden="true" />
         <span className="max-lg:sr-only">Shared schedule</span>
       </Badge>
       <WithTooltip label="Add this schedule to your own">
