@@ -74,7 +74,10 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
   );
   await expect(out).toHaveAttribute("target", "_blank");
   await expect(out).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(out.locator("[data-outside-arrow]")).toBeVisible();
+  // The whole row is the link (C5); its end says where, with the arrow.
+  await expect(
+    most.getByRole("listitem").first().locator("[data-outside-arrow]"),
+  ).toBeVisible();
 
   // A page without the sidebar keeps the bar's product menu where its tabs
   // don't fit; its Reviews stays in the app too.

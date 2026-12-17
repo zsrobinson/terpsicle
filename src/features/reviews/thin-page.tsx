@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import {
   PLANETTERP_HOME,
@@ -13,6 +13,7 @@ import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { ProductPage } from "~/ui/product-page";
 import { WithTooltip } from "~/ui/tooltip";
+import { ROW_LINK } from "./frame";
 import type { ReviewsHomeData } from "./page-data";
 import { ReviewsSearch } from "./search";
 import { useYourClasses } from "./to-review";
@@ -31,20 +32,49 @@ const MOST_SHOWN = 8;
 /** The no-reviews-written set: on PlanetTerp, nothing here knows yours. */
 const NONE: ReadonlySet<string> = new Set();
 
-/** A way out to PlanetTerp, as a row's one control. */
-function OnPlanetTerp({ href, label }: { href: string; label: string }) {
+/**
+ * A row's one action, a way out to PlanetTerp, is the whole row (RULES C5):
+ * its words are the link, stretched over the row, and "On PlanetTerp ↗" at
+ * its end says where it goes (review of the thin page: only the small
+ * trailing words worked, 575px from the name).
+ */
+function OutRow({
+  href,
+  label,
+  secondary,
+  children,
+}: {
+  href: string;
+  label: string;
+  secondary: string;
+  children: ReactNode;
+}) {
   return (
-    <WithTooltip label={`${label}. Opens PlanetTerp in a new tab.`}>
-      <a
-        href={href}
-        {...OUTSIDE_TAB}
-        aria-label={`${label} on PlanetTerp`}
-        className="inline-flex shrink-0 items-center gap-1 font-medium text-muted text-xs transition-colors hover:text-fg max-md:min-h-11"
-      >
-        On PlanetTerp
-        <OutsideArrow className="size-3" />
-      </a>
-    </WithTooltip>
+    <ListRow
+      as="li"
+      className="relative px-0 hover:bg-hover"
+      secondary={secondary}
+      trail={
+        <span
+          aria-hidden="true"
+          className="inline-flex shrink-0 items-center gap-1 text-muted text-xs"
+        >
+          On PlanetTerp
+          <OutsideArrow className="size-3" />
+        </span>
+      }
+    >
+      <WithTooltip label="Opens in a new tab">
+        <a
+          href={href}
+          {...OUTSIDE_TAB}
+          aria-label={`${label} on PlanetTerp`}
+          className={ROW_LINK}
+        >
+          {children}
+        </a>
+      </WithTooltip>
+    </ListRow>
   );
 }
 
@@ -64,12 +94,11 @@ function YourClasses() {
             ? `Reviews of ${who} in ${r.course}`
             : `Reviews of ${r.course}`;
           return (
-            <ListRow
+            <OutRow
               key={`${r.course}|${who ?? ""}|${r.termId}`}
-              as="li"
-              className="px-0"
+              href={href}
+              label={label}
               secondary={termLabel(r.termId)}
-              trail={<OnPlanetTerp href={href} label={label} />}
             >
               {who ? (
                 <>
@@ -79,7 +108,7 @@ function YourClasses() {
               ) : (
                 <span className="ident">{r.course}</span>
               )}
-            </ListRow>
+            </OutRow>
           );
         })}
       </ul>
@@ -123,24 +152,18 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
           <PageSection title="Most reviewed">
             <ul aria-label="Most reviewed">
               {most.map(([slug, name, count, rating]) => (
-                <ListRow
+                <OutRow
                   key={slug}
-                  as="li"
-                  className="px-0"
+                  href={planetTerpUrl(slug)}
+                  label={`Reviews of ${name}`}
                   secondary={
                     rating === null
                       ? `${count} reviews`
-                      : `${count} reviews · ${rating.toFixed(1)} average`
-                  }
-                  trail={
-                    <OnPlanetTerp
-                      href={planetTerpUrl(slug)}
-                      label={`Reviews of ${name}`}
-                    />
+                      : `${count} reviews · ${rating.toFixed(1)} rating`
                   }
                 >
                   {name}
-                </ListRow>
+                </OutRow>
               ))}
             </ul>
           </PageSection>
