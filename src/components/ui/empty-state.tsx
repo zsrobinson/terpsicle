@@ -124,8 +124,11 @@ export function EmptyState({
       {children}
       <div
         className={cn(
-          "mt-1 flex flex-wrap items-center gap-3",
-          center && "justify-center",
+          // A phone stacks them at one width, the longer label's (RULES L3;
+          // review round 22: wrapped, each centred at its own, 181 and
+          // 188px); wider, side by side.
+          "mt-1 flex w-fit gap-3 max-sm:flex-col max-sm:items-stretch sm:flex-wrap sm:items-center",
+          center && "sm:justify-center max-sm:self-center",
         )}
       >
         <ActionButton action={primary} variant="default" />

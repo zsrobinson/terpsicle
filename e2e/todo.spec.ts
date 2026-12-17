@@ -206,8 +206,14 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await expect(bar).toHaveAttribute("aria-valuenow", "1");
   await expect(bar).toHaveAttribute("aria-valuetext", `1 of ${total} done`);
   // A check has Undo, like every change: it comes back, then goes again.
-  await expect(page.getByText("Marked Project 2 done")).toBeVisible();
-  await liveToasts(page).getByRole("button", { name: "Undo" }).click();
+  // Undo sits at the end of its row where the row is in sight (a phone's
+  // list, 10C), and in a toast where it isn't (the desktop's week).
+  if (isMobile)
+    await page.getByRole("button", { name: "Undo: Project 2" }).click();
+  else {
+    await expect(page.getByText("Marked Project 2 done")).toBeVisible();
+    await liveToasts(page).getByRole("button", { name: "Undo" }).click();
+  }
   await expect(bar).toHaveAttribute("aria-valuenow", "0");
   await expect(project).not.toBeChecked();
   await project.click();

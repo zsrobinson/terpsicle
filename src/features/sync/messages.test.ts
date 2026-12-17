@@ -24,13 +24,10 @@ describe("syncToast", () => {
       title: "Your schedule is saved to your account",
       description: "Your account's 3 other schedules are on this device too.",
     });
-    expect(syncToast(firstSignIn({ fromAccount: 1 }))).toEqual({
-      title: "Your account's schedule is on this device now",
-    });
-    // Once "your", not twice ("Your 7 schedules from your account are here").
-    expect(syncToast(firstSignIn({ fromAccount: 7 }))).toEqual({
-      title: "Your account's 7 schedules are on this device now",
-    });
+    // Only the account's arriving changes nothing worth saying (review
+    // rounds 21 and 22): what came is on the page.
+    expect(syncToast(firstSignIn({ fromAccount: 1 }))).toBeNull();
+    expect(syncToast(firstSignIn({ fromAccount: 7 }))).toBeNull();
     expect(syncToast(firstSignIn({ uploaded: 3, fromAccount: 1 }))).toEqual({
       title: "Your 3 schedules are saved to your account",
       description: "Your account's other schedule is on this device too.",
@@ -96,7 +93,7 @@ describe("syncToast", () => {
       syncToast(
         firstSignIn({ fourYear: { uploaded: 0, fromAccount: 1, open: null } }),
       ),
-    ).toEqual({ title: "Your account's four-year plan is on this device now" });
+    ).toBeNull();
     expect(
       syncToast(
         firstSignIn({
@@ -140,7 +137,7 @@ describe("syncToast", () => {
           },
         }),
       ),
-    ).toEqual({ title: "Your account's four-year plan is on this device now" });
+    ).toBeNull();
     // This device's went up under its own name; the account's is open.
     expect(
       syncToast(

@@ -1,5 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import { cn } from "cn";
+import {
+  IntegrationLabel,
+  VIEW_LINK,
+} from "~/components/brand/integration-label";
 import { termLabel } from "~/core/catalog/terms";
 import {
   missingFromPlan,
@@ -64,9 +68,7 @@ export function FourYearLine({ plan }: { plan: Plan }) {
             to="/plan"
             search={{ semester: termId }}
             onClick={() => crossLinkClicked("schedule", "plan")}
-            // Every "View …" link one way: the product's mark and medium words,
-            // no underline (docs/DESIGN.md §7.9; review round 21).
-            className="inline-flex min-h-11 items-center gap-2 font-medium text-fg md:min-h-7"
+            className={cn(VIEW_LINK, "md:min-h-7")}
           >
             <IntegrationLabel product="plan" />
           </Link>

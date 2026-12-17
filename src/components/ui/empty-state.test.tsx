@@ -37,7 +37,13 @@ describe("EmptyState", () => {
       other.className.match(/\bmin-h-\S+/g),
     );
     expect(primary.parentElement).toBe(other.parentElement);
-    expect(primary.parentElement).toHaveClass("flex-wrap");
+    // Side by side from sm; a phone stacks them at one width (round 22).
+    expect(primary.parentElement).toHaveClass(
+      "sm:flex-wrap",
+      "max-sm:flex-col",
+      "max-sm:items-stretch",
+      "w-fit",
+    );
   });
 
   it("puts a question the paths share between the sentence and the actions", async () => {

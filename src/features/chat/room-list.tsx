@@ -295,7 +295,11 @@ function RoomsFrom() {
     [synced, termId],
   );
   const main = useMainPlan();
-  if (!termId || !main) return null;
+  // No main schedule: the list is the rooms you've opened, and the header
+  // still has its status line (review round 22: "Your classes" alone sat
+  // at the band's top).
+  if (!termId) return null;
+  if (!main) return <span>Rooms you've opened</span>;
   const term = terms.find((t) => t.id === termId)?.name ?? termLabel(termId);
   if (plans.length < 2 || synced.settings === null)
     return (

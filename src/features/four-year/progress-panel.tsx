@@ -136,6 +136,10 @@ export function ProgressView() {
   return (
     <PlanView
       tab="progress"
+      // What it holds, as Search's says, never the totals: a status line
+      // under every panel's title, so a one-line header doesn't sit at the
+      // band's top beside two-line ones (review round 22).
+      status="Credits and GenEds, by kind"
       footer={
         <PanelFooter>
           <DegreeAuditNote />

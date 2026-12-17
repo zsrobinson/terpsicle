@@ -57,3 +57,12 @@ export function IntegrationLabel({
     </span>
   );
 }
+
+/**
+ * A "View …" link's look outside Home: the product's mark and medium ink
+ * words, no underline (docs/DESIGN.md §7.9; docs/RULES.md "Not findings";
+ * review rounds 21 and 22: an underlined muted one in Schedule and a
+ * regular muted one in Todo beside Plan's medium ink).
+ */
+export const VIEW_LINK =
+  "inline-flex items-center gap-2 font-medium text-fg max-md:min-h-11";

@@ -46,8 +46,6 @@ const BOTH_VERSIONS =
 
 const YOURS = { owner: "Your", again: "your" };
 const THE_ACCOUNTS = { owner: "Your account's", again: "its", other: true };
-/** "Your account's 7 plans": one "your", where "Your 7 plans from your account" had two. */
-const ACCOUNTS = { owner: "Your account's", again: "its" };
 
 /** The toast for a notice, or null when there's nothing worth saying. */
 export function syncToast(notice: SyncNotice): SyncToast | null {
@@ -108,15 +106,11 @@ export function syncToast(notice: SyncNotice): SyncToast | null {
           title: `${uploaded.words} ${uploaded.many ? "are" : "is"} saved to your account`,
           ...(description ? { description } : {}),
         };
-      const fromAccount = counted(
-        notice.fromAccount,
-        notice.fourYear.fromAccount,
-        ACCOUNTS,
-      );
-      if (fromAccount.words)
-        return {
-          title: `${fromAccount.words} ${fromAccount.many ? "are" : "is"} on this device now`,
-        };
+      // Only the account's schedules arriving on a device with none of its
+      // own: nothing changed that needs saying, and what came is on the
+      // page. The toast landed mid-canvas on whatever page you'd opened,
+      // Chat's empty room included, two review rounds running (21, 22;
+      // docs/decisions.md, "Signing in says nothing when nothing changed").
       return null;
     }
     case "conflict-copy":

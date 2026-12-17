@@ -330,7 +330,7 @@ export function CourseResultRow({
         {meta ? (
           // Whole too: a meta line wraps between its phrases, never cut
           // ("· Overlaps CM…", review round 21).
-          <span className="tnum mt-0.5 block text-muted text-xs leading-4">
+          <span className="tnum mt-0.5 block overflow-hidden text-muted text-xs leading-4">
             {meta}
           </span>
         ) : null}

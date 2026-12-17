@@ -8,7 +8,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import {
+  IntegrationLabel,
+  VIEW_LINK,
+} from "~/components/brand/integration-label";
 import { addDays } from "~/core/ics/dates";
 import type { IsoDate, TodoItem } from "~/core/schema";
 import {
@@ -615,7 +618,7 @@ export function ScheduleLink({
         to="/schedule"
         search={planId ? { term, planId } : { term }}
         onClick={onClick}
-        className="text-muted underline-offset-2 hover:text-fg hover:underline max-md:py-3"
+        className={VIEW_LINK}
       >
         <IntegrationLabel product="schedule" />
       </Link>
