@@ -1,6 +1,5 @@
 import { cn } from "cn";
 import { PanelFooter, SectionHeader } from "~/components/panel";
-import { genEdTally, genEdTallyLine } from "~/core/four-year/gen-ed";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
@@ -100,7 +99,6 @@ function CreditRows() {
 }
 
 export function ProgressPanel() {
-  const { genEds, deptsLoading } = useModel();
   return (
     // One list for hover: the fill glides from a GenEd row in one group to
     // the next across the labels between (~/ui/glide). Only rows that do
@@ -113,18 +111,10 @@ export function ProgressPanel() {
       </section>
       {/* The section label draws the one rule between them (R-D). */}
       <section aria-label="GenEds">
-        <SectionHeader
-          title="GenEds"
-          count={
-            deptsLoading ? (
-              <Skeleton className={cn("h-3 w-24", RADIUS.mark)} />
-            ) : (
-              <span data-figure="GenEds by state">
-                {genEdTallyLine(genEdTally(genEds.progress))}
-              </span>
-            )
-          }
-        />
+        {/* No count: the summary line is the figure's one home, its split
+            "0 done · 11 planned" in its tooltip (docs/PRODUCT-MODEL.md §3
+            "/plan"; review round 23). Each row says its own state. */}
+        <SectionHeader title="GenEds" />
         <GenEdPanel nested glide={false} />
       </section>
     </div>
@@ -136,10 +126,6 @@ export function ProgressView() {
   return (
     <PlanView
       tab="progress"
-      // What it holds, as Search's says, never the totals: a status line
-      // under every panel's title, so a one-line header doesn't sit at the
-      // band's top beside two-line ones (review round 22).
-      status="Credits and GenEds, by kind"
       footer={
         <PanelFooter>
           <DegreeAuditNote />

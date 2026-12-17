@@ -1233,3 +1233,8 @@ Revisit if: a reviewer finds the switch between tabs and the product menu across
 2026-12-17 · agent, under the owner's standing direction (PR 429, review rounds 21 and 22) · Sync
 When the first sign-in on a device only brings the account's schedules or four-year plan down to a device that had none of its own, no toast shows: nothing changed that needs explaining, and what came is on the page. The toast landed mid-canvas on whatever page was open (Chat's empty room in the captures), and rewording it ("is here", then "is on this device now") didn't make it earn its place. A sign-in that uploads this device's work, renames a clash or keeps both versions still says so (`syncToast`, src/features/sync/messages.ts). Follows "Don't yell at the user" (DESIGN.md §5).
 Revisit if: people sign in on a new device and can't tell whether their schedules came across.
+
+### A panel header's lone title is centred
+2026-12-17 · agent, under the owner's standing direction (PR 429, review rounds 22 and 23) · Kit
+A panel header is its title and, at most, one status line of facts (PRODUCT-MODEL §4 rule 31), never a descriptive subhead: filling an empty status line with "Credits and GenEds, by kind" and "This week, by course" was blocked in round 23. A header that never has a status and sits in no tool row (Todo's sidebar, `PageHeader`'s `lone`) centres its title in the 48px band. A tool's header in a rail (the scheduler's Travel and Generate, Plan's Progress) keeps design review r7's held line, so switching tools never moves its title (`e2e/panels.spec.ts`).
+Revisit if: a reviewer still reads a rail tool's lone title as half-built once the rest of the rail is settled.

@@ -1719,12 +1719,9 @@ describe("the sidebar", () => {
         "PlannedSemesters still ahead6 cr",
       ]),
     );
-    // Every GenEd as a row, its state in the summary line's words.
-    await waitFor(() =>
-      expect(
-        within(sidebar).getByText(/^\d+ done · \d+ planned$/),
-      ).toHaveAttribute("data-figure", "GenEds by state"),
-    );
+    // Every GenEd as a row; their tally is the summary line's alone.
+    await within(sidebar).findByRole("region", { name: "GenEds" });
+    expect(within(sidebar).queryByText(/\d+ done · \d+ planned/)).toBeNull();
     expect(
       within(sidebar).getByText(/Terpsicle doesn't check your major's/),
     ).toBeVisible();

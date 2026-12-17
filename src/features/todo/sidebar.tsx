@@ -604,19 +604,9 @@ export function TodoSidebar({
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
       {/* The kit's 48px panel header, as every workbench's sidebar opens
-          (docs/RULES.md, L5; review round 21: Todo's opened on a band). */}
-      <PageHeader
-        size="panel"
-        title="Your tasks"
-        // Which week the courses below are for: a status line, as every
-        // panel header has (review round 22: "Your tasks" alone sat at the
-        // band's top).
-        status={
-          thisWeek
-            ? "This week, by course"
-            : `Week of ${formatShortDate(weekFirst)}, by course`
-        }
-      />
+          (docs/RULES.md, L5; review round 21). Its title alone, centred:
+          no descriptive subhead (round 23). */}
+      <PageHeader size="panel" title="Your tasks" lone />
       <PanelBody>
         {/* Connecting ELMS asks for reminders here (V2 §6.7); a phone
             asks over the week (./phone-week). */}

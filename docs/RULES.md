@@ -111,6 +111,8 @@ Rhea's scale: `--radius: 0.625rem` (the owner's preset `b27GcrRo` has the defaul
 - A disabled filled button (Chat's send with nothing typed) is the filled button at Rhea's `disabled:opacity-50`: shadcn's own disabled look, not a "faded filled button" to restyle (review round 21).
 - Home's "View …" links carry no product mark: each Home section's title already wears it (docs/decisions.md, the `IntegrationLabel` entry). Everywhere else a "View …" link is the mark and medium words, no underline. Home's links sit beside their section's title in both columns (round 21).
 - A row lit in a capture straight after the harness clicked a control under it (Generate's first result after "Generate schedules") is the resting mouse pointer's hover, which a finger never leaves on a phone; judge hover from the interaction specs, not stills (round 21).
+- Settings' Seat alerts row wears a filled bell among outline icons: it's the glossary's "Watching" mark, the one every seat watch wears across the app, so it stays filled (round 23).
+- A tool's panel header in a rail with no facts to give (the scheduler's Travel and Generate, Plan's Progress) keeps its status line's room, so its title sits where every other tool's does and switching tools never moves it (design review r7). Only a header in no tool row centres a lone title (round 23). Never fill that line with a description.
 - On a busy bar the product tabs fold into the product menu while a quieter product's bar shows them at the same width; the start keeps its place (L6, round 21).
 
 ## Status

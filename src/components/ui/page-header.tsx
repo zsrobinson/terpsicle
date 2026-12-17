@@ -143,6 +143,7 @@ export function PageHeader({
   size = "page",
   eyebrow,
   lead,
+  lone = false,
   className,
 }: {
   title: ReactNode;
@@ -160,6 +161,12 @@ export function PageHeader({
    * that steps back within it (Generate's results: "‹ Edit").
    */
   lead?: ReactNode;
+  /**
+   * `panel` only: a header that never has a status line and sits in no
+   * tool row (Todo's sidebar): its title centred in the band, not over an
+   * empty held line (review rounds 22 and 23).
+   */
+  lone?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -209,9 +216,12 @@ export function PageHeader({
           {/*
             The title and its status line's room (20 + 16px): a header with
             no status keeps its title on the same line as one with, so
-            switching tabs never moves it (design review r7).
+            switching tools never moves it (design review r7). A `lone`
+            header, which never has a status and sits in no tool row, centres
+            its title instead (docs/decisions.md "A panel header's lone
+            title is centred").
           */}
-          <div className="min-h-9 min-w-0 flex-1">
+          <div className={cn("min-w-0 flex-1", lone ? null : "min-h-9")}>
             <h2 className="emph-heading truncate text-sm">{title}</h2>
             {status ? <div className="emph-meta truncate">{status}</div> : null}
           </div>
