@@ -6,7 +6,7 @@ export const UMD_ACCOUNTS_WORDS = "@terpmail.umd.edu or @umd.edu";
 
 /** The front door (V2.md §4.1): the Sign in button's tooltip and the sheet. */
 export const SIGN_IN_PITCH =
-  "Sign in to join your class chats. Your plans sync too.";
+  "Sign in to join your class chats. Your schedules and plans sync too.";
 
 /**
  * The account menu's pitch on each product's pages: what signing in adds
@@ -16,7 +16,7 @@ export const SIGN_IN_PITCH =
 const PRODUCT_PITCHES: readonly [string, string][] = [
   [
     "/schedule",
-    "Sign in to keep your plans on every device and watch for a seat when a section's full.",
+    "Sign in to keep your schedules on every device and watch for a seat when a section's full.",
   ],
   ["/reviews", "Sign in to write reviews. Readers never see who wrote one."],
   ["/chat", "Sign in to join your class chats."],
@@ -45,7 +45,7 @@ export function signInErrorMessage(error: SignInError): string {
     case "unverified-email":
       return "Google hasn't verified that email address yet. Try again once it's verified.";
     case "cancelled":
-      return "You cancelled signing in. Your plans are still here.";
+      return "You cancelled signing in. Your schedules and plans are still here.";
     case "expired":
       return "That sign-in took too long. Try again.";
     case "google-error":

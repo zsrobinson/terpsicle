@@ -1,8 +1,10 @@
+import { cn } from "cn";
 import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { type PlanetTerpReview, planetTerpUrl } from "~/core/schema";
 import { formatFullDate } from "~/core/time/format";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { Stars } from "./rating";
 import { expectedWords, REVIEW_BODY, REVIEW_ROW } from "./review-card";
@@ -21,7 +23,10 @@ export function PlanetTerpChip({ slug }: { slug: string }) {
         href={planetTerpUrl(slug)}
         target="_blank"
         rel="noreferrer"
-        className="hit inline-flex items-center gap-1 rounded-full border border-hairline-strong px-2 text-muted text-xs transition-colors hover:border-fg hover:text-fg"
+        className={cn(
+          "hit inline-flex items-center gap-1 border border-hairline-strong px-2 text-muted text-xs transition-colors hover:border-fg hover:text-fg",
+          RADIUS.control,
+        )}
       >
         PlanetTerp
         <Info size={12} aria-hidden="true" />

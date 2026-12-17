@@ -24,6 +24,7 @@ import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton, Skeleton } from "~/ui/skeleton";
 import { Switch } from "~/ui/switch";
 import { dismissToast, undoToast } from "~/ui/toast";
@@ -500,8 +501,10 @@ function WhenAndHow({
 }
 
 /** The kit's switch as a cell: just the track, named for its row. */
-const CELL_SWITCH =
-  "h-8 justify-center rounded-md px-2 max-md:h-11 max-md:w-full";
+const CELL_SWITCH = cn(
+  "h-8 justify-center px-2 max-md:h-11 max-md:w-full",
+  RADIUS.control,
+);
 
 function SettingSwitch({
   label,
@@ -525,7 +528,7 @@ function SettingSwitch({
   if (on === null)
     return (
       <div className={cn(CELL_SWITCH, "flex items-center")}>
-        <Skeleton className="h-5 w-8 rounded-full" />
+        <Skeleton className={cn("h-5 w-8", RADIUS.control)} />
       </div>
     );
   return (

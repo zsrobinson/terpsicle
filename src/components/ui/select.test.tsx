@@ -51,6 +51,17 @@ describe("Select", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("marks the chosen option medium beside its check (RULES C3)", async () => {
+    render(<Term />);
+    await userEvent.setup().click(trigger());
+    const chosen = await screen.findByRole("option", { name: "Fall 2026" });
+    expect(chosen).toHaveAttribute("data-selected");
+    expect(chosen.className).toContain("data-selected:font-medium");
+    expect(
+      screen.getByRole("option", { name: "Spring 2027" }),
+    ).not.toHaveAttribute("data-selected");
+  });
+
   it("opens a list under the trigger and picks from it", async () => {
     render(<Term />);
     const user = userEvent.setup();
@@ -64,10 +75,12 @@ describe("Select", () => {
     expect(trigger()).toHaveFocus();
   });
 
-  it("leaves the page usable while open: a press outside closes it and lands", async () => {
-    // Not modal (as the kit's menus). The fade that made a modal select
-    // swallow the next field's press doesn't run here; e2e/plan-tabs.spec.ts
-    // ("add a block from the Blocks form") catches that in a browser.
+  it("a press outside only closes it; the next one lands (docs/RULES.md, P5)", async () => {
+    // Not modal (as the kit's menus): the page under it isn't blocked, only
+    // the press that closes it stops there (review r11). The fade that made
+    // a modal select swallow the next field's press doesn't run here;
+    // e2e/plan-tabs.spec.ts ("add a block from the Blocks form") catches
+    // that in a browser.
     let pressed = 0;
     render(
       <>
@@ -82,6 +95,8 @@ describe("Select", () => {
     await screen.findByRole("listbox");
     await user.click(screen.getByRole("button", { name: "Ends" }));
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(pressed).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Ends" }));
     expect(pressed).toBe(1);
   });
 

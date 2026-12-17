@@ -135,7 +135,7 @@ export function RoomMenu({
         <ActionMenuItem
           icon={<LogOut />}
           disabled
-          hint={`It's in ${fromPlan}, your main plan`}
+          hint={`It's in ${fromPlan}, your main schedule`}
         >
           Leave {courseCode} chat
         </ActionMenuItem>

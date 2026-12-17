@@ -20,7 +20,7 @@ The source is the mockup app and its report (the Rhea mockup critique, 2026-12-0
 
 **Color: Flexoki stays.** Paper and warm grays, black ink, and the five product colors. What changes is where product color goes:
 - Each product has a **hue**: Schedule red, Reviews purple, Chat blue, Plan green, Todo yellow. A product's pages color their primary action, the current day, the Now line and selected controls with it; Home and Settings stay ink. Light uses the 600 step, except green, cyan and yellow at 700 (600 fails as text and under paper text). Dark uses 400, except red at 300 (400 is 4.42:1 on black). Yellow is never text.
-- **Course colors are soft tints**: the 50 step as the fill (dark: the 950 step mixed into black), a 150 ring, a readable 900 ink (dark: 100) for the code and words, and a 500 bar (dark: 400) beside it. A course's color always sits next to its code in text, so no meaning rests on hue alone.
+- **Course colors are soft tints**: the fill is the course's Flexoki hue at one OKLCH lightness for all ten (light `oklch(0.905 0.06 h)`, dark `oklch(0.28 0.06 h)`), a ring of the same hue louder than the grid's hairlines, a readable 900 ink (dark: 100) for the code and words, and a 500 bar (dark: 400) beside it (DESIGN.md §7, changed in review round 7). A course's color always sits next to its code in text, so no meaning rests on hue alone.
 
 **Marks: the owner's 9×9 pixel marks stay**, on softly rounded tiles (radius 1.6 of 9) without the offset. They are the tab bar's icons, a section's link to another product, and the inactive tab's mark is the same mark at 60% gray.
 

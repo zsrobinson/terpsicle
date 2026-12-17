@@ -333,7 +333,7 @@ describe("firstSignInUnion with four-year docs", () => {
   });
 
   it("keeps plans and four-year docs with the same id apart", () => {
-    const plan = aPlan({ id: mine.id, name: "Plan A" });
+    const plan = aPlan({ id: mine.id, name: "Schedule A" });
     const result = firstSignInUnion({
       ...base,
       local: tables({ plans: [plan] }),

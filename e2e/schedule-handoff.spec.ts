@@ -76,7 +76,7 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await expect(page).toHaveURL((url) => !url.searchParams.has("from"));
   await expect(
     page.getByText(
-      "Plan A has your 2 courses from your four-year plan. Pick sections for each.",
+      "Schedule A has your 2 courses from your four-year plan. Pick sections for each.",
     ),
   ).toBeVisible();
   const saved = page.getByRole("list", { name: "Bookmarked" });
@@ -99,7 +99,9 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
   await line.getByRole("link", { name: "View four-year plan" }).click();
   await expect(page).toHaveURL(/\/plan\?semester=202701/);
   const back = page.getByRole("region", { name: "Spring 2027", exact: true });
-  await expect(back.getByText("0 of 2 have sections in Plan A")).toBeVisible();
+  await expect(
+    back.getByText("0 of 2 have sections in Schedule A"),
+  ).toBeVisible();
 
   // Again: the same plan, as it is.
   await back.getByRole("link", { name: "View schedule" }).click();
@@ -109,7 +111,7 @@ test("View schedule makes Spring's plan, View four-year plan comes back, and the
     /^CMSC351/,
     /^STAT400/,
   ]);
-  await expect(page.getByRole("heading", { name: "Plan A" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Schedule A" })).toBeVisible();
   await expect.poll(() => springPlanCount(page)).toBe(1);
 
   // The term's menu ends with the way back out, to the same semester (on a
@@ -168,7 +170,7 @@ test("a second visit in the same page fills the empty plan an earlier visit made
   await add(page, isMobile, "CMSC351", "Add CMSC351 to Spring 2027");
   await add(page, isMobile, "STAT400", "Add STAT400 to Spring 2027");
 
-  // A look at the scheduler first: its first visit makes an empty Plan A,
+  // A look at the scheduler first: its first visit makes an empty Schedule A,
   // and its empty state offers what the four-year plan has.
   await page.goto("/schedule/courses?term=202701");
   const guide = page.getByTestId("first-visit");
@@ -190,7 +192,7 @@ test("a second visit in the same page fills the empty plan an earlier visit made
     .click();
   await expect(
     page.getByText(
-      "Plan A has your 2 courses from your four-year plan. Pick sections for each.",
+      "Schedule A has your 2 courses from your four-year plan. Pick sections for each.",
     ),
   ).toBeVisible();
 

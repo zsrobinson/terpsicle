@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { aConnection } from "~/fixtures";
-import { blockLabel, classLabel, ghostName, pillLabel } from "./labels";
+import {
+  badgeLabel,
+  blockLabel,
+  classLabel,
+  ghostName,
+  pillLabel,
+} from "./labels";
 import type { BlockEntry, ClassEntry, GhostEntry } from "./layout";
 
 const lecture: ClassEntry = {
@@ -113,5 +119,19 @@ describe("calendar labels", () => {
     expect(
       pillLabel(aConnection({ walkMinutes: null, verdict: "unknown" })),
     ).toBe("No route data yet. ESJ to CSI.");
+  });
+
+  it("names a walk badge by each walk into its class, worst first", () => {
+    expect(badgeLabel([aConnection({ walkMinutes: 9 })])).toBe(
+      "Tight walk: 9 of 10 min from STAT400, ESJ to CSI",
+    );
+    expect(
+      badgeLabel([
+        aConnection({ walkMinutes: 16, verdict: "insufficient" }),
+        aConnection(),
+      ]),
+    ).toBe(
+      "Not enough time to walk: 16 of 10 min from STAT400, ESJ to CSI; Tight walk: 8 of 10 min from STAT400, ESJ to CSI",
+    );
   });
 });

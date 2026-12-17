@@ -1,7 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Info, MoreHorizontal, TriangleAlert } from "lucide-react";
-import type { DragEvent } from "react";
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  BadgeCheck,
+  GraduationCap,
+  Hash,
+  Info,
+  MoreHorizontal,
+  Palette,
+  Search,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
+import type { DragEvent, ReactElement } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
@@ -39,7 +52,9 @@ import {
   ActionMenuSub,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { ROW_GAP } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -51,7 +66,12 @@ import {
   setGrade,
 } from "./actions";
 import { creditKind } from "./credit-panel";
-import { DepartmentColorItems, DepartmentDot } from "./department-colors";
+import {
+  DepartmentColorItems,
+  DepartmentDot,
+  dotStyle,
+  useEntryColor,
+} from "./department-colors";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { focusSearch } from "./search-panel";
 
@@ -231,6 +251,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
     <>
       {entry.kind === "credit" ? (
         <ActionMenuItem
+          icon={<Info aria-hidden="true" />}
           onSelect={() =>
             nav.go({ credit: entry.id, course: undefined }, { drill: true })
           }
@@ -240,6 +261,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {entry.kind === "course" ? (
         <ActionMenuItem
+          icon={<Info aria-hidden="true" />}
           onSelect={() =>
             nav.go({ course: entry.code, credit: undefined }, { drill: true })
           }
@@ -270,7 +292,10 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           tooltip={`${entry.code}'s reviews and grades on PlanetTerp, in a new tab`}
           render={<a href={planetTerpCourseUrl(entry.code)} {...OUTSIDE_TAB} />}
         >
-          <span className="inline-flex items-center gap-0.5">
+          {/* A flex box, not an inline one: an inline box sits on the
+              label's line and grows the row by its strut (review round 7:
+              37px among 32px rows). */}
+          <span className="flex items-center gap-0.5">
             <IntegrationLabel product="reviews">
               Reviews on PlanetTerp
             </IntegrationLabel>
@@ -280,6 +305,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {entry.kind === "wildcard" ? (
         <ActionMenuItem
+          icon={<Search aria-hidden="true" />}
           onSelect={() => {
             nav.go({
               tab: "search",
@@ -299,6 +325,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {at > 0 ? (
         <ActionMenuItem
+          icon={<ArrowUp aria-hidden="true" />}
           onSelect={() => moveEntry(doc, entry, entry.term, "menu", at - 1)}
         >
           Move up
@@ -306,13 +333,18 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       ) : null}
       {at >= 0 && at < siblings.length - 1 ? (
         <ActionMenuItem
+          icon={<ArrowDown aria-hidden="true" />}
           onSelect={() => moveEntry(doc, entry, entry.term, "menu", at + 1)}
         >
           Move down
         </ActionMenuItem>
       ) : null}
       {targets.columns.length > 0 ? (
-        <ActionMenuSub label="Move to…" className="w-[200px]">
+        <ActionMenuSub
+          label="Move to…"
+          icon={<ArrowRightLeft aria-hidden="true" />}
+          className="w-[200px]"
+        >
           {targets.columns.map((term) => (
             <ActionMenuItem
               key={term}
@@ -337,7 +369,11 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         </ActionMenuSub>
       ) : null}
       {creditChoices.length > 0 ? (
-        <ActionMenuSub label="Credits" className="w-[160px]">
+        <ActionMenuSub
+          label="Credits"
+          icon={<Hash aria-hidden="true" />}
+          className="w-[160px]"
+        >
           <ActionMenuRadioGroup
             value={String(entryCredits(entry, lookup))}
             onValueChange={(value) => setCredits(doc, entry, Number(value))}
@@ -358,6 +394,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           <ActionMenuSub
             key={index}
             label={`Counts as ${counted ?? "…"}`}
+            icon={<BadgeCheck aria-hidden="true" />}
             className="w-[240px]"
           >
             <ActionMenuRadioGroup
@@ -388,7 +425,11 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         );
       })}
       {entry.kind === "course" ? (
-        <ActionMenuSub label="Grade" className="w-[160px]">
+        <ActionMenuSub
+          label="Grade"
+          icon={<GraduationCap aria-hidden="true" />}
+          className="w-[160px]"
+        >
           <ActionMenuRadioGroup
             value={grade ?? NO_GRADE}
             onValueChange={(picked) => {
@@ -408,12 +449,17 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
         </ActionMenuSub>
       ) : null}
       {dept ? (
-        <ActionMenuSub label={`Color for ${dept}`} className="w-[200px]">
+        <ActionMenuSub
+          label={`Color for ${dept}`}
+          icon={<Palette aria-hidden="true" />}
+          className="w-[200px]"
+        >
           <DepartmentColorItems dept={dept} />
         </ActionMenuSub>
       ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
+        icon={<Trash2 aria-hidden="true" />}
         onSelect={() => {
           // Focus goes to what's next in the semester, or its "Add a
           // course", not back to the top of the page.
@@ -468,18 +514,30 @@ function CourseTitle({ entry }: { entry: FourYearCourseEntry }) {
   return <Skeleton className="inline-block h-3 w-3/4 align-middle" />;
 }
 
-/** The problem's quiet mark: a warning glyph, or for a note, an outline one. */
-function ProblemMark({ problems }: { problems: readonly FourYearProblem[] }) {
-  if (problems.length === 0) return null;
+/**
+ * The problem's quiet mark: a warning glyph, or for a note, an outline one
+ * in the department's color, so the row keeps its color in the dot's place.
+ */
+function ProblemMark({
+  problems,
+  entry,
+}: {
+  problems: readonly FourYearProblem[];
+  entry: FourYearEntry;
+}) {
+  const color = useEntryColor(entry);
   const serious = problems.some((p) => p.severity !== "info");
   const Icon = serious ? TriangleAlert : Info;
   return (
     <Icon
       aria-hidden="true"
-      className={cn(
-        "size-3.5 shrink-0 self-center",
-        serious ? "text-warn" : "text-muted",
-      )}
+      data-dept-color={color}
+      className={cn("size-3.5 shrink-0", serious ? "text-warn" : "text-muted")}
+      style={
+        !serious && color
+          ? { color: dotStyle(color).backgroundColor }
+          : undefined
+      }
     />
   );
 }
@@ -491,7 +549,7 @@ export function EntryBlock({
   entry: FourYearEntry;
   status: FourYearTermStatus;
 }) {
-  const { doc, lookup, problemsByEntry } = useModel();
+  const { doc, lookup, problemsByEntry, deptsFailed } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
   // A shared plan's reader has no Problems view to say what a mark means.
@@ -526,20 +584,55 @@ export function EntryBlock({
     entry.kind === "course" && entry.credits === null
       ? lookup.courses.get(entry.code)?.credits
       : undefined;
-  const creditsText = !known
-    ? "– cr"
-    : range && range.min !== range.max
-      ? `${range.min}–${range.max} cr`
-      : `${credits} cr`;
+  // Unknown for good (a course Testudo doesn't list, or its department
+  // failed to load): "– cr". Unknown for now: a placeholder, never a guess.
+  const settled =
+    entry.kind !== "course" ||
+    isUnknownCourse(lookup, entry.code) ||
+    deptsFailed.has(entry.code.slice(0, 4));
+  const creditsText = !known ? (
+    settled ? (
+      "– cr"
+    ) : (
+      // As wide as the one-digit count it most likely turns into ("4 cr"),
+      // so the title beside it keeps its width (review round 18: a 32px
+      // bar, then "4 cr" at 22px, 10px moving at 1s). On the line's
+      // baseline, its unseen words', as the count's own: middle-aligned it
+      // stood a pixel taller than the words, and every row of a semester
+      // waiting on the catalog lost it when the credits came, "Add a course"
+      // moving up 4px (review round 19).
+      <span className="inline-grid *:[grid-area:1/1]">
+        <span aria-hidden="true" className="invisible">
+          0 cr
+        </span>
+        <Skeleton className="h-3 w-full self-center" />
+      </span>
+    )
+  ) : range && range.min !== range.max ? (
+    `${range.min}–${range.max} cr`
+  ) : (
+    `${credits} cr`
+  );
 
   // One line: the department's dot, the code (or what stands for it), the
   // title muted and cut to fit, the grade, and the credits at the end.
   const line = (
     <>
-      <DepartmentDot entry={entry} className="self-center" />
       {/* A problem is a small glyph before the code, never a tint on the
-          row (docs/PRODUCT-MODEL.md §3, the four-year grid). */}
-      <ProblemMark problems={problems} />
+          row (docs/PRODUCT-MODEL.md §3, the four-year grid): in the
+          department's dot's place, one slot as wide as the glyph, so one
+          coming with the catalog moves nothing (review round 17: MATH140
+          slid 22px right at 0.7s). */}
+      <span
+        data-lead-slot=""
+        className="flex w-3.5 shrink-0 items-center justify-center self-center"
+      >
+        {problems.length > 0 ? (
+          <ProblemMark problems={problems} entry={entry} />
+        ) : (
+          <DepartmentDot entry={entry} />
+        )}
+      </span>
       {entry.kind === "course" ? (
         <span className="ident shrink-0 font-medium">{entry.code}</span>
       ) : entry.kind === "wildcard" ? (
@@ -557,7 +650,13 @@ export function EntryBlock({
           {displayTitle(entry.title)}
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-muted">
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate",
+          // The open course reads as current: its title in ink, medium.
+          open ? "font-medium text-fg" : "text-muted",
+        )}
+      >
         {entry.kind === "course" ? (
           <CourseTitle entry={entry} />
         ) : entry.kind === "wildcard" ? (
@@ -592,21 +691,20 @@ export function EntryBlock({
 
   if (readOnly)
     return (
-      <li data-entry-id={entry.id} className={cn("flex", done && "text-muted")}>
+      <li
+        data-entry-id={entry.id}
+        className={cn("flex", ROW_GAP, done && "text-muted")}
+      >
         <span className={lineClass}>{line}</span>
       </li>
     );
 
-  const action =
-    entry.kind === "course"
-      ? `About ${entry.code}`
-      : entry.kind === "wildcard"
-        ? `Pick a course for ${entryName(entry)}`
-        : `What ${displayTitle(entry.title)} counts as`;
-  // The mark says there's a problem; the tooltip says which, so a glance
-  // doesn't need the Problems tab ("CMSC452 is usually spring only").
+  // The row's own words say what it is, so it has no tooltip of its own
+  // (docs/RULES.md, K3): one that named the row again ("Pick a course for
+  // Any DSHS course") sat over the row above. A row with a problem says
+  // which, the one thing it doesn't show ("CMSC452 is usually spring
+  // only"), to its right, clear of its neighbours.
   const first = problems[0];
-  const label = first ? `${action}. ${messageToText(first.title)}` : action;
 
   return (
     <ActionContextMenu
@@ -619,13 +717,29 @@ export function EntryBlock({
           onDragEnd={() => {
             dragging = null;
           }}
+          // The semester's gliding fill goes to the whole row (~/ui/glide),
+          // and slides on under the open course, standing in for its own
+          // fill while it's there (data-glide-covered).
+          data-glide-item=""
+          data-state={open ? "current" : undefined}
           className={cn(
-            "group/block flex items-center rounded-lg",
-            open && "bg-accent-soft",
-            "cursor-grab active:cursor-grabbing",
+            "group/block flex items-center",
+            RADIUS.row,
+            // The kit's 4px between rows, as in every list (RULES R2).
+            ROW_GAP,
+            // The open course and a row whose ⋯ menu is open: the hover's
+            // own fill, as under the pointer (RULES C3); the open course's
+            // title is medium.
+            "menu-open:bg-hover-weak",
+            open && "bg-hover-weak",
+            // A click opens the course, so the row shows the pointer, edge
+            // to edge (its button's overlay, C5), never `grab`: there's no
+            // handle, and dragging shows the browser's own (review r10,
+            // docs/RULES.md P1).
+            "relative",
           )}
         >
-          <WithTooltip label={label}>
+          <MaybeTooltip label={first ? messageToText(first.title) : null}>
             <button
               type="button"
               // Which problem, not just that there is one: the tooltip that
@@ -661,15 +775,19 @@ export function EntryBlock({
               }}
               className={cn(
                 lineClass,
-                // Lit while the row's ⋯ menu is open, as under the pointer.
-                "rounded-lg hover:bg-hover group-menu-open/block:bg-hover",
+                RADIUS.row,
+                // The whole row opens it: the ⋯ sits above.
+                "after:absolute after:inset-0",
+                RADIUS.rowAfter,
                 done && "text-muted",
               )}
             >
               {line}
             </button>
-          </WithTooltip>
-          <div className="shrink-0 pr-0.5">
+          </MaybeTooltip>
+          {/* Only the ⋯ itself is above the row's overlay: the room
+              round it opens the course, as the rest of the row does. */}
+          <div className="pointer-events-none relative z-10 shrink-0 pr-0.5 [&_button]:pointer-events-auto">
             <BlockMenu entry={entry} />
           </div>
         </li>
@@ -677,5 +795,23 @@ export function EntryBlock({
     >
       <BlockMenuItems entry={entry} />
     </ActionContextMenu>
+  );
+}
+
+/** A tooltip at the row's right when there's something to say, else none. */
+function MaybeTooltip({
+  label,
+  children,
+}: {
+  label: string | null;
+  children: ReactElement;
+}) {
+  // Always the tooltip's wrapper, off while there's nothing to say: the
+  // row's button never remounts as its first problem arrives (it lost focus,
+  // and a test's found node, when the wrapper came and went).
+  return (
+    <WithTooltip label={label ?? ""} side="right" disabled={label === null}>
+      {children}
+    </WithTooltip>
   );
 }

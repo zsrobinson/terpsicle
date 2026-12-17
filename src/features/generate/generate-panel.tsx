@@ -7,7 +7,7 @@ import {
   PanelNote,
   SectionHeader,
 } from "~/components/panel";
-import { resolveCourseColors } from "~/core/color";
+import { courseColors } from "~/core/color";
 import {
   draftCourseCodes,
   relaxDraft,
@@ -38,7 +38,12 @@ import {
   type FourYearSemester,
   useGenerateDrafts,
 } from "~/state/generate-drafts";
-import { useActiveTerm, useCurrentPlan, useTermCatalog } from "~/state/hooks";
+import {
+  useActiveTerm,
+  useCoursesKnown,
+  useCurrentPlan,
+  useTermCatalog,
+} from "~/state/hooks";
 import { useWorkspace } from "~/state/workspace-store";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
@@ -79,7 +84,7 @@ function sameItems(request: GenerateRequest, draft: GenerateDraft): boolean {
   );
 }
 
-const plans = (n: number) => (n === 1 ? "1 plan" : `${n} plans`);
+const plans = (n: number) => (n === 1 ? "1 schedule" : `${n} schedules`);
 
 /**
  * Form or results: the URL's while the tab is on screen
@@ -144,6 +149,11 @@ export function GeneratePanel() {
     [blocks, termId],
   );
   const runnable = requestItems(draft.items).length > 0;
+  // The form draws once the schedule is read and each of its courses is
+  // known (its title, or that the term doesn't have it), or the catalog
+  // can't say: then its rows are their final height from the first frame.
+  const formCodes = useMemo(() => draftCourseCodes(draft.items), [draft.items]);
+  const formReady = useCoursesKnown(termId, formCodes) && current !== null;
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
   const busy = mine.kind === "loading" || mine.kind === "running";
@@ -230,7 +240,13 @@ export function GeneratePanel() {
   const colors = useMemo(
     // One color per course across every row, as adding one would pick them.
     () =>
-      resolveCourseColors(draftCourseCodes(draft.items), current?.colors ?? {}),
+      courseColors(
+        draftCourseCodes(draft.items).map((courseCode) => ({
+          courseCode,
+          meetings: [],
+        })),
+        current?.colors ?? {},
+      ),
     [draft.items, current?.colors],
   );
   const termName = term?.name ?? "this term";
@@ -269,10 +285,21 @@ export function GeneratePanel() {
           }
           title={
             busy
-              ? "Generating plans"
+              ? "Generating schedules"
               : done && done.result.results.length > 0
                 ? plans(done.result.results.length)
-                : "No plans"
+                : "No schedules"
+          }
+          // A status line under the title, as every other tab's: the
+          // title keeps their line and its block is centred beside Edit
+          // and Stop (review round 17: "111 schedules" sat 8px above "‹
+          // Edit" and "Best of", which were centred on the row).
+          sub={
+            busy ? (
+              "Trying every combination"
+            ) : done ? (
+              <BestOf request={done.request} result={done.result} />
+            ) : null
           }
           right={
             busy ? (
@@ -281,8 +308,6 @@ export function GeneratePanel() {
                   Stop
                 </Button>
               </WithTooltip>
-            ) : done ? (
-              <BestOf request={done.request} result={done.result} />
             ) : null
           }
         />
@@ -291,10 +316,10 @@ export function GeneratePanel() {
       )}
       <p role="status" className="sr-only">
         {refreshing
-          ? "Updating the plans…"
+          ? "Updating the schedules…"
           : done && showResults
             ? done.result.results.length === 0
-              ? "No plans fit."
+              ? "No schedules fit."
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>
@@ -302,8 +327,8 @@ export function GeneratePanel() {
         <div ref={topRef} />
         {shared ? (
           <PanelNote className="pt-4">
-            You're looking at a shared plan. Close it to generate plans of your
-            own.
+            You're looking at a shared schedule. Close it to generate schedules
+            of your own.
           </PanelNote>
         ) : showResults ? (
           <>
@@ -321,7 +346,7 @@ export function GeneratePanel() {
                 : null}
             </p>
             {busy || !catalog || !done ? (
-              <RowSkeleton rows={5} label="Generating plans" />
+              <RowSkeleton rows={5} label="Generating schedules" />
             ) : done.result.results.length > 0 ? (
               <Results
                 request={done.request}
@@ -343,6 +368,20 @@ export function GeneratePanel() {
               />
             )}
             <div className="h-4" />
+          </>
+        ) : !formReady ? (
+          // The form's rows, then everything under them, once the schedule
+          // and its courses' titles are in: drawn before them, the filters
+          // sat at y 264, then 580 as the rows came, then 692 as their
+          // titles did (review round 15; the owner: "whatever arrives late
+          // above their contents takes reserved room or goes below").
+          // Nothing is under the skeleton, so nothing moves.
+          <>
+            <SectionHeader title="Courses to fit" />
+            <RowSkeleton
+              rows={Math.max(3, formCodes.length)}
+              label="Loading your courses"
+            />
           </>
         ) : (
           <>
@@ -376,7 +415,7 @@ export function GeneratePanel() {
               needsCourse={needsCourse}
               inputRef={inputRef}
             />
-            <SectionHeader title="Filters" className="mt-4" />
+            <SectionHeader title="Filters" />
             <div className="px-4">
               <FilterFields
                 mustHaves={draft.mustHaves}
@@ -397,7 +436,9 @@ export function GeneratePanel() {
                 message={mine.message}
                 reload={mine.reload}
                 onRetry={runnable ? generate : undefined}
-                retryTooltip={mine.reload ? undefined : "Generate plans again"}
+                retryTooltip={
+                  mine.reload ? undefined : "Generate schedules again"
+                }
               />
             ) : null}
             <div className="h-4" />
@@ -414,7 +455,7 @@ export function GeneratePanel() {
             }
           >
             <Button className="flex-1" disabled={!termId} onClick={generate}>
-              Generate plans
+              Generate schedules
             </Button>
           </WithTooltip>
         </PanelFooter>

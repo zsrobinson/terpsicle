@@ -240,7 +240,7 @@ describe("plans and share payloads", () => {
     expect(payload).toEqual({
       v: 1,
       termId: TERM,
-      name: "Plan A",
+      name: "Schedule A",
       sections: ["CMSC351-0101"],
       saved: ["CMSC330"],
       blocks: [{ label: "Lunch", days: ["M", "W", "F"], start: 720, end: 780 }],
@@ -250,7 +250,7 @@ describe("plans and share payloads", () => {
     expect(sharePayloadFromPlan(aPlan({ courses: [] }), [], {})).toEqual({
       v: 1,
       termId: TERM,
-      name: "Plan A",
+      name: "Schedule A",
       sections: [],
     });
   });
@@ -284,7 +284,7 @@ describe("plans and share payloads", () => {
       "shared-view",
       "2026-09-25T12:00:00.000Z",
     );
-    expect(plan.name).toBe("Shared plan");
+    expect(plan.name).toBe("Shared schedule");
     expect(plan.courses.map((c) => [c.courseCode, c.sectionCode])).toEqual([
       ["CMSC351", "0101"],
       ["CMSC351H", "0101"],

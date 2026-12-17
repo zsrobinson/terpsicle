@@ -6,6 +6,7 @@ import {
   seatCounts,
   seatStatus,
 } from "~/core/seats";
+import { RADIUS } from "~/ui/radius";
 
 // Seats as a meter plus Testudo's own words (SPEC §3.4): "Seats 36 · Open 12 ·
 // Waitlist 0", "Seats 36 · Open 0 · Waitlist 9". Color only says how close to full it is; the words
@@ -30,6 +31,7 @@ export function SeatMeter({
   sectionKey,
   meter = true,
   stacked = false,
+  line = false,
   className,
 }: {
   /** The seats file's map, or null before it loads. */
@@ -39,6 +41,8 @@ export function SeatMeter({
   meter?: boolean;
   /** Words over the meter, right-aligned: a list row's trail column. */
   stacked?: boolean;
+  /** One of a list's seat lines, laid out alike (`data-seat-line`, R-E). */
+  line?: boolean;
   className?: string;
 }) {
   const status = seatStatus(seatCounts(seats, sectionKey));
@@ -50,23 +54,40 @@ export function SeatMeter({
         className,
       )}
       data-seat-level={status.level}
+      data-seat-line={line ? "" : undefined}
     >
       {meter && status.filled !== null ? (
         <span
           aria-hidden="true"
-          className="forced-track h-1.5 w-12 overflow-hidden rounded-full bg-hover"
+          className={cn(
+            // The track is a hairline's gray, not the hover's: on a hovered
+            // or current row (bg-hover) it would vanish and the bar shrink.
+            "forced-track h-1.5 w-12 overflow-hidden bg-hairline-strong",
+            RADIUS.mark,
+          )}
         >
           <span
             className={cn(
-              "forced-fill block h-full rounded-full",
+              "forced-fill block h-full",
+              RADIUS.mark,
               BAR[status.level],
             )}
             style={{ width: `${Math.round(status.filled * 100)}%` }}
           />
         </span>
+      ) : meter ? (
+        // The bar's place while the seats load (or say nothing), so the words
+        // beside it never jump 56px right as it comes (review round 16).
+        <span
+          aria-hidden="true"
+          data-seat-bar-room=""
+          className="invisible h-1.5 w-12 shrink-0"
+        />
       ) : null}
       <span className={cn("tnum text-xs", WORDS[status.level])}>
-        {status.words}
+        {/* Each " · " held to the count before it, so where the words wrap
+            (a narrow Courses row) no line starts with one. */}
+        {status.words.replaceAll(" · ", "\u00a0· ")}
       </span>
     </span>
   );

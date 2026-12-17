@@ -80,6 +80,10 @@ describe("menus", () => {
       "/src/features/four-year/block.tsx": "function BlockMenu(",
       // A semester's ⋯ in its header holds the same SemesterMenuItems.
       "/src/features/four-year/board.tsx": "function SemesterMenu(",
+      // A schedule tab's: the one ⋯ after the tabs (ScheduleMenu) holds the
+      // same ScheduleActions, for the open schedule (the owner, review
+      // round 13); right-click on a tab offers them for that tab.
+      "/src/features/schedule/plan-tabs.tsx": "function ScheduleMenu(",
       // The kit's own showcase.
       "/src/features/admin/kit-page.tsx": "ActionMenu",
     };

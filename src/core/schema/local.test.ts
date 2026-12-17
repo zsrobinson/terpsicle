@@ -17,7 +17,7 @@ const NOW = "2026-09-25T14:00:00.000Z";
 const plan: Plan = {
   id: "plan_a1b2c3d4",
   termId: TERM,
-  name: "Plan A",
+  name: "Schedule A",
   order: 0,
   createdAt: NOW,
   updatedAt: NOW,
@@ -146,7 +146,7 @@ describe("share payload", () => {
   const payload: SharePayload = {
     v: 1,
     termId: TERM,
-    name: "Plan A",
+    name: "Schedule A",
     sections: ["CMSC351-0101", "ENGL393-0312"],
     saved: ["MUSC130"],
     blocks: [{ label: "Lunch", days: ["M", "W", "F"], start: 720, end: 780 }],

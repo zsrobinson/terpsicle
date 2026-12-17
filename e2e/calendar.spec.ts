@@ -65,6 +65,28 @@ test("drag on empty time to block it, and label it", async ({ page }) => {
   await page.mouse.move(box.x + 30, box.y + 4);
   await page.mouse.down();
   await page.mouse.move(box.x + 40, box.y + box.height * 0.08, { steps: 6 });
+  // Before letting go, the outline says the time it covers, and follows
+  // the pointer (review r8: the range showed only after release).
+  const range = calendar(page).locator("[data-draft-range]");
+  await expect(range).toHaveCount(1);
+  await expect(range).toHaveText(/^8am–\d/);
+  const first = await range.textContent();
+  await page.mouse.move(box.x + 40, box.y + box.height * 0.16, { steps: 6 });
+  await expect(range).not.toHaveText(first ?? "");
+  await expect(range).toHaveText(/^8am–\d/);
+  // Readable on the outline in both themes: ink on its fill.
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const [ink, fill] = await range.evaluate((el) => [
+      getComputedStyle(el).color,
+      getComputedStyle(el.parentElement as Element).backgroundColor,
+    ]);
+    expect(ink, scheme).not.toBe(fill);
+    expect(ink, scheme).toBe(
+      await page.evaluate(() => getComputedStyle(document.body).color),
+    );
+  }
+  await page.emulateMedia({ colorScheme: "light" });
   await page.mouse.up();
 
   const popup = page.getByRole("dialog", { name: "New block" });
@@ -152,17 +174,17 @@ test("change a course's color from its block's tool strip, then undo it", async 
   // The block keeps the sidebar as it was: no course opened under you.
   await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
   await strip.getByRole("button", { name: "Color" }).click();
-  await page.getByRole("button", { name: "Teal" }).click();
+  await page.getByRole("button", { name: "Green", exact: true }).click();
   await expect(page.getByText("Changed CMSC351's color")).toBeVisible();
   await expect(strip).toHaveCount(0);
   await expect(block).toBeFocused();
   await expect(
     page
       .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("button", { name: "CMSC351 color: Teal" }),
+      .getByRole("button", { name: "CMSC351 color: Green" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(
     page
       .getByRole("complementary", { name: "Sidebar" })
@@ -190,33 +212,39 @@ test("a block's tool strip: names open on hover, a second click shuts it, a doub
   await expect(strip).toHaveCount(0);
 });
 
-test("a travel pill marks the demo's tight connection", async ({ page }) => {
-  const pill = calendar(page).locator('[data-verdict="tight"]').first();
-  await expect(pill).toBeVisible();
-  await expect(pill).toHaveText("8 min");
-  await pill.hover();
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Tight: 8 min to get there, 10 min between classes.",
-  );
-  await pill.click();
-  await expect(page.locator(OPEN_VIEW)).toContainText("Connection");
-});
+// The demo's walks are in 10-minute gaps, and a pill is drawn only where
+// its gap holds it whole (docs/RULES.md, T9): a week tall enough for them.
+test.describe("travel pills", () => {
+  test.use({ viewport: { width: 1280, height: 1300 } });
 
-test("travel pills step aside while a course's sections show", async ({
-  page,
-}) => {
-  const pills = calendar(page).locator("[data-verdict]");
-  await expect(pills.first()).toBeVisible();
-  await openClassBlock(
+  test("a travel pill marks the demo's tight connection", async ({ page }) => {
+    const pill = calendar(page).locator('[data-verdict="tight"]').first();
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveText("8 min");
+    await pill.hover();
+    await expect(page.getByRole("tooltip")).toContainText(
+      "Tight: 8 min to get there, 10 min between classes.",
+    );
+    await pill.click();
+    await expect(page.locator(OPEN_VIEW)).toContainText("Connection");
+  });
+
+  test("travel pills step aside while a course's sections show", async ({
     page,
-    calendar(page)
-      .getByRole("button", { name: /^CMSC351 0301/ })
-      .first(),
-  );
-  await expect(calendar(page).locator("[data-ghost]").first()).toBeVisible();
-  await expect(pills).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(pills.first()).toBeVisible();
+  }) => {
+    const pills = calendar(page).locator("[data-verdict]");
+    await expect(pills.first()).toBeVisible();
+    await openClassBlock(
+      page,
+      calendar(page)
+        .getByRole("button", { name: /^CMSC351 0301/ })
+        .first(),
+    );
+    await expect(calendar(page).locator("[data-ghost]").first()).toBeVisible();
+    await expect(pills).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(pills.first()).toBeVisible();
+  });
 });
 
 test("a class's right-click menu is its row's, and Remove has Undo", async ({
@@ -239,7 +267,11 @@ test("a class's right-click menu is its row's, and Remove has Undo", async ({
   await expect(
     calendar(page).getByRole("button", { name: /^ECON200 0101/ }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Undo" }).click();
+  // The class's own Undo, where it was on the calendar.
+  await calendar(page)
+    .getByRole("button", { name: "Undo removing ECON200" })
+    .first()
+    .click();
   await expect(
     calendar(page)
       .getByRole("button", { name: /^ECON200 0101/ })

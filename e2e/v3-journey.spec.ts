@@ -143,12 +143,12 @@ test("Plan to Schedule to Todo: import, placeholder, View schedule, sync, ELMS, 
     await expect(spring(laptop).getByText("CMSC420")).toBeVisible();
     await expect(spring(laptop).getByText("CMSC4XX")).toHaveCount(0);
 
-    // 3. View schedule: Spring's Plan A, with both courses bookmarked.
+    // 3. View schedule: Spring's Schedule A, with both courses bookmarked.
     await spring(laptop).getByRole("link", { name: "View schedule" }).click();
     await expect(laptop).toHaveURL(/\/schedule\/courses\?/);
     await expect(
       laptop.getByText(
-        "Plan A has your 2 courses from your four-year plan. Pick sections for each.",
+        "Schedule A has your 2 courses from your four-year plan. Pick sections for each.",
       ),
     ).toBeVisible();
     await expect(

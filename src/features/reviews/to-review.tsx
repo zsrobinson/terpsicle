@@ -18,6 +18,7 @@ import { formatMonthYear } from "~/core/time/format";
 import { useAccount } from "~/features/auth/account-store";
 import { ListRow } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { browserReader, loadPlanetTerp } from "./data";
@@ -219,7 +220,10 @@ export function YourReviewsColumn() {
  * visually distinct").
  */
 const BANDS = "flex flex-col gap-2";
-const BAND = "relative rounded-md border-b-0 bg-band px-3 hover:bg-hover";
+const BAND = cn(
+  "relative border-b-0 bg-band px-3 hover:bg-hover",
+  RADIUS.rowMulti,
+);
 
 /** The column's shape while it finds out whose it is. */
 function ColumnPlaceholder() {
@@ -232,7 +236,7 @@ function ColumnPlaceholder() {
       <Skeleton className="h-7 w-1/2" />
       <div className={BANDS}>
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-14 w-full rounded-md" />
+          <Skeleton key={i} className={cn("h-14 w-full", RADIUS.rowMulti)} />
         ))}
       </div>
     </div>

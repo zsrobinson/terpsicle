@@ -64,7 +64,7 @@ async function syncPlan(page: Page, who: string) {
           body: {
             id,
             termId: TERM,
-            name: "Plan A",
+            name: "Schedule A",
             order: -Date.now(),
             createdAt: now,
             updatedAt: now,
@@ -464,10 +464,28 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   await classmate.context.close();
 });
 
+// In full Chromium, not Playwright's default headless binary (the shell CI
+// and a local run use): the shell has no notifications, and its permission
+// reads "denied" from the start, so the ask after an ordinary post never
+// showed (as e2e/push-ask.spec.ts). `channel` can't be set for one test in
+// a file, so this one launches its own browser, at its project's size.
 test("the help line: said once, politely, with focus left where it was; the Lifeline link works from the keyboard; no ask for notifications under it", async ({
-  page,
+  playwright,
+  baseURL,
+  viewport,
+  isMobile,
+  hasTouch,
 }, info) => {
   test.slow();
+  const browser = await playwright.chromium.launch({ channel: "chromium" });
+  const context = await browser.newContext({
+    baseURL,
+    viewport,
+    isMobile,
+    hasTouch,
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
   const { course, section } = courseFor(info);
   const tag = `${info.project.name}-${Date.now().toString(36)}`;
   await signInNewUser(page, roomUrl(course, section));
@@ -536,10 +554,79 @@ test("the help line: said once, politely, with focus left where it was; the Life
   const tab = await opened;
   expect(tab.url()).toBe("https://988lifeline.org/");
   await tab.close();
+  await browser.close();
 });
+
+// Review round 15: a room's tooltip sat beside its name, over the right
+// 14px of its own row, at 768 and 1280. A tooltip never lies over its own
+// trigger (6px off it), and a row's one control is the row; nor over
+// another room's row.
+for (const width of [768, 1280])
+  test(`a room's tooltip is 6px off its row and over no other, at ${width}px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the list beside the room");
+    test.slow();
+    await page.setViewportSize({ width, height: 900 });
+    await signInNewUser(page, "/chat");
+    await syncPlan(page, "tstudent");
+    await page.reload();
+    const list = page.getByRole("list", { name: "Your classes" });
+    await expect(list.locator("[data-room-row]").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const rows = list.locator("[data-room-row]");
+    const tip = page.getByRole("tooltip");
+    const bad: string[] = [];
+    for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
+      const row = rows.nth(i);
+      await page.mouse.move(width - 10, 890);
+      await expect(tip).toHaveCount(0);
+      const name = row.getByRole("button").first();
+      const box = await name.boundingBox();
+      if (!box) continue;
+      await page.mouse.move(box.x + 8, box.y + box.height / 2);
+      await expect(tip).toBeVisible();
+      await page.waitForTimeout(150);
+      const look = await row.evaluate((el) => {
+        const t = document
+          .querySelector("[role=tooltip]")
+          ?.getBoundingClientRect();
+        if (!t) return null;
+        const r = el.getBoundingClientRect();
+        const gap = Math.max(
+          r.top - t.bottom,
+          t.top - r.bottom,
+          r.left - t.right,
+          t.left - r.right,
+        );
+        const over = [
+          ...(el.closest("ul")?.querySelectorAll("[data-room-row]") ?? []),
+        ]
+          .filter((o) => o !== el)
+          .filter((o) => {
+            const b = o.getBoundingClientRect();
+            return (
+              Math.min(t.right, b.right) - Math.max(t.left, b.left) > 0.5 &&
+              Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 0.5
+            );
+          }).length;
+        return {
+          gap: Math.round(gap * 10) / 10,
+          over,
+          room: el.getAttribute("data-room-row"),
+        };
+      });
+      if (!look) continue;
+      if (look.gap < 5.5 || look.over > 0) bad.push(JSON.stringify(look));
+    }
+    expect(bad).toEqual([]);
+  });
 
 test("course details in the scheduler lead to the course's chat", async ({
   page,
+  isMobile,
 }, info) => {
   // The scheduler, then Chat: two cold page loads in dev.
   test.slow();
@@ -551,6 +638,16 @@ test("course details in the scheduler lead to the course's chat", async ({
   });
   // Loaded on demand, the first time course details opens.
   await expect(join).toBeVisible({ timeout: 15_000 });
+  // A phone's drawer rests at peek on arrival, a link to a course included
+  // (docs/decisions.md, "The phone workbench: arrive at peek"): its row
+  // raises it, as a person would, to where the details' Join is.
+  if (isMobile) {
+    await page.locator("[data-drawer-peek]").tap();
+    await expect(page.locator("[data-workbench-drawer]")).not.toHaveAttribute(
+      "data-snap",
+      "peek",
+    );
+  }
   await join.click();
   await expect(page).toHaveURL(/\/chat/);
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
@@ -674,4 +771,151 @@ test("the list resizes like the other workbenches' sidebars, and keeps its width
   expect(await widthOf()).toBe(392);
   await handle.dblclick();
   await expect.poll(widthOf).toBe(360);
+});
+
+test("a room whose newest message came back as nothing is one line from the list's first frame", async ({
+  page,
+  isMobile,
+}, info) => {
+  // Review round 18: a preview's rooms start empty over a shared database,
+  // so the unread counts say a room has messages and its newest comes back
+  // as nothing: its row kept a second line of nothing, 54px, not 36.
+  test.skip(isMobile, "the list beside the room");
+  test.slow();
+  const { course, section } = courseFor(info);
+  const room = `${TERM}:${course}:${section}`;
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.route("**/api/chat/unread", (route) =>
+    route.fulfill({
+      json: {
+        rooms: [
+          {
+            room,
+            courseCode: course,
+            lastSeq: 3,
+            unread: 0,
+            lastMessageAt: new Date(Date.now() - 3_600_000).toISOString(),
+            muted: false,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/chat/latest", async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    await route.fulfill({ json: { latest: [] } });
+  });
+  // The row's every height, from the frame it's first drawn.
+  await page.addInitScript((id) => {
+    const seen: number[] = [];
+    (window as unknown as { __heights: number[] }).__heights = seen;
+    const look = () => {
+      const row = document.querySelector(`[data-room-row="${id}"]`);
+      const h = row ? Math.round(row.getBoundingClientRect().height) : 0;
+      if (h > 0 && seen.at(-1) !== h) seen.push(h);
+      if (performance.now() < 10_000) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, room);
+  await page.goto("/chat");
+  await expect(page.locator(`[data-room-row="${room}"]`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(1500);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __heights: number[] }).__heights,
+    ),
+  ).toEqual([36]);
+});
+
+test("a room's time is its newest message's: none for a room without one, and none until it's in", async ({
+  page,
+  isMobile,
+}, info) => {
+  // Review round 19: CMSC351's "Everyone" said "Dec 5" over "No messages
+  // yet" (the room index's time, for a room whose messages weren't there),
+  // and Section 0101's time read one day, then, as its newest message came
+  // in at 4.8s, another, moving 16px. The time is the newest message's.
+  test.skip(isMobile, "the list beside the room");
+  test.slow();
+  const { course, section } = courseFor(info);
+  const everyone = `${TERM}:${course}`;
+  const room = `${TERM}:${course}:${section}`;
+  const day = 86_400_000;
+  // The room index says both have messages, the newest ten days ago.
+  const indexed = new Date(Date.now() - 10 * day).toISOString();
+  const newest = new Date(Date.now() - 3 * day).toISOString();
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent");
+  await page.route("**/api/chat/unread", (route) =>
+    route.fulfill({
+      json: {
+        rooms: [everyone, room].map((id) => ({
+          room: id,
+          courseCode: course,
+          lastSeq: 3,
+          unread: 0,
+          lastMessageAt: indexed,
+          muted: false,
+        })),
+      },
+    }),
+  );
+  // The section's newest message comes after the list's 2s wait; the
+  // answer has none for Everyone.
+  await page.route("**/api/chat/latest", async (route) => {
+    await new Promise((done) => setTimeout(done, 3500));
+    await route.fulfill({
+      json: {
+        latest: [
+          {
+            id: "msg_e2e_round19",
+            room,
+            author: { directoryId: "alexp", name: "Alex Park" },
+            text: "anyone get 3b?",
+            deleted: false,
+            createdAt: newest,
+          },
+        ],
+      },
+    });
+  });
+  // Each room's time, every frame it changes, from the first.
+  await page.addInitScript(
+    (ids) => {
+      const seen: Record<string, string[]> = {};
+      (window as unknown as { __times: typeof seen }).__times = seen;
+      const look = () => {
+        for (const id of ids) {
+          const time = document.querySelector(`[data-room-row="${id}"] time`);
+          const r = time?.getBoundingClientRect();
+          const now =
+            time && r
+              ? `${time.getAttribute("datetime")} ${Math.round(r.x)} ${Math.round(r.width)}`
+              : null;
+          seen[id] ??= [];
+          const list = seen[id];
+          if (now !== null && list.at(-1) !== now) list.push(now);
+        }
+        if (performance.now() < 10_000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    },
+    [everyone, room],
+  );
+  await page.goto("/chat");
+  const row = page.locator(`[data-room-row="${room}"]`);
+  await expect(row).toContainText("anyone get 3b?", { timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const times = await page.evaluate(
+    () => (window as unknown as { __times: Record<string, string[]> }).__times,
+  );
+  // Everyone's newest isn't in the answer (this server's own rooms can
+  // have one live, from other tests): never the index's time.
+  for (const seen of times[everyone] ?? [])
+    expect(seen, "Everyone").not.toMatch(new RegExp(`^${indexed} `));
+  expect(times[room], "the section's room").toHaveLength(1);
+  expect(times[room]?.[0]).toMatch(new RegExp(`^${newest} `));
 });

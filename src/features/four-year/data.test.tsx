@@ -43,6 +43,7 @@ import {
   usePublishedSource,
 } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
+import { locationWith } from "~/state/testing";
 import {
   docDepts,
   resetFourYearStart,
@@ -250,10 +251,9 @@ describe("offline, a newer format, and a manifest that moved on", () => {
           : empty.readJson(key, options),
     });
     const reload = vi.fn();
-    vi.spyOn(window, "location", "get").mockReturnValue({
-      ...window.location,
-      reload,
-    });
+    vi.spyOn(window, "location", "get").mockReturnValue(
+      locationWith({ reload }),
+    );
     const { result } = renderHook(() => {
       useReloadWhenIndexStale();
       return { stale: useIndexStale(), search: useCourseSearch() };

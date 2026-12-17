@@ -1,11 +1,13 @@
 import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
+  CalendarDays,
   ChevronDown,
   Copy,
   Eraser,
   FileText,
   LayoutGrid,
+  Map as MapIcon,
   Pencil,
   Plus,
   Redo2,
@@ -15,7 +17,11 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
-import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
+import {
+  ProblemsSizer,
+  ProblemsSlot,
+  ProblemsStatus,
+} from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -33,6 +39,7 @@ import {
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   deleteDoc,
@@ -147,14 +154,18 @@ function DocMenu({ onRename }: { onRename: () => void }) {
       trigger={
         <button
           type="button"
-          // The kit's one selected fill, as the scheduler's open plan tab.
-          className="flex h-8 min-w-0 items-center gap-1 rounded-md bg-accent-soft pr-1.5 pl-2.5 font-medium text-sm transition-colors hover:bg-hover data-popup-open:bg-hover"
+          // Rhea's toggle at the bar's one height (a 28px pill, `pr-1.5`
+          // beside its chevron, as Schedule's term picker; docs/RULES.md,
+          // R1 and L6): a menu of plans, so no selected fill.
+          className={cn(
+            "flex h-7 min-w-0 items-center gap-1 pr-1.5 pl-2.5 font-medium text-sm transition-colors hover:bg-hover data-popup-open:bg-hover",
+            RADIUS.control,
+          )}
         >
           <span className="truncate">{doc.name}</span>
           <ChevronDown
-            size={13}
             aria-hidden="true"
-            className="shrink-0 text-muted"
+            className="size-4 shrink-0 text-muted"
           />
         </button>
       }
@@ -167,7 +178,11 @@ function DocMenu({ onRename }: { onRename: () => void }) {
             onValueChange={setActive}
           >
             {docs.map((d) => (
-              <ActionMenuRadioItem key={d.id} value={d.id}>
+              <ActionMenuRadioItem
+                key={d.id}
+                value={d.id}
+                icon={<MapIcon aria-hidden="true" />}
+              >
                 {d.name}
               </ActionMenuRadioItem>
             ))}
@@ -175,14 +190,24 @@ function DocMenu({ onRename }: { onRename: () => void }) {
           <ActionMenuSeparator />
         </>
       ) : null}
-      <ActionMenuItem onSelect={onRename}>Rename</ActionMenuItem>
-      <ActionMenuItem onSelect={() => duplicateDoc(doc)}>
+      {/* Every item has its icon (docs/RULES.md, K5): one label column. */}
+      <ActionMenuItem icon={<Pencil aria-hidden="true" />} onSelect={onRename}>
+        Rename
+      </ActionMenuItem>
+      <ActionMenuItem
+        icon={<Copy aria-hidden="true" />}
+        onSelect={() => duplicateDoc(doc)}
+      >
         Duplicate
       </ActionMenuItem>
-      <ActionMenuItem onSelect={() => newDoc(doc.firstTermId)}>
+      <ActionMenuItem
+        icon={<Plus aria-hidden="true" />}
+        onSelect={() => newDoc(doc.firstTermId)}
+      >
         New four-year plan
       </ActionMenuItem>
       <ActionMenuSub
+        icon={<CalendarDays aria-hidden="true" />}
         label={`Starts in ${fourYearTermLabel(doc.firstTermId)}`}
         className="w-[180px]"
       >
@@ -201,12 +226,16 @@ function DocMenu({ onRename }: { onRename: () => void }) {
       <FillItems />
       <ActionMenuSeparator />
       {Object.keys(doc.grades).length > 0 ? (
-        <ActionMenuItem onSelect={() => removeGrades(doc)}>
+        <ActionMenuItem
+          icon={<Eraser aria-hidden="true" />}
+          onSelect={() => removeGrades(doc)}
+        >
           Remove grades
         </ActionMenuItem>
       ) : null}
       <ActionMenuItem
         variant="destructive"
+        icon={<Trash2 aria-hidden="true" />}
         confirm={`Delete ${doc.name}?`}
         onSelect={() => deleteDoc(doc)}
       >
@@ -328,7 +357,10 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         // The plan's name alone: its figures are the canvas's.
         <button
           type="button"
-          className="flex h-11 min-w-0 items-center gap-1 rounded-md pr-1.5 pl-1.5 text-left transition-colors hover:bg-hover data-popup-open:bg-hover"
+          className={cn(
+            "flex h-11 min-w-0 items-center gap-1 pr-2 pl-2.5 text-left transition-colors hover:bg-hover data-popup-open:bg-hover",
+            RADIUS.control,
+          )}
         >
           <span className="min-w-0 truncate font-medium text-sm">
             {doc.name}
@@ -363,7 +395,11 @@ function DocSheet({ onRename }: { onRename: () => void }) {
         <>
           <ActionMenuRadioGroup value={doc.id} onValueChange={setActive}>
             {docs.map((d) => (
-              <ActionMenuRadioItem key={d.id} value={d.id}>
+              <ActionMenuRadioItem
+                key={d.id}
+                value={d.id}
+                icon={<MapIcon aria-hidden="true" />}
+              >
                 {d.name}
               </ActionMenuRadioItem>
             ))}
@@ -445,25 +481,44 @@ export function PlanBar({
       feedback="plan"
       pathname={pathname}
       context={
-        // At large text a phone's bar has no room for the plan's name and
-        // both buttons: the name keeps it, and Undo and Redo are in its
-        // sheet (DocSheet). In rem, so it follows the text size.
+        // Undo and Redo fold as one of the bar's parts (5, ~/lib/bar-folds),
+        // wherever the bar has no room for them, a phone's as a tablet's
+        // at 768px (review round 20: at 390 and 1001px and not at 768).
+        // They're in the plan's sheet too (DocSheet). At large text a
+        // phone's bar has no room for the plan's name and both: the name
+        // keeps it. In rem, so it follows the text size.
         <div className="@container flex min-w-0 flex-1 items-center gap-2">
           <PlanName />
-          <UndoRedo className="@max-[12rem]:hidden" />
+          <UndoRedo className="max-md:@max-[12rem]:hidden [:root[data-bar-crowd~='5']_&]:hidden" />
         </div>
       }
       share={<PlanShare />}
       save={(phone) => <PlanSaveDot phone={phone} />}
       status={
-        <ProblemsSlot compact={compact}>
-          <ProblemsStatus
-            counts={counts}
-            checking={checking}
-            compact={compact}
-            shortcut={planToolShortcut("problems")}
-            onOpen={onOpenProblems}
-          />
+        // The glyph's width below 1536px, as the scheduler's (./top-bar):
+        // at 768px the words' slot left the plan's name "My pl…" (review
+        // round 4). Its words are its name and in its tooltip. Its room is
+        // the widest the count can show at this width, held from the first
+        // paint while the count comes, the count at its end (the owner,
+        // review round 15: "Reserve one fixed width that holds the widest
+        // message the slot can show at that viewport … Don't shrink to fit
+        // when the count arrives").
+        <ProblemsSlot>
+          <div
+            data-problems-room=""
+            className="grid w-full min-w-0 justify-items-end *:[grid-area:1/1]"
+          >
+            <ProblemsSizer compact={compact} wordsFrom="fold" always />
+            <ProblemsStatus
+              held
+              counts={counts}
+              checking={checking}
+              compact={compact}
+              wordsFrom="fold"
+              shortcut={planToolShortcut("problems")}
+              onOpen={onOpenProblems}
+            />
+          </div>
         </ProblemsSlot>
       }
     />

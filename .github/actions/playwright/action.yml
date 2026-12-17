@@ -23,7 +23,9 @@ runs:
       uses: actions/cache@v4
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.version.outputs.version }}-${{ inputs.browser }}-shell-${{ inputs.only-shell }}
+        # The image too (ImageOS, e.g. ubuntu24): a browser built for one
+        # Ubuntu isn't reused on another.
+        key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ steps.version.outputs.version }}-${{ inputs.browser }}-shell-${{ inputs.only-shell }}
     - name: Install ${{ inputs.browser }}
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash

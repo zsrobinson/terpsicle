@@ -1,5 +1,7 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
@@ -18,9 +20,11 @@ import {
   ActionMenuSeparator,
   ActionMenuText,
 } from "~/ui/action-menu";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { GroupHeader } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import {
   chatListOf,
@@ -32,9 +36,11 @@ import {
   useMainPlan,
 } from "./chat-home";
 import type { ChatGo } from "./nav";
+import { chatLatestQuery } from "./queries";
 import { RoomContextMenu } from "./room-menu";
 import { RoomRow } from "./room-row";
 import { showNote, showUndo, useNow } from "./undo";
+import { chatUnreadQuery } from "./unread-query";
 
 // The chat list (V2.md §8.6): your courses this term, each under a tinted
 // course bar with your rooms ("Everyone", "Nelson's Sections", "Section
@@ -66,6 +72,54 @@ export function useChatList(
   );
 }
 
+/** The longest the list waits for its rooms' newest messages. */
+const LATEST_WAIT_MS = 2000;
+
+/**
+ * Whether every listed course's newest messages have answered (or failed),
+ * or `LATEST_WAIT_MS` has passed: the list draws then, each row its final
+ * height (review round 18: a room whose newest came back as nothing kept a
+ * blank second line, 54px, so rows never went 50 → 36px as it came).
+ */
+function useLatestIn(
+  ready: boolean,
+  termId: TermId | null,
+  list: readonly ChatListCourse[],
+): boolean {
+  const unread = useChatUnread();
+  // Which courses have rooms with messages comes from the unread counts:
+  // until they're in, no ask is enabled and none can have answered.
+  const counted = useQuery({
+    ...chatUnreadQuery(termId),
+    enabled: false,
+  });
+  const countsIn = counted.dataUpdatedAt > 0 || counted.isError;
+  const results = useQueries({
+    queries: list.map(({ courseCode }) => ({
+      ...chatLatestQuery(termId ?? ("" as TermId), courseCode),
+      enabled:
+        termId !== null && unread.some((r) => r.courseCode === courseCode),
+    })),
+  });
+  // Each has answered once: a later ask (a message landing) never takes
+  // the list away again.
+  const answered =
+    ready &&
+    countsIn &&
+    results.every(
+      (r) => r.fetchStatus === "idle" || r.dataUpdatedAt > 0 || r.isError,
+    );
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!ready || answered) return;
+    const timer = setTimeout(() => setWaited(true), LATEST_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [ready, answered]);
+  const [drawn, setDrawn] = useState(false);
+  if ((answered || waited) && !drawn) setDrawn(true);
+  return drawn || answered || (ready && waited);
+}
+
 export function RoomList({
   currentRoom,
   go,
@@ -86,6 +140,7 @@ export function RoomList({
     ? (parseRoomId(currentRoom)?.courseCode ?? null)
     : null;
   const list = useChatList(viewing);
+  const latestIn = useLatestIn(status === "ready", termId, list);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -93,11 +148,14 @@ export function RoomList({
         size="panel"
         title="Your classes"
         status={<RoomsFrom />}
-        // The room's header beside it is as tall: one hairline across.
-        className="md:min-h-14"
+        // The kit's 48px panel header, as the room's beside it and every
+        // other product's: one hairline across the frame (review round 21:
+        // 56px here put Chat's rule 7px under Schedule's and Plan's).
       />
       <PanelBody>
-        {status === "loading" || status === "idle" ? (
+        {status === "loading" ||
+        status === "idle" ||
+        (status === "ready" && !latestIn) ? (
           <RowSkeleton label="Loading your classes" />
         ) : status === "error" ? (
           <InlineError
@@ -111,17 +169,24 @@ export function RoomList({
         ) : (
           <>
             {finder}
-            <ul aria-label="Your classes">
-              {list.map((c) => (
-                <CourseGroup
-                  key={c.courseCode}
-                  termId={termId}
-                  entry={c}
-                  currentRoom={currentRoom}
-                  go={go}
-                />
-              ))}
-            </ul>
+            {/* One gliding fill for every class's rooms (~/ui/glide): it
+                waits over a class's heading and slides on to the next
+                class's rooms, where a fill per class dropped at each
+                heading and faded in again (review round 14). */}
+            <div className={GLIDE_GROUP}>
+              <GlideFill />
+              <ul aria-label="Your classes">
+                {list.map((c) => (
+                  <CourseGroup
+                    key={c.courseCode}
+                    termId={termId}
+                    entry={c}
+                    currentRoom={currentRoom}
+                    go={go}
+                  />
+                ))}
+              </ul>
+            </div>
           </>
         )}
       </PanelBody>
@@ -156,9 +221,19 @@ function CourseGroup({
   // sidebar's bands; a phone's page is a card per course (the hybrid's
   // shapes), its band the card's head.
   return (
-    <li className="border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:rounded-2xl max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3">
+    <li
+      className={cn(
+        "border-hairline border-b last:border-b-0 max-md:mx-3 max-md:mt-3 max-md:border-b-0 max-md:bg-panel max-md:ring-1 max-md:ring-hairline max-md:last:mb-3",
+        RADIUS.denseContainerPhone,
+      )}
+    >
       <GroupHeader
-        className="max-md:mt-0 max-md:rounded-t-2xl max-md:border-t-0"
+        className={cn(
+          // On the card's own fill: the page's colour here made the head a
+          // band and every room under it read as filled (review round 21).
+          "max-md:mt-0 max-md:border-t-0 max-md:bg-transparent",
+          RADIUS.denseContainerTopPhone,
+        )}
         headingLevel={3}
         title={
           <span className="block max-w-full truncate">
@@ -174,6 +249,7 @@ function CourseGroup({
       {course === null ? (
         <PanelNote>{courseCode} isn't in this term's catalog.</PanelNote>
       ) : (
+        // Hover glides from room to room, the list's one fill.
         <div>
           {rooms.map((r) => (
             <RoomContextMenu
@@ -219,12 +295,16 @@ function RoomsFrom() {
     [synced, termId],
   );
   const main = useMainPlan();
-  if (!termId || !main) return null;
+  // No main schedule: the list is the rooms you've opened, and the header
+  // still has its status line (review round 22: "Your classes" alone sat
+  // at the band's top).
+  if (!termId) return null;
+  if (!main) return <span>Rooms you've opened</span>;
   const term = terms.find((t) => t.id === termId)?.name ?? termLabel(termId);
   if (plans.length < 2 || synced.settings === null)
     return (
       <IntegrationLabel product="schedule">
-        Rooms from {main.name}, your {term} plan
+        Rooms from {main.name}, your {term} schedule
       </IntegrationLabel>
     );
   const pick = (planId: string) => {
@@ -236,11 +316,11 @@ function RoomsFrom() {
       .setMainPlan(planId)
       .then((ok) => {
         if (!ok)
-          return showNote("We couldn't change your main plan.", () =>
+          return showNote("We couldn't change your main schedule.", () =>
             pick(planId),
           );
         showUndo(
-          `${next.name} is your main plan for ${term}`,
+          `${next.name} is your main schedule for ${term}`,
           () => void useChatHome.getState().setMainPlan(before),
           undefined,
           "Schedule, Plan, Todo and your calendar use it now.",
@@ -249,24 +329,24 @@ function RoomsFrom() {
   };
   return (
     <ActionMenu
-      title={`${term} · your main plan`}
-      tooltip={`Your rooms come from your main plan for ${term}. Pick another to change it everywhere.`}
+      title={`${term} · your main schedule`}
+      tooltip={`Your rooms come from your main schedule for ${term}. Pick another to change it everywhere.`}
       className="w-[280px]"
       trigger={
         <button
           type="button"
-          aria-label={`Rooms from ${main.name}, your main plan`}
+          aria-label={`Rooms from ${main.name}, your main schedule`}
           className="-ml-1.5 flex h-7 max-w-full items-center gap-1.5 px-1.5 text-muted transition-colors hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg max-md:h-11"
         >
           <IntegrationLabel product="schedule" className="truncate">
-            Rooms from {main.name}, your main plan
+            Rooms from {main.name}, your main schedule
           </IntegrationLabel>
           <ChevronDown size={12} aria-hidden="true" className="shrink-0" />
         </button>
       }
     >
       <ActionMenuRadioGroup
-        label={`${term} · your main plan`}
+        label={`${term} · your main schedule`}
         value={main.id}
         onValueChange={pick}
       >
@@ -278,8 +358,8 @@ function RoomsFrom() {
       </ActionMenuRadioGroup>
       <ActionMenuSeparator />
       <ActionMenuText>
-        Picking one makes it your main plan everywhere: Schedule, Plan, Todo and
-        your calendar too.
+        Picking one makes it your main schedule everywhere: Schedule, Plan, Todo
+        and your calendar too.
       </ActionMenuText>
     </ActionMenu>
   );

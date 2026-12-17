@@ -56,7 +56,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/schedule");
   await expect(page.locator('[data-slot="app-bar"]')).toBeVisible();
   // A first visit rests at peek, its way in on the canvas. That comes with
-  // Plan A, which waits for the term list: on a cold page that can take
+  // Schedule A, which waits for the term list: on a cold page that can take
   // most of 5 s, so it's waited for as an action would. The gestures start
   // from half, where the peek's own tap raises it.
   await page.getByTestId("first-visit").waitFor();

@@ -46,9 +46,9 @@ async function pickTheme(page: Page, theme: "System" | "Light" | "Dark") {
   await page.keyboard.press("Escape");
 }
 
-test("the head runs the app edge to edge, in the app's colors", async ({
-  page,
-}) => {
+test("the head runs the app edge to edge, in the app's colors", {
+  tag: "@critical",
+}, async ({ page }) => {
   await page.goto("/reviews");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     "content",
@@ -62,9 +62,9 @@ test("the head runs the app edge to edge, in the app's colors", async ({
   await expect(page.locator('meta[name="theme-color"][media]')).toHaveCount(2);
 });
 
-test("the toolbar color follows a picked theme, and the system on System", async ({
-  page,
-}) => {
+test("the toolbar color follows a picked theme, and the system on System", {
+  tag: "@critical",
+}, async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/reviews");
   await hydrated(page);
@@ -99,9 +99,9 @@ test("the toolbar color follows a picked theme, and the system on System", async
   expect(await themeColor(page)).toBe(light);
 });
 
-test("the app never bounces as a page; a page you read does", async ({
-  page,
-}) => {
+test("the app never bounces as a page; a page you read does", {
+  tag: "@critical",
+}, async ({ page }) => {
   const overscroll = () =>
     page.evaluate(
       () => getComputedStyle(document.documentElement).overscrollBehaviorY,
@@ -114,10 +114,9 @@ test("the app never bounces as a page; a page you read does", async ({
   expect(await overscroll()).toBe("auto");
 });
 
-test("a press shows at once, in the soft gray, where hovering can't", async ({
-  page,
-  isMobile,
-}) => {
+test("a press shows at once, in the soft gray, where hovering can't", {
+  tag: "@critical",
+}, async ({ page, isMobile }) => {
   await page.goto("/reviews/cmsc351");
   await hydrated(page);
   // A row of the course's instructors: plain until it's hovered or pressed.
@@ -129,14 +128,19 @@ test("a press shows at once, in the soft gray, where hovering can't", async ({
   await expect(row).toBeVisible();
   const background = () =>
     row.evaluate((el) => getComputedStyle(el).backgroundColor);
-  const hover = await page.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = "var(--hover)";
-    document.body.append(probe);
-    const color = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return color;
-  });
+  const color = (token: string) =>
+    page.evaluate((token) => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = `var(${token})`;
+      document.body.append(probe);
+      const painted = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return painted;
+    }, token);
+  // A row's hover is the weak hover (docs/RULES.md, C3); its press, the
+  // soft gray itself.
+  const hover = await color("--color-hover-weak");
+  const press = await color("--hover");
   const box = await row.boundingBox();
   if (!box) throw new Error("no result row");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -144,10 +148,10 @@ test("a press shows at once, in the soft gray, where hovering can't", async ({
   if (!isMobile) await expect.poll(background).toBe(hover);
   await page.mouse.down();
   // On a phone nothing hovers: the press alone paints it, with no fade in.
-  expect(await background()).toBe(hover);
+  expect(await background()).toBe(press);
 });
 
-test("the bar clears the notch", async ({ page, isMobile }) => {
+test("the bar clears the notch", { tag: "@critical" }, async ({ page }) => {
   await page.goto("/reviews");
   await hydrated(page);
   // Playwright can't give the page real safe areas; an iPhone's, by name.
@@ -155,11 +159,11 @@ test("the bar clears the notch", async ({ page, isMobile }) => {
     content: ":root { --safe-top: 47px; --safe-bottom: 34px; }",
   });
   const box = await bar(page).boundingBox();
-  // From md, Reviews' front page has nothing for its bar beside the
-  // sidebar: it's the safe area alone, and the page starts under it.
-  expect(box?.height).toBe(isMobile ? 48 + 47 : 47);
+  // One top bar on every page, at every width (docs/decisions.md): its
+  // 48px under the safe area, and the page starts under both.
+  expect(box?.height).toBe(48 + 47);
   const main = await page.getByRole("main").boundingBox();
-  expect(main?.y).toBeGreaterThanOrEqual(isMobile ? 48 + 47 : 47);
+  expect(main?.y).toBeGreaterThanOrEqual(48 + 47);
   // The bar's first control, under the notch.
   const first = await page
     .locator('[data-slot="app-bar"] :is(a, button)')
@@ -169,7 +173,7 @@ test("the bar clears the notch", async ({ page, isMobile }) => {
   expect(first?.y).toBeGreaterThanOrEqual(47);
 });
 
-test.describe("Share", () => {
+test.describe("Share", { tag: "@critical" }, () => {
   /** Stands in for the system's share sheet, or takes it away. */
   async function shareSheet(page: Page, present: boolean) {
     await page.addInitScript((present) => {
@@ -203,7 +207,9 @@ test.describe("Share", () => {
 
   async function openSchedule(page: Page) {
     await page.goto("/schedule/courses?demo=1");
-    await expect(shareButton(page)).toBeVisible();
+    // Share comes with the demo's plan: a whole first load, slower on a
+    // slow runner, not the 5s a control already on screen gets.
+    await expect(shareButton(page)).toBeVisible({ timeout: 20_000 });
   }
 
   test("a phone's popover hands the link to the share sheet; a desktop's copies it", async ({
@@ -214,10 +220,10 @@ test.describe("Share", () => {
     await openSchedule(page);
     await shareButton(page).click();
     // The popover opens either way, so they see what they're sending.
-    const popover = page.getByRole("dialog", { name: "Share Plan A" });
+    const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toBeVisible();
     await expect(
-      popover.getByRole("img", { name: "Plan A's week" }),
+      popover.getByRole("img", { name: "Schedule A's week" }),
     ).toBeVisible();
     if (isMobile) {
       expect(await shared(page)).toEqual([]);
@@ -246,7 +252,7 @@ test.describe("Share", () => {
     await shareSheet(page, false);
     await openSchedule(page);
     await shareButton(page).click();
-    const popover = page.getByRole("dialog", { name: "Share Plan A" });
+    const popover = page.getByRole("dialog", { name: "Share Schedule A" });
     await expect(popover).toBeVisible();
     await expect(
       popover.getByRole("button", { name: "Copy link" }),

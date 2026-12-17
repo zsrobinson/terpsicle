@@ -12,7 +12,7 @@ import {
   weekEntries,
 } from "./plan-a";
 
-describe("Plan A, the marketing page's sample", () => {
+describe("Schedule A, the marketing page's sample", () => {
   it("starts as the mock app's demo plan: 16 credits and three problems", () => {
     expect(CREDITS).toBe(16);
     expect(problemsOf(START).map((p) => p.id)).toEqual([

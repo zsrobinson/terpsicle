@@ -180,7 +180,7 @@ export const PLAN_WRITE_TOOLS = [
     scope: "plans:write",
     routes: ["sync/push"],
     description:
-      'Start a new, empty schedule plan in a term, after the term\'s other plans (named "Plan B" and so on unless a name is given). Add courses with terpsicle_add_course.',
+      'Start a new, empty schedule plan in a term, after the term\'s other plans (named "Schedule B" and so on unless a name is given). Add courses with terpsicle_add_course.',
     inputSchema: z.object({
       term: McpTermSchema,
       name: PlanNameSchema.optional(),

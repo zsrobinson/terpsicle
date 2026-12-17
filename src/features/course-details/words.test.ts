@@ -20,7 +20,7 @@ import {
 
 const LABELS: readonly [FitLabel, string, string][] = [
   [{ kind: "fits" }, "Fits", "ok"],
-  [{ kind: "in-plan" }, "In your plan", "plain"],
+  [{ kind: "in-plan" }, "In your schedule", "plain"],
   [{ kind: "no-set-times" }, "No set times", "muted"],
   [
     { kind: "overlaps", with: { kind: "course", courseCode: "ENGL393" } },
@@ -109,13 +109,14 @@ describe("meeting words", () => {
     );
   });
 
-  it("labels each meeting's kind compactly", () => {
+  it("says each meeting's kind as its whole word, never a piece of one", () => {
+    // Owner, review round 15: "Never 'Dis', 'Disc' or any fragment."
     expect(
       (["lecture", "discussion", "lab", "other"] as const).map(
-        (k) => meetingKindWords(k).short,
+        (k) => meetingKindWords(k).long,
       ),
-    ).toEqual(["Lec", "Dis", "Lab", "Mtg"]);
-    expect(meetingKindWords("discussion").long).toBe("Discussion");
+    ).toEqual(["Lecture", "Discussion", "Lab", "Meeting"]);
+    expect(Object.keys(meetingKindWords("discussion"))).toEqual(["long"]);
   });
 });
 

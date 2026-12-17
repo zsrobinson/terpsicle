@@ -1,5 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import { cn } from "cn";
+import {
+  IntegrationLabel,
+  VIEW_LINK,
+} from "~/components/brand/integration-label";
 import { termLabel } from "~/core/catalog/terms";
 import {
   missingFromPlan,
@@ -39,7 +43,7 @@ export function FourYearLine({ plan }: { plan: Plan }) {
   return (
     <div
       data-testid="four-year-line"
-      className="space-y-1.5 border-hairline border-t px-4 py-3 text-muted text-xs"
+      className="space-y-1.5 px-4 py-3 text-muted text-xs"
     >
       {missing.length > 0 ? (
         <p>
@@ -64,7 +68,7 @@ export function FourYearLine({ plan }: { plan: Plan }) {
             to="/plan"
             search={{ semester: termId }}
             onClick={() => crossLinkClicked("schedule", "plan")}
-            className="inline-flex min-h-11 items-center gap-1 text-muted underline underline-offset-2 hover:text-fg md:min-h-0"
+            className={cn(VIEW_LINK, "md:min-h-7")}
           >
             <IntegrationLabel product="plan" />
           </Link>

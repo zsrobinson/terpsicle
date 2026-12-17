@@ -1,6 +1,8 @@
 import { cn } from "cn";
 import type { CourseColor } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
+import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 
 // A share done, as words over a thin bar (the seat meter's look, SPEC
 // §3.4): a class's week in "This week", the four-year plan's credits. The
@@ -36,11 +38,15 @@ export function HomeMeter({
       </span>
       <span
         aria-hidden="true"
-        className="forced-track h-1.5 w-16 overflow-hidden rounded-full bg-hover"
+        className={cn(
+          "forced-track h-1.5 w-16 overflow-hidden bg-hover",
+          RADIUS.mark,
+        )}
       >
         <span
           className={cn(
-            "forced-fill block h-full rounded-full",
+            "forced-fill block h-full",
+            RADIUS.mark,
             !color && "bg-fg",
           )}
           style={{
@@ -49,6 +55,27 @@ export function HomeMeter({
           }}
         />
       </span>
+    </span>
+  );
+}
+
+/**
+ * A meter while its figure loads, in its shape: a line of words' height
+ * (text-xs's 16px) over the bar, 26px in all, so the meter lands in place
+ * (review round 18: a 12px placeholder, then "104 of 120 credits" over its
+ * bar 26px tall, moving the row 7px). `words` is as wide as it'll likely
+ * say.
+ */
+export function HomeMeterSkeleton({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("inline-flex flex-col items-end gap-1", className)}
+    >
+      <span className="flex h-4 items-center">
+        <Skeleton className="h-3 w-26" />
+      </span>
+      <Skeleton className={cn("h-1.5 w-16", RADIUS.mark)} />
     </span>
   );
 }

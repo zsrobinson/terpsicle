@@ -13,6 +13,20 @@ describe("TermTag", () => {
   });
 });
 
+describe("TermTag's look", () => {
+  it("draws Now and Next with one outline, Now's words in ink (review round 17: an ink outline beside a hairline)", () => {
+    const { rerender } = render(<TermTag tag="now" />);
+    const now = screen.getByText("Now").className;
+    rerender(<TermTag tag="next" />);
+    const next = screen.getByText("Next").className;
+    const border = (c: string) =>
+      c.split(/\s+/).filter((k) => k.startsWith("border-"));
+    expect(border(now)).toEqual(border(next));
+    expect(now).toMatch(/\btext-fg\b/);
+    expect(next).toMatch(/\btext-muted\b/);
+  });
+});
+
 describe("MainPlanMark", () => {
   it("is decorative", () => {
     const { container } = render(<MainPlanMark />);

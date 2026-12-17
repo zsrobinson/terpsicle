@@ -34,6 +34,10 @@ async function axe(page: Page, what: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+// Floating layers (menus, popovers, tooltips) are dropped from every rule
+// here, where the shared scan (./axe) exempts them from the landmark rule
+// alone. PR 2 (Todo, with Todo's loading state) moves this to the shared
+// scan (the owner, review round 15).
 async function scan(page: Page, what: string) {
   await page.waitForTimeout(250);
   const { violations } = await new AxeBuilder({ page })
@@ -134,7 +138,9 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
 
   // The first visit: the empty week, what lands there, and its two ways in.
   await expect(page.getByText(/^Connect ELMS to see what's due/)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
+  // The week's range: "Sep 28 – Oct 4", or a phone's "Dec 14–20" within a
+  // month.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\d ?– ?\w/);
   await expect(elms(page)).toContainText("ELMS isn't connected");
   await axe(page, "first visit");
 
@@ -200,8 +206,14 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
   await expect(bar).toHaveAttribute("aria-valuenow", "1");
   await expect(bar).toHaveAttribute("aria-valuetext", `1 of ${total} done`);
   // A check has Undo, like every change: it comes back, then goes again.
-  await expect(page.getByText("Marked Project 2 done")).toBeVisible();
-  await liveToasts(page).getByRole("button", { name: "Undo" }).click();
+  // Undo sits at the end of its row where the row is in sight (a phone's
+  // list, 10C), and in a toast where it isn't (the desktop's week).
+  if (isMobile)
+    await page.getByRole("button", { name: "Undo: Project 2" }).click();
+  else {
+    await expect(page.getByText("Marked Project 2 done")).toBeVisible();
+    await liveToasts(page).getByRole("button", { name: "Undo" }).click();
+  }
   await expect(bar).toHaveAttribute("aria-valuenow", "0");
   await expect(project).not.toBeChecked();
   await project.click();
@@ -235,7 +247,9 @@ test("connect ELMS, check things off on the week as its bars fill, move around, 
 
   // An old link to the month or the list opens the week.
   await page.goto("/todo?view=month");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ – /);
+  // The week's range: "Sep 28 – Oct 4", or a phone's "Dec 14–20" within a
+  // month.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\d ?– ?\w/);
   await expect(page.getByRole("checkbox").first()).toBeVisible();
 
   // ?day= opens that day's week (the due-tomorrow push links there).

@@ -39,62 +39,32 @@ const crumb = (page: Page) => bar(page).locator("[data-crumb]");
 /** The page's code is running: the account answers once /api/me does. */
 async function hydrated(page: Page) {
   await pageHydrated(page);
+  // Signed out, "Sign in" is a link to /signin and back (docs/AUTH.md).
   await expect(
-    accountArea(page).getByRole("button", { name: /^(Sign in|Account: )/ }),
+    accountArea(page)
+      .getByRole("link", { name: "Sign in" })
+      .or(accountArea(page).getByRole("button", { name: /^Account: / })),
   ).toBeVisible();
 }
 
 async function openNames(page: Page) {
   const names: string[] = [];
+  // A folded name is screen-reader text, a pixel wide.
   for (const name of ["Schedule", "Reviews", "Chat", "Todo"])
-    if ((await nameWidth(tab(page, name))) > 0) names.push(name);
+    if ((await nameWidth(tab(page, name))) > 1) names.push(name);
   return names;
-}
-
-/**
- * Moves the pointer to `point` and records, every frame for `ms`, which tab
- * is under it: the reveal must never slide another tab under the pointer.
- */
-async function tabsUnder(
-  page: Page,
-  point: { x: number; y: number },
-  ms = 700,
-) {
-  await page.evaluate(
-    ({ x, y, ms }) => {
-      const seen: string[] = [];
-      (window as unknown as { seen: string[] }).seen = seen;
-      const start = performance.now();
-      const frame = () => {
-        const el = document.elementFromPoint(x, y);
-        // A product switch's view transition hits the root, not the page,
-        // until its snapshots go: those frames have no tab to be under.
-        if (el !== document.documentElement)
-          seen.push(
-            el?.closest<HTMLElement>("[data-product-tab]")?.dataset
-              .productTab ?? "none",
-          );
-        if (performance.now() - start < ms) requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    },
-    { ...point, ms },
-  );
-  await page.mouse.move(point.x, point.y);
-  await page.waitForTimeout(ms + 100);
-  return page.evaluate(() => (window as unknown as { seen: string[] }).seen);
-}
-
-async function center(link: Locator) {
-  const box = await link.boundingBox();
-  if (!box) throw new Error("the tab isn't drawn");
-  // Over the mark, nearer the tab's left edge, which never moves.
-  return { x: box.x + 16, y: box.y + box.height / 2 };
 }
 
 test("every page marks its product in the bar and says where you are", async ({
   page,
 }) => {
+  // Pages loaded in a loop: three times the one journey's budget
+  // (scripts/e2e-budgets.ts).
+  test.slow();
+  // Wide enough for the demo's product tabs: its bar brings back every part
+  // cheaper than the tabs first (docs/RULES.md, L6), so they show from
+  // ~1706px (~/lib/boot-hints' FIRST_BAR).
+  await page.setViewportSize({ width: 1920, height: 900 });
   for (const [path, current, where] of [
     ["/reviews", "Reviews", null],
     ["/chat", "Chat", null],
@@ -122,43 +92,23 @@ test("every page marks its product in the bar and says where you are", async ({
   }
 });
 
-test("the products are marks with their names in tooltips", async ({
+test("the products show their names, and hovering one repeats nothing", async ({
   page,
 }) => {
+  // Where the tabs show, every tab shows its name (never five marks with
+  // no names, the owner, review round 14); a hover tooltip saying it again
+  // would repeat the visible words (CLAUDE.md, Conventions), so only
+  // PlanetTerp's, which says more than its name, opens on hover.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/privacy");
   await hydrated(page);
   await page.mouse.move(700, 600);
-  await expect.poll(() => openNames(page)).toEqual([]);
+  await expect
+    .poll(() => openNames(page))
+    .toEqual(["Schedule", "Reviews", "Chat", "Todo"]);
   await tab(page, "Chat").hover();
-  await expect(page.getByRole("tooltip")).toHaveText("View chat");
-});
-
-test("hovering a tab opens only its name, and the tab under the pointer never changes", async ({
-  page,
-}) => {
-  await page.goto("/privacy");
-  await hydrated(page);
-
-  const chat = await center(tab(page, "Chat"));
-  expect(new Set(await tabsUnder(page, chat))).toEqual(new Set(["chat"]));
-  expect(await openNames(page)).toEqual(["Chat"]);
-
-  // On to the next one: Chat stays open while the pointer's on the tabs,
-  // since closing it would slide Todo out from under the pointer.
-  const todo = await center(tab(page, "Todo"));
-  expect(new Set(await tabsUnder(page, todo))).toEqual(new Set(["todo"]));
-  expect(await openNames(page)).toEqual(["Chat", "Todo"]);
-
-  // Back to the left: the tabs to its right close, and it doesn't move.
-  const schedule = await center(tab(page, "Schedule"));
-  expect(new Set(await tabsUnder(page, schedule))).toEqual(
-    new Set(["schedule"]),
-  );
-  expect(await openNames(page)).toEqual(["Schedule"]);
-
-  // Off the tabs, none stays named: no product is current here.
-  await page.mouse.move(700, 600);
-  await expect.poll(() => openNames(page)).toEqual([]);
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
 });
 
 test("switching products from the bar leaves every product where it was", async ({
@@ -171,44 +121,12 @@ test("switching products from the bar leaves every product where it was", async 
   await todo.click();
   await expect(page).toHaveURL(/\/todo/);
   await expect(todo).toHaveAttribute("aria-current", "page");
-  expect(await todo.boundingBox()).toEqual(before);
+  // Once Todo's own bar is up: while its route loads, the bar is the
+  // loading frame's, and the page's is hidden.
+  await expect.poll(() => todo.boundingBox()).toEqual(before);
 });
 
-test("tabbing to a tab opens its name the same way", async ({ page }) => {
-  await page.goto("/privacy");
-  await hydrated(page);
-  // The wordmark, which goes Home.
-  await bar(page).locator('a[href="/home"]').first().focus();
-  await page.keyboard.press("Tab");
-  await expect(tab(page, "Schedule")).toBeFocused();
-  await expect.poll(() => openNames(page)).toEqual(["Schedule"]);
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(tab(page, "Chat")).toBeFocused();
-  await expect(tab(page, "Chat")).not.toHaveAttribute("aria-current");
-  await expect.poll(() => openNames(page)).toEqual(["Chat"]);
-});
-
-test("with Reduce Motion, a name opens at once", async ({ page }) => {
-  const duration = () =>
-    tab(page, "Chat")
-      .locator("[data-tab-name]")
-      .evaluate((el) => getComputedStyle(el).transitionDuration);
-  await page.goto("/privacy");
-  await hydrated(page);
-  expect(await duration()).not.toBe("0s");
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await duration()).toBe("0s");
-  await tab(page, "Chat").hover();
-  await expect.poll(() => nameWidth(tab(page, "Chat"))).toBeGreaterThan(0);
-  // One look, not a sweep: open is already its full width.
-  const open = await nameWidth(tab(page, "Chat"));
-  await page.waitForTimeout(300);
-  expect(await nameWidth(tab(page, "Chat"))).toBe(open);
-});
-
-test("every page ends its bar the same way: the bell and the account", async ({
+test("every page ends its bar the same way: Feedback, the bell, Support and the account", async ({
   page,
 }) => {
   // Seven bars, at two widths.
@@ -254,8 +172,12 @@ test("every page ends its bar the same way: the bell and the account", async ({
               el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
           ),
         );
+      // Feedback, the bell, Support, then the account, last
+      // (~/components/account-cluster; docs/PRODUCT-MODEL.md §2.2).
       expect(names, `${path} at ${width}px`).toEqual([
+        expect.stringMatching(/^Feedback/),
         expect.stringMatching(/^Notifications/),
+        expect.stringMatching(/^Support/),
         expect.stringMatching(/^Account: /),
       ]);
       // The last thing in the bar, whatever the page adds.

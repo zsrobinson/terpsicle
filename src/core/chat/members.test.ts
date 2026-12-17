@@ -15,7 +15,7 @@ const planA = aPlan({
 });
 const planB = aPlan({
   id: "plan_b_000001",
-  name: "Plan B",
+  name: "Schedule B",
   order: 1,
   courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0201" })],
 });
@@ -27,7 +27,7 @@ const fallPlan = aPlan({
 });
 
 describe("chatMembersFor", () => {
-  it("lists the main plan's courses, saved ones with no section", () => {
+  it("lists the main schedule's courses, saved ones with no section", () => {
     expect(chatMembersFor(TERM, [planA, planB], {})).toEqual([
       { termId: TERM, courseCode: "CMSC351", sectionCode: "0101" },
       { termId: TERM, courseCode: "MUSC130", sectionCode: "" },

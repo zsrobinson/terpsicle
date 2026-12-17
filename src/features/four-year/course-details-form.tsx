@@ -17,6 +17,7 @@ import type {
 } from "~/core/schema/four-year";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
+import { RADIUS } from "~/ui/radius";
 import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
 import { setCreditInfo, setDetails } from "./actions";
@@ -146,7 +147,10 @@ function GenEdToggles({
               <Switch
                 checked={on}
                 onCheckedChange={() => toggle(c)}
-                className="min-h-8 rounded-md px-2 text-xs hover:bg-hover max-md:min-h-11"
+                className={cn(
+                  "min-h-8 px-2 text-xs hover:bg-hover max-md:min-h-11",
+                  RADIUS.row,
+                )}
               >
                 <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
                   <span className="ident shrink-0">{c}</span>

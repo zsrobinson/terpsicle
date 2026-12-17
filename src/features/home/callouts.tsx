@@ -1,4 +1,5 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
+import { cn } from "cn";
 import { X } from "lucide-react";
 import { type ReactNode, useCallback, useId } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
@@ -20,6 +21,7 @@ import {
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -141,7 +143,7 @@ function wordsFor(
         title: `Build your ${term} schedule`,
         line: inRegistrationSeason(context.today, next)
           ? "Registration's coming up. Pick your sections, see what fits your week and watch full ones for an open seat."
-          : "Pick your sections, see what fits your week, and walk into registration with a plan.",
+          : "Pick your sections, see what fits your week, and walk into registration with a schedule.",
         action: (
           <StepLink
             id={id}
@@ -211,7 +213,10 @@ export function HomeCallout({
       data-home-callout={id}
       // Narrow in rem (a phone at large text), the mark goes (the title says
       // it), so the words aren't a word a line beside it and Close.
-      className="@container flex items-start gap-3 rounded-2xl bg-raised p-4 shadow-offset ring-1 ring-keyline"
+      className={cn(
+        "@container flex items-start gap-3 bg-raised p-4 shadow-offset ring-1 ring-keyline",
+        RADIUS.container,
+      )}
     >
       <IntegrationLabel
         product={words.mark}

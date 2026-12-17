@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import { MessageText, messageToText } from "~/components/message-text";
@@ -13,6 +14,7 @@ import type {
   Relaxation,
   SectionKey,
 } from "~/core/schema";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { nothingFitsTitle, overlapSentence, wildcardNote } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
@@ -68,7 +70,7 @@ export function NothingFits({
       ))}
       {relaxations.length > 0 ? (
         <>
-          <SectionHeader className="mt-3" title="Loosen one" />
+          <SectionHeader title="Loosen one" />
           <ul aria-label="Suggested changes">
             {relaxations.map((r) => (
               <ListRow
@@ -79,7 +81,9 @@ export function NothingFits({
                   <span className="text-muted">
                     {r.unlockCount.toLocaleString()}
                     {r.atLeast ? "+" : ""}
-                    {r.unlockCount === 1 && !r.atLeast ? " plan" : " plans"}
+                    {r.unlockCount === 1 && !r.atLeast
+                      ? " schedule"
+                      : " schedules"}
                   </span>
                 }
                 action={
@@ -96,7 +100,10 @@ export function NothingFits({
                   <button
                     type="button"
                     onClick={() => onRelax(r)}
-                    className="text-pretty text-left text-sm outline-hidden after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30"
+                    className={cn(
+                      "text-pretty text-left text-sm outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
+                      RADIUS.rowAfter,
+                    )}
                   >
                     {r.label}
                   </button>
@@ -113,8 +120,8 @@ export function NothingFits({
       )}
       {nearMisses.length > 0 ? (
         <>
-          <SectionHeader className="mt-4" title="Closest plans" />
-          <ul aria-label="Closest plans">
+          <SectionHeader title="Closest schedules" />
+          <ul aria-label="Closest schedules">
             {nearMisses.map((miss) => (
               <NearMissRow
                 key={miss.sections.join(",")}
@@ -166,7 +173,12 @@ function NearMissRow({
             key={`${c.kind}:${c.sectionKeys.join(",")}:${c.day ?? ""}`}
             className="flex min-w-0 items-baseline gap-1.5"
           >
-            <span className="inline-block size-1.5 shrink-0 self-center rounded-full bg-warn" />
+            <span
+              className={cn(
+                "inline-block size-1.5 shrink-0 self-center bg-warn",
+                RADIUS.dot,
+              )}
+            />
             <span className="min-w-0 truncate">
               <MessageText message={c.message} />
             </span>

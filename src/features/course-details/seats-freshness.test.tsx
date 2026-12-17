@@ -76,6 +76,34 @@ describe("SeatsFreshness", () => {
   });
 });
 
+describe("SeatsFreshness with the counts' own time (Plan)", () => {
+  it("says when the counts are from while the term's catalog isn't loaded here (review round 25)", () => {
+    fresh = { state: "loading", text: "", asOf: null };
+    render(
+      <TooltipProvider>
+        <SeatsFreshness
+          termId={TERM}
+          dept="CMSC"
+          asOf="2026-12-05T19:30:00.000Z"
+        />
+      </TooltipProvider>,
+    );
+    expect(screen.getByTestId("seats-freshness")).toHaveTextContent(
+      /^Seats as of 30 minutes ago/,
+    );
+  });
+
+  it("draws nothing while loading with no time of its own", () => {
+    fresh = { state: "loading", text: "", asOf: null };
+    render(
+      <TooltipProvider>
+        <SeatsFreshness termId={TERM} dept="CMSC" />
+      </TooltipProvider>,
+    );
+    expect(screen.queryByTestId("seats-freshness")).toBeNull();
+  });
+});
+
 describe("CatalogFreshness", () => {
   const renderIt = () =>
     render(

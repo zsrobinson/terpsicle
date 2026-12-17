@@ -7,6 +7,7 @@ import {
   PanelFooter,
   SectionHeader,
 } from "~/components/panel";
+import { PhraseLine } from "~/components/phrase-line";
 import { wildcardFromId, wildcardLabel } from "~/core/catalog";
 import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
@@ -27,7 +28,6 @@ import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { closeDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
-
 import {
   useCurrentPlan,
   usePlanProblems,
@@ -36,9 +36,10 @@ import {
 } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
-import { optionLabel, statsLine } from "./labels";
+import { optionLabel, statsPhrases } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
 import { useGenerateRun } from "./run-store";
 import { addResultAsPlan, coursesOf, nextPlanNameIn } from "./save";
@@ -82,7 +83,7 @@ function Code({ code }: { code: string }) {
   return <span className="block w-16 ident font-semibold">{code}</span>;
 }
 
-/** One meeting on its own line: "Lec  MWF 10–10:50am  IRB 0324". */
+/** One meeting on its own line: "Lecture  MWF 10–10:50am  IRB 0324". */
 function MeetingLine({
   meeting,
   kind,
@@ -100,12 +101,25 @@ function MeetingLine({
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
       {kind ? (
-        <span className="w-7 shrink-0 text-muted text-xs">
-          {meetingKindWords(meeting.kind).short}
+        // The kind's whole word, never "Dis" or any piece of one (owner,
+        // review round 15): a 68px column holds "Discussion", the longest.
+        <span
+          className="w-17 shrink-0 whitespace-nowrap text-muted text-xs"
+          data-kind=""
+        >
+          {meetingKindWords(meeting.kind).long}
         </span>
       ) : null}
-      <span className="tnum shrink-0">{when}</span>
-      {place ? <span className="truncate text-muted">{place}</span> : null}
+      {/* The room under its time where both don't fit, never cut
+          ("ARM …", review round 17). */}
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <span className="tnum whitespace-nowrap">{when}</span>
+        {place ? (
+          <span className="whitespace-nowrap text-muted" data-place="">
+            {place}
+          </span>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -119,22 +133,30 @@ function SameTimes({ others }: { others: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const n = others.length;
   return (
-    <div className="text-muted text-xs">
-      {n === 1 ? "1 other section meets" : `${n} other sections meet`} at the
-      same times ·{" "}
-      <WithTooltip
-        label={open ? "Hide the section numbers" : "Show the section numbers"}
-      >
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto p-0 text-xs"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Hide" : "Show"}
-        </Button>
-      </WithTooltip>
+    <div className="overflow-hidden text-muted text-xs">
+      {/* Between whole phrases only (R-E): "meet at the same / times ·
+          Show" at 320px (review round 18). */}
+      <PhraseLine
+        phrases={[
+          `${n === 1 ? "1 other section meets" : `${n} other sections meet`} at the same times`,
+          <WithTooltip
+            key="show"
+            label={
+              open ? "Hide the section numbers" : "Show the section numbers"
+            }
+          >
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-xs"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? "Hide" : "Show"}
+            </Button>
+          </WithTooltip>,
+        ]}
+      />
       {open ? (
         <p className="mt-0.5">
           <span className="ident text-fg">{others.join(", ")}</span>. Rooms may
@@ -233,7 +255,7 @@ export function ResultDetails() {
   if (!found || !catalog || !current)
     return (
       <PanelBody className="px-4 py-3 text-sm text-muted">
-        This plan isn't in the latest results. Go back to see them.
+        This schedule isn't in the latest results. Go back to see them.
       </PanelBody>
     );
 
@@ -257,13 +279,20 @@ export function ResultDetails() {
     <>
       <PanelBody className="pb-6">
         <div className="px-4 pt-4 pb-4">
-          <h2 className="emph-title text-base">{optionLabel(found.rank)}</h2>
-          <p className="tnum mt-1 text-sm text-muted">
-            {problems.length === 1
-              ? "1 problem"
-              : `${problems.length} problems`}{" "}
-            (vs {before} in {planName}) · {s.daysOnCampus}{" "}
-            {s.daysOnCampus === 1 ? "day" : "days"} on campus
+          {/* Named once on screen, by the header's "Option 2" beside Back:
+              a heading saying it again 50px under it read as a stutter
+              (review round 20). Still the page's heading for a screen
+              reader. */}
+          <h2 className="sr-only">{optionLabel(found.rank)}</h2>
+          {/* Between whole phrases only (R-E): "5 / days on campus" at
+              320px (review round 18). */}
+          <p className="tnum overflow-hidden text-sm text-muted">
+            <PhraseLine
+              phrases={[
+                `${problems.length === 1 ? "1 problem" : `${problems.length} problems`} (vs ${before} in ${planName})`,
+                `${s.daysOnCampus} ${s.daysOnCampus === 1 ? "day" : "days"} on campus`,
+              ]}
+            />
           </p>
           <div className="mt-3 h-[88px]">
             <MiniWeek
@@ -273,11 +302,18 @@ export function ResultDetails() {
               marks={marks}
             />
           </div>
-          <p className="tnum mt-2 text-muted text-xs">
-            {s.firstClass !== null && s.lastClass !== null
-              ? `${formatTime(s.firstClass)} to ${formatTime(s.lastClass)} · `
-              : ""}
-            {statsLine(s)}
+          {/* "3.40 / average GPA" broke at 320px (review round 18). */}
+          <p className="tnum mt-2 overflow-hidden text-muted text-xs">
+            <PhraseLine
+              phrases={[
+                ...(s.firstClass !== null && s.lastClass !== null
+                  ? [
+                      `${formatTime(s.firstClass)} to ${formatTime(s.lastClass)}`,
+                    ]
+                  : []),
+                ...statsPhrases(s),
+              ]}
+            />
           </p>
           {why.length > 0 ? (
             <ul
@@ -337,24 +373,40 @@ export function ResultDetails() {
                 {/* The title has the row's width; what changed sits by the
                     section it's about ("0303 Was 0103"), where beside the
                     title it cut "Organization of Programmin…" short. */}
-                <div className="line-clamp-2" title={course.title}>
+                {/* Pretty: no last line of one short word ("Statistics /
+                    I", review round 17). */}
+                <div className="line-clamp-2 text-pretty" title={course.title}>
                   {course.title}
                 </div>
                 {/* Wraps rather than truncating: its end is the rating
-                    and GPA, numbers a cut-off "3…" made useless. */}
-                <div className="tnum text-muted text-xs">
-                  <span className="ident text-fg">{section.code}</span>
-                  {change ? (
-                    <span className="ml-1.5 rounded-sm bg-accent-soft px-1 text-muted text-xs">
-                      {change}
-                    </span>
-                  ) : null}
-                  {" · "}
-                  {section.instructors.length > 0
-                    ? section.instructors.join(", ")
-                    : "Instructor TBA"}
-                  {q?.rating != null ? ` · ★ ${q.rating.toFixed(1)}` : ""}
-                  {q?.gpa != null ? ` · ${q.gpa.toFixed(2)} GPA` : ""}
+                    and GPA, numbers a cut-off "3…" made useless. Between
+                    whole phrases only (R-E): "★" alone at a line's end,
+                    its rating on the next (review round 17). */}
+                <div className="tnum overflow-hidden text-muted text-xs">
+                  <PhraseLine
+                    phrases={[
+                      <span key="code">
+                        <span className="ident text-fg">{section.code}</span>
+                        {change ? (
+                          <span
+                            className={cn(
+                              "ml-1.5 bg-accent-soft px-1 text-muted text-xs",
+                              RADIUS.control,
+                            )}
+                          >
+                            {change}
+                          </span>
+                        ) : null}
+                      </span>,
+                      section.instructors.length > 0
+                        ? section.instructors.join(", ")
+                        : "Instructor TBA",
+                      ...(q?.rating != null
+                        ? [`★ ${q.rating.toFixed(1)}`]
+                        : []),
+                      ...(q?.gpa != null ? [`${q.gpa.toFixed(2)} GPA`] : []),
+                    ]}
+                  />
                 </div>
                 <div className="mt-0.5 flex flex-col text-xs">
                   {section.meetings.length > 0 ? (
@@ -395,7 +447,7 @@ export function ResultDetails() {
             >
               {c.kind === "unplaced"
                 ? `Bookmarked, not placed (was ${c.from})`
-                : "Left out of this plan"}
+                : "Left out of this schedule"}
             </ListRow>
           ))}
         </ul>
@@ -455,7 +507,7 @@ export function ResultDetails() {
       </PanelBody>
       <PanelFooter>
         <WithTooltip
-          label={`Adds it as ${name}, a new plan tab, and opens it. You can undo.`}
+          label={`Adds it as ${name}, a new schedule tab, and opens it. You can undo.`}
         >
           <Button
             className="flex-1"

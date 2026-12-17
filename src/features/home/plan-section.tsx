@@ -19,10 +19,12 @@ import type { FourYearDoc } from "~/core/schema/four-year";
 import { ListRow } from "~/ui/list-row";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { HomeMeter } from "./meter";
+import { HomeMeter, HomeMeterSkeleton } from "./meter";
 import { fourYearCoursesQuery } from "./queries";
 import {
   HOME_ROW,
+  HOME_ROW_TARGET,
+  HomeList,
   HomeNote,
   HomeSection,
   homeLinkClicked,
@@ -84,17 +86,21 @@ function FourYearRow({
   }, [doc, lookup, today, calendars]);
 
   return (
-    <ul aria-label={doc.name}>
+    <HomeList label={doc.name}>
       <ListRow
         as="li"
-        className={`${HOME_ROW} relative hover:bg-hover`}
+        className={`${HOME_ROW} relative`}
+        {...HOME_ROW_TARGET}
         secondary={
           line ? (
             <span className="tnum" data-figure="GenEds">
               {line.genEds}
             </span>
           ) : (
-            <Skeleton className="mt-1 h-3 w-40" />
+            // A line of text-xs's height, as the tally it turns into.
+            <span className="flex h-4 items-center">
+              <Skeleton className="h-3 w-40" />
+            </span>
           )
         }
         trail={
@@ -107,7 +113,7 @@ function FourYearRow({
               className="text-fg"
             />
           ) : (
-            <Skeleton className="h-3 w-24" />
+            <HomeMeterSkeleton />
           )
         }
       >
@@ -121,7 +127,7 @@ function FourYearRow({
           </Link>
         </WithTooltip>
       </ListRow>
-    </ul>
+    </HomeList>
   );
 }
 

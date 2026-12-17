@@ -250,7 +250,7 @@ describe("roomsForCourse: the canvas's four courses", () => {
       ["Section 0401", "202608:CMSC351:P:clyde-kruskal"],
     ]);
     expect(tree.professors[0]?.description).toBe(
-      "People in Jiang's sections of CMSC351 (0101 and 0201), from their plans",
+      "People in Jiang's sections of CMSC351 (0101 and 0201), from their schedules",
     );
     await expect(outline(tree)).toMatchFileSnapshot("__fixtures__/cmsc351.txt");
   });
@@ -284,7 +284,7 @@ describe("roomsForCourse: the canvas's four courses", () => {
       id: "202608:CMSC131:0303",
       name: "Section 0303",
       parent: "202608:CMSC131:P:pedram-sadeghian",
-      description: "People in section 0303 of CMSC131, from their plans",
+      description: "People in section 0303 of CMSC131, from their schedules",
     });
     await expect(outline(tree)).toMatchFileSnapshot("__fixtures__/cmsc131.txt");
   });

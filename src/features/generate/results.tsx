@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { ListRow, MetaSep } from "~/components/panel";
+import { ListRow } from "~/components/panel";
+import { PhraseLine } from "~/components/phrase-line";
 import type { CatalogIndex } from "~/core/catalog";
 import {
   chosenCourses,
@@ -32,13 +33,14 @@ import type {
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { type PlanPreview, useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
-import { CHIP_ROWS, chipClass } from "~/ui/chip";
+import { CHIP_ROWS, Chip } from "~/ui/chip";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { WithTooltip } from "~/ui/tooltip";
 import { PREFERENCE_LABELS } from "./filter-words";
 import {
   differenceLabel,
   differenceWhen,
-  equivalentsTip,
+  EQUIVALENTS_TIP,
   filledTip,
   freeDaysLabel,
   optionLabel,
@@ -47,7 +49,7 @@ import {
   wildcardNote,
 } from "./labels";
 import { MiniWeek, type MiniWeekMark } from "./mini-week";
-import { coursesOf, nextPlanNameIn } from "./save";
+import { coursesOf } from "./save";
 import { ScoreBar } from "./score-bar";
 
 // The ranked list (SPEC §3.9; PRODUCT-MODEL /schedule/generate): a row per
@@ -96,7 +98,6 @@ export function Results({
   // The ranking these came from, not Prefer's latest: the marks explain
   // this order until the new one lands.
   const ranked = preferenceOf(request.rankBy);
-  const nextName = nextPlanNameIn(request.termId);
 
   const rows = useMemo(
     (): Row[] =>
@@ -157,7 +158,8 @@ export function Results({
     const buttons = [
       ...e.currentTarget.querySelectorAll<HTMLElement>("[data-result-open]"),
     ];
-    const at = buttons.findIndex((b) => b === document.activeElement);
+    const focused = document.activeElement;
+    const at = focused instanceof HTMLElement ? buttons.indexOf(focused) : -1;
     if (at === -1) return;
     const next = buttons[at + (e.key === "ArrowDown" ? 1 : -1)];
     e.preventDefault();
@@ -183,7 +185,7 @@ export function Results({
             label="All"
             count={rows.length}
             active={filter === null}
-            tip="Show every plan"
+            tip="Show every schedule"
             onClick={() => setFilter(null)}
           />
           {choices.map(([key, count]) => (
@@ -195,8 +197,8 @@ export function Results({
               active={filter === key}
               tip={
                 key === NONE
-                  ? "Only plans without the optional courses"
-                  : `Only plans with ${key}`
+                  ? "Only schedules without the optional courses"
+                  : `Only schedules with ${key}`
               }
               onClick={() => setFilter(filter === key ? null : key)}
             />
@@ -205,8 +207,8 @@ export function Results({
       ) : null}
       {unfit.length > 0 ? (
         <p className="px-4 pt-2 pb-2 text-muted text-xs">
-          No plan fits <span className="ident">{unfit.join(", ")}</span> with
-          the rest of your courses.
+          No schedule fits <span className="ident">{unfit.join(", ")}</span>{" "}
+          with the rest of your courses.
         </p>
       ) : null}
       {notes.map(({ id, note }) => (
@@ -218,36 +220,40 @@ export function Results({
           {note}
         </p>
       ))}
-      <ul
-        aria-label="Generated plans"
-        aria-busy={refreshing}
-        onKeyDown={onKeyDown}
-        className={cn(
-          "transition-opacity",
-          // The last results stay put, dimmed, while a re-run finishes:
-          // the list never blinks empty.
-          refreshing && "opacity-60",
-        )}
-      >
-        {visible.slice(0, shown).map((row, i, all) => (
-          <ResultRow
-            key={row.result.id}
-            row={row}
-            top={top}
-            prev={all[i - 1]?.result}
-            showChoices={
-              hasChoices(request.items) || result.wildcards.length > 0
-            }
-            request={request}
-            index={index}
-            colors={colors}
-            plan={plan}
-            ranked={ranked}
-            nextName={nextName}
-            arrowing={arrowing}
-          />
-        ))}
-      </ul>
+      <ComparedWith plan={plan} />
+      {/* Hover glides from result to result (~/ui/glide). */}
+      <div className={GLIDE_GROUP}>
+        <GlideFill />
+        <ul
+          aria-label="Generated schedules"
+          aria-busy={refreshing}
+          onKeyDown={onKeyDown}
+          className={cn(
+            "transition-opacity",
+            // The last results stay put, dimmed, while a re-run finishes:
+            // the list never blinks empty.
+            refreshing && "opacity-60",
+          )}
+        >
+          {visible.slice(0, shown).map((row, i, all) => (
+            <ResultRow
+              key={row.result.id}
+              row={row}
+              top={top}
+              prev={all[i - 1]?.result}
+              showChoices={
+                hasChoices(request.items) || result.wildcards.length > 0
+              }
+              request={request}
+              index={index}
+              colors={colors}
+              plan={plan}
+              ranked={ranked}
+              arrowing={arrowing}
+            />
+          ))}
+        </ul>
+      </div>
       {more > 0 ? (
         <div className="px-4 py-2">
           <WithTooltip label="The list is best first">
@@ -278,16 +284,39 @@ export function BestOf({
   request: GenerateRequest;
   result: GenerateResult;
 }) {
-  if (!result.capped && !result.truncated) return null;
+  if (result.results.length === 0)
+    return <>None fit these courses and filters</>;
+  if (!result.capped && !result.truncated)
+    return <>Every combination that fits</>;
   return (
     <WithTooltip
       label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
     >
-      <span className="tnum cursor-default whitespace-nowrap text-muted text-xs">
+      <span className="tnum whitespace-nowrap">
         Best of {result.totalFound.toLocaleString()}
         {result.truncated ? "+" : ""}
       </span>
     </WithTooltip>
+  );
+}
+
+/**
+ * What each row's sections are compared with, said once over the list, as
+ * the details say it over theirs ("Compared with Schedule A"): the open
+ * schedule, or with none, Option 1. Once, not on every row: beside "75
+ * ways" the name pushed the row's line past its 205px at 1280 (review
+ * round 20, where the rows named Option 1's differences unsaid).
+ */
+function ComparedWith({ plan }: { plan: Plan | null }) {
+  return (
+    <p
+      data-testid="results-compared-with"
+      className="px-4 pt-1 pb-2 text-muted text-xs"
+    >
+      {plan
+        ? `Sections that differ from ${plan.name}`
+        : "Sections that differ from Option 1"}
+    </p>
   );
 }
 
@@ -319,17 +348,12 @@ function FilterChip({
 }) {
   return (
     <WithTooltip label={tip}>
-      <button
-        type="button"
-        aria-pressed={active}
-        onClick={onClick}
-        className={cn(chipClass(active), "gap-1.5 px-2 text-xs")}
-      >
+      <Chip on={active} aria-pressed={active} onClick={onClick}>
         <span className={cn(mono && "ident")}>{label}</span>
         <span className={cn("tnum", active ? "text-muted" : "text-faint")}>
           {count}
         </span>
-      </button>
+      </Chip>
     </WithTooltip>
   );
 }
@@ -344,7 +368,6 @@ function ResultRow({
   colors,
   plan,
   ranked,
-  nextName,
   arrowing,
 }: {
   row: Row;
@@ -358,8 +381,6 @@ function ResultRow({
   plan: Plan | null;
   /** What the list is ranked by. */
   ranked: RankFactor;
-  /** What adding it would name it: "Plan C". */
-  nextName: string;
   /** True while the list moves focus with the arrow keys. */
   arrowing: RefObject<boolean>;
 }) {
@@ -392,17 +413,33 @@ function ResultRow({
       ? `with ${included.join(" + ")}`
       : "No optional courses"
     : null;
+  // What sets it apart, against what the list says it's compared with
+  // (`ComparedWith`): the open schedule, as its details compare it
+  // ("Compared with Schedule A", each section "Was 0702"), so the row and
+  // its details name the same sections (review round 20: the row said
+  // "CMSC330 0307", Option 1's difference, under details that listed
+  // ENGL101 1601 and STAT400 0423). With no open schedule, against Option 1.
+  const fromPlan = plan
+    ? changes.flatMap((c) =>
+        c.kind === "added" || c.kind === "switched" || c.kind === "placed"
+          ? [{ courseCode: c.courseCode, sectionCode: c.to }]
+          : [],
+      )
+    : null;
+  const listed = <T,>(named: readonly T[], words: (d: T) => string) =>
+    `${named.slice(0, DIFFS_SHOWN).map(words).join(", ")}${named.length > DIFFS_SHOWN ? ` +${named.length - DIFFS_SHOWN}` : ""}`;
   const apartIn = (words: (d: (typeof diffs)[number]) => string) =>
-    rank === 1
-      ? "Best match"
-      : diffs.length > 0
-        ? `${diffs
-            .slice(0, DIFFS_SHOWN)
-            .map(words)
-            .join(
-              ", ",
-            )}${diffs.length > DIFFS_SHOWN ? ` +${diffs.length - DIFFS_SHOWN}` : ""}`
-        : "Otherwise as Option 1";
+    plan && fromPlan
+      ? fromPlan.length > 0
+        ? listed(fromPlan, (d) => `${d.courseCode} ${d.sectionCode}`)
+        : changes.length > 0
+          ? `Without ${listed(changes, (c) => c.courseCode)}`
+          : "Same sections"
+      : rank === 1
+        ? "Best match"
+        : diffs.length > 0
+          ? listed(diffs, words)
+          : "Otherwise as Option 1";
   // The name says when; the row shows the sections alone, which fit beside
   // the preference's words ("CMSC131 0105 MTuWThF 1pm" cut to "C…").
   const apart = apartIn(
@@ -413,34 +450,64 @@ function ResultRow({
   const line = [
     why.words,
     includes,
-    apart,
+    plan
+      ? `vs ${plan.name}: ${apart}`
+      : rank > 1
+        ? `vs Option 1: ${apart}`
+        : apart,
     result.equivalents.count > 1 ? `${result.equivalents.count} ways` : null,
   ]
     .filter(Boolean)
     .join(" · ");
   const ways =
     result.equivalents.count > 1 ? (
-      <WithTooltip label={equivalentsTip(result.equivalents)} side="top">
+      // Under its words or beside them, on the row's last line: above, it
+      // lay over the row's own title (review round 19).
+      <WithTooltip label={EQUIVALENTS_TIP} side="bottom">
         {/* Words, not "×2": a bare multiplier said nothing until hovered. */}
-        <span className="relative z-10 shrink-0 cursor-default whitespace-nowrap text-faint">
+        <span className="whitespace-nowrap text-faint">
           {result.equivalents.count} ways
         </span>
       </WithTooltip>
     ) : null;
 
+  // The row being read, under the pointer or with focus in it: its lines
+  // are labels (`data-label`, docs/RULES.md K3), so neither of its tooltips
+  // lies over its words. Each takes a side clear of them, over the
+  // neighbouring row where it must ("75 ways" lay over the row's own title,
+  // and the chevron's covered the row it opens; review round 19).
+  const [reading, setReading] = useState(false);
+  const words = reading ? "" : undefined;
+
   return (
     <ListRow
       as="li"
       data-testid="generated-plan"
-      // The button's click area covers the row (its `after:`), so the whole
-      // row opens the details with one button and one tab stop.
-      className="relative hover:bg-hover"
+      // A click anywhere on the row opens the details, as its one button
+      // does, the keyboard's one tab stop. Not by stretching the button over
+      // the row (its `after:`): its tooltip then sat beside the whole row,
+      // 23px off the chevron, and opened wherever the pointer crossed a row
+      // (review round 19).
+      className="cursor-pointer hover:bg-hover"
+      onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest("button")) return;
+        openDrill({ kind: "generated-plan", resultId: result.id });
+      }}
       // Like Search (#48): a mouse previews. A finger's tap opens the
       // result, which previews it anyway.
       onPointerEnter={(e) => {
+        setReading(true);
         if (e.pointerType === "mouse") preview.show();
       }}
-      onPointerLeave={preview.hide}
+      onPointerLeave={() => {
+        setReading(false);
+        preview.hide();
+      }}
+      onFocus={() => setReading(true)}
+      onBlur={() => setReading(false)}
+      // Three lines: the columns share a top, so the chevron sits by the
+      // title and its tooltip above it clears the row (review round 19).
+      align="start"
       lead={
         <div className="h-11 w-[60px]">
           <MiniWeek
@@ -452,59 +519,82 @@ function ResultRow({
         </div>
       }
       secondary={
-        <div className="flex min-w-0 items-center gap-1.5 text-muted">
-          <span
-            data-testid="rank-marks"
-            title={PREFERENCE_LABELS[ranked]}
-            className="flex shrink-0 items-center gap-1"
-          >
-            <ScoreBar score={why.score} />
-            <span>{why.words}</span>
-          </span>
-          <span
-            className="min-w-0 flex-1 truncate"
-            title={
-              [
-                includes,
-                result.filled.length > 0 ? filledTip(result.filled) : null,
-                diffs.length > 0
+        // Whole phrases, wrapping between them (R-E): at the 359px sidebar
+        // "1 hr 20 min gaps · Be…" and "· CM…" were cut (review round 18).
+        <div
+          className="overflow-hidden text-muted"
+          title={
+            [
+              includes,
+              result.filled.length > 0 ? filledTip(result.filled) : null,
+              plan && fromPlan
+                ? fromPlan.length > 0
+                  ? `vs ${plan.name}: ${fromPlan.map((d) => `${d.courseCode} ${d.sectionCode}`).join(", ")}`
+                  : apart
+                : diffs.length > 0
                   ? diffs.map(differenceLabel).join(", ")
                   : apart,
-              ]
-                .filter(Boolean)
-                .join("\n") || undefined
-            }
-          >
-            {includes ? (
-              <>
-                <MetaSep />
-                {included.length ? (
-                  <>
-                    with{" "}
-                    <span className="ident text-fg">
-                      {included.join(" + ")}
-                    </span>
-                  </>
-                ) : (
-                  includes
-                )}
-              </>
-            ) : null}
-            <MetaSep />
-            {apartShort}
-          </span>
-          {ways}
+            ]
+              .filter(Boolean)
+              .join("\n") || undefined
+          }
+        >
+          {/* The same parts on the same lines in every row, at every
+              width: what it's ranked by (and what it takes), then what
+              sets it apart ("Best match" on the first) with its ways.
+              Wrapped as one line, "Best match" sat beside the gaps on row
+              1 and "75 ways" alone under it (review round 19). */}
+          <div data-label={words}>
+            <PhraseLine
+              phrases={[
+                <span
+                  key="why"
+                  data-testid="rank-marks"
+                  title={PREFERENCE_LABELS[ranked]}
+                  className="inline-flex items-center gap-1 align-middle"
+                >
+                  <ScoreBar score={why.score} />
+                  <span>{why.words}</span>
+                </span>,
+                ...(includes
+                  ? [
+                      included.length ? (
+                        <span key="with">
+                          with{" "}
+                          <span className="ident text-fg">
+                            {included.join(" + ")}
+                          </span>
+                        </span>
+                      ) : (
+                        includes
+                      ),
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+          <div data-label={words}>
+            <PhraseLine
+              phrases={[
+                <span key="apart" data-testid="result-apart">
+                  {apartShort}
+                </span>,
+                ...(ways ? [ways] : []),
+              ]}
+            />
+          </div>
         </div>
       }
       trail={
         // Rank, then the drill-in chevron every list uses.
         <div className="flex items-center gap-0.5">
           <span className="text-faint">{rank}</span>
-          {/* Above, not beside: beside it would cover the preview. */}
-          <WithTooltip
-            label={`See every course and section, then add it as ${nextName}`}
-            side="top"
-          >
+          {/* Above the chevron, 6px off, clear of its own row's words,
+              and short: over the row above, "See every course and
+              section, then add it as Schedule C" lay over all of its last
+              line (review round 19). The details say "Add as Schedule C".
+              Beside, it would cover the preview. */}
+          <WithTooltip label="See its sections" side="top">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -517,7 +607,7 @@ function ResultRow({
                 if (arrowing.current) preview.show();
               }}
               onBlur={preview.hide}
-              className="text-faint after:absolute after:inset-0 after:content-['']"
+              className="text-faint"
             >
               <ChevronRight aria-hidden="true" />
             </Button>
@@ -525,7 +615,16 @@ function ResultRow({
         </div>
       }
     >
-      <div className="tnum truncate font-medium text-sm">{summary}</div>
+      {/* "5 days · 12:30pm–4:45pm" whole, its phrases wrapping between
+          them at 320px, never "12:30pm–4:45…" (review round 18). */}
+      <div
+        data-label={words}
+        className="tnum overflow-hidden font-medium text-sm"
+      >
+        <PhraseLine
+          phrases={[freeDaysLabel(free, result.stats), spanLabel(result.stats)]}
+        />
+      </div>
     </ListRow>
   );
 }

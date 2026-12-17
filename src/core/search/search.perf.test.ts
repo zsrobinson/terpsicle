@@ -211,7 +211,7 @@ describe("search performance", () => {
     expect(worst.ms).toBeLessThan(FRAME_MS);
   });
 
-  it("filters the whole term by Fits my plan in under a frame after a plan change", () => {
+  it("filters the whole term by Fits my schedule in under a frame after a plan change", () => {
     const index = buildCatalogIndex(fixtureTermId, courses);
     // A fresh context each run: the first keystroke after a plan change pays for all of it.
     const ms = medianMs(

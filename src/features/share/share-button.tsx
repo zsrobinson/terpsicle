@@ -23,6 +23,24 @@ import { openShareSheet, prefersShareSheet } from "./native-share";
 // to "Copied" for a moment (docs/PRODUCT-MODEL.md §5, row 4); only the share
 // sheet's fallback, whose button says something else, says it in a toast.
 
+/**
+ * Share before what it shares is in (the scheduler's plan, or its code):
+ * the icon as the button draws it, where it will be, so the bar is its
+ * final shape from the first frame (review round 9: Share came last, into
+ * an empty slot). Nothing to press yet.
+ */
+export function SharePlaceholder() {
+  return (
+    <span
+      aria-hidden="true"
+      data-share-slot=""
+      className={cn(BAR_ICON_BUTTON, "pointer-events-none")}
+    >
+      <Share2 size={16} strokeWidth={1.75} />
+    </span>
+  );
+}
+
 /** How long the button says "Copied" before it offers to copy again. */
 const COPIED_MS = 2000;
 
@@ -32,7 +50,7 @@ export function ShareButton({
   note,
   onCopied,
   onShared,
-  tooltip = "Share a link to this plan",
+  tooltip,
   children,
   className,
 }: {
@@ -46,8 +64,11 @@ export function ShareButton({
   onCopied?: () => void;
   /** After the share sheet sent the link somewhere: count it. */
   onShared?: () => void;
-  /** The Share icon's tooltip. */
-  tooltip?: string;
+  /**
+   * The Share icon's tooltip, naming what it shares: Plan's said "Share a
+   * link to this schedule", a default meant for Schedule (review round 19).
+   */
+  tooltip: string;
   /** More ways to share, under the note; mounted only while it's open. */
   children?: ReactNode;
   className?: string;

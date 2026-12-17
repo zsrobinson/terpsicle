@@ -21,7 +21,7 @@ async function open(page: Page) {
 
 /**
  * The term's control: the term switcher on a desktop ("Spring 2027"), the
- * term and plan's one control on a phone ("Spring 2027, Plan A").
+ * term and plan's one control on a phone ("Spring 2027, Schedule A").
  */
 const switcher = (page: Page, term: string) =>
   page

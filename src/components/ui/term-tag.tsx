@@ -1,9 +1,10 @@
 import { cn } from "cn";
 import type { TermTag as Tag } from "~/core/catalog/term-tag";
 
-// One small tag, the same everywhere a term is named (docs/V2.md §5.5): Now
-// is quiet but firm (an ink border), Next quieter (a hairline). Other terms
-// get none, so the two that matter stand out.
+// One small tag, the same everywhere a term is named (docs/V2.md §5.5): one
+// outline for both, Now in ink words and Next in muted ones (review round
+// 17: an ink outline beside a hairline one read as two kinds of tag).
+// Other terms get none, so the two that matter stand out.
 
 const WORDS: Record<Tag, string> = { now: "Now", next: "Next" };
 
@@ -19,10 +20,9 @@ export function TermTag({
     <span
       data-term-tag={tag}
       className={cn(
-        "inline-flex h-[18px] shrink-0 items-center rounded-full border px-1.5 font-normal text-xs leading-none",
-        tag === "now"
-          ? "border-fg text-fg"
-          : "border-hairline-strong text-muted",
+        "inline-flex h-[18px] shrink-0 items-center rounded-2xl border px-1.5 font-normal text-xs leading-none",
+        "border-hairline-strong",
+        tag === "now" ? "text-fg" : "text-muted",
         className,
       )}
     >

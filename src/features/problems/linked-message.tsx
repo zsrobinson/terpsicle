@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { Fragment } from "react";
 import { messageToText } from "~/components/message-text";
 import type { Message, MessagePart } from "~/core/schema";
-import { WithTooltip } from "~/ui/tooltip";
+import { RADIUS } from "~/ui/radius";
 import { openSubject } from "./actions";
 
 // Core's structured words with codes and times in Geist Mono (core/README.md),
@@ -78,17 +78,19 @@ function PartLink({
   children: string;
 }) {
   return (
-    <WithTooltip label={label}>
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-          "relative z-10 rounded-sm underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg",
-          mono && "ident",
-        )}
-      >
-        {children}
-      </button>
-    </WithTooltip>
+    // No tooltip: "Open CMSC351" over "CMSC351" only repeats it, and it
+    // covered the row above (docs/RULES.md, K3). Its name says where it goes.
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "relative z-10 underline decoration-hairline-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg",
+        RADIUS.mark,
+        mono && "ident",
+      )}
+    >
+      {children}
+    </button>
   );
 }

@@ -10,14 +10,17 @@ export const SIDEBAR_WIDTH_STORAGE_KEY = "terpsicle:sidebar-width";
 
 /**
  * Below 1024px (a tablet) the default 360px leaves the calendar about 400px,
- * so an untouched sidebar takes the minimum there. A width the user chose
- * wins everywhere. styles.css has the same breakpoint for the first paint.
+ * so the sidebar takes the minimum there, whatever width was chosen on a
+ * wider screen: at 768px a saved 367px left the calendar 338px, its days
+ * 54px, too narrow for two classes side by side (owner, review round 14).
+ * A wider window draws the chosen width again. styles.css has the same
+ * breakpoint and cap for the first paint.
  */
 export const COMPACT_SIDEBAR_QUERY = "(max-width: 1023px)";
 
-/** The width to draw: the saved one, unless it's the default on a tablet. */
+/** The width to draw: the saved one, but never past the minimum on a tablet. */
 export function shownSidebarWidth(saved: number, compact: boolean): number {
-  return compact && saved === SIDEBAR_WIDTH.default ? SIDEBAR_WIDTH.min : saved;
+  return compact ? Math.min(saved, SIDEBAR_WIDTH.min) : saved;
 }
 
 /** Sets the width the layout uses, without saving it (every frame of a drag). */

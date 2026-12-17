@@ -68,7 +68,7 @@ async function syncPlan(page: Page, course: string) {
           body: {
             id,
             termId: TERM,
-            name: "Plan A",
+            name: "Schedule A",
             order: -Date.now(),
             createdAt: now,
             updatedAt: now,
@@ -213,12 +213,12 @@ test.describe("on iPhone", () => {
     await expect(sheet).toContainText(
       "Turn on notifications. iPhone asks you to allow them.",
     );
-    // Signing in joins the scheduler's own Plan A to the account (sync waits
-    // for the term list, so Plan A is there by then), and its toast fades in
+    // Signing in joins the scheduler's own Schedule A to the account (sync waits
+    // for the term list, so Schedule A is there by then), and its toast fades in
     // about when the sheet does. Axe reads a toast mid-fade as low contrast:
     // the scan waits for it to arrive.
     const saved = liveToasts(page).filter({
-      hasText: "Your plan is saved to your account",
+      hasText: "Your schedule is saved to your account",
     });
     await expect(saved).toBeVisible();
     await expect

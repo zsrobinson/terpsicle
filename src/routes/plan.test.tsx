@@ -57,6 +57,7 @@ import { TerpsicleDb } from "~/state/db";
 import { termsQuery } from "~/state/query/catalog";
 import { connectPublished } from "~/state/query/published";
 import { createTestQueryClient } from "~/state/query/testing";
+import { locationWith } from "~/state/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { Route } from "./plan";
@@ -246,8 +247,9 @@ describe("the first visit", () => {
     await waitFor(() =>
       expect(document.getElementById(PLAN_BOARD_ID)).toHaveFocus(),
     );
+    // The semesters are drawn once the term list has had its say.
     for (const term of ["Before UMD", "Fall 2025", "Spring 2029"])
-      expect(screen.getByRole("heading", { name: term })).toBeVisible();
+      expect(await screen.findByRole("heading", { name: term })).toBeVisible();
     // A past semester with nothing in it isn't "Done": its name is enough.
     expect(within(column("Fall 2025")).queryByText("Done")).toBeNull();
     // The semester in progress is Now, as every product tags it.
@@ -256,6 +258,13 @@ describe("the first visit", () => {
     expect(within(column("Spring 2027")).getByText("Next")).toBeVisible();
     expect(within(column("Fall 2027")).getByText("Planned")).toBeVisible();
     expect(screen.getByTestId("plan-credits")).toHaveTextContent("0 of 120");
+    // Named for what it counts, everything in the plan, so beside the
+    // sidebar's "Earned" it doesn't read as earned (review round 17).
+    expect(
+      within(screen.getByRole("region", { name: "Plan summary" })).getByText(
+        "Credits in plan",
+      ),
+    ).toBeVisible();
 
     const [doc] = await saved();
     expect(doc).toMatchObject({ name: "My plan", firstTermId: "202508" });
@@ -560,7 +569,9 @@ describe("a saved plan", () => {
     expect(
       screen.queryByRole("button", { name: /Add to Spring 2027/ }),
     ).toBeNull();
-    // From another semester, adding it is a choice.
+    // From another semester, moving it there is the choice: a second copy
+    // would be a retake (review round 19: "Add to Fall 2026" for a course
+    // already in Spring 2027).
     await act(() =>
       router.navigate({
         to: "/plan/course/$code",
@@ -571,18 +582,32 @@ describe("a saved plan", () => {
         }),
       } as never),
     );
+    // Its prerequisites aren't in this plan, so the panel doesn't lead
+    // with a move it then warns against (review round 20: "Move to Fall
+    // 2026" over "Fall 2026 is before …"): it says what's missing.
+    await waitFor(() =>
+      expect(document.body.textContent).toMatch(/Not in your plan yet: /),
+    );
     expect(
-      await screen.findByRole("button", { name: /Add to Fall 2026/ }),
-    ).toBeVisible();
+      screen.queryByRole("button", { name: /Move to Fall 2026/ }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Add to Fall 2026/ }),
+    ).toBeNull();
   });
 
   it("types a grade from a course's panel, and Undo takes it back", async () => {
     await seed(PLAN);
     const user = renderPlan("/plan/course/CMSC351?semester=202701");
+    // The grade's control comes with the course's details, once its
+    // department's data is in: about 0.4s after the panel's header here,
+    // past the default 1s on a busy CI runner (main's runs took up to 1.1s).
     await user.click(
-      await screen.findByRole("button", {
-        name: "CMSC351's grade in Spring 2027",
-      }),
+      await screen.findByRole(
+        "button",
+        { name: "CMSC351's grade in Spring 2027" },
+        { timeout: 3000 },
+      ),
     );
     await user.click(await screen.findByRole("menuitemradio", { name: "B+" }));
     const grades = () => useFourYear.getState().history.present.docs[0]?.grades;
@@ -789,6 +814,11 @@ describe("a saved plan", () => {
     expect(within(column("Spring 2027")).getAllByText(/CMSC999/)).toHaveLength(
       1,
     );
+    // Its glyph in the department dot's own slot, so one arriving with the
+    // catalog moves the code nothing (review round 17: 22px).
+    const slot = block.querySelector("[data-lead-slot]");
+    expect(slot).toHaveClass("w-3.5");
+    expect(slot?.querySelector("svg")).not.toBeNull();
   });
 });
 
@@ -825,7 +855,9 @@ describe("the semesters, a year to a row", () => {
     await seed(PLAN);
     renderPlan();
     const summary = await screen.findByRole("region", { name: "Plan summary" });
-    expect(within(summary).getByTestId("plan-gpa")).toHaveTextContent("—");
+    // A placeholder until the departments are in, then the real answer.
+    const gpa = await within(summary).findByTestId("plan-gpa");
+    await waitFor(() => expect(gpa).toHaveTextContent("—"));
     expect(within(summary).queryByText(/^projected/)).toBeNull();
   });
 
@@ -979,7 +1011,7 @@ describe("the semesters, a year to a row", () => {
     };
     const before = dot();
     expect(before).toBeTruthy();
-    const pick = before === "teal" ? "Pink" : "Teal";
+    const pick = before === "orange" ? "Pink" : "Orange";
     await user.click(button);
     await user.click(await screen.findByRole("menuitemradio", { name: pick }));
     await waitFor(() => expect(dot()).toBe(pick.toLowerCase()));
@@ -1063,7 +1095,7 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      await within(spring).findByText("1 of 2 have sections in Plan A"),
+      await within(spring).findByText("1 of 2 have sections in Schedule A"),
     ).toBeVisible();
     // The scheduler, in another tab, places MATH141.
     await db.plans.update("plan_linked_a", {
@@ -1082,7 +1114,7 @@ describe("View schedule", () => {
     db.close();
   });
 
-  it("counts the main plan's, once the term has drafts", async () => {
+  it("counts the main schedule's, once the term has drafts", async () => {
     await seed(NEXT);
     const db = new TerpsicleDb();
     await db.plans.bulkPut([
@@ -1093,7 +1125,7 @@ describe("View schedule", () => {
       }),
       aPlan({
         id: "plan_main_bb",
-        name: "Plan B",
+        name: "Schedule B",
         order: 1,
         termId: "202701",
         courses: [],
@@ -1106,7 +1138,7 @@ describe("View schedule", () => {
     renderPlan();
     const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
     expect(
-      await within(spring).findByText("0 of 2 have sections in Plan B"),
+      await within(spring).findByText("0 of 2 have sections in Schedule B"),
     ).toBeVisible();
     db.close();
   });
@@ -1687,12 +1719,9 @@ describe("the sidebar", () => {
         "PlannedSemesters still ahead6 cr",
       ]),
     );
-    // Every GenEd as a row, its state in the summary line's words.
-    await waitFor(() =>
-      expect(
-        within(sidebar).getByText(/^\d+ done · \d+ planned$/),
-      ).toHaveAttribute("data-figure", "GenEds by state"),
-    );
+    // Every GenEd as a row; their tally is the summary line's alone.
+    await within(sidebar).findByRole("region", { name: "GenEds" });
+    expect(within(sidebar).queryByText(/\d+ done · \d+ planned/)).toBeNull();
     expect(
       within(sidebar).getByText(/Terpsicle doesn't check your major's/),
     ).toBeVisible();
@@ -1747,10 +1776,9 @@ describe("the Samples view", () => {
 
   it("reloads the page for a sample file that didn't arrive", async () => {
     const reload = vi.fn();
-    const location = vi.spyOn(window, "location", "get").mockReturnValue({
-      ...window.location,
-      reload,
-    });
+    const location = vi
+      .spyOn(window, "location", "get")
+      .mockReturnValue(locationWith({ reload }));
     await seed(aFourYear({ firstTermId: "202608" }));
     templateLoads.fail = new ChunkLoadError(new Error("gone"));
     const user = renderPlan("/plan/samples");

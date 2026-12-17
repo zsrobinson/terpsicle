@@ -114,7 +114,7 @@ test("/, then search, add a section, Travel and a route map: no CSP violations",
     .locator('[data-section="0101"]')
     .getByRole("button", { name: "Add 0101" })
     .click();
-  await expect(page.getByTestId("your-section")).toContainText("In Plan A");
+  await expect(page.getByTestId("your-section")).toContainText("In Schedule A");
 
   // The Travel tab, and a connection's route drawn on its map.
   await page.getByRole("button", { name: "Travel", exact: true }).click();

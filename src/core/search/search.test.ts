@@ -150,7 +150,7 @@ describe("searchCourses", () => {
     expect(results).toContain("CMSC351");
   });
 
-  it("ranks a department prefix's courses before other departments' typo matches", () => {
+  it("ranks a department prefix's courses first", () => {
     const withFmsc = createCourseSearch([
       ...courses,
       aCourse({ code: "FMSC374", title: "Working with Diverse Families" }),
@@ -163,8 +163,7 @@ describe("searchCourses", () => {
     expect(searchCourses(withFmsc, "cmsc intro")[0]).toBe("CMSC100");
     const cmsc3 = searchCourses(withFmsc, "cmsc3");
     expect(cmsc3.slice(0, 3)).toEqual(["CMSC330", "CMSC350", "CMSC351"]);
-    const firstOther = cmsc3.findIndex((c) => !c.startsWith("CMSC"));
-    expect(firstOther).toBe(cmsc3.filter((c) => c.startsWith("CMSC")).length);
+    expect(cmsc3.every((c) => c.startsWith("CMSC"))).toBe(true);
     // Words after the department: its matches still lead.
     const program = searchCourses(withFmsc, "cmsc programming");
     expect(program[0]).toBe("CMSC330");
@@ -173,6 +172,22 @@ describe("searchCourses", () => {
     );
     // A department the term doesn't have ranks by relevance alone.
     expect(searchCourses(withFmsc, "fami")[0]).toBe("FMSC330");
+  });
+
+  it("matches a department the term has as typed, never another department's code one letter off", () => {
+    const withVmsc = createCourseSearch([
+      ...courses,
+      aCourse({ code: "VMSC660", title: "Veterinary Topics" }),
+      aCourse({ code: "FMSC330", title: "Family Programs and Programming" }),
+    ]);
+    // "cmsc" is a department here, so VMSC and FMSC aren't typos of it.
+    for (const query of ["cmsc", "CMSC", "cmsc3", "cmsc programming"]) {
+      const found = searchCourses(withVmsc, query);
+      expect(found.length).toBeGreaterThan(0);
+      expect(found.filter((c) => !c.startsWith("CMSC"))).toEqual([]);
+    }
+    // A department the term lacks is still a word, typos allowed.
+    expect(searchCourses(withVmsc, "cmsx")).toContain("CMSC351");
   });
 
   it("finds by instructor across courses", () => {

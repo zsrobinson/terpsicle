@@ -171,7 +171,7 @@ export function CalendarFeedSection() {
         )}
         <FeedRow
           title="What's in it"
-          detail="Class meetings for this term and next, from each term's main plan in Schedule, with room and building; and Todo deadlines you haven't checked off, from ELMS, files and your own tasks, each with an alert a day before."
+          detail="Class meetings for this term and next, from each term's main schedule in Schedule, with room and building; and Todo deadlines you haven't checked off, from ELMS, files and your own tasks, each with an alert a day before."
         />
       </ul>
       {feed.kind === "failed" ? (

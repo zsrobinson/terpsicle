@@ -62,6 +62,13 @@ interface SyncWords {
   state: SyncState;
   line: string;
   short: string;
+  /**
+   * Its fewest words, no wider than `TINY_WIDEST` (./todo-bar): what the bar's line
+   * says where neither form fits, so a line the bar holds room for always
+   * shows (review round 19: a held line drawn unseen set the dates 8px
+   * off the bar's centre line, and dropping it moved them as it loaded).
+   */
+  tiny: string;
 }
 
 function useSyncState(now: number, ready: boolean): SyncWords {
@@ -76,8 +83,10 @@ function useSyncState(now: number, ready: boolean): SyncWords {
       state: "loading",
       line: "Your deadlines need a connection",
       short: "Needs a connection",
+      tiny: "Can't load",
     };
-  return { ...words, state: "stale" };
+  // The save dot says it's offline; the line, that what it shows is old.
+  return { ...words, state: "stale", tiny: "Out of date" };
 }
 
 function syncState(
@@ -86,19 +95,31 @@ function syncState(
   { feed, busy }: { feed: TodoFeedState | null; busy: boolean },
 ): SyncWords {
   const words = feedWords(feed, now);
-  const same = (state: SyncState, line: string) => ({
+  const same = (state: SyncState, line: string, tiny: string) => ({
     state,
     line,
     short: line,
+    tiny,
   });
-  if (!ready) return same("loading", "Loading your deadlines…");
-  if (busy) return same("syncing", "Syncing ELMS…");
-  if (!feed) return same("none", "ELMS isn't connected");
+  // A phone's line while it loads is no wider than its settled one, so it
+  // shows wherever a settled line will (review round 19: "Loading your
+  // deadlines…" didn't fit at 390, its room held unseen, the dates 8px off
+  // the bar's centre line).
+  if (!ready)
+    return {
+      state: "loading",
+      line: "Loading your deadlines…",
+      short: "Loading…",
+      tiny: "Loading…",
+    };
+  if (busy) return same("syncing", "Syncing ELMS…", "Syncing…");
+  if (!feed) return same("none", "ELMS isn't connected", "Not connected");
   if (feed.status === "broken")
     return {
       state: "broken",
       line: "ELMS stopped sharing your calendar",
       short: "ELMS stopped sharing",
+      tiny: "Not sharing",
     };
   const ago =
     feed.lastSuccessAt === null
@@ -114,11 +135,13 @@ function syncState(
         feed.lastSuccessAt === null
           ? "Not synced yet"
           : `Last synced ${relativeWords(feed.lastSuccessAt, now)}`,
+      tiny: "Out of date",
     };
   return {
     state: "ok",
     line: words.synced ?? "ELMS is connected",
     short: ago ?? "ELMS is connected",
+    tiny: ago ? "Synced" : "Connected",
   };
 }
 
@@ -141,12 +164,25 @@ function useSpokenSync(state: SyncState, line: string): string {
 
 /** The bar's line under the week: "ELMS synced 3 minutes ago". */
 export function SyncLine({ now, ready }: { now: number; ready: boolean }) {
-  const { state, line, short } = useSyncState(now, ready);
+  const { state, line, short, tiny } = useSyncState(now, ready);
   const mobile = useIsMobile();
   const spoken = useSpokenSync(state, line);
   return (
     <>
-      <span className="tnum truncate">{mobile ? short : line}</span>
+      {/* Its words, laid out unseen where the bar draws its fewest
+          (`data-line=tiny`), so the bar can still measure them. */}
+      <span
+        data-line-words=""
+        className="tnum truncate [[data-line=tiny]_&]:invisible [[data-line=tiny]_&]:absolute"
+      >
+        {mobile ? short : line}
+      </span>
+      <span
+        aria-hidden="true"
+        className="tnum hidden [[data-line=tiny]_&]:inline"
+      >
+        {tiny}
+      </span>
       <span role="status" className="sr-only">
         {spoken}
       </span>

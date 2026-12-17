@@ -103,6 +103,11 @@ export function useSeatsFreshness(
       asOf,
     };
   }
+  // Counts the manifest has, still coming: nothing yet, so the line comes
+  // once, as it stays ("Seats unknown" first, then 46px wider, review
+  // round 17).
+  if (!catalog.seats && catalog.manifest.seats && !offline)
+    return { state: "loading", text: "", asOf: null };
   if (!catalog.seats || !asOf) {
     return { state: "unknown", text: "Seats unknown", asOf: null };
   }

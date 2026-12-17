@@ -88,3 +88,46 @@ test("adds the Computer Science sample plan in one step, and undoes it", async (
   const emptied = await semester(page, isMobile, "Fall 2026");
   await expect(emptied.getByText("MATH140")).toHaveCount(0);
 });
+
+// Review r10 (docs/RULES.md, C3): the picked sample turned solid under the
+// pointer (rgb 230 228 217), darker than a hovered neighbour (the hover at
+// 60%). Hovering a selected row changes nothing.
+test("the picked sample keeps its fill under the pointer", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a pointer's hover, on a desktop");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  await page.getByLabel("I started at UMD in").click();
+  await page.getByRole("option", { name: "Fall 2025" }).click();
+  await page
+    .getByRole("button", { name: "Start from a sample", exact: true })
+    .click();
+  const picked = page.locator("[data-sample=cmsc-2026]");
+  await picked.click();
+  await expect(picked).toHaveAttribute("aria-pressed", "true");
+  const row = picked.locator("xpath=ancestor::li[1]");
+  const fill = () => row.evaluate((el) => getComputedStyle(el).backgroundColor);
+  // Away from it, past its fade.
+  await page.mouse.move(5, 895);
+  await page.waitForTimeout(400);
+  const resting = await fill();
+  expect(resting).not.toBe("rgba(0, 0, 0, 0)");
+  const box = await picked.boundingBox();
+  if (!box) throw new Error("not drawn");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(300);
+  expect(await fill()).toBe(resting);
+  // And a hovered neighbour takes the same fill, never a darker one.
+  const other = page.locator("[data-sample=empty]");
+  const otherBox = await other.boundingBox();
+  if (!otherBox) throw new Error("not drawn");
+  await page.mouse.move(otherBox.x + 20, otherBox.y + otherBox.height / 2);
+  await page.waitForTimeout(300);
+  expect(
+    await other
+      .locator("xpath=ancestor::li[1]")
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe(resting);
+});

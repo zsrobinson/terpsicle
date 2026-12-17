@@ -1,6 +1,29 @@
 import { cn } from "cn";
-import { Footprints, MapPin, TriangleAlert, Undo2 } from "lucide-react";
-import type { Connection, CourseCode, Day } from "~/core/schema";
+import {
+  CalendarDays,
+  CircleX,
+  Footprints,
+  List,
+  MapPin,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
+import {
+  type Connection,
+  type CourseCode,
+  CourseCodeSchema,
+  type Day,
+  parseSectionKey,
+} from "~/core/schema";
+import { userClock } from "~/core/time/clock";
 import {
   DAY_LONG_NAMES,
   DAY_SHORT_NAMES,
@@ -8,17 +31,25 @@ import {
   formatTimeRange,
   spokenTimeRange,
 } from "~/core/time/format";
+import { dateSpansIntersect, timesOverlap } from "~/core/time/week";
 import { VERDICT_WORDS } from "~/core/travel";
 import { undo } from "~/features/schedule/actions";
 import { chooseTool } from "~/features/schedule/drawer-strip";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
+import { verdictText } from "~/lib/verdict-tone";
+import { useCampus } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
+import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
 import { WithTooltip } from "~/ui/tooltip";
-import { classLabel } from "./labels";
+
+export { DayAgendaSkeleton };
+
+import { badgeLabel, classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
 import { removedStyle, tintStyle } from "./tint";
+import { WalkBadgeFace } from "./walk-face";
 
 // A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
 // one day, in time order, with the walk between back-to-back classes. The
@@ -36,12 +67,37 @@ export function CalendarViewSwitch({ className }: { className?: string }) {
       label="Calendar view"
       value={view}
       onValueChange={setView}
+      // On a small phone, icons: the five days need the room beside them
+      // (review round 6: the days scrolled sideways at 375 and 390).
       options={[
-        { value: "day", label: "Day", hint: "One day's classes, in order" },
-        { value: "week", label: "Week", hint: "The whole week on a grid" },
+        {
+          value: "day",
+          label: <Narrow words="Day" icon={<List aria-hidden="true" />} />,
+          ariaLabel: "Day",
+          hint: "One day's classes, in order",
+        },
+        {
+          value: "week",
+          label: (
+            <Narrow words="Week" icon={<CalendarDays aria-hidden="true" />} />
+          ),
+          ariaLabel: "Week",
+          hint: "The whole week on a grid",
+        },
       ]}
-      className={className}
+      // Its icons need no more than Rhea's own tab padding.
+      className={cn("max-[419.98px]:[&_button]:px-2", className)}
     />
+  );
+}
+
+/** Words, or an icon in their place below 420px. */
+function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
+  return (
+    <>
+      <span className="max-[419.98px]:hidden">{words}</span>
+      <span className="flex min-[420px]:hidden">{icon}</span>
+    </>
   );
 }
 
@@ -52,11 +108,12 @@ export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
   return days[0] ?? "M";
 }
 
-/** The weekday `now` falls on, on this device's clock. */
-export function weekdayAt(now: Date): Day {
-  return (
-    (["Su", "M", "Tu", "W", "Th", "F", "Sa"] as const)[now.getDay()] ?? "M"
-  );
+/**
+ * The weekday `now` falls on, on the person's own clock: Home's today
+ * comes from the same `userClock`, so the two agree. `timeZone` for tests.
+ */
+export function weekdayAt(now: Date, timeZone?: string): Day {
+  return userClock(now.getTime(), timeZone).weekday;
 }
 
 interface AgendaProps {
@@ -88,9 +145,25 @@ export function DayAgenda({
   const first = defaultAgendaDay(model.days, now);
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
-  const items = [...(column?.entryItems ?? [])].sort(
-    (a, b) => a.start - b.start || a.end - b.end,
+  // The walks come with the campus map. The list draws once they're in,
+  // or after the cut-off without them: a walk known later never inserts a
+  // line (review round 16: one came at 4.3s and dropped MATH240 40px); it's
+  // a badge on the class it goes to, as on the week (docs/RULES.md, T9).
+  const { state: campus } = useCampus(false);
+  const classes = (column?.entryItems ?? []).filter(
+    (e) => e.kind === "class" && !e.removed,
+  ).length;
+  const walkMode = useWalkMode(
+    classes < 2 || campus === "ready" || campus === "error",
+    day,
   );
+  const pills = column?.pills ?? [];
+  const rows = agendaRows(
+    column?.entryItems ?? [],
+    walkMode === "lines" ? pills : [],
+  );
+  const clashes = agendaOverlaps(column?.entryItems ?? []);
+  if (walkMode === "waiting") return <DayAgendaSkeleton weekFits={weekFits} />;
   const count = (d: Day) =>
     model.columns
       .find((c) => c.day === d)
@@ -106,12 +179,39 @@ export function DayAgenda({
           label="Day"
           value={day}
           onValueChange={setDay}
-          className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+          className={cn(
+            // Never a sideways scroll: on a small phone the days fit, with
+            // room to spare, down to 320 (e2e/phone-day.spec.ts).
+            "min-w-0 flex-1",
+            // Five equal columns as wide as "Today" don't fit beside Day and
+            // Week on a small phone: there, each day is as wide as its word
+            // and the room left is shared out (review round 4, at 375px).
+            "max-[419.98px]:auto-cols-auto max-[419.98px]:[&_button]:min-w-fit max-[419.98px]:[&_button]:px-1",
+          )}
           options={model.days.map((d) => {
             const n = count(d);
             return {
               value: d,
-              label: d === today ? "Today" : DAY_SHORT_NAMES[d],
+              // Today by its word where there's room; on a small phone its
+              // short name with a dot, as wide as the other days.
+              label:
+                d === today ? (
+                  <>
+                    <span className="max-[419.98px]:hidden">Today</span>
+                    <span className="relative min-[420px]:hidden">
+                      {DAY_SHORT_NAMES[d]}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "-bottom-1 -translate-x-1/2 absolute left-1/2 size-1 bg-current",
+                          RADIUS.dot,
+                        )}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  DAY_SHORT_NAMES[d]
+                ),
               ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${n} ${n === 1 ? "class" : "classes"}`,
               hint: `${DAY_LONG_NAMES[d]}'s classes`,
             };
@@ -124,40 +224,40 @@ export function DayAgenda({
         data-agenda-scroll=""
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-4"
       >
-        {items.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="emph-secondary py-6 text-center text-sm">
             Nothing on {DAY_LONG_NAMES[day]}.
           </p>
         ) : (
           <ol className="flex flex-col">
-            {items.map((item, i) => {
-              const prev = items[i - 1];
-              const walk =
-                prev?.kind === "class" &&
-                !prev.removed &&
-                item.kind === "class" &&
-                !item.removed
-                  ? walkBetween(column?.pills ?? [], prev, item)
-                  : null;
-              return (
-                <li key={item.key} className="flex flex-col">
-                  {walk ? <WalkLine connection={walk} /> : null}
-                  {i > 0 && !walk ? <span className="h-2" /> : null}
-                  {item.kind === "class" && item.removed ? (
-                    <RemovedCard entry={item} />
-                  ) : item.kind === "class" ? (
-                    <ClassCard
-                      entry={item}
-                      title={titleOf(item.courseCode)}
-                      registered={registered.has(item.sectionKey)}
-                      watching={watched?.has(item.sectionKey) ?? false}
-                    />
-                  ) : (
-                    <BlockCard entry={item} />
-                  )}
-                </li>
-              );
-            })}
+            {rows.map(({ item, walks }, i) => (
+              <li key={item.key} className="flex flex-col">
+                {walks.map((w) => (
+                  <WalkLine
+                    key={w.connection.id}
+                    connection={w.connection}
+                    from={w.from}
+                  />
+                ))}
+                {i > 0 && walks.length === 0 ? <span className="h-2" /> : null}
+                {item.kind === "class" && item.removed ? (
+                  <RemovedCard entry={item} />
+                ) : item.kind === "class" ? (
+                  <ClassCard
+                    entry={item}
+                    title={titleOf(item.courseCode)}
+                    registered={registered.has(item.sectionKey)}
+                    watching={watched?.has(item.sectionKey) ?? false}
+                    overlaps={clashes.get(item.key) ?? []}
+                    lateWalks={
+                      walkMode === "badges" ? lateWalksInto(item, pills) : []
+                    }
+                  />
+                ) : (
+                  <BlockCard entry={item} />
+                )}
+              </li>
+            ))}
           </ol>
         )}
         <p className="emph-meta pt-4 text-center">
@@ -172,15 +272,175 @@ export function DayAgenda({
   );
 }
 
-/** The connection the grid draws between two back-to-back classes, if any. */
-function walkBetween(
+/** How long the list waits for its walks before it draws without them. */
+const WALKS_CUTOFF_MS = 2500;
+
+/**
+ * Whether the day's walks draw as lines ("lines": they were in when the
+ * list first drew), as badges ("badges": the list drew at the cut-off
+ * without them), or not yet ("waiting"). Once decided it holds for the
+ * view, so nothing the walks bring later moves the list.
+ */
+function useWalkMode(known: boolean, day: Day): "waiting" | "lines" | "badges" {
+  // Decided afresh for each day shown: a day with one class decides at
+  // once, and that mustn't stand for the next day picked.
+  const [held, setHeld] = useState<{
+    day: Day;
+    mode: "waiting" | "lines" | "badges";
+  }>({ day, mode: known ? "lines" : "waiting" });
+  const mode = held.day === day ? held.mode : known ? "lines" : "waiting";
+  useEffect(() => {
+    if (held.day !== day) {
+      setHeld({ day, mode });
+      return;
+    }
+    if (mode !== "waiting") return;
+    if (known) {
+      setHeld({ day, mode: "lines" });
+      return;
+    }
+    const cutoff = window.setTimeout(
+      () => setHeld({ day, mode: "badges" }),
+      WALKS_CUTOFF_MS,
+    );
+    return () => window.clearTimeout(cutoff);
+  }, [known, mode, day, held.day]);
+  return mode;
+}
+
+/** The tight or not-enough walks into a class, worst first. */
+function lateWalksInto(entry: ClassEntry, pills: readonly Pill[]) {
+  return pills
+    .map((p) => p.connection)
+    .filter(
+      (c) =>
+        isTo(c, entry) &&
+        (c.verdict === "tight" || c.verdict === "insufficient"),
+    )
+    .sort((a, b) =>
+      a.verdict === b.verdict ? 0 : a.verdict === "insufficient" ? -1 : 1,
+    );
+}
+
+/** A walk line above a class: its walk, and where from when that isn't the card above. */
+export interface AgendaWalk {
+  connection: Connection;
+  /** The class it leaves from, named where it isn't the card just above; null where it is. */
+  from: CourseCode | null;
+}
+
+const isFrom = (c: Connection, e: ClassEntry | BlockEntry) =>
+  e.kind === "class" &&
+  !e.removed &&
+  e.sectionKey === c.from.sectionKey &&
+  e.end === c.from.time;
+const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
+  e.kind === "class" &&
+  !e.removed &&
+  e.sectionKey === c.to.sectionKey &&
+  e.start === c.to.time;
+
+/**
+ * A phone's day, in order, each class with the walks into it above it
+ * (docs/RULES.md, T9). Classes at the same time go in the order that puts
+ * each walk between its own two classes where it can. A walk sits between
+ * its own two cards; one whose earlier class isn't the card above (two
+ * classes at once leave two ways) names it, and only when it's tight or
+ * there isn't enough time: Travel lists the rest. Matched by section and
+ * time, never by time alone (review round 14: "~1 min walk" from CMSC330
+ * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
+ */
+export function agendaRows(
+  entries: readonly (ClassEntry | BlockEntry)[],
   pills: readonly Pill[],
-  from: ClassEntry,
-  to: ClassEntry,
-): Connection | null {
-  return (
-    pills.find((p) => p.at >= from.end && p.at <= to.start)?.connection ?? null
-  );
+): { item: ClassEntry | BlockEntry; walks: AgendaWalk[] }[] {
+  const items = [...entries].sort((a, b) => a.start - b.start || a.end - b.end);
+  // Of the classes starting together, the one the card above walks to next.
+  for (let i = 1; i < items.length; i += 1) {
+    const prev = items[i - 1];
+    if (!prev) continue;
+    const j = items.findIndex(
+      (e, k) =>
+        k >= i &&
+        e.start === items[i]?.start &&
+        pills.some((p) => isFrom(p.connection, prev) && isTo(p.connection, e)),
+    );
+    const next = items[j];
+    if (j > i && next) {
+      items.splice(j, 1);
+      items.splice(i, 0, next);
+    }
+  }
+  return items.map((item, i) => {
+    const prev = items[i - 1];
+    const into = pills.map((p) => p.connection).filter((c) => isTo(c, item));
+    const joined = prev ? into.filter((c) => isFrom(c, prev)) : [];
+    const named = into.filter(
+      (c) =>
+        !joined.includes(c) &&
+        (c.verdict === "tight" || c.verdict === "insufficient"),
+    );
+    return {
+      item,
+      walks: [
+        ...named.map((c) => ({
+          connection: c,
+          from: parseSectionKey(c.from.sectionKey)?.courseCode ?? null,
+        })),
+        ...joined.map((c) => ({ connection: c, from: null })),
+      ],
+    };
+  });
+}
+
+/**
+ * What each class on the day overlaps, by its card's key: the other
+ * classes' codes and the blocks' labels, in the day's order, each once
+ * (review round 20: STAT400 and CMSC351, both 10–10:50am, were listed one
+ * after the other with nothing saying they clash). A class ending as the
+ * next starts doesn't overlap it, and a summer section's dates must meet.
+ * A class just removed overlaps nothing. Pure.
+ */
+export function agendaOverlaps(
+  entries: readonly (ClassEntry | BlockEntry)[],
+): Map<string, string[]> {
+  const live = [...entries]
+    .filter((e) => !(e.kind === "class" && e.removed))
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const out = new Map<string, string[]>();
+  for (const e of live) {
+    if (e.kind !== "class") continue;
+    const names = live
+      .filter(
+        (o) =>
+          o !== e &&
+          !(o.kind === "class" && o.sectionKey === e.sectionKey) &&
+          timesOverlap(o, e) &&
+          (o.kind === "block" || dateSpansIntersect(o.dates, e.dates)),
+      )
+      .map((o) => (o.kind === "class" ? o.courseCode : o.label));
+    const unique = [...new Set(names)];
+    if (unique.length > 0) out.set(e.key, unique);
+  }
+  return out;
+}
+
+/** "STAT400", "STAT400 and Lunch", "STAT400, MATH240 and Lunch". */
+function listWords(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** `listWords`, with a course code set as one (`ident`) and a block's label as words. */
+function ListOf({ names }: { names: readonly string[] }) {
+  return names.map((name, i) => (
+    <span key={name}>
+      {i === 0 ? "" : i === names.length - 1 ? " and " : ", "}
+      <span className={cn(CourseCodeSchema.safeParse(name).success && "ident")}>
+        {name}
+      </span>
+    </span>
+  ));
 }
 
 /** The time column's two lines: "11:30", "am" (the clock words, `formatTime`). */
@@ -204,12 +464,19 @@ function ClassCard({
   title,
   registered,
   watching,
+  overlaps = [],
+  lateWalks = [],
 }: {
   entry: ClassEntry;
   title: string | null;
   registered: boolean;
   watching: boolean;
+  /** What else on the day meets at the same time: said in words. */
+  overlaps?: readonly string[];
+  /** Walks into it known after the list drew: its corner badge. */
+  lateWalks?: readonly Connection[];
 }) {
+  const worst = lateWalks[0]?.verdict;
   const place = entry.online
     ? "Online"
     : [entry.building, entry.room].filter(Boolean).join(" ");
@@ -228,11 +495,23 @@ function ClassCard({
           onClick={() =>
             openDrill({ kind: "course", courseCode: entry.courseCode })
           }
-          aria-label={`${classLabel(entry)}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}`}
+          aria-label={`${classLabel(entry)}${overlaps.length > 0 ? `, overlaps ${listWords(overlaps)}` : ""}${registered ? ", registered" : ""}${watching ? ", watching for a seat" : ""}${lateWalks.length > 0 ? `. ${badgeLabel(lateWalks)}` : ""}`}
           data-course={entry.courseCode}
-          className="flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl border px-3 py-2 text-left"
+          // Its section and times, for a walk line's test to find its classes.
+          data-at={`${entry.sectionKey}@${entry.start}-${entry.end}`}
+          className={cn(
+            "relative flex min-h-14 min-w-0 flex-1 flex-col gap-0.5 border px-3 py-2 text-left",
+            RADIUS.rowMulti,
+            worst && "pr-7",
+          )}
           style={tintStyle(entry.color)}
         >
+          {worst === "tight" || worst === "insufficient" ? (
+            <WalkBadgeFace
+              verdict={worst}
+              className="right-1.5 bottom-1.5 size-4"
+            />
+          ) : null}
           <span className="flex items-baseline gap-2">
             <span className="ident font-semibold text-sm">
               {entry.courseCode}
@@ -244,7 +523,8 @@ function ClassCard({
               <span className="ml-auto text-xs opacity-80">{kind}</span>
             ) : null}
           </span>
-          {title ? <span className="truncate text-xs">{title}</span> : null}
+          {/* The whole title, wrapping on a narrow phone, never cut. */}
+          {title ? <span className="text-pretty text-xs">{title}</span> : null}
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-80">
             <span className="tnum whitespace-nowrap">
               {formatTimeRange(entry.start, entry.end)}
@@ -258,6 +538,23 @@ function ClassCard({
             {registered ? <span>Registered</span> : null}
             {watching ? <span>Watching for a seat</span> : null}
           </span>
+          {/* The clash in words with its icon, never colour alone, as the
+              grid's overlap and Problems say it. */}
+          {overlaps.length > 0 ? (
+            <span
+              data-overlaps=""
+              className="flex items-start gap-1 font-medium text-xs"
+            >
+              <TriangleAlert
+                size={12}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+              />
+              <span className="min-w-0 text-pretty">
+                Overlaps <ListOf names={overlaps} />
+              </span>
+            </span>
+          ) : null}
         </button>
       </WithTooltip>
     </div>
@@ -271,7 +568,10 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
       <TimeColumn start={entry.start} />
       <div
         data-removed={entry.courseCode}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed px-3 py-2"
+        className={cn(
+          "flex min-h-14 min-w-0 flex-1 items-center gap-3 border border-dashed px-3 py-2",
+          RADIUS.rowMulti,
+        )}
         style={removedStyle(entry.color)}
       >
         <span className="min-w-0 flex-1 text-muted text-xs">
@@ -288,7 +588,10 @@ function RemovedCard({ entry }: { entry: ClassEntry }) {
             type="button"
             onClick={() => undo("place")}
             aria-label={`Undo removing ${entry.courseCode}`}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover"
+            className={cn(
+              "flex h-11 shrink-0 items-center gap-1.5 border border-hairline-strong bg-raised px-3 font-medium text-sm text-fg transition-colors hover:bg-hover",
+              RADIUS.control,
+            )}
           >
             <Undo2 size={13} aria-hidden="true" />
             Undo
@@ -308,7 +611,10 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
           type="button"
           onClick={() => chooseTool("blocks")}
           aria-label={`${entry.label}, ${spokenTimeRange(entry.start, entry.end)}, a block`}
-          className="stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-xl border border-hairline-strong px-3 py-2 text-left"
+          className={cn(
+            "stripes flex min-h-12 min-w-0 flex-1 flex-col justify-center border border-hairline-strong px-3 py-2 text-left",
+            RADIUS.rowMulti,
+          )}
         >
           <span className="font-medium text-sm">{entry.label}</span>
           <span className="tnum text-muted text-xs">
@@ -321,43 +627,140 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 }
 
 /**
- * The walk between two classes: "~8 min walk · 15 min between", and in
- * words when it's tight or can't be made (never color alone). An estimate,
- * so "~" and "About". Opens the connection's details, as the grid's pill does.
+ * The walk between two classes, on one line from 320 to 430px, its icon
+ * at one left edge whatever the verdict (owner, review round 15: lines
+ * wrapped an orphan "time" or "Tight", 32px tall, and a tight line's
+ * words started 17px right of a fine one's). The words are the longest
+ * form that fits, as measured (`OneLine`): "~8 min walk · 10 min between
+ * · Tight", else "~8 of 10 min · Tight", from a class other than the card
+ * above with its code ("From ENGL101 · …", else "ENGL101 · …", else at
+ * 320px "ENGL101 · Not enough time", its minutes a tap away). Tight and
+ * not enough time are said in words, the verdict's icon and its tone
+ * (Travel's and Problems'), never colour alone. An estimate, so "~" and
+ * "About". Opens the connection's details, as the grid's pill does.
  */
-function WalkLine({ connection: c }: { connection: Connection }) {
-  const known = c.walkMinutes !== null;
+function WalkLine({
+  connection: c,
+  from,
+}: {
+  connection: Connection;
+  from: CourseCode | null;
+}) {
   const worry = c.verdict === "tight" || c.verdict === "insufficient";
   const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
+  const Icon = !worry
+    ? Footprints
+    : c.verdict === "insufficient"
+      ? CircleX
+      : TriangleAlert;
+  const walk = c.walkMinutes;
+  const about = (
+    <>
+      <span aria-hidden="true">~</span>
+      <span className="sr-only">About </span>
+    </>
+  );
+  const tail = verdict ? ` · ${verdict}` : "";
+  const origin = (long: boolean) =>
+    from ? (
+      <>
+        {long ? "From " : ""}
+        <span className="ident">{from}</span> ·{" "}
+      </>
+    ) : null;
+  const forms: ReactNode[] =
+    walk === null
+      ? [`${c.from.building} to ${c.to.building}: no walk time`]
+      : [
+          <>
+            {origin(true)}
+            {about}
+            {walk} min walk · {c.gapMinutes} min between{tail}
+          </>,
+          <>
+            {origin(true)}
+            {about}
+            {walk} of {c.gapMinutes} min{tail}
+          </>,
+          <>
+            {origin(false)}
+            {about}
+            {walk} of {c.gapMinutes} min{tail}
+          </>,
+          // The narrowest phone, from another class: where from and the
+          // verdict; its minutes are a tap away.
+          ...(from && verdict
+            ? [
+                <>
+                  <span className="ident">{from}</span> · {verdict}
+                  <span className="sr-only">
+                    , about {walk} of {c.gapMinutes} min
+                  </span>
+                </>,
+              ]
+            : []),
+        ];
   return (
     // Under the cards, past the time column.
-    <div className="flex gap-2">
+    <div className="flex min-w-0 gap-2">
       <span aria-hidden="true" className="w-12 shrink-0" />
       <WithTooltip label="See the walk's details">
         <button
           type="button"
           onClick={() => openDrill({ kind: "connection", connectionId: c.id })}
+          data-walk-line=""
+          data-verdict={c.verdict}
+          data-from={`${c.from.sectionKey}@${c.from.time}`}
+          data-to={`${c.to.sectionKey}@${c.to.time}`}
           className={cn(
-            "hit my-1 flex min-h-8 items-center gap-1.5 self-start rounded-lg px-1.5 text-left text-xs",
-            worry ? "font-medium text-warn" : "text-muted",
+            "hit my-1 flex min-h-8 min-w-0 max-w-full items-center gap-1.5 self-start px-1.5 text-left text-xs",
+            RADIUS.control,
+            worry ? cn("font-medium", verdictText(c.verdict)) : "text-muted",
           )}
         >
-          {worry ? <TriangleAlert size={14} aria-hidden="true" /> : null}
-          <Footprints size={14} aria-hidden="true" />
-          {known ? (
-            <span>
-              <span aria-hidden="true">~</span>
-              <span className="sr-only">About </span>
-              {c.walkMinutes} min walk · {c.gapMinutes} min between
-              {verdict ? ` · ${verdict}` : ""}
-            </span>
-          ) : (
-            <span>
-              {c.from.building} to {c.to.building}: no walk time
-            </span>
-          )}
+          <Icon size={14} aria-hidden="true" className="shrink-0" />
+          <OneLine forms={forms} />
         </button>
       </WithTooltip>
     </div>
+  );
+}
+
+/**
+ * The first of `forms` that fits its line whole, as laid out: each is
+ * tried in order before the browser paints, and the room it's weighed in
+ * is the line's own, so a phone turned or a window resized weighs them
+ * again. Never wrapped, never cut while a shorter form fits.
+ */
+function OneLine({ forms }: { forms: readonly ReactNode[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pick, setPick] = useState(0);
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setRoom(el.parentElement?.parentElement?.clientWidth ?? 0),
+    );
+    if (el.parentElement?.parentElement)
+      observer.observe(el.parentElement.parentElement);
+    return () => observer.disconnect();
+  }, []);
+  // A new room: weigh them again from the longest.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `room` is the trigger
+  useLayoutEffect(() => setPick(0), [room]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || pick >= forms.length - 1) return;
+    if (el.scrollWidth > el.clientWidth + 0.5) setPick(pick + 1);
+  });
+  return (
+    <span
+      ref={ref}
+      className="min-w-0 overflow-hidden whitespace-nowrap"
+      data-walk-form={pick}
+    >
+      {forms[pick]}
+    </span>
   );
 }

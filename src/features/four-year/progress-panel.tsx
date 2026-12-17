@@ -1,8 +1,12 @@
+import { cn } from "cn";
 import { PanelFooter, SectionHeader } from "~/components/panel";
-import { genEdTally, genEdTallyLine } from "~/core/four-year/gen-ed";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
+import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
+import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { GenEdPanel } from "./gen-ed-panel";
+import { GEN_ED_GLIDE_ITEMS, GenEdPanel } from "./gen-ed-panel";
 import { useModel } from "./model";
 import { PlanView } from "./views";
 
@@ -25,23 +29,27 @@ export function DegreeAuditNote() {
   return (
     <p className="text-muted text-xs">
       Terpsicle doesn't check your major's requirements.{" "}
+      {/* A way off the site names it and wears the arrow, as "Check
+          Testudo" does (review round 24). */}
       <WithTooltip label="UMD's degree audit, in a new tab">
-        <a
+        <OutsideLink
           href={UACHIEVE_URL}
-          target="_blank"
-          rel="noreferrer"
           className="text-fg underline underline-offset-2"
         >
-          Your degree audit does.
-        </a>
+          Check it in UAchieve
+        </OutsideLink>
       </WithTooltip>
     </p>
   );
 }
 
-/** The plan's credits by kind, each a row: the summary line has their total. */
+/**
+ * The plan's credits by kind, each a row: the summary line has their total.
+ * Facts, not actions: no row here takes the hover fill or the pointer.
+ */
 function CreditRows() {
-  const { totals } = useModel();
+  // Until the plan's departments are in, their courses count 0: a bar.
+  const { totals, deptsLoading } = useModel();
   const rows = [
     {
       figure: "Credits earned",
@@ -69,7 +77,20 @@ function CreditRows() {
           key={row.figure}
           as="li"
           secondary={row.detail}
-          trail={<span data-figure={row.figure}>{cr(row.n)}</span>}
+          trail={
+            // A line's height (text-xs), as the figure's: at 12px the row's
+            // credits grew 4px as they came (review round 17). And one width,
+            // loading or not, as wide as "120 cr", the figure at its right
+            // end: the bar's 28px went to "0 cr"'s 22 as it came (review
+            // round 20).
+            <span className="flex h-4 min-w-10 items-center justify-end">
+              {deptsLoading ? (
+                <Skeleton className={cn("h-3 w-7", RADIUS.mark)} />
+              ) : (
+                <span data-figure={row.figure}>{cr(row.n)}</span>
+              )}
+            </span>
+          }
         >
           {row.label}
         </ListRow>
@@ -79,25 +100,23 @@ function CreditRows() {
 }
 
 export function ProgressPanel() {
-  const { genEds } = useModel();
   return (
-    <div className="pb-2">
+    // One list for hover: the fill glides from a GenEd row in one group to
+    // the next across the labels between (~/ui/glide). Only rows that do
+    // something are its items (`GEN_ED_GLIDE_ITEMS`).
+    <div className={cn(GLIDE_GROUP, "pb-2")}>
+      <GlideFill items={GEN_ED_GLIDE_ITEMS} />
       <section aria-label="Credits">
         <SectionHeader title="Credits" />
         <CreditRows />
       </section>
-      {/* A rule between the two sections, so GenEds doesn't read as a
-          footnote under the last credit row. */}
-      <section aria-label="GenEds" className="mt-2 border-hairline border-t">
-        <SectionHeader
-          title="GenEds"
-          count={
-            <span data-figure="GenEds by state">
-              {genEdTallyLine(genEdTally(genEds.progress))}
-            </span>
-          }
-        />
-        <GenEdPanel nested />
+      {/* The section label draws the one rule between them (R-D). */}
+      <section aria-label="GenEds">
+        {/* No count: the summary line is the figure's one home, its split
+            "0 done · 11 planned" in its tooltip (docs/PRODUCT-MODEL.md §3
+            "/plan"; review round 23). Each row says its own state. */}
+        <SectionHeader title="GenEds" />
+        <GenEdPanel nested glide={false} />
       </section>
     </div>
   );

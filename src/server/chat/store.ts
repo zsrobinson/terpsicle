@@ -434,6 +434,73 @@ export async function markRead(
     .run();
 }
 
+/**
+ * A message the room had seen is gone from it (held, removed, its author's
+ * account deleted): the room's `chat_rooms` row goes back to its newest
+ * message still shown, or goes when none is, so `chat/unread` stops
+ * counting what nobody can open (review round 20: Home said "1 unread" over
+ * rooms that read "No messages yet"). A newer message recorded since
+ * `goneSeq` is left alone: the row never loses one.
+ */
+export async function recordWithdrawn(
+  db: D1Database,
+  room: {
+    termId: TermId;
+    courseCode: CourseCode;
+    roomId: RoomId;
+    goneSeq: number;
+    newest: { seq: number; at: string } | null;
+  },
+): Promise<void> {
+  const { termId, courseCode, roomId, goneSeq, newest } = room;
+  const where = `term_id = ?1 AND course_code = ?2 AND room_id = ?3 AND last_seq <= ?4`;
+  await (newest
+    ? db
+        .prepare(
+          `UPDATE chat_rooms SET last_seq = ?5, last_message_at = ?6 WHERE ${where}`,
+        )
+        .bind(termId, courseCode, roomId, goneSeq, newest.seq, newest.at)
+    : db
+        .prepare(`DELETE FROM chat_rooms WHERE ${where}`)
+        .bind(termId, courseCode, roomId, goneSeq)
+  ).run();
+}
+
+/**
+ * Moves the person's read markers up to each room's `chat_rooms.last_seq`
+ * (no further than `upTo`, the room's newest seq in its object, when it
+ * has one), for rooms the course's object found nothing unread in. D1's
+ * count is a copy of the object's; this puts the copy right when it
+ * counted a message nobody can open, so Home's "Unread chat" stops
+ * saying so once Chat has looked (review round 20).
+ */
+export async function catchUpRead(
+  db: D1Database,
+  userId: string,
+  termId: TermId,
+  courseCode: CourseCode,
+  rooms: readonly { room: RoomId; upTo: number | null }[],
+): Promise<void> {
+  if (rooms.length === 0) return;
+  await db
+    .prepare(
+      `INSERT INTO chat_read_markers (user_id, term_id, course_code, room_id, seq)
+       SELECT ?1, r.term_id, r.course_code, r.room_id,
+              MIN(r.last_seq, COALESCE(json_extract(j.value, '$.upTo'), r.last_seq))
+       FROM chat_rooms r
+       JOIN json_each(?4) AS j ON json_extract(j.value, '$.room') = r.room_id
+       WHERE r.term_id = ?2 AND r.course_code = ?3
+         AND r.last_seq > COALESCE((
+           SELECT k.seq FROM chat_read_markers k
+           WHERE k.user_id = ?1 AND k.term_id = r.term_id
+             AND k.course_code = r.course_code AND k.room_id = r.room_id), 0)
+       ON CONFLICT (user_id, term_id, course_code, room_id)
+       DO UPDATE SET seq = MAX(chat_read_markers.seq, excluded.seq)`,
+    )
+    .bind(userId, termId, courseCode, JSON.stringify(rooms))
+    .run();
+}
+
 /** The person's read markers in a course, per room. */
 export async function readMarkers(
   db: D1Database,

@@ -1645,6 +1645,26 @@ describe("a conversation", () => {
     expect(again.welcome.rooms[0]?.unread).toBe(1);
   });
 
+  it("puts a stale chat/unread count right once the room's object says nothing is unread (review r20)", async () => {
+    const { classmate } = await twoPeople();
+    // A count D1 holds for a message this object never had (previews share
+    // one D1 database, and each has its own objects).
+    await env.DB.prepare(
+      `INSERT INTO chat_rooms (term_id, course_code, room_id, kind, sections, last_seq, last_message_at)
+       VALUES (?1, ?2, ?3, 'course', '[]', 1, '2027-01-26T15:00:00.000Z')`,
+    )
+      .bind(TERM, COURSE, courseRoom)
+      .run();
+    const unreadFor = async (p: typeof classmate) =>
+      ChatUnreadResultSchema.parse(
+        await (await p.api("chat/unread", { termId: TERM })).json(),
+      ).rooms;
+    expect((await unreadFor(classmate))[0]?.unread).toBe(1);
+    const b = await classmate.join([courseRoom]);
+    expect(b.welcome.rooms[0]?.unread).toBe(0);
+    expect((await unreadFor(classmate))[0]?.unread).toBe(0);
+  });
+
   it("survives the object hibernating between frames", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);
@@ -1910,7 +1930,7 @@ describe("chat_members", () => {
         .all()
     ).results;
 
-  it("follows the main plan: the first tab, or the settings doc's choice", async () => {
+  it("follows the main schedule: the first tab, or the settings doc's choice", async () => {
     const student = await signIn("tstudent");
     const planA = aPlan({
       id: "plan_a_000001",
@@ -1922,7 +1942,7 @@ describe("chat_members", () => {
     });
     const planB = aPlan({
       id: "plan_b_000001",
-      name: "Plan B",
+      name: "Schedule B",
       order: 1,
       courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0201" })],
     });
@@ -1944,7 +1964,7 @@ describe("chat_members", () => {
       ),
     );
 
-    // Making Plan B main moves this term only.
+    // Making Schedule B main moves this term only.
     await student.push([], aSettingsDoc({ mainPlans: { [TERM]: planB.id } }));
     expect(await members("tstudent")).toEqual([
       { term_id: "202608", course_code: "ENGL101", section_code: "0303" },
@@ -1966,7 +1986,7 @@ describe("chat_members", () => {
     ]);
   });
 
-  it("reads the main plan from a build that still calls it chatPlans", async () => {
+  it("reads the main schedule from a build that still calls it chatPlans", async () => {
     const student = await signIn("tstudent");
     const planA = aPlan({
       id: "plan_a_000001",
@@ -1974,7 +1994,7 @@ describe("chat_members", () => {
     });
     const planB = aPlan({
       id: "plan_b_000001",
-      name: "Plan B",
+      name: "Schedule B",
       order: 1,
       courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0201" })],
     });
@@ -2175,6 +2195,32 @@ describe("reports", () => {
     });
     await watcher.client.flush();
     expect(watcher.client.pending("message")).toEqual([]);
+  });
+
+  it("stops counting a message the room no longer shows as unread (review r20)", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const ack = await a.client.sendText(courseRoom, "meet me after class");
+    const id = ack.message?.id ?? "";
+    await a.client.next("moderation", (f) => f.id === id);
+    const unreadOf = async (p: Person) =>
+      ChatUnreadResultSchema.parse(
+        await (await p.api("chat/unread", { termId: TERM })).json(),
+      ).rooms;
+    const watcher = await reader("e2ereader3");
+    expect(await unreadOf(watcher)).toMatchObject([
+      { room: courseRoom, unread: 1 },
+    ]);
+    const ref = chatTargetId(TERM, COURSE, id);
+    await report(classmate, ref, "hate");
+    await report(await reader("e2ereader1"), ref, "hate");
+    await report(await reader("e2ereader2"), ref, "hate");
+    // The room reads "No messages yet", so Home's "Unread chat" says nothing.
+    expect(
+      (await (await watcher.join([courseRoom])).client.history(courseRoom))
+        .messages,
+    ).toEqual([]);
+    expect(await unreadOf(watcher)).toEqual([]);
   });
 
   it("takes a report back: the message returns for its reporter, and to the room if it hid it", async () => {

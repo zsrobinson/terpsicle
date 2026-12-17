@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
@@ -39,15 +40,17 @@ import {
   ActionMenuRadioItem,
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
-import { chipClass } from "~/ui/chip";
+import { Chip } from "~/ui/chip";
 import {
   COURSE_SEARCH_TIP,
   CourseResultRow,
   CourseSearchField,
 } from "~/ui/course-search";
 import { FilterChips, type FilterName } from "~/ui/filter-chips";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow } from "~/ui/list-row";
+import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import {
@@ -550,7 +553,10 @@ export function SearchPanel() {
                 <button
                   type="button"
                   onClick={() => setFilters(NO_FILTERS)}
-                  className="-mr-1.5 flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors hover:bg-hover hover:text-fg"
+                  className={cn(
+                    "-mr-1.5 flex h-6 items-center gap-1 px-1.5 transition-colors hover:bg-hover hover:text-fg",
+                    RADIUS.control,
+                  )}
                 >
                   <X size={11} aria-hidden="true" />
                   Clear filters
@@ -558,37 +564,41 @@ export function SearchPanel() {
               </WithTooltip>
             ) : null}
           </div>
-          <ul aria-label="Courses">
-            {result.rows.map((row, i) => {
-              const index = first + i;
-              return resolving ? (
-                <ResultRow
-                  key={row[0]}
-                  index={index}
-                  row={row}
-                  action="Pick"
-                  actionLabel={`Use ${row[0]} for ${entryName(resolving)}`}
-                  onAct={() => pick(row[0])}
-                  active={active === index}
-                  enter={enterRow === index}
-                  history={offerings}
-                />
-              ) : (
-                <ResultRow
-                  key={row[0]}
-                  index={index}
-                  row={row}
-                  action="Add"
-                  actionLabel={`Add ${row[0]} to ${targetName}`}
-                  onAct={() => add(row[0])}
-                  addedTo={inTarget.has(row[0]) ? target : null}
-                  active={active === index}
-                  enter={enterRow === index}
-                  history={offerings}
-                />
-              );
-            })}
-          </ul>
+          <div className={GLIDE_GROUP}>
+            {/* Hover glides from row to row (~/ui/glide). */}
+            <GlideFill />
+            <ul aria-label="Courses">
+              {result.rows.map((row, i) => {
+                const index = first + i;
+                return resolving ? (
+                  <ResultRow
+                    key={row[0]}
+                    index={index}
+                    row={row}
+                    action="Pick"
+                    actionLabel={`Use ${row[0]} for ${entryName(resolving)}`}
+                    onAct={() => pick(row[0])}
+                    active={active === index}
+                    enter={enterRow === index}
+                    history={offerings}
+                  />
+                ) : (
+                  <ResultRow
+                    key={row[0]}
+                    index={index}
+                    row={row}
+                    action="Add"
+                    actionLabel={`Add ${row[0]} to ${targetName}`}
+                    onAct={() => add(row[0])}
+                    addedTo={inTarget.has(row[0]) ? target : null}
+                    active={active === index}
+                    enter={enterRow === index}
+                    history={offerings}
+                  />
+                );
+              })}
+            </ul>
+          </div>
           {result.total > result.rows.length ? (
             <PanelNote className="tnum text-xs">
               Showing {result.rows.length} of {result.total}. Keep typing to
@@ -612,16 +622,15 @@ function ScopeChip() {
   const name = fourYearTermLabel(target);
   return (
     <WithTooltip label={`Stop adding only to ${name}`}>
-      <button
-        type="button"
+      <Chip
+        on
         data-search-scope={target}
         aria-label={`Adding to ${name}. Remove`}
         onClick={() => nav.go({ semester: undefined })}
-        className={chipClass(true)}
       >
         Adding to {name}
-        <X aria-hidden="true" className="size-3 text-muted" />
-      </button>
+        <X data-icon="inline-end" aria-hidden="true" className="text-muted" />
+      </Chip>
     </WithTooltip>
   );
 }

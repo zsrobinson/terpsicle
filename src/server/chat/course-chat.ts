@@ -72,6 +72,7 @@ import {
 import { checkCrossRoom } from "./spam-guard";
 import {
   type ChatProfile,
+  catchUpRead,
   deleteCourseRows,
   markRead,
   memberCounts,
@@ -81,6 +82,7 @@ import {
   readProfiles,
   recordAuthorCourse,
   recordVisible,
+  recordWithdrawn,
 } from "./store";
 
 export type CourseChatNamespace = DurableObjectNamespace<CourseChat>;
@@ -323,6 +325,17 @@ export class CourseChat extends DurableObject<Env> {
       readMarkers(this.env.DB, att.user, att.term, att.course),
     ]);
     const unread = this.#store.unread(rooms, markers, att.user);
+    // Where this object finds nothing unread, D1's copy of the count is
+    // put right too, so Home stops counting a message nobody can open.
+    await catchUpRead(
+      this.env.DB,
+      att.user,
+      att.term,
+      att.course,
+      rooms
+        .filter((room) => !unread.get(room))
+        .map((room) => ({ room, upTo: this.#store.lastSeq(room) })),
+    );
     const readOnly = this.#isReadOnly(course, Date.now());
     this.#sendFrame(ws, {
       type: "welcome",
@@ -905,6 +918,7 @@ export class CourseChat extends DurableObject<Env> {
         room: row.room_id,
         id: row.id,
       }));
+      await this.#recordWithdrawn(row);
     }
     return { messages: gone.length };
   }
@@ -1168,6 +1182,21 @@ export class CourseChat extends DurableObject<Env> {
             moderation: { state: "removed" },
           },
     );
+    await this.#recordWithdrawn(row);
+  }
+
+  /** D1's room row stops counting a message the room no longer shows. */
+  async #recordWithdrawn(row: MessageRow): Promise<void> {
+    const parsed = parseRoomId(row.room_id);
+    if (!parsed) return;
+    const newest = this.#store.latestVisible(row.room_id, "");
+    await recordWithdrawn(this.env.DB, {
+      termId: parsed.termId,
+      courseCode: parsed.courseCode,
+      roomId: row.room_id,
+      goneSeq: row.seq,
+      newest: newest ? { seq: newest.seq, at: newest.created_at } : null,
+    });
   }
 
   async #recordVisible(row: MessageRow): Promise<void> {

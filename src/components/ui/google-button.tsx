@@ -1,3 +1,5 @@
+import { cn } from "cn";
+import { buttonVariants } from "./button";
 import { WithTooltip } from "./tooltip";
 
 // "Sign in with Google", drawn the one way Google's branding guidelines
@@ -79,7 +81,17 @@ export function GoogleButton({
         href={href}
         onClick={onClick}
         data-slot="google-button"
-        className={CLASSES}
+        // Test mode leads to no Google: the kit's own outline button, not
+        // Google's (review round 6: a 40px white pill beside the kit's
+        // buttons). Merged as `Button` merges it, so the variant's hairline
+        // replaces the base's transparent border, and as wide as its words
+        // in any column, Home's callout included (review round 7: no
+        // visible edge, and 617px wide for 123px of words).
+        className={
+          testMode
+            ? cn(buttonVariants({ variant: "outline" }), "w-fit")
+            : CLASSES
+        }
       >
         {/* Straight on the button's fill: no chip, circle or tint behind it. */}
         {testMode ? null : <GoogleG />}

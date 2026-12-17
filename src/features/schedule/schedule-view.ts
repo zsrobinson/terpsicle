@@ -198,9 +198,9 @@ export function drillMono(entry: DrillEntry): boolean {
 /** A generated plan's name, while its run is here: "Option 3". */
 function resultName(resultId: string): string {
   const { status } = useGenerateRun.getState();
-  if (status.kind !== "done") return "Plan";
+  if (status.kind !== "done") return "Schedule";
   const i = status.result.results.findIndex((r) => r.id === resultId);
-  return i >= 0 ? optionLabel(i + 1) : "Plan";
+  return i >= 0 ? optionLabel(i + 1) : "Schedule";
 }
 
 /** The view by its short name, for Back's label: "Search", "CMSC351". */

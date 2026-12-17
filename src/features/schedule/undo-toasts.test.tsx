@@ -34,15 +34,15 @@ describe("UndoToasts", () => {
           termId: "202701",
           now: "2026-09-25T12:00:00.000Z",
         },
-        "Created an empty plan",
+        "Created an empty schedule",
       ),
     );
     expect(
-      await screen.findByText("Created an empty plan"),
+      await screen.findByText("Created an empty schedule"),
     ).toBeInTheDocument();
     act(() => leave());
     await waitFor(() =>
-      expect(screen.queryByText("Created an empty plan")).toBeNull(),
+      expect(screen.queryByText("Created an empty schedule")).toBeNull(),
     );
   });
 });

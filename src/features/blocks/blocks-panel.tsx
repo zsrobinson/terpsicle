@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import {
@@ -11,7 +12,8 @@ import type { Block, LocalId } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTimeRange, sortDays } from "~/core/time";
 import { addBlock } from "~/features/schedule/actions";
 import { useCurrentPlan } from "~/state/hooks";
-import { Button } from "~/ui/button";
+import { Button, buttonVariants } from "~/ui/button";
+import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { removeBlock, updateBlock } from "./actions";
 import { BlockForm } from "./block-form";
@@ -38,24 +40,21 @@ export function BlocksPanel() {
       <PanelBody className="pb-6">
         <p className="px-4 py-3 text-muted text-xs">
           {readOnly
-            ? "The shared plan's blocks. Yours stay as they are."
-            : "Blocks count as busy time for Fits my plan, Problems and Generate. You can also drag on an empty part of the calendar."}
+            ? "The shared schedule's blocks. Yours stay as they are."
+            : "Blocks count as busy time for Fits my schedule, Problems and Generate. You can also drag on an empty part of the calendar."}
         </p>
         {blocks.length > 0 ? (
           <section
-            aria-label={readOnly ? "Blocks in this plan" : "Your blocks"}
+            aria-label={readOnly ? "Blocks in this schedule" : "Your blocks"}
           >
             <SectionHeader
-              title={readOnly ? "Blocks in this plan" : "Your blocks"}
+              title={readOnly ? "Blocks in this schedule" : "Your blocks"}
               count={blocks.length}
             />
             <ul aria-label="Blocks">
               {blocks.map((block) =>
                 editing === block.id && !readOnly ? (
-                  <li
-                    key={block.id}
-                    className="border-hairline border-b bg-panel px-4 py-3"
-                  >
+                  <li key={block.id} className="bg-panel px-4 py-3">
                     <BlockForm
                       initial={block}
                       submitLabel="Save block"
@@ -79,7 +78,7 @@ export function BlocksPanel() {
             </ul>
           </section>
         ) : readOnly ? (
-          <PanelNote>No blocks in this plan.</PanelNote>
+          <PanelNote>No blocks in this schedule.</PanelNote>
         ) : null}
         {readOnly ? null : formOpen ? (
           <section aria-label="Add a block">
@@ -153,7 +152,10 @@ function BlockRow({
       lead={
         <span
           aria-hidden="true"
-          className="stripes block size-4 rounded-sm border border-hairline-strong bg-panel"
+          className={cn(
+            "stripes block size-4 border border-hairline-strong bg-panel",
+            RADIUS.mark,
+          )}
         />
       }
       action={
@@ -167,7 +169,11 @@ function BlockRow({
               data-private=""
               onClick={() => removeBlock(block.id)}
               // Above the row's edit button, which covers the whole row.
-              className="relative z-10 flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg"
+              // The row's ⋯: the kit's ghost icon button at Rhea's xs.
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-xs" }),
+                "relative z-10 text-muted",
+              )}
             >
               <X size={14} aria-hidden />
             </button>

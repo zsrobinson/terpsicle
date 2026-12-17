@@ -73,7 +73,11 @@ async function signIn(page: Page, userId: string) {
 }
 
 async function saved(page: Page) {
-  await expect(savedState(page)).toHaveAttribute("data-sync-status", "saved");
+  // A round trip to the account's sync after the page's own load: a
+  // whole load's budget, not the 5s for what's already on screen.
+  await expect(savedState(page)).toHaveAttribute("data-sync-status", "saved", {
+    timeout: 20_000,
+  });
   await expect(savedState(page)).toHaveAttribute("data-save-shape", "saved");
 }
 
@@ -150,9 +154,6 @@ test("a four-year plan goes up at sign-in, and two devices see each other's edit
   const phone = await device(browser, baseURL);
   await openPlan(phone);
   await signIn(phone, user);
-  await expect(
-    phone.getByText("Your account's four-year plan is here"),
-  ).toBeVisible();
   await saved(phone);
   await expect(phone.getByRole("button", { name: /^My plan/ })).toBeVisible();
   await expect(spring(phone).getByText("CMSC351")).toBeVisible();

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { initials } from "~/core/auth/initials";
+import { RADIUS } from "~/ui/radius";
 
 // Kept here too: callers and tests import it beside the mark.
 export { initials };
@@ -28,7 +29,8 @@ export function Avatar({
       aria-hidden="true"
       data-private=""
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-accent font-medium text-accent-fg",
+        "flex shrink-0 items-center justify-center bg-accent font-medium text-accent-fg",
+        RADIUS.dot,
         box,
       )}
     >

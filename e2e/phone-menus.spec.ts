@@ -54,10 +54,10 @@ test("the kit's menu is a sheet, and its submenu takes the list's place", async 
   );
   await page.getByRole("button", { name: "Sign in as Test Admin" }).click();
   await page.locator("[data-kit-menu]").tap();
-  const sheet = page.getByRole("dialog", { name: "Plan A" });
+  const sheet = page.getByRole("dialog", { name: "Schedule A" });
   await expect(sheet).toHaveAttribute("data-slot", "action-sheet");
   await expect(
-    sheet.getByRole("menuitemradio", { name: "Plan A" }),
+    sheet.getByRole("menuitemradio", { name: "Schedule A" }),
   ).toHaveAttribute("aria-checked", "true");
 
   await sheet.getByRole("menuitem", { name: "Move to…" }).tap();

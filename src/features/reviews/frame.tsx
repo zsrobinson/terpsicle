@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect } from "react";
 import { SiteHeader } from "~/features/site/site-page";
-import { useIsMobile } from "~/hooks/use-media-query";
 import { initAnalytics, track } from "~/lib/analytics";
 import { ProductPage } from "~/ui/product-page";
 import { BarSearch, PhoneSearchButton } from "./search";
@@ -39,14 +38,15 @@ export function ReviewsFrame({
   // `md`, and a phone's magnifier, which opens it in a sheet.
   const search = page !== "home";
   // A phone's bar leads with its title (the course's code, the product):
-  // the box would take its place, so there it's the magnifier alone.
-  const phone = useIsMobile();
+  // the box would take its place, so there it's the magnifier alone. CSS
+  // decides, not a media query in script: the bar is one shape from its
+  // first frame (AppBar's `wideContext`).
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg">
       <div className="sticky top-0 z-20 bg-bg">
         <SiteHeader
           borderOnScroll
-          context={search && !phone ? <BarSearch /> : undefined}
+          wideContext={search ? <BarSearch /> : undefined}
           status={search ? <PhoneSearchButton /> : undefined}
         />
       </div>

@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 
 /**
  * Empties the list. An untouched form starts with the open plan's courses
- * (QA S16), so a spec that builds its own list from the demo's Plan A
+ * (QA S16), so a spec that builds its own list from the demo's Schedule A
  * removes them first, as a person would.
  */
 export async function clearGenerateCourses(page: Page): Promise<void> {
