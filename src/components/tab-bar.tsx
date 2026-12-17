@@ -39,7 +39,12 @@ export function TabBar() {
       // a border made the bar 1px taller than `--tab-bar-height`, which
       // everything resting on it (the drawer's panel, pages) ends above, so
       // the last line of a drawer's panel showed through it.
-      className="fixed inset-x-0 bottom-0 z-40 bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-hairline md:hidden"
+      // Its tabs show once the last has arrived: the page streams, and a
+      // first frame painted mid-stream drew Home, Schedule and Chat spread
+      // across the bar, then moved them for Plan and Todo (CI's Screens,
+      // phone, now and then). Until its end marker is in, the bar keeps its
+      // place, its tabs unseen; nothing moves.
+      className="fixed inset-x-0 bottom-0 z-40 bg-bg pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-hairline md:hidden [&:not(:has([data-tab-bar-end]))_ul]:invisible"
     >
       <ul className="flex h-12.5 items-center justify-around px-1">
         <li className="flex">
@@ -80,6 +85,8 @@ export function TabBar() {
             </li>
           );
         })}
+        {/* The end marker the bar waits for (above): last in the stream. */}
+        <li data-tab-bar-end="" aria-hidden="true" className="hidden" />
       </ul>
     </nav>
   );
