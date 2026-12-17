@@ -170,7 +170,6 @@ describe("our Reviews pages while they're off", () => {
   it("302 to their PlanetTerp twins, before the app renders, and aren't kept", async () => {
     app.fetch.mockClear();
     for (const [path, to] of [
-      ["/reviews", "https://planetterp.com"],
       ["/reviews/cmsc351", "https://planetterp.com/course/CMSC351"],
       ["/reviews/kruskal", "https://planetterp.com/professor/kruskal"],
       [
@@ -196,10 +195,12 @@ describe("our Reviews pages while they're off", () => {
     expect(app.fetch).not.toHaveBeenCalled();
   });
 
-  it("keep /reviews/mine for authors, and render as ever when the pages are on", async () => {
-    expect(
-      await (await visit("https://terpsicle.com/reviews/mine")).text(),
-    ).toBe("app shell");
+  it("keep /reviews (the thin page) and /reviews/mine for authors, and render as ever when the pages are on", async () => {
+    for (const path of ["/reviews", "/reviews/", "/reviews/mine"])
+      expect(
+        await (await visit(`https://terpsicle.com${path}`)).text(),
+        path,
+      ).toBe("app shell");
     const on = await visit("https://terpsicle.com/reviews/kruskal", env);
     expect(on.status).toBe(200);
     expect(await on.text()).toBe("app shell");

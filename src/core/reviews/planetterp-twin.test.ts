@@ -10,10 +10,11 @@ const twin = (
 ) => planetTerpTwin(path, new URLSearchParams(query), index);
 
 describe("planetTerpTwin", () => {
-  it("sends /reviews to PlanetTerp's front page", () => {
-    expect(twin("/reviews")).toBe("https://planetterp.com");
-    expect(twin("/reviews/")).toBe("https://planetterp.com");
-    expect(twin("/reviews", "q=CMSC")).toBe("https://planetterp.com");
+  it("keeps /reviews ours: the thin page lives there (the owner, Dec 9)", () => {
+    expect(twin("/reviews")).toBeNull();
+    expect(twin("/reviews/")).toBeNull();
+    expect(twin("/reviews", "q=CMSC")).toBeNull();
+    // What our reviews may say has no twin: PlanetTerp's front page.
     expect(twin("/reviews/policy")).toBe("https://planetterp.com");
   });
 
