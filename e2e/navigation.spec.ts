@@ -58,21 +58,21 @@ test.describe("desktop", () => {
   test.skip(({ isMobile }) => isMobile, "desktop layout");
   test.beforeEach(({ page }) => open(page));
 
-  test("course to course, then Back and Back", async ({ page }) => {
+  test("course to course keeps one Back, to where you came from", async ({
+    page,
+  }) => {
     await block(page, "CMSC351").dblclick();
     await expect(openView(page)).toHaveText("CMSC351");
     await expect(back(page, "Courses")).toBeVisible();
 
     await block(page, "CMSC330").dblclick();
     await expect(openView(page)).toHaveText("CMSC330");
-    // One Back, to where you came from: no trail of crumbs to aim at.
-    await expect(back(page, "CMSC351")).toBeVisible();
-    await expect(back(page, "Courses")).toHaveCount(0);
+    // One course for another takes its place: Back goes where you came
+    // from, not through every course you looked at (the owner, Dec 9).
+    await expect(back(page, "Courses")).toBeVisible();
+    await expect(back(page, "CMSC351")).toHaveCount(0);
     expect(courseInUrl(page)).toBe("CMSC330");
 
-    await back(page, "CMSC351").click();
-    await expect(openView(page)).toHaveText("CMSC351");
-    expect(courseInUrl(page)).toBe("CMSC351");
     await back(page, "Courses").click();
     await expect(openView(page)).toHaveCount(0);
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
@@ -87,21 +87,20 @@ test.describe("desktop", () => {
     await expect(openView(page)).toHaveText("CMSC330");
 
     await page.goBack();
-    await expect(openView(page)).toHaveText("CMSC351");
-    await expect(back(page, "Courses")).toBeVisible();
+    await expect(openView(page)).toHaveCount(0);
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC330");
-    await expect(back(page, "CMSC351")).toBeVisible();
+    await expect(back(page, "Courses")).toBeVisible();
 
     // The app's Back is the browser's: Forward undoes it.
-    await back(page, "CMSC351").click();
-    await expect(openView(page)).toHaveText("CMSC351");
+    await back(page, "Courses").click();
+    await expect(openView(page)).toHaveCount(0);
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC330");
 
     // Esc is Back too.
     await page.keyboard.press("Escape");
-    await expect(openView(page)).toHaveText("CMSC351");
+    await expect(openView(page)).toHaveCount(0);
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC330");
   });
@@ -139,9 +138,9 @@ test.describe("desktop", () => {
     await expect(
       page.getByText("Showing every section of CMSC330. Click one to switch."),
     ).toBeVisible();
-    await expect(back(page, "CMSC351")).toBeVisible();
-    await back(page, "CMSC351").click();
-    await expect(openView(page)).toHaveText("CMSC351");
+    await expect(back(page, "Courses")).toBeVisible();
+    await back(page, "Courses").click();
+    await expect(openView(page)).toHaveCount(0);
   });
 
   test("typing in Search replaces the entry; opening a result pushes one", async ({
@@ -236,16 +235,15 @@ test.describe("phone", () => {
 
     await block(page, "CMSC330").click();
     await expect(openView(page)).toHaveText("CMSC330");
-    await expect(back(page, "CMSC351")).toBeVisible();
-    await expect(back(page, "Courses")).toHaveCount(0);
+    // It took CMSC351's place (the owner, Dec 9): Back is still to Courses.
+    await expect(back(page, "Courses")).toBeVisible();
+    await expect(back(page, "CMSC351")).toHaveCount(0);
 
     await page.goBack();
-    await expect(openView(page)).toHaveText("CMSC351");
+    await expect(openView(page)).toHaveCount(0);
     await page.goForward();
     await expect(openView(page)).toHaveText("CMSC330");
 
-    await back(page, "CMSC351").click();
-    await expect(openView(page)).toHaveText("CMSC351");
     await back(page, "Courses").click();
     await expect(openView(page)).toHaveCount(0);
     await expect(page.getByTestId("course-row-CMSC351")).toBeVisible();
