@@ -1633,6 +1633,29 @@ export const SCREENS: readonly ScreenState[] = [
     path: "/reviews",
     ready: heading("Terpsicle Reviews", 1),
   },
+  // What production shows while our pages are off: the thin page in the
+  // frame (the owner, Dec 9). Mock mode keeps the pages on, so /api/me
+  // answers with them off here, as e2e/reviews-link-out.spec.ts does.
+  {
+    route: "/reviews",
+    state: "thin page",
+    kind: "filled",
+    path: "/reviews",
+    setup: async (page) => {
+      await page.route("**/api/me", async (route) => {
+        const response = await route.fetch().catch(() => route.fetch());
+        const json = await response.json();
+        json.flags.reviewsPages = false;
+        await route.fulfill({ response, json });
+      });
+    },
+    ready: async (page) => {
+      await heading("Reviews", 1)(page);
+      await expect(
+        page.getByRole("list", { name: "Most reviewed" }),
+      ).toBeVisible(LOAD);
+    },
+  },
   {
     route: "/reviews/$slug",
     state: "CMSC351",

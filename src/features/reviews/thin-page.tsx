@@ -1,0 +1,174 @@
+import { type ReactNode, useEffect } from "react";
+import { termLabel } from "~/core/catalog/terms";
+import {
+  PLANETTERP_HOME,
+  planetTerpCourseUrl,
+  planetTerpUrl,
+} from "~/core/schema/keys";
+import { SiteHeader } from "~/features/site/site-page";
+import { initAnalytics, track } from "~/lib/analytics";
+import { ListRow } from "~/ui/list-row";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { PageHeader } from "~/ui/page-header";
+import { PageSection } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
+import { WithTooltip } from "~/ui/tooltip";
+import { ROW_LINK } from "./frame";
+import type { ReviewsHomeData } from "./page-data";
+import { ReviewsSearch } from "./search";
+import { useYourClasses } from "./to-review";
+
+// Reviews while our own pages are off (docs/PRODUCT-MODEL.md §3, "/reviews";
+// the owner, Dec 9: "Make Reviews a thin page inside Terpsicle"): one
+// reading page in the frame, so the purple tab no longer leaves the app. It
+// hosts no review text and writes nothing (the owner's 10/5 point: no pages
+// of our own that just redisplay PlanetTerp). A search over instructors and
+// courses, the classes you took, and the most reviewed instructors, each a
+// way out to read or write on PlanetTerp.
+
+/** How many of the most reviewed show. */
+const MOST_SHOWN = 8;
+
+/** The no-reviews-written set: on PlanetTerp, nothing here knows yours. */
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * A row's one action, a way out to PlanetTerp, is the whole row (RULES C5):
+ * its words are the link, stretched over the row, and "On PlanetTerp ↗" at
+ * its end says where it goes (review of the thin page: only the small
+ * trailing words worked, 575px from the name).
+ */
+function OutRow({
+  href,
+  label,
+  secondary,
+  children,
+}: {
+  href: string;
+  label: string;
+  secondary: string;
+  children: ReactNode;
+}) {
+  return (
+    <ListRow
+      as="li"
+      className="relative px-0 hover:bg-hover"
+      secondary={secondary}
+      trail={
+        <span
+          aria-hidden="true"
+          className="inline-flex shrink-0 items-center gap-1 text-muted text-xs"
+        >
+          On PlanetTerp
+          <OutsideArrow className="size-3" />
+        </span>
+      }
+    >
+      <WithTooltip label="Opens in a new tab">
+        <a
+          href={href}
+          {...OUTSIDE_TAB}
+          aria-label={`${label} on PlanetTerp`}
+          className={ROW_LINK}
+        >
+          {children}
+        </a>
+      </WithTooltip>
+    </ListRow>
+  );
+}
+
+function YourClasses() {
+  const rows = useYourClasses(NONE);
+  // Nothing to say until it's known, and nothing at all with none: the
+  // section is for the classes you took, not a prompt.
+  if (rows === null || rows.length === 0) return null;
+  return (
+    <PageSection title="Your classes">
+      <ul aria-label="Your classes">
+        {rows.map((r) => {
+          const who = r.instructor;
+          const href =
+            r.id !== null ? planetTerpUrl(r.id) : planetTerpCourseUrl(r.course);
+          const label = who
+            ? `Reviews of ${who} in ${r.course}`
+            : `Reviews of ${r.course}`;
+          return (
+            <OutRow
+              key={`${r.course}|${who ?? ""}|${r.termId}`}
+              href={href}
+              label={label}
+              secondary={termLabel(r.termId)}
+            >
+              {who ? (
+                <>
+                  {who} <span className="text-muted">in</span>{" "}
+                  <span className="ident">{r.course}</span>
+                </>
+              ) : (
+                <span className="ident">{r.course}</span>
+              )}
+            </OutRow>
+          );
+        })}
+      </ul>
+    </PageSection>
+  );
+}
+
+export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
+  useEffect(() => {
+    void initAnalytics();
+    track("reviews_page_viewed", { page: "home" });
+  }, []);
+  const most = data.mostReviewed.slice(0, MOST_SHOWN);
+  return (
+    <div className="flex min-h-dvh flex-col bg-bg text-fg">
+      <div className="sticky top-0 z-20 bg-bg">
+        <SiteHeader />
+      </div>
+      <ProductPage width="reading" className="gap-6">
+        <PageHeader
+          title="Reviews"
+          status={
+            <span>
+              Ratings, reviews and grades are{" "}
+              <WithTooltip label="PlanetTerp, in a new tab">
+                <a
+                  href={PLANETTERP_HOME}
+                  {...OUTSIDE_TAB}
+                  className="text-fg underline underline-offset-2"
+                >
+                  PlanetTerp's
+                  <OutsideArrow className="ml-0.5 inline size-3 align-[-1px]" />
+                </a>
+              </WithTooltip>
+            </span>
+          }
+        />
+        <ReviewsSearch variant="page" outside />
+        <YourClasses />
+        {most.length > 0 ? (
+          <PageSection title="Most reviewed">
+            <ul aria-label="Most reviewed">
+              {most.map(([slug, name, count, rating]) => (
+                <OutRow
+                  key={slug}
+                  href={planetTerpUrl(slug)}
+                  label={`Reviews of ${name}`}
+                  secondary={
+                    rating === null
+                      ? `${count} reviews`
+                      : `${count} reviews · ${rating.toFixed(1)} rating`
+                  }
+                >
+                  {name}
+                </OutRow>
+              ))}
+            </ul>
+          </PageSection>
+        ) : null}
+      </ProductPage>
+    </div>
+  );
+}

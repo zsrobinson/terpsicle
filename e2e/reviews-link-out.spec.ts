@@ -4,11 +4,9 @@ import { lowerPlanDrawer } from "./plan-drawer";
 import { raiseDrawer } from "./sidebar";
 import { liveToasts } from "./toasts";
 
-// Reviews as production has it once our pages are off (docs/decisions.md,
-// "Reviews link out to PlanetTerp"): the purple tab keeps its place among
-// the five and opens PlanetTerp in a new tab, with an arrow and a tooltip
-// saying so; the phone's tab bar, the product menu and the marketing page
-// do the same. Schedule's reviews preview is PlanetTerp's, credited, with
+// Reviews as production has it while our pages are off: the purple tab
+// opens the thin page in the frame (the owner, Dec 9), whose rows lead to
+// PlanetTerp; the marketing page says it's PlanetTerp's. Schedule's reviews preview is PlanetTerp's, credited, with
 // its ways out; Plan's course menu and Home's "To review"
 // rows open PlanetTerp, and a row has its own Dismiss. Mock mode keeps our
 // pages on so their code keeps running, so this spec answers /api/me with
@@ -37,7 +35,6 @@ test.afterEach(() => {
 });
 
 const PLANETTERP = "https://planetterp.com";
-const TOOLTIP = "Reviews on PlanetTerp. Opens in a new tab.";
 
 /** A link to PlanetTerp that opens a new tab with no handle back. */
 async function linksOut(link: ReturnType<Page["getByRole"]>) {
@@ -47,7 +44,7 @@ async function linksOut(link: ReturnType<Page["getByRole"]>) {
   await expect(link.locator("[data-outside-arrow]")).toBeVisible();
 }
 
-test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
+test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp", async ({
   page,
   isMobile,
 }) => {
@@ -57,25 +54,33 @@ test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
   await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/schedule");
   const tabs = page.getByRole("navigation", { name: "Products" });
-  const reviews = tabs.getByRole("link", { name: "Reviews on PlanetTerp" });
-  await linksOut(reviews);
-  // The rest are still our own pages.
-  await expect(tabs.getByRole("link", { name: "Chat" })).toHaveAttribute(
-    "href",
-    "/chat",
-  );
-
-  await reviews.hover();
-  await expect(page.getByRole("tooltip")).toHaveText(TOOLTIP);
-  const opened = page.waitForEvent("popup");
+  // The owner, Dec 9: "Make Reviews a thin page inside Terpsicle". No tab
+  // leaves the app.
+  const reviews = tabs.getByRole("link", { name: "Reviews", exact: true });
+  await expect(reviews).toHaveAttribute("href", "/reviews");
+  await expect(reviews.locator("[data-outside-arrow]")).toHaveCount(0);
   await reviews.click();
-  const popup = await opened;
-  await expect(popup).toHaveURL(`${PLANETTERP}/`);
-  // This page stays where it was.
-  await expect(page).toHaveURL(/\/schedule/);
+  await expect(page).toHaveURL(/\/reviews$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Reviews" }),
+  ).toBeVisible();
+
+  // It hosts no review text: each row is a way out to PlanetTerp.
+  const most = page.getByRole("list", { name: "Most reviewed" });
+  const out = most.getByRole("link", { name: /on PlanetTerp$/ }).first();
+  await expect(out).toHaveAttribute(
+    "href",
+    /^https:\/\/planetterp\.com\/professor\//,
+  );
+  await expect(out).toHaveAttribute("target", "_blank");
+  await expect(out).toHaveAttribute("rel", "noopener noreferrer");
+  // The whole row is the link (C5); its end says where, with the arrow.
+  await expect(
+    most.getByRole("listitem").first().locator("[data-outside-arrow]"),
+  ).toBeVisible();
 
   // A page without the sidebar keeps the bar's product menu where its tabs
-  // don't fit, and the menu says where it goes.
+  // don't fit; its Reviews stays in the app too.
   await page.setViewportSize({ width: 900, height: 800 });
   await page.goto("/privacy");
   await pageHydrated(page);
@@ -85,8 +90,8 @@ test("the sidebar's Reviews opens PlanetTerp in a new tab", async ({
     .first()
     .click();
   const item = page.getByRole("menuitem", { name: /^Reviews/ });
-  await expect(item).toContainText("On PlanetTerp");
-  await linksOut(item);
+  await expect(item).toHaveAttribute("href", "/reviews");
+  await expect(item).not.toContainText("On PlanetTerp");
 });
 
 test("a phone reaches PlanetTerp's reviews from Home", async ({

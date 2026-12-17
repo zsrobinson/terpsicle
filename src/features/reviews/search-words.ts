@@ -14,6 +14,12 @@ export interface SearchBoxProps {
   onPicked?: () => void;
   /** The stand-in had focus: take it over. */
   autoFocus?: boolean;
+  /**
+   * While our Reviews pages are off (the thin `/reviews`): a result opens
+   * its PlanetTerp page in a new tab, wearing the way-out arrow, and there's
+   * no "every result" row (that page is ours).
+   */
+  outside?: boolean;
 }
 
 export const SEARCH_LABEL = "Search instructors and courses";

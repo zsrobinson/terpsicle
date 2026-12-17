@@ -50,7 +50,9 @@ interface Row extends TookHere {
  * Your classes, with their instructors' ids; `reviewed` leaves out those
  * you've reviewed. Null until it's worked out (or while waiting).
  */
-function useYourClasses(reviewed: ReadonlySet<string> | null): Row[] | null {
+export function useYourClasses(
+  reviewed: ReadonlySet<string> | null,
+): Row[] | null {
   const taken = useClassesTaken();
   const [rows, setRows] = useState<Row[] | null>(null);
   const keys = reviewed ? [...reviewed].sort().join("|") : null;

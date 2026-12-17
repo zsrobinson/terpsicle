@@ -287,7 +287,7 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     ).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
   });
 
-  test("sends Reviews to PlanetTerp while our pages are off", async ({
+  test("keeps Reviews in the app while our pages are off: the thin page", async ({
     page,
   }) => {
     await page.route("**/api/me", async (route) => {
@@ -297,12 +297,14 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       await route.fulfill({ response, json });
     });
     // Wherever Reviews is reached: its tab where the products show named,
-    // and the product menu's item where the menu stands for them.
+    // and the product menu's item where the menu stands for them. No tab
+    // leaves the app (the owner, Dec 9: "Make Reviews a thin page inside
+    // Terpsicle").
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/home");
     const reviews = products(page).getByRole("link", { name: /^Reviews/ });
-    await expect(reviews).toHaveAttribute("href", /planetterp\.com/);
-    await expect(reviews).toHaveAttribute("target", "_blank");
+    await expect(reviews).toHaveAttribute("href", "/reviews");
+    await expect(reviews).not.toHaveAttribute("target", "_blank");
     // Narrow enough for Home's bar to fold them (review round 16: by its
     // room, not a fixed width).
     await page.setViewportSize({ width: 860, height: 900 });
@@ -311,8 +313,8 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     const item = page
       .getByRole("menu")
       .getByRole("menuitem", { name: /^Reviews/ });
-    await expect(item).toHaveAttribute("href", /planetterp\.com/);
-    await expect(item).toHaveAttribute("target", "_blank");
+    await expect(item).toHaveAttribute("href", "/reviews");
+    await expect(item).not.toHaveAttribute("target", "_blank");
   });
 });
 

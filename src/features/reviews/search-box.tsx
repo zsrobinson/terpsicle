@@ -5,10 +5,16 @@ import { ArrowRight } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { courseSlug, instructorSlug } from "~/core/reviews";
 import type { CourseCode, InstructorId } from "~/core/schema";
+import {
+  PLANETTERP_HOME,
+  planetTerpCourseUrl,
+  planetTerpUrl,
+} from "~/core/schema/keys";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { searchKeyWords } from "~/lib/shortcuts";
 import { InlineError } from "~/ui/inline-error";
 import { SearchField } from "~/ui/input";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { POPUP_CARD, POPUP_LAYER, POPUP_MOTION, POSITIONER } from "~/ui/popup";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -122,6 +128,15 @@ function useHits(query: string, wanted: boolean) {
 }
 
 /** Where a hit goes, as the router's link props. */
+/** A result's page on PlanetTerp, for the thin `/reviews` (`outside`). */
+function hitOutside(hit: Hit): string {
+  return hit.kind === "instructor"
+    ? planetTerpUrl(hit.id)
+    : hit.kind === "course"
+      ? planetTerpCourseUrl(hit.code)
+      : PLANETTERP_HOME;
+}
+
 function hitLink(hit: Hit) {
   return hit.kind === "instructor"
     ? ({
@@ -143,6 +158,7 @@ export function SearchBox({
   inputRef,
   onPicked,
   autoFocus = false,
+  outside = false,
 }: SearchBoxProps) {
   const [query, setQuery] = useState(initialQuery);
   // Typed into before this code came: carry on, results open.
@@ -150,7 +166,14 @@ export function SearchBox({
   const [wanted, setWanted] = useState(initialQuery !== "");
   const phone = useIsMobile();
   const navigate = useNavigate();
-  const { groups, status, lists } = useHits(query, wanted);
+  const hits = useHits(query, wanted);
+  const { status, lists } = hits;
+  // Outside, every result is a way out: no row for our own results page.
+  const groups = outside
+    ? hits.groups
+        .map((g) => ({ ...g, items: g.items.filter((h) => h.kind !== "all") }))
+        .filter((g) => g.items.length > 0)
+    : hits.groups;
   const typed = query.trim();
   const inline = variant === "sheet";
   const anchor = useRef<HTMLDivElement>(null);
@@ -168,10 +191,17 @@ export function SearchBox({
   const go = (hit: Hit) => {
     setOpen(false);
     onPicked?.();
-    void navigate(hitLink(hit));
+    if (outside) window.open(hitOutside(hit), "_blank", "noopener,noreferrer");
+    else void navigate(hitLink(hit));
   };
   /** A pick: the router's move, unless a modifier asks the browser for a tab. */
   const pick = (hit: Hit) => (event: MouseEvent<HTMLElement>) => {
+    // A way out is the link's own: the browser opens its tab.
+    if (outside) {
+      setOpen(false);
+      onPicked?.();
+      return;
+    }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     event.preventDefault();
@@ -214,7 +244,13 @@ export function SearchBox({
                   key={hitKey(hit)}
                   value={hit}
                   onClick={pick(hit)}
-                  render={<Link {...hitLink(hit)} />}
+                  render={
+                    outside ? (
+                      <a href={hitOutside(hit)} {...OUTSIDE_TAB} />
+                    ) : (
+                      <Link {...hitLink(hit)} />
+                    )
+                  }
                   className={cn(
                     "flex min-h-9 w-full select-none items-center gap-2 px-2 py-1.5 text-left outline-none data-highlighted:bg-hover max-md:min-h-11",
                     RADIUS.row,
@@ -222,6 +258,9 @@ export function SearchBox({
                   )}
                 >
                   <HitRow hit={hit} />
+                  {outside ? (
+                    <OutsideArrow className="ml-auto size-3 shrink-0 text-muted" />
+                  ) : null}
                 </Autocomplete.Item>
               )}
             </Autocomplete.Collection>

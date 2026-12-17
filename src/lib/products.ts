@@ -79,14 +79,15 @@ export function listedProducts(
 }
 
 /**
- * Where a product's tab goes: its own page, or, for Reviews while our pages
- * are off, PlanetTerp in a new tab. The page you're on always stays itself
- * (an author's /reviews/mine).
+ * Where a product's tab goes: its own page. Reviews is one too, our pages
+ * on or off: off, `/reviews` is the thin page in the frame, whose rows lead
+ * to PlanetTerp (the owner, Dec 9: "Make Reviews a thin page inside
+ * Terpsicle"), so no tab leaves the app.
  */
 export function productLink(
   product: Product,
-  flags: { reviewsPages: boolean },
-  current: ProductId | null,
+  _flags: { reviewsPages: boolean },
+  _current: ProductId | null,
 ):
   | { href: string; outside: false }
   | {
@@ -95,7 +96,5 @@ export function productLink(
       hint: string;
       tooltip: string;
     } {
-  if ("outside" in product && !flags.reviewsPages && current !== product.id)
-    return { ...product.outside, outside: true };
   return { href: product.to, outside: false };
 }

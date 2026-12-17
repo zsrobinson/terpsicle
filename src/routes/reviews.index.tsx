@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReviewsHomeSearchSchema } from "~/core/schema";
 import { reviewsHomeHead } from "~/core/seo";
+import { useAccount } from "~/features/auth/account-store";
 import { ReviewsHomePage } from "~/features/reviews/home-page";
 import { loadReviewsHome } from "~/features/reviews/page-data";
+import { ReviewsThinPage } from "~/features/reviews/thin-page";
 import { routeHead } from "~/lib/route-head";
 
 // Terpsicle Reviews (V2.md §1.1): find a course, or one of your classes.
@@ -25,5 +27,9 @@ export const Route = createFileRoute("/reviews/")({
 function ReviewsHomeRoute() {
   const data = Route.useLoaderData();
   const { q } = Route.useSearch();
+  // While our pages are off, the tab's page is the thin one in the frame
+  // (docs/decisions.md, "Reviews is a thin page in the frame").
+  const pages = useAccount((s) => s.flags.reviewsPages);
+  if (!pages) return <ReviewsThinPage data={data} />;
   return <ReviewsHomePage data={data} q={q ?? ""} />;
 }
