@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Mark } from "~/components/brand/mark";
 import { defaultFirstTerm } from "~/core/four-year/terms";
 import type { IsoDate } from "~/core/schema";
-import { useAccount } from "~/features/auth/account-store";
 import { EmptyExample } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { createDocForImport, createEmptyDoc } from "./actions";
@@ -33,19 +32,15 @@ export function PlanFirstVisit({
   nav: PlanNav;
 }) {
   const [first, setFirst] = useState(() => defaultFirstTerm(today));
-  // Signed in, the plan syncs (V3 §2.4): "in this browser" would be wrong.
-  const signedIn = useAccount((s) => s.status === "signed-in");
   return (
     <>
       <EmptyState
         headingLevel={1}
         mark={<Mark id="plan" size={40} />}
         title="Start your four-year plan"
-        line={
-          signedIn
-            ? "Lay out every semester and watch your credits add up to 120, saved to your account."
-            : "Lay out every semester and watch your credits add up to 120, saved in this browser with nothing to sign up for."
-        }
+        // What to do, not a pitch (PRODUCT-MODEL §4 rule 11; review, final
+        // round: "watch your credits add up" read as a sales line).
+        line="Start an empty plan, or import your transcript to fill in what you've taken."
         primary={{
           // Empty semesters, and Search to fill them: sample plans are gone
           // (the owner, Dec 9: "i'd rather you scrap it").

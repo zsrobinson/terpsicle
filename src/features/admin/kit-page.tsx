@@ -450,7 +450,7 @@ function PageParts() {
               <EmptyState
                 mark={<Mark id="plan" size={40} />}
                 title="Start your four-year plan"
-                line="Lay out every semester and watch your credits add up to 120, saved in this browser with nothing to sign up for."
+                line="Start an empty plan, or import your transcript to fill in what you've taken."
                 primary={{ label: "Start from a sample", to: "/plan" }}
                 secondary={{ label: "Import your transcript", to: "/plan" }}
               >
