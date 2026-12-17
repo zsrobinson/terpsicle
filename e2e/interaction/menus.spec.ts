@@ -217,13 +217,7 @@ test("every menu in Plan is one column of labels", {
   tag: "@critical",
 }, async ({ page }) => {
   await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click({ timeout: 20_000 });
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   const bar = page.locator('[data-slot="app-bar"]');
   await bar
     .getByRole("button", { name: /My plan/ })
@@ -281,13 +275,7 @@ test("Plan's course menu is one column with Reviews on PlanetTerp", {
     await route.fulfill({ response, json });
   });
   await page.goto("/plan");
-  await page
-    .getByRole("button", { name: "Start from a sample", exact: true })
-    .click({ timeout: 20_000 });
-  await page
-    .getByRole("button", { name: "Computer Science", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Use this sample" }).click();
+  await page.goto("/plan?demo=1");
   await courseMenu(page);
   await expect(
     page.getByRole("menuitem", { name: "Reviews on PlanetTerp" }),

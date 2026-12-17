@@ -568,13 +568,7 @@ for (const [name, setup] of [
     "Plan's, its count arriving",
     async (page: Page) => {
       await page.goto("/plan");
-      await page
-        .getByRole("button", { name: "Start from a sample", exact: true })
-        .click({ timeout: LOAD });
-      await page
-        .getByRole("button", { name: "Computer Science", exact: true })
-        .click();
-      await page.getByRole("button", { name: "Use this sample" }).click();
+      await page.goto("/plan?demo=1");
       await expect(page.getByTestId("plan-credits")).toHaveText("104 of 120", {
         timeout: LOAD,
       });

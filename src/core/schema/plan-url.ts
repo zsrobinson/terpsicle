@@ -25,16 +25,14 @@ function param<T extends z.ZodType<unknown, string>>(schema: T) {
 
 /**
  * Where Plan is: the three tools on its rail (Progress, Search, Problems,
- * as Schedule's first three), then Samples, a panel view opened from the
- * first visit and the plan's menu, and Import, a reading page of its own
- * (docs/PRODUCT-MODEL.md §2.1, the rail test). Samples is `templates` in
- * code (CONTEXT.md, "Template").
+ * as Schedule's first three), then Import, a reading page of its own
+ * (docs/PRODUCT-MODEL.md §2.1, the rail test). Sample plans are gone (the
+ * owner, Dec 9: "i'd rather you scrap it").
  */
 export const PlanTabSchema = z.enum([
   "progress",
   "search",
   "problems",
-  "templates",
   "import",
 ]);
 export type PlanTab = z.infer<typeof PlanTabSchema>;
@@ -70,19 +68,14 @@ export const PlanSearchSchema = z.object({
   level: searchList(z.string().regex(/^[1-8]00$/)),
   /** What's typed in Search; written with `replace` as you type. */
   q: param(z.string().max(100)),
+  /**
+   * `/plan?demo=1`, as the scheduler's: a browser with no plan gets the
+   * Computer Science plan, for demos and tests, and the param goes. No
+   * page links to it (sample plans are gone, the owner, Dec 9).
+   */
+  demo: param(z.literal("1")),
 });
 export type PlanSearch = z.infer<typeof PlanSearchSchema>;
-
-/**
- * Samples' own param (`/plan/samples?sample=cmsc-2026`): the sample picked,
- * which the semesters preview as ghosts until "Use this sample". `empty` is
- * Empty semesters. Only on Samples' route, so it never rides along to
- * another view.
- */
-export const PlanSamplesSearchSchema = z.object({
-  sample: param(z.string().regex(/^[a-z0-9-]{1,40}$/)),
-});
-export type PlanSamplesSearch = z.infer<typeof PlanSamplesSearchSchema>;
 
 /**
  * `/plan/shared?plan=1.…`: a four-year plan someone shared, read-only
