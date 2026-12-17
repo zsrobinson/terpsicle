@@ -433,7 +433,11 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
       // "Spring 2027's seats as of Sep 24 at 10:30 PM" here).
       seatsFoot={
         facts.term && facts.seatsAsOf ? (
-          <SeatsFreshnessRow termId={facts.term.id} course={code} />
+          <SeatsFreshnessRow
+            termId={facts.term.id}
+            course={code}
+            asOf={facts.seatsAsOf}
+          />
         ) : null
       }
       wrapFacts={(card) =>
