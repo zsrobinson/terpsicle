@@ -367,7 +367,16 @@ export function AppBar({
         // so the start's free room is left of it and a late count still
         // comes in at the start's free end, moving nothing (L6).
         data-bar-end=""
-        className={cn("flex shrink-0 items-center gap-2", GLIDE_GROUP)}
+        className={cn(
+          "flex shrink-0 items-center gap-2",
+          GLIDE_GROUP,
+          // Shown once its last part has arrived: the page streams, and a
+          // first frame painted mid-stream drew the end short (Feedback, the
+          // bell, no account yet) and then grew it leftward (CI's Screens,
+          // now and then). Until its end marker is in, it keeps its place
+          // unseen; nothing moves.
+          "[&:not(:has(>[data-bar-end-done]))]:invisible",
+        )}
       >
         <GlideFill deep />
         {arriving ? (
@@ -414,6 +423,8 @@ export function AppBar({
             tabbed={tabbed}
           />
         </div>
+        {/* The end marker the bar's end waits for (above). */}
+        <span data-bar-end-done="" aria-hidden="true" className="hidden" />
       </div>
     </header>
   );
