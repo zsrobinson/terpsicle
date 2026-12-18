@@ -72,7 +72,7 @@ export function TabBarItem({
     );
   return (
     // The current tab says its name beside its mark: a tooltip there would
-    // only repeat it (docs/RULES.md, K3).
+    // only repeat it (docs/RULES.md).
     <WithTooltip label={tooltip} side="top" disabled={current}>
       <Link
         to={to}

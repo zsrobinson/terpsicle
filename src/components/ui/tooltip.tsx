@@ -366,7 +366,7 @@ const CONTROLS =
 const LABELS = "label, legend, [data-label]";
 
 /**
- * The region a trigger's tooltip stays in (docs/RULES.md, K3): the sidebar
+ * The region a trigger's tooltip stays in (docs/RULES.md): the sidebar
  * it sits in. Its resize handle is the sidebar's edge, not its content: its
  * tooltip sits over the canvas as before.
  */
@@ -510,7 +510,7 @@ function WithTooltip({
   anchor?: string;
   /**
    * Opens only while its control shows no words of its own (an icon, where
-   * the panel is narrow) or they're cut short (docs/RULES.md, K3): an
+   * the panel is narrow) or they're cut short (docs/RULES.md): an
    * instructor's "Reviews" says what it is wherever its word shows.
    */
   wordless?: boolean;
@@ -531,7 +531,7 @@ function WithTooltip({
   const triggerRef = React.useRef<HTMLElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
   // In a region (the sidebar), a tooltip stays inside it and sits where it
-  // covers none of its controls (docs/RULES.md, K3): Base UI places it
+  // covers none of its controls (docs/RULES.md): Base UI places it
   // first, unseen, then it moves to the first place that covers nothing.
   // The "Offered" fact's sat over the course's Remove and Bookmark and ran
   // over the rail (review round 7).
@@ -619,7 +619,7 @@ function WithTooltip({
     >
       {/* `data-tooltip`: its words, when they're words, so
           e2e/tooltips.spec.ts can find an icon without one and a tooltip
-          that only repeats its control's own words (docs/RULES.md, K3).
+          that only repeats its control's own words (docs/RULES.md).
           `data-shortcut`: holding ⌘ draws it over the control
           (~/features/keys/key-badges). */}
       <TooltipTrigger

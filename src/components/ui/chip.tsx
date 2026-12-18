@@ -92,7 +92,7 @@ export function ChipCheck({ on }: { on: boolean }) {
 /**
  * A chip's own icon, which turns into the check when it's on: one 16px box
  * either way, so the chip holds no blank room for a check it doesn't show
- * and doesn't change size as it toggles (docs/RULES.md, R-C). The two
+ * and doesn't change size as it toggles (docs/RULES.md). The two
  * cross-fade on the quick token; Reduce Motion swaps them. Decorative, as
  * the check is.
  */
@@ -140,8 +140,8 @@ export function Chip({
   faces?: readonly ReactNode[];
 }) {
   // Every chip keeps the width it has when on, so turning it on or off
-  // never changes its size or moves the chips after it (docs/RULES.md,
-  // R-C): an unseen copy of its "on" face (check and medium words) sets
+  // never changes its size or moves the chips after it (docs/RULES.md):
+  // an unseen copy of its "on" face (check and medium words) sets
   // the width, and the face you see sits over it. With an icon, the check
   // takes the icon's box, so that copy only holds the medium words' few
   // pixels.
