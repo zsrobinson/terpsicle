@@ -264,14 +264,13 @@ export function HomeCourseLink({
         termId={termId}
         onClick={() => homeLinkClicked("schedule")}
         // From a tablet up, one line: the title cut short. A phone has no
-        // room for that, so there it's running text, dot, code and title
-        // wrapping onto a second line. The title comes with the catalog,
-        // after the row is drawn, so the row holds both lines from the
-        // start and the title fills them without moving anything under it.
+        // room beside the code, so there the title takes the line under it,
+        // its whole width. It comes with the catalog, after the row is
+        // drawn, so that line is held from the start and nothing under the
+        // row moves when it fills.
         className={cn(
           stretch && ROW_LINK,
-          "min-w-0 max-md:line-clamp-2 md:flex md:items-center md:gap-2",
-          title !== undefined && "max-md:min-h-12",
+          "min-w-0 max-md:block md:flex md:items-center md:gap-2",
         )}
       >
         <CourseDot
@@ -281,16 +280,15 @@ export function HomeCourseLink({
         <span
           className={cn(
             "ident font-semibold md:shrink-0",
-            title && "max-md:mr-1.5",
             muted ? "text-muted" : "text-fg",
           )}
         >
           {code}
         </span>
-        {title ? (
+        {title !== undefined ? (
           <span
             className={cn(
-              "md:min-w-0 md:truncate",
+              "truncate max-md:block max-md:min-h-6 md:min-w-0",
               muted ? "text-muted" : "text-fg",
             )}
           >

@@ -308,8 +308,17 @@ function ClassRow({
           {` · ${kind.long}`}
         </span>
       }
-      trail={<StatusTag status={status} />}
+      // On a phone the tag sits on the code's line, so the title under it
+      // has the row's whole width.
+      trail={
+        <span className="max-md:hidden">
+          <StatusTag status={status} />
+        </span>
+      }
     >
+      <span className="float-right ml-2 md:hidden">
+        <StatusTag status={status} />
+      </span>
       <HomeCourseLink
         code={c.courseCode}
         termId={termId}
