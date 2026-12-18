@@ -69,7 +69,7 @@ export function RouteMap({ connection }: { connection: Connection }) {
     <div
       className={cn(
         "relative aspect-[8/5] w-full overflow-hidden border border-hairline bg-panel",
-        RADIUS.inset,
+        RADIUS.container,
       )}
     >
       {!geometry ? (

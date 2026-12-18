@@ -119,9 +119,9 @@ describe("PageHeader at panel size", () => {
     expect(h2.parentElement).toHaveClass("min-h-9");
   });
 
-  it("is one line when inline, with no room kept under the title", async () => {
+  it("is one line with oneLine, with no room kept under the title", async () => {
     renderInRouter(
-      <PageHeader size="panel" inline title="Everyone" status="CMSC351" />,
+      <PageHeader size="panel" oneLine title="Everyone" status="CMSC351" />,
     );
     const h2 = await screen.findByRole("heading", { level: 2 });
     expect(h2.parentElement).not.toHaveClass("min-h-9");

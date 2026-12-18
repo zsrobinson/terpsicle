@@ -205,27 +205,19 @@ describe("the Courses tab's four-year line", () => {
     await waitFor(() => expect(line).toHaveTextContent("aren't here"));
   });
 
-  it("links to the term in Plan", async () => {
-    await saveFourYear(COLUMN);
-    const { sidebar } = await renderPlanTab([panels], "courses");
-    const link = await within(sidebar).findByRole("link", {
-      name: "View four-year plan",
-    });
-    expect(link).toHaveAttribute("href", `/plan?semester=${TEST_TERM_ID}`);
-  });
-
-  it("follows the four-year plan as it changes in another tab", async () => {
+  it("says nothing once the schedule has them all, and follows the four-year plan as it changes in another tab", async () => {
     await saveFourYear([aFourYearEntry({ id: "entry_one", code: "CMSC351" })]);
     const { sidebar } = await renderPlanTab([panels], "courses");
-    const line = await within(sidebar).findByTestId("four-year-line");
-    expect(line).not.toHaveTextContent("aren't here");
+    await screen.findByTestId("course-row-CMSC351");
+    await settle();
+    expect(within(sidebar).queryByTestId("four-year-line")).toBeNull();
     await act(() => saveFourYear(COLUMN));
-    await waitFor(() =>
-      expect(line).toHaveTextContent("MATH141 and CMSC216 aren't here."),
-    );
+    expect(
+      await within(sidebar).findByTestId("four-year-line"),
+    ).toHaveTextContent("MATH141 and CMSC216 aren't here.");
   });
 
-  it("on a term Testudo has dropped, only links back to Plan", async () => {
+  it("on a term Testudo has dropped, offers nothing to add", async () => {
     await fourYearLinkDb().fourYear.put(
       aFourYear({
         entries: [
@@ -239,35 +231,41 @@ describe("the Courses tab's four-year line", () => {
     );
     const { sidebar } = await renderPlanTab([panels], "courses");
     act(() => useUi.getState().setLastTermId(archivedFixtureTermId));
-    const link = await within(sidebar).findByRole("link", {
+    await settle();
+    expect(within(sidebar).queryByTestId("four-year-line")).toBeNull();
+  });
+});
+
+describe("the schedule's menu", () => {
+  type User = Awaited<ReturnType<typeof renderPlanTab>>["user"];
+  const openMenu = async (user: User) => {
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Schedule A" }),
+    );
+    return screen.findByRole("menu");
+  };
+
+  it("links to the term in Plan", async () => {
+    await saveFourYear(COLUMN);
+    const { user } = await renderPlanTab([panels], "courses");
+    const link = await within(await openMenu(user)).findByRole("menuitem", {
       name: "View four-year plan",
     });
-    expect(link).toHaveAttribute(
-      "href",
-      `/plan?semester=${archivedFixtureTermId}`,
-    );
-    expect(within(sidebar).getByTestId("four-year-line")).not.toHaveTextContent(
-      "aren't here",
-    );
+    expect(link).toHaveAttribute("href", `/plan?semester=${TEST_TERM_ID}`);
   });
 
-  it("stays out of the way without a four-year plan while Plan isn't listed", async () => {
-    const { sidebar } = await renderPlanTab([panels], "courses");
+  it("has no way to Plan without a four-year plan while Plan isn't listed", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    const menu = await openMenu(user);
     await settle();
-    await screen.findByTestId("course-row-CMSC351");
-    expect(within(sidebar).queryByTestId("four-year-line")).toBeNull();
-    // Once Plan is on, "View four-year plan" is the way in.
+    const way = { name: "View four-year plan" };
+    expect(within(menu).queryByRole("menuitem", way)).toBeNull();
     act(() =>
       useAccount.setState({
         flags: { ...useAccount.getState().flags, plan: true },
       }),
     );
-    expect(
-      await within(sidebar).findByRole("link", { name: "View four-year plan" }),
-    ).toBeInTheDocument();
-    expect(within(sidebar).getByTestId("four-year-line")).not.toHaveTextContent(
-      "four-year plan:",
-    );
+    expect(await within(menu).findByRole("menuitem", way)).toBeVisible();
   });
 });
 

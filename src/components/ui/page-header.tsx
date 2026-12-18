@@ -143,6 +143,7 @@ export function PageHeader({
   eyebrow,
   lead,
   inline = false,
+  oneLine = false,
   className,
 }: {
   title: ReactNode;
@@ -161,11 +162,16 @@ export function PageHeader({
    */
   lead?: ReactNode;
   /**
+   * `panel` only: the status after the title on its line, not under it. The
+   * title is cut first: a long name is said elsewhere, its facts nowhere.
+   */
+  inline?: boolean;
+  /**
    * `panel` only: a one-line header, for a product with no tools to switch
    * (Chat, in all of its panels, so their titles share a line). The status
    * comes after the title and is cut first, and no room is kept under them.
    */
-  inline?: boolean;
+  oneLine?: boolean;
   className?: string;
 }) {
   if (size === "display")
@@ -213,24 +219,32 @@ export function PageHeader({
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
           {/* The title over its status line's room (20 + 16px), held with a
-              status or without: the title sits on one line in every panel,
-              so switching tools never moves it. */}
+              status under it, beside it or none: the title sits on one line
+              in every panel, so switching tools never moves it. */}
           <div
             className={cn(
               "min-w-0 flex-1",
-              inline ? "flex items-baseline gap-2" : "min-h-9",
+              !oneLine && "min-h-9",
+              (inline || oneLine) && "flex items-baseline gap-2",
             )}
           >
             <h2
               className={cn(
                 "emph-title truncate text-base leading-5",
-                inline && "max-w-full shrink-0",
+                oneLine ? "max-w-full shrink-0" : "min-w-0",
               )}
             >
               {title}
             </h2>
             {status ? (
-              <div className="emph-meta min-w-0 truncate">{status}</div>
+              <div
+                className={cn(
+                  "emph-meta truncate",
+                  inline ? "max-w-full shrink-0" : "min-w-0",
+                )}
+              >
+                {status}
+              </div>
             ) : null}
           </div>
           {actions}

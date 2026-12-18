@@ -29,4 +29,14 @@ describe("MessageText", () => {
     );
     expect(tnum).toEqual(["18 min", "10:50am"]);
   });
+
+  it("shows days short and reads them aloud in full", () => {
+    const { container } = render(
+      <MessageText message={[{ kind: "days", days: ["M", "W", "F"] }]} />,
+    );
+    expect(container.querySelector("[aria-hidden]")).toHaveTextContent(/^MWF$/);
+    expect(container.querySelector(".sr-only")).toHaveTextContent(
+      /^Monday, Wednesday, Friday$/,
+    );
+  });
 });

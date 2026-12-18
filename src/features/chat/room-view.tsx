@@ -373,7 +373,7 @@ export function RoomView({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        inline
+        oneLine
         back={compact ? back : undefined}
         title={room.name}
         status={
@@ -631,7 +631,7 @@ export function RoomSkeleton({ back }: { back?: BackTo }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         size="panel"
-        inline
+        oneLine
         back={back}
         title={
           <>

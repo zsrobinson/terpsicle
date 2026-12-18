@@ -92,9 +92,7 @@ test("drag on empty time to block it, and label it", async ({ page }) => {
   const popup = page.getByRole("dialog", { name: "New block" });
   await expect(popup).toBeVisible();
   await expect(popup).toContainText("Wed · 8am–");
-  await popup
-    .getByRole("textbox", { name: "Block label" })
-    .fill("Office hours");
+  await popup.getByRole("textbox", { name: "Name" }).fill("Office hours");
   await popup.getByRole("button", { name: "Add block" }).click();
 
   await expect(page.getByText('Added "Office hours"')).toBeVisible();

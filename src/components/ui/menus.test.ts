@@ -68,8 +68,8 @@ describe("menus", () => {
   // its visible twin is.
   it("each right-click menu has a visible twin", () => {
     const TWINS: Record<string, string> = {
-      // The row's ⋯ (RowMenu), and on a block the tool strip (block-tools).
-      "/src/features/courses/courses-panel.tsx": "RowMenu",
+      // The row's ⋯ (CourseMenu), and on a block the tool strip (block-tools).
+      "/src/features/courses/course-menu.tsx": "export function CourseMenu",
       // An item's ⋯ on its card or row (TaskMenu).
       "/src/features/todo/task-menu.tsx": "TaskMenuItems",
       // The hover toolbar: React, Reply, then ⋯ with the rest.

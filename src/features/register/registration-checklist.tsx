@@ -197,7 +197,6 @@ function Row({
         <ProblemLine
           phrases={overlaps}
           worst={overlaps.length > 0 ? "warning" : null}
-          checking={false}
           empty="No overlaps"
           quiet={done}
         />

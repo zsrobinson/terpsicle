@@ -25,17 +25,24 @@ export { GroupHeader, ListRow } from "~/ui/list-row";
 // section, then a group.
 
 /**
- * The 48px header at the top of a tab panel: a title, an optional muted line,
- * and actions. The page kit's `PageHeader` at panel size, under its old name.
+ * The 48px header at the top of a tab panel: a title, its facts after it or a
+ * muted line under it, and actions. The page kit's `PageHeader` at panel size.
  */
 export function PanelHeader({
   title,
   sub,
+  facts,
   right,
   lead,
 }: {
   title: ReactNode;
   sub?: ReactNode;
+  /**
+   * Counts after the title ("5 courses", "16 credits"), joined by " · ".
+   * A long title gives way to them; only where they alone outgrow the
+   * line does a fact go out of sight, whole and never cut ("16 cre…").
+   */
+  facts?: readonly ReactNode[];
   right?: ReactNode;
   /** A `BackButton` before the title, for a view that steps back in the panel. */
   lead?: ReactNode;
@@ -44,10 +51,28 @@ export function PanelHeader({
     <PageHeader
       size="panel"
       title={title}
-      status={sub}
+      inline={facts !== undefined}
+      status={facts?.length ? <HeaderFacts facts={facts} /> : sub}
       actions={right}
       lead={lead}
     />
+  );
+}
+
+function HeaderFacts({ facts }: { facts: readonly ReactNode[] }) {
+  return (
+    // One line of a wrapping row, the rest clipped. The first item, a
+    // zero-width space, makes the first fact wrap away too where even it
+    // doesn't fit.
+    <span className="flex h-4 flex-wrap overflow-hidden before:w-0 before:content-['\200b']">
+      {facts.map((fact, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: facts are positional
+        <span key={i} className="whitespace-pre">
+          {i > 0 ? " · " : null}
+          {fact}
+        </span>
+      ))}
+    </span>
   );
 }
 

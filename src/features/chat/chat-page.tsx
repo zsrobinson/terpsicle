@@ -514,7 +514,7 @@ function CourseRoom({
           <>
             <PageHeader
               size="panel"
-              inline
+              oneLine
               back={mobile ? backToList : undefined}
               title={<span className="ident">{courseCode}</span>}
             />
