@@ -44,7 +44,7 @@ test("anyone can find a course or an instructor and read their reviews", async (
   await page.goto("/reviews");
   await expect(
     page.getByRole("heading", {
-      name: "Terpsicle Reviews",
+      name: "Reviews",
       level: 1,
     }),
   ).toBeVisible();
