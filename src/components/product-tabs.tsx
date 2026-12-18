@@ -27,13 +27,12 @@ import { Mark } from "./brand/mark";
 // the old thing we had with all the icons and it depending on which you
 // hovered what was shown next to it").
 //
-// The tab under the pointer never moves: only what's to the right of a name
-// shifts, so a name already open to the left stays until the pointer leaves
-// the tabs. The tabs after it and the page's context move along in one piece
-// (`useContextFollows`), so a name never covers a word. The row keeps its
-// resting width in the bar (`Rest`), so nothing is laid out again: not the
-// schedule tabs, nor the bar's end. No tooltip: the name that opens is what
-// one would say (docs/RULES.md §7).
+// The tab under the pointer never moves: only tabs to the right of a name
+// shift, so a name already open to the left stays until the pointer leaves
+// the tabs. And nothing outside them moves either (docs/RULES.md §1): the
+// row keeps its resting width (`Rest`) and an open name lies over the page's
+// context, which is masked out under it (`useContextCovered`). No tooltip:
+// the name that opens is what one would say (docs/RULES.md §7).
 
 const ORDER: readonly ProductId[] = PRODUCTS.map((p) => p.id);
 
@@ -51,7 +50,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   const show = (id: ProductId) => setOpen((was) => openNames(ORDER, was, id));
   const nav = useRef<HTMLElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
-  useContextFollows(nav, tabs);
+  useContextCovered(nav, tabs);
 
   return (
     <nav
@@ -127,13 +126,12 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
 }
 
 /**
- * Slides the bar's context (./app-bar's `BarContext`) by what the open names
- * add to the tabs' width. The names' reveal is the one animation: its width
- * is read each frame after layout and before paint, so the two can't drift
- * apart, whatever the pointer does halfway. Two CSS transitions would: one
- * turned around mid-way keeps its own clock.
+ * Tells the bar's context (./app-bar's `CONTEXT_COVERED`) how far the open
+ * names reach over it. Read each frame of the names' reveal, after layout
+ * and before paint, so the mask's edge is the tabs' own, whatever the
+ * pointer does halfway.
  */
-function useContextFollows(
+function useContextCovered(
   nav: RefObject<HTMLElement | null>,
   tabs: RefObject<HTMLElement | null>,
 ) {
@@ -146,14 +144,19 @@ function useContextFollows(
     if (!row || !rest || !context || typeof ResizeObserver === "undefined")
       return;
     const observer = new ResizeObserver(() => {
-      const shift =
+      const open =
         row.getBoundingClientRect().width - rest.getBoundingClientRect().width;
-      context.toggleAttribute("data-shifted", shift > 0.1);
-      context.style.setProperty("--bar-shift", `${Math.max(0, shift)}`);
+      context.toggleAttribute("data-covered", open > 0.1);
+      context.style.setProperty("--names-open", `${Math.max(0, open)}`);
     });
     observer.observe(row);
     observer.observe(rest);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      // The tabs can go alone (a narrow scheduler's bar), with a name open.
+      context.removeAttribute("data-covered");
+      context.style.removeProperty("--names-open");
+    };
   }, [nav, tabs]);
 }
 

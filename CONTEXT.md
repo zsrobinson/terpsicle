@@ -238,7 +238,7 @@ Keeping a signed-in person's plans and four-year plans the same on every device.
 _Avoid_: sync slot, sync status (for the dot); the cloud (for Todo's sync)
 
 **Frame snapshot**:
-What this browser last drew in the frame (your initials, the scheduler's term, whether its sidebar was closed), kept in localStorage so the head script draws the bar at its final widths before the page's code runs. Code says `rememberFrame` (`src/lib/boot-hints.ts`).
+What this browser last drew in the frame (your initials, the scheduler's term, whether its sidebar was closed, whether this browser has a four-year plan), kept in localStorage so the head script draws the bar at its final widths before the page's code runs. Code says `rememberFrame` (`src/lib/boot-hints.ts`).
 
 **Data file**:
 The JSON file Settings' "Your data" downloads: your plans, four-year plans with grades, settings and, signed in, what only your account holds (Todo tasks, seat watches, notification settings, class chats and your messages, reviews). "Add a data file" brings one back without replacing anything. In copy: "Download your data", "Add a data file".

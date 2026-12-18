@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
@@ -55,6 +55,7 @@ function renderRoutes(path: string) {
     component: () => <p>Inner</p>,
   });
   const planLayout = page("/plan", {
+    component: () => <Outlet />,
     staticData: { pending: "plan" },
     loader: () => slow.wait,
   });
@@ -84,15 +85,11 @@ function renderRoutes(path: string) {
         loader: () => slow.wait,
         staticData: { pending: "none" },
       }),
-      page("/planned", {
-        staticData: { pending: "plan" },
-        loader: () => slow.wait,
-      }),
       planLayout.addChildren([
         createRoute({
           getParentRoute: () => planLayout,
           path: "/import",
-          staticData: { pending: "bar" },
+          staticData: { pending: "reading" },
           component: () => <p>Import</p>,
         }),
       ]),
@@ -216,19 +213,12 @@ describe("RoutePending", () => {
     expect(placeholder()).toBeNull();
   });
 
-  it("keeps Plan's rail's room where this browser has a plan, and none for its Import page", async () => {
-    // The spacer is CSS's to show (`data-boot-four-year`).
-    const spacer = () =>
-      document.querySelector('[class*="data-boot-four-year"].w-14');
-    renderRoutes("/planned");
-    await screen.findByRole("status");
-    expect(spacer()).not.toBeNull();
-    cleanup();
-    // The layout's loader is slow, but the page it's loading is Import's.
-    renderRoutes("/plan/import");
-    await screen.findByRole("status");
-    expect(document.querySelector("[data-sheet]")).not.toBeNull();
-    expect(spacer()).toBeNull();
+  it("loads as the deepest page asks, not its layout", async () => {
+    const { open } = renderRoutes("/plan/import");
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+    expect(skeleton()).not.toBeNull();
+    open();
+    expect(await screen.findByText("Import")).toBeInTheDocument();
   });
 
   it("shows nothing for a page with a frame of its own", async () => {

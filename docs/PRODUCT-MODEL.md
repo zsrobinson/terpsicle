@@ -96,7 +96,7 @@ There is no third kind. In particular there is no "catalog page": a course or in
 One 48px bar, as merged in #364 and #373. Left to right:
 
 1. Wordmark (goes Home).
-2. Product tabs: marks, the current one a tinted pill with its name. Hover or focus opens one tab's name to its right (the owner's 9/29 pick; the one hover-reveal in the app, allowed because it never moves the target under the pointer).
+2. Product tabs: marks, the current one a tinted pill with its name. Hover or focus opens a tab's name to its right, over the divider and the context, which fade out under it and never move (the owner's 9/29 pick; the one hover-reveal in the app, allowed because it never moves the target under the pointer).
 3. A divider, then the **context slot**. It answers "which thing of mine, at which time" and holds nothing else: term tag and plan tabs in Schedule; the four-year plan's name in Four-year; the week's dates with Back, Today, Ahead in Todo; the room in Chat; the page's name on reading pages.
 4. The **status slot** (workbenches only): the save dot (§6.1), then the problem count in Schedule. Fixed widths, reserved at first paint.
 5. Share (an icon, workbenches that share).

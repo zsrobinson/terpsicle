@@ -148,23 +148,29 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     }
   });
 
-  test("a product's name opens on hover, and what's after it moves over as one piece", async ({
+  test("a product's name opens on hover, and nothing in the bar moves", async ({
     page,
   }) => {
     await demo(page, 1440);
-    const boxes = () =>
-      bar(page).evaluate((el) =>
-        [
-          ...el.querySelectorAll<HTMLElement>(
-            // The products, the context's two parts, then the bar's end.
-            "[data-product-tab], [data-term-slot], nav[aria-label=Schedules], [data-bar-end]",
+    const lefts = (selector: string) =>
+      bar(page).evaluate(
+        (el, parts) =>
+          [...el.querySelectorAll<HTMLElement>(parts)].map(
+            (part) => part.getBoundingClientRect().left,
           ),
-        ].map((part) => Math.round(part.getBoundingClientRect().left)),
+        selector,
       );
-    const rest = await boxes();
-    // The tabs themselves: the nav round them keeps its resting width.
-    const tabs = products(page).locator("[data-product-tabs]");
-    const resting = (await tabs.boundingBox())?.width ?? 0;
+    const tabs = () => lefts("[data-product-tab]");
+    // The divider, the context's two parts and the bar's end.
+    const others = () =>
+      lefts(
+        "[data-bar-divider], [data-term-slot], nav[aria-label=Schedules], [data-bar-end]",
+      );
+    const tabsAtRest = await tabs();
+    const rest = await others();
+    expect(rest.length).toBeGreaterThanOrEqual(4);
+    const picker = page.locator("[data-term-slot] button");
+    const pickerAtRest = await picker.boundingBox();
     for (const id of ["reviews", "chat", "plan", "todo"]) {
       const tab = products(page).locator(`[data-product-tab=${id}]`);
       // A name open to its left stays, so the tab the pointer reaches is
@@ -180,20 +186,38 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       // The name is what a tooltip would say, so there's none.
       await page.waitForTimeout(600);
       await expect(page.getByRole("tooltip")).toHaveCount(0);
-      // The context stays as far from the products as it was, so the name
-      // covers nothing, and the bar's end stays where it is.
-      const now = await boxes();
-      const row = await tabs.boundingBox();
-      const shift = (row?.width ?? 0) - resting;
-      expect(shift, id).toBeGreaterThan(20);
-      const [term = 0, plans = 0, end = 0] = rest.slice(5);
-      const [termNow = 0, plansNow = 0, endNow = 0] = now.slice(5);
-      expect(Math.abs(termNow - term - shift), id).toBeLessThanOrEqual(1);
-      expect(Math.abs(plansNow - plans - shift), id).toBeLessThanOrEqual(1);
-      expect(endNow, id).toBe(end);
+      // Nor does anything after the products.
+      expect(await others(), id).toEqual(rest);
     }
-    await page.mouse.move(700, 600);
-    await expect.poll(boxes).toEqual(rest);
+    // From the tabs to the term picker: it's where it was, from the moment
+    // the pointer sets off until the names have closed.
+    await picker.hover();
+    expect(await picker.boundingBox()).toEqual(pickerAtRest);
+    await expect.poll(tabs).toEqual(tabsAtRest);
+    expect(await picker.boundingBox()).toEqual(pickerAtRest);
+    expect(await others()).toEqual(rest);
+  });
+
+  test("the keyboard opens a product's name too, and leaving closes it", async ({
+    page,
+  }) => {
+    await demo(page, 1440);
+    const width = (id: string) =>
+      products(page)
+        .locator(`[data-product-tab=${id}] [data-tab-name]`)
+        .evaluate((el) => el.getBoundingClientRect().width);
+    await products(page).locator("[data-product-tab=schedule]").focus();
+    expect(await width("reviews")).toBe(0);
+    await page.keyboard.press("Tab");
+    await expect(
+      products(page).locator("[data-product-tab=reviews]"),
+    ).toBeFocused();
+    await expect.poll(() => width("reviews")).toBeGreaterThan(20);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect.poll(() => width("reviews")).toBe(0);
   });
 
   test("the products and the account cluster sit in one place on every page", async ({

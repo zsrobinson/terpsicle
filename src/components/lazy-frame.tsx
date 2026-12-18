@@ -91,5 +91,5 @@ export function LazyFrame() {
   // before the tab bar's code is here, and Base UI marks what's outside it
   // (`data-base-ui-inert`): on the bar's own element, the server's HTML no
   // longer matched when it hydrated.
-  return <div className="contents">{frame}</div>;
+  return <div>{frame}</div>;
 }

@@ -170,7 +170,14 @@ export function AppBar({
           </div>
         )}
         {named}
-        <BarContext compact={compact}>
+        <div
+          data-bar-context=""
+          className={cn(
+            "flex min-w-0 flex-1 items-center",
+            compact ? "gap-1" : "gap-2 md:gap-3",
+            CONTEXT_COVERED,
+          )}
+        >
           {compact ? null : (
             <>
               {context || trail || wideContext ? <Divider /> : null}
@@ -218,7 +225,7 @@ export function AppBar({
               />
             </div>
           ) : null}
-        </BarContext>
+        </div>
       </div>
       <div
         data-bar-end=""
@@ -258,39 +265,14 @@ export function AppBar({
 }
 
 /**
- * What's after the products, from the divider on. An open product's name
- * moves it right as one piece (./product-tabs sets `--bar-shift`, in px),
- * without laying it out again; what that pushes past its end fades out over
- * 24px rather than reach the bar's end.
+ * What's after the products, from the divider on. It never moves: an open
+ * product's name lies over its start, and what's under the tabs is masked
+ * out (the divider with it), fading in over the 24px past them, so words
+ * are never drawn over words. `--names-open` is the width the open names
+ * add, in px (./product-tabs), and the bar's gap is what they cross first.
  */
-function BarContext({
-  compact,
-  children,
-}: {
-  compact: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      data-bar-context=""
-      className={cn(
-        "group/context relative flex min-w-0 flex-1",
-        // Past its end only: a focus ring shows whole on the other sides.
-        "data-shifted:[clip-path:inset(-8px_0_-8px_-8px)]",
-        "after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:hidden after:w-6 after:bg-linear-to-l after:from-chrome after:to-transparent after:opacity-[min(1,calc(var(--bar-shift)/24))] data-shifted:after:block",
-      )}
-    >
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 items-center group-data-shifted/context:translate-x-[calc(var(--bar-shift)*1px)]",
-          compact ? "gap-1" : "gap-2 md:gap-3",
-        )}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+const CONTEXT_COVERED =
+  "data-covered:[mask-image:linear-gradient(to_right,transparent_calc(var(--names-open)*1px-var(--spacing)*3),#000_calc(var(--names-open)*1px-var(--spacing)*3+min(24px,var(--names-open)*2px)))]";
 
 /** The bar's one rule: between the products and the context. */
 function Divider({ boot = false }: { boot?: boolean }) {

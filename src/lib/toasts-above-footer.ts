@@ -4,8 +4,12 @@ import type { RefCallback } from "react";
 // screen's bottom, where toasts rest. The footer says how tall it is
 // (`--panel-footer-height` on <html>), and the toasts' one offset
 // (src/styles.css, `--toast-lift`) adds it. Measured, since a footer is as
-// tall as its buttons and the person's text size make it, and 0 while its
-// panel is hidden behind another.
+// tall as its buttons and the person's text size make it.
+//
+// Only the footer you can see counts. A workbench keeps the panels you've
+// been to laid out under the one that's open, unseen and `inert`
+// (~/features/schedule/sidebar), so a hidden footer is as tall as ever and
+// its size never says it went.
 
 const heights = new Map<Element, number>();
 
@@ -18,18 +22,23 @@ function write() {
 
 /** For a panel's pinned footer: toasts over a full drawer rest above it. */
 export const toastsAboveFooter: RefCallback<HTMLElement> = (footer) => {
-  if (
-    !footer?.closest("[data-workbench-drawer]") ||
-    typeof ResizeObserver === "undefined"
-  )
-    return;
-  const observer = new ResizeObserver(() => {
-    heights.set(footer, footer.offsetHeight);
+  const drawer = footer?.closest("[data-workbench-drawer]");
+  if (!footer || !drawer || typeof ResizeObserver === "undefined") return;
+  const measure = () => {
+    const inert = footer.closest("[inert]");
+    // Past the drawer, it's a dialog over the page, not a panel put away.
+    const away = inert !== null && drawer.contains(inert);
+    heights.set(footer, away ? 0 : footer.offsetHeight);
     write();
-  });
-  observer.observe(footer, { box: "border-box" });
+  };
+  const size = new ResizeObserver(measure);
+  size.observe(footer, { box: "border-box" });
+  // The panel's layer going under another, or coming back.
+  const layers = new MutationObserver(measure);
+  layers.observe(drawer, { subtree: true, attributeFilter: ["inert"] });
   return () => {
-    observer.disconnect();
+    size.disconnect();
+    layers.disconnect();
     heights.delete(footer);
     write();
   };
