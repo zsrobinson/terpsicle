@@ -50,7 +50,7 @@ import { TODO_CONNECT_PATH } from "./todo-bar";
 import { CourseDot } from "./todo-item";
 import { UndatedTask, type ViewProps } from "./todo-lists";
 import type { TodoPhase } from "./todo-queries";
-import { showCourse, useTodoWorkbench } from "./workbench-store";
+import { useTodoWorkbench } from "./workbench-store";
 
 // Todo's panel, "Your tasks" (docs/V3.md §3.9): the field that adds a task,
 // the week by course (a press shows that course alone), what has no date,
@@ -86,6 +86,8 @@ export interface BarConfetti {
   size: ConfettiSize;
   /** Held back: a course's bar as the week's finishes with it. */
   quiet?: boolean;
+  /** What's been celebrated, shared with a phone's drawer at rest. */
+  celebrated?: Set<string>;
 }
 
 /**
@@ -139,6 +141,7 @@ export function ProgressBar({
     colors: confetti?.colors ?? [],
     size: confetti?.size ?? "small",
     quiet: !confetti || confetti.quiet,
+    celebrated: confetti?.celebrated,
   });
   const share = progress.total === 0 ? 0 : progress.done / progress.total;
   const tokens = color ? courseColorTokens(color) : null;
@@ -186,6 +189,7 @@ function DoneCount({ progress }: { progress: Progress }) {
 /** One line of the week: what it narrows to, its count, and its bar. */
 function WeekRow({
   name,
+  action,
   code = false,
   color,
   dot = true,
@@ -198,6 +202,8 @@ function WeekRow({
   ...rest
 }: {
   name: string;
+  /** What a press does, for a row that's no toggle: "Show CMSC216". */
+  action?: string;
   /** A course code, not ELMS's own words for a course. */
   code?: boolean;
   color: CourseColor | null;
@@ -223,7 +229,8 @@ function WeekRow({
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-pressed={picked}
+          aria-label={action}
+          aria-pressed={action ? undefined : picked}
           onClick={onPick}
           className={cn(
             "min-w-0 flex-1 truncate text-left text-sm outline-hidden after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/30",
@@ -309,28 +316,33 @@ function CourseMenu({
 function CourseLine({
   row,
   picked,
+  onCourse,
   onHide,
   weekFirst,
   quiet,
+  celebrated,
 }: {
   row: CourseRow;
   picked: boolean;
+  onCourse: TodoSidebarProps["onCourse"];
   onHide: (row: CourseRow, hide: boolean) => void;
   weekFirst: IsoDate;
   /** The whole week's done, and its bar has the confetti. */
   quiet: boolean;
+  celebrated: Set<string>;
 }) {
   const name = row.code ?? row.key;
   return (
     <WeekRow
       name={name}
+      action={row.hidden ? `Show ${name}` : undefined}
       code={row.code !== null}
       data-private={row.code ? undefined : ""}
       color={row.hidden ? null : row.color}
       picked={picked}
       // A hidden course has nothing to narrow to: a press brings it back.
       onPick={() =>
-        row.hidden ? onHide(row, false) : showCourse(picked ? null : row.key)
+        row.hidden ? onHide(row, false) : onCourse(picked ? null : row.key)
       }
       muted={row.hidden}
       count={
@@ -351,6 +363,7 @@ function CourseLine({
               colors: courseConfetti(row.color),
               size: "small",
               quiet,
+              celebrated,
             }}
             className="mt-1"
           />
@@ -370,23 +383,26 @@ function WeekSection({
   rows,
   weekFirst,
   thisWeek,
+  course,
+  onCourse,
   onHide,
   phase,
+  celebrated,
   quiet = false,
 }: {
   rows: readonly CourseRow[];
   weekFirst: IsoDate;
   thisWeek: boolean;
+  course: string | null;
+  onCourse: TodoSidebarProps["onCourse"];
   onHide: (row: CourseRow, hide: boolean) => void;
   phase: TodoPhase;
+  celebrated: Set<string>;
   /** No confetti from these bars: a resting drawer has them out of sight. */
   quiet?: boolean;
 }) {
   const ready = phase === "ready";
-  const course = useTodoWorkbench((s) => s.course);
-  const shown = rows.filter((r) => !r.hidden);
-  const total = totalOf(shown);
-  const picked = shown.some((r) => r.key === course) ? course : null;
+  const total = totalOf(rows.filter((r) => !r.hidden));
   const title = thisWeek
     ? "This week"
     : `Week of ${formatShortDate(weekFirst)}`;
@@ -402,8 +418,8 @@ function WeekSection({
               name="All courses"
               color={null}
               dot={false}
-              picked={picked === null}
-              onPick={() => showCourse(null)}
+              picked={course === null}
+              onPick={() => onCourse(null)}
               count={<DoneCount progress={total} />}
               bar={
                 <ProgressBar
@@ -414,6 +430,7 @@ function WeekSection({
                     colors: weekConfetti(rows),
                     size: "large",
                     quiet,
+                    celebrated,
                   }}
                   className="mt-1"
                 />
@@ -424,10 +441,12 @@ function WeekSection({
             <CourseLine
               key={row.key}
               row={row}
-              picked={row.key === picked}
+              picked={row.key === course}
+              onCourse={onCourse}
               onHide={onHide}
               weekFirst={weekFirst}
               quiet={quiet || (total.total > 0 && total.done === total.total)}
+              celebrated={celebrated}
             />
           ))}
         </RowList>
@@ -569,7 +588,13 @@ export interface TodoSidebarProps {
   weekFirst: IsoDate;
   thisWeek: boolean;
   schedule: SidebarSchedule;
+  /** The course the week is narrowed to, by its row's key; null for all. */
+  course: string | null;
+  /** Narrows the week to a course; null shows them all. */
+  onCourse: (key: string | null) => void;
   onHide: (row: CourseRow, hide: boolean) => void;
+  /** The weeks, and courses' weeks, whose confetti has gone. */
+  celebrated: Set<string>;
   courses: readonly CourseCode[];
   elms: ElmsNeed;
   phase: TodoPhase;
@@ -581,7 +606,10 @@ export function TodoSidebar({
   weekFirst,
   thisWeek,
   schedule,
+  course,
+  onCourse,
   onHide,
+  celebrated,
   courses,
   elms,
   phase,
@@ -621,8 +649,11 @@ export function TodoSidebar({
           rows={rows}
           weekFirst={weekFirst}
           thisWeek={thisWeek}
+          course={course}
+          onCourse={onCourse}
           onHide={onHide}
           phase={phase}
+          celebrated={celebrated}
           quiet={resting}
         />
         {phone ? null : <Undated props={props} />}

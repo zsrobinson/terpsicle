@@ -17,7 +17,9 @@ import {
   TURN_ON_WORDS,
   turnOnHere,
 } from "~/features/notifications/this-device";
+import { Button } from "~/ui/button";
 import { Switch } from "~/ui/switch";
+import { WithTooltip } from "~/ui/tooltip";
 import { useNow } from "./todo-bar";
 import { useElmsSync } from "./use-todo";
 
@@ -55,7 +57,11 @@ function blockedWords(device: ThisDevice | null): string | null {
   return null;
 }
 
-/** The switch as it stands, and the one line under it, if it needs one. */
+/**
+ * The switch as it stands, the line under it, if it needs one, and whether
+ * to offer this device: the switch is on for another already, so pressing
+ * it would only turn that one off.
+ */
 export function reminderState({
   on,
   devices,
@@ -71,24 +77,38 @@ export function reminderState({
    * 26 hours): the reminder leaves its deadlines out (`elmsTrusted`).
    */
   elmsBehind?: boolean;
-}): { checked: boolean; unavailable: boolean; line: string | null } {
+}): {
+  checked: boolean;
+  unavailable: boolean;
+  line: string | null;
+  offerHere: boolean;
+} {
   const checked = on && devices.length > 0;
   const blocked = blockedWords(device);
-  if (checked)
+  if (checked) {
+    const elsewhere = devices.some((d) => d.current)
+      ? null
+      : devices.length === 1
+        ? "Goes to your other device, not this one."
+        : `Goes to your ${devices.length} other devices, not this one.`;
+    const behind = elmsBehind
+      ? "Only your own tasks until ELMS syncs again."
+      : null;
     return {
       checked,
       unavailable: false,
-      line: elmsBehind
-        ? "Only your own tasks until ELMS syncs again."
-        : devices.some((d) => d.current)
-          ? null
-          : devices.length === 1
-            ? "Goes to your other device, not this one."
-            : `Goes to your ${devices.length} other devices, not this one.`,
+      line: [elsewhere, behind].filter(Boolean).join(" ") || null,
+      offerHere: elsewhere !== null && device !== null && blocked === null,
     };
+  }
   // With another device to send to, this browser's no doesn't matter.
   const unavailable = devices.length === 0 && blocked !== null;
-  return { checked, unavailable, line: unavailable ? blocked : null };
+  return {
+    checked,
+    unavailable,
+    line: unavailable ? blocked : null,
+    offerHere: false,
+  };
 }
 
 /** The panel's reminder switch; nothing where push is off. */
@@ -111,7 +131,7 @@ export function Reminder() {
   if (!pushOn || !settings.data || !devices.data) return null;
   const current = settings.data.settings;
   const on = channelOn(current, "todo-due", "push");
-  const { checked, unavailable, line } = reminderState({
+  const { checked, unavailable, line, offerHere } = reminderState({
     on,
     devices: devices.data,
     device,
@@ -153,6 +173,19 @@ export function Reminder() {
         >
           {words}
         </p>
+      ) : null}
+      {offerHere && publicKey ? (
+        <WithTooltip label="Your browser asks you to allow notifications">
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            disabled={working}
+            onClick={() => void change(true)}
+          >
+            {working ? "Turning on…" : "Turn on here"}
+          </Button>
+        </WithTooltip>
       ) : null}
     </div>
   );

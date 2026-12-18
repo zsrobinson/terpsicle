@@ -1,6 +1,30 @@
-import { describe, expect, it } from "vitest";
-import type { PushDevice } from "~/core/schema/notifications";
-import { reminderState } from "./reminder";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type PushDevice,
+} from "~/core/schema/notifications";
+import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
+import { turnOnHere } from "~/features/notifications/this-device";
+import { notificationsApi } from "~/server/fns/notifications";
+import { TooltipProvider } from "~/ui/tooltip";
+import { Reminder, reminderState } from "./reminder";
+
+vi.mock("~/server/fns/notifications", () => ({
+  notificationsApi: {
+    settings: vi.fn(),
+    setSettings: vi.fn(),
+    devices: vi.fn(),
+  },
+}));
+vi.mock("~/features/notifications/this-device", () => ({
+  currentEndpoint: vi.fn(async () => undefined),
+  notificationPermission: vi.fn(() => "default"),
+  pushSupport: vi.fn(() => "ok"),
+  turnOnHere: vi.fn(),
+  TURN_ON_WORDS: {},
+}));
 
 const device = (current: boolean, id = "d"): PushDevice => ({
   id,
@@ -20,17 +44,28 @@ describe("the reminder switch", () => {
   it("is on only when a notification would reach a device", () => {
     expect(
       reminderState({ on: true, devices: [device(true)], device: ok }),
-    ).toEqual({ checked: true, unavailable: false, line: null });
+    ).toEqual({
+      checked: true,
+      unavailable: false,
+      line: null,
+      offerHere: false,
+    });
     // The account's setting is on, but nothing would get it: off, and a
     // press turns this browser on.
     expect(reminderState({ on: true, devices: [], device: ok })).toEqual({
       checked: false,
       unavailable: false,
       line: null,
+      offerHere: false,
     });
     expect(
       reminderState({ on: false, devices: [device(true)], device: ok }),
-    ).toEqual({ checked: false, unavailable: false, line: null });
+    ).toEqual({
+      checked: false,
+      unavailable: false,
+      line: null,
+      offerHere: false,
+    });
   });
 
   it("says why it can't be turned on here", () => {
@@ -51,7 +86,12 @@ describe("the reminder switch", () => {
   it("stays usable for another device when this one's blocked", () => {
     expect(
       reminderState({ on: false, devices: [device(false)], device: denied }),
-    ).toEqual({ checked: false, unavailable: false, line: null });
+    ).toEqual({
+      checked: false,
+      unavailable: false,
+      line: null,
+      offerHere: false,
+    });
     expect(
       reminderState({ on: true, devices: [device(false)], device: denied }),
     ).toMatchObject({
@@ -76,5 +116,63 @@ describe("the reminder switch", () => {
         elmsBehind: true,
       }).line,
     ).toBe("Only your own tasks until ELMS syncs again.");
+  });
+
+  it("offers to turn it on here while it goes only to another device", () => {
+    const only = { on: true, devices: [device(false)] };
+    expect(reminderState({ ...only, device: ok }).offerHere).toBe(true);
+    // ELMS not syncing hides neither the offer nor what it's about.
+    expect(
+      reminderState({ ...only, device: ok, elmsBehind: true }),
+    ).toMatchObject({
+      offerHere: true,
+      line: "Goes to your other device, not this one. Only your own tasks until ELMS syncs again.",
+    });
+    // Never an offer this browser can't keep.
+    for (const here of [denied, iphone, null])
+      expect(reminderState({ ...only, device: here }).offerHere).toBe(false);
+  });
+});
+
+describe("turning it on here", () => {
+  afterEach(() => {
+    useAccount.setState({ status: "loading", flags: FLAGS_OFF, user: null });
+  });
+
+  it("takes one press, and leaves your other device's reminder on", async () => {
+    let devices = [device(false, "phone")];
+    vi.mocked(notificationsApi.settings).mockResolvedValue({
+      status: "ok",
+      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: true } },
+      todoConnected: true,
+    } as Awaited<ReturnType<typeof notificationsApi.settings>>);
+    vi.mocked(notificationsApi.devices).mockImplementation(
+      async () =>
+        ({ devices }) as Awaited<ReturnType<typeof notificationsApi.devices>>,
+    );
+    vi.mocked(turnOnHere).mockImplementation(async () => {
+      devices = [...devices, device(true, "here")];
+      return "on";
+    });
+    useAccount.setState({
+      status: "signed-in",
+      flags: { ...FLAGS_OFF, signIn: true, push: true, todo: true },
+      pushPublicKey: "key",
+    });
+    render(
+      <TooltipProvider>
+        <Reminder />
+      </TooltipProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Turn on here" }),
+    );
+    expect(turnOnHere).toHaveBeenCalledWith("key");
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Turn on here" })).toBeNull(),
+    );
+    expect(screen.getByRole("switch")).toBeChecked();
+    expect(notificationsApi.setSettings).not.toHaveBeenCalled();
   });
 });

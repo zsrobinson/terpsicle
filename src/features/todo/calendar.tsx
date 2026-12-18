@@ -12,7 +12,9 @@ import {
   weekStartOf,
 } from "~/core/todo";
 import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
+import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
+import { WithTooltip } from "~/ui/tooltip";
 import { startTask } from "./composer";
 import { TaskCard, TaskCardSkeleton } from "./task-card";
 import type { ViewProps } from "./todo-lists";
@@ -122,12 +124,33 @@ function DayHead({
   );
 }
 
+const addOnDayWords = (date: IsoDate) => `Add a task on ${shortDayLabel(date)}`;
+
+/** The same from the list of days: a + at the end of the day's name. */
+function AddOnDayButton({ date }: { date: IsoDate }) {
+  const words = addOnDayWords(date);
+  return (
+    <WithTooltip label={words}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={words}
+        onClick={() => startTask(date)}
+        // Its icon lines up with the cards' edge, not its empty padding.
+        className="-mr-1.5 ml-auto text-muted max-md:-mr-2"
+      >
+        <Plus aria-hidden="true" />
+      </Button>
+    </WithTooltip>
+  );
+}
+
 /** The rest of a day's column: a click starts a task on it. */
 function AddOnDay({ date }: { date: IsoDate }) {
   return (
     <button
       type="button"
-      aria-label={`Add a task on ${shortDayLabel(date)}`}
+      aria-label={addOnDayWords(date)}
       onClick={() => startTask(date)}
       className="group flex min-h-10 w-full flex-1 items-start text-left text-muted text-xs outline-hidden"
     >
@@ -303,13 +326,16 @@ export function WeekAgenda({
         id={`day-${date}`}
         labelledBy={`todo-day-${date}`}
         head={
-          <DayHead
-            date={date}
-            today={today}
-            count={items.length}
-            knowsDue={props.knowsDue}
-            long
-          />
+          <>
+            <DayHead
+              date={date}
+              today={today}
+              count={items.length}
+              knowsDue={props.knowsDue}
+              long
+            />
+            <AddOnDayButton date={date} />
+          </>
         }
       >
         {items.length > 0 ? (

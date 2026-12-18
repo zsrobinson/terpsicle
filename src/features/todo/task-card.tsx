@@ -18,6 +18,7 @@ import {
 } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
+import { WithTooltip } from "~/ui/tooltip";
 import { ItemDetails } from "./item-details";
 import { TaskContextMenu, TaskMenu } from "./task-menu";
 import {
@@ -65,6 +66,8 @@ export function TaskFace({
   label = null,
   color,
   time,
+  exact = null,
+  onTime,
   zone = false,
   overdue = false,
   roomy = false,
@@ -84,6 +87,10 @@ export function TaskFace({
   color: CourseColor | null;
   /** When it's due; null for a task with no date. */
   time: string | null;
+  /** "5pm", where `time` counts down to it: in its tooltip, and read out. */
+  exact?: string | null;
+  /** A click on a counted-down time, which is over the title's target. */
+  onTime?: () => void;
   /** The time says "ET", where there's room: the details always do. */
   zone?: boolean;
   overdue?: boolean;
@@ -169,7 +176,21 @@ export function TaskFace({
                 overdue && "text-warn",
               )}
             >
-              <span>{time}</span>
+              {exact === null ? (
+                <span>{time}</span>
+              ) : (
+                <WithTooltip label={`Due today at ${exact}`} side="bottom">
+                  {/* biome-ignore lint/a11y/noStaticElementInteractions: over the card's one target so its tooltip opens; the title's button is the keyboard's way */}
+                  {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
+                  <span
+                    className="relative z-10 cursor-pointer"
+                    onClick={onTime}
+                  >
+                    <span>{time}</span>
+                    <span className="sr-only">, at {exact}</span>
+                  </span>
+                </WithTooltip>
+              )}
               {zone ? <span> ET</span> : null}
               {overdue ? <span className="sr-only">, overdue</span> : null}
             </span>
@@ -240,6 +261,8 @@ export function TaskCard({
             : "hover:bg-hover-weak has-data-popup-open:bg-hover-weak"
         }
         time={item.dueDate === null ? null : (relative ?? dueTimeLabel(item))}
+        exact={relative === null ? null : dueTimeLabel(item, { eastern })}
+        onTime={() => (sheet ? sheet(item) : setShown("details"))}
         zone={eastern && relative === null && item.dueAt !== null}
         factsId={factsId}
         checkbox={

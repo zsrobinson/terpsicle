@@ -50,6 +50,11 @@ export function useNow(): { now: number; today: IsoDate } {
  */
 export const WEEK_NAV_REM = 20;
 
+/** Another week (today's without a date), on the same course (`?course=`). */
+export function weekSearch(date?: IsoDate) {
+  return (here: { course?: string }) => ({ date, course: here.course });
+}
+
 /** Back, Today and Ahead: links, so each week is a URL. */
 export function WeekNav({
   anchor: asked,
@@ -69,7 +74,7 @@ export function WeekNav({
       <WithTooltip label="Back a week" shortcut="P">
         <Link
           to={TODO_PATH}
-          search={{ date: shiftWeek(anchor, -1) }}
+          search={weekSearch(shiftWeek(anchor, -1))}
           aria-label="Back a week"
           className={BAR_ICON_BUTTON}
         >
@@ -97,7 +102,7 @@ export function WeekNav({
         ) : (
           <Link
             to={TODO_PATH}
-            search={{}}
+            search={weekSearch()}
             // Never the router's "current" look: only this week is.
             activeOptions={{ exact: true }}
             className={cn(BAR_BUTTON, "text-fg")}
@@ -109,7 +114,7 @@ export function WeekNav({
       <WithTooltip label="Ahead a week" shortcut="N">
         <Link
           to={TODO_PATH}
-          search={{ date: shiftWeek(anchor, 1) }}
+          search={weekSearch(shiftWeek(anchor, 1))}
           aria-label="Ahead a week"
           className={BAR_ICON_BUTTON}
         >

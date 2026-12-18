@@ -137,11 +137,12 @@ const RULES = {
   /**
    * max-w-[720px], max-w-4xl as a page's column: pick a width from the kit
    * (ProductPage width="note" | "reading" | "app" | "full"; PAGE_WIDTH).
-   * The widths are the ones docs/cohesion-inventory.md §11 found.
+   * The widths are the ones docs/cohesion-inventory.md §11 found, and any
+   * step of the spacing scale from 400px up (`max-w-120`).
    */
   pageWidth: {
     pattern:
-      /(?<![\w-])max-w-(?:\[(?:440|560|720|1040|1120|1600)px\]|[2-7]xl|screen-[a-z0-9]+)(?![\w-])/g,
+      /(?<![\w-])max-w-(?:\[(?:440|560|720|1040|1120|1600)px\]|[2-7]xl|screen-[a-z0-9]+|[1-9]\d{2,})(?![\w-])/g,
     tsxOnly: true,
   },
   /**

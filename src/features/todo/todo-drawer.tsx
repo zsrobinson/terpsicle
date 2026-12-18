@@ -56,7 +56,6 @@ export function TodoDrawer({
   quietAdd: boolean;
 }) {
   const snap = useTodoWorkbench((s) => s.drawerSnap);
-  const course = useTodoWorkbench((s) => s.course);
   const shown = sidebar.rows.filter((r) => !r.hidden);
   const total = totalOf(shown);
   // At rest, the week's confetti comes from here: its bar is out of sight.
@@ -67,9 +66,10 @@ export function TodoDrawer({
     colors: weekConfetti(sidebar.rows),
     size: "large",
     quiet: snap !== "peek",
+    celebrated: sidebar.celebrated,
   });
   // Narrowed to a course, the week's own place to say so.
-  const picked = shown.find((r) => r.key === course);
+  const picked = shown.find((r) => r.key === sidebar.course);
   return (
     <WorkbenchDrawer
       snap={snap}
@@ -88,7 +88,7 @@ export function TodoDrawer({
                 : undefined,
         action: (
           <div ref={confetti}>
-            <WithTooltip label="Add a task">
+            <WithTooltip label="Add a task" shortcut="Q">
               <Button
                 size="icon"
                 variant={quietAdd ? "outline" : "default"}
