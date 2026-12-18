@@ -25,7 +25,7 @@ const BACK =
 /**
  * The one back affordance: a chevron and the name of where you came from,
  * never a trail. On phones its target grows to 44px without moving anything.
- * Its tooltip says where it goes ("Back to Settings").
+ * Its tooltip says where it goes ("Back to Todo").
  */
 export function BackLink({
   label,

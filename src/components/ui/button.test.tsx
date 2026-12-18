@@ -22,7 +22,7 @@ describe("Button", () => {
     expect(button).toHaveClass(
       "rounded-lg",
       "border-hairline",
-      "focus-visible:ring-3",
+      "focus-ring",
       "min-h-7",
       // Compact on a phone too, with a 44px hit area around it.
       "max-md:min-h-9",

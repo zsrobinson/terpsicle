@@ -38,8 +38,7 @@ export function deletionDay(iso: string): string {
 
 /**
  * `/settings/account` (V2.md §1.1), one of Settings' sections: who's signed
- * in, from Google, and signing out; signed out, the way in. A note page in
- * the site's frame, with Back to Settings.
+ * in, from Google, and signing out; signed out, the way in.
  */
 export function AccountSettingsPage() {
   const status = useAccount((s) => s.status);

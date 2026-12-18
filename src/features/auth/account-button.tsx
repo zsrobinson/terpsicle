@@ -13,6 +13,7 @@ import { ThemeMenuItems } from "~/components/theme-toggle";
 import type { MeUser } from "~/core/schema";
 import { InstallAppMenuItem } from "~/features/pwa/install-entry";
 import { SaveLine } from "~/features/sync/save-dot";
+import { useMediaQuery } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import {
   ActionMenu,
@@ -53,6 +54,9 @@ const SIGN_IN_CLASS = cn(
   // bar's other icon buttons (`BAR_ICON_BUTTON`).
   "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:border-transparent max-[430px]:bg-transparent max-[430px]:px-0 max-[430px]:text-muted",
 );
+
+/** Where `SIGN_IN_CLASS` and `SignInFace` draw the icon alone. */
+const SIGN_IN_ICON_ALONE = "(max-width: 430px)";
 
 export function AccountButton({
   phoneItems = null,
@@ -175,6 +179,7 @@ function SignInLink({
   here: boolean;
   className?: string;
 }) {
+  const iconAlone = useMediaQuery(SIGN_IN_ICON_ALONE);
   if (here)
     return (
       // biome-ignore lint/a11y/useValidAnchor: the page you're on, so nowhere to go
@@ -190,7 +195,7 @@ function SignInLink({
   return (
     // Its words say it where they fit; its icon alone needs the tooltip (a
     // narrow window, or a desktop zoomed in, has a pointer too).
-    <WithTooltip label="Sign in" wordless>
+    <WithTooltip label="Sign in" disabled={!iconAlone}>
       <a
         href="/signin"
         onClick={(event) => {

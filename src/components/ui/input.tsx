@@ -11,7 +11,7 @@ import { WithTooltip } from "./tooltip";
 // with a soft halo around it.
 
 const FIELD_LOOK =
-  "rounded-lg border border-hairline bg-bg text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] hover:border-hairline-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
+  "rounded-lg border border-hairline bg-bg text-sm text-fg placeholder:text-muted disabled:opacity-50 outline-hidden transition-[color,box-shadow,border-color] hover:border-hairline-strong focus-ring aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/20";
 
 const FIELD = `h-11 w-full min-w-0 ${FIELD_LOOK} md:h-8`;
 
@@ -85,7 +85,7 @@ function SearchField({
       data-slot="search-field"
       className={cn(
         FIELD,
-        "flex items-center gap-2 pl-2.5 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/30 has-disabled:opacity-50",
+        "flex items-center gap-2 pl-2.5 focus-ring-within has-disabled:opacity-50",
         large && "md:h-9 md:text-base",
         size === "band" && "max-md:h-9",
         className,
@@ -146,7 +146,7 @@ const FIELD_CLASS = FIELD;
  * `FIELD_BOX_TEXT`.
  */
 const FIELD_BOX =
-  "rounded-xl border border-hairline bg-bg p-1 text-sm transition-[box-shadow,border-color] hover:border-hairline-strong has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/30";
+  "rounded-xl border border-hairline bg-bg p-1 text-sm transition-[box-shadow,border-color] hover:border-hairline-strong focus-ring-within";
 
 const FIELD_BOX_TEXT =
   "field-sizing-content min-w-0 flex-1 resize-none bg-transparent text-fg outline-hidden placeholder:text-muted";

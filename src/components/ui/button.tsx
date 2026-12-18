@@ -9,7 +9,7 @@ import { HapticTap } from "./haptic";
 // that moves it down a pixel. The fill runs under the border, so a filled
 // button is as tall as the outlined one beside it.
 const buttonVariants = cva(
-  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-lg border border-transparent text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-lg border border-transparent text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -24,12 +24,10 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg data-popup-open:bg-hover data-popup-open:text-fg",
         // A soft red fill, never a solid one (docs/DESIGN.md §5: don't yell).
-        destructive:
-          "bg-error/10 text-error hover:bg-error/20 focus-visible:border-error/40 focus-visible:ring-error/20",
+        destructive: "bg-error/10 text-error hover:bg-error/20",
         // The same red as words alone: a delete at the foot of a sheet, or in
         // a row, that has Undo. Taking something off (Remove) is a ghost.
-        "ghost-destructive":
-          "text-error hover:bg-error/10 focus-visible:border-error/40 focus-visible:ring-error/20",
+        "ghost-destructive": "text-error hover:bg-error/10",
         link: "text-fg underline-offset-4 hover:underline",
       },
       // Heights are minimums: a label wider than the room it has wraps
@@ -143,6 +141,6 @@ const BAR_BUTTON = cn(
  * button that isn't a picker never has one; options are a ⋯.
  */
 const BAR_PICKER =
-  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 font-medium text-sm text-fg outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 has-data-[icon=inline-end]:pr-1.5 data-popup-open:bg-hover [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted";
+  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 font-medium text-sm text-fg focus-ring outline-hidden transition-colors hover:bg-hover has-data-[icon=inline-end]:pr-1.5 data-popup-open:bg-hover [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted";
 
 export { BAR_BUTTON, BAR_ICON_BUTTON, BAR_PICKER, Button, buttonVariants };

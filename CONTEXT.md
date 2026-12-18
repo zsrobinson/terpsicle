@@ -245,7 +245,7 @@ The JSON file Settings' "Your data" downloads: your plans, four-year plans with 
 _Avoid_: export (Schedule's Export tab is something else), backup, archive
 
 **Settings**:
-A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). Each page's title names it, with Back to the list over it and "Settings ›" in the top bar, and a product links straight to its section. The ones that need an account show once you're signed in.
+A list of sections, each its own page, grouped under headings: **Account and data** (Account, Connected apps, Your data), **Reminders and alerts** (Notifications, Seat alerts) and **Schedule** (Travel times). Each page's title names it, with "Settings ›" in the top bar as the way back to the list, and a product links straight to its section. The ones that need an account show once you're signed in.
 _Avoid_: preferences, options, settings tabs
 
 **Account key**:

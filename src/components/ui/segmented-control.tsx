@@ -27,7 +27,7 @@ export const SEGMENTS =
 const SEGMENT_BASE = cn(
   // `relative` holds an iPhone's haptic overlay (./haptic).
   "relative inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-lg)-var(--segments-pad,0px))] border border-transparent px-3 py-0.5 font-normal text-muted text-sm outline-hidden transition-[color,background-color,box-shadow,border-color] max-md:hit [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-  "hover:text-fg focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
+  "hover:text-fg focus-ring",
   "aria-[current=page]:bg-bg aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:not-focus-visible:ring-1 aria-[current=page]:not-focus-visible:ring-hairline dark:aria-[current=page]:bg-[color-mix(in_oklab,var(--hover),var(--fg)_12%)] dark:aria-[current=page]:not-focus-visible:ring-transparent",
   "aria-checked:bg-bg aria-checked:font-medium aria-checked:text-fg aria-checked:not-focus-visible:ring-1 aria-checked:not-focus-visible:ring-hairline dark:aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_12%)] dark:aria-checked:not-focus-visible:ring-transparent",
   // The chosen one's hairline gives way to the focus ring, the same property.

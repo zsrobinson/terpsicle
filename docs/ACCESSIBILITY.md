@@ -39,7 +39,7 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 - **The phone drawer:** the grabber is a button ("Raise the panel" / "Lower the panel") that steps peek → half → full → peek. Tapping a tab raises it; focusing anything inside raises it.
 
 ### Focus
-- Every Tab stop shows a ring (`docs/RULES.md` §8), and every one is drawn. A row, and anything else a fill glides to, draws it on the row: a 1px `ring` line, which clears 3:1, and a 3px halo. The kit's controls turn their border `ring` with the same halo. Anything else gets a 2px `ring` outline, 2px out. The Screens gate tabs through every state to hold it.
+- Every Tab stop shows a ring (`docs/RULES.md` §8), and every one is drawn. A row, and anything else a fill glides to, draws it on the row: a 1px `ring` line, which clears 3:1, and a 3px halo. The kit's controls draw the same one on their own border, and a checkbox just outside it, since its border is that gray already. Anything else gets a 2px `ring` outline, 2px out. The Screens gate tabs through every state to hold it.
 - A course row's color dot isn't a Tab stop: Color is in the row's ⋯.
 - In a list `↑` and `↓` move between rows, even from a select that's a row's main control (Generate's "Required"), where `↓` would usually open it. `Enter`, `Space` and `Alt+↓` open it, as they open any select. The context-menu key (`Shift+F10`) on a row with a ⋯ opens the same menu.
 - **Never hidden (2.4.11):** panel bodies keep `scroll-padding` under their two sticky levels (the Sections bar and a group header), the calendar under its sticky day names and a phone's drawer, and a page of words under its bar, so focus scrolls clear of them.

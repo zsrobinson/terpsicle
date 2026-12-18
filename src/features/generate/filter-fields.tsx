@@ -170,7 +170,7 @@ function TimeSetting({
 
 /** The select's look (~/ui/select, `sm`) on a menu's trigger, for a choice of several. */
 const SELECT_LOOK = cn(
-  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak max-md:hit max-md:h-9",
+  "flex h-7 items-center justify-between gap-1.5 whitespace-nowrap border border-hairline bg-bg px-2.5 text-sm outline-hidden transition-colors hover:border-hairline-strong hover:bg-hover-weak focus-ring aria-expanded:bg-hover-weak max-md:hit max-md:h-9",
   RADIUS.control,
   "w-36",
 );
@@ -445,7 +445,7 @@ export function FilterFields({
         aria-controls={moreId}
         onClick={() => setMore((open) => !open)}
         className={cn(
-          "focus-fill -mx-2 flex min-h-9 items-center gap-1.5 px-2 text-left text-muted text-sm transition-colors hover:bg-hover hover:text-fg max-md:min-h-11",
+          "focus-ring -mx-2 flex min-h-9 items-center gap-1.5 px-2 text-left text-muted text-sm transition-colors hover:bg-hover hover:text-fg max-md:min-h-11",
           RADIUS.row,
         )}
       >

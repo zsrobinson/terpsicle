@@ -93,6 +93,7 @@ test("a page's name joins the bar once its title has scrolled out of sight", asy
   const name = bar(page).locator("[data-page-name]");
   const title = page.getByRole("heading", { level: 1 });
   const up = bar(page).getByRole("link", { name: "Settings", exact: true });
+  const titleAt: (number | undefined)[] = [];
   // Short enough that every page scrolls.
   await page.setViewportSize({ width: 1440, height: 320 });
   for (const [path, said] of [
@@ -106,6 +107,7 @@ test("a page's name joins the bar once its title has scrolled out of sight", asy
     // "Settings ›", the way back up, is always there; the name isn't yet.
     await expect(up, path).toHaveCount(section ? 1 : 0);
     await expect(name, path).toHaveCount(0);
+    titleAt.push((await title.boundingBox())?.y);
     const crumb = section ? await up.boundingBox() : null;
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect(title).not.toBeInViewport();
@@ -115,8 +117,17 @@ test("a page's name joins the bar once its title has scrolled out of sight", asy
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(name, path).toHaveCount(0);
   }
-  await up.click();
+  // The section's one way back is the bar's, so its title starts where every
+  // reading page's does, and the keyboard meets it right after the products.
+  expect(titleAt[1]).toBe(titleAt[0]);
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(1);
+  await tabs(page).getByRole("link").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(up).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/settings$/);
+  await page.goBack();
+  await expect(title).toHaveText("Travel times");
 });
 
 test("Sign in says what it is in a tooltip where its words don't fit", async ({

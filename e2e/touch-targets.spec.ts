@@ -87,4 +87,6 @@ test("signed in, the account is thumb-sized too", { tag: "@phone" }, async ({
   );
   const short = targets.filter((t) => t.width < 24 || !t.hits.every(Boolean));
   expect(short).toEqual([]);
+  // A call still on its way as the test ends isn't its failure.
+  await context.unrouteAll({ behavior: "ignoreErrors" });
 });
