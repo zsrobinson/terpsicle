@@ -405,8 +405,12 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(composer).toHaveValue("");
 
   // The date and time read from the words, said under the field.
+  // The drawer went down to show it; its own button, after the page's.
   if (isMobile)
-    await page.getByRole("button", { name: "Add a task", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Add a task", exact: true })
+      .last()
+      .click();
   await composer.fill("Office hours tomorrow 3pm");
   const form = page.getByRole("form", { name: "Add a task" });
   const due = form.getByRole("button", { name: "Not the due date" });
@@ -497,8 +501,13 @@ test("add tasks in plain words, change one, delete it with Undo", async ({
   await expect(
     liveToasts(page).getByText("Deleted Office hours, bring Project 2"),
   ).toBeVisible();
-  // No dialog asks first (a phone's details sheet has gone with it).
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // No dialog asks first, and a phone's details sheet has gone with it: at
+  // most its drawer is left.
+  await expect(
+    page
+      .getByRole("dialog")
+      .filter({ hasNot: page.getByRole("heading", { name: "Sidebar" }) }),
+  ).toHaveCount(0);
   await liveToasts(page).getByRole("button", { name: "Undo" }).click();
   await expect(noDate.getByText("Office hours, bring Project 2")).toBeVisible();
   await page.reload();

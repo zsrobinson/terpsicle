@@ -119,46 +119,46 @@ export function TaskFace({
       )}
     >
       {checkbox}
-      <div className="min-w-0">
-        {open ? open(words) : words}
-        {meta ? (
-          // Into the card's right padding: "CMSC216 11:59pm" is one line in
-          // a day's column at 1440px.
-          <p
-            id={factsId}
-            className="-mr-1.5 mt-0.5 flex flex-wrap items-center gap-x-1 text-muted text-xs"
-          >
-            <CourseName code={course} label={label} />
-            {time === null ? null : (
-              <span
-                className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
-              >
-                {time}
-                {overdue ? <span className="sr-only">, overdue</span> : null}
-              </span>
-            )}
-          </p>
-        ) : null}
-      </div>
+      <div className="min-w-0">{open ? open(words) : words}</div>
+      {/* Under the box, on the line of the code it colors. */}
+      {named ? (
+        <span className="pointer-events-none col-start-1 mt-0.5 flex h-4 items-center justify-center">
+          <CourseDot color={color} />
+        </span>
+      ) : null}
+      {meta ? (
+        // Into the card's right padding: "CMSC216 11:59pm" is one line in
+        // a day's column at 1440px.
+        <p
+          id={factsId}
+          className="-mr-1.5 col-start-2 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-muted text-xs"
+        >
+          <CourseName code={course} label={label} />
+          {time === null ? null : (
+            <span
+              className={cn("tnum whitespace-nowrap", overdue && "text-warn")}
+            >
+              {time}
+              {overdue ? <span className="sr-only">, overdue</span> : null}
+            </span>
+          )}
+        </p>
+      ) : null}
       {end ? (
         <div
           className={cn(
             "flex items-center gap-1",
             roomy
-              ? "-my-1 -mr-1 self-center"
+              ? cn(
+                  "-my-1 -mr-1 col-start-3 row-start-1 self-center",
+                  meta && "row-span-2",
+                )
               : // Over the title's end, so the title has the card's width.
                 "absolute top-1 right-1",
           )}
         >
           {end}
         </div>
-      ) : null}
-      {/* Under the box, on the line of the code it colors. */}
-      {named ? (
-        <CourseDot
-          color={color}
-          className="pointer-events-none absolute bottom-3 left-3"
-        />
       ) : null}
     </li>
   );
