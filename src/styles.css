@@ -983,7 +983,8 @@
  * Inside a gliding group (~/ui/glide), the group's one fill is the hover:
  * an item's own `hover:bg-hover` would paint a second one, a beat ahead of
  * the slide. An item that wears that fill already (the current one, a
- * selected one, a done task) keeps it, and the glide's rests there.
+ * selected one, a done task) keeps it, and the glide's rests there. A
+ * pressed one is the press's soft gray, at once, as outside a group.
  */
 @layer utilities {
   [data-glide]
@@ -991,7 +992,9 @@
       [data-state="current"],
       [aria-current],
       [aria-selected="true"],
-      .bg-hover-weak
+      .bg-hover-weak,
+      :active,
+      [data-touch-press]
     ):hover,
   /* An item the keyboard highlights (a listbox's active option) is the
      glide's too: one layer, never its own fill on top. */
