@@ -18,6 +18,13 @@ import {
   useSchedulerCourses,
 } from "./course-colors";
 
+// No sync server here: a real first step fails on its own time, which counts
+// as the account having answered.
+vi.mock("~/features/prefs/account-sync", () => ({
+  syncPrefs: () => {},
+  stopPrefsSync: () => {},
+}));
+
 let dbCount = 0;
 
 async function databaseNames(): Promise<string[]> {
@@ -146,7 +153,9 @@ describe("useSchedulerCourses", () => {
 
   it("knows there are no colors only once the account has answered", async () => {
     const { result } = renderHook(() => useSchedulerCourses());
-    await act(() => new Promise((done) => setTimeout(done, 50)));
+    // The read answers with a new object, whatever it finds.
+    const before = result.current;
+    await waitFor(() => expect(result.current).not.toBe(before));
     expect(result.current.known).toBe(false);
     act(() => settleAccountPrefs());
     await waitFor(() => expect(result.current.known).toBe(true));
@@ -173,7 +182,9 @@ describe("useSchedulerCourses", () => {
     useAccount.setState({ status: "signed-in", user: aMeUser() });
     await syncedAs("user_someone_else");
     const { result } = renderHook(() => useSchedulerCourses());
-    await act(() => new Promise((done) => setTimeout(done, 50)));
+    await waitFor(() =>
+      expect(result.current.account).toBe("user_someone_else"),
+    );
     expect(result.current.known).toBe(false);
   });
 
