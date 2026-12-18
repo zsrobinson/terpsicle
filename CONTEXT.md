@@ -616,7 +616,7 @@ Plan's canvas: the plan summary, Before UMD, then a group per school year ("Year
 _Avoid_: board (in copy), columns (they're cards)
 
 **Semester card**:
-One semester on the four-year grid: a header (its name, Now or Next, its credits), a row per course (code, title, the grade once it's done, credits) and "Add a course". A row's or a card's ⋯ takes the place of its credits while you point at it. The Now card's edge is a step darker. A semester's own GPA and its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
+One semester on the four-year grid: a header (its name, Now or Next, its credits), a row per course (code, title, the grade once it's done, credits) and "Add a course". A row's or a card's ⋯ takes the place of its credits while you point at it; on touch the card's always shows and a row has none (a tap opens what moves and removes it, a long press its menu). The Now card's edge is a step darker. A semester's own GPA and its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
 _Avoid_: column (in copy), tile
 
 **Plan view**:

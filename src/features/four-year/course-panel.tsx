@@ -18,11 +18,7 @@ import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import { courseOfferings } from "~/core/history/query";
 import type { Course, CourseCode } from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
-import type {
-  FourYearCourseEntry,
-  FourYearDoc,
-  FourYearTerm,
-} from "~/core/schema/four-year";
+import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
 import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
 import { CourseDetails } from "~/features/course-details/course-details";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
@@ -39,17 +35,11 @@ import {
 import { Button } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import {
-  addCourse,
-  entryName,
-  moveEntry,
-  pickForPlaceholder,
-  setGrade,
-} from "./actions";
-import { moveTargets } from "./block";
+import { addCourse, entryName, pickForPlaceholder, setGrade } from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
 import { usePlanCourseFacts } from "./course-facts";
 import { useIndexEntry } from "./data";
+import { TermField } from "./entry-controls";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { showAdded } from "./workbench-store";
 
@@ -160,49 +150,6 @@ function TooEarly({ code, again }: { code: CourseCode; again: boolean }) {
         </button>
       )}
     </p>
-  );
-}
-
-/** Where it is, and the way to move it: the term itself, as a quiet select. */
-function TermField({ entry }: { entry: FourYearCourseEntry }) {
-  const { doc, columns } = useModel();
-  const { extra } = moveTargets(columns, entry);
-  const name = fourYearTermLabel(entry.term);
-  const item = (term: FourYearTerm) => (
-    <ActionMenuRadioItem key={term} value={term}>
-      {fourYearTermLabel(term)}
-    </ActionMenuRadioItem>
-  );
-  return (
-    <ActionMenu
-      title={`Move ${entry.code} to`}
-      tooltip={`Move ${entry.code} to another semester`}
-      align="start"
-      className="w-[200px]"
-      trigger={
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`${name}. Move ${entry.code}`}
-          className="-ml-2 px-2 max-md:min-h-11"
-        >
-          {name}
-          <ChevronDown aria-hidden="true" className="text-muted" />
-        </Button>
-      }
-    >
-      <ActionMenuRadioGroup
-        value={entry.term}
-        onValueChange={(value) => {
-          const term = [...columns, ...extra].find((t) => t === value);
-          if (term && term !== entry.term) moveEntry(doc, entry, term, "menu");
-        }}
-      >
-        {columns.map(item)}
-        {extra.length > 0 ? <ActionMenuSeparator /> : null}
-        {extra.map(item)}
-      </ActionMenuRadioGroup>
-    </ActionMenu>
   );
 }
 
@@ -347,101 +294,100 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
     </div>
   ) : null;
 
-  const inPlan = <InYourPlan code={code} placed={placed} mine={mine} />;
-  if (!ready)
-    return (
-      <>
-        {inPlan}
-        <PanelSkeleton code={code} />
-      </>
-    );
+  if (!ready) return <PanelSkeleton code={code} />;
   return (
-    <>
-      {inPlan}
-      <CourseDetails
-        // While its facts wait behind their line, the course as it was drawn
-        // (a description arriving would push everything down).
-        course={
-          held("facts")
-            ? (drawn.current?.course ?? course)
-            : (facts.termCourse ?? course)
-        }
-        termId={facts.term?.id ?? null}
-        offering={facts.offering}
-        planetTerp={facts.planetTerp}
-        seats={facts.seats}
-        strip
-        onOpenCourse={(next) =>
-          nav.go({ course: next, credit: undefined }, { drill: true })
-        }
-        action={action}
-        // Schedule's foot, words and times alike: "Seats as of Sep 24" and,
-        // while details may be behind, "Check Testudo".
-        seatsFoot={
-          facts.term && facts.seatsAsOf ? (
-            <SeatsFreshnessRow
-              termId={facts.term.id}
-              course={code}
-              asOf={facts.seatsAsOf}
-            />
-          ) : null
-        }
-        wrapFacts={(card) =>
-          held("facts") ? (
-            <div className="mt-3">
-              <LateLine
-                title="When it runs, GPA and seats"
-                state={facts.settled ? "ready" : "loading"}
-                onShow={() => show("facts")}
-              />
-            </div>
-          ) : (
-            card
-          )
-        }
-        wrapGrades={(grades) =>
-          held("grades") ? (
+    <CourseDetails
+      // While its facts wait behind their line, the course as it was drawn
+      // (a description arriving would push everything down).
+      course={
+        held("facts")
+          ? (drawn.current?.course ?? course)
+          : (facts.termCourse ?? course)
+      }
+      termId={facts.term?.id ?? null}
+      offering={facts.offering}
+      planetTerp={facts.planetTerp}
+      seats={facts.seats}
+      strip
+      onOpenCourse={(next) =>
+        nav.go({ course: next, credit: undefined }, { drill: true })
+      }
+      // Right under its name: where it sits in your plan, then Add.
+      aside={
+        <>
+          <InYourPlan code={code} placed={placed} mine={mine} />
+          {action}
+        </>
+      }
+      // Schedule's foot, words and times alike: "Seats as of Sep 24" and,
+      // while details may be behind, "Check Testudo".
+      seatsFoot={
+        facts.term && facts.seatsAsOf ? (
+          <SeatsFreshnessRow
+            termId={facts.term.id}
+            course={code}
+            asOf={facts.seatsAsOf}
+          />
+        ) : null
+      }
+      wrapFacts={(card) =>
+        held("facts") ? (
+          <div className="mt-3">
             <LateLine
-              title="Grades"
-              state={
-                facts.planetTerp.state === "error"
+              title="When it runs, GPA and seats"
+              state={facts.settled ? "ready" : "loading"}
+              onShow={() => show("facts")}
+            />
+          </div>
+        ) : (
+          card
+        )
+      }
+      wrapGrades={(grades) =>
+        held("grades") ? (
+          <LateLine
+            title="Grades"
+            state={
+              facts.planetTerp.state === "error"
+                ? "failed"
+                : facts.planetTerp.state === "loading"
+                  ? "loading"
+                  : "ready"
+            }
+            onShow={() => show("grades")}
+            onRetry={facts.planetTerp.retry}
+          />
+        ) : (
+          grades
+        )
+      }
+    >
+      {() =>
+        held("history") ? (
+          <LateLine
+            title="Who taught it"
+            state={
+              history !== null
+                ? "ready"
+                : historyStatus.failed
                   ? "failed"
-                  : facts.planetTerp.state === "loading"
-                    ? "loading"
-                    : "ready"
-              }
-              onShow={() => show("grades")}
-              onRetry={facts.planetTerp.retry}
-            />
-          ) : (
-            grades
-          )
-        }
-      >
-        {() =>
-          held("history") ? (
-            <LateLine
-              title="Who taught it"
-              state={
-                history !== null
-                  ? "ready"
-                  : historyStatus.failed
-                    ? "failed"
-                    : "loading"
-              }
-              onShow={() => show("history")}
-              onRetry={historyStatus.retry}
-            />
-          ) : (
-            <WhoTaughtIt course={course} />
-          )
-        }
-      </CourseDetails>
-    </>
+                  : "loading"
+            }
+            onShow={() => show("history")}
+            onRetry={historyStatus.retry}
+          />
+        ) : (
+          <WhoTaughtIt course={course} />
+        )
+      }
+    </CourseDetails>
   );
 }
 
-/** Where the course sits in your plan, its grade there, and what to know. */
+/**
+ * Where the course sits in your plan, its grade there, and what to know:
+ * a section of the panel, full width inside the name's 16px inset.
+ */
 function InYourPlan({
   code,
   placed,
@@ -454,14 +400,13 @@ function InYourPlan({
   const { doc } = useModel();
   if (placed.length === 0) return null;
   return (
-    <section aria-label="In your plan">
-      {/* h2: it comes before the course's own h2. */}
-      <SectionHeader title="In your plan" level={2} />
-      <div className="space-y-2 px-4 pb-4">
+    <section aria-label="In your plan" className="-mx-4">
+      <SectionHeader title="In your plan" />
+      <div className="space-y-2 px-4 pb-3">
         <ul className="space-y-1">
           {placed.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-3">
-              <TermField entry={e} />
+              <TermField entry={e} className="-ml-2 px-2 max-md:min-h-11" />
               <GradeField
                 doc={doc}
                 entry={e}
@@ -625,39 +570,37 @@ function UnlistedCourse({ code }: { code: CourseCode }) {
   const addable =
     canAdd(placed, statusOf) && !placed.some((e) => e.term === target);
   return (
-    <>
+    <div className="space-y-3 px-4 pt-4 pb-3">
+      <header>
+        {title ? (
+          <>
+            <span className="ident font-semibold text-sm">{code}</span>
+            <h2 className="emph-title mt-1 text-balance text-lg leading-6">
+              {title}
+            </h2>
+          </>
+        ) : (
+          <h2 className="emph-title ident text-lg leading-6">{code}</h2>
+        )}
+        {title ? null : (
+          <p className="mt-1 text-muted text-xs" data-testid="unknown-course">
+            {code} isn't in Testudo's course list.
+            {placed.length > 0
+              ? " Check the code, or add its course info below."
+              : " Check the code, or keep it as a note to yourself."}
+          </p>
+        )}
+      </header>
       <InYourPlan code={code} placed={placed} mine={mine} />
-      <div className="space-y-3 px-4 pt-4 pb-3">
-        <header>
-          {title ? (
-            <>
-              <span className="ident font-semibold text-sm">{code}</span>
-              <h2 className="emph-title mt-1 text-balance text-lg leading-6">
-                {title}
-              </h2>
-            </>
-          ) : (
-            <h2 className="emph-title ident text-lg leading-6">{code}</h2>
-          )}
-          {title ? null : (
-            <p className="mt-1 text-muted text-xs" data-testid="unknown-course">
-              {code} isn't in Testudo's course list.
-              {placed.length > 0
-                ? " Check the code, or add its course info below."
-                : " Check the code, or keep it as a note to yourself."}
-            </p>
-          )}
-        </header>
-        {addable ? <AddButton code={code} again={placed.length > 0} /> : null}
-        {placed.length > 0 ? (
-          <CourseDetailsForm
-            // Undo, or a save from another tab, starts the form over.
-            key={JSON.stringify([details, placed[0]?.credits])}
-            code={code}
-            entries={placed}
-          />
-        ) : null}
-      </div>
-    </>
+      {addable ? <AddButton code={code} again={placed.length > 0} /> : null}
+      {placed.length > 0 ? (
+        <CourseDetailsForm
+          // Undo, or a save from another tab, starts the form over.
+          key={JSON.stringify([details, placed[0]?.credits])}
+          code={code}
+          entries={placed}
+        />
+      ) : null}
+    </div>
   );
 }

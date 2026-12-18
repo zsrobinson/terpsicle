@@ -28,6 +28,7 @@ import {
 import { courseSlug } from "~/core/reviews/slugs";
 import { GEN_ED_LABELS, planetTerpCourseUrl, type TermId } from "~/core/schema";
 import {
+  type FourYearDoc,
   type FourYearEntry,
   type FourYearProblem,
   type FourYearTerm,
@@ -72,14 +73,19 @@ import { focusSearch } from "./search-panel";
 // §2.13), one row of its card: the code (or the words that stand for one),
 // the title cut to fit, then, against the right edge, a problem's mark, the
 // grade and the credits. The whole row opens it; its ⋯ shows over the
-// credits while the row is pointed at or has the keyboard, and beside them
-// on touch. A problem is a small mark, never a red outline (DESIGN §5).
+// credits while the row is pointed at or has the keyboard. Touch has none:
+// what a tap opens has the same actions (./entry-controls.tsx), and a long
+// press opens the menu. A problem is a small mark, never a red outline (DESIGN §5).
 
-/** Focuses a block's ⋯ button once it's drawn (after a move), for a few frames. */
+/**
+ * Focuses a block's ⋯ button once it's drawn (after a move), for a few
+ * frames; on touch, which has none, its row.
+ */
 function focusBlockMenu(entryId: string, frames = 30): void {
+  const touch = window.matchMedia("(pointer: coarse)").matches;
   requestAnimationFrame(() => {
     const button = document.querySelector<HTMLElement>(
-      `[data-entry-id="${CSS.escape(entryId)}"] [data-block-menu]`,
+      `[data-entry-id="${CSS.escape(entryId)}"] ${touch ? "button" : "[data-block-menu]"}`,
     );
     if (button) {
       if (document.activeElement !== button) button.focus();
@@ -137,6 +143,22 @@ function focusAddButton(term: FourYearTerm, frames = 30): void {
       if (frames > 25) focusAddButton(term, frames - 1);
     } else if (frames > 0) focusAddButton(term, frames - 1);
   });
+}
+
+/**
+ * Removes a block, and moves focus to what's next in its semester, or its
+ * "Add a course", not back to the top of the page.
+ */
+export function removeFromSemester(
+  doc: FourYearDoc,
+  entry: FourYearEntry,
+): void {
+  const siblings = entriesInTerm(doc, entry.term);
+  const at = siblings.findIndex((e) => e.id === entry.id);
+  const next = siblings[at + 1] ?? siblings[at - 1];
+  removeEntry(doc, entry);
+  if (next) focusBlockMenu(next.id);
+  else focusAddButton(entry.term);
 }
 
 /** The terms a block can move to: every column, then the summers and winters between. */
@@ -428,14 +450,7 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       <ActionMenuSeparator />
       <ActionMenuItem
         icon={<Trash2 aria-hidden="true" />}
-        onSelect={() => {
-          // Focus goes to what's next in the semester, or its "Add a
-          // course", not back to the top of the page.
-          const next = siblings[at + 1] ?? siblings[at - 1];
-          removeEntry(doc, entry);
-          if (next) focusBlockMenu(next.id);
-          else focusAddButton(entry.term);
-        }}
+        onSelect={() => removeFromSemester(doc, entry)}
       >
         Remove from {fourYearTermLabel(entry.term)}
       </ActionMenuItem>
@@ -585,7 +600,9 @@ export function EntryBlock({
   const open =
     entry.kind === "course"
       ? nav.search.course === entry.code
-      : entry.kind === "credit" && nav.search.credit === entry.id;
+      : entry.kind === "credit"
+        ? nav.search.credit === entry.id
+        : nav.search.tab === "search" && nav.search.wildcard === entry.id;
 
   const line = (
     <>
@@ -668,7 +685,7 @@ export function EntryBlock({
           data-state={open ? "current" : undefined}
           style={style}
           className={cn(
-            "group/row relative flex items-center pointer-coarse:pr-8",
+            "group/row relative flex items-center",
             RADIUS.row,
             ROW_GAP,
             // A row whose menu is open wears the hover's own fill, as the
@@ -705,7 +722,10 @@ export function EntryBlock({
           </WithTooltip>
           <div
             data-row-menu=""
-            className={cn("absolute right-1 z-10", SWAP_IN)}
+            className={cn(
+              "absolute right-1 z-10 pointer-coarse:hidden",
+              SWAP_IN,
+            )}
           >
             <BlockMenu entry={entry} />
           </div>

@@ -139,17 +139,26 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
   await expect(page.getByTestId("plan-credits")).toHaveText("6 of 120");
   await expect(page.getByRole("banner").getByText(/of 120/)).toHaveCount(0);
 
-  // Move CMSC351 with the keyboard alone: its menu, Move to…, Fall 2027.
-  await spring.getByRole("button", { name: "CMSC351 options" }).focus();
-  await page.keyboard.press("Enter");
-  const moveTo = page.getByRole("menuitem", { name: "Move to…" });
-  await expect(moveTo).toBeVisible();
-  await moveTo.focus();
-  await page.keyboard.press("ArrowRight");
-  const fall2027 = page.getByRole("menuitem", { name: /^Fall 2027/ });
-  await expect(fall2027).toBeVisible();
-  await fall2027.focus();
-  await page.keyboard.press("Enter");
+  if (isMobile) {
+    // A phone's row has no ⋯: a tap opens the course, which moves it.
+    await spring.getByText("CMSC351").click();
+    await page
+      .getByRole("button", { name: "Spring 2027. Move CMSC351" })
+      .click();
+    await page.getByRole("menuitemradio", { name: "Fall 2027" }).click();
+  } else {
+    // Move CMSC351 with the keyboard alone: its menu, Move to…, Fall 2027.
+    await spring.getByRole("button", { name: "CMSC351 options" }).focus();
+    await page.keyboard.press("Enter");
+    const moveTo = page.getByRole("menuitem", { name: "Move to…" });
+    await expect(moveTo).toBeVisible();
+    await moveTo.focus();
+    await page.keyboard.press("ArrowRight");
+    const fall2027 = page.getByRole("menuitem", { name: /^Fall 2027/ });
+    await expect(fall2027).toBeVisible();
+    await fall2027.focus();
+    await page.keyboard.press("Enter");
+  }
   await expect(page.getByText("Moved CMSC351 to Fall 2027")).toBeVisible();
 
   if (isMobile) await lowerPlanDrawer(page);

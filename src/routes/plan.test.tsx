@@ -652,7 +652,7 @@ describe("a saved plan", () => {
         name: /^Any CMSC 400-level.*3 credits/,
       }),
     );
-    expect(await screen.findByText(/Picking a course for/)).toBeVisible();
+    expect(await screen.findByText(/^Picking for/)).toBeVisible();
     await user.click(
       await screen.findByRole("button", { name: "Use CMSC420 for CMSC4XX" }),
     );
@@ -707,6 +707,65 @@ describe("a saved plan", () => {
         screen.getByRole("button", { name: "Add a course to Spring 2027" }),
       ).toHaveFocus(),
     );
+  });
+
+  // Touch has no ⋯ on a row: what a tap opens moves and removes instead.
+  it("moves a course and removes it from its drill-in, which then closes", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(
+      await within(
+        await screen.findByRole("region", { name: "Spring 2027" }),
+      ).findByRole("button", { name: /^CMSC351.*credits$/ }),
+    );
+    const drill = await screen.findByRole("region", { name: "About CMSC351" });
+    await user.click(
+      await within(drill).findByRole(
+        "button",
+        { name: "Spring 2027. Move CMSC351" },
+        { timeout: 3000 },
+      ),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Fall 2027" }),
+    );
+    expect(within(column("Fall 2027")).getByText("CMSC351")).toBeVisible();
+
+    await user.click(
+      within(drill).getByRole("button", { name: "Remove from plan" }),
+    );
+    expect(within(column("Fall 2027")).queryByText("CMSC351")).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "About CMSC351" }),
+      ).toBeNull(),
+    );
+    await user.click(toastButton("Removed CMSC351 from Fall 2027", "Undo"));
+    expect(within(column("Fall 2027")).getByText("CMSC351")).toBeVisible();
+  });
+
+  it("moves a placeholder and removes it where it's picked for", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    await user.click(
+      await within(
+        await screen.findByRole("region", { name: "Fall 2027" }),
+      ).findByRole("button", { name: /^Any CMSC 400-level.*credits$/ }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Fall 2027\. Move / }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Spring 2028" }),
+    );
+    const spring = column("Spring 2028");
+    const row = within(spring).getByText("Any CMSC 400-level").closest("li");
+    // The row Search picks for is the selected one, not "Add a course".
+    expect(row).toHaveAttribute("data-state", "current");
+    expect(document.querySelector("[data-add-course][data-state]")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove from plan" }));
+    expect(within(spring).queryByText("Any CMSC 400-level")).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/^Picking for/)).toBeNull());
   });
 
   it("deletes the plan on a second press, no dialog, and Undo brings it back", async () => {

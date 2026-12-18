@@ -84,8 +84,12 @@ function AddButton({
 }) {
   const nav = usePlanNav();
   const add = useAddCourse();
-  // Search is adding to this semester: the row wears the selected look.
-  const picked = nav.search.tab === "search" && nav.search.semester === term;
+  // Search is adding to this semester: the row wears the selected look. Not
+  // while it picks for a placeholder, whose own row does.
+  const picked =
+    nav.search.tab === "search" &&
+    nav.search.semester === term &&
+    nav.search.wildcard === undefined;
   const before = term === "before";
   return (
     <button
@@ -124,7 +128,7 @@ function DropLine({ drop }: { drop: Extract<DropState, { kind: "slot" }> }) {
         transform: `translate(${x}px, ${y}px)`,
       }}
     >
-      <span className={cn("h-0.5 w-full bg-fg", RADIUS.mark)} />
+      <span className={cn("h-0.5 w-full bg-primary", RADIUS.mark)} />
     </li>
   );
 }

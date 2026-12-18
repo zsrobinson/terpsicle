@@ -65,6 +65,15 @@ export function arriveWithDrawerUp(): void {
   usePlanWorkbench.setState({ drawerSnap: "half", keepDrawer: true });
 }
 
+/**
+ * A phone's drawer back at peek, over the next move too: what it was raised
+ * for is gone from the plan, and the semester it left is what to see.
+ */
+export function restDrawer(): void {
+  if (!window.matchMedia(MOBILE_QUERY).matches) return;
+  usePlanWorkbench.setState({ drawerSnap: "peek", keepDrawer: true });
+}
+
 /** The board's id: skip links and focus land there. */
 export const PLAN_BOARD_ID = "plan-board";
 

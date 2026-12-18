@@ -3,7 +3,8 @@ import { cn } from "cn";
 // A row's ⋯ stands in the place of its credits: the two trade places, so a
 // row at rest has no empty column and nothing moves. The row is a
 // `group/row`, pointed at, with the keyboard in it, or with its menu open.
-// Touch shows both, side by side: the row leaves the room itself.
+// A semester's header shows both on touch, side by side, and leaves the room
+// itself; a course's row has no ⋯ there (./block.tsx).
 
 /** The ⋯: out of sight until its row is in use. */
 export const SWAP_IN = cn(

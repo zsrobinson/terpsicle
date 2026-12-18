@@ -239,13 +239,13 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 **The four-year grid (the canvas)**
 - **Summary line** at the top of the canvas, level with the panel's header and the one home for these figures: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one slim meter. The same figures appear nowhere else on the page.
 - **Before UMD**, then **years**, as groups: a quiet heading ("Year 1", "2026–27") over cards, fall beside spring. "+ Winter" and "+ Summer" are small buttons at the heading's end; an added one is a card under the term it follows.
-- **A semester card**: the term's name, its term tag (Now, Next) and its credits. Then one line per course: code (mono), title, a grade once the term is done, credits; ⋯ takes the credits' place on hover and focus. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
+- **A semester card**: the term's name, its term tag (Now, Next) and its credits. Then one line per course: code (mono), title, a grade once the term is done, credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap or a long press does its work. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
 - **The Now term**'s edge is a step darker; a done term's name is muted. A problem is a small glyph beside the grade, never a tint on the row.
-- **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
+- **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ or the semester in its drill-in (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
 - **Desktop widths**: two cards per row from 1024px, the panel open or not; at 1440 with it open each card is about 480px, which holds code, title and credits on one line.
 - **Phone**: one column, cards stacked. The summary line stays at the top of the canvas over its meter; the bar shows only the plan's name. The drawer rests at peek ("Progress") and never repeats a figure.
 
-**`/plan` (Progress, tool 1)**: credits by kind (earned, in progress, planned) and every GenEd category as a row with its state. The way to UAchieve, for a major's requirements, stays at the foot.
+**`/plan` (Progress, tool 1)**: credits by kind (earned, in progress, planned), then Fundamental Studies, Distributive Studies and Other GenEds, every category a row with its state. The way to UAchieve, for a major's requirements, stays at the foot.
 
 **`/plan/search`** (tool 2; ⌘K): the same course search as Schedule's, one engine, one row. Its add control reads the scoped semester. Rows carry the offering strip instead of seats.
 

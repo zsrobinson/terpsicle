@@ -1,8 +1,13 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
-import { type GenEdProgress, genEdState } from "~/core/four-year/gen-ed";
+import { SectionHeader } from "~/components/panel";
+import {
+  type GenEdProgress,
+  type GenEdRequirement,
+  genEdState,
+} from "~/core/four-year/gen-ed";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { GroupHeader, ListRow } from "~/ui/list-row";
+import { ListRow } from "~/ui/list-row";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
@@ -12,12 +17,15 @@ import { focusSearch } from "./search-panel";
 // one line per category, with its state in words. A category still short is
 // a row to press: it searches for a course that counts. Not an audit.
 
+/** The sections, as UMD groups them; its two groups of one share the last. */
 const GROUPS = [
-  "Fundamental Studies",
-  "Distributive Studies",
-  "I-Series",
-  "Diversity",
-] as const;
+  { title: "Fundamental Studies", holds: ["Fundamental Studies"] },
+  { title: "Distributive Studies", holds: ["Distributive Studies"] },
+  { title: "Other GenEds", holds: ["I-Series", "Diversity"] },
+] as const satisfies readonly {
+  title: string;
+  holds: readonly GenEdRequirement["group"][];
+}[];
 
 /** A one-line row of facts: 32px, its figure at the same size as its name. */
 export const FACT_ROW = "min-h-8 py-1 text-sm max-md:min-h-11";
@@ -106,20 +114,17 @@ function Row({ p, canFind }: { p: GenEdProgress; canFind: boolean }) {
 }
 
 /**
- * `columns`: a wide page (the shared plan) sets the four groups two by two,
- * Fundamental beside Distributive, rather than one long list whose rows
- * fill a fifth of their width. `nested`: under a section's label
- * (Progress's "GenEds"), each group a step under it.
+ * `columns`: a wide page (the shared plan) sets Fundamental beside
+ * Distributive, and the last two under them, rather than one long list
+ * whose rows fill a fifth of their width.
  */
 export function GenEdPanel({
   columns = false,
-  nested = false,
   glide = true,
 }: {
   columns?: boolean;
-  nested?: boolean;
   /**
-   * Its own gliding fill over all four groups. Off where the page around it
+   * Its own gliding fill over every group. Off where the page around it
    * draws one over a longer list (Progress, with its credit rows).
    */
   glide?: boolean;
@@ -138,32 +143,25 @@ export function GenEdPanel({
       )}
     >
       {glide ? <GlideFill items={GEN_ED_GLIDE_ITEMS} /> : null}
-      {GROUPS.map((group, i) => {
-        const rows = genEds.progress.filter(
-          (p) => p.requirement.group === group,
+      {GROUPS.map(({ title, holds }, i) => {
+        const rows = genEds.progress.filter((p) =>
+          holds.some((group) => group === p.requirement.group),
         );
-        // A group of one row that has its name ("I-Series", "Diversity")
-        // needs no label: the row says it. It keeps every other row's
-        // pitch: no space stands in for the label it doesn't need.
-        const only = rows.length === 1 ? rows[0] : undefined;
-        const labelled = only?.requirement.label !== group;
         return (
           <section
-            key={group}
-            aria-label={group}
+            key={title}
+            aria-label={title}
             className={cn(
-              columns && i % 2 === 1 && "md:border-hairline md:border-l",
+              columns && i === 1 && "md:border-hairline md:border-l",
+              columns && i === 2 && "md:col-span-2",
             )}
           >
-            {labelled ? (
-              <GroupHeader
-                title={group}
-                headingLevel={nested ? 4 : 3}
-                nested={nested}
-                className={cn(nested && i > 0 && "mt-1")}
-              />
-            ) : null}
-            <ul>
+            <SectionHeader
+              title={title}
+              // Nothing over it in the card's first row.
+              className={cn(columns && ["mt-0", "md:mt-0"][i])}
+            />
+            <ul className={cn(columns && i === 2 && "md:grid md:grid-cols-2")}>
               {rows.map((p) => (
                 <Row key={p.requirement.id} p={p} canFind={canFind} />
               ))}

@@ -24,7 +24,11 @@ import {
   type TermId,
   type Wildcard,
 } from "~/core/schema";
-import { type FourYearTerm, WILDCARD_CREDITS } from "~/core/schema/four-year";
+import {
+  type FourYearTerm,
+  type FourYearWildcardEntry,
+  WILDCARD_CREDITS,
+} from "~/core/schema/four-year";
 import {
   isFiltering,
   NO_FILTERS,
@@ -60,6 +64,7 @@ import {
   pickForPlaceholder,
 } from "./actions";
 import { useCourseSearch, useFourYearFacts } from "./data";
+import { RemoveFooter, TermField } from "./entry-controls";
 import { useModel, usePlanNav } from "./model";
 import { showPlanNote } from "./toasts";
 import { PlanView, ViewEmpty } from "./views";
@@ -242,6 +247,16 @@ function useResultOfferings(
   );
 }
 
+/** The placeholder Search is picking a course for, if it is. */
+function useResolving(): FourYearWildcardEntry | null {
+  const { doc } = useModel();
+  const { wildcard } = usePlanNav().search;
+  const entry = wildcard
+    ? doc.entries.find((e) => e.id === wildcard)
+    : undefined;
+  return entry?.kind === "wildcard" ? entry : null;
+}
+
 export function SearchPanel() {
   const { doc, target } = useModel();
   const nav = usePlanNav();
@@ -281,11 +296,7 @@ export function SearchPanel() {
   const engine = useSearchEngine();
   const info = useMemo(() => (rows ? fourYearSearchInfo(rows) : null), [rows]);
 
-  const placeholderEntry = nav.search.wildcard
-    ? doc.entries.find((e) => e.id === nav.search.wildcard)
-    : undefined;
-  const resolving =
-    placeholderEntry?.kind === "wildcard" ? placeholderEntry : null;
+  const resolving = useResolving();
 
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
@@ -421,9 +432,8 @@ export function SearchPanel() {
           <span className="min-w-0 flex-1">
             {resolving ? (
               <>
-                Picking a course for{" "}
-                <span className="ident">{entryName(resolving)}</span> in{" "}
-                {fourYearTermLabel(resolving.term)}
+                Picking for {entryName(resolving)} in{" "}
+                <TermField entry={resolving} className="-my-1 px-1.5 text-fg" />
               </>
             ) : nav.search.semester === target ? (
               <ScopeChip />
@@ -763,8 +773,20 @@ function describeRow(
 
 /** The Search view, on its route (`/plan/search`). */
 export function SearchView() {
+  const nav = usePlanNav();
+  const resolving = useResolving();
   return (
-    <PlanView tab="search">
+    <PlanView
+      tab="search"
+      footer={
+        <RemoveFooter
+          entries={resolving ? [resolving] : []}
+          onGone={() =>
+            nav.back({ tab: undefined, wildcard: undefined, q: undefined })
+          }
+        />
+      }
+    >
       <SearchPanel />
     </PlanView>
   );

@@ -106,11 +106,13 @@ export function PlanSummary({ className }: { className?: string }) {
     <section
       aria-label="Plan summary"
       className={cn(
-        "flex items-center gap-4 text-muted text-sm max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-1.5",
+        "flex items-center text-muted text-sm max-md:flex-col max-md:items-stretch max-md:justify-center max-md:gap-1.5",
         className,
       )}
     >
-      <p className="flex min-w-0 items-baseline">
+      {/* One line on a desktop, the meter between its credits and the rest;
+          a phone's meter is as wide as the page, under them. */}
+      <p className="flex min-w-0 items-baseline md:contents">
         <Figure
           label={
             <>
@@ -129,31 +131,33 @@ export function PlanSummary({ className }: { className?: string }) {
           </span>
           {" credits"}
         </Figure>
-        {DOT}
-        <Figure label={genEdTallyLine(tally)} figure="GenEds">
-          <span data-testid="plan-gened">
-            <Counted n={known ? String(tally.planned) : null} width="w-4" />
-            {` of ${tally.of}`}
-          </span>
-          {" GenEds"}
-          <span className="max-md:sr-only">{" planned"}</span>
-        </Figure>
-        {readOnly || !known || gpa.gpa === null ? null : (
-          <>
-            {DOT}
-            <span data-figure="GPA" className="tnum shrink-0">
-              <span data-private="" data-testid="plan-gpa">
-                <Digits text={formatPlanGpa(gpa.gpa)} />
-              </span>
-              {" GPA"}
+        <span className="flex shrink-0 items-baseline md:order-2">
+          {DOT}
+          <Figure label={genEdTallyLine(tally)} figure="GenEds">
+            <span data-testid="plan-gened">
+              <Counted n={known ? String(tally.planned) : null} width="w-4" />
+              {` of ${tally.of}`}
             </span>
-          </>
-        )}
+            {" GenEds"}
+            <span className="max-md:sr-only">{" planned"}</span>
+          </Figure>
+          {readOnly || !known || gpa.gpa === null ? null : (
+            <>
+              {DOT}
+              <span data-figure="GPA" className="tnum shrink-0">
+                <span data-private="" data-testid="plan-gpa">
+                  <Digits text={formatPlanGpa(gpa.gpa)} />
+                </span>
+                {" GPA"}
+              </span>
+            </>
+          )}
+        </span>
       </p>
       <Meter
         earned={known ? totals.earned : 0}
         total={known ? totals.total : 0}
-        className="md:ml-auto md:w-40 md:min-w-16"
+        className="md:order-1 md:mr-1.5 md:ml-3 md:w-28"
       />
     </section>
   );

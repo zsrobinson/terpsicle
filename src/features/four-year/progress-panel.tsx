@@ -100,8 +100,7 @@ export function ProgressPanel() {
         </section>
       ) : null}
       <section aria-label="GenEds">
-        <SectionHeader title="GenEds" />
-        <GenEdPanel nested glide={false} />
+        <GenEdPanel glide={false} />
       </section>
     </div>
   );
