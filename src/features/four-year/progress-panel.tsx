@@ -22,13 +22,13 @@ const UACHIEVE_URL = "https://uachieve.umd.edu/";
 function DegreeAuditNote() {
   return (
     <p className="emph-secondary text-xs">
-      For your major's requirements, check{" "}
+      Terpsicle doesn't check your major's requirements.{" "}
       <WithTooltip label="UMD's degree audit, in a new tab">
         <OutsideLink
           href={UACHIEVE_URL}
           className="text-fg underline underline-offset-2"
         >
-          UAchieve
+          Check them in UAchieve
         </OutsideLink>
       </WithTooltip>
     </p>
@@ -91,7 +91,7 @@ export function ProgressPanel() {
         <section aria-label="GPA">
           <SectionHeader title="GPA" />
           <ul>
-            <FactRow label="With your expected grades">
+            <FactRow label="Projected">
               <span data-private="" data-testid="projected-gpa">
                 {formatPlanGpa(projectedGpa.gpa)}
               </span>

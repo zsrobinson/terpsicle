@@ -18,7 +18,7 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
-import { columnCredits, entryCredits } from "~/core/four-year/credits";
+import { columnCredits } from "~/core/four-year/credits";
 import { displayTitle } from "~/core/four-year/display-title";
 import {
   betweenTerms,
@@ -26,17 +26,14 @@ import {
   fourYearTermLabel,
 } from "~/core/four-year/terms";
 import { courseSlug } from "~/core/reviews/slugs";
-import { GEN_ED_LABELS, planetTerpCourseUrl, type TermId } from "~/core/schema";
-import {
-  type FourYearDoc,
-  type FourYearEntry,
-  type FourYearProblem,
-  type FourYearTerm,
-  type FourYearTermStatus,
-  WILDCARD_CREDITS,
+import { planetTerpCourseUrl, type TermId } from "~/core/schema";
+import type {
+  FourYearDoc,
+  FourYearEntry,
+  FourYearProblem,
+  FourYearTerm,
+  FourYearTermStatus,
 } from "~/core/schema/four-year";
-import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
-import { useAccount } from "~/features/auth/account-store";
 import { crossLinkClicked } from "~/lib/cross-link";
 import {
   ActionContextMenu,
@@ -44,8 +41,6 @@ import {
   ActionMenuGroup,
   ActionMenuItem,
   ActionMenuLinkItem,
-  ActionMenuRadioGroup,
-  ActionMenuRadioItem,
   ActionMenuSeparator,
   ActionMenuSub,
 } from "~/ui/action-menu";
@@ -55,16 +50,19 @@ import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import {
-  entryName,
-  moveEntry,
-  removeEntry,
-  setCredits,
-  setGenEdChoice,
-  setGrade,
-} from "./actions";
+import { entryName, moveEntry, removeEntry } from "./actions";
 import { creditKind } from "./credit-panel";
 import { dragHandlers } from "./drag";
+import {
+  CreditChoices,
+  countsAsWords,
+  GenEdChoices,
+  GradeChoices,
+  useCreditChoices,
+  useCreditsText,
+  useOrGenEds,
+  useReviewsOn,
+} from "./entry-choices";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
 import { SWAP_IN, SWAP_OUT } from "./reveal";
 import { focusSearch } from "./search-panel";
@@ -202,32 +200,13 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
   );
 }
 
-const NO_GRADE = "none";
-
 function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
-  const { doc, columns, lookup, genEds, summaries } = useModel();
+  const { doc, columns, lookup, summaries } = useModel();
   const nav = usePlanNav();
-  // Our Reviews pages, or PlanetTerp's course page while they're off.
-  const reviewsOn = useAccount(
-    (s) => s.flags.reviewsPages && s.flags.reviews !== "off",
-  );
-  const course =
-    entry.kind === "course" ? lookup.courses.get(entry.code) : null;
+  const reviewsOn = useReviewsOn();
   const targets = moveTargets(columns, entry);
-  const variable = course && course.credits.min !== course.credits.max;
-  const creditChoices =
-    entry.kind === "wildcard"
-      ? range(WILDCARD_CREDITS.min, WILDCARD_CREDITS.max)
-      : variable
-        ? range(course.credits.min, course.credits.max)
-        : [];
-  const orGroups =
-    entry.kind === "course" && course
-      ? course.genEds
-          .map((group, index) => ({ group, index }))
-          .filter(({ group }) => group.length > 1)
-      : [];
-  const picks = genEds.picks.get(entry.id) ?? [];
+  const creditChoices = useCreditChoices(entry);
+  const orGenEds = useOrGenEds(entry);
   // Moved to another semester, the block is drawn again there: focus goes
   // with it, so the keyboard doesn't start over at the top of the page
   // (the toast says where it went). On a phone it's in a semester that
@@ -243,10 +222,6 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
     const s = summaries.get(t);
     return s ? columnCredits(s) : "";
   };
-  // A placed course's grade, as in its panel: a planned semester's is an
-  // expected grade, counted in the projected GPA only.
-  const grade: Grade | null =
-    entry.kind === "course" ? (doc.grades[entry.id] ?? null) : null;
   return (
     <>
       {entry.kind === "credit" ? (
@@ -373,78 +348,26 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           icon={<Hash aria-hidden="true" />}
           className="w-[160px]"
         >
-          <ActionMenuRadioGroup
-            value={String(entryCredits(entry, lookup))}
-            onValueChange={(value) => setCredits(doc, entry, Number(value))}
-          >
-            {creditChoices.map((n) => (
-              <ActionMenuRadioItem key={n} value={String(n)}>
-                {n} {n === 1 ? "credit" : "credits"}
-              </ActionMenuRadioItem>
-            ))}
-          </ActionMenuRadioGroup>
+          <CreditChoices entry={entry} />
         </ActionMenuSub>
       ) : null}
-      {orGroups.map(({ group, index }) => {
-        const chosen =
-          entry.kind === "course" ? entry.genEdChoices[String(index)] : null;
-        const counted = picks.find((p) => p.group === index)?.code ?? null;
-        return (
-          <ActionMenuSub
-            key={index}
-            label={`Counts as ${counted ?? "…"}`}
-            icon={<BadgeCheck aria-hidden="true" />}
-            className="w-[240px]"
-          >
-            <ActionMenuRadioGroup
-              value={chosen ?? "auto"}
-              onValueChange={(value) =>
-                setGenEdChoice(
-                  doc,
-                  entry,
-                  index,
-                  value === "auto" ? null : value,
-                )
-              }
-            >
-              <ActionMenuRadioItem value="auto">
-                Where it helps most
-              </ActionMenuRadioItem>
-              {group.map((option) => (
-                <ActionMenuRadioItem
-                  key={option.code}
-                  value={option.code}
-                  hint={option.condition ?? GEN_ED_LABELS[option.code]}
-                >
-                  <span className="ident">{option.code}</span>
-                </ActionMenuRadioItem>
-              ))}
-            </ActionMenuRadioGroup>
-          </ActionMenuSub>
-        );
-      })}
+      {orGenEds.map((genEd) => (
+        <ActionMenuSub
+          key={genEd.index}
+          label={countsAsWords(genEd)}
+          icon={<BadgeCheck aria-hidden="true" />}
+          className="w-[240px]"
+        >
+          <GenEdChoices entry={entry} genEd={genEd} />
+        </ActionMenuSub>
+      ))}
       {entry.kind === "course" ? (
         <ActionMenuSub
           label="Grade"
           icon={<GraduationCap aria-hidden="true" />}
           className="w-[160px]"
         >
-          <ActionMenuRadioGroup
-            value={grade ?? NO_GRADE}
-            onValueChange={(picked) => {
-              const next =
-                picked === NO_GRADE ? null : GradeSchema.parse(String(picked));
-              if (next !== grade) setGrade(doc, entry, next);
-            }}
-          >
-            <ActionMenuRadioItem value={NO_GRADE}>No grade</ActionMenuRadioItem>
-            <ActionMenuSeparator />
-            {GRADES.map((g) => (
-              <ActionMenuRadioItem key={g} value={g}>
-                {g}
-              </ActionMenuRadioItem>
-            ))}
-          </ActionMenuRadioGroup>
+          <GradeChoices entry={entry} />
         </ActionMenuSub>
       ) : null}
       <ActionMenuSeparator />
@@ -456,12 +379,6 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
       </ActionMenuItem>
     </>
   );
-}
-
-function range(min: number, max: number): number[] {
-  const out: number[] = [];
-  for (let n = Math.ceil(min); n <= max; n++) out.push(n);
-  return out;
 }
 
 /** " · Counts as CHEM131", after what a row says Testudo can't match. */
@@ -542,6 +459,7 @@ function RowTitle({ entry }: { entry: FourYearEntry }) {
  */
 function RowCredits({ entry }: { entry: FourYearEntry }) {
   const { lookup, deptsFailed } = useModel();
+  const text = useCreditsText(entry);
   const course =
     entry.kind === "course" ? lookup.courses.get(entry.code) : undefined;
   if (entry.kind === "course" && !course && entry.credits === null) {
@@ -554,16 +472,12 @@ function RowCredits({ entry }: { entry: FourYearEntry }) {
       <Skeleton className="inline-block h-3 w-2 align-middle" />
     );
   }
-  const range =
-    entry.kind === "course" && entry.credits === null
-      ? course?.credits
-      : undefined;
   return (
     <>
-      {range && range.min !== range.max
-        ? `${range.min}–${range.max}`
-        : entryCredits(entry, lookup)}
-      <span className="sr-only"> credits</span>
+      {text}
+      {/* As wide as its word, inside the row: at sr-only's 1px the word reads
+          as cut short, and the row's tooltip opened over every whole title. */}
+      <span className="sr-only right-0 h-auto w-auto"> credits</span>
     </>
   );
 }

@@ -15,7 +15,6 @@ import {
   conditionMet,
   GEN_ED_REQUIREMENTS,
   type GenEdProgress,
-  type GenEdRequirement,
   genEdRequirementOf,
   genEdState,
   genEdTally,
@@ -37,6 +36,7 @@ const lookup = fourYearCourses([
     [{ code: "DSNL", condition: "if taken with GEOL110" }, { code: "DSNS" }],
   ]),
   withGenEds("GEOL110", [[{ code: "DSNL" }]]),
+  withGenEds("GEOL120", [[{ code: "DSNS" }]]),
   withGenEds("HIST200", [[{ code: "DSHS" }, { code: "DSHU" }]]),
   withGenEds("HIST201", [[{ code: "DSHS" }, { code: "DSHU" }]]),
   withGenEds("HIST202", [[{ code: "DSHS" }, { code: "DSHU" }]]),
@@ -373,14 +373,22 @@ describe("genEdState", () => {
   const [first] = GEN_ED_REQUIREMENTS;
   if (!first) throw new Error("no requirements");
   const none = { done: 0, inProgress: 0, planned: 0 };
-  const state = (needed: number, counts: Partial<typeof none>, short: number) =>
+  const state = (
+    needed: number,
+    counts: Partial<typeof none>,
+    short: number,
+    atLeast: Partial<GenEdProgress> = {},
+  ) =>
     genEdState({
       requirement: { ...first, needed },
       entryIds: [],
       searchCodes: [],
       ...none,
       ...counts,
+      finished: (counts.done ?? 0) >= needed && short === 0,
       short,
+      shortAtLeast: 0,
+      ...atLeast,
     });
 
   it("says what's still needed", () => {
@@ -394,27 +402,65 @@ describe("genEdState", () => {
     expect(state(2, { planned: 2 }, 0)).toBe("2 planned");
     expect(state(2, { done: 2, planned: 1 }, 0)).toBe("Done");
   });
+
+  it("names an at-least rule only while it's still short", () => {
+    const requirement = genEdRequirementOf("DSNL");
+    if (!requirement) throw new Error("no DSN");
+    const lab = (shortAtLeast: number) => ({ requirement, shortAtLeast });
+    expect(state(2, {}, 2, lab(1))).toBe("2 needed, at least 1 DSNL");
+    expect(state(2, { planned: 1 }, 1, lab(1))).toBe(
+      "1 planned, 1 DSNL needed",
+    );
+    // The lab is planned: either kind is left.
+    expect(state(2, { planned: 1 }, 1, lab(0))).toBe("1 planned, 1 needed");
+    expect(state(2, { planned: 2 }, 0, lab(0))).toBe("2 planned");
+  });
+
+  it("isn't Done on finished courses that miss the lab, even with one planned", () => {
+    const noLab = [
+      course("g100", "GEOL100", "202508"),
+      course("g120", "GEOL120", "202601"),
+    ];
+    const dsn = (entries: FourYearEntry[]) => {
+      const { progress } = allocateGenEds(
+        aFourYear({ entries }),
+        lookup,
+        statusOf,
+      );
+      const p = row(progress, "DSN");
+      return { state: genEdState(p), tally: genEdTally([p]) };
+    };
+    expect(dsn(noLab)).toEqual({
+      state: "2 done, 1 DSNL needed",
+      tally: { done: 0, planned: 0, of: 1 },
+    });
+    expect(dsn([...noLab, course("g110", "GEOL110", "202708")])).toEqual({
+      state: "2 done, 1 planned",
+      tally: { done: 0, planned: 1, of: 1 },
+    });
+    expect(
+      dsn([
+        course("g110", "GEOL110", "202508"),
+        course("g120", "GEOL120", "202601"),
+      ]),
+    ).toEqual({ state: "Done", tally: { done: 1, planned: 1, of: 1 } });
+  });
 });
 
 describe("genEdTally", () => {
-  const req = (needed: number) =>
-    ({
-      ...GEN_ED_REQUIREMENTS[0],
-      needed,
-    }) as GenEdRequirement;
   it("counts the categories finished courses meet, and those the plan meets", () => {
     const tally = genEdTally([
-      { requirement: req(1), done: 1, short: 0 },
-      { requirement: req(2), done: 1, short: 0 },
-      { requirement: req(2), done: 0, short: 2 },
+      { finished: true, short: 0 },
+      { finished: false, short: 0 },
+      { finished: false, short: 2 },
     ]);
     expect(tally).toEqual({ done: 1, planned: 2, of: 3 });
     expect(genEdTallyLine(tally)).toBe("1 done · 2 planned");
   });
 
   it("says 0 done for a plan with nothing finished", () => {
-    expect(
-      genEdTallyLine(genEdTally([{ requirement: req(1), done: 0, short: 0 }])),
-    ).toBe("0 done · 1 planned");
+    expect(genEdTallyLine(genEdTally([{ finished: false, short: 0 }]))).toBe(
+      "0 done · 1 planned",
+    );
   });
 });

@@ -64,10 +64,15 @@ import {
   pickForPlaceholder,
 } from "./actions";
 import { useCourseSearch, useFourYearFacts } from "./data";
-import { RemoveFooter, TermField } from "./entry-controls";
+import {
+  CreditsField,
+  OrderButtons,
+  RemoveFooter,
+  TermField,
+} from "./entry-controls";
 import { useModel, usePlanNav } from "./model";
 import { showPlanNote } from "./toasts";
-import { PlanView, ViewEmpty } from "./views";
+import { PlanView } from "./views";
 import { showAdded } from "./workbench-store";
 
 // The Search tool (V3 §2.9, docs/PRODUCT-MODEL.md §3): every course in
@@ -257,6 +262,43 @@ function useResolving(): FourYearWildcardEntry | null {
   return entry?.kind === "wildcard" ? entry : null;
 }
 
+/**
+ * The placeholder Search is picking a course for: its name, with the way back
+ * to every course, then its semester, its place there and its credits.
+ */
+function Resolving({
+  entry,
+  onStop,
+}: {
+  entry: FourYearWildcardEntry;
+  onStop: () => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="flex min-h-7 items-center gap-2 text-muted text-xs">
+        <span className="min-w-0 flex-1">Picking for {entryName(entry)}</span>
+        <WithTooltip label="Search every course">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Search every course"
+            onClick={onStop}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </WithTooltip>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-1">
+        <TermField entry={entry} className="-ml-2 px-2 max-md:min-h-11" />
+        <OrderButtons entry={entry} />
+        <span className="ml-auto flex">
+          <CreditsField entry={entry} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function SearchPanel() {
   const { doc, target } = useModel();
   const nav = usePlanNav();
@@ -428,32 +470,16 @@ export function SearchPanel() {
             show={PLAN_FILTERS}
           />
         )}
-        <p className="flex min-h-6 items-center gap-2 text-muted text-xs">
-          <span className="min-w-0 flex-1">
-            {resolving ? (
-              <>
-                Picking for {entryName(resolving)} in{" "}
-                <TermField entry={resolving} className="-my-1 px-1.5 text-fg" />
-              </>
-            ) : nav.search.semester === target ? (
-              <ScopeChip />
-            ) : (
-              <TargetMenu />
-            )}
-          </span>
-          {resolving ? (
-            <WithTooltip label="Search every course">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Search every course"
-                onClick={() => nav.go({ wildcard: undefined, q: undefined })}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </WithTooltip>
-          ) : null}
-        </p>
+        {resolving ? (
+          <Resolving
+            entry={resolving}
+            onStop={() => nav.go({ wildcard: undefined, q: undefined })}
+          />
+        ) : (
+          <p className="flex min-h-6 items-center text-muted text-xs">
+            {nav.search.semester === target ? <ScopeChip /> : <TargetMenu />}
+          </p>
+        )}
       </div>
 
       {offer ? (
@@ -542,7 +568,7 @@ export function SearchPanel() {
         <RowSkeleton rows={4} label="Loading the course list" />
       ) : result.total === 0 ? (
         offer || unlisted ? null : (
-          <ViewEmpty>
+          <PanelNote>
             {resolving
               ? `Nothing in Testudo matches ${entryName(resolving)}${query.trim() ? ` and "${query.trim()}"` : ""}.`
               : query.trim()
@@ -550,7 +576,7 @@ export function SearchPanel() {
                 : isFiltering(filters)
                   ? "Nothing matches these filters. Turn one off to see more."
                   : "Find any course in Testudo by its code or title, or add a placeholder like CMSC4XX."}
-          </ViewEmpty>
+          </PanelNote>
         )
       ) : (
         <>

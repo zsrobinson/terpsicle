@@ -782,6 +782,157 @@ describe("a saved plan", () => {
     await waitFor(() => expect(screen.queryByText(/^Picking for/)).toBeNull());
   });
 
+  // Touch has no ⋯ on a row (docs/RULES.md §8), so a tap has to open a place
+  // with everything its menu holds. This opens the menu and looks for each of
+  // its items there: a new one fails until the panel has it too.
+  it.each([
+    ["ANTH358A", "About ANTH358A", "PlanetTerp"],
+    ["GEOL100", "About GEOL100", "Reviews"],
+    ["HONR218L", "About HONR218L", "PlanetTerp"],
+    ["CMSC4XX", "Find a course to add", "PlanetTerp"],
+    ["AP Psychology", "AP Psychology", "PlanetTerp"],
+  ])(
+    "a tap opens what the row's menu does: %s",
+    async (name, panelName, reviews) => {
+      if (reviews === "Reviews")
+        useAccount.setState({
+          flags: { ...FLAGS_OFF, reviews: "on", reviewsPages: true },
+        });
+      const beside = (id: string, code: string, term: "before" | "202701") =>
+        aFourYearEntry({ id: `entry_${id}`, code, term });
+      const middle = {
+        ANTH358A: aFourYearEntry({ id: "entry_mid", code: "ANTH358A" }),
+        GEOL100: aFourYearEntry({ id: "entry_mid", code: "GEOL100" }),
+        // Not in Testudo's course list.
+        HONR218L: aFourYearEntry({ id: "entry_mid", code: "HONR218L" }),
+        CMSC4XX: aFourYearWildcardEntry({ id: "entry_mid" }),
+        "AP Psychology": aFourYearCreditEntry({
+          id: "entry_mid",
+          title: "AP Psychology",
+          via: "ap",
+        }),
+      }[name];
+      if (!middle) throw new Error(`No entry for ${name}`);
+      const term = middle.kind === "credit" ? "before" : "202701";
+      await seed(
+        aFourYear({
+          firstTermId: "202508",
+          entries: [
+            beside("first", "CMSC351", term),
+            { ...middle, term } as typeof middle,
+            beside("last", "CMSC420", term),
+          ],
+        }),
+      );
+      const user = renderPlan();
+      const trigger = await screen.findByRole("button", {
+        name: `${name} options`,
+      });
+      // Its choices come with the course index.
+      await waitFor(() =>
+        expect(screen.getByTestId("plan-credits")).toHaveTextContent(/[1-9]/),
+      );
+      await user.click(trigger);
+      const items = within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent ?? "");
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+      const row = document.querySelector<HTMLElement>(
+        "[data-entry-id=entry_mid] button",
+      );
+      if (!row) throw new Error("No row");
+      await user.click(row);
+      const panel = await screen.findByRole("region", { name: panelName });
+      const button = (label: RegExp) => () =>
+        within(panel).getByRole("button", { name: label });
+      /** Where the panel has each of the menu's items. */
+      const places: [item: RegExp, place: () => HTMLElement][] = [
+        [/^(About|Add course info|What it counts as)/, () => panel],
+        [/^Pick a course$/, () => within(panel).getByRole("searchbox")],
+        [
+          /^Reviews on PlanetTerp/,
+          () =>
+            within(panel).getByRole("link", {
+              name: /^(On|Reviews on) PlanetTerp/,
+            }),
+        ],
+        [
+          /^View reviews$/,
+          () => within(panel).getByRole("link", { name: "View reviews" }),
+        ],
+        [/^Move up$/, button(/^Move .* up$/)],
+        [/^Move down$/, button(/^Move .* down$/)],
+        [/^Move to…/, button(/^Spring 2027\. Move /)],
+        [/^Credits/, button(/, [\d–]+ credits$/)],
+        [/^Counts as/, button(/, Counts as DS/)],
+        [/^Grade/, button(/'s grade in Spring 2027$/)],
+        [/^Remove from/, button(/^Remove from plan$/)],
+      ];
+      await waitFor(() => button(/^Move .* up$/)(), { timeout: 3000 });
+      for (const item of items) {
+        const place = places.find(([words]) => words.test(item))?.[1];
+        if (!place) throw new Error(`"${item}" is only in the row's menu`);
+        expect(place(), item).toBeVisible();
+      }
+      expect(items.length).toBeGreaterThanOrEqual(4);
+    },
+  );
+
+  it("reorders a course and picks its credits and GenEd from its drill-in", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: ["GEOL100", "ANTH358A"].map((code) =>
+          aFourYearEntry({ id: `entry_${code}`, term: "202701", code }),
+        ),
+      }),
+    );
+    const user = renderPlan("/plan/course/ANTH358A");
+    const entries = () =>
+      useFourYear.getState().history.present.docs[0]?.entries ?? [];
+    const up = await screen.findByRole(
+      "button",
+      { name: "Move ANTH358A up" },
+      { timeout: 3000 },
+    );
+    const down = screen.getByRole("button", { name: "Move ANTH358A down" });
+    expect(down).toHaveAttribute("aria-disabled", "true");
+    await user.click(up);
+    expect(entries().map((e) => e.id)).toEqual([
+      "entry_ANTH358A",
+      "entry_GEOL100",
+    ]);
+    // At the top now: the button it was pressed on still has the focus.
+    expect(up).toHaveAttribute("aria-disabled", "true");
+    expect(up).toHaveFocus();
+
+    await user.click(
+      screen.getByRole("button", { name: "ANTH358A, 1–3 credits" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "1 credit" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "ANTH358A, 1 credit" }),
+    ).toBeVisible();
+    expect(entries()[0]).toMatchObject({ credits: 1 });
+
+    await user.click(courseRow("GEOL100"));
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: /^GEOL100, Counts as/ },
+        { timeout: 3000 },
+      ),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: /^DSNL/ }),
+    );
+    expect(entries()[1]).toMatchObject({ genEdChoices: { "0": "DSNL" } });
+  });
+
   it("deletes the plan on a second press, no dialog, and Undo brings it back", async () => {
     await seed(PLAN);
     const user = renderPlan();
@@ -1253,6 +1404,78 @@ describe("reordering", () => {
   });
 });
 
+describe("dragging", () => {
+  /** What a browser's drag carries: one object from lift to drop. */
+  function aDrag() {
+    const data = new Map<string, string>();
+    return {
+      setData: (type: string, value: string) => void data.set(type, value),
+      getData: (type: string) => data.get(type) ?? "",
+      setDragImage: () => {},
+      get types() {
+        return [...data.keys()];
+      },
+      effectAllowed: "none",
+      dropEffect: "none",
+    };
+  }
+  async function lift(id: string) {
+    const row = document.querySelector(`[data-entry-id=${id}]`);
+    if (!row) throw new Error(`No row ${id}`);
+    const dataTransfer = aDrag();
+    fireEvent.dragStart(row, { dataTransfer });
+    // The row says it's dragged once the browser has its picture.
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    return { row, dataTransfer };
+  }
+
+  it("draws a line where the course would land, and drops it there", async () => {
+    await seed(PLAN);
+    renderPlan();
+    await screen.findByRole("region", { name: "Spring 2027" });
+    const { dataTransfer } = await lift("entry_cmsc351");
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+    const fall = column("Fall 2027");
+    // False: the semester takes it, so the browser lets it drop.
+    expect(fireEvent.dragOver(fall, { dataTransfer })).toBe(false);
+    expect(within(fall).getByTestId("drop-line")).toBeInTheDocument();
+    fireEvent.dragLeave(fall, { dataTransfer, relatedTarget: document.body });
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+
+    fireEvent.dragOver(fall, { dataTransfer });
+    fireEvent.drop(fall, { dataTransfer });
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+    expect(within(courseList("Fall 2027")).getByText("CMSC351")).toBeVisible();
+    expect(within(courseList("Spring 2027")).queryByText("CMSC351")).toBeNull();
+  });
+
+  it("won't take credit from before UMD into a semester, and says why there", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: [
+          aFourYearCreditEntry({ id: "entry_ap", title: "AP Psychology" }),
+        ],
+      }),
+    );
+    renderPlan();
+    await screen.findByRole("region", { name: "Spring 2027" });
+    const { row, dataTransfer } = await lift("entry_ap");
+    const spring = column("Spring 2027");
+    // True: nothing accepted it, so the browser shows its "no drop" cursor.
+    expect(fireEvent.dragOver(spring, { dataTransfer })).toBe(true);
+    expect(
+      within(spring).getByText("This credit stays in Before UMD"),
+    ).toBeVisible();
+    expect(screen.queryByTestId("drop-line")).toBeNull();
+    fireEvent.dragEnd(row, { dataTransfer });
+    expect(screen.queryByText("This credit stays in Before UMD")).toBeNull();
+    expect(
+      within(courseList("Before UMD")).getByText("AP Psychology"),
+    ).toBeVisible();
+  });
+});
+
 describe("the URL", () => {
   it("keeps the search in it, and Back from a course lands on the same results", async () => {
     await seed(PLAN);
@@ -1685,7 +1908,9 @@ describe("the sidebar", () => {
     await within(sidebar).findByRole("region", { name: "GenEds" });
     expect(within(sidebar).queryByText(/\d+ done · \d+ planned/)).toBeNull();
     expect(
-      within(sidebar).getByText(/^For your major's requirements/),
+      within(sidebar).getByText(
+        /^Terpsicle doesn't check your major's requirements\./,
+      ),
     ).toBeVisible();
     expect(screen.getAllByTestId("plan-credits")).toHaveLength(1);
   });

@@ -117,9 +117,13 @@ export function PlanSummary({ className }: { className?: string }) {
         <Figure
           label={
             <>
-              {totals.earned} earned, {totals.total - totals.earned} to go in
-              this plan.
-              <br />
+              {known ? (
+                <>
+                  {totals.earned} earned, {totals.total - totals.earned} to go
+                  in this plan.
+                  <br />
+                </>
+              ) : null}
               {CREDITS_GOAL_TOOLTIP}
             </>
           }
@@ -134,7 +138,14 @@ export function PlanSummary({ className }: { className?: string }) {
         </Figure>
         <span className="flex shrink-0 items-baseline md:order-2">
           {DOT}
-          <Figure label={genEdTallyLine(tally)} figure="GenEds">
+          <Figure
+            label={
+              known
+                ? genEdTallyLine(tally)
+                : "Counted from the GenEd codes Testudo gives each course."
+            }
+            figure="GenEds"
+          >
             <span data-testid="plan-gened">
               <Counted n={known ? String(tally.planned) : null} width="w-4" />
               {` of ${tally.of}`}

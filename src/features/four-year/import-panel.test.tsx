@@ -296,7 +296,7 @@ describe("check", () => {
     await type(paste("synthetic-ap-transfer"));
     const field = screen.getByLabelText(/Testudo lists it as CHEM1XX/);
     expect(
-      screen.getByText("It imports as 4 credits of AP credit."),
+      screen.getByText("It imports as AP credit, 4 credits."),
     ).toBeInTheDocument();
     await user.type(field, "chem 1");
     expect(

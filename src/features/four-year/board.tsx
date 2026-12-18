@@ -343,7 +343,6 @@ export function TermColumn({
   });
   const links = readOnly ? NO_LINKS : found;
   const now = statusOf(term) === "in-progress";
-  const done = statusOf(term) === "done";
   const id = `term-${term}`;
   const label = fourYearTermLabel(term);
   // A right click on the header opens the semester's menu (one on a course
@@ -351,7 +350,7 @@ export function TermColumn({
   const header = (
     <header className="group/row relative flex h-10 min-w-0 items-center gap-2 px-2 max-md:h-11">
       <Heading id={id} className="emph-heading shrink-0 text-base">
-        {done ? <span className="text-muted">{label}</span> : label}
+        {label}
       </Heading>
       <TermTag tag={tag} />
       <span className="-mr-1 ml-auto flex min-w-0 @max-3xs/card:hidden">

@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ChevronDown, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { MessageText } from "~/components/message-text";
 import { SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
@@ -16,30 +18,38 @@ import {
 import { resolvesWildcard } from "~/core/four-year/wildcards";
 import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import { courseOfferings } from "~/core/history/query";
-import type { Course, CourseCode } from "~/core/schema";
+import { courseSlug } from "~/core/reviews/slugs";
+import {
+  type Course,
+  type CourseCode,
+  planetTerpCourseUrl,
+} from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
-import { GRADES, type Grade, GradeSchema } from "~/core/schema/transcript";
+import type { Grade } from "~/core/schema/transcript";
 import { CourseDetails } from "~/features/course-details/course-details";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
+import { crossLinkClicked } from "~/lib/cross-link";
 import {
   useOfferingHistory,
   useOfferingHistoryStatus,
 } from "~/state/offerings";
-import {
-  ActionMenu,
-  ActionMenuRadioGroup,
-  ActionMenuRadioItem,
-  ActionMenuSeparator,
-} from "~/ui/action-menu";
+import { ActionMenu } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
+import { OutsideLink } from "~/ui/outside-link";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { addCourse, entryName, pickForPlaceholder, setGrade } from "./actions";
+import { addCourse, entryName, pickForPlaceholder } from "./actions";
 import { CourseDetailsForm } from "./course-details-form";
 import { usePlanCourseFacts } from "./course-facts";
 import { useIndexEntry } from "./data";
-import { TermField } from "./entry-controls";
+import { GradeChoices, useReviewsOn } from "./entry-choices";
+import {
+  CountsAsGenEdFields,
+  CreditsField,
+  OrderButtons,
+  TermField,
+} from "./entry-controls";
 import { CLOSE_DRILL, useModel, usePlanNav } from "./model";
 import { showAdded } from "./workbench-store";
 
@@ -153,8 +163,6 @@ function TooEarly({ code, again }: { code: CourseCode; again: boolean }) {
   );
 }
 
-const NO_GRADE = "none";
-
 /**
  * A placed course's grade, as plan data like the rest (docs/decisions.md,
  * "Grades are plan data"): typed here or from the block's right-click menu,
@@ -189,23 +197,54 @@ function GradeField({
         </Button>
       }
     >
-      <ActionMenuRadioGroup
-        value={grade ?? NO_GRADE}
-        onValueChange={(picked) => {
-          const next =
-            picked === NO_GRADE ? null : GradeSchema.parse(String(picked));
-          if (next !== grade) setGrade(doc, entry, next);
-        }}
-      >
-        <ActionMenuRadioItem value={NO_GRADE}>No grade</ActionMenuRadioItem>
-        <ActionMenuSeparator />
-        {GRADES.map((g) => (
-          <ActionMenuRadioItem key={g} value={g}>
-            {g}
-          </ActionMenuRadioItem>
-        ))}
-      </ActionMenuRadioGroup>
+      <GradeChoices entry={entry} />
     </ActionMenu>
+  );
+}
+
+/**
+ * The course's reviews, where the row's ⋯ has them: our Reviews while its
+ * pages are on, else PlanetTerp, which a listed course's details already
+ * link to (`WaysOut`), so there it's nothing.
+ */
+function ReviewsLink({
+  code,
+  listed,
+  className,
+}: {
+  code: CourseCode;
+  listed: boolean;
+  className?: string;
+}) {
+  const ours = useReviewsOn();
+  const link =
+    "inline-flex min-h-6 items-center gap-1 font-medium text-fg text-sm underline underline-offset-2 max-md:min-h-11";
+  if (!ours && listed) return null;
+  return (
+    <p className={className}>
+      {ours ? (
+        <WithTooltip label={`${code}'s grades and reviews`}>
+          <Link
+            to="/reviews/$slug"
+            params={{ slug: courseSlug(code) }}
+            onClick={() => crossLinkClicked("plan", "reviews")}
+            className={link}
+          >
+            <IntegrationLabel product="reviews" />
+          </Link>
+        </WithTooltip>
+      ) : (
+        <WithTooltip
+          label={`${code}'s reviews and grades on PlanetTerp, in a new tab`}
+        >
+          <OutsideLink href={planetTerpCourseUrl(code)} className={link}>
+            <IntegrationLabel product="reviews">
+              Reviews on PlanetTerp
+            </IntegrationLabel>
+          </OutsideLink>
+        </WithTooltip>
+      )}
+    </p>
   );
 }
 
@@ -377,7 +416,10 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
             onRetry={historyStatus.retry}
           />
         ) : (
-          <WhoTaughtIt course={course} />
+          <>
+            <WhoTaughtIt course={course} />
+            <ReviewsLink code={code} listed className="px-4 pb-4" />
+          </>
         )
       }
     </CourseDetails>
@@ -385,7 +427,8 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
 }
 
 /**
- * Where the course sits in your plan, its grade there, and what to know:
+ * Where the course sits in your plan, its grade there, what you can pick for
+ * it (credits, what it counts as), and what to know:
  * a section of the panel, full width inside the name's 16px inset.
  */
 function InYourPlan({
@@ -405,13 +448,22 @@ function InYourPlan({
       <div className="space-y-2 px-4 pb-3">
         <ul className="space-y-1">
           {placed.map((e) => (
-            <li key={e.id} className="flex items-center justify-between gap-3">
-              <TermField entry={e} className="-ml-2 px-2 max-md:min-h-11" />
-              <GradeField
-                doc={doc}
-                entry={e}
-                label={`${code}'s grade in ${fourYearTermLabel(e.term)}`}
-              />
+            <li key={e.id} className="space-y-2">
+              <div className="flex flex-wrap items-center gap-x-1">
+                <TermField entry={e} className="-ml-2 px-2 max-md:min-h-11" />
+                <OrderButtons entry={e} />
+                <span className="ml-auto flex">
+                  <GradeField
+                    doc={doc}
+                    entry={e}
+                    label={`${code}'s grade in ${fourYearTermLabel(e.term)}`}
+                  />
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 empty:hidden">
+                <CreditsField entry={e} />
+                <CountsAsGenEdFields entry={e} />
+              </div>
             </li>
           ))}
         </ul>
@@ -447,7 +499,7 @@ function WhoTaughtIt({ course }: { course: CourseIndexEntry }) {
           </div>
         ) : terms.length === 0 ? (
           <p className="emph-secondary">
-            It hasn't run in the last {OFFERING_YEARS} years.
+            No term in the last {OFFERING_YEARS} years has it on record.
           </p>
         ) : (
           <>
@@ -464,7 +516,7 @@ function WhoTaughtIt({ course }: { course: CourseIndexEntry }) {
             {unknown > 0 ? (
               <p className="emph-secondary text-xs">
                 {taught.length === 0
-                  ? "Testudo doesn't say who taught it."
+                  ? "There's no record of who taught it."
                   : `${unknown} other ${unknown === 1 ? "semester doesn't" : "semesters don't"} say who taught it.`}
               </p>
             ) : null}
@@ -601,6 +653,7 @@ function UnlistedCourse({ code }: { code: CourseCode }) {
           entries={placed}
         />
       ) : null}
+      <ReviewsLink code={code} listed={false} />
     </div>
   );
 }

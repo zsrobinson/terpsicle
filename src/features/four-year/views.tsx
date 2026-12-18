@@ -98,17 +98,6 @@ export function ProblemsBadge({ className }: { className?: string }) {
   );
 }
 
-/** What a view says with nothing to list: a sentence in the middle of it. */
-export function ViewEmpty({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex min-h-40 flex-1 items-center justify-center px-6 py-8">
-      <p className="emph-secondary max-w-72 text-balance text-center text-sm">
-        {children}
-      </p>
-    </div>
-  );
-}
-
 /**
  * A view's panel: its header (with a Back before it, off the rail), then its
  * body, the one scroll area, then an optional pinned `footer`. The body

@@ -239,8 +239,8 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 **The four-year grid (the canvas)**
 - **Summary line** at the top of the canvas, level with the panel's header and the one home for these figures: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one slim meter. The same figures appear nowhere else on the page.
 - **Before UMD**, then **years**, as groups: a quiet heading ("Year 1", "2026–27") over cards, fall beside spring. "+ Winter" and "+ Summer" are small buttons at the heading's end; an added one is a card under the term it follows.
-- **A semester card**: the term's name, its term tag (Now, Next) and its credits. Then one line per course: code (mono), title, a grade once the term is done, credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap or a long press does its work. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
-- **The Now term**'s edge is a step darker; a done term's name is muted. A problem is a small glyph beside the grade, never a tint on the row.
+- **A semester card**: the term's name, its term tag (Now, Next) and its credits. Then one line per course: code (mono), title, a grade once the term is done, credits; ⋯ takes the credits' place on hover and focus, and isn't there on touch, where a tap opens a place with the same actions and a long press opens the menu. A placeholder reads "Any DSHU course". Then "Add a course". Cross-product links are in the card's ⋯ menu, and one is a button in the header of the Now and Next terms.
+- **The Now term**'s edge is a step darker. A done term's name stays ink, as every heading does (docs/DESIGN.md §7.8): its grades say it's done. A problem is a small glyph beside the grade, never a tint on the row.
 - **Interactions**: clicking a course opens its drill-in in the panel and rings where else it could go. "Add a course" opens Search scoped to that semester ("Adding to Fall 2027" as a chip in the search header, removable). Courses move by drag, and by "Move to…" in the row's ⋯ or the semester in its drill-in (the same list, so drag is never the only way; WCAG 2.5.7). Every change has Undo.
 - **Desktop widths**: two cards per row from 1024px, the panel open or not; at 1440 with it open each card is about 480px, which holds code, title and credits on one line.
 - **Phone**: one column, cards stacked. The summary line stays at the top of the canvas over its meter; the bar shows only the plan's name. The drawer rests at peek ("Progress") and never repeats a figure.
@@ -253,13 +253,13 @@ The canvas is the four-year grid. The rail is Progress, Search, Problems.
 
 **`/plan/problems`** (tool 3): prerequisites out of order, a course in a term it doesn't usually run, credit overloads; each with a Fix.
 
-**`/plan/samples`** (panel view, not a rail tab): a list of sample plans by major. Selecting one previews it on the canvas: its courses as ghosts (dashed, full-contrast text) in the semesters they'd fill; semesters you've already filled are untouched and tagged "Stays as is" in their header. The pinned footer has the primary, "Use this sample". This replaces fading kept semesters to 60%, which fails contrast today.
+**`/plan/samples`**: gone (docs/decisions.md, "Sample plans are gone; Plan starts empty or from a transcript"); old links go to `/plan`.
 
 **`/plan/import`** (reading page, 720): the transcript steps, each a section; the last step shows what will be added as a list, with "Add 14 courses" as the primary. The transcript stays in the browser, said once.
 
 **`/plan/shared`** (`plan_.shared`): the grid read-only in the frame, the context slot reading "Shared four-year plan", one primary "Copy to my plan".
 
-- **Empty (first visit)**: `EmptyState` on the canvas, nothing behind it: "Start your four-year plan", one sentence, primary **Start from a sample**, outline **Import your transcript**. The first sample in the list is "Empty semesters", for someone who wants neither. The kit's two-equal-filled variant (`equal`) is removed.
+- **Empty (first visit)**: `EmptyState` on the canvas, nothing behind it: "Start your four-year plan", one sentence, the semester you started in, primary **Start your plan** (empty semesters, with Search open), outline **Import your transcript**. The kit's two-equal-filled variant (`equal`) is removed.
 - **Loading**: the panel's width and open state come from the snapshot, so the board doesn't move 359px after hydration. **Error**: `InlineError` on the canvas; the device's plan still draws. **Signed out**: fully works, saved in this browser, and the save dot's popover says so and offers sign-in. **Offline**: editable; offering patterns are persisted data. **Full**: five years, 20 or more cards, scrolls; long titles truncate with tooltips; codes never truncate.
 - **Changes and why**: the rail drops to three and mirrors Schedule's; one home per number; two-way links to Schedule on every listed term; Samples and Import stop being permanent tabs. This is the hard look the owner asked for: Plan made little sense because it was a copy of the scheduler's shell without the scheduler's reason. Now it's Schedule's zoom-out and reads that way.
 

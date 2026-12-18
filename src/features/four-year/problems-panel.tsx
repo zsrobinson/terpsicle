@@ -5,6 +5,7 @@ import {
   ProblemFixButton,
   ProblemList,
   ProblemRow,
+  ProblemsClear,
 } from "~/components/problem-list";
 import { offeringRecord, offeringStrip } from "~/core/history/offering-pattern";
 import { problemCountWords } from "~/core/problems/count-words";
@@ -14,7 +15,7 @@ import { Button } from "~/ui/button";
 import { WithTooltip } from "~/ui/tooltip";
 import { applyFix, removeEntries } from "./actions";
 import { useModel, usePlanNav, useProblemCounts } from "./model";
-import { PlanView, ViewEmpty } from "./views";
+import { PlanView } from "./views";
 
 // The Problems tab (V3 §2.8): prerequisites out of order, light semesters,
 // repeats, codes Testudo doesn't know, courses not offered lately or in a
@@ -191,10 +192,10 @@ export function ProblemsPanel() {
   const { problems } = useModel();
   if (problems.length === 0)
     return (
-      <ViewEmpty>
+      <ProblemsClear>
         No problems. Courses out of order, repeats and light semesters show up
         here.
-      </ViewEmpty>
+      </ProblemsClear>
     );
   return (
     <>

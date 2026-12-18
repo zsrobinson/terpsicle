@@ -212,7 +212,7 @@ function MappingField({
       ) : null}
       <p className="text-muted text-xs" aria-live="polite">
         {text.trim() === ""
-          ? `It imports as ${cr(row.line.credits)} of ${kind}.`
+          ? `It imports as ${kind}, ${cr(row.line.credits)}.`
           : code === null
             ? "Type a course code, like CHEM131."
             : known
