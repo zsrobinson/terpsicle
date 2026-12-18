@@ -4,9 +4,9 @@ import type { CourseSearchRow } from "~/core/schema";
 import type { CourseSearch, CourseSearchDoc } from "~/core/search/search";
 
 // The course search engine (~/core/search/search, with MiniSearch) loads
-// when a search box first opens, not with the page: Schedule's Search tab
-// and Plan's Search view share it, and neither page's first load carries
-// it (scripts/check-bundle.ts).
+// after the page, not with it: in Schedule once the term is in, in Plan when
+// Search opens. Neither page's first load carries it
+// (scripts/check-bundle.ts).
 
 export type SearchEngine = typeof import("~/core/search/search");
 

@@ -33,9 +33,9 @@ import {
   preloadDrill,
 } from "~/features/schedule/schedule-nav";
 import {
+  useGenerateResults,
   useInView,
   useOpenConnection,
-  useTabSearch,
 } from "~/features/schedule/schedule-view";
 import { useIsSearching } from "~/features/search/search-store";
 import { HOVERS, useIsMobile, useMediaQuery } from "~/hooks/use-media-query";
@@ -140,7 +140,7 @@ export function Calendar() {
   // The hint waits for something to hover: Search's results, Generate's.
   // Before that it only takes the grid's top (the empty Search panel says
   // the same thing).
-  const generateResults = useTabSearch("generate")?.view === "results";
+  const generateResults = useGenerateResults();
   const { termId } = useActiveTerm();
   const searching = useIsSearching(termId);
   // Asked as the one thing the week draws of it, so a tool switch that

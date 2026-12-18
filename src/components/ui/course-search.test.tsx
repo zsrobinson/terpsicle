@@ -19,11 +19,13 @@ function Box({
   initialFilters = NO_FILTERS,
   onPick = () => {},
   tokens = true,
+  pending = false,
 }: {
   count?: number;
   initialFilters?: SearchFilters;
   onPick?: (index: number) => void;
   tokens?: boolean;
+  pending?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState(initialFilters);
@@ -37,6 +39,7 @@ function Box({
           tokens ? { info, filters, onFiltersChange: setFilters } : undefined
         }
         count={count}
+        pending={pending}
         active={active}
         onActiveChange={setActive}
         onPick={onPick}
@@ -54,6 +57,21 @@ const filters = () =>
   JSON.parse(screen.getByTestId("filters").textContent ?? "{}");
 
 describe("CourseSearchField", () => {
+  it("Enter waits for the results of what's typed, and a new letter takes it back", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const { rerender } = render(<Box onPick={onPick} pending />);
+    await user.type(box(), "cmsc{Enter}");
+    expect(onPick).not.toHaveBeenCalled();
+    rerender(<Box onPick={onPick} />);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(0);
+
+    rerender(<Box onPick={onPick} pending />);
+    await user.type(box(), "3{Enter}5");
+    rerender(<Box onPick={onPick} />);
+    expect(onPick).toHaveBeenCalledTimes(1);
+  });
+
   it("moves through results with the arrows, stopping at the ends", async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();

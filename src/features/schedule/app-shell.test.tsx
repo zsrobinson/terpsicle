@@ -65,7 +65,11 @@ describe("AppShell", () => {
   it("shows a neutral skeleton for tabs without a panel yet", async () => {
     await renderShell();
     expect(screen.getByRole("heading", { name: "Courses" })).toBeVisible();
-    expect(screen.getByTestId("panel-skeleton")).toBeVisible();
+    // The open one's: a tool not opened yet is drawn ahead, unseen.
+    const skeletons = screen
+      .getAllByTestId("panel-skeleton")
+      .filter((s) => s.checkVisibility?.() ?? true);
+    expect(skeletons.length).toBeGreaterThan(0);
     expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
@@ -300,7 +304,9 @@ describe("Tabs whose route loads on first use", () => {
     );
     const { user } = await renderShell({
       routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+      termLoading: true,
     });
+    // The week's own data comes first.
     expect(importer).not.toHaveBeenCalled();
 
     await user.hover(railTab("Register"));
@@ -315,6 +321,19 @@ describe("Tabs whose route loads on first use", () => {
       await screen.findByRole("heading", { name: "Register panel" }),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Register" })).toBeNull();
+    expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads every tool's route by itself once the term is in, and shows none of it", async () => {
+    const importer = vi.fn(async () => ({ Panel: () => <h2>Registering</h2> }));
+    const { user } = await renderShell({
+      routes: { tabs: { register: lazyRouteComponent(importer, "Panel") } },
+    });
+    await waitFor(() => expect(importer).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(screen.queryByRole("heading", { name: "Registering" })).toBeNull();
+    await user.click(railTab("Register"));
+    expect(screen.getByRole("heading", { name: "Registering" })).toBeVisible();
     expect(importer).toHaveBeenCalledTimes(1);
   });
 

@@ -19,6 +19,7 @@ import {
   BlockParamSchema,
   ConnectionIdSchema,
   DrillSearchSchema,
+  type GenerateTabSearch,
   ResultIdSchema,
   ScheduleHistoryStateSchema,
 } from "~/core/schema/schedule-url";
@@ -261,6 +262,15 @@ export function useGhostCourse(): string | null {
 export function useTabSearch(tab: RailTab): Record<string, unknown> | null {
   return usePlace(({ location, route }) =>
     route === TAB_PATHS[tab] ? location.search : null,
+  );
+}
+
+/** Whether Generate is on screen with its results, not its form. */
+export function useGenerateResults(): boolean {
+  return usePlace(
+    ({ location, route }) =>
+      route === TAB_PATHS.generate &&
+      (location.search as GenerateTabSearch).view === "results",
   );
 }
 

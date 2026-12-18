@@ -15,6 +15,7 @@ import {
 import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useContext, useState } from "react";
+import { onTestFinished } from "vitest";
 import {
   canonicalScheduleLocation,
   TAB_PATHS,
@@ -27,6 +28,7 @@ import {
   ScheduleSearchSchema,
   SearchTabSearchSchema,
 } from "~/core/schema/schedule-url";
+import { useCatalog } from "~/state/catalog-store";
 import type { DrillEntry, DrillKind } from "~/state/drill";
 import { loadStores } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
@@ -152,8 +154,11 @@ export function showDrill(entry: DrillEntry): void {
 export async function renderShell({
   routes = {},
   path = "/schedule/courses",
+  termLoading = false,
   ...props
 }: AppShellProps & {
+  /** The term's departments are still coming in (`TermCatalog.settled`). */
+  termLoading?: boolean;
   routes?: ShellRoutes | readonly ShellRoutes[];
   /** Where the shell opens. */
   path?: string;
@@ -166,6 +171,11 @@ export async function renderShell({
 }> {
   // The shell's query client is the catalog's, as the router's is in the app.
   const queryClient = await loadStores();
+  if (termLoading) {
+    const { ensureTerm } = useCatalog.getState();
+    useCatalog.setState({ ensureTerm: () => new Promise(() => {}) });
+    onTestFinished(() => useCatalog.setState({ ensureTerm }));
+  }
   const user = userEvent.setup();
   const router = createScheduleRouter(mergeRoutes(routes), path);
   current = router;
