@@ -42,9 +42,9 @@ test.beforeEach(async ({ page }) => {
   await raiseDrawer(page);
 });
 
-test("typing a search with the keyboard up shows the results above it", async ({
-  page,
-}) => {
+test("typing a search with the keyboard up shows the results above it", {
+  tag: "@phone",
+}, async ({ page }) => {
   await searchButton(page).tap();
   const box = page.getByRole("combobox", { name: "Search courses" });
   await box.tap();
@@ -95,9 +95,9 @@ test("typing a search with the keyboard up shows the results above it", async ({
   await expect(drawer(page)).toHaveAttribute("data-snap", "full");
 });
 
-test("a tapped field is already at the top when the keyboard opens", async ({
-  page,
-}) => {
+test("a tapped field is already at the top when the keyboard opens", {
+  tag: "@phone",
+}, async ({ page }) => {
   // The owner: "the keyboard pushing up the content of the page … you're no
   // longer able to see where you're typing". Tapped at half, the field used
   // to ride the drawer's half-second slide up to full. The keyboard opened

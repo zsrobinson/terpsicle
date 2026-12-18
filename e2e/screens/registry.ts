@@ -1072,8 +1072,6 @@ export const SCREENS: readonly ScreenState[] = [
       ready: scheduleView,
     }),
   ),
-  // What Blocks and Travel, its tabs until December 2026, left in Courses
-  // and Problems: each group in sight, and the views that drill in.
   // The menus over it: the schedules (a phone's sheet, a tab's menu) and a
   // course's color.
   {
@@ -1106,6 +1104,8 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
+  // What Blocks and Travel, its tabs until December 2026, left in Courses
+  // and Problems: each group in sight, and the views that drill in.
   {
     route: "/schedule/courses",
     state: "blocks",
@@ -1235,8 +1235,6 @@ export const SCREENS: readonly ScreenState[] = [
       await text(/^No schedule fits/)(page);
     },
   },
-  // The term's manifest failing, with nothing saved: the run says so in
-  // the form, with Try again.
   // A wildcard among the suggestions.
   {
     route: "/schedule/generate",
@@ -1257,6 +1255,8 @@ export const SCREENS: readonly ScreenState[] = [
       ).toContainText("Any CMSC 400-level", LOAD);
     },
   },
+  // The term's manifest failing, with nothing saved: the run says so in
+  // the form, with Try again.
   {
     route: "/schedule/generate",
     state: "run fails",
@@ -1406,6 +1406,45 @@ export const SCREENS: readonly ScreenState[] = [
         page
           .getByRole(phone ? "menuitem" : "link", { name: /^Sign in/ })
           .last(),
+      ).toBeVisible(LOAD);
+    },
+  },
+  // On the calendar, the course's other sections as ghosts: one the
+  // keyboard is on, and the list that sections at one time share.
+  {
+    route: "/schedule/course/$code",
+    state: "a ghost focused",
+    kind: "filled",
+    path: "/schedule/course/CMSC351?demo=1",
+    only: "desktop",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page
+        .getByRole("region", { name: "Week calendar" })
+        .locator("[data-nav-key][tabindex='0']")
+        .focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.locator(":focus")).toHaveAttribute(
+        "data-ghost",
+        /.+/,
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/schedule/course/$code",
+    state: "sections at one time",
+    kind: "filled",
+    path: "/schedule/course/ENGL101?demo=1",
+    only: "desktop",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page
+        .getByRole("button", { name: /sections of ENGL101 to choose from/ })
+        .first()
+        .press("Enter");
+      await expect(
+        page.getByRole("dialog", { name: "Sections of ENGL101" }),
       ).toBeVisible(LOAD);
     },
   },
