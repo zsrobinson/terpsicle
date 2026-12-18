@@ -212,7 +212,7 @@ test("a result's lines are whole phrases, wrapping only between them, in the lis
   // cut ("1 hr 20 min gaps · Be…", "· CM…"), and at 320 the titles
   // ("5 days · 12:30pm–4:45…") and the details broke inside a phrase
   // ("5 / days on campus", "3.40 / average GPA", "meet at the same /
-  // times · Show"). R-E: phrases joined by "·" wrap whole (PhraseLine).
+  // times · Show"). Phrases joined by "·" wrap whole (PhraseLine).
   await page.getByRole("button", { name: "New schedule" }).click();
   await page.getByRole("menuitem", { name: /Generate schedules/ }).click();
   await page.getByRole("button", { name: "Generate schedules" }).click();

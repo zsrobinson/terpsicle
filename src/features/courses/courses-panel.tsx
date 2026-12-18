@@ -69,7 +69,7 @@ export function CoursesPanel() {
     );
   }
 
-  // The shape of what loads, where its rows will be (docs/RULES.md, L2).
+  // The shape of what loads, where its rows will be (docs/RULES.md §1).
   if (!current) return <CoursesSkeleton />;
 
   const { plan, readOnly, colors, blocks } = current;

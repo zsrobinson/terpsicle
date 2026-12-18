@@ -52,7 +52,7 @@ export function ProblemsPanel() {
   const { problems, checking: checkingPlan } = usePlanProblemsState();
   const hasPlaced = current?.plan.courses.some((c) => c.sectionCode !== null);
   // Tight walks wait for the campus's routes: until they're in too, one more
-  // problem would land above Walks and push them down (docs/RULES.md, L2).
+  // problem would land above Walks and push them down (docs/RULES.md §1).
   const campus = useCampus(false).state;
   const checking =
     checkingPlan ||

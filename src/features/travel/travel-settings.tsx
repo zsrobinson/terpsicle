@@ -117,7 +117,7 @@ function Field({
 }) {
   return (
     <div>
-      {/* `data-label`: a tooltip never covers it (docs/RULES.md, K3). */}
+      {/* `data-label`: a tooltip never covers it (docs/RULES.md §7). */}
       <FieldLabel id={labelId} data-label="" className="mb-1.5 block">
         {label}
       </FieldLabel>

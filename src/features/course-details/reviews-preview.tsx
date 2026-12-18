@@ -105,7 +105,7 @@ export function ReviewsPreviewButton({
       onClick={phone ? () => onOpenChange(!open) : undefined}
       // The kit's outline button at the chips' 28px and 14px, as course
       // details' every jump and menu is ("Grades ↓"): one size and one look
-      // per role in the panel (docs/RULES.md, C1). Open, it keeps the hover.
+      // per role in the panel (docs/RULES.md §7). Open, it keeps the hover.
       className={cn(
         buttonVariants({ variant: "outline", size: "sm" }),
         "whitespace-nowrap @max-[21rem]/sections:px-1",
@@ -154,7 +154,7 @@ export function ReviewsPreviewButton({
     <Popover open={open} onOpenChange={onOpenChange}>
       {/* Only where it's its mark alone (`wordless`): beside "Reviews" it
           said little more, and in the instructors' rows it had nowhere to
-          sit clear of a section's buttons (docs/RULES.md, K3). */}
+          sit clear of a section's buttons (docs/RULES.md §7). */}
       <WithTooltip label={tooltip} wordless>
         <PopoverTrigger render={trigger} />
       </WithTooltip>

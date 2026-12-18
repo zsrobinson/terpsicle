@@ -319,7 +319,7 @@ A placed section you've marked as registered for in Testudo, in the Register tab
 _Avoid_: checked, done, enrolled
 
 **Canvas hint**:
-The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the top of the grid while there's something to say. Never a bar of its own: Share is in the family bar. Code says `CanvasHint`.
+The calendar's hint of the moment ("Showing every section of CMSC351. Click one to switch."), a small card floating over the foot of the grid while there's something to say. Never a bar of its own: Share is in the family bar. Code says `CanvasHint`.
 _Avoid_: toolbar, hint strip, canvas bar
 
 **Hint**:

@@ -364,7 +364,7 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
   const ready = useReadyOrLate(facts.settled && history !== null);
   // Drawn after the wait, what hadn't come waits behind one line, and
   // shows only when asked: what arrives may not move what's below it; a
-  // press may (owner, review round 15; docs/RULES.md, L6).
+  // press may (owner, review round 15; docs/RULES.md §1).
   const drawn = useRef<{
     late: Record<LatePart, boolean>;
     course: CourseIndexEntry | Course;
@@ -595,7 +595,7 @@ type LatePart = "facts" | "history" | "grades";
  * one line of the section header's fixed height, its title and where it
  * is ("Loading", "Couldn't load" with Retry), then Show once it's in. It
  * never opens on its own, so its arrival moves nothing below it; Show is
- * the person's own press, which may (owner, review round 15; RULES L6).
+ * the person's own press, which may (owner, review round 15; RULES §1).
  */
 function LateLine({
   title,

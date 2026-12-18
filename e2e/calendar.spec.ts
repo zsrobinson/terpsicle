@@ -211,7 +211,7 @@ test("a block's tool strip: names open on hover, a second click shuts it, a doub
 });
 
 // The demo's walks are in 10-minute gaps, and a pill is drawn only where
-// its gap holds it whole (docs/RULES.md, T9): a week tall enough for them.
+// its gap holds it whole: a week tall enough for them.
 test.describe("travel pills", () => {
   test.use({ viewport: { width: 1280, height: 1300 } });
 

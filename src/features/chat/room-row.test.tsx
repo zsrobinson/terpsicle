@@ -54,7 +54,7 @@ describe("RoomRow's second line", () => {
   });
 });
 
-// Review round 15 (docs/RULES.md, R-C): an unread row with no second line
+// Review round 15 (docs/RULES.md §1): an unread row with no second line
 // stacked its dot under its time, 14px taller, so reading it moved every
 // row below. The mark sits on the time's line, so a row is one height read
 // or unread.

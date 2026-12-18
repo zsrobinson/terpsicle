@@ -284,7 +284,7 @@ export interface Walk {
   /**
    * The class it goes to, where its badge sits: the scheduler draws a tight
    * walk whose pill doesn't fit its gap as a badge in that class's top
-   * right corner (docs/RULES.md, T9), and Plan A's 10-minute gap is far
+   * right corner, and Plan A's 10-minute gap is far
    * too small for a pill.
    */
   to: { code: string; start: number };

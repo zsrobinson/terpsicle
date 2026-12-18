@@ -5,7 +5,7 @@ import { encodeShare } from "../src/core/share/share";
 const LOAD = 20_000;
 
 // The scheduler's bar is its final shape from its first frame
-// (docs/RULES.md, R-A and L6; docs/QUALITY-GATE.md, "frame-shift"): on a
+// (docs/RULES.md §1, §2; docs/QUALITY-GATE.md, "frame-shift"): on a
 // warm reload, slowed as a cheap laptop is (the CPU at a quarter speed, and
 // this browser's saved schedules read after the term list, as a slow disk
 // does), no control in the bar moves or changes size from the frame it's

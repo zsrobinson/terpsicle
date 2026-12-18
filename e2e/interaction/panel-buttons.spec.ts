@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Review r9 (docs/RULES.md, R1): Problems' "Switch…" pills were 24px where
+// Review r9 (docs/RULES.md §3): Problems' "Switch…" pills were 24px where
 // the rest of the kit's buttons are 28px. Every kit button in the
 // scheduler's sidebar panels is at least the kit's 28px on a desktop: no
 // row-sized 24px pill or icon button beside them.

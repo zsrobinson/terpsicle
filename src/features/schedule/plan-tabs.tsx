@@ -195,21 +195,26 @@ export function PlanTabs({ termId }: { termId: TermId }) {
           {/* Renaming the open schedule where it's behind the picker, the
               field stands in its place, as a tab's does in the tab's. */}
           {pillRenaming && active ? (
-            <RenameInput
-              plan={active}
-              onDone={(name) => {
-                if (name !== null && editing)
-                  renamePlan(active.id, name, editing.via);
-                setEditing(null);
-              }}
-            />
-          ) : overflow.length > 0 ? (
-            <OverflowMenu
-              plans={overflow}
-              open={active && overflow.includes(active) ? active : undefined}
-              mainId={marked}
-              onOpen={(id) => openPlan(termId, id)}
-            />
+            <RenameOver>
+              <RenameInput
+                plan={active}
+                onDone={(name) => {
+                  if (name !== null && editing)
+                    renamePlan(active.id, name, editing.via);
+                  setEditing(null);
+                }}
+              />
+            </RenameOver>
+          ) : null}
+          {overflow.length > 0 ? (
+            <span className={cn("flex min-w-0", pillRenaming && "invisible")}>
+              <OverflowMenu
+                plans={overflow}
+                open={active && overflow.includes(active) ? active : undefined}
+                mainId={marked}
+                onOpen={(id) => openPlan(termId, id)}
+              />
+            </span>
           ) : null}
           {active ? (
             <ScheduleMenu
@@ -305,15 +310,17 @@ function PlanTab({
   // field takes the tab's place inside the same right-click menu's target,
   // so the menu that sent it closes in place and leaves it focused.
   const tab = renaming ? (
-    <li className="flex">
-      <RenameInput plan={plan} onDone={onRenamed} />
+    <li className="flex h-7 shrink-0" style={{ width }}>
+      <RenameOver>
+        <RenameInput plan={plan} onDone={onRenamed} />
+      </RenameOver>
     </li>
   ) : (
     <li
       data-glide-item=""
       data-plan-id={plan.id}
       style={{
-        // Its whole name's width, on a whole pixel, as measured (L6).
+        // Its whole name's width, on a whole pixel, as measured.
         width,
       }}
       data-state={active ? "current" : undefined}
@@ -349,7 +356,7 @@ function PlanTab({
           {main ? <MainPlanMark /> : null}
           {/* The name, over the room it takes in medium (unseen, its words
               drawn by CSS so the page has them once), so the open tab's
-              weight never widens it (R-C). */}
+              weight never widens it (RULES §1). */}
           <span className="grid min-w-0 grid-cols-[minmax(0,auto)]">
             {/* Never cut: the tab is its whole name's width (./bar-room). */}
             <span className="truncate [grid-area:1/1]">{plan.name}</span>
@@ -496,6 +503,20 @@ export function ScheduleActions({
         Delete
       </ActionMenuItem>
     </>
+  );
+}
+
+/**
+ * The rename field's place in the strip: over what's beside it, from the
+ * tab's own start to the strip's end at most, so a long name shows whole
+ * where its tab has no more room and nothing in the bar moves. Its far edge
+ * fades into what it covers, as an open product's name does.
+ */
+function RenameOver({ children }: { children: ReactNode }) {
+  return (
+    <span className="absolute z-10 flex max-w-full after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-chrome after:to-transparent">
+      {children}
+    </span>
   );
 }
 

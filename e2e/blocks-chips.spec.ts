@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-// A block's days and suggested names are rows of equal columns (docs/RULES.md, C1):
+// A block's days and suggested names are rows of equal columns (docs/RULES.md §7):
 // all seven days on one line, as wide as each other, from the narrowest
 // sidebar (320px) to the default (360px), and no name left alone on a
 // line. Toggling a day moves nothing.

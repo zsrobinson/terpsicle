@@ -57,7 +57,7 @@ export function statsLine(stats: PlanStats): string {
   return statsPhrases(stats).join(" · ");
 }
 
-/** `statsLine`'s phrases, for a line that wraps only between them (R-E). */
+/** `statsLine`'s phrases, for a line that wraps only between them (RULES §12). */
 export function statsPhrases(stats: PlanStats): string[] {
   const parts = [countWords(stats.credits, "credit")];
   if (stats.avgRating !== null)

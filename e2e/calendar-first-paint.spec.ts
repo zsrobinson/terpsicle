@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Review r9 (docs/RULES.md, R-A): Schedule's grid painted at y96 and dropped
+// Review r9 (docs/RULES.md §1): Schedule's grid painted at y96 and dropped
 // to y132 500-800ms later on every load, even with an empty schedule: the
 // loading week held no room for the canvas's hint, the loaded one did. Then
 // a hint with a button (38px) outgrew the 34px room held for one line and
@@ -58,7 +58,7 @@ for (const filled of [false, true])
     expect(await tops(page), "reload").toHaveLength(1);
   });
 
-// Review r10 (docs/RULES.md, L2): a course opened from its address
+// Review r10 (docs/RULES.md §1): a course opened from its address
 // (/schedule/course/ENGL101) drew the week at 85px an hour, then its
 // sections came in with their department, ran to 8pm, and every hour
 // shrank to 64px: the hour lines moved 7-30px at 1.5s. The hours fit the
@@ -101,7 +101,7 @@ for (const course of ["ENGL101", "ECON200"])
     expect(seen, seen.join(" | ")).toHaveLength(1);
   });
 
-// Review r11 (docs/RULES.md, L2): at 1280 every Schedule load painted 9am
+// Review r11 (docs/RULES.md §1): at 1280 every Schedule load painted 9am
 // at y200 and 12pm at y422, then ~0.5s later 192 and 393: the loading week
 // drew 8am–5pm at its own hour height, and the plan's fitted hours came in
 // with the catalog. The first frame takes the plan's hours. 9am's and
