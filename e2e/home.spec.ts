@@ -322,9 +322,10 @@ test("signed in: what isn't set up is a row each, closed and staying closed", as
   await expect(first.getByRole("link")).toHaveAttribute("href", /^\//);
   await first.getByRole("button", { name: /^Close/ }).click();
   await expect(callout(page, id)).toHaveCount(0);
-  await expect(liveToasts(page)).toContainText(
-    "You won't see that on Home again",
-  );
+  // The first sign-in's "saved to your account" can still be up beside it.
+  await expect(
+    liveToasts(page).filter({ hasText: "You won't see that on Home again" }),
+  ).toBeVisible();
   await page.goto("/home");
   // Set up's rows show once the closed ones are read: then it's missing.
   await expect(setup.locator("[data-home-callout]").first()).toBeVisible({
@@ -391,17 +392,19 @@ test("a first visit, signed in: nothing painted moves, and the columns are the f
   });
   await page.addInitScript(() => {
     type Part = { column: string; title: string; top: number };
+    // Drawn ones: on a phone Next and beyond waits hidden under Now, and a
+    // hidden part measures at the page's top without ever being painted.
     const parts = (): Part[] =>
-      [...document.querySelectorAll("[data-home-column] > section")].map(
-        (section) => ({
+      [...document.querySelectorAll("[data-home-column] > section")]
+        .filter((section) => section.checkVisibility())
+        .map((section) => ({
           column: section.parentElement?.getAttribute("data-home-column") ?? "",
           title:
             document.getElementById(
               section.getAttribute("aria-labelledby") ?? "",
             )?.textContent ?? "",
           top: section.getBoundingClientRect().top + window.scrollY,
-        }),
-      );
+        }));
     const width = () =>
       document.querySelector("[data-reading-column]")?.getBoundingClientRect()
         .width ?? 0;
@@ -485,10 +488,12 @@ test("signed in: this week by class, checked off with Undo", async ({
   await signIn(page);
   await page.goto("/home");
 
-  // Before ELMS: the week says how to see it here.
-  await expect(section(page, /^This week/)).toContainText(
-    "Connect your ELMS calendar in Todo",
+  // Before ELMS: no week to show, and Set up's row says how to see it here.
+  await expect(callout(page, "todo")).toContainText(
+    "Connect ELMS to see what's due",
+    { timeout: 10_000 },
   );
+  await expect(section(page, /^This week/)).toHaveCount(0);
 
   const connected = await page.evaluate(async (url) => {
     const response = await fetch("/api/todo/connect", {
