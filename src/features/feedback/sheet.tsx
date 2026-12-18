@@ -366,7 +366,8 @@ function ScreenshotPreview() {
         </div>
       ) : (
         <div className={cn(frame, "relative")}>
-          <Skeleton className="absolute inset-0 rounded-none" />
+          {/* The frame's own corners: it clips the pulse to them. */}
+          <Skeleton className={cn("absolute inset-0", RADIUS.inset)} />
           <p className="relative text-faint text-xs" role="status">
             Taking a screenshot…
           </p>
