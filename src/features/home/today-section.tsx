@@ -233,7 +233,9 @@ function ClassList({
               <ListRow
                 as="li"
                 density="compact"
-                // A fact between two classes: the rows' facts' 14px.
+                // A fact between two classes, at the rows' facts' 14px: the
+                // panel's size, whose primary line takes the row's.
+                size="panel"
                 className="-mx-2 text-muted text-sm"
                 lead={
                   <span className="flex w-16 justify-end">
@@ -276,7 +278,6 @@ function ClassRow({
   const soon = status === "now" || typeof status === "object";
   return (
     <ListRow
-      size="reading"
       as="li"
       align="start"
       className={cn(HOME_ROW, "relative")}

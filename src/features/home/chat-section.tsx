@@ -92,7 +92,6 @@ export function ChatSection({
         <HomeList label="Unread chat">
           {courses.map((c) => (
             <ListRow
-              size="reading"
               key={c.courseCode}
               as="li"
               className={`${HOME_ROW} relative`}

@@ -11,6 +11,7 @@ import { routeHead } from "~/lib/route-head";
 // `?q=` is the search's text, so a department's link is a search; every
 // view canonicalizes to /reviews.
 export const Route = createFileRoute("/reviews/")({
+  staticData: { column: "wide" },
   validateSearch: ReviewsHomeSearchSchema,
   loaderDeps: ({ search }) => ({ q: search.q }),
   // The loader's data code is its own chunk, like the page: nothing of

@@ -14,7 +14,7 @@ import { routeHead } from "~/lib/route-head";
 export const Route = createFileRoute("/$")({
   // From another page, the old page stays while the match is worked out:
   // never a loading state of its own.
-  staticData: { pending: "reading" },
+  staticData: { pending: "reading", column: "text" },
   pendingMs: Number.POSITIVE_INFINITY,
   codeSplitGroupings: [["loader"], ["notFoundComponent"]],
   loader: async ({ location, serverContext }) => {

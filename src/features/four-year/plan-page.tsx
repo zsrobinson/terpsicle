@@ -246,7 +246,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               column, and no canvas until they're done. */}
           <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
             <SiteHeader />
-            <ProductPage width="reading">{view}</ProductPage>
+            <ProductPage width="text">{view}</ProductPage>
           </div>
         </PlanModelProvider>
       </PlanNavProvider>

@@ -951,6 +951,8 @@
     content: "";
     position: absolute;
     inset-inline: --spacing(2);
+    /* Past a row's lead where the list says so (`RowList` `inset`). */
+    inset-inline-start: var(--divider-start, --spacing(2));
     top: -3px;
     height: 1px;
     background: var(--hairline);

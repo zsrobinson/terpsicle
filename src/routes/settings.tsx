@@ -10,6 +10,7 @@ import { initAnalytics } from "~/lib/analytics";
 // older seat-alert emails) goes on to that part's page, replacing this one
 // in history (./old-settings-link).
 export const Route = createFileRoute("/settings")({
+  staticData: { column: "text" },
   ssr: false,
   head: () => ({
     meta: [

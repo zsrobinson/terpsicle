@@ -486,7 +486,8 @@ describe("/settings", () => {
       aSeatWatch({ sectionKey: "CMSC351-0201" }),
     ]);
     await settings();
-    // In their groups: the account and its data, notifications, Schedule.
+    // In their groups: the account and its data, what Terpsicle sends you,
+    // Schedule.
     expect(sectionRows()).toEqual([
       ["Account", "/settings/account"],
       ["Connected apps", "/settings/connected-apps"],
@@ -495,7 +496,11 @@ describe("/settings", () => {
       ["Seat alerts", "/settings/seat-alerts"],
       ["Travel times", "/settings/travel-times"],
     ]);
-    for (const group of ["Account and data", "Notifications", "Schedule"])
+    for (const group of [
+      "Account and data",
+      "Reminders and alerts",
+      "Schedule",
+    ])
       expect(
         screen.getByRole("heading", { name: group, level: 2 }),
       ).toBeInTheDocument();

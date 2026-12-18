@@ -199,7 +199,6 @@ function RowName({ r }: { r: InstructorToReview }) {
 function ReviewRow({ r }: { r: InstructorToReview }) {
   return (
     <ListRow
-      size="reading"
       as="li"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}
@@ -251,7 +250,6 @@ function OutsideRow({
   };
   return (
     <ListRow
-      size="reading"
       as="li"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}

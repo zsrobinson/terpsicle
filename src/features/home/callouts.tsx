@@ -170,7 +170,6 @@ function SetupRow({
   if (!words) return null;
   return (
     <ListRow
-      size="reading"
       as="li"
       data-home-callout={id}
       {...HOME_ROW_TARGET}

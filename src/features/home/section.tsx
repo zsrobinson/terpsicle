@@ -23,7 +23,7 @@ import { WithTooltip } from "~/ui/tooltip";
 // another site for now, a way out there. Space alone sets the parts apart
 // (RULES §8).
 //
-// Its rows are set at the reading size (`ListRow` `size="reading"`): 16px
+// Its rows are at the reading size, as on every page of words (`RowSize`): 16px
 // for a row's main line, 14px for its facts. Every row and every one-line
 // note is one height (`HOME_ROW`), and a part that loads reserves its rows
 // at that height (`HomeSkeleton`, from the last visit's count), so when it

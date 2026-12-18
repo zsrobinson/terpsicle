@@ -90,7 +90,6 @@ function FourYearRow({
   return (
     <HomeList label={doc.name}>
       <ListRow
-        size="reading"
         as="li"
         className={`${HOME_ROW} relative`}
         {...HOME_ROW_TARGET}

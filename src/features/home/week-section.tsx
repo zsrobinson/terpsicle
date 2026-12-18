@@ -123,7 +123,6 @@ function ClassWeekRow({
   const name = row.code ?? row.label ?? "Your tasks";
   return (
     <ListRow
-      size="reading"
       as="li"
       align="start"
       className={HOME_ROW}

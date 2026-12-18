@@ -2,14 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
-import { SectionHeader } from "~/components/panel";
 import { SIGN_IN_PITCH } from "~/core/auth";
 import { useAccount } from "~/features/auth/account-store";
 import { deletionDay } from "~/features/auth/settings-account";
 import { SitePage } from "~/features/site/site-page";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
+import { PageSection } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import {
   SETTINGS_GROUPS,
@@ -37,11 +36,13 @@ const WATCHING_FALLBACK = "The sections you're watching for a seat";
 
 /**
  * `/settings`: Settings' sections, each its own page (docs/decisions.md,
- * "Settings is a list of sections"), in three groups under the kit's
- * section labels. Each row is the section's icon in a quiet tile, its name,
- * a line on where it stands, and a chevron; the whole row is the link.
- * Two-line rows, so a hairline between them, inset to the words (RULES §8).
- * The sections that need an account show once you're signed in.
+ * "Settings is a list of sections"), in three groups, each a page section
+ * with its heading, as Home's parts are: a heading is never lighter than
+ * what it heads (docs/DESIGN.md §7.8). Each row is the section's icon in a
+ * quiet tile, its name, a line on where it stands, and a chevron; the whole
+ * row is the link. Two-line rows, so the kit's hairline between them, from
+ * the words past the tile (RULES §8). The sections that need an account
+ * show once you're signed in.
  */
 export function SettingsPage() {
   const status = useAccount((s) => s.status);
@@ -65,42 +66,28 @@ export function SettingsPage() {
           const rows = sections.filter((s) => s.group === group.id);
           if (rows.length === 0) return null;
           return (
-            <section
+            <PageSection
               key={group.id}
+              size="reading"
               aria-labelledby={`settings-${group.id}`}
+              title={<span id={`settings-${group.id}`}>{group.title}</span>}
               // A group whose rows all wait on the account shows with them.
               className={
                 loading && rows.every((r) => r.shows !== "always")
-                  ? HELD_ROW["signed-in"]
+                  ? HELD_GROUP
                   : undefined
               }
             >
-              <SectionHeader
-                flush
-                level={2}
-                title={<span id={`settings-${group.id}`}>{group.title}</span>}
-              />
-              {/* Hover glides from row to row (~/ui/glide). */}
-              <div className={cn(GLIDE_GROUP, "-mx-2")}>
-                <GlideFill />
-                <ul className="flex flex-col">
-                  {rows.map((section) => (
-                    <li
-                      key={section.id}
-                      className={cn(
-                        // The hairline over every row but the first, from
-                        // the words' edge (the tile's 32px and its gap in)
-                        // to the row's end, in the middle of the 4px gap.
-                        "relative not-first:before:absolute not-first:before:-top-0.5 not-first:before:right-2 not-first:before:left-13 not-first:before:h-px not-first:before:bg-hairline",
-                        loading ? HELD_ROW[section.shows] : undefined,
-                      )}
-                    >
-                      <SectionRow section={section} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
+              <RowList as="ul" divided inset="tile" className="-mx-2">
+                {rows.map((section) => (
+                  <SectionRow
+                    key={section.id}
+                    section={section}
+                    className={loading ? HELD_ROW[section.shows] : undefined}
+                  />
+                ))}
+              </RowList>
+            </PageSection>
           );
         })}
       </nav>
@@ -111,52 +98,55 @@ export function SettingsPage() {
 /** A row's place while the account answers: shown where it was last time. */
 const HELD_ROW: Record<SettingsSection["shows"], string | undefined> = {
   always: undefined,
-  "signed-in": "hidden [:root[data-boot-account=in]_&]:block",
+  "signed-in": "hidden [:root[data-boot-account=in]_&]:flex",
   "seat-alerts":
-    "hidden [:root[data-boot-account=in][data-boot-seat-alerts]_&]:block",
+    "hidden [:root[data-boot-account=in][data-boot-seat-alerts]_&]:flex",
 };
 
-function SectionRow({ section }: { section: SettingsSection }) {
+/** A group all of whose rows wait on the account, held as they are. */
+const HELD_GROUP = "hidden [:root[data-boot-account=in]_&]:flex";
+
+function SectionRow({
+  section,
+  className,
+}: {
+  section: SettingsSection;
+  className?: string;
+}) {
   const Icon = section.icon;
   // No tooltip: the name and the line under it say what's there (RULES §7).
   return (
-    <Link
-      to={section.path}
-      data-settings-section={section.id}
-      // Rhea's item: the list's gliding fill on hover, inset like the
-      // heading's rule on both sides, and the same weak fill where it's the
-      // page you're on, its name in medium (RULES §8). No rules between rows.
-      className={cn(
-        "group block text-fg transition-colors data-[status=active]:bg-hover-weak",
-        RADIUS.rowMulti,
-      )}
-    >
-      <ListRow
-        className="mx-0 px-2"
-        lead={
-          <span
-            className={cn(
-              "flex size-8 items-center justify-center bg-hover text-muted",
-              RADIUS.control,
-            )}
-          >
-            <Icon
-              size={16}
-              aria-hidden="true"
-              fill={section.filled ? "currentColor" : "none"}
-            />
-          </span>
-        }
-        secondary={<SectionLine id={section.id} />}
-        trail={
-          <ChevronRight size={16} aria-hidden="true" className="text-muted" />
-        }
-      >
-        <span data-section-title="" className="font-medium text-sm">
-          {section.title}
+    <ListRow
+      as="li"
+      className={cn("mx-0", className)}
+      lead={
+        <span
+          className={cn(
+            "flex size-8 items-center justify-center bg-hover text-muted",
+            RADIUS.control,
+          )}
+        >
+          <Icon
+            size={16}
+            aria-hidden="true"
+            fill={section.filled ? "currentColor" : "none"}
+          />
         </span>
-      </ListRow>
-    </Link>
+      }
+      secondary={<SectionLine id={section.id} />}
+      trail={
+        <ChevronRight size={16} aria-hidden="true" className="text-muted" />
+      }
+    >
+      {/* The whole row answers: the link's ::after covers it. */}
+      <Link
+        to={section.path}
+        data-settings-section={section.id}
+        className="font-medium text-fg after:absolute after:inset-0"
+      >
+        <span data-section-title="">{section.title}</span>
+      </Link>
+    </ListRow>
   );
 }
 

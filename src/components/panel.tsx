@@ -115,16 +115,9 @@ export function SectionHeader({
   description,
   sticky = false,
   level = 3,
-  flush = false,
   className,
 }: {
   title: ReactNode;
-  /**
-   * On a reading page (`ProductPage` width `text` or `wide`): the label
-   * starts at the column's edge, and space alone sets the section apart,
-   * with no rule over it (docs/RULES.md §8).
-   */
-  flush?: boolean;
   /** One short line under the label: what the section does. */
   description?: ReactNode;
   /** "3 of 14 fit", "12": muted and tabular. */
@@ -146,7 +139,6 @@ export function SectionHeader({
       className={cn(
         SECTION_BAND,
         "whitespace-nowrap",
-        flush && "bg-transparent px-0",
         description === undefined && sticky && "sticky top-0 z-20",
         description === undefined && className,
       )}
@@ -165,9 +157,7 @@ export function SectionHeader({
       className={cn("bg-bg pb-2", sticky && "sticky top-0 z-20", className)}
     >
       {bar}
-      <p className={cn("-mt-1.5 text-muted text-xs", flush ? "px-0" : "px-4")}>
-        {description}
-      </p>
+      <p className="-mt-1.5 px-4 text-muted text-xs">{description}</p>
     </div>
   );
 }

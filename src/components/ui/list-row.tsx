@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Check, ChevronDown } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, createContext, type ReactNode, use } from "react";
 import { GLIDE_GROUP, GlideFill } from "./glide";
 import { RADIUS } from "./radius";
 import { WithTooltip } from "./tooltip";
@@ -48,12 +48,19 @@ export const ROW_GAP_PX = 4;
  */
 export function RowList({
   divided = false,
+  inset = "row",
   as: List = "div",
   className,
   children,
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
   divided?: boolean;
+  /**
+   * Where a divider starts: at the row's words (`row`), or, for rows that
+   * lead with a 32px tile (Settings' icons), past it and its gap, at the
+   * words beside it (`tile`).
+   */
+  inset?: "row" | "tile";
   as?: "div" | "ul" | "ol";
   children: ReactNode;
 }) {
@@ -63,7 +70,14 @@ export function RowList({
         ComponentProps<"ul"> &
         ComponentProps<"ol">)}
       data-divided={divided ? "" : undefined}
-      className={cn(GLIDE_GROUP, className)}
+      className={cn(
+        GLIDE_GROUP,
+        // The row's 8px padding, the tile's 32px and the 12px gap.
+        divided &&
+          inset === "tile" &&
+          "[--divider-start:calc(var(--spacing)*13)]",
+        className,
+      )}
     >
       {List === "div" ? (
         <GlideFill />
@@ -79,6 +93,28 @@ export function RowList({
   );
 }
 
+/** A row's size: `panel` (14 over 12) or `reading` (16 over 14). */
+export type RowSizeName = "panel" | "reading";
+
+const RowSizeContext = createContext<RowSizeName>("panel");
+
+/**
+ * The size of every `ListRow` inside, by where it is (docs/RULES.md §4): a
+ * page of words (`ProductPage`'s text, wide and note columns) sets its rows
+ * at the reading size, and a popup on it (a dialog, a popover, a sheet)
+ * sets the panel's again, so a row takes its place's size wherever its
+ * code lives (a seat watch in Settings or in Schedule's panel).
+ */
+export function RowSize({
+  size,
+  children,
+}: {
+  size: RowSizeName;
+  children: ReactNode;
+}) {
+  return <RowSizeContext value={size}>{children}</RowSizeContext>;
+}
+
 /**
  * One row of any list. The rest of the props go to the row element (pointer
  * handlers, `data-*`, `aria-*`).
@@ -91,7 +127,7 @@ export function ListRow({
   action,
   menu,
   density = "regular",
-  size = "panel",
+  size: sizeProp,
   align = "center",
   state,
   choice = false,
@@ -118,12 +154,13 @@ export function ListRow({
   /** `compact`: one line, 32px; for long lists. */
   density?: "regular" | "compact";
   /**
-   * `reading`: a reading page's row (Home), set for a page you read: the
-   * main line at 16/24, its facts at 14/20 right under it, so two lines
-   * and their 8px over and under make 60px. `panel`: the dense size of a
-   * panel's lists, 14px over 12px.
+   * `reading`: a page of words' row (Home, Settings, Reviews): the main
+   * line at 16/24, its facts at 14/20 right under it, so two lines and
+   * their 8px over and under make 60px. `panel`: the dense size of a
+   * workbench's lists, 14px over 12px. Left out, the row takes its
+   * place's size (`RowSize`).
    */
-  size?: "panel" | "reading";
+  size?: RowSizeName;
   /** `start` for rows of two or more lines, so the columns share a top. */
   align?: "center" | "start";
   /**
@@ -145,10 +182,13 @@ export function ListRow({
    */
   arrive?: boolean;
 }) {
+  const placed = use(RowSizeContext);
+  const size = sizeProp ?? placed;
   return (
     <Row
       {...(rest as ComponentProps<"div"> & ComponentProps<"li">)}
       data-state={state}
+      data-row-size={size}
       // A gliding list's item (~/ui/glide): the fill goes to the row, not
       // to a button inside it.
       data-glide-item=""

@@ -7,46 +7,45 @@ import { renderInRouter } from "./test-utils";
 // footer, and the frame, not the page, draws the bar.
 
 describe("ProductPage", () => {
-  it.each([
-    ["note", "max-w-[560px]"],
-    ["reading", "max-w-[720px]"],
-  ] as const)("a %s page is one column with the footer", async (width, cls) => {
-    renderInRouter(
-      <ProductPage width={width}>
-        <p>Body</p>
-      </ProductPage>,
-    );
-    const main = await screen.findByRole("main");
-    expect(main).toHaveClass(cls, "mx-auto", "px-4", "pt-4");
-    expect(main).toHaveTextContent("Body");
-    const footer = screen.getByRole("contentinfo");
-    expect(footer).toHaveClass(cls, "h-10");
-    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute(
-      "href",
-      "/privacy",
-    );
-    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute(
-      "href",
-      "/terms",
-    );
-    expect(screen.getByRole("link", { name: "AI agents" })).toHaveAttribute(
-      "href",
-      "/agents",
-    );
-    expect(
-      screen.getByRole("link", { name: "About Terpsicle" }),
-    ).toHaveAttribute("href", "/?stay");
-    expect(screen.queryByRole("banner")).toBeNull();
-  });
+  it.each([["note", "max-w-[560px]"]] as const)(
+    "a %s page is one column with the footer",
+    async (width, cls) => {
+      renderInRouter(
+        <ProductPage width={width}>
+          <p>Body</p>
+        </ProductPage>,
+      );
+      const main = await screen.findByRole("main");
+      expect(main).toHaveClass(cls, "mx-auto", "px-4", "pt-4");
+      expect(main).toHaveTextContent("Body");
+      const footer = screen.getByRole("contentinfo");
+      expect(footer).toHaveClass(cls, "h-10");
+      expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute(
+        "href",
+        "/privacy",
+      );
+      expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute(
+        "href",
+        "/terms",
+      );
+      expect(screen.getByRole("link", { name: "AI agents" })).toHaveAttribute(
+        "href",
+        "/agents",
+      );
+      expect(
+        screen.getByRole("link", { name: "About Terpsicle" }),
+      ).toHaveAttribute("href", "/?stay");
+      expect(screen.queryByRole("banner")).toBeNull();
+    },
+  );
 
-  // Every page of words shares one frame (Settings, Home, Reviews, the
-  // legal pages): a text page keeps to its first 720px, a wide one fills
-  // it, so their left edges and titles never move between them.
+  // A page of words is one column centred on the sheet, at the kit's
+  // widths (docs/RULES.md §2), with its gutter outside it.
   it.each([
     ["text", "max-w-[720px]", true],
-    ["wide", "max-w-[1040px]", false],
+    ["wide", "max-w-[1120px]", false],
   ] as const)(
-    "a %s page sits in the one reading frame",
+    "a %s page is one centred column of its width",
     async (width, cls, footer) => {
       renderInRouter(
         <ProductPage width={width}>
@@ -54,16 +53,19 @@ describe("ProductPage", () => {
         </ProductPage>,
       );
       const main = await screen.findByRole("main");
-      expect(main).toHaveClass(cls, "pt-4", "md:pt-8");
+      expect(main).toHaveClass(cls, "mx-auto", "pt-4", "md:pt-8");
+      expect(main).not.toHaveClass("px-4");
       expect(main).toHaveAttribute("data-reading-column", width);
-      expect(main.parentElement).toHaveClass("mx-auto", "max-w-[1088px]");
+      expect(main.parentElement).toHaveClass("px-4", "md:px-6");
       expect(screen.queryByRole("contentinfo") !== null).toBe(footer);
+      if (footer)
+        expect(screen.getByRole("contentinfo")).toHaveClass(cls, "mx-auto");
     },
   );
 
   it("drops the footer on a reading page that asks", async () => {
     renderInRouter(
-      <ProductPage width="reading" footer={false}>
+      <ProductPage width="text" footer={false}>
         Body
       </ProductPage>,
     );

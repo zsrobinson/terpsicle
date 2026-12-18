@@ -48,7 +48,7 @@ export const SETTINGS_GROUPS: readonly {
   title: string;
 }[] = [
   { id: "account", title: "Account and data" },
-  { id: "notifications", title: "Notifications" },
+  { id: "notifications", title: "Reminders and alerts" },
   { id: "schedule", title: "Schedule" },
 ];
 

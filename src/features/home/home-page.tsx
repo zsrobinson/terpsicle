@@ -354,7 +354,6 @@ function StartToday({ registering }: { registering: TermId | null }) {
       link={false}
     >
       <ListRow
-        size="reading"
         className={cn(
           HOME_ROW,
           "max-md:flex-wrap max-md:[&>div:last-child]:basis-full max-md:[&>div:last-child]:pl-8 max-md:[&>div:last-child]:text-left md:[&>div:last-child]:self-center",
