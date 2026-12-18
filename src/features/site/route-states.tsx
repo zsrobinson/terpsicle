@@ -45,8 +45,9 @@ declare module "@tanstack/react-router" {
      * What the page shows while it loads:
      * - `bar` (the default): the family bar over an empty page. Every page
      *   under it lays out its own column, so nothing jumps sideways.
-     * - `reading`: the bar over a reading-width skeleton, for pages whose
-     *   loader can be slow on a client-side visit (Reviews).
+     * - `reading`: the bar over a skeleton in the page's own column
+     *   (`column`), for pages whose loader can be slow on a client-side
+     *   visit (Reviews).
      * - `schedule`: the scheduler's own bar, its term and schedules on
      *   their way, so a straight load doesn't change the bar's shape.
      * - `plan`: the bar, and the sheet past Plan's rail where this browser
@@ -55,6 +56,13 @@ declare module "@tanstack/react-router" {
      *   admin had one until it moved under the family bar).
      */
     pending?: "bar" | "reading" | "schedule" | "plan" | "none";
+    /**
+     * A page of words' column (~/ui/product-page): its loading skeleton
+     * and its error stand in that column, so nothing moves sideways or
+     * down when the page arrives. Left out, a skeleton takes `text` and an
+     * error the 560 `note`.
+     */
+    column?: "text" | "wide";
   }
 }
 
@@ -70,7 +78,11 @@ function useRouteMatch() {
       s.matches.findLast((m) => m.staticData.pending)?.staticData.pending ??
       "bar",
   });
-  return { id, pending };
+  const column = useRouterState({
+    select: (s) =>
+      s.matches.findLast((m) => m.staticData.column)?.staticData.column,
+  });
+  return { id, pending, column };
 }
 
 /** A route rendered straight under the root is a whole page. */
@@ -183,7 +195,7 @@ function ScheduleBarPlaceholder() {
 
 /** Loading: the bar, and a skeleton where the route asks for one. */
 export function RoutePending() {
-  const { id, pending } = useRouteMatch();
+  const { id, pending, column } = useRouteMatch();
   const isPage = useIsPage(id);
   if (!isPage) return <PageSkeleton className="p-4" />;
   if (pending === "none") return null;
@@ -218,7 +230,7 @@ export function RoutePending() {
     );
   return (
     <Frame placeholder>
-      <ProductPage width="reading">
+      <ProductPage width={column ?? "text"}>
         {/* The frame already says "Loading". */}
         <div aria-hidden="true">
           <PageSkeleton />
@@ -241,7 +253,7 @@ export function routeErrorLine(error: unknown, online: boolean): string {
 /** A route that threw: the bar, what happened and Try again. Never red. */
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-  const { id } = useRouteMatch();
+  const { id, column } = useRouteMatch();
   const isPage = useIsPage(id);
   const online = typeof navigator === "undefined" || navigator.onLine;
   const chunk = isChunkLoadError(error);
@@ -264,8 +276,11 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   if (!isPage) return note;
   return (
     <Frame>
-      <ProductPage width="note">
-        <PageHeader title="This page didn't load" />
+      <ProductPage width={column ?? "note"}>
+        <PageHeader
+          size={column ? "reading" : undefined}
+          title="This page didn't load"
+        />
         {note}
       </ProductPage>
     </Frame>

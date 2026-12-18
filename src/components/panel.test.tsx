@@ -25,7 +25,7 @@ describe("SectionHeader", () => {
       />,
     );
     const title = screen.getByRole("heading", { name: "Sections" });
-    const bar = title.parentElement;
+    const bar = title.closest("[data-section-header]");
     expect(bar).toHaveTextContent("Sections3 of 14 fitOnly fits");
     // On the panel's own surface, so it covers rows when it sticks; no tint.
     expect(bar).toHaveClass("sticky", "top-0", "h-(--band-height)", "bg-bg");

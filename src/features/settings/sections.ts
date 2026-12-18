@@ -36,7 +36,21 @@ export type SettingsSection = {
    * alerts on (`flags.seatAlerts`).
    */
   readonly shows: "always" | "signed-in" | "seat-alerts";
+  /** The group its row is listed under on /settings. */
+  readonly group: SettingsGroupId;
 };
+
+export type SettingsGroupId = "account" | "notifications" | "schedule";
+
+/** /settings' groups, in the list's order, and the label over each. */
+export const SETTINGS_GROUPS: readonly {
+  id: SettingsGroupId;
+  title: string;
+}[] = [
+  { id: "account", title: "Account and data" },
+  { id: "notifications", title: "Reminders and alerts" },
+  { id: "schedule", title: "Schedule" },
+];
 
 /** In the list's order. */
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
@@ -46,6 +60,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Account",
     icon: UserRound,
     shows: "always",
+    group: "account",
   },
   {
     id: "notifications",
@@ -53,6 +68,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Notifications",
     icon: Bell,
     shows: "signed-in",
+    group: "notifications",
   },
   {
     id: "seat-alerts",
@@ -61,6 +77,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     icon: Bell,
     filled: true,
     shows: "seat-alerts",
+    group: "notifications",
   },
   {
     id: "travel-times",
@@ -68,6 +85,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Travel times",
     icon: Route,
     shows: "always",
+    group: "schedule",
   },
   {
     id: "connected-apps",
@@ -75,6 +93,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Connected apps",
     icon: Plug,
     shows: "signed-in",
+    group: "account",
   },
   {
     id: "your-data",
@@ -82,6 +101,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Your data",
     icon: Database,
     shows: "always",
+    group: "account",
   },
 ];
 

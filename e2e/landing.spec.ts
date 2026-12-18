@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { accountArea } from "./account";
+import { openFeedback } from "./account";
 
 // `/` and the pages around the scheduler (docs/V2.md §1–§2): first visits
 // see the marketing page; anyone with a saved plan or a session goes straight
@@ -20,7 +20,6 @@ const marketingHeading = (page: Page) =>
     name: "Free planning tools for UMD students",
     level: 1,
   });
-/** The scheduler's calendar: on screen on desktop and phones alike. */
 /** The scheduler's calendar: the week, or on a phone the day's agenda. */
 const scheduler = (page: Page) =>
   page.getByRole("region", { name: /^(Week calendar|\w+day's classes)$/ });
@@ -57,9 +56,9 @@ async function sawMarketing(page: Page): Promise<boolean> {
   return page.evaluate(() => sessionStorage.getItem("saw-marketing") === "1");
 }
 
-test("a first visit sees the marketing page; after that, / opens the scheduler", async ({
-  page,
-}) => {
+test("a first visit sees the marketing page; after that, / opens the scheduler", {
+  tag: "@critical",
+}, async ({ page }) => {
   await page.goto("/");
   await expect(marketingHeading(page)).toBeVisible();
   await expect(page).toHaveTitle(
@@ -84,9 +83,9 @@ test("a first visit sees the marketing page; after that, / opens the scheduler",
   expect(await sawMarketing(page)).toBe(false);
 });
 
-test("without the returning flag, saved plans still skip the marketing page", async ({
-  page,
-}) => {
+test("without the returning flag, saved plans still skip the marketing page", {
+  tag: "@critical",
+}, async ({ page }) => {
   await page.goto("/schedule");
   await returning(page);
   await page.evaluate(() => localStorage.removeItem("terpsicle:returning"));
@@ -111,16 +110,18 @@ async function signIn(page: Page): Promise<void> {
   await page.context().setExtraHTTPHeaders({ Cookie: "__Host-session=e2e" });
 }
 
-test("a session cookie goes straight to the scheduler", async ({ page }) => {
+test("a session cookie goes straight to the scheduler", {
+  tag: "@critical",
+}, async ({ page }) => {
   await signIn(page);
   const response = await page.goto("/");
   expect(response?.url()).toMatch(/\/schedule$/);
   await expect(scheduler(page)).toBeVisible();
 });
 
-test("/?stay shows the marketing page, even to someone returning", async ({
-  page,
-}) => {
+test("/?stay shows the marketing page, even to someone returning", {
+  tag: "@critical",
+}, async ({ page }) => {
   await page.goto("/schedule");
   await returning(page);
   await signIn(page);
@@ -129,62 +130,8 @@ test("/?stay shows the marketing page, even to someone returning", async ({
   await expect(page).toHaveURL(/\/\?stay$/);
 });
 
-test("the sidebar names every product, and folded, its marks still do", async ({
-  page,
-  isMobile,
-}) => {
-  await page.goto("/schedule");
-  const tabs = page.getByRole("navigation", { name: "Where to go" });
-  if (isMobile) {
-    // A phone's tab bar names them, Home first, where you are current;
-    // Reviews is a part of Home there.
-    await expect(tabs).toBeHidden();
-    const bar = page.getByRole("navigation", { name: "Tab bar" });
-    for (const name of ["Home", "Schedule", "Chat", "Todo"])
-      await expect(bar.getByRole("link", { name })).toBeVisible();
-    await expect(bar.getByRole("link", { name: "Reviews" })).toHaveCount(0);
-    await expect(bar.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await bar.getByRole("link", { name: "Home" }).click();
-    await page
-      .getByRole("main")
-      .getByRole("link", { name: "View reviews" })
-      .click();
-    await expect(
-      page.getByRole("heading", {
-        name: "Terpsicle Reviews",
-        level: 1,
-      }),
-    ).toBeVisible();
-    return;
-  }
-  // From md, the sidebar names them, Home first, where you are current.
-  for (const name of ["Home", "Schedule", "Reviews", "Chat", "Plan", "Todo"])
-    await expect(tabs.getByRole("link", { name })).toBeVisible();
-  await expect(tabs.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  // Narrower, it folds to its marks, which keep their names.
-  await page.setViewportSize({ width: 900, height: 800 });
-  await expect(tabs.getByRole("link", { name: "Reviews" })).toBeVisible();
-  await tabs.getByRole("link", { name: "Reviews" }).click();
-  await expect(
-    page.getByRole("heading", {
-      name: "Terpsicle Reviews",
-      level: 1,
-    }),
-  ).toBeVisible();
-});
-
 for (const [path, heading, title] of [
-  [
-    "/reviews",
-    "Terpsicle Reviews",
-    "UMD course and instructor reviews · Terpsicle",
-  ],
+  ["/reviews", "Reviews", "UMD course and instructor reviews · Terpsicle"],
   ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
   ["/terms", "Terms", "Terms · Terpsicle"],
@@ -202,9 +149,9 @@ for (const [path, heading, title] of [
 // Admins only (V2 §10): a signed-out visit goes to sign in first. The
 // admin's own page (outside the scheduler) and everyone else's 404 are in
 // e2e/admin.spec.ts.
-test("/admin sends a signed-out visitor to sign in, and back afterwards", async ({
-  page,
-}) => {
+test("/admin sends a signed-out visitor to sign in, and back afterwards", {
+  tag: "@critical",
+}, async ({ page }) => {
   const response = await page.goto("/admin");
   await expect(page).toHaveURL(/\/signin\?return=%2Fadmin$/);
   expect(
@@ -272,7 +219,9 @@ test("/terms is a footer link away from /privacy, and sign-in asks nobody to agr
   ).toHaveAttribute("href", "/privacy");
 });
 
-test("an unknown path says so and offers the products", async ({ page }) => {
+test("an unknown path says so and offers the products", {
+  tag: "@critical",
+}, async ({ page }) => {
   const response = await page.goto("/schedule/nowhere");
   expect(response?.status()).toBe(404);
   await expect(
@@ -281,13 +230,12 @@ test("an unknown path says so and offers the products", async ({ page }) => {
   await expect(page.getByText("/schedule/nowhere")).toBeVisible();
   // Nothing here reads like a course or an instructor: no guess.
   await expect(page.getByText("Did you mean")).toHaveCount(0);
-  // A broken link is what people report: the account menu keeps Feedback
-  // and Support, at every width.
-  await accountArea(page).getByRole("button").last().click();
-  await expect(
-    page.getByRole("menuitem", { name: "Send feedback" }),
-  ).toBeVisible();
+  // A broken link is what people report: Feedback is here, at every width.
+  await openFeedback(page);
+  const feedback = page.getByRole("dialog", { name: "Send feedback" });
+  await expect(feedback).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(feedback).toBeHidden();
   await page
     .getByRole("navigation", { name: "Where to go" })
     .getByRole("link", { name: "Schedule" })

@@ -22,7 +22,6 @@ import {
   HOME_ROW_TARGET,
   HomeError,
   HomeList,
-  HomeNote,
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
@@ -35,7 +34,8 @@ import { reservedRows, useRememberRows } from "./snapshot";
 // no room). Muted rooms don't count. Each row opens the course's room with
 // the newest message. The page asks (`chatUnreadQuery`, the same copy
 // Chat's list reads and its sockets keep current). Offline, the counts are
-// the last ones fetched, and the header says when that was.
+// the last ones fetched, and the header says when that was. With nothing
+// unread the part isn't there.
 
 /** At most this many courses. */
 const SHOWN = 4;
@@ -59,12 +59,15 @@ export function ChatSection({
     [rooms.data],
   );
   const ready = rooms.isSuccess;
-  useRememberRows("chat", ready ? Math.max(1, courses.length) : null);
+  // Nothing unread: the next visit leaves the part out from its first paint.
+  useRememberRows("chat", ready ? courses.length : null);
   const asOf =
     !online && rooms.dataUpdatedAt > 0
       ? `as of ${campusTimeWords(rooms.dataUpdatedAt, now)}`
       : undefined;
 
+  // Nothing unread is nothing to show: the part isn't there (review round 2).
+  if (ready && courses.length === 0) return null;
   return (
     <HomeSection
       product="chat"
@@ -85,8 +88,6 @@ export function ChatSection({
           rows={reservedRows(snapshot, "chat")}
           label="Loading your rooms"
         />
-      ) : courses.length === 0 ? (
-        <HomeNote>You're all caught up.</HomeNote>
       ) : (
         <HomeList label="Unread chat">
           {courses.map((c) => (

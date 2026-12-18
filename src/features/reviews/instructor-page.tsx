@@ -1,7 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { IntegrationLabel } from "~/components/brand/integration-label";
+import {
+  IntegrationLabel,
+  VIEW_LINK,
+} from "~/components/brand/integration-label";
 import { PanelNote } from "~/components/panel";
 import { addGradeCounts } from "~/core/grades/grades";
 import {
@@ -252,11 +255,11 @@ export function InstructorPage({
   return (
     <ReviewsFrame page="instructor" wide>
       <SplitLayout
-        size="display"
+        size="reading"
         top={
           <>
             <PageHeader
-              size="display"
+              size="reading"
               eyebrow={data.ta ? "Teaching assistant" : "Instructor"}
               title={name}
               status={
@@ -277,10 +280,7 @@ export function InstructorPage({
             {box}
           </>
         }
-        sideProps={{
-          "aria-label": `More about ${name}`,
-          className: SIDE_START,
-        }}
+        sideProps={{ "aria-label": `More about ${name}` }}
         side={<RatingSummary combined={combined} />}
         // Under the rating on a wide screen; after the reviews on a phone.
         after={<InstructorGrades data={data} name={name} />}
@@ -383,7 +383,7 @@ function InstructorGrades({
   if (course)
     return (
       <PageSection
-        size="side"
+        size="reading"
         title={
           <>
             Grades in <span className="ident">{course}</span>
@@ -395,7 +395,7 @@ function InstructorGrades({
               to="/schedule/course/$code"
               params={{ code: course }}
               onClick={() => crossLinkClicked("reviews", "schedule")}
-              className="inline-flex items-center gap-1 text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
+              className={VIEW_LINK}
             >
               <IntegrationLabel product="schedule" />
             </Link>
@@ -424,7 +424,7 @@ function InstructorGrades({
   };
   return (
     <PageSection
-      size="side"
+      size="reading"
       title="Grades"
       aside={
         data.courses.length === 1
@@ -443,32 +443,32 @@ function InstructorGrades({
   );
 }
 
-/** The narrow column starts level with the name, past the header's top space. */
-const SIDE_START = "lg:pt-8";
-
 /**
- * The big number, its stars filled to it, and how many reviews it's from,
- * on the product's soft purple: the one thing on the page that should
- * stand out. Where the reviews come from is on each review, and the math
+ * The number, its stars filled to it, and how many reviews it's from, level
+ * with the name: the page's one figure, set large in ink, with no panel
+ * behind it. Where the reviews come from is on each review, and the math
  * is in the tooltip (owner, 2026-09-29: no notice or source here).
  */
 export function RatingSummary({ combined }: { combined: CombinedRating }) {
   const words = combinedRatingWords(combined);
   const count = combined.reviewCount;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-product-reviews-soft px-6 py-6">
+    // Beside the header from `lg`: down by the meta line over the title and
+    // its 4px, so the number's line is the title's line, at the title's
+    // size (20/28 semibold), on its baseline.
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2 lg:mt-4 lg:pt-1">
       {combined.rating === null ? (
-        <p className="text-base">No reviews yet.</p>
+        <p className="emph-secondary text-sm">No reviews yet.</p>
       ) : (
         <>
           <WithTooltip label={words}>
-            <span className="tnum font-semibold text-5xl text-product-reviews-text">
+            <span className="tnum font-semibold text-fg text-xl">
               {formatStars(combined.rating)}
             </span>
           </WithTooltip>
           <div className="flex min-w-0 flex-col gap-1">
-            <Stars rating={combined.rating} size={22} />
-            <span className="tnum text-sm text-muted" data-testid="rating-math">
+            <Stars rating={combined.rating} size={14} />
+            <span className="tnum text-muted text-sm" data-testid="rating-math">
               from {count.toLocaleString("en-US")} review
               {count === 1 ? "" : "s"}
             </span>

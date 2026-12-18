@@ -200,7 +200,7 @@ export function NotificationSettingsSection() {
           onChanged={refreshDevices}
         />
       ) : (
-        <PageSection title="This device">
+        <PageSection size="reading" title="This device">
           <p className="text-muted">
             Notifications on your phone and computer are coming soon.
           </p>
@@ -236,7 +236,7 @@ export function NotificationSettingsLoading() {
         pending
         pushOn={pushOn}
       />
-      <PageSection title="This device">
+      <PageSection size="reading" title="This device">
         <RowSkeleton rows={1} inset={false} label="Loading this device" />
       </PageSection>
     </>
@@ -370,6 +370,7 @@ function ProductRows({
   const rows = TYPE_ROWS.filter((row) => row.product === product.id);
   return (
     <PageSection
+      size="reading"
       className="@container"
       title={
         <IntegrationLabel product={product.id}>{product.name}</IntegrationLabel>
@@ -438,7 +439,7 @@ function WhenAndHow({
   const { error, save } = useSave();
   const quiet = settings.quietHours.on;
   return (
-    <PageSection title="When and how">
+    <PageSection size="reading" title="When and how">
       <ul>
         <SettingRow
           title="Quiet hours, 11pm to 8am"
@@ -657,7 +658,7 @@ function ThisDevice({
   else status = "Notifications are off here.";
 
   return (
-    <PageSection title="This device">
+    <PageSection size="reading" title="This device">
       <div>
         <p className={onHere ? "text-fg" : "text-muted"}>{status}</p>
         {devices.length > 0 ? (
@@ -747,7 +748,7 @@ function Devices({ devices }: { devices: readonly PushDevice[] }) {
   };
 
   return (
-    <PageSection title="Devices with notifications on">
+    <PageSection size="reading" title="Devices with notifications on">
       <ul>
         {devices.map((device) => (
           <ListRow

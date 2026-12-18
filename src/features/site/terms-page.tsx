@@ -1,5 +1,6 @@
 import { PLANETTERP_HOME, REPO_URL } from "~/core/schema";
 import { PageHeader } from "~/ui/page-header";
+import { PAGE_PROSE } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
 import { ContactEmail } from "./contact-email";
 import {
@@ -18,13 +19,15 @@ import { SitePage } from "./site-page";
 // substance.
 
 export function TermsPage() {
-  // The note width: about 85 characters a line, for prose read start to
-  // finish.
   return (
-    <SitePage layout="note">
-      <PageHeader title="Terms" status={`Updated ${LEGAL_UPDATED}`} />
-      <article className="flex flex-col gap-6 leading-relaxed">
-        <p className="text-sm text-fg">
+    <SitePage layout="text">
+      <PageHeader
+        size="reading"
+        title="Terms"
+        status={`Last updated ${LEGAL_UPDATED}`}
+      />
+      <article className="flex flex-col gap-8">
+        <p className={PAGE_PROSE}>
           How Terpsicle works and what to expect from it, in plain words.
           There's nothing to sign or accept.
         </p>

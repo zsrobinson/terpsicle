@@ -13,7 +13,8 @@ import { WithTooltip } from "./tooltip";
 // kit"), whose overlay covers the label and passes the tap on to it.
 
 /**
- * - `tooltip`: what checking it does ("Mark done").
+ * - `tooltip`: what checking it does ("Mark done"). Left out where its words
+ *   are on the page beside it, in a `<label>`.
  * - `haptic`: a tick on iPhone when a finger checks it. Off by default:
  *   turn it on for the check that finishes something.
  * - `className`: the label's, the target's size; the box is 16px.
@@ -25,7 +26,7 @@ export function Checkbox({
   disabled,
   ...input
 }: Omit<ComponentProps<"input">, "type" | "className"> & {
-  tooltip: string;
+  tooltip?: string;
   haptic?: boolean;
   className?: string;
 }) {
@@ -38,7 +39,7 @@ export function Checkbox({
         className,
       )}
     >
-      <WithTooltip label={tooltip}>
+      <WithTooltip label={tooltip} disabled={tooltip === undefined}>
         <input
           type="checkbox"
           disabled={disabled}

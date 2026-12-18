@@ -7,6 +7,7 @@ import {
   type OfferingSummary,
   offeredLikelihood,
   offeredTermsIn,
+  offeringGlance,
   offeringLine,
   offeringPhrase,
   offeringRecord,
@@ -433,6 +434,17 @@ describe("offeringText and offeringPhrase", () => {
     offeringText(summary),
     offeringPhrase(summary),
   ];
+
+  it("says a course's season in a few words beside its credits", () => {
+    expect(offeringGlance(summary(EVERY))).toBe("Fall and spring");
+    expect(offeringGlance(summary(CMSC452))).toBe("Spring only");
+    expect(offeringGlance(summary(CCJS453))).toBe("Every other fall");
+    expect(offeringGlance(at({ kind: "no-history" }, "low"))).toBe(
+      "Not enough history to tell",
+    );
+    // On its own, "Rarely" doesn't say what is.
+    expect(offeringGlance(at({ kind: "rare" }))).toBe("Rarely offered");
+  });
 
   it("always says something, every-semester courses included", () => {
     expect(both(summary(EVERY))).toEqual([

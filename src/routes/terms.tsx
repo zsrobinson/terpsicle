@@ -4,6 +4,7 @@ import { TermsPage } from "~/features/site/terms-page";
 // How Terpsicle works and what to expect from it, with nothing to accept.
 // Google's OAuth consent screen links here too, beside `/privacy`.
 export const Route = createFileRoute("/terms")({
+  staticData: { column: "text" },
   head: () => ({
     meta: [
       { title: "Terms · Terpsicle" },

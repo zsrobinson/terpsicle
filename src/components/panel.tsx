@@ -4,6 +4,7 @@ import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
 import { PANEL_HEADER_ROW, PageHeader } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
+import { WithTooltip } from "~/ui/tooltip";
 
 // The row and the group bar are the kit's (src/components/ui/list-row.tsx),
 // shared by every product; panels import them from here or from ~/ui.
@@ -150,6 +151,8 @@ export function PanelBody({
  * anything at its right, with an optional line under it saying what the
  * section does. 24px from the section above it (styles.css,
  * `data-section-header`). `sticky` pins it to the top of the PanelBody.
+ * Where the three don't fit, the count gives way first, then the title, and
+ * the action never does; what's cut has its words in a tooltip.
  */
 export function SectionHeader({
   title,
@@ -164,7 +167,7 @@ export function SectionHeader({
   /** One short line under the label: what the section does. */
   description?: ReactNode;
   /** "3 of 14 fit", "12": muted and tabular. */
-  count?: ReactNode;
+  count?: string | number;
   /** Filters, jump links, a freshness note. */
   right?: ReactNode;
   sticky?: boolean;
@@ -176,6 +179,11 @@ export function SectionHeader({
   className?: string;
 }) {
   const Heading = level === 2 ? "h2" : "h3";
+  const heading = (
+    <Heading className="max-w-full shrink-0 truncate font-medium text-muted text-xs">
+      {title}
+    </Heading>
+  );
   const bar = (
     <div
       data-section-header={description === undefined ? "" : undefined}
@@ -186,14 +194,24 @@ export function SectionHeader({
         description === undefined && className,
       )}
     >
-      <Heading className="min-w-0 truncate font-medium text-muted text-xs">
-        {title}
-      </Heading>
-      {count !== undefined ? (
-        <span className="emph-meta shrink-0">{count}</span>
-      ) : null}
+      {/* The title and its count share what the action leaves, as a panel
+          header's do: the title first, the count in the rest. */}
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        {typeof title === "string" ? (
+          <WithTooltip wordless label={title}>
+            {heading}
+          </WithTooltip>
+        ) : (
+          heading
+        )}
+        {count !== undefined ? (
+          <WithTooltip wordless label={String(count)}>
+            <span className="emph-meta min-w-0 truncate">{count}</span>
+          </WithTooltip>
+        ) : null}
+      </div>
       {right ? (
-        <div className="ml-auto flex min-w-0 items-center gap-3">{right}</div>
+        <div className="flex shrink-0 items-center gap-3">{right}</div>
       ) : null}
     </div>
   );

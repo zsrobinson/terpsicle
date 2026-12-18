@@ -1,7 +1,6 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { CourseCode } from "~/components/course-code";
 import type { CourseCode as Code, CourseColor, TermId } from "~/core/schema";
@@ -11,21 +10,25 @@ import { viewWords } from "~/lib/cross-link";
 import type { ProductId } from "~/lib/products";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { InlineError } from "~/ui/inline-error";
+import { RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
-import { PageSection } from "~/ui/page-section";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { RADIUS } from "~/ui/radius";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the kit's
-// `PageSection`, never a box, under the product's mark and a plain title,
-// with the product's one "View …" link at the right (rubric 5), or, for a
-// product that lives on another site for now, a way out there.
+// One part of Home (docs/PRODUCT-MODEL.md §3, "/home"): the reading
+// pages' section (`PageSection` at `reading`, the heading Reviews' sections
+// have), never a box or a rule, with the product's one "View …" link at the
+// right as the quiet thing (`SECTION_LINK`), or, for a product that lives on
+// another site for now, a way out there. Space alone sets the parts apart
+// (RULES §8).
 //
-// Every row and every one-line note is one height (`HOME_ROW`), and a part
-// that loads reserves its rows at that height (`HomeSkeleton`, from the
-// last visit's count), so when it fills in it fills its own rows and moves
-// nothing under it.
+// Its rows are at the reading size, as on every page of words (`RowSize`): 16px
+// for a row's main line, 14px for its facts. Every row and every one-line
+// note is one height (`HOME_ROW`), and a part that loads reserves its rows
+// at that height (`HomeSkeleton`, from the last visit's count), so when it
+// fills in it fills its own rows and moves nothing under it.
 
 export function HomeSection({
   product,
@@ -37,6 +40,7 @@ export function HomeSection({
   tag,
   meta,
   outside,
+  link = true,
   children,
 }: {
   product: ProductId;
@@ -53,50 +57,53 @@ export function HomeSection({
   tooltip: string;
   /** Another site in place of the product's page: its address and words. */
   outside?: { href: string; label: string };
+  /**
+   * False where the part's own row already opens the product (the next
+   * term's plan): "View schedule" twice on one page says it twice.
+   */
+  link?: boolean;
   children: ReactNode;
 }) {
-  const linkClass =
-    // inline-block: its baseline is its text's, so it sits on the title's
-    // line while its padding makes a 44px target on phones.
-    "inline-block whitespace-nowrap font-medium text-muted text-xs transition-colors hover:text-fg max-md:-my-3 max-md:py-3";
+  const id = useId();
+  const action = !link ? undefined : outside ? (
+    <WithTooltip label={tooltip}>
+      <a href={outside.href} {...OUTSIDE_TAB} className={SECTION_LINK}>
+        {outside.label}
+        <OutsideArrow />
+      </a>
+    </WithTooltip>
+  ) : (
+    <WithTooltip label={tooltip}>
+      <Link
+        to={to}
+        search={search}
+        params={params}
+        onClick={() => homeLinkClicked(product)}
+        className={SECTION_LINK}
+      >
+        {viewWords(product)}
+      </Link>
+    </WithTooltip>
+  );
   return (
     <PageSection
+      size="reading"
+      aria-labelledby={id}
+      // Each part shows a piece of its product, so it wears its mark: and
+      // with the mark on the title, the "View …" link beside it needn't.
+      mark={<IntegrationLabel product={product} iconOnly />}
       title={
-        // Inline, not flex: the heading's baseline stays its words', so the
-        // link beside it lines up with them rather than the mark's edge.
-        <span>
-          <IntegrationLabel product={product}>{title}</IntegrationLabel>
+        <span id={id}>
+          {title}
           {tag}
           {meta ? <span className="emph-meta ml-2">{meta}</span> : null}
         </span>
       }
-      aside={
-        <WithTooltip label={tooltip}>
-          {outside ? (
-            <a href={outside.href} {...OUTSIDE_TAB} className={linkClass}>
-              {outside.label}
-              <OutsideArrow className="ml-0.5 inline align-[-1px]" />
-            </a>
-          ) : (
-            <Link
-              to={to}
-              search={search}
-              params={params}
-              onClick={() => homeLinkClicked(product)}
-              className={linkClass}
-            >
-              {viewWords(product)}
-              <ArrowRight
-                size={13}
-                aria-hidden="true"
-                className="ml-1 inline align-[-2px]"
-              />
-            </Link>
-          )}
-        </WithTooltip>
-      }
+      aside={action}
     >
-      {children}
+      {/* One block under the heading: the kit's gap above it, none
+          between a part's rows and its notes. */}
+      <div className="flex flex-col">{children}</div>
     </PageSection>
   );
 }
@@ -108,10 +115,10 @@ export function homeLinkClicked(to: ProductId): void {
 
 /**
  * Every row on Home and every note standing in for rows: one height, so a
- * part is as tall as its row count. Its words keep the column's edge; its
- * hover fill reaches past it, as Rhea's inset rows do in a panel.
+ * part is as tall as its row count. Its list (`HomeList`, or a `RowList`
+ * at the column's `edge`) keeps its words on the column's edge.
  */
-export const HOME_ROW = "-mx-2 min-h-14";
+export const HOME_ROW = "min-h-15";
 
 /**
  * A row that answers as a whole (its link's `ROW_LINK` covers it): the
@@ -123,32 +130,45 @@ export const HOME_ROW_TARGET = { "data-row-target": "" } as const;
 const HOME_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
 
 /**
- * A list of Home's rows under one gliding fill (RULES §8; review r8: Home's
- * lists had none): the fill slides from row to row, and over a row that
- * isn't one target (a walk between classes) it waits.
+ * A list of Home's rows, on the column's edge, a hairline between each two
+ * (its rows run to two lines), under one gliding fill (RULES §8; review r8:
+ * Home's lists had none): the fill slides from row to row, and over a row
+ * that isn't one target (a walk between classes) it waits.
  */
 export function HomeList({
   label,
+  divided = true,
   children,
 }: {
   label: string;
+  /** False for Today's classes, whose walks join two rows a hairline would part. */
+  divided?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={GLIDE_GROUP}>
       <GlideFill items={HOME_GLIDE_ITEMS} />
-      <ul aria-label={label}>{children}</ul>
+      {/* The group's own fill, which skips what isn't a target, not the list's. */}
+      <RowList
+        as="ul"
+        aria-label={label}
+        edge="column"
+        divided={divided}
+        glide={false}
+      >
+        {children}
+      </RowList>
     </div>
   );
 }
 
 /**
- * A row's room, for reserving rows that haven't come yet: its 56px and the
- * 4px under it (the kit's list row, `mb-1`). At 56px, three rows' list came
- * 12px taller than its skeleton and moved Unread chat under it (review
- * round 17).
+ * A row's room, for reserving rows that haven't come yet: its 60px (a
+ * 24px main line and a 20px one, 8px over and under) and the 4px under it
+ * (the kit's list row, `mb-1`). At 56px, three rows' list came 12px taller
+ * than its skeleton and moved Unread chat under it (review round 17).
  */
-export const ROW_REM = 3.75;
+export const ROW_REM = 4;
 
 /** Rows loading, holding the height the rows will have. */
 export function HomeSkeleton({ rows, label }: { rows: number; label: string }) {
@@ -178,7 +198,7 @@ export function HomeError({
       <InlineError
         message={message}
         onRetry={onRetry}
-        className="min-h-14 flex-row items-center justify-between gap-3 py-2 [&>p]:min-w-0 [&>p]:text-pretty"
+        className="min-h-15 flex-row items-center justify-between gap-3 py-2 [&>p]:min-w-0 [&>p]:text-pretty"
       />
     </div>
   );
@@ -195,7 +215,7 @@ export function HomeNote({
   return (
     <p
       className={cn(
-        "emph-secondary flex min-h-14 items-center text-pretty text-xs",
+        "emph-secondary flex min-h-15 items-center text-pretty text-base",
         className,
       )}
     >
@@ -208,11 +228,22 @@ export function HomeNote({
 export const ROW_LINK = "after:absolute after:inset-0";
 
 /** A course's color, as a dot: the same course, the same color, in every part. */
-export function CourseDot({ color }: { color: CourseColor | null }) {
+export function CourseDot({
+  color,
+  className,
+}: {
+  color: CourseColor | null;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={cn("block size-2 shrink-0", RADIUS.dot, !color && "bg-fg")}
+      className={cn(
+        "block size-2 shrink-0",
+        RADIUS.dot,
+        !color && "bg-fg",
+        className,
+      )}
       style={color ? dotStyle(color) : undefined}
     />
   );
@@ -234,6 +265,7 @@ export function HomeCourseLink({
 }: {
   code: Code;
   termId: TermId | null;
+  /** Null while the catalog loads, or where it has none; left out where the row never shows one. */
   title?: string | null;
   color: CourseColor | null;
   /** A class that's over today: quieter, never faded. */
@@ -249,20 +281,34 @@ export function HomeCourseLink({
         code={code}
         termId={termId}
         onClick={() => homeLinkClicked("schedule")}
-        className={cn(stretch && ROW_LINK, "flex min-w-0 items-center gap-2")}
+        // From a tablet up, one line: the title cut short. A phone has no
+        // room beside the code, so there the title takes the line under it,
+        // its whole width. It comes with the catalog, after the row is
+        // drawn, so that line is held from the start and nothing under the
+        // row moves when it fills.
+        className={cn(
+          stretch && ROW_LINK,
+          "min-w-0 max-md:block md:flex md:items-center md:gap-2",
+        )}
       >
-        <CourseDot color={color} />
+        <CourseDot
+          color={color}
+          className="max-md:mr-2 max-md:inline-block max-md:align-middle"
+        />
         <span
           className={cn(
-            "ident shrink-0 font-semibold",
+            "ident font-semibold md:shrink-0",
             muted ? "text-muted" : "text-fg",
           )}
         >
           {code}
         </span>
-        {title ? (
+        {title !== undefined ? (
           <span
-            className={cn("min-w-0 truncate", muted ? "text-muted" : "text-fg")}
+            className={cn(
+              "truncate max-md:block max-md:min-h-6 md:min-w-0",
+              muted ? "text-muted" : "text-fg",
+            )}
           >
             {title}
           </span>

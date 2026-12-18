@@ -73,6 +73,10 @@ async function signIn(page: Page): Promise<void> {
   }, userId);
   expect(result.status, "test sign-in").toBe(200);
   if (result.back) await page.goto(result.back);
+  // The account's answer is what this browser keeps for the next page
+  // (its flags, as Seat alerts' row in Settings reads them): moving on
+  // before it raced it, and the state's page then drew that row late.
+  await barHydrated(page);
 }
 
 /** The first line of an error, for a finding. */

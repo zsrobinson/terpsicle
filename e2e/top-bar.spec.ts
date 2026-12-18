@@ -111,6 +111,21 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     }
   });
 
+  test("at a tablet's width, a product's mark goes to it", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.goto("/schedule");
+    await pageHydrated(page);
+    await products(page)
+      .getByRole("link", { name: /^Reviews/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Reviews", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      products(page).getByRole("link", { name: /^Reviews/ }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
   test("off the products, the bar says which page you're on", async ({
     page,
   }) => {

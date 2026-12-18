@@ -7,12 +7,12 @@ import { combineRatings, courseSlug, instructorSlug } from "~/core/reviews";
 import type { CourseCode, InstructorId } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { Button } from "~/ui/button";
-import { ListRow } from "~/ui/list-row";
+import { ListRow, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
-import { PageSection } from "~/ui/page-section";
+import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
-import { PAGE_NOTE, PAGE_ROW, ReviewsFrame, ROW_LINK } from "./frame";
+import { PAGE_NOTE, ReviewsFrame, ROW_LINK } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
 import {
   isDeptQuery,
@@ -23,7 +23,7 @@ import {
 import { GradesBlock } from "./planetterp-blocks";
 import { PlanetTerpReviewCard } from "./planetterp-review";
 import { CombinedRatingBadge } from "./rating";
-import { ReviewCard } from "./review-card";
+import { ReviewCard, ReviewRows } from "./review-card";
 import { ReviewsSearch } from "./search";
 import { StatsRow } from "./stats-row";
 import { YourReviewsColumn } from "./to-review";
@@ -57,14 +57,9 @@ export function ReviewsHomePage({
   return (
     <ReviewsFrame page="home" wide>
       <PageHeader
-        size="display"
-        // The product's name is the page's (owner, 2026-09-29): anyone here
-        // has already found it's free to read.
-        title={
-          <span className="block text-4xl md:text-5xl">
-            Terpsicle <span className="text-product-reviews-text">Reviews</span>
-          </span>
-        }
+        size="reading"
+        title="Reviews"
+        status="Reviews and grades for UMD's instructors and courses, from students here and on PlanetTerp."
         actions={
           level === "on" ? (
             <WithTooltip label="Find who taught you, or the course you took">
@@ -98,7 +93,7 @@ export function ReviewsHomePage({
         }
       />
       <SplitLayout
-        size="display"
+        size="reading"
         main={
           <>
             <ReviewsSearch
@@ -137,7 +132,7 @@ export function ReviewsHomePage({
       {/* Under both columns, in the wide one's width: on a phone, what's
           yours comes before the fine print. */}
       <SplitLayout
-        size="display"
+        size="reading"
         main={<About level={level} signedIn={signedIn} />}
         side={null}
       />
@@ -154,7 +149,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
   const found = results.instructors.length + results.courses.length;
   return (
     <PageSection
-      size="display"
+      size="reading"
       title={
         isDeptQuery(q) && results.instructors.length === 0 ? (
           <>
@@ -166,10 +161,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
       }
       aside={
         <WithTooltip label="Back to browsing">
-          <Link
-            to="/reviews"
-            className="text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
-          >
+          <Link to="/reviews" className={SECTION_LINK}>
             Clear
           </Link>
         </WithTooltip>
@@ -187,7 +179,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
               wide={results.courses.length === 0}
             >
               {results.instructors.map(([id, name]) => (
-                <ListRow key={id} as="li" className={cn(PAGE_ROW, "relative")}>
+                <ListRow key={id} as="li" className="relative">
                   <InstructorLink id={id} name={name} />
                 </ListRow>
               ))}
@@ -199,11 +191,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
               wide={results.instructors.length === 0}
             >
               {results.courses.map(([code, title]) => (
-                <ListRow
-                  key={code}
-                  as="li"
-                  className={cn(PAGE_ROW, "relative")}
-                >
+                <ListRow key={code} as="li" className="relative">
                   <CourseLink code={code} title={title} />
                 </ListRow>
               ))}
@@ -221,25 +209,25 @@ function Browse({ data }: { data: ReviewsHomeData }) {
   return (
     <>
       {data.latest.length > 0 ? (
-        <PageSection size="display" title="Recent reviews">
+        <PageSection size="reading" title="Recent reviews">
           {/* A taste of each: the whole review is a click away, on the
               instructor's page for the course. */}
-          <ul className="[&_[data-private]]:line-clamp-6">
+          <ReviewRows className="[&_[data-private]]:line-clamp-6">
             {data.latest.map((item) => (
               <LatestRow key={item.shown.review.id} item={item} level={level} />
             ))}
-          </ul>
+          </ReviewRows>
         </PageSection>
       ) : null}
 
       {data.mostTaken.length > 0 ? (
-        <PageSection size="display" title="Most taken">
-          <ul>
+        <PageSection size="reading" title="Most taken">
+          <RowList as="ul" edge="column">
             {data.mostTaken.slice(0, SHOWN).map(([code, title, students]) => (
               <ListRow
                 key={code}
                 as="li"
-                className={cn(PAGE_ROW, "relative")}
+                className="relative"
                 trail={
                   <span className="tnum text-muted">
                     {students.toLocaleString("en-US")}
@@ -249,7 +237,7 @@ function Browse({ data }: { data: ReviewsHomeData }) {
                 <CourseLink code={code} title={title} />
               </ListRow>
             ))}
-          </ul>
+          </RowList>
           <p className="text-faint text-xs">
             Courses offered now, by how many students PlanetTerp's grade data
             counts.
@@ -269,7 +257,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
   return (
     <>
       {data.totals?.counts.some((n) => n > 0) ? (
-        <PageSection size="side" title="Grades across UMD">
+        <PageSection size="reading" title="Grades across UMD">
           <GradesBlock
             record={{ counts: data.totals.counts, semesters: 0 }}
             gradesThrough={data.gradesThrough}
@@ -278,15 +266,15 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
         </PageSection>
       ) : null}
       {data.mostReviewed.length > 0 ? (
-        <PageSection size="side" title="Most reviewed">
-          <ul>
+        <PageSection size="reading" title="Most reviewed">
+          <RowList as="ul" edge="column">
             {data.mostReviewed
               .slice(0, SHOWN)
               .map(([id, name, count, rating]) => (
                 <ListRow
                   key={id}
                   as="li"
-                  className={cn(PAGE_ROW, "relative")}
+                  className="relative"
                   trail={
                     <CombinedRatingBadge
                       combined={combineRatings([
@@ -298,7 +286,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
                   <InstructorLink id={id} name={name} />
                 </ListRow>
               ))}
-          </ul>
+          </RowList>
           <p className="text-faint text-xs">
             Instructors with the most reviews on PlanetTerp.
           </p>
@@ -318,12 +306,12 @@ function About({
 }) {
   return (
     <PageSection
-      size="display"
+      size="reading"
       title="Where this comes from"
-      // It follows the columns above: it keeps its rule.
-      className="first:border-t first:pt-6"
+      // It follows the columns above: a rule sets it apart from them.
+      className="border-hairline border-t pt-6"
     >
-      <div className="flex flex-col gap-3 text-base text-muted">
+      <div className="flex flex-col gap-3 text-muted text-sm">
         <p>
           Reviews come from students here and on PlanetTerp, a separate UMD
           review site, shown with thanks. Each of PlanetTerp's is marked as
@@ -425,9 +413,9 @@ function ReviewAbout({
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
         search={course ? { course } : {}}
-        className="text-base hover:underline"
+        className="hover:underline"
       >
-        <span className="font-medium text-fg">{who}</span>
+        <span>{who}</span>
         {course ? (
           <>
             {" "}
@@ -445,7 +433,7 @@ function InstructorLink({ id, name }: { id: InstructorId; name: string }) {
       <Link
         to="/reviews/$slug"
         params={{ slug: instructorSlug(id) }}
-        className={cn(ROW_LINK, "block truncate text-base hover:underline")}
+        className={cn(ROW_LINK, "block truncate text-sm hover:underline")}
       >
         {name}
       </Link>
@@ -463,7 +451,7 @@ function CourseLink({ code, title }: { code: CourseCode; title: string }) {
         data-vt-course={code}
         className={cn(
           ROW_LINK,
-          "flex min-w-0 items-baseline gap-2 text-base hover:underline",
+          "flex min-w-0 items-baseline gap-2 text-sm hover:underline",
         )}
       >
         <span className="ident shrink-0 font-medium">{code}</span>
@@ -489,12 +477,14 @@ function ResultGroup({
       <h3 id={id} className="emph-heading text-xs">
         {title}
       </h3>
-      <ul
+      <RowList
+        as="ul"
         aria-labelledby={id}
+        edge="column"
         className={cn(wide && "gap-x-8 sm:columns-2 [&>li]:break-inside-avoid")}
       >
         {children}
-      </ul>
+      </RowList>
     </div>
   );
 }

@@ -364,6 +364,11 @@ test(
     const saysMuted = inRoom.getByText(/ · Muted$/);
     const wasMuted = await saysMuted.isVisible();
     await inRoom.getByRole("button", { name: "Options" }).click();
+    // Room for a line of who's in it, however short its rows are.
+    if (!isMobile)
+      await expect
+        .poll(async () => (await page.getByRole("menu").boundingBox())?.width)
+        .toBe(240);
     await page
       .getByRole("menuitem", {
         name: wasMuted ? "Unmute this room" : "Mute this room",

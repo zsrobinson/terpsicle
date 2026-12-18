@@ -25,22 +25,10 @@ describe("SplitLayout", () => {
     expect(side.className).toContain("max-lg:[&>section:first-child]:border-t");
   });
 
-  it("spaces a display page's sections roomier", () => {
-    render(
-      <SplitLayout
-        size="display"
-        mainProps={{ "aria-label": "Main" }}
-        main={<p>Reviews</p>}
-        side={<p>Grades</p>}
-      />,
-    );
-    expect(screen.getByLabelText("Main")).toHaveClass("gap-8");
-  });
-
   it("starts the narrow column beside a head, each column flowing on its own", () => {
     render(
       <SplitLayout
-        size="display"
+        size="reading"
         top={<h1>CMSC351</h1>}
         mainProps={{ "aria-label": "Wide" }}
         sideProps={{ "aria-label": "Narrow" }}

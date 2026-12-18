@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  SETTINGS_GROUPS,
   SETTINGS_SECTIONS,
   sectionForHash,
   settingsSectionAt,
@@ -14,6 +15,17 @@ describe("Settings' sections", () => {
     expect(new Set(SETTINGS_SECTIONS.map((s) => s.title)).size).toBe(
       SETTINGS_SECTIONS.length,
     );
+  });
+
+  // A heading over a row that says the same word says it twice
+  // ("Notifications" over "Notifications", with seat alerts off).
+  it("names no group by one of its own rows", () => {
+    for (const group of SETTINGS_GROUPS) {
+      const titles = SETTINGS_SECTIONS.filter((s) => s.group === group.id).map(
+        (s) => s.title,
+      );
+      expect(titles).not.toContain(group.title);
+    }
   });
 
   it("shows the account's sections only when signed in, seat alerts only where they're on", () => {
