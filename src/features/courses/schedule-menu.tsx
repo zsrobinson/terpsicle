@@ -1,0 +1,91 @@
+import { Ellipsis, Link2 } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
+import { renamePlan } from "~/features/schedule/actions";
+import { RenameInput, ScheduleActions } from "~/features/schedule/plan-tabs";
+import { ViewFourYearItem } from "~/features/schedule/term-switcher";
+import { copyScheduleLink } from "~/features/share/schedule-link";
+import { type CurrentPlan, useHasDrafts, useMainPlan } from "~/state/hooks";
+import {
+  ActionMenu,
+  ActionMenuItem,
+  ActionMenuSeparator,
+} from "~/ui/action-menu";
+import { Button } from "~/ui/button";
+
+/** Renaming the schedule in its own heading: the field, while it's open. */
+export function useRename(current: CurrentPlan | null): {
+  start: () => void;
+  input: ReactNode;
+} {
+  const [id, setId] = useState<string | null>(null);
+  const plan = current?.source === "own" ? current.plan : null;
+  return {
+    start: () => setId(plan?.id ?? null),
+    input:
+      plan && id === plan.id ? (
+        <RenameInput
+          plan={plan}
+          onDone={(name) => {
+            if (name !== null) renamePlan(plan.id, name, "menu");
+            setId(null);
+          }}
+        />
+      ) : null,
+  };
+}
+
+/** The Courses header's ⋯: what can be done with the schedule under it. */
+export function ScheduleMenu({
+  current,
+  onRename,
+}: {
+  current: CurrentPlan;
+  onRename: () => void;
+}) {
+  const { plan } = current;
+  const main = useMainPlan(plan.termId)?.id === plan.id;
+  const drafts = useHasDrafts(plan.termId);
+  const renaming = useRef(false);
+  return (
+    <ActionMenu
+      title={plan.name}
+      tooltip={`Actions for ${plan.name}`}
+      align="end"
+      // The rename field takes focus instead of the button.
+      finalFocus={() => {
+        const sent = renaming.current;
+        renaming.current = false;
+        return sent ? false : null;
+      }}
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Actions for ${plan.name}`}
+          className="-mr-1.5 text-muted"
+        >
+          <Ellipsis aria-hidden="true" />
+        </Button>
+      }
+    >
+      <ScheduleActions
+        plan={plan}
+        main={main}
+        drafts={drafts}
+        onRename={() => {
+          renaming.current = true;
+          onRename();
+        }}
+      >
+        <ActionMenuItem
+          icon={<Link2 aria-hidden="true" />}
+          onSelect={() => void copyScheduleLink(current)}
+        >
+          Copy share link
+        </ActionMenuItem>
+        <ViewFourYearItem termId={plan.termId} />
+        <ActionMenuSeparator />
+      </ScheduleActions>
+    </ActionMenu>
+  );
+}

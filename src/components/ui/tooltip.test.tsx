@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   chooseTooltipPlace,
+  quietTooltips,
   TooltipProvider,
   WithTooltip,
   wholeWords,
@@ -131,6 +132,59 @@ describe("WithTooltip", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Back to Search",
     );
+  });
+
+  // A menu that closes keeps tooltips shut for a moment (`quietTooltips`).
+  // Base UI asks to open once, as the pointer comes in, so a pointer that
+  // reached a control inside that moment and stayed never saw its tooltip:
+  // the tab bar's "N more" after a rename from the menu beside it.
+  describe("after a popup closes", () => {
+    const QUIET = 60;
+    const back = () => {
+      render(
+        <TooltipProvider delayDuration={0}>
+          <WithTooltip label="Back to Search">
+            <button type="button">Back</button>
+          </WithTooltip>
+        </TooltipProvider>,
+      );
+      return screen.getByRole("button");
+    };
+    /** The pointer at rest at `x`, as a popup closes. */
+    const closePopupAt = (x: number) => {
+      fireEvent.pointerMove(document.body, { clientX: x, clientY: 10 });
+      act(() => quietTooltips(QUIET));
+    };
+    const wait = (ms: number) =>
+      act(() => new Promise<void>((done) => setTimeout(done, ms)));
+
+    it("opens once the moment ends, for a pointer that came to the control during it", async () => {
+      const button = back();
+      closePopupAt(10);
+      fireEvent.mouseEnter(button, { clientX: 40, clientY: 10 });
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        "Back to Search",
+      );
+    });
+
+    it("stays shut for a pointer that left before the moment ended", async () => {
+      const button = back();
+      closePopupAt(10);
+      fireEvent.mouseEnter(button, { clientX: 40, clientY: 10 });
+      fireEvent.pointerLeave(button);
+      fireEvent.mouseLeave(button);
+      await wait(QUIET * 3);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
+    it("stays shut for a pointer at rest, which the closing popup only uncovered", async () => {
+      const button = back();
+      closePopupAt(10);
+      fireEvent.mouseEnter(button, { clientX: 10, clientY: 10 });
+      await wait(QUIET * 3);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
   });
 
   it("stays shut when a finger's tap focuses its control", () => {

@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { Accessibility } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import {
   type ExtraMinutes,
@@ -40,12 +39,7 @@ export function TravelSettingsForm({
 }) {
   const id = useId();
   return (
-    <div className={cn("flex flex-col gap-3 px-4 pt-2", className)}>
-      {/*
-        The kit's segmented control, as every one is: concentric corners and
-        one size of words (docs/RULES.md §7). The chosen pace's speed is
-        said under it in words, never only in a tooltip (RULES §7).
-      */}
+    <div className={cn("flex flex-col gap-6 px-4 pt-4", className)}>
       <Field label="Your pace" labelId={`${id}-pace`}>
         <SegmentedControl<Pace>
           label="Your pace"
@@ -67,29 +61,18 @@ export function TravelSettingsForm({
         </p>
       </Field>
 
-      {/* No tooltip: its name and line say what it does (RULES §7). A row
-          of its own, so a list of one: inset 8px with the row's corner and
-          the gliding fill (RULES §8; review r8: it had a fill of its
-          own that faded). The pace and extra-time controls keep the kit's
-          segment hover: a segmented control is Rhea's tabs (RULES §7), as a
-          menu's Theme row's segments only darken their words. */}
-      <div className={cn(GLIDE_GROUP, "-mx-2")}>
+      {/* A list of one, so its hover is a row's. */}
+      <div className={cn(GLIDE_GROUP, "-mx-2 -my-1")}>
         <GlideFill />
         <Switch
           checked={travel.accessible}
           onCheckedChange={setAccessible}
-          className={cn("w-full items-start gap-3 px-2 py-1", RADIUS.rowMulti)}
+          className={cn("w-full items-start gap-3 px-2 py-1", RADIUS.row)}
         >
           <span className="min-w-0 flex-1">
-            {/* The fields' own label, so all three read as one size and
-                weight (review round 13: this one was 14px beside their
-                12px). */}
-            <FieldLabel className="flex items-center gap-1.5">
-              <Accessibility size={13} aria-hidden />
-              Accessible routes
-            </FieldLabel>
+            <FieldLabel>Accessible routes</FieldLabel>
             <span className="mt-0.5 block text-muted text-xs">
-              Ramps, elevators and accessible entrances, from UMD's campus map.
+              Ramps, elevators and accessible entrances, from UMD's campus map
             </span>
           </span>
         </Switch>
@@ -110,10 +93,6 @@ export function TravelSettingsForm({
             ...(minutes === 0 ? { ariaLabel: "No extra time" } : {}),
           }))}
         />
-        {/* What it's for, in words under it as the pace's speed is, not in
-            each segment's tooltip: between the field's label and "How?"
-            one had nowhere to sit centred on its segment (RULES §7;
-            review round 10). */}
         <p className="mt-1.5 text-muted text-xs">
           Added to every trip, for stairs, crowds or finding the room
         </p>
@@ -147,10 +126,7 @@ function Field({
   );
 }
 
-/**
- * The one label every walk setting has, the switch's name too
- * (docs/RULES.md §4).
- */
+/** The one label every walk setting has, the switch's name too. */
 function FieldLabel({
   className,
   children,
@@ -159,7 +135,7 @@ function FieldLabel({
   return (
     <span
       data-travel-label=""
-      className={cn("emph-label text-xs", className)}
+      className={cn("emph-label text-sm", className)}
       {...props}
     >
       {children}

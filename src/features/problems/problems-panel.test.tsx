@@ -43,6 +43,15 @@ describe("Problems tab", () => {
     ).toBeNull();
   });
 
+  it("marks each problem with its kind's icon, as its course's row does", async () => {
+    await renderPlanTab([panels], "problems");
+    const icon = async (id: string) =>
+      (await screen.findAllByTestId(id))[0]?.querySelector("svg");
+    expect(await icon("problem-overlap")).toHaveClass("lucide-blend");
+    expect(await icon("problem-tight-connection")).toHaveClass("lucide-timer");
+    expect(await icon("problem-few-seats")).toHaveClass("lucide-armchair");
+  });
+
   it("puts errors first (cancelled and changed sections in Schedule B)", async () => {
     await renderPlanTab([panels], "problems");
     act(() =>
@@ -98,7 +107,7 @@ describe("Problems tab", () => {
     const { user } = await renderPlanTab([panels], "problems");
     await user.click(
       await screen.findByRole("button", {
-        name: "Tight connection from STAT400 to CMSC351",
+        name: "Tight connection: STAT400 to CMSC351",
       }),
     );
     expect(currentView().drill?.kind).toBe("connection");
@@ -108,14 +117,10 @@ describe("Problems tab", () => {
     const { user } = await renderPlanTab([panels], "problems");
     const overlap = await screen.findByTestId("problem-overlap");
     const fix = within(overlap).getByRole("button", { name: /^Switch / });
+    // The overlap is between two courses, so its words say which one moves
+    // and where to, on the button itself: touch has no tooltip.
     const label = fix.textContent ?? "";
-    // Its tooltip says when the section it switches to meets.
-    await user.hover(fix);
-    expect(
-      await screen.findByRole("tooltip", {
-        name: new RegExp(`^${label}: .+\\. You can undo this\\.$`),
-      }),
-    ).toBeInTheDocument();
+    expect(label).toMatch(/^Switch ENGL393 to \w+$/);
     await user.click(fix);
     const switched = openPlanNow()?.courses.find(
       (c) => c.courseCode === "ENGL393",
@@ -207,10 +212,7 @@ describe("Problems tab", () => {
   it("says so when there's nothing to fix", async () => {
     await renderPlanTab([panels], "problems", { demo: false });
     expect(await screen.findByText(/Nothing to check yet/)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Add classes to see how long it takes to get between them.",
-      ),
-    ).toBeInTheDocument();
+    // With no classes there are no walks to speak of either.
+    expect(screen.queryByRole("region", { name: "Walks" })).toBeNull();
   });
 });

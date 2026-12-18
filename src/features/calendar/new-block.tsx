@@ -132,7 +132,7 @@ export function NewBlockPopover({
         align="start"
         className="w-60"
         aria-label="New block"
-        // Focus the label field rather than the first preset.
+        // Focus the name field rather than the first preset.
         initialFocus={field}
       >
         <form
@@ -146,20 +146,20 @@ export function NewBlockPopover({
               would cover the time above it. The placeholder says it. */}
           <Input
             ref={field}
-            aria-label="Block label"
+            aria-label="Name"
             value={label}
             maxLength={40}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="What's this time for?"
             className="mt-1.5"
           />
-          {/* A preset fills the label; Add saves it, as a typed one. */}
+          {/* A preset fills the name; Add saves it, as a typed one. */}
           <ChipRadioGroup
-            label="Presets"
+            label="Suggested names"
             options={BLOCK_PRESETS.map((preset) => ({
               value: preset,
               label: preset,
-              hint: `Label it "${preset}"`,
+              hint: `Name it "${preset}"`,
             }))}
             value={label}
             onValueChange={setLabel}

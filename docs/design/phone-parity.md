@@ -107,7 +107,7 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 ### Courses (the courses sheet)
 - [x] **Open a course** — desktop: Courses row — phone: courses sheet row, or a class on the calendar → course details at half, over the calendar — `courses-panel.tsx:241` (390 ✓ 360 ✓)
 - [ ] **Change course color** — both: the row's dot and the course page's header — `courses/color-picker.tsx`
-- [x] **Row ⋯: See sections and details, Bookmark instead, Remove** — desktop: ⋯ or right-click — phone: ⋯ (sheet) or long-press — `courses-panel.tsx:385-464` (390 ✓ 360 ✓)
+- [x] **Row ⋯: Sections, Color, Bookmark instead, Copy section number, Remove** — desktop: ⋯ or right-click — phone: long-press (sheet), or a tap, which opens the course: Color, Bookmark instead and Remove are at its top and a tap on its section has Copy section number — `courses/course-rows.tsx`, `courses/course-menu.tsx` (390 ✓ 360 ✓)
 - [ ] **Bookmarked: pick a section, remove** — both — `courses-panel.tsx:324`
 - [x] **Seat meter, Watching mark, problem words; the full problem text** — desktop: tooltip — phone: the problem's words on the row — `courses-panel.tsx:201-322` (390 ✓ 360 ✓)
 - [x] **First visit: Search for a course, Generate plans** — both — `courses/first-visit.tsx` (390 ✓ 360 ✓)

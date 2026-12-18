@@ -1,18 +1,9 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
-import {
-  IntegrationLabel,
-  VIEW_LINK,
-} from "~/components/brand/integration-label";
-import { termLabel } from "~/core/catalog/terms";
 import {
   missingFromPlan,
   missingLine,
   placeholderLine,
 } from "~/core/four-year/handoff";
 import type { Plan } from "~/core/schema";
-import { useAccount } from "~/features/auth/account-store";
-import { crossLinkClicked } from "~/lib/cross-link";
 import {
   fourYearLinkDb,
   readFourYearColumn,
@@ -24,26 +15,24 @@ import { addFromFourYear } from "./handoff";
 
 // The Courses tab's quiet line about the four-year plan (docs/V3.md §1.2,
 // §2.12): what the term's column has that this plan doesn't, with one "Add
-// them"; its placeholders, which can't be bookmarked; and "View four-year plan". Only
-// for someone with a four-year plan in this browser, or once Plan is listed.
+// them", and its placeholders, which can't be bookmarked. Nothing when the
+// two agree: the way to Plan is in the header's menu.
 
 export function FourYearLine({ plan }: { plan: Plan }) {
   const { termId } = plan;
   const column = useLiveQuery(termId, () =>
     readFourYearColumn(fourYearLinkDb(), termId),
   );
-  const planListed = useAccount((s) => s.flags.plan);
-  // A term Testudo has dropped is history: the plan is what happened, so
-  // there's nothing to add, only the way back to Plan.
+  // A term Testudo has dropped is history: there's nothing to add.
   const archived = useActiveTerm().term?.status === "archived";
-  if (!column || (!column.hasDoc && !planListed)) return null;
-  const missing = archived ? [] : missingFromPlan(column.courses, plan);
-  const placeholders = archived ? [] : column.placeholders;
-  const term = termLabel(termId);
+  if (!column || archived) return null;
+  const missing = missingFromPlan(column.courses, plan);
+  const { placeholders } = column;
+  if (missing.length === 0 && placeholders.length === 0) return null;
   return (
     <div
       data-testid="four-year-line"
-      className="space-y-1.5 px-4 py-3 text-muted text-xs"
+      className="space-y-1 px-4 pt-3 text-muted text-xs"
     >
       {missing.length > 0 ? (
         <p>
@@ -62,18 +51,6 @@ export function FourYearLine({ plan }: { plan: Plan }) {
         </p>
       ) : null}
       {placeholders.length > 0 ? <p>{placeholderLine(placeholders)}</p> : null}
-      <p>
-        <WithTooltip label={`${term} in your four-year plan`}>
-          <Link
-            to="/plan"
-            search={{ semester: termId }}
-            onClick={() => crossLinkClicked("schedule", "plan")}
-            className={cn(VIEW_LINK, "md:min-h-7")}
-          >
-            <IntegrationLabel product="plan" />
-          </Link>
-        </WithTooltip>
-      </p>
     </div>
   );
 }

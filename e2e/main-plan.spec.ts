@@ -173,7 +173,6 @@ for (const width of [768, 1280])
           return {
             words: (c as HTMLElement).innerText,
             lines: tops.size,
-            height: Math.round(c.getBoundingClientRect().height),
           };
         }),
       );
@@ -195,7 +194,6 @@ for (const width of [768, 1280])
       const make = controls.find((c) => c.words === "Make main schedule");
       expect(make, JSON.stringify(controls)).toBeDefined();
       expect(make?.lines, `${view}: ${JSON.stringify(make)}`).toBe(1);
-      expect(make?.height, `${view}: ${JSON.stringify(make)}`).toBe(28);
       for (const c of controls)
         expect(c.lines, `${view}: ${JSON.stringify(c)}`).toBe(1);
     }

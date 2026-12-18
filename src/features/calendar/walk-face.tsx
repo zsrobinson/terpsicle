@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { CircleX, Route, TriangleAlert } from "lucide-react";
+import { Route } from "lucide-react";
 import type { CSSProperties } from "react";
+import { PROBLEM_ICON } from "~/components/problem-icons";
 import { RADIUS } from "~/ui/radius";
 
 // How a walk looks on the week, with nothing that reacts: its icon and tone
@@ -15,8 +16,8 @@ import { RADIUS } from "~/ui/radius";
 /** Each verdict's icon, as Problems draws it. */
 export const VERDICT_ICON = {
   ok: Route,
-  tight: TriangleAlert,
-  insufficient: CircleX,
+  tight: PROBLEM_ICON["tight-connection"],
+  insufficient: PROBLEM_ICON["not-enough-time"],
   unknown: Route,
   "no-route": Route,
 } as const;

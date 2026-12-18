@@ -100,9 +100,22 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
     await page.getByRole("button", { name: "Raise the panel" }).tap();
     await expect(drawer).toHaveAttribute("data-snap", "half");
   }
-  await page.getByRole("button", { name: "Actions for STAT400" }).tap();
+  // A block's tap opens its form, which removes it: no × of its own here.
+  await expect(page.getByRole("button", { name: "Edit Work" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Work" })).toBeHidden();
+  // Nor a ⋯ on a course's row: a tap opens the course, which has its actions,
+  // and a long press opens them here.
+  const row = page.getByTestId("course-row-STAT400");
+  await expect(row).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Actions for STAT400" }),
+  ).toBeHidden();
+  await longPress(page, row);
   const sheet = page.getByRole("dialog", { name: "STAT400" });
   await expect(sheet).toHaveAttribute("data-slot", "action-sheet");
+  await expect(
+    sheet.getByRole("menuitem", { name: "Remove", exact: true }),
+  ).toBeVisible();
   await expect(page.locator("[data-sheet-indent]")).toHaveAttribute(
     "data-held",
   );
@@ -113,10 +126,14 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
   await settle(page);
   expect(await scale(page)).toBeCloseTo(1, 2);
 
-  // A course row's long press opens the same actions.
-  await longPress(page, page.getByTestId("course-row-STAT400"));
-  await expect(page.getByRole("dialog", { name: "STAT400" })).toBeVisible();
+  // The course a tap opens has them too.
+  await row.tap();
+  const details = page.getByTestId("sections");
+  await expect(details).toBeVisible();
   await expect(
-    page.getByRole("menuitem", { name: "Remove", exact: true }),
+    page.getByRole("button", { name: "Remove from Schedule A" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Bookmark instead" }),
   ).toBeVisible();
 });
