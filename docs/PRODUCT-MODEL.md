@@ -2,7 +2,7 @@
 
 Dec 7, 2026 (v2, a clean sheet; it replaces an earlier draft that never landed in the repo). Written from the owner's design rounds and picks, the motion spec, and the repo at `main` (101ae50: CLAUDE.md, CONTEXT.md, COHESION, DESIGN, UX-PRINCIPLES, ACCESSIBILITY, QUALITY-GATE, decisions.md, the scheduler README, `src/routes`, `src/components/ui`, `e2e/screens/registry.ts`) and the live screens as of Dec 7.
 
-It is the design source of truth for the redesign it plans (§8). `docs/COHESION.md` stays the checklist, and `docs/decisions.md` records each call as it's built. The `design-critic` agent (`.claude/agents/design-critic.md`) reviews UI PRs against §4 and §9.
+It is the design source of truth for the redesign it plans (§8). `docs/COHESION.md` stays the checklist, and `docs/decisions.md` records each call as it's built. The `design-critic` agent (`.claude/agents/design-critic.md`) reviews UI PRs against `docs/RULES.md`, which wins over this document for how anything looks (2026-12-18).
 
 This is a document, not a mockup. Every layout below uses the existing kit (Base UI in Rhea's shapes, Flexoki tokens, Geist, Tailwind tokens) and is meant to be built on a preview branch and captured by the Screens job before anyone judges it. Where today's structure blocks a better design, it says "replace", and the build plan carries the replacement.
 
@@ -149,7 +149,7 @@ On a phone's hardware keyboard the same; the drawer opens to half. The shortcut 
 7. About: Privacy, Terms, AI agents (the shared legal items).
 8. Sign out.
 
-No avatar picture, no plan or badge, no "Early access" inside it on desktop. Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
+No avatar picture, no plan or badge, and the Early access words sit in its About group (2026-12-18). Notifications stay on the bell. Signed out, the ⋯ menu is rows 3 to 7.
 
 **Settings** stays 15B: a reading page listing sections, each its own page (`/settings/account`, `/notifications`, `/seat-alerts`, `/travel-times`, `/connected-apps`, `/your-data`). Product-specific settings live there, never in a product's panel, with one exception: a setting you'd change while looking at the canvas (Generate's filters) is a tool, not a setting.
 
@@ -523,7 +523,7 @@ Report shape after each heavy PR: the changed states' captures (phone and deskto
 
 ## 9. The design-critic rubric
 
-For the `design-critic` agent. It reads this model, then the PR's captures (every changed state, phone and desktop, light and dark) and the gate's findings. Each item is pass or fail. **Any fail blocks merge**; the critic names the capture, the element and the rule number. It reviews against this document, not taste; if it wants something the document doesn't say, it proposes a rule instead of failing the PR.
+**Replaced 2026-12-18** by `docs/RULES.md` §12 and the rubric in `.claude/agents/design-critic.md`; kept for what each item was about. It read this model, then the PR's captures (every changed state, phone and desktop, light and dark) and the gate's findings. Each item is pass or fail. **Any fail blocks merge**; the critic names the capture, the element and the rule number. It reviews against this document, not taste; if it wants something the document doesn't say, it proposes a rule instead of failing the PR.
 
 **A. The gate (precondition)**
 1. Screens job green with no new known failures added.

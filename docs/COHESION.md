@@ -2,7 +2,7 @@
 
 The owner, 2026-09-27: the five products "should all *feel* very similar, be built from similar fundamentals, and just generally feel as though they form a cohesive product that's extremely useful for students and yet extremely intuitive to understand through clear design language." They don't all have to link to each other in every way.
 
-This file is the plan, and the checklist agents work from until it's met. It sits on top of `docs/DESIGN.md` (taste and the Ink brand) and `docs/UX-PRINCIPLES.md` (the laws). Where they differ, this file wins for anything about how the products fit together.
+This file is the plan, and the checklist agents work from until it's met. It sits on top of `docs/DESIGN.md` (taste and the Ink brand) and `docs/UX-PRINCIPLES.md` (the laws). Where they differ, this file wins for anything about how the products fit together. `docs/RULES.md` wins over this file for how anything looks: the top bar, the frame, shapes, type and states (2026-12-18).
 
 ## 1. Principles
 
