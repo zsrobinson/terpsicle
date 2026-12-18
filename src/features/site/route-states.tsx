@@ -221,7 +221,7 @@ export function RoutePending() {
           aria-hidden="true"
           className="flex min-h-0 flex-1 flex-col md:hidden"
         >
-          <DayAgendaSkeleton weekFits />
+          <DayAgendaSkeleton />
         </div>
         <PendingSheet rail />
         {/* The frame's end: the page is drawn once this is parsed. */}

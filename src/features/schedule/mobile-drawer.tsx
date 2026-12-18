@@ -4,6 +4,7 @@ import {
   WorkbenchDrawer,
 } from "~/components/workbench/drawer";
 import type { RailTab } from "~/core/schema";
+import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { useCatalog } from "~/state/catalog-store";
 import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
@@ -79,6 +80,7 @@ export function MobileDrawer() {
       setSnap("half");
   }, [bookmarksOnly, setSnap]);
 
+  const switchable = useUi((s) => s.calendarSwitchable);
   return (
     <WorkbenchDrawer
       snap={snap}
@@ -88,6 +90,8 @@ export function MobileDrawer() {
       peek={useSchedulePeek()}
       // A drill-in's Back and name are its header: one row, not two.
       header={depth > 0 ? null : <ScheduleDrawerStrip />}
+      // Day and Week, in one place for both views and every tool.
+      corner={switchable ? <CalendarViewSwitch /> : null}
     >
       <SidebarContent />
     </WorkbenchDrawer>

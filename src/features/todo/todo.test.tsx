@@ -899,7 +899,7 @@ describe("the week", () => {
     ).toBeInTheDocument();
     // Said in words on the card, not only by its color (RULES §5).
     const late = screen
-      .getAllByText(/^Overdue · /)
+      .getAllByText(/^Overdue ·/)
       .map(
         (el) => el.closest("li")?.querySelector("[data-private]")?.textContent,
       );

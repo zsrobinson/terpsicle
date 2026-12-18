@@ -59,12 +59,7 @@ import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
-import {
-  CalendarViewSwitch,
-  DayAgenda,
-  DayAgendaSkeleton,
-  useWeekday,
-} from "./agenda";
+import { DayAgenda, DayAgendaSkeleton, useWeekday } from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
@@ -208,6 +203,22 @@ export function Calendar() {
       : null,
   );
 
+  // A phone's Day and Week are two ways to read classes: nothing to switch
+  // between until there's one, and a course's sections or a previewed plan
+  // are the week's own. The switch sits in the drawer, in the same place in
+  // both views (./mobile-drawer), so pressing it twice needs one aim.
+  const switchable =
+    mobile &&
+    weekFits &&
+    model !== null &&
+    !view.previewing &&
+    !model.ghost &&
+    model.columns.some((c) => c.entryItems.some((e) => e.kind === "class"));
+  useEffect(() => {
+    useUi.getState().setCalendarSwitchable(switchable);
+  }, [switchable]);
+  useEffect(() => () => useUi.getState().setCalendarSwitchable(false), []);
+
   // Loading: the view the plan will show, so a phone's day never paints
   // the week's grid first (a phone opens on Day unless Week was chosen).
   const phoneDay = mobile && (calendarView === "day" || !weekFits);
@@ -220,7 +231,7 @@ export function Calendar() {
     placedDeptsLoaded(current.plan, catalog);
   if (!model || !current || (phoneDay && !view.previewing && !classesLoaded))
     return phoneDay ? (
-      <DayAgendaSkeleton weekFits={weekFits} />
+      <DayAgendaSkeleton />
     ) : (
       <WeekFrame
         days={WEEKDAYS}
@@ -254,23 +265,19 @@ export function Calendar() {
     !view.previewing &&
     previewing === null &&
     !onGenerate;
-  // A phone's Day and Week are two ways to read classes: nothing to switch
-  // between until there's one.
-  const classOnWeek = model.columns.some((c) =>
-    c.entryItems.some((e) => e.kind === "class"),
-  );
-
   if (phoneDay && !firstVisit && !view.previewing && !model.ghost)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <UntimedStrip sections={model.untimed} onOpen={openCourse} />
         <DayAgenda
           model={model}
           titleOf={(code) => catalog?.index.courses.get(code)?.title ?? null}
           registered={registered}
           watched={watched}
-          weekFits={weekFits}
           bottomInset={bottomInset}
+          // At the end of the day's list, as under the week's grid: above
+          // the day's tabs it was a second row of chrome before the first
+          // class.
+          foot={<UntimedStrip sections={model.untimed} onOpen={openCourse} />}
         />
       </div>
     );
@@ -310,20 +317,9 @@ export function Calendar() {
         .map((c) => `${c.courseCode} ${c.sectionCode}`)
         .join(",")}
       center={firstVisit ? <FirstVisit plan={current.plan} /> : null}
-      top={
-        <>
-          {mobile &&
-          weekFits &&
-          classOnWeek &&
-          !view.previewing &&
-          !model.ghost ? (
-            <div className="flex justify-end px-3 pt-2 pb-1">
-              <CalendarViewSwitch />
-            </div>
-          ) : null}
-          <OneHintAnnouncer id={oneHint} overlaps={overlaps} />
-        </>
-      }
+      // Nothing above the weekday names but the bar: Day and Week are in
+      // the drawer.
+      top={<OneHintAnnouncer id={oneHint} overlaps={overlaps} />}
       // Under the week: whether a class has set times is known only once its
       // department is in, and above the grid its arrival moved the week.
       bottom={<UntimedStrip sections={model.untimed} onOpen={openCourse} />}

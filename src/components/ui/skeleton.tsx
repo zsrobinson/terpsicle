@@ -54,15 +54,27 @@ function RowSkeleton({
             inset && "mx-2 px-2",
           )}
         >
-          <Skeleton className="mt-1 size-2 shrink-0 rounded-full" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
-            <Skeleton
-              className="h-3"
-              style={{ width: `${(WIDTHS[i % WIDTHS.length] ?? 0.6) * 100}%` }}
-            />
-            <Skeleton className="h-2.5 w-1/3" />
+          {/* Each bar in its line's box, a 14px line then a 12px one, so
+              the row is as tall as the one that replaces it (54px). */}
+          <span className="flex h-5 shrink-0 items-center">
+            <Skeleton className="size-2 rounded-full" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="flex h-5 items-center">
+              <Skeleton
+                className="h-3"
+                style={{
+                  width: `${(WIDTHS[i % WIDTHS.length] ?? 0.6) * 100}%`,
+                }}
+              />
+            </span>
+            <span className="mt-0.5 flex h-4 items-center">
+              <Skeleton className="h-2.5 w-1/3" />
+            </span>
           </div>
-          <Skeleton className="mt-0.5 h-3 w-12 shrink-0" />
+          <span className="flex h-5 shrink-0 items-center">
+            <Skeleton className="h-3 w-12" />
+          </span>
         </div>
       ))}
     </div>
