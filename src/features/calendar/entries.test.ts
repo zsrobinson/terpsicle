@@ -160,6 +160,14 @@ describe("moreLines", () => {
     expect(say("STAT400", 1, 82, 2)).toEqual(["STAT400"]);
   });
 
+  it("takes a second line at 12px before one line at 10px", () => {
+    // A tablet's day: both fit.
+    expect(moreLines("ENGL393", 2, 68, () => 3)).toEqual({
+      lines: ["ENGL393", "+1"],
+      face: { pad: "tight", small: false },
+    });
+  });
+
   it("goes to 10px before it drops a word", () => {
     expect(moreLines("MATH240", 2, 50, () => 2)).toEqual({
       lines: ["MATH240", "+1"],

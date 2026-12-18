@@ -528,18 +528,22 @@ export function moreLines(
   const none = { lines: [], face: { pad: "tight", small: false } as const };
   if (code === null) return none;
   const count = `+${n - 1}`;
-  const ways = n > 1 ? [[`${code} ${count}`], [code, count], [code]] : [[code]];
-  // The longest of its words at 12px, then at 10px.
-  for (const lines of ways)
-    for (const small of [false, true]) {
-      const face: BlockFace = { pad: "tight", small };
-      const room = faceRoom(face, width);
-      if (
-        lines.length <= rowsIn(face) &&
-        lines.every((l) => room === null || l.length * CODE_CHAR <= room)
-      )
-        return { lines, face };
-    }
+  // Its name and count, beside each other or under, at 12px and then at
+  // 10px; then its name alone.
+  const named: string[][] = [[code]];
+  const tries =
+    n > 1 ? [[[`${code} ${count}`], [code, count]], named] : [named];
+  for (const ways of tries)
+    for (const small of [false, true])
+      for (const lines of ways) {
+        const face: BlockFace = { pad: "tight", small };
+        const room = faceRoom(face, width);
+        if (
+          lines.length <= rowsIn(face) &&
+          lines.every((l) => room === null || l.length * CODE_CHAR <= room)
+        )
+          return { lines, face };
+      }
   return none;
 }
 
