@@ -630,17 +630,21 @@ test("on the board, a card's course keeps clear of its dot, and the panel's titl
   test.skip(isMobile, "The board is a desktop's");
   await signInNewUser(page, "/todo");
   expect(
-    await post(page, "todo/connect", {
-      url: testFeedLink(TEST_FEED_TOKENS.calendar),
+    await post(page, "todo/save-task", {
+      uid: "own-card-gap-aaaa1",
+      title: "Problem set",
+      courseCode: "CMSC216",
+      dueDate: today(),
+      dueTime: 23 * 60 + 59,
     }),
   ).toBe(200);
   // A laptop, then the narrowest board: less room than "CMSC216 11:59pm" needs.
   for (const width of [1440, 1290]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/todo?date=${shift(today(), 1)}`);
+    await page.goto("/todo");
     await expect(
-      page.getByRole("checkbox", { name: "Done: Project 2" }),
-    ).toBeVisible();
+      page.getByRole("checkbox", { name: "Done: Problem set" }),
+    ).toBeVisible({ timeout: 20_000 });
     const cards = await page.getByTestId("todo-chip").evaluateAll((chips) =>
       chips.flatMap((chip) => {
         const code = chip.querySelector("p .ident");

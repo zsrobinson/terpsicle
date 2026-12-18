@@ -148,7 +148,8 @@ export function TaskFace({
                 aria-hidden="true"
                 className="w-1 shrink-[99] @max-[1100px]/week:w-2 @max-[980px]/week:w-1.5 @max-[980px]/week:shrink-0"
               />
-              <CourseDot color={color} className="mt-1 mr-2.5" />
+              <CourseDot color={color} className="mt-1" />
+              <span aria-hidden="true" className="w-2.5 shrink-0" />
             </>
           ) : (
             <span
