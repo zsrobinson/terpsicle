@@ -58,7 +58,7 @@ The week reads as five labeled day groups ("Monday", …). Each class, block, gh
 `prefers-reduced-motion` turns off every animation and transition (menus, the drawer, drill-ins, toasts) and makes scripted scrolls instant: the ghost auto-scroll and the "Grades ↓" jump.
 
 ### Live regions and timing
-- **Toasts** (sonner) are a polite live region. An undo toast stays 10 seconds, pauses while hovered or while its button has focus, and `⌘Z`/`Ctrl+Z` undoes after it's gone. Other toasts stay 8 seconds. `Alt+T` moves focus to them.
+- **Toasts** (sonner) are a polite live region. An undo toast stays 10 seconds, pauses while hovered or while its button has focus, and `⌘Z`/`Ctrl+Z` undoes after it's gone. Other toasts stay 8 seconds. `Alt+T` moves focus to them. Tab goes to a toast's button, never to the toast itself, where no key does anything.
 - **Search** announces the result count once typing settles.
 - **Generate** announces "Generating plans…" and then "Found 19 plans." (or "No plans fit."), once each; the running count on screen isn't a live region.
 - **Seat alerts:** the bell's popover says the outcome in a status message and moves focus to it. A failure keeps the email field, marks it invalid and ties the message to it with `aria-describedby`. The field has `autocomplete="email"`.
