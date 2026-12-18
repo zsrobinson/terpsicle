@@ -70,7 +70,7 @@ describe("menus", () => {
     const TWINS: Record<string, string> = {
       // The row's ⋯ (RowMenu), and on a block the tool strip (block-tools).
       "/src/features/courses/courses-panel.tsx": "RowMenu",
-      // An own task's ⋯ (todo-lists, TaskMenu); else the checkbox and link.
+      // An item's ⋯ on its card or row (TaskMenu).
       "/src/features/todo/task-menu.tsx": "TaskMenuItems",
       // The hover toolbar: React, Reply, then ⋯ with the rest.
       "/src/features/chat/message-row.tsx": "function Toolbar",

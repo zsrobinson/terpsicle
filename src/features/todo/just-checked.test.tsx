@@ -8,7 +8,7 @@ import {
   undoJustChecked,
   useJustChecked,
 } from "./just-checked";
-import { TodoItemRow } from "./todo-item";
+import { TaskRow } from "./todo-item";
 
 const item = aTodoItem({ uid: "quiz-1", title: "Quiz 1" });
 
@@ -16,7 +16,13 @@ function renderRow() {
   return render(
     <TooltipProvider>
       <ul>
-        <TodoItemRow item={item} done course={null} color={null} />
+        <TaskRow
+          item={item}
+          done
+          haptic={false}
+          onToggle={() => {}}
+          menu={null}
+        />
       </ul>
     </TooltipProvider>,
   );

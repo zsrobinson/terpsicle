@@ -60,7 +60,9 @@ export function SignedOutPage({
   const signIn = useSignInAction(returnTo, from);
   const content = (
     <>
-      <div className={cn("flex flex-col gap-8", PAGE_WIDTH.reading)}>
+      <div
+        className={cn("mx-auto flex w-full flex-col gap-8", PAGE_WIDTH.reading)}
+      >
         <EmptyState
           headingLevel={1}
           mark={<Mark id={product} size={40} />}

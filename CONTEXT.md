@@ -690,25 +690,25 @@ Todo's workbench sidebar, beside the week: Add a task, No date, and This week (a
 _Avoid_: side panel
 
 **Composer**:
-Todo's "Add a task…" field, which reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351"), marks them as you type, and shows them as chips before adding. In copy it's just "Add a task".
+Todo's "Add a task…" field, which reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351") and says under the field how it read them, before adding. In copy it's just "Add a task".
 _Avoid_: quick add, natural-language input (in the UI)
 
 **Hidden course**:
-A course the student hid in Todo (the eye on its row in This week, "Hide CMSC216"), for what the feed carries that they don't want, like a club. Its items show nowhere and count in nothing, "Due tomorrow" included. Its row stays, struck through, to show it again.
+A course the student hid in Todo ("Hide CMSC216", in its row's ⋯ or an item's), for what the feed carries that they don't want, like a club. Its items show nowhere and count in nothing, "Due tomorrow" included. Its row stays, saying "Hidden"; a press shows it again.
 _Avoid_: muted, archived
 
 **Confetti** (Todo's):
 What leaves a bar's filling end in Todo's sidebar when a check finishes it: a few in the course's color for a course, the most for the whole week. Only a check sends it; under Reduce Motion the row flashes instead. Code says `burstConfetti`, `useCelebrate`.
 
 **This week**:
-Todo's completion chart in the side panel: what's done of what's due in the week shown ("7 of 12 done"), then each course's "3 of 5 done this week" and its last four weeks as small columns.
+The week by course in Todo's panel: "All courses" and then each course, with what's done of what's due in the week shown ("3 of 5") over a thin bar. A press shows that course's items alone.
 
 **Own task**:
 A task the student types in Todo's composer, with an optional due date, time and course. It says "Yours" where the feed's items say "From ELMS", is kept on our server, and never goes to ELMS. Copy calls it a **task**.
 _Avoid_: custom todo, personal item, reminder
 
 **No date**:
-Where own tasks without a due date go: the last group of the List, and under the Week and the Month.
+Where own tasks without a due date go: a section of Todo's panel, and on a phone a part of the week's list.
 
 **Due tomorrow**:
 Todo's one notification: at 6pm in College Park, one push listing what's due the next day and not done. Connecting ELMS turns it on.

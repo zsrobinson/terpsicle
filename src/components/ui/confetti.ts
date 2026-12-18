@@ -162,15 +162,17 @@ export function particleAlpha(age: number, life: number): number {
 
 /**
  * Whether the point is on screen and `el` is what's there, not under a
- * drawer, scrolled away or hidden. A browser without `elementFromPoint`
- * only gets the screen's bounds.
+ * drawer, scrolled away or hidden. Its own row over it doesn't count: a
+ * row's press target covers the whole line. A browser without
+ * `elementFromPoint` only gets the screen's bounds.
  */
 function showsAt(el: Element, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight)
     return false;
   if (typeof document.elementFromPoint !== "function") return true;
   const top = document.elementFromPoint(x, y);
-  return top !== null && (top === el || el.contains(top));
+  if (top === null) return false;
+  return el.contains(top) || top.closest("li")?.contains(el) === true;
 }
 
 /**

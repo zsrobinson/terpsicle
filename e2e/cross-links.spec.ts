@@ -67,7 +67,7 @@ test("Plan links a course to its reviews, and the semester in progress to Todo",
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Your ELMS deadlines and your own tasks",
+      name: "See what's due",
     }),
   ).toBeVisible();
 });
@@ -104,21 +104,14 @@ test("Todo links a course to its chat, and the week to its schedule", async ({
   await connect.getByRole("button", { name: "Connect ELMS" }).click();
   await expect(elms).toContainText(/(ELMS s|S)ynced /);
 
-  // The week links to its classes, and each course to its chat room (on a
-  // phone, in the week's card, under By course).
+  // The panel (a phone's drawer) links to the week's classes from its ⋯, and
+  // each course to its chat room from its row's.
   const raise = async () => {
-    if (!isMobile) return;
-    const toggle = page.getByRole("button", { name: "By course" });
-    await expect(toggle).toBeVisible();
-    if ((await toggle.getAttribute("aria-expanded")) === "true") return;
-    await toggle.tap();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    if (isMobile) await page.locator("[data-drawer-peek]").tap();
   };
   await raise();
-  await page
-    .getByRole("region", { name: "This week" })
-    .getByRole("link", { name: "View schedule" })
-    .click();
+  await page.getByRole("button", { name: "Todo options" }).click();
+  await page.getByRole("menuitem", { name: "View schedule" }).click();
   await expect(page).toHaveURL(/\/schedule\//);
   await expect(page.locator('[data-slot="app-bar"]')).toBeVisible();
 
@@ -127,6 +120,9 @@ test("Todo links a course to its chat, and the week to its schedule", async ({
   await page.goto(`/todo?date=${addDays(today, 1)}`);
   await expect(elms).toContainText(/(ELMS s|S)ynced /);
   await raise();
-  await page.getByRole("link", { name: "View chat for CMSC216" }).click();
+  const course = page.getByRole("listitem", { name: "CMSC216", exact: true });
+  await course.hover();
+  await course.getByRole("button", { name: "CMSC216 options" }).click();
+  await page.getByRole("menuitem", { name: "View chat" }).click();
   await expect(page).toHaveURL(/\/chat\/CMSC216\/everyone$/);
 });
