@@ -7,21 +7,20 @@
    transitions"). */
 @import "./styles/transitions.css";
 
-/* reference/ is read-only material (shadcn's Rhea source, the prototype):
+/* reference/ is read-only material (shadcn source, the prototype):
    its class strings mustn't reach the app's CSS. */
 @source not "../reference";
 
 /*
- * Design tokens: the hybrid (docs/DESIGN.md §7, docs/design/hybrid.md):
- * Rhea's shape (radius, soft shadows, rings) in Flexoki's color, with a hue
- * per product. Components use only these (`bg-panel`, `text-muted`,
+ * Design tokens for docs/RULES.md: Flexoki's color, a 4px ladder of corners,
+ * one soft shadow on what floats, and a hue per product. Components use only these (`bg-panel`, `text-muted`,
  * `bg-primary`, …), never raw colors, so both themes work everywhere.
  *
  * Colors are Flexoki by Steph Ango (https://stephango.com/flexoki), MIT
  * License, Copyright (c) 2024 Steph Ango. Each value names its Flexoki step.
  * Paper and warm grays carry the page; the product you're in colors its
  * primary actions and current things (`primary`); course colors are soft
- * tints with a readable ink and a bar.
+ * tints with a readable ink.
  *
  * shadcn/ui: the compatibility names below (background, primary, card,
  * popover, border, input, ring, destructive, muted-foreground) are left from
@@ -169,7 +168,7 @@
   --color-ring: var(--ring);
 
   /*
-   * Soft shadows, Rhea's: what floats casts a small blurred shadow, and a
+   * Soft shadows: what floats casts a small blurred shadow, and a
    * 1px ring (`keyline`) draws its edge. Tailwind's own steps (`shadow-sm`
    * … `shadow-2xl`) are its defaults; the names below say what each is for.
    *   shadow-offset         buttons and cards that sit on the page
@@ -302,9 +301,7 @@
 }
 
 /*
- * The type scale: Rhea's own, which is Tailwind's default xs…xl ("it should
- * excellently follow this new design language", owner 2026-12-07; see
- * docs/decisions.md). Weights: 400 body, 500 labels, names and buttons
+ * The type scale (docs/RULES.md §4): Tailwind's default xs…xl. Weights: 400 body, 500 labels, names and buttons
  * (`font-medium`), 600 titles (`font-semibold`); 700 only in the wordmark.
  *
  *   text-2xs   10/13  calendar blocks, rail labels, badges only; the floor:
@@ -352,8 +349,7 @@
   color-scheme: light;
   /*
    * The page is paper. What floats on it (cards, menus, sheets) is paper
-   * too, standing off by a soft ring and shadow, as the shell's Rhea cards
-   * do; panels and bands are a gray step down.
+   * too, standing off by a hairline; panels and bands are a gray step down.
    */
   --bg: #fffcf0; /* paper */
   --chrome: #f2f0e5; /* base-50 */
@@ -367,25 +363,22 @@
   --band-soft: #f8f6ea;
   --raised: #fffcf0; /* paper */
   /*
-   * Menus, selects, popovers and dialogs: Rhea's popover surface, a step
-   * off the page so a floating layer's edge reads against it (docs/RULES.md,
-   * R3). Rhea's is white on a white page, lifted by its ring and shadow;
-   * ours is white on paper.
+   * Menus, selects, popovers and dialogs: a step off the page, so a
+   * floating layer's edge reads against it: white on paper.
    */
   --popover: #ffffff;
   --hover: #e6e4d9; /* base-100 */
   --hairline: #dad8ce; /* base-150 */
   --hairline-strong: #b7b5ac; /* base-300 */
   /*
-   * The 1px ring around cards, menus and outline buttons: soft, as Rhea's
-   * `ring-foreground/5`. It draws an edge, not a meaning; a control's own
+   * The 1px ring around cards, menus and outline buttons. It draws an edge, not a meaning; a control's own
    * outline that carries meaning is `control-line`, at 3:1.
    */
   --keyline: #dad8ce; /* base-150 */
   --control-line: #6f6e69; /* base-600: 4.0:1 on hover, 5.0:1 on paper */
   /*
-   * The focus ring's edge. Rhea's is base-500, which falls under 3:1 on the
-   * hover fill; control-line's step clears it everywhere.
+   * The focus ring's edge: control-line's step, which clears 3:1 on every
+   * surface, the hover fill included.
    */
   --ring: var(--control-line);
   --fg: #100f0f; /* black */
@@ -423,7 +416,7 @@
   --grid: #e6e4d9; /* base-100 */
   /*
    * What a sheet dims the page with: black, in both themes, so the page
-   * behind goes darker, never grayer (Rhea's overlay is black too).
+   * behind goes darker, never grayer.
    */
   --scrim: rgb(0 0 0 / 0.2);
   /* Behind a page scaled back under a sheet: ink, in both themes, as iOS. */
@@ -760,7 +753,7 @@
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
-    /* Rhea's 14px body (`text-sm`), in rem so it follows the person's
+    /* A 14px body (`text-sm`), in rem so it follows the person's
        text size. */
     font-size: 0.875rem;
     line-height: 1.45;
@@ -889,7 +882,7 @@
     background: var(--accent-soft);
   }
   /*
-   * The focus ring. Kit controls draw Rhea's: their border turns `ring` and
+   * The focus ring. On kit controls the border turns `ring` and
    * a soft 3px halo of it grows around them (`focus-visible:ring-3`), with
    * the outline off. Anything else falls back to a 2px `ring` line, 2px out,
    * following its own corners. `ring` is control-line's gray, which clears
@@ -1012,11 +1005,11 @@
 }
 
 /*
- * Rhea's checkbox on a native input (~/ui/checkbox): the box drops the
+ * The checkbox on a native input (~/ui/checkbox): the box drops the
  * system's look and draws a check, in the primary's text color, when on.
  * Forced colors draw it in the system's own colors.
  */
-@utility rhea-check {
+@utility kit-check {
   appearance: none;
   display: inline-grid;
   place-content: center;
@@ -1065,7 +1058,7 @@
 
 /*
  * A 44×44 hit area for a compact control (docs/design/hybrid.md §3): the
- * control keeps Rhea's size and an invisible box centered on it takes the
+ * control keeps its size and an invisible box centered on it takes the
  * finger. Never on something inside a scroller's clipped edge, where the box
  * would be cut off; give that control the room instead.
  */

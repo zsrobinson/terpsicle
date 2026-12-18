@@ -83,7 +83,7 @@ import { BasicParts } from "./kit-basics";
 export type KitView = KitPart | "all";
 
 const VIEWS: readonly View[] = [
-  { id: "all", label: "Everything", to: ADMIN_KIT_PATH, search: {} },
+  { id: "all", label: "All", to: ADMIN_KIT_PATH, search: {} },
   {
     id: "basics",
     label: "Basics",
@@ -262,14 +262,14 @@ function PageParts() {
                     label: "By course",
                     hint: "What's due in each course",
                     to: ADMIN_KIT_PATH,
-                    search: { view: "page" },
+                    search: { view: "lists" },
                   },
                   {
                     id: "week",
                     label: "Week",
                     hint: "The week, day by day",
                     to: ADMIN_KIT_PATH,
-                    search: { view: "page" },
+                    search: { view: "controls" },
                   },
                 ]}
               />
@@ -380,13 +380,13 @@ function PageParts() {
                       id: "rules",
                       label: "Rules",
                       to: ADMIN_KIT_PATH,
-                      search: { view: "page" },
+                      search: { view: "lists" },
                     },
                     {
                       id: "settings",
                       label: "Settings",
                       to: ADMIN_KIT_PATH,
-                      search: { view: "page" },
+                      search: { view: "controls" },
                     },
                   ]}
                 />
@@ -893,23 +893,25 @@ function CourseSearchParts() {
             onChange={(next) => setFilters(next)}
           />
         </div>
-        <CourseResultRow
-          code="PSYC100"
-          title="Introduction to Psychology"
-          credits={{ min: 3, max: 3 }}
-          genEds={["DSHS", "DSNS"]}
-          meta="4 sections · 2 fit your schedule"
-          state={active === 0 ? "previewed" : undefined}
-        />
-        <CourseResultRow
-          code="CMSC498A"
-          title="Special Topics in Computer Science"
-          credits={{ min: 1, max: 3 }}
-          note="★ 4.6"
-          meta="MWF 10am–10:50am · Fits"
-          state={active === 1 ? "previewed" : undefined}
-        />
-        <div className="p-2">
+        <RowList divided className="py-2">
+          <CourseResultRow
+            code="PSYC100"
+            title="Introduction to Psychology"
+            credits={{ min: 3, max: 3 }}
+            genEds={["DSHS", "DSNS"]}
+            meta="4 sections · 2 fit your schedule"
+            state={active === 0 ? "previewed" : undefined}
+          />
+          <CourseResultRow
+            code="CMSC498A"
+            title="Special Topics in Computer Science"
+            credits={{ min: 1, max: 3 }}
+            note="★ 4.6"
+            meta="MWF 10am–10:50am · Fits"
+            state={active === 1 ? "previewed" : undefined}
+          />
+        </RowList>
+        <div className="border-hairline border-t p-1">
           <CourseResultRow
             density="compact"
             code="CMSC351"

@@ -64,7 +64,7 @@ function topLayer(): HTMLElement | undefined {
 // Base UI's snap points: a fraction of the viewport. The large sheet is the
 // screen less its top gap, so 1 lands it there (and marks `data-expanded`).
 /**
- * A sheet's surface, the workbench drawer's too: Rhea's popover step off
+ * A sheet's surface, the workbench drawer's too: the popover step off
  * the page, and the page's own color (`bg-bg`) inside it is that same step,
  * so panels that paint the page (a sidebar layer, a sticky section label, a
  * footer) are one surface with the sheet, never a darker pane in dark.
@@ -230,8 +230,8 @@ function Grabber({
   onStep: () => void;
 }) {
   const bar = (
-    // Rhea's drawer handle: 100 by 6px, round, on the muted surface.
-    <span className="h-1.5 w-[100px] shrink-0 rounded-full bg-hairline-strong" />
+    // The workbench drawer's grabber, so every sheet has the one.
+    <span className="h-1 w-8 shrink-0 rounded-full bg-hairline-strong" />
   );
   if (!steps)
     return (

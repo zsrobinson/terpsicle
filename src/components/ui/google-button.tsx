@@ -7,8 +7,8 @@ import { WithTooltip } from "./tooltip";
 // fill, stroke and words in each theme (the `--google-*` tokens in
 // styles.css), the standard four-color "G" straight on that fill, with
 // nothing behind it, and never on one of our hues, and Google's padding
-// (12px, the G, 10px, the words, 12px). Rhea's pill is one of the two shapes
-// Google allows.
+// (12px, the G, 10px, the words, 12px). The rectangle is one of the two
+// shapes Google allows; its corner is a control's.
 //
 // It's the only place the "G" is drawn (`GoogleG`): a third party's mark goes
 // through its component, never a copy (src/components/design-tokens.test.ts).

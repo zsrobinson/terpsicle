@@ -58,7 +58,7 @@ function Switch({
         aria-hidden="true"
         className={cn(
           "flex h-5 w-8 shrink-0 items-center rounded-full border-2 transition-colors",
-          // Rhea's: off is a solid gray track (control-line, over the 3:1 a
+          // Off is a solid gray track (control-line, over the 3:1 a
           // control's shape needs, WCAG 1.4.11) with a paper thumb; on is the
           // product's hue.
           on

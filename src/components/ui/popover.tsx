@@ -141,11 +141,11 @@ function PopoverContent({
           // opening on that focus would sit on top and take the first Esc.
           initialFocus={noteOpener(initialFocus, opener)}
           finalFocus={focusBackQuietly(finalFocus, popup, opener)}
-          // 16px of padding and gaps.
+          // 16px of padding; what is inside sets its own gaps.
           className={cn(
             POPUP_CARD,
             POPUP_MOTION,
-            "flex w-72 flex-col gap-4 p-4 text-sm",
+            "w-72 p-4 text-sm",
             className,
           )}
           {...props}

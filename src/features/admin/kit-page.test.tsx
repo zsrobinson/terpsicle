@@ -35,9 +35,10 @@ describe("KitPage", () => {
       await screen.findByRole("heading", { level: 1, name: "Page kit" }),
     ).toBeInTheDocument();
     const views = screen.getByRole("navigation", { name: "Parts of the kit" });
-    expect(
-      within(views).getByRole("link", { name: "Everything" }),
-    ).toHaveAttribute("aria-current", "page");
+    expect(within(views).getByRole("link", { name: "All" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(within(views).getByRole("link", { name: "Lists" })).toHaveAttribute(
       "href",
       "/admin/kit?view=lists",

@@ -656,7 +656,7 @@ function Shortcut({ keys }: { keys?: string }) {
   );
 }
 
-/** Rhea's check: lucide's, at 16px. */
+/** The check: lucide's, at 16px. */
 function Check({ className }: { className?: string }) {
   return <CheckIcon aria-hidden="true" className={cn("size-4", className)} />;
 }
@@ -1128,17 +1128,13 @@ function ActionMenuSegments<T extends string>({
             key={option.value}
             value={option.value}
             closeOnClick={false}
-            // Under the pointer, its words darken, as Rhea's tabs do on
-            // hover; the row has the menu's fill. Focus keeps the ring.
-            // Its own hover: a step darker than the track, ink words; the
-            // chosen one stays raised.
+            // Under the pointer it's a step darker than the track, with ink
+            // words; the chosen one stays raised. Focus keeps the ring.
             className={cn(
               SEGMENT,
-              // Rhea's own tab padding: the three fit a menu's width. Each
-              // at least a whole pixel wide, so the equal columns are whole
-              // and every segment sits on a whole pixel (L6; review round
-              // 11: x 1057.25, 1124.5 and 1191.75, 67.25 wide), over the
-              // segment's own `min-w-0`.
+              // Tighter, so the three fit a menu's width. Each at least a
+              // whole pixel wide, so every segment sits on a whole pixel,
+              // over the segment's own `min-w-0`.
               "min-w-whole! px-2",
               "data-highlighted:text-fg data-highlighted:not-aria-checked:bg-[color-mix(in_oklab,var(--hover),var(--fg)_6%)]",
             )}

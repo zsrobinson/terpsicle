@@ -5,12 +5,10 @@ import { Check } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { WithTooltip } from "./tooltip";
 
-// The one chip (docs/RULES.md, C1): Rhea's toggle at its `sm` size, the
-// outline variant (reference/shadcn-rhea, toggle): 28px, a pill at that
-// height, `text-sm font-medium`. It toggles a filter, a preference, a
-// preset or a day. On, a check opens at its start and the chip takes the
-// hover surface with the text color; off, it has a hairline and muted words.
-// The check is what says "on", never a darker fill (docs/decisions.md,
+// The one chip (docs/RULES.md §7): 28px with a control's 8px corner. It
+// toggles a filter, a preference, a preset or a day. On, a check opens at
+// its start and the chip takes the hover surface with ink, medium words;
+// off, it has a hairline and muted words. Its width never changes. The check is what says "on", never a darker fill (docs/decisions.md,
 // "Base UI for every primitive, styled in Ink": "i do prefer our soft gray
 // instead of the inverted color").
 
@@ -29,7 +27,7 @@ export const CHIP_UNSELECTED =
  * A chip under a finger (a coarse pointer): 32px to see, 44px to hit, the
  * size Apple and WCAG 2.5.5 ask for. The rest is an invisible margin above
  * and below, so a row of chips stays compact; rows of them leave room for
- * it (`CHIP_ROWS`). A mouse keeps Rhea's 28px.
+ * it (`CHIP_ROWS`). A mouse keeps 28px.
  */
 export const CHIP_TOUCH =
   "relative pointer-coarse:h-8 pointer-coarse:min-w-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
@@ -46,16 +44,15 @@ export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
  * its column, so every chip in the row is as wide as every other and a
  * toggle can't move one. Its sides shrink to 2px, which only sets how
  * narrow the column may get before the "on" face no longer fits: five days
- * share one line from the 320px sidebar up (docs/RULES.md, C1). The words
+ * share one line from the 320px sidebar up. The words
  * still sit centered, well clear of the edges.
  */
 export const CHIP_COLUMN = "w-full min-w-0 px-0.5";
 
 /**
- * A chip's look, selected or not: Rhea's toggle `sm` (`h-7 min-w-7 px-2.5
- * text-sm`, `pl-1.5` beside its check, `pr-1.5` beside an end icon), the one
- * size every chip has (docs/RULES.md, C1). The padding and colors move on
- * the quick token as the check opens; Reduce Motion stops them.
+ * A chip's look, selected or not, at the one size every chip has:
+ * tighter beside its check and beside an end icon. The padding and colors
+ * move on the quick token as the check opens; Reduce Motion stops them.
  */
 export const chipClass = (selected: boolean, reserve = false) =>
   cn(
@@ -160,7 +157,7 @@ export function Chip({
       className={cn(
         chipClass(on, true),
         "grid",
-        // Rhea's toggle beside a leading icon.
+        // Tighter beside a leading icon.
         icon !== undefined && "pl-2",
         className,
       )}

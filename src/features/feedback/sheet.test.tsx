@@ -127,7 +127,7 @@ describe("the feedback sheet", () => {
 
   it("uses the kit's checkboxes and a row's corner on the text box", () => {
     renderForm();
-    expect(screen.getByTestId("feedback-context")).toHaveClass("rhea-check");
+    expect(screen.getByTestId("feedback-context")).toHaveClass("kit-check");
     const box = screen.getByLabelText("What happened?");
     expect(box).toHaveClass(RADIUS.row);
     expect(box).not.toHaveClass("rounded-2xl");

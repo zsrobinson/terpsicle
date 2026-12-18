@@ -294,7 +294,7 @@ function MultiChip<T extends string | number>({
           style={held === null ? undefined : { width: held.width }}
         >
           {held?.words ?? words}
-          {/* Rhea's inline-end icon: the chip's end tightens around it. */}
+          {/* The chip's end tightens around its end icon. */}
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Chip>
       }

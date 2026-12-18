@@ -291,9 +291,8 @@ export function CourseResultRow({
   const lines =
     density === "compact" ? (
       <span className="flex min-w-0 items-baseline gap-2">
-        <span className="ident shrink-0 font-semibold text-xs">{code}</span>
-        {/* Whole, wrapping under itself: a title is never cut (docs/
-            RULES.md, R-E). */}
+        <span className="ident shrink-0 font-semibold text-sm">{code}</span>
+        {/* Whole, wrapping under itself: a title is never cut. */}
         <span className="min-w-0 text-muted text-xs">{title}</span>
         {meta ? (
           <span className="ml-auto shrink-0 text-muted text-xs">{meta}</span>

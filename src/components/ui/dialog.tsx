@@ -35,7 +35,7 @@ function DialogContent({
         initialFocus={focusQuietly(initialFocus)}
         finalFocus={focusQuietly(finalFocus)}
         className={cn(
-          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto grid gap-5 rounded-2xl bg-popover p-6 text-sm text-fg shadow-pop outline-none ring-1 ring-hairline",
+          "-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto rounded-2xl bg-popover p-6 text-sm text-fg shadow-pop outline-none ring-1 ring-hairline",
           DIALOG_WIDTH[size],
           DIALOG_MOTION,
           // Centered, so it grows from its middle, not from a trigger.

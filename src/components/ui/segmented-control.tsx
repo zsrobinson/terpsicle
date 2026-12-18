@@ -18,7 +18,7 @@ import { WithTooltip } from "./tooltip";
  * less it, whatever height a caller gives the track.
  */
 export const SEGMENTS =
-  "inline-grid h-10 w-fit max-w-full shrink-0 auto-cols-fr grid-flow-col items-center rounded-lg bg-hover p-(--segments-pad) text-muted [--segments-pad:calc(var(--spacing)*0.5)] md:h-8";
+  "inline-grid h-10 w-fit max-w-full shrink-0 auto-cols-fr grid-flow-col items-center rounded-lg bg-hover-weak p-(--segments-pad) text-muted [--segments-pad:calc(var(--spacing)*0.5)] md:h-8";
 
 /**
  * One segment. The current one is `aria-current` (a view) or
