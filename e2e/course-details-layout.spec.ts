@@ -458,9 +458,9 @@ test("course details fit the 320px sidebar beside a classic scrollbar", {
 
 // Generate's course rows give their words the room (docs/RULES.md §12):
 // "Introduction to / Linear Algebra" wrapped beside an 88px "Required"
-// (review round 8). Nothing on a line beside a row's chip wraps.
+// (review round 8). Nothing on a line beside a row's control wraps.
 for (const width of [320, 360]) {
-  test(`no Generate course's words wrap beside its chip at ${width}px`, {
+  test(`no Generate course's words wrap beside its control at ${width}px`, {
     tag: "@critical",
   }, async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop sidebar's widths");
@@ -470,15 +470,15 @@ for (const width of [320, 360]) {
     await expect(rows.first()).toBeVisible({ timeout: 20_000 });
     const found = await rows.evaluateAll((lis) =>
       lis.flatMap((li) => {
-        const chip = li.querySelector<HTMLElement>("[data-chip]");
-        if (!chip) return [];
-        const c = chip.getBoundingClientRect();
+        const control = li.querySelector<HTMLElement>("[role=combobox]");
+        if (!control) return [`${li.dataset.testid}: no Required or Optional`];
+        const c = control.getBoundingClientRect();
         const out: string[] = [];
         // Every run of words in the row: its code and its title.
         const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const el = n.parentElement;
-          if (!el || chip.contains(el) || !n.textContent?.trim()) continue;
+          if (!el || control.contains(el) || !n.textContent?.trim()) continue;
           if (el.closest("button")) continue;
           const range = document.createRange();
           range.selectNodeContents(n);
@@ -486,11 +486,11 @@ for (const width of [320, 360]) {
             [...range.getClientRects()].map((r) => Math.round(r.top)),
           );
           const box = range.getBoundingClientRect();
-          // Beside the chip: on a line it shares.
+          // Beside the control: on a line it shares.
           const beside = box.top < c.bottom - 1 && box.bottom > c.top + 1;
           if (beside && lines.size > 1)
             out.push(
-              `${li.dataset.testid}: "${n.textContent.trim()}" wraps beside its chip`,
+              `${li.dataset.testid}: "${n.textContent.trim()}" wraps beside its control`,
             );
         }
         return out;

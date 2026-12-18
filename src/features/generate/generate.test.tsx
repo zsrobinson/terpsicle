@@ -210,6 +210,18 @@ describe("Generate", () => {
     expect(useUi.getState().hoverCourse).toBe("STAT400");
   });
 
+  it("stops a course's title at two lines, whole to a screen reader and in its tooltip", async () => {
+    await renderGenerate();
+    act(() => setCourses("STAT400"));
+    const title = "Applied Probability and Statistics I";
+    const detail = screen
+      .getByTestId("gen-course-STAT400")
+      .querySelector("[data-row-detail]");
+    expect(detail).toHaveClass("line-clamp-2");
+    expect(detail).toHaveTextContent(title);
+    expect(detail).toHaveAttribute("data-tooltip", title);
+  });
+
   it("generates from the four-year plan's semester, placeholders and all", async () => {
     const db = fourYearLinkDb();
     await db.fourYear.clear();

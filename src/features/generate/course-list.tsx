@@ -376,8 +376,8 @@ function RemoveButton({
 }
 
 /**
- * A row of the list: a mark, the code with its title under it, and its
- * state at the right. Remove shows with the pointer or the keyboard.
+ * A row of the list: a mark, the code with its state at the right, and its
+ * title under both. Remove shows with the pointer or the keyboard.
  */
 function Row({
   mark,
@@ -417,35 +417,41 @@ function Row({
       lead={
         <span className="flex h-5 w-3 items-center justify-center">{mark}</span>
       }
-      trail={
+      secondary={
+        detail ? (
+          // Two lines at most. A name cut there is whole in its tooltip, and
+          // always to a screen reader, as the Courses list's is.
+          <WithTooltip label={detail} wordless>
+            <span data-row-detail="" className="line-clamp-2 text-pretty">
+              {detail}
+            </span>
+          </WithTooltip>
+        ) : undefined
+      }
+    >
+      {/* The controls share the code's line, so the title under them has the
+          row's whole width and never wraps beside them. They reach up into
+          the row's padding to sit centered on the code. */}
+      <span className="flex items-start justify-between gap-3">
+        <span
+          data-row-name=""
+          className={cn(
+            "ident min-w-0 font-medium text-sm",
+            struck && "text-muted line-through",
+          )}
+        >
+          {name}
+        </span>
         <span
           data-row-actions=""
           className={cn(
-            "-my-0.5 -ml-1.5 flex items-center",
-            !children && "-mr-1.5",
+            "flex shrink-0 items-center",
+            children ? "-mt-1 max-md:-mt-2" : "-mt-0.5 -mr-1.5",
           )}
         >
           <span className={cn("flex", ROW_REVEAL)}>{remove}</span>
           {children}
         </span>
-      }
-      secondary={
-        detail ? (
-          // Whole, across the row's width rather than beside its buttons.
-          <span data-row-detail="" className="block text-pretty">
-            {detail}
-          </span>
-        ) : undefined
-      }
-    >
-      <span
-        data-row-name=""
-        className={cn(
-          "ident min-w-0 font-medium text-sm",
-          struck && "text-muted line-through",
-        )}
-      >
-        {name}
       </span>
     </ListRow>
   );
