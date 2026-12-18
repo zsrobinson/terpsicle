@@ -230,9 +230,14 @@ export function GlideFill({
           height: at.height,
         });
         const to = inGroup(box);
-        // Inside the group's client box: a fill wider than a scroller's
-        // content would give it a sideways scrollbar of its own.
-        if (group.clientWidth > 0)
+        // Inside a scroller's client box: a fill wider than its content
+        // would give it a sideways scrollbar of its own. A group that isn't
+        // one lets its rows reach past it (Home's, 8px each side), and the
+        // fill is as wide as they are.
+        if (
+          group.clientWidth > 0 &&
+          getComputedStyle(group).overflowX !== "visible"
+        )
           to.width = Math.max(
             0,
             Math.min(

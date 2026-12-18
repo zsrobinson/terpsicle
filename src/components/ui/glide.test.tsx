@@ -321,6 +321,27 @@ describe("GlideFill", () => {
     expect(top(container)).toBe("32");
   });
 
+  it.each([
+    // Home's rows reach 8px past their list each side, and so does the fill.
+    ["visible", "376px"],
+    // In a scroller it would make a sideways scrollbar of its own.
+    ["auto", "368px"],
+  ])(
+    "is as wide as its row in a group whose overflow is %s",
+    (overflow, width) => {
+      const { container } = render(<Group />);
+      const group = screen.getByRole("navigation", { name: "Views" });
+      group.style.overflowX = overflow;
+      group.getBoundingClientRect = () => new DOMRect(0, 0, 360, 100);
+      Object.defineProperty(group, "clientWidth", { value: 360 });
+      Object.defineProperty(group, "scrollWidth", { value: 368 });
+      const one = screen.getByRole("button", { name: "One" });
+      one.getBoundingClientRect = () => new DOMRect(-8, 0, 376, 32);
+      fireEvent.pointerOver(one, { pointerType: "mouse" });
+      expect(fill(container)?.style.width).toBe(width);
+    },
+  );
+
   it("slides for as long as the token says", () => {
     const token = /--dur-glide:\s*(\d+)ms;/.exec(STYLES)?.[1];
     expect(Number(token)).toBe(SLIDE_MS);
