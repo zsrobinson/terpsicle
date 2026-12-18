@@ -166,11 +166,11 @@ No avatar picture, no plan or badge, and the Early access words sit in its About
 
 1. Header: code (mono, semibold), credits, title as the `<h2>` (the page's one `<h1>` is the product's).
 2. The product's one action for this course. Schedule: none filled; each section row has its own add control. Four-year: "Add to Fall 2027" (the semester you came from, or the first that fits), outline until it's the screen's only action.
-3. Facts card (#389): Usually offered, Average GPA, Open seats, with "Seats as of 2:10 PM".
+3. The facts, one to a row: Gen-eds, Offered, Avg GPA, Open seats, then "Seats as of 10 minutes ago · Check Testudo" under them.
 4. Prerequisites, restrictions, the description (clamped, "More" expands on click).
-5. Sections, grouped by instructor, each group with the instructor's rating and GPA beside the name (Schedule only; Four-year shows who usually teaches it).
+5. Sections, grouped by instructor, each group with the instructor's rating, reviews and GPA on a line under the name (Schedule only; Four-year shows who usually teaches it).
 6. Grades (PlanetTerp, credited), then the reviews preview with "Read reviews on PlanetTerp".
-7. Ways out: On Testudo, On PlanetTerp. The "Course page" link is gone.
+7. Ways out where their facts are: Check Testudo under the facts, PlanetTerp with the grades. The "Course page" link is gone.
 
 An **instructor** opens the same way: a drill-in from a section group's name, one Back.
 

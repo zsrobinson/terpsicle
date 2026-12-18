@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { formatGpa, formatShare, gradeSummary } from "~/core/grades";
 import { planetTerpFreshnessWords } from "~/core/grades/source";
 import { combinedRatingWords, formatStars } from "~/core/reviews";
@@ -20,6 +21,7 @@ import { InlineError } from "~/ui/inline-error";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { Skeleton } from "~/ui/skeleton";
 import { Stars } from "~/ui/stars";
+import { WithTooltip } from "~/ui/tooltip";
 import { instructorFor } from "./planetterp";
 import { instructorRating, ReadThem } from "./reviews";
 
@@ -69,7 +71,7 @@ const PreviewSheet = lazyComponent(
 );
 
 /**
- * "88 reviews", under an instructor's name: opens the preview over the page
+ * "88 reviews", with Reviews' mark, under an instructor's name: opens the preview over the page
  * (a sheet on a phone). `open` is the details' state, so a link to their
  * instructors can open the first one.
  */
@@ -95,6 +97,13 @@ export function ReviewsPreviewButton({
   // Once opened, the sheet stays mounted so it can animate closed.
   const [opened, setOpened] = useState(false);
   if (open && !opened) setOpened(true);
+  // Whose they are, and the rating before them: beside Reviews' mark they'd
+  // read as ours. Short, so it's clear of the name and the rows around it.
+  const tipped = (button: ReactElement) => (
+    <WithTooltip label="From PlanetTerp" side="bottom">
+      {button}
+    </WithTooltip>
+  );
   const trigger = (
     <button
       type="button"
@@ -105,7 +114,7 @@ export function ReviewsPreviewButton({
       onClick={phone ? () => onOpenChange(!open) : undefined}
       className="-mb-2 tnum pb-2 underline decoration-hairline-strong underline-offset-4 outline-hidden transition-colors hover:text-fg focus-visible:text-fg focus-visible:decoration-fg aria-expanded:text-fg max-md:hit"
     >
-      {words}
+      <IntegrationLabel product="reviews">{words}</IntegrationLabel>
     </button>
   );
   const body = (
@@ -119,7 +128,7 @@ export function ReviewsPreviewButton({
   if (phone)
     return (
       <>
-        {trigger}
+        {tipped(trigger)}
         {/* Mounted from the first open, so its code comes with it. */}
         {open || opened ? (
           <PreviewSheet open={open} onOpenChange={onOpenChange} name={name}>
@@ -130,7 +139,7 @@ export function ReviewsPreviewButton({
     );
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger render={trigger} />
+      {tipped(<PopoverTrigger render={trigger} />)}
       <PopoverContent
         side="bottom"
         align="start"

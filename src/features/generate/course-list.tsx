@@ -269,7 +269,7 @@ export function AddFrom({
         trigger={
           <Button
             variant="ghost"
-            size="xs"
+            size="sm"
             className="whitespace-nowrap px-2 text-muted"
           >
             Add from…
@@ -338,9 +338,9 @@ function RoleSelect({
     >
       <WithTooltip label={tip}>
         <SelectTrigger
-          size="xs"
+          size="sm"
           aria-label={`${name}: ${required ? "required" : "optional"}`}
-          className="w-19"
+          className="w-26"
         >
           <span>{required ? "Required" : "Optional"}</span>
         </SelectTrigger>

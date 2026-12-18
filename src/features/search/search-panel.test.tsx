@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ScheduleCourseDetails as CourseDetails } from "~/features/course-details/schedule-course";
-import { renderPlanTab } from "~/features/courses/testing";
+import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { track } from "~/lib/analytics";
@@ -96,9 +96,26 @@ describe("Search tab", () => {
     await user.type(box, "cmsc425");
     const row = await screen.findByRole("option", { name: /^CMSC425/ });
     expect(row).toHaveTextContent(
-      /TuTh 2pm–3:15pm · (Fits|Overlaps|Not enough time)/,
+      /TuTh 2pm–3:15pm · (fits|overlaps|not enough time)/,
     );
     expect(row).not.toHaveTextContent(/1 section/);
+  });
+
+  it("opens the course, where you pick a section, and adds nothing itself", async () => {
+    const { user, box } = await renderSearch();
+    // One section and it fits: still yours to pick.
+    await user.type(box, "cmsc401");
+    const row = await screen.findByRole("option", { name: /^CMSC401/ });
+    expect(row).toHaveTextContent(/ · fits/);
+    expect(
+      within(row.parentElement as HTMLElement).queryByRole("button", {
+        name: /add/i,
+      }),
+    ).toBeNull();
+    const before = openPlanNow()?.courses;
+    await user.click(row);
+    expect(currentView().drill).toMatchObject({ courseCode: "CMSC401" });
+    expect(openPlanNow()?.courses).toEqual(before);
   });
 
   it("always says how many courses match", async () => {
@@ -313,9 +330,9 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc");
     await user.click(screen.getByRole("button", { name: "Fits my schedule" }));
-    // "4 sections · 2 fit", a one-section course's "… · Fits", or yours.
+    // "4 sections · 2 fit", a one-section course's "… · fits", or yours.
     for (const row of screen.getAllByRole("option"))
-      expect(row).toHaveTextContent(/ · ([1-9]\d* fit|Fits|On your schedule)/);
+      expect(row).toHaveTextContent(/ · ([1-9]\d* fit|fits|On your schedule)/);
     expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
   });
 

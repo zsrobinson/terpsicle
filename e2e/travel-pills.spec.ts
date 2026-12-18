@@ -473,26 +473,28 @@ for (const width of [768, 1024, 1280, 1920])
       ["tight", "bg-warn"],
       ["insufficient", "bg-error"],
     ] as const) {
-      const fill = await page.evaluate(
+      const { fills, want } = await page.evaluate(
         ([v, cls]) => {
           const probe = document.createElement("span");
           probe.className = cls;
           document.body.append(probe);
           const want = getComputedStyle(probe).backgroundColor;
           probe.remove();
-          const badge = document.querySelector(
+          const badges = document.querySelectorAll(
             `[data-walk="badge"][data-verdict="${v}"]`,
           );
           return {
-            got: badge ? getComputedStyle(badge).backgroundColor : null,
+            fills: [...badges].map((b) => getComputedStyle(b).backgroundColor),
             want,
           };
         },
         [verdict, token] as const,
       );
-      // At 768px the tight walks share a "+N" block with a worse one.
+      // At 768px the tight walks share a "+N" block with a worse one, so
+      // there may be no tight badge: any there is has its own fill.
       if (width >= 1024 || verdict === "insufficient")
-        expect(fill.got, verdict).toBe(fill.want);
+        expect(fills.length, verdict).toBeGreaterThan(0);
+      for (const fill of fills) expect(fill, verdict).toBe(want);
     }
   });
 

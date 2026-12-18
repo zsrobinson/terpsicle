@@ -111,7 +111,7 @@ export function CourseFacts({
           ) : null}
         </Fact>
         <Fact
-          label="Average GPA"
+          label="Avg GPA"
           tip={
             gpa !== null
               ? "PlanetTerp's average of every grade, all instructors"

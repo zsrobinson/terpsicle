@@ -176,9 +176,8 @@ describe("a phone's day on a weekend", () => {
 describe("defaultAgendaDay", () => {
   const week = ["M", "Tu", "W", "Th", "F"] as const;
   it("opens on today, or Monday on a weekend", () => {
-    // 2026-12-08 is a Tuesday; 2026-12-06 a Sunday.
-    expect(defaultAgendaDay(week, new Date(2026, 11, 8))).toBe("Tu");
-    expect(defaultAgendaDay(week, new Date(2026, 11, 6))).toBe("M");
+    expect(defaultAgendaDay(week, "Tu")).toBe("Tu");
+    expect(defaultAgendaDay(week, "Su")).toBe("M");
   });
 });
 

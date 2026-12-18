@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { encodeShare } from "~/core/share";
 import {
   fakeSeatWatchesClient,
   resetSeatWatches,
@@ -17,6 +18,7 @@ import {
   aMeUser,
   aPlanetTerpReview,
   aSeatWatch,
+  aSharePayload,
   mockDataSource,
 } from "~/fixtures";
 import { track } from "~/lib/analytics";
@@ -186,6 +188,10 @@ describe("Course details", () => {
         expect(text).toHaveClass("line-clamp-4");
         const more = screen.getByRole("button", { name: "Show more" });
         expect(more).toHaveAttribute("aria-expanded", "false");
+        // The button is the one way in: a click on the words, or a drag
+        // to copy some, leaves them where they are.
+        await user.click(text);
+        expect(text).toHaveClass("line-clamp-4");
         const look = text.className.replace(/ ?line-clamp-4/, "");
         await user.click(more);
         // Only the clamp goes: its size and line height stay.
@@ -248,6 +254,15 @@ describe("Course details", () => {
       await renderDetails();
       expect(sectionsBar()).toHaveTextContent("Sections1 of 4 fit");
       expect(screen.queryByRole("button", { name: "Only fits" })).toBeNull();
+      // Under the facts, the last line before the sections.
+      const facts = screen.getByTestId("course-facts");
+      expect(facts).toHaveTextContent(
+        /Details Sep 25.*, seats Sep 24·Check Testudo$/,
+      );
+      expect(
+        facts.compareDocumentPosition(screen.getByTestId("sections")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       const sections = screen.getByTestId("sections");
       const names = within(sections).getAllByRole("button", {
         expanded: true,
@@ -275,14 +290,26 @@ describe("Course details", () => {
         flags: { ...FLAGS_OFF, reviews: "read", reviewsPages: true },
       });
       try {
-        await renderDetails();
-        const meta = () =>
-          screen
+        const { user } = await renderDetails();
+        const meta = () => {
+          const found = screen
             .getByTestId("sections")
-            .querySelector("[data-instructor-meta]");
+            .querySelector<HTMLElement>("[data-instructor-meta]");
+          if (!found) throw new Error("No line under the instructor's name");
+          return found;
+        };
         await waitFor(() =>
           expect(meta()).toHaveTextContent(/4\.6 · 88 reviews$/),
         );
+        // And says whose they are. The line re-renders as the numbers
+        // settle, so hover the count on screen now, and again if it was
+        // replaced.
+        await waitFor(async () => {
+          await user.hover(within(meta()).getByRole("button"));
+          expect(
+            screen.getByRole("tooltip", { name: "From PlanetTerp" }),
+          ).toBeInTheDocument();
+        });
       } finally {
         useAccount.setState({ flags: FLAGS_OFF });
         connectPublished(null);
@@ -354,6 +381,74 @@ describe("Course details", () => {
       expect(
         await within(row("0301")).findByRole("button", { name: "Add 0301" }),
       ).toHaveAttribute("data-row-action", "add");
+    });
+
+    it("adds a section, never a course: no button of the header's adds one or is filled", async () => {
+      await renderDetails("CMSC401");
+      const header = screen
+        .getByRole("heading", { level: 2 })
+        .closest("header");
+      if (!header) throw new Error("no header");
+      expect(within(header).queryByRole("button", { name: /add/i })).toBeNull();
+      expect(header.querySelector(".bg-primary")).toBeNull();
+      const add = within(row("0101")).getByRole("button", { name: "Add 0101" });
+      expect(add).toHaveAttribute("data-row-action", "add");
+    });
+
+    it("says ↵ with the button that adds or switches, as the row takes it", async () => {
+      await renderDetails();
+      // To the keyboard only: it covers the row, whose words a pointer reads.
+      act(() =>
+        within(row("0401"))
+          .getByRole("button", { name: "Switch to 0401" })
+          .focus(),
+      );
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        /^Switch to 0401 \(replaces 0301\)\s*↵$/,
+      );
+    });
+
+    it("keeps one button on a touch screen's row, and the rest where a tap on it opens", async () => {
+      const desktop = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        matches: query === "(pointer: coarse)",
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia;
+      try {
+        const { user } = await renderDetails();
+        const names = (code: string) =>
+          within(row(code))
+            .getAllByRole("button")
+            .map((b) => b.getAttribute("aria-label"));
+        // 0101 is full, so its seats can be watched.
+        expect(names("0101")).toEqual(["Actions for 0101", "Switch to 0101"]);
+        await user.click(
+          within(row("0101")).getByRole("button", { name: "Actions for 0101" }),
+        );
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet).toHaveTextContent("CMSC351 0101");
+        expect(
+          within(sheet).getByRole("button", { name: "Switch to 0101" }),
+        ).toBeInTheDocument();
+        expect(
+          within(sheet).getByRole("button", { name: /watch|seat/i }),
+        ).toBeInTheDocument();
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(window.navigator, "clipboard", {
+          configurable: true,
+          value: { writeText },
+        });
+        const before = openPlanNow()?.courses;
+        await user.click(
+          within(sheet).getByRole("button", { name: "Copy section number" }),
+        );
+        expect(writeText).toHaveBeenCalledWith("0101");
+        expect(openPlanNow()?.courses).toEqual(before);
+      } finally {
+        window.matchMedia = desktop;
+      }
     });
 
     it("shows every meeting on its section's row, labelled, with no shared line", async () => {
@@ -783,7 +878,7 @@ describe("Course details", () => {
   });
 
   describe("reviews", () => {
-    it("open a preview over the list, asked for only then", async () => {
+    it("open a preview over the list, with Reviews' mark, asked for only then", async () => {
       vi.mocked(api.reviews.planetTerp).mockResolvedValue({
         reviews: [
           aPlanetTerpReview({
@@ -801,6 +896,10 @@ describe("Course details", () => {
       const button = screen.getByRole("button", {
         name: "142 reviews of Keiko Ashdown",
       });
+      // Reviews' mark before its words, as every product's part inside
+      // another wears.
+      const words = within(button).getByText("142 reviews");
+      expect(words.firstElementChild).toHaveAttribute("data-mark", "reviews");
       await user.click(button);
       const keiko = await findReviews("Keiko Ashdown");
       await waitFor(() =>
@@ -945,6 +1044,13 @@ describe("Course details", () => {
       expect(screen.getByTestId("grades")).toHaveTextContent(
         "Couldn't load grades from PlanetTerp",
       );
+      // Nor the fact above them, where "None yet" would be a claim.
+      const gpa = screen.getByTestId("average-gpa");
+      expect(gpa).toHaveTextContent("Avg GPACouldn't load");
+      expect(gpa).toHaveAttribute(
+        "data-tooltip",
+        "PlanetTerp's grades didn't load",
+      );
       // Try again asks for the department's file again, in place.
       down = false;
       const before = reads.length;
@@ -953,6 +1059,7 @@ describe("Course details", () => {
         expect(jada).not.toHaveTextContent("Couldn't load reviews"),
       );
       expect(reads.length).toBeGreaterThan(before);
+      await waitFor(() => expect(gpa).toHaveTextContent(/^Avg GPA\d\.\d\d/));
     });
 
     it("offer Reload when PlanetTerp's file is in a newer format than this tab reads", async () => {
@@ -994,6 +1101,30 @@ describe("Course details", () => {
       // The scheduler's catalog signal: the page reloads when next shown.
       expect(useCatalog.getState().appStale).toBe(true);
     });
+  });
+
+  it("keeps Chat's way in on a shared schedule, where nothing can be added", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // In the term's session, so it's Chat's.
+    vi.setSystemTime(new Date("2027-02-10T17:00:00Z"));
+    useAccount.setState({ flags: { ...FLAGS_OFF, chat: "on" } });
+    try {
+      await renderShell({
+        routes: [panels],
+        sharedParam: encodeShare(aSharePayload({ sections: ["CMSC351-0101"] })),
+      });
+      await act(() => useCatalog.getState().ensureTerm(TEST_TERM_ID));
+      act(() => openCourse("CMSC351"));
+      await screen.findByTestId("sections");
+      expect(
+        await screen.findByRole("link", { name: /CMSC351 chat/ }),
+      ).toHaveAttribute("href", expect.stringContaining("/chat"));
+      expect(screen.queryByRole("button", { name: /^Bookmark/ })).toBeNull();
+      expect(document.querySelector("[data-row-action]")).toBeNull();
+    } finally {
+      useAccount.setState({ flags: FLAGS_OFF });
+      vi.useRealTimers();
+    }
   });
 
   describe("grades", () => {

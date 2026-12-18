@@ -108,29 +108,30 @@ Nobody should have to touch the app when a new semester appears.
 - **Drag to block time:** with no course open, drag on an empty part of the grid; a small popup asks for a name, with suggestions (Lunch, Work, Gym, Club). This is discoverable through a hover tooltip on empty grid space and the Courses tab's Blocks, never through text under the calendar.
 
 ### 3.4 Course details (drill-in)
-- **Header:** code, credits, gen-eds, title; **Bookmark** (bookmark icon) for a course not in the plan, "Bookmarked" once it is, and Remove from plan / Bookmark instead for a placed one.
+- **Header:** code, credits, gen-eds, title. You add a section, not a course, so nothing in the header adds one and no button is filled: **Bookmark** (bookmark icon) for a course not in the plan, "Bookmarked" once it is, and Remove from plan / Bookmark instead for a placed one.
 - **Usually offered** (`v3/offering-patterns`; changed 2026-10-05, the owner: "i'd like it to be a thing we always display, even if something is offered every semester"): a fact row with Prerequisite, Restriction and Permission, always there once the history is in: "Usually offered  Spring only · Next likely Spring 2028" ("Next Spring 2027" when a later term Testudo lists has it), "Fall and spring", "Rarely", or plainly "Not enough history to tell" / "Too new to tell". The offering strip goes under it only when there's a pattern to show (not for a course offered every fall and spring, and never under "Not enough history to tell"). Its tooltip counts the record and says it's a pattern, not a promise. From the instructor history (`useCourseOffering`, CONTEXT.md "Offering pattern").
 - **A course the term doesn't have** (a link, or Search's greyed row): its title, "CMSC473 isn't offered in Spring 2027.", the same Usually offered fact, and "Open Fall 2026" when a term Testudo lists has it (switches term and opens it there).
 - **One section list for every course,** whether it has one section or ninety: a one-section course shows the same row as any other (owner, 2026-09-26).
 - **One level of grouping, by professor,** and only when there's more than one (TBA sections next to a named professor are a group too). Section codes already say which sections share a lecture, so there's no lecture layer.
-  - The group header shows the instructor, rating (review count) and average GPA in this course. Groups can be collapsed.
+  - The group header shows the instructor, with their rating, review count (wearing Reviews' mark) and average GPA in this course on a line under the name. Groups can be collapsed.
   - With one professor there's no header, just a line saying who teaches (with rating, GPA and Reviews), or "Testudo hasn't named instructors for these sections yet."
   - Rows are sorted by **section code** within a group; groups come in the order of their lowest code (no re-sorting by instructor name).
-  - The "Sections" label shows how many fit ("Sections · 2 fit").
+  - The "Sections" label shows how many fit ("Sections 2 of 4 fit"); a group's header doesn't count its own.
 - **Each section row:**
   - code;
-  - **every meeting** on its own line: days, times, building and room, led by its kind (Lec, Dis, Lab) when the course has more than lectures. Never "the lecture once in a header, the discussion in the row";
-  - **fit label in words:** Fits · Overlaps ENGL393 · Not enough time after CMSC330 · In Plan A · No set times;
+  - **every meeting** on its own line: days, times, building and room, then its kind (Lecture, Discussion, Lab) when the course has more than lectures. Never "the lecture once in a header, the discussion in the row";
+  - **what's wrong, in words,** on a line of its own only when something is: Overlaps ENGL393 · Not enough time after CMSC330. One that fits says nothing, and the plan's own is marked by its check;
   - seat words in Testudo's own fields ("Seats 36 · Open 12 · Waitlist 0", "Seats 36 · Open 0 · Waitlist 9 · Holdfile 3"), never rounded into "Full", with the meter on hover;
   - Testudo's notes, whole, under the status line: who can register in amber, the rest muted, and a "click here" sentence as "More on Testudo ↗";
-  - one **icon button** with a tooltip: plus adds the section, arrows switch the plan's section to it, and the plan's own shows a check (a minus on hover) that takes it back out, undoably;
-  - a bell on low or full sections (§3.12): "Watch for a seat", then "Watching" with a filled bell.
+  - one **icon button** with a tooltip (and its key, `↵`): plus adds the section, arrows switch the plan's section to it, and the plan's own shows a check (a minus on hover) that takes it back out, undoably;
+  - on hover or focus, a copy button for its number under the code, and a bell on low or full sections (§3.12): "Watch for a seat", then "Watching" with a filled bell;
+  - on a touch screen the icon button is the row's only one. A tap anywhere else on the row opens a sheet with the rest: its times, the same add or switch, **Copy section number** and the bell, in words. A watched section's row keeps a small filled bell.
 
   Sections that don't fit stay in place, with their label. **Full sections can be added** like any other; the plan then shows the "full" problem, whose fix is to watch for a seat (§3.6).
 - **Many sections** (over 20) add the plan's own section pinned under the Sections bar; "Only fits" appears from 9 sections.
-- **Seat freshness:** "Seats as of 2 minutes ago" above the Sections bar, and on every list of seat counts (Courses, Register, a generated plan's courses, Problems with seat problems); the live dot only while counts are under an hour old; "Offline · seats as of 2 hours ago" offline. Course details add "Course details from 8 hours ago · Check Testudo" while they may be behind Testudo.
+- **Seat freshness:** "Seats as of 2 minutes ago · Check Testudo" under the facts, and the time on every list of seat counts (Courses, Register, a generated plan's courses, Problems with seat problems); the live dot only while counts are under an hour old; "Offline · seats as of 2 hours ago" offline. While a course's details may be behind Testudo too, that line gives both times: "Details 8 hours ago, seats 2 minutes ago · Check Testudo".
 - **One page, no tabs** (the owner's option A): the title, what you can do with it, the facts, prerequisites and the description (four lines, then "Show more") come first; then the sections, each professor's rating, reviews and GPA on a line under their name; then one Grades section. What each part shows:
-  - **Instructors:** a line per instructor with rating, reviews count and average GPA in this course, the count opening a preview of their reviews (a popover, a sheet on phones: the rating, the grades sentence, the three newest reviews, "View reviews"). v3: all PlanetTerp's, credited, and while our Reviews pages are off it leads to PlanetTerp ("Read all 88 on PlanetTerp", "Review on PlanetTerp"; `docs/V2.md` §7.8).
+  - **Instructors:** a line per instructor with rating, reviews count and average GPA in this course; the count, after Reviews' mark, opens a preview of their reviews (a popover, a sheet on phones: the rating, the grades sentence, the three newest reviews, "View reviews"). v3: all PlanetTerp's, credited, and while our Reviews pages are off it leads to PlanetTerp ("Read all 88 on PlanetTerp", "Review on PlanetTerp"; `docs/V2.md` §7.8).
   - **Grades:** a sentence ("64% got an A or B · average GPA 2.93") above **PlanetTerp-style bars**: one bar each for A, B, C, D, F, W and Other. Each letter bar is split into +/plain/− segments, and hovering a segment shows its count and percentage.
   - **About:** description, prerequisites and restrictions as text (not enforced), cross-listings.
 
@@ -147,9 +148,9 @@ Nobody should have to touch the app when a new semester appears.
   - Fits my plan (considers classes, blocks and travel time);
   - Open seats;
   - Level ▾ (100–800).
-- **Results:** a list of courses showing code, credits, gen-ed tags, title, and "4 sections · 2 fit your plan".
+- **Results:** a list of courses showing code, credits, gen-ed tags, title, and "4 sections · 2 fit" ("fits", "overlaps" or "not enough time" after the time of a one-section course; "On your schedule" for one already there).
   - Hover a result (with a mouse) to see its sections as ghosts on the calendar. On a touch screen a tap opens it instead.
-  - Click to open course details.
+  - Click to open course details, where you pick a section: a result has no add button of its own.
   - Sections are never listed in the results.
 
 ### 3.6 Problems
@@ -213,7 +214,7 @@ Generating **creates plans**; it doesn't edit one. Entry points: the Generate ta
   - Hovering a result (with a mouse), or moving to it with the arrow keys, previews it on the calendar, as Search does; the canvas changes the whole time the tool is in use. Its arrow (and a click anywhere on the row) previews it and drills into its details.
   - **While it runs**, the results' header counts the combinations it has checked ("1,240 combinations checked") beside Stop, and skeleton rows stand where the list will be. Nothing covers the calendar. (No "of N": the search prunes as it goes, so there's no honest total to count toward.)
   - **Offline**, it works on the saved catalog and says so above the form ("Offline · using the catalog from 2:10 PM").
-- **A result's details** list every course and section: title, section, instructor with PlanetTerp rating and average GPA (what we have), each meeting's days, times and room, seats, the wildcard it's for, and what changed from the open plan ("New", "Was 0101"). Then the walks between classes with their verdicts, and its problems. The one action, at the bottom, is **Add as Plan C** (the next default plan name): it opens the new plan, with Undo. There's no multi-select.
+- **A result's details** list every course and section: title, section, instructor with their PlanetTerp rating when there is one, each meeting's days, times and room, seats, the wildcard it's for, and what changed from the open plan ("New", "Was 0101"). Then the walks between classes with their verdicts, and its problems. The one action, at the bottom, is **Add as Plan C** (the next default plan name): it opens the new plan, with Undo. There's no multi-select.
 - **When nothing fits:** one sentence ("No plan fits all five. CMSC351 and MATH240 always overlap.", the second part when two required courses can never share a week), then each one-click loosening as a row with what it would unlock ("Allow classes before 10am · 38 plans"), then the closest near-misses with their conflicts marked.
 - It runs in a Web Worker, stays responsive, and stops at a budget with "showing the best 200".
 
@@ -225,7 +226,7 @@ Registration day's checklist (`/schedule/register`; old `/schedule/export` links
   - its seats, and a **seat watch** bell when it's low or full (§3.12);
   - a **backup section** that also fits the plan.
 - **Registered** is part of the plan (it syncs, and ⌘Z undoes a tick, with no toast). A registered section isn't a problem for being full, nearly full or restricted (§3.6), a fix never switches it away, its row says "Registered" instead of its seats, and its calendar block shows a small check (tooltip "Registered").
-- **Copy all**: every course and section code, one course to a line.
+- **Copy all course and section codes**, the panel's one filled button: one course to a line ("CMSC351 0101").
 - **After you register:** **Add to your calendar (.ics)**: weekly events from the first real meeting day, the correct time zone, breaks and holidays excluded (from the provost's academic calendar), and stable event IDs.
 - Sharing isn't here: it's the Share button over the calendar (§3.11).
 

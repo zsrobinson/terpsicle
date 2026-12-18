@@ -16,7 +16,6 @@ import {
   courseMeetings,
   planCourseMeetings,
 } from "~/core/color";
-import { type FitContext, sectionToAdd } from "~/core/fit";
 import { OFFERING_YEARS } from "~/core/history/offering-pattern";
 import type {
   Course,
@@ -25,7 +24,6 @@ import type {
   CourseDetailsTab,
   TermId,
 } from "~/core/schema";
-import type { SeatsMap } from "~/core/seats";
 import { useAccount } from "~/features/auth/account-store";
 import { dotStyle } from "~/features/calendar/tint";
 import {
@@ -37,7 +35,7 @@ import { CourseColorPicker } from "~/features/courses/color-picker";
 import { usePushAskCard } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useReadCourseNotifications } from "~/features/notifications/read-here";
-import { switchSection, switchTerm } from "~/features/schedule/actions";
+import { switchTerm } from "~/features/schedule/actions";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCourseDept, useInstructors } from "~/state/data-hooks";
@@ -200,15 +198,12 @@ function Details({
         />
       }
       action={
-        readOnly || !current ? null : (
-          <Actions
-            course={course}
-            current={current}
-            termId={termId}
-            fit={fit}
-            seats={seats}
-          />
-        )
+        <>
+          {readOnly || !current ? null : (
+            <Actions course={course} current={current} />
+          )}
+          <ChatWayIn termId={termId} courseCode={course.code} inPlan={inPlan} />
+        </>
       }
       seatsFoot={<SeatsFreshnessRow termId={termId} course={course.code} />}
     >
@@ -274,44 +269,44 @@ function ChatWayIn({
   inPlan: boolean;
 }) {
   const chatTermId = useChatTerm();
+  const known = useAccount((s) => s.status !== "loading");
   const chatOn =
-    useAccount((s) => s.status !== "loading" && s.flags.chat !== "off") &&
-    chatTermId === termId;
+    useAccount((s) => s.flags.chat !== "off") && chatTermId === termId;
+  // Its room from the first paint, as a skeleton of its button, while the
+  // account says whether Chat is on and its code comes in: nothing under it
+  // moves (docs/RULES.md §1).
+  const pending = <Skeleton className={cn("h-7 w-44", RADIUS.control)} />;
+  if (!known && chatTermId === termId)
+    return <div className="mt-2">{pending}</div>;
   if (!chatOn) return null;
   return (
-    // Last in its row, so it moves nothing as its code comes in.
-    <Suspense fallback={null}>
-      <CourseChatEntry
-        termId={termId}
-        courseCode={courseCode}
-        inPlan={inPlan}
-      />
-    </Suspense>
+    <div className="mt-2 flex">
+      <Suspense fallback={pending}>
+        <CourseChatEntry
+          termId={termId}
+          courseCode={courseCode}
+          inPlan={inPlan}
+        />
+      </Suspense>
+    </div>
   );
 }
 
 /**
- * The course's actions, in one row: what changes the schedule first, its
- * bookmark beside it, then the course's chat. "Add to schedule" takes the
- * section you'd most likely pick (`sectionToAdd`); the rows below add any
- * other.
+ * Course-level actions (SPEC §3.4). You add a section, not a course: that's
+ * each row's button, so nothing here is filled and nothing picks a section
+ * for you. The header bookmarks a course you're weighing, and takes it back
+ * out.
  */
 function Actions({
   course,
   current,
-  termId,
-  fit,
-  seats,
 }: {
   course: Course;
   current: CurrentPlan;
-  termId: TermId;
-  fit: FitContext | null;
-  seats: SeatsMap | null;
 }) {
   const entry = current.plan.courses.find((c) => c.courseCode === course.code);
   const placed = entry?.sectionCode ?? null;
-  const pick = placed ? null : sectionToAdd(fit, course, seats);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1">
       {placed ? (
@@ -340,50 +335,32 @@ function Actions({
           </WithTooltip>
         </>
       ) : (
-        <>
-          {pick ? (
-            <WithTooltip label={`Adds ${pick.code}, which fits your schedule`}>
-              <Button
-                size="sm"
-                haptic
-                onClick={() => switchSection(course.code, pick.code, "list")}
-              >
-                Add to schedule
-              </Button>
-            </WithTooltip>
-          ) : null}
-          <WithTooltip
-            label={
+        <WithTooltip
+          label={
+            entry
+              ? "Remove the bookmark. You can undo this"
+              : `Keep ${course.code} in Courses without picking a section`
+          }
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={entry !== undefined}
+            onClick={() =>
               entry
-                ? "Remove the bookmark. You can undo this"
-                : `Keep ${course.code} in Courses without picking a section`
+                ? removeCourse(course.code, "details")
+                : bookmarkCourse(course.code)
             }
           >
-            <Button
-              variant={pick ? "ghost" : "outline"}
-              size="sm"
-              aria-pressed={entry !== undefined}
-              onClick={() =>
-                entry
-                  ? removeCourse(course.code, "details")
-                  : bookmarkCourse(course.code)
-              }
-            >
-              {entry ? (
-                <BookmarkCheck aria-hidden="true" />
-              ) : (
-                <Bookmark aria-hidden="true" />
-              )}
-              {entry ? "Bookmarked" : "Bookmark"}
-            </Button>
-          </WithTooltip>
-        </>
+            {entry ? (
+              <BookmarkCheck aria-hidden="true" />
+            ) : (
+              <Bookmark aria-hidden="true" />
+            )}
+            {entry ? "Bookmarked" : "Bookmark"}
+          </Button>
+        </WithTooltip>
       )}
-      <ChatWayIn
-        termId={termId}
-        courseCode={course.code}
-        inPlan={entry !== undefined}
-      />
     </div>
   );
 }

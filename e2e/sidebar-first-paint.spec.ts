@@ -17,7 +17,7 @@ const REGIONS = [
   {
     path: "/schedule/register?demo=1",
     what: "Register's Copy all",
-    xpath: "//button[normalize-space()='Copy all']",
+    xpath: "//button[normalize-space()='Copy all course and section codes']",
   },
 ] as const;
 

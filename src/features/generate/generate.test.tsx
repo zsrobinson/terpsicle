@@ -600,13 +600,16 @@ describe("Generate", () => {
     await user.click(
       screen.getByRole("button", { name: "Generate schedules" }),
     );
-    await waitFor(() => {
-      const { status } = useGenerateRun.getState();
-      expect(status.kind === "done" && status.request.items).toHaveLength(2);
-    });
+    // Its rows are the new run's: the first one's details list both.
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    const sections = screen.getByRole("list", { name: "Courses and sections" });
+    expect(sections).toHaveTextContent("CMSC351");
+    expect(sections).toHaveTextContent("CMSC330");
     expect(
-      await screen.findByRole("list", { name: "Generated schedules" }),
-    ).toBeVisible();
+      sections.querySelectorAll("[data-testid^=result-section-]"),
+    ).toHaveLength(2);
   });
 
   it("counts the combinations checked while it runs, and Stop goes back to the form", async () => {

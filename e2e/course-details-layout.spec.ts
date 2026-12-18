@@ -357,6 +357,14 @@ test("the description opens and closes without moving or restyling a line", asyn
   const less = page.getByRole("button", { name: "Show less" });
   await expect(less).toHaveAttribute("aria-expanded", "true");
   const { height: was, ...look } = closed;
+  // The same text as Prerequisite's above it, not a smaller or tighter one.
+  const prerequisite = await looks(
+    sidebar(page).getByText(/^Minimum grade of C-/),
+  );
+  expect([look.size, look.leading]).toEqual([
+    prerequisite.size,
+    prerequisite.leading,
+  ]);
   expect(await looks(description)).toEqual(look);
   expect(await height()).toBeGreaterThan(was);
   await less.click();
@@ -552,14 +560,21 @@ for (const width of [320, 360, 480]) {
   });
 }
 
-test("the facts are one list of two columns on a phone", {
-  tag: "@critical",
-}, async ({ page, isMobile }) => {
-  test.skip(!isMobile, "a phone's width");
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/schedule/course/CMSC131?demo=1");
-  expectOneList(await factsLayout(page), "CMSC131");
-});
+for (const width of [375, 390]) {
+  test(`the facts are one list of two columns on a ${width}px phone`, {
+    tag: "@critical",
+  }, async ({ page, isMobile }) => {
+    // Pages loaded in a loop: three times the one journey's budget
+    // (scripts/e2e-budgets.ts).
+    test.slow();
+    test.skip(!isMobile, "a phone's width");
+    await page.setViewportSize({ width, height: 800 });
+    for (const code of ["CMSC351", "CMSC131"]) {
+      await page.goto(`/schedule/course/${code}?demo=1`);
+      expectOneList(await factsLayout(page), code);
+    }
+  });
+}
 
 /** The sidebar set to 320, 360 or 480px from its handle's keys. */
 async function sidebarTo(page: Page, width: 320 | 360 | 480 | number) {

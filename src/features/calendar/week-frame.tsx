@@ -108,7 +108,7 @@ export interface WeekFrameProps {
    * 2.1.1). A week with classes is reached through them.
    */
   emptyLabel?: string;
-  /** Today, while the week's term is in session: its name is in ink, with a dot. */
+  /** Today, while the week's term is in session: its name has a dot. */
   today?: Day | null;
   className?: string;
 }
@@ -299,10 +299,9 @@ export function WeekFrame({
               <div
                 key={day}
                 data-today={day === today ? "" : undefined}
-                className={cn(
-                  "flex items-center gap-1.5 px-2 font-medium text-xs",
-                  day === today ? "text-fg" : "text-muted",
-                )}
+                // A day's name heads its column (Label), today's told apart
+                // by its dot alone; the hours are an axis, and stay quiet.
+                className="emph-label flex items-center gap-1.5 px-2 text-xs"
               >
                 {DAY_SHORT_NAMES[day]}
                 {day === today ? (

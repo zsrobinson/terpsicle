@@ -31,7 +31,7 @@ import { undo } from "~/features/schedule/actions";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { modKey } from "~/lib/shortcuts";
 import { verdictText } from "~/lib/verdict-tone";
-import { useCampus } from "~/state/data-hooks";
+import { useCampus, useClockValue } from "~/state/data-hooks";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
@@ -97,8 +97,7 @@ function Narrow({ words, icon }: { words: string; icon: ReactNode }) {
 }
 
 /** Today's weekday, or Monday on a weekend: where the agenda opens. */
-export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
-  const today = weekdayAt(now);
+export function defaultAgendaDay(days: readonly Day[], today: Day): Day {
   if (days.includes(today)) return today;
   return days[0] ?? "M";
 }
@@ -110,6 +109,16 @@ export function defaultAgendaDay(days: readonly Day[], now: Date): Day {
 export function weekdayAt(now: Date, timeZone?: string): Day {
   return userClock(now.getTime(), timeZone).weekday;
 }
+
+/**
+ * Today's weekday, kept right past midnight: the app's clock
+ * (`useClockValue`), which re-renders only as the day changes.
+ */
+export function useWeekday(): Day {
+  return useClockValue(readWeekday);
+}
+
+const readWeekday = (now: number): Day => weekdayAt(new Date(now));
 
 interface AgendaProps {
   model: CalendarModel;
@@ -135,9 +144,8 @@ export function DayAgenda({
   const setDay = useUi((s) => s.setAgendaDay);
   // Where it opens, and what's truly today: on a weekend it opens on
   // Monday, which is then "Mon", never "Today".
-  const now = new Date();
-  const today = weekdayAt(now);
-  const first = defaultAgendaDay(model.days, now);
+  const today = useWeekday();
+  const first = defaultAgendaDay(model.days, today);
   const day = chosen && model.days.includes(chosen) ? chosen : first;
   const column = model.columns.find((c) => c.day === day);
   // The walks come with the campus map. The list draws once they're in,

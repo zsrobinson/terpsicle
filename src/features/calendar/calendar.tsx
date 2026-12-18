@@ -63,7 +63,7 @@ import {
   CalendarViewSwitch,
   DayAgenda,
   DayAgendaSkeleton,
-  weekdayAt,
+  useWeekday,
 } from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
@@ -180,7 +180,8 @@ export function Calendar() {
   const hours = useWeekHours(current);
   // A term that isn't in session has no today.
   const inSession = useTermTags().now === (current?.termId ?? termId);
-  const today = inSession ? weekdayAt(new Date()) : null;
+  const weekday = useWeekday();
+  const today = inSession ? weekday : null;
   const problems = usePlanProblemsState();
   // The overlap hint counts what Problems lists.
   const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;
@@ -402,7 +403,7 @@ function useDrawerInset(): number {
 
 /**
  * The part of the screen where the calendar can be seen: under its day
- * names and the hint floating over the grid, above a phone's drawer.
+ * names, above the hint floating over the grid's foot and a phone's drawer.
  */
 function visibleBand(
   scroller: HTMLElement,
@@ -413,8 +414,12 @@ function visibleBand(
     ?.querySelector<HTMLElement>("[data-canvas-hint]")
     ?.getBoundingClientRect();
   return {
-    top: Math.max(box.top + DAY_HEADER_HEIGHT, hint ? hint.bottom : 0),
-    bottom: Math.min(box.bottom, window.innerHeight - drawerCover),
+    top: box.top + DAY_HEADER_HEIGHT,
+    bottom: Math.min(
+      box.bottom,
+      window.innerHeight - drawerCover,
+      hint ? hint.top : Number.POSITIVE_INFINITY,
+    ),
   };
 }
 

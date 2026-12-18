@@ -56,19 +56,23 @@ import {
 import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
 import { formatDateSpan } from "~/core/time";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { WatchingMark } from "~/features/alerts/watching-mark";
 import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";
 import { SeatMeter } from "~/features/courses/seat-meter";
 import { switchSection } from "~/features/schedule/actions";
+import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { Chip } from "~/ui/chip";
 import { Collapse } from "~/ui/collapse";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_REVEAL } from "~/ui/list-row";
+import { ROW_REVEAL, RowList } from "~/ui/list-row";
 import { OutsideLink } from "~/ui/outside-link";
+import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { InstructorMeta } from "./reviews";
@@ -89,7 +93,8 @@ import { meetingsWrap } from "./wrap-together";
 // section or ninety, grouped by instructor. A row is its section's code,
 // times and rooms, then its seats, then what's wrong with it if anything is.
 // The whole row adds or switches to it, full or not; the plan's own has a
-// check, which takes it back out. Many sections add "Only fits" and pin the
+// check, which takes it back out. On a touch screen that's the row's button,
+// and a tap on the row opens the rest of its actions (./section-sheet). Many sections add "Only fits" and pin the
 // plan's own on top. Rows preview on the calendar when hovered; ↑/↓/↵ there
 // move the same highlight.
 
@@ -280,11 +285,11 @@ function SectionList(props: SectionsProps) {
 function rows(props: SectionsProps, sections: readonly Section[]): ReactNode {
   if (sections.length === 0) return null;
   return (
-    <ul data-divided="">
+    <RowList as="ul" divided glide={false}>
       {[...sections].sort(bySectionCode).map((s) => (
         <SectionRow key={s.code} {...props} section={s} />
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -511,6 +516,13 @@ function MeetingLine({ meeting, kind }: { meeting: Meeting; kind: boolean }) {
   );
 }
 
+/** A touch screen's row actions, loaded with the first tap. */
+const SectionSheet = lazyComponent(
+  () => import("./section-sheet").then((m) => m.SectionSheet),
+  () => null,
+  { Loading: null },
+);
+
 const SectionRow = memo(function SectionRow({
   section,
   pinned = false,
@@ -548,7 +560,8 @@ const SectionRow = memo(function SectionRow({
   // The whole row adds or switches to it (its button covers the row), so
   // it's the list's hover item, and the gliding fill is its hover and its
   // preview (~/ui/glide).
-  const wholeRow = !readOnly && !current;
+  const touch = useMediaQuery(COARSE_POINTER);
+  const wholeRow = !readOnly && !current && !touch;
   useEffect(() => {
     if (previewed && !pinned && !pointerOn.current)
       ref.current?.scrollIntoView?.({ block: "nearest" });
@@ -587,10 +600,24 @@ const SectionRow = memo(function SectionRow({
           >
             {section.code}
           </span>
-          <CopyNumber courseCode={course.code} code={section.code} />
+          {touch ? null : (
+            <CopyNumber courseCode={course.code} code={section.code} />
+          )}
         </span>
       }
     >
+      {touch ? (
+        <TouchActions
+          course={course}
+          section={section}
+          placedCode={placedCode}
+          planName={planName}
+          readOnly={readOnly}
+          termId={termId}
+          bell={bell}
+          full={counts?.open === 0}
+        />
+      ) : null}
       <div className="font-normal text-sm">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1" data-meeting-lines="">
@@ -612,6 +639,7 @@ const SectionRow = memo(function SectionRow({
               placedCode={placedCode}
               planName={planName}
               previewed={previewed}
+              touch={touch}
             />
           )}
         </div>
@@ -626,10 +654,11 @@ const SectionRow = memo(function SectionRow({
             sectionKey={key}
             extras={[delivery, dates]}
           />
-          {bell ? (
+          {touch ? (
+            <WatchingMark termId={termId} sectionKey={key} />
+          ) : bell ? (
             // Over the row's cover, its 24px just under the row's button. Off,
-            // it shows on hover and focus; touch has neither, so there it
-            // always does.
+            // it shows on hover and focus.
             <span
               className={cn(
                 "-mt-0.5 -mb-1.5 relative z-10 shrink-0 transition-opacity duration-(--dur-quick)",
@@ -676,6 +705,100 @@ const SectionRow = memo(function SectionRow({
 });
 
 /**
+ * On a touch screen, the row under its one button: a tap opens what else it
+ * can do, its number's copy and its seat bell among them.
+ */
+function TouchActions({
+  course,
+  section,
+  placedCode,
+  planName,
+  readOnly,
+  termId,
+  bell,
+  full,
+}: {
+  course: Course;
+  section: Section;
+  placedCode: SectionCode | null;
+  planName: string;
+  readOnly: boolean;
+  termId: TermId;
+  bell: boolean;
+  full: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  // Once opened, it stays mounted so it can slide away.
+  const [opened, setOpened] = useState(false);
+  const { code } = section;
+  const placed = code === placedCode;
+  const words = placed
+    ? `Remove from ${planName}`
+    : placedCode
+      ? `Switch to ${code}`
+      : `Add to ${planName}`;
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Actions for ${code}`}
+        data-row-open=""
+        onPointerDown={() => void SectionSheet.preload()}
+        onClick={() => {
+          setOpened(true);
+          setOpen(true);
+        }}
+        className={cn("absolute inset-0", RADIUS.row)}
+      />
+      {opened ? (
+        <SectionSheet
+          open={open}
+          onOpenChange={setOpen}
+          courseCode={course.code}
+          section={section}
+          termId={termId}
+          bell={bell}
+          full={full}
+          action={
+            readOnly ? null : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setOpen(false);
+                  if (placed) removeCourse(course.code, "details");
+                  else switchSection(course.code, code, "list");
+                }}
+              >
+                {placed ? (
+                  <Minus aria-hidden="true" />
+                ) : placedCode ? (
+                  <ArrowRightLeft aria-hidden="true" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                {words}
+              </Button>
+            )
+          }
+        >
+          {section.meetings.length === 0 ? (
+            <span className="text-muted">Contact the department for times</span>
+          ) : (
+            section.meetings.map((m, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a section's meetings keep their order
+              <div key={i}>{meetingWords(m)}</div>
+            ))
+          )}
+        </SectionSheet>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * Copies the section's number, from the empty line under it: what Testudo's
  * form asks for once you've chosen. Over the row's cover, so a press copies
  * and never switches.
@@ -698,7 +821,7 @@ function CopyNumber({
         // Its 24px on the row's second line, its mark under the number's
         // first digit.
         className={cn(
-          "-mb-1.5 -ml-1.5 relative z-10 block! max-md:mt-2 max-md:size-6 text-muted [&_svg]:mx-auto",
+          "-mb-1.5 -ml-1.5 relative z-10 block! text-muted [&_svg]:mx-auto",
           ROW_REVEAL,
         )}
       >
@@ -774,6 +897,7 @@ function RowAction({
   placedCode,
   planName,
   previewed,
+  touch,
 }: {
   course: Course;
   section: Section;
@@ -781,21 +905,25 @@ function RowAction({
   planName: string;
   /** The calendar's keys are on it: ↵ does this. */
   previewed: boolean;
+  /** A finger's row opens its other actions, so this is the button alone. */
+  touch: boolean;
 }) {
   const code = section.code;
   const kind = code === placedCode ? "remove" : placedCode ? "switch" : "add";
   if (kind === "remove")
     return (
-      <WithTooltip
-        label={`Remove ${code} from ${planName}. You can undo this.`}
-        side="left"
-      >
+      // Short enough for one line beside it at the narrowest sidebar, where
+      // a longer one lay over the reviews above or the copy button across.
+      <WithTooltip label={`Remove ${code}. You can undo this`} side="left">
         <Button
           variant="ghost"
           size="icon-xs"
           aria-label={`Remove ${code} from ${planName}`}
           data-row-action="remove"
-          className="group/action -my-0.5 [&_svg]:size-4"
+          className={cn(
+            "group/action -my-0.5 [&_svg]:size-4",
+            touch && "relative z-10 hit",
+          )}
           onClick={() => removeCourse(course.code, "details")}
         >
           <Check
@@ -816,6 +944,7 @@ function RowAction({
           ? `Switch to ${code} (replaces ${placedCode})`
           : `Add ${course.code} ${code} to ${planName}`
       }
+      shortcut="↵"
       side="left"
       // It covers the row: under the pointer it would sit over the row's
       // own words, so it shows to the keyboard only.
@@ -829,8 +958,11 @@ function RowAction({
         // Positioned by the row, and with no press nudge, which would shrink
         // the cover to the icon mid-click and lose the click.
         className={cn(
-          "-my-0.5 static! text-muted before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none [&_svg]:size-4",
-          !previewed && ROW_REVEAL,
+          "-my-0.5 text-muted [&_svg]:size-4",
+          touch
+            ? "relative z-10 hit"
+            : "static! before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none",
+          !touch && !previewed && ROW_REVEAL,
         )}
         onClick={() => switchSection(course.code, code, "list")}
       >

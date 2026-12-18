@@ -65,7 +65,7 @@ export function Description({
       {long || open ? (
         <Button
           variant="ghost"
-          size="xs"
+          size="sm"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => onOpenChange(!open)}

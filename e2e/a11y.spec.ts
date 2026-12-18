@@ -140,13 +140,24 @@ for (const scheme of ["light", "dark"] as const) {
       // which axe counts as a small target.
       const row = page.locator('[data-section="0101"]');
       await row.evaluate((el) => el.scrollIntoView({ block: "end" }));
-      await row.getByRole("button", { name: /^Watch for a seat/ }).click();
+      // A finger's bell is with the row's other actions, where a tap opens.
+      const actions = page.getByRole("dialog", { name: "CMSC351 0101" });
+      if (isMobile) {
+        await row.getByRole("button", { name: "Actions for 0101" }).tap();
+        await expect(actions).toBeVisible();
+        await scan(page, `a section's actions (${scheme})`);
+      }
+      await (isMobile ? actions : row)
+        .getByRole("button", { name: /^Watch for a seat/ })
+        .click();
       // Signed out, the bell offers sign-in (V2.md §6.5).
       await expect(
         page.getByRole("link", { name: "Sign in (test mode)" }),
       ).toBeVisible();
       await scan(page, `seat watch popover (${scheme})`);
       await page.keyboard.press("Escape");
+      if (isMobile) await page.keyboard.press("Escape");
+      await expect(actions).toHaveCount(0);
       // One page: the description, reviews and grades open in place.
       await page.getByRole("button", { name: "Show more" }).click();
       await page

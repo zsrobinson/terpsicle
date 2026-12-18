@@ -73,6 +73,51 @@ test("Register: the check works from the keyboard, and the row takes no fill", a
   );
 });
 
+// "Backup FC01 · Helena Ferreira, Maeve Brennan": where the names don't fit
+// beside the code, they start the next line and the separator goes out of
+// sight with them, so no line starts or ends on one.
+test("Register: no line starts or ends on a separator", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop sidebar");
+  let broke = 0;
+  for (const key of ["Home", "End"]) {
+    await page.getByRole("separator", { name: "Sidebar width" }).focus();
+    await page.keyboard.press(key);
+    await page.waitForTimeout(300);
+    const lines = await page
+      .locator("[data-testid^='checklist-'] [data-phrase-line]")
+      .evaluateAll((all) =>
+        all.map((line) => {
+          const clip = line.parentElement as HTMLElement;
+          const edge = clip.getBoundingClientRect().left;
+          const [first, second] = line.querySelectorAll("[data-phrase]");
+          const sep = second?.querySelector("[data-phrase-sep]");
+          return {
+            clips: getComputedStyle(clip).overflowX === "hidden",
+            breaks:
+              (second?.getBoundingClientRect().top ?? 0) >=
+              (first?.getBoundingClientRect().bottom ?? 0) - 1,
+            hidden: (sep?.getBoundingClientRect().right ?? 0) <= edge + 0.5,
+          };
+        }),
+      );
+    expect(lines.length).toBeGreaterThan(0);
+    broke += lines.filter((l) => l.breaks).length;
+    for (const l of lines)
+      expect(l, key).toEqual({
+        clips: true,
+        breaks: l.breaks,
+        hidden: l.breaks,
+      });
+  }
+  expect(
+    broke,
+    "a backup whose names take a line of their own",
+  ).toBeGreaterThan(0);
+});
+
 // The codes read as text at rest and each copies itself: hover and focus
 // fill it in the same box, so nothing moves.
 test("Register: hover and focus fill a code in place", async ({

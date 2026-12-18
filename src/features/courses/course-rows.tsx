@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bell, Bookmark, Plus } from "lucide-react";
+import { Bookmark, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CatalogIndex } from "~/core/catalog";
 import type {
@@ -7,12 +7,11 @@ import type {
   CourseColor,
   PlanCourse,
   Problem,
-  SectionKey,
   TermId,
 } from "~/core/schema";
 import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
-import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { WatchingMark } from "~/features/alerts/watching-mark";
 import { ListRow, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
@@ -187,29 +186,6 @@ function RowProblems({
     <span className="mt-0.5 block">
       <ProblemLine phrases={phrases} worst={worst} />
     </span>
-  );
-}
-
-/** A filled bell after the seats while the section's watch is on. */
-function WatchingMark({
-  termId,
-  sectionKey: key,
-}: {
-  termId: TermId;
-  sectionKey: SectionKey;
-}) {
-  const watch = useSeatWatch(termId, key);
-  if (watch.kind !== "watching") return null;
-  return (
-    <WithTooltip label="Watching for a seat">
-      <span
-        className="relative z-10 shrink-0 text-muted"
-        data-testid={`watching-${key}`}
-      >
-        <Bell className="size-3" fill="currentColor" aria-hidden />
-        <span className="sr-only">Watching</span>
-      </span>
-    </WithTooltip>
   );
 }
 

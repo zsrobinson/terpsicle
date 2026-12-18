@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { peopleWords } from "~/core/chat";
 import { chatPath } from "~/core/chat/room-paths";
@@ -9,9 +10,9 @@ import { WithTooltip } from "~/ui/tooltip";
 import { roomMembersQuery } from "./queries";
 
 // The way into a course's chat from the scheduler's course details
-// (V2.md §8.2), one of its ghost icon buttons: "Join CMSC351 chat", or, for
-// a course in the plan you're looking at, whose rooms are yours already,
-// "View CMSC351 chat". Loaded on demand, and only while Chat is on, so the scheduler's
+// (V2.md §8.2): "Join CMSC351 chat · 42 people", or, for a course in the
+// plan you're looking at, whose rooms are yours already, "View CMSC351
+// chat". Loaded on demand, and only while Chat is on, so the scheduler's
 // first load doesn't carry it. Signed out, the link leads to Chat's sign-in
 // moment and back.
 
@@ -37,18 +38,22 @@ export function CourseChatEntry({
     select: (m) => m.total,
   }).data;
 
-  const way = `${inPlan ? "View" : "Join"} ${courseCode} chat`;
-  const label = signedIn && people ? `${way} · ${peopleWords(people)}` : way;
+  const label = `${inPlan ? "View" : "Join"} ${courseCode} chat`;
   return (
-    <WithTooltip label={label}>
+    <WithTooltip label={`Talk with the people in ${courseCode}`}>
       <a
-        aria-label={label}
         href={chatPath(
           inPlan ? { course: courseCode } : { course: courseCode, join: 1 },
         )}
-        className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        // Merged, or the base's clear border wins over the outline's.
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
       >
-        <IntegrationLabel product="chat" iconOnly />
+        <IntegrationLabel product="chat">{label}</IntegrationLabel>
+        {signedIn && people ? (
+          <span className="tnum font-normal text-muted">
+            · {peopleWords(people)}
+          </span>
+        ) : null}
       </a>
     </WithTooltip>
   );

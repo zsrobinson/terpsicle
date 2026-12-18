@@ -12,6 +12,7 @@ import {
   type PlanetTerpDept,
   planetTerpUrl,
 } from "~/core/schema";
+import { countWords } from "~/core/words";
 import { useAccount } from "~/features/auth/account-store";
 import { crossLinkClicked } from "~/lib/cross-link";
 import { OutsideLink } from "~/ui/outside-link";
@@ -92,11 +93,7 @@ export function InstructorMeta({
     // preview says which, rather than this claiming there are none.
     !planetTerp || count > 0 ? (
       <span key="reviews">
-        {reviews(
-          planetTerp
-            ? `${count} ${count === 1 ? "review" : "reviews"}`
-            : "Reviews",
-        )}
+        {reviews(planetTerp ? countWords(count, "review") : "Reviews")}
       </span>
     ) : null,
     gpa !== null ? <span key="gpa">GPA {formatGpa(gpa)}</span> : null,

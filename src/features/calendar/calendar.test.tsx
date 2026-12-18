@@ -77,6 +77,50 @@ describe("calendar", () => {
     ).toBeInTheDocument();
   });
 
+  it("marks today with a dot while its term is in session, and keeps it right past midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    // A Wednesday, a moment before midnight on this device.
+    vi.setSystemTime(new Date(2027, 1, 10, 23, 59, 50));
+    const marked = () =>
+      [...document.querySelectorAll("[data-today]")].map((d) => d.textContent);
+    try {
+      const { calendar } = await renderDemo();
+      await waitFor(() => expect(marked()).toEqual(["Wed"]));
+      // The dot alone tells it apart: its name looks like the other days'.
+      const names = [
+        ...(within(calendar).getByText("Mon").parentElement?.children ?? []),
+      ].filter((d) => d.textContent);
+      expect(names.map((d) => d.textContent)).toEqual([
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+      ]);
+      expect(new Set(names.map((d) => d.className)).size).toBe(1);
+      expect(names[0]).toHaveClass("emph-label");
+      expect(names.map((d) => d.childElementCount)).toEqual([0, 0, 1, 0, 0]);
+      // Left open into Thursday, with nothing pressed.
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(marked()).toEqual(["Thu"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("marks no day today while the term isn't in session", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // The summer after it.
+    vi.setSystemTime(new Date(2027, 6, 14, 12));
+    try {
+      const { calendar } = await renderDemo();
+      expect(within(calendar).getByText("Wed")).toBeInTheDocument();
+      expect(document.querySelector("[data-today]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows a tight travel pill for the demo's STAT400 → CMSC351 connection", async () => {
     const { calendar } = await renderDemo();
     await waitFor(() =>

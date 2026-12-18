@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bookmark, ChevronDown, Plus } from "lucide-react";
+import { Bookmark, ChevronDown } from "lucide-react";
 import {
   type ReactNode,
   useEffect,
@@ -9,16 +9,9 @@ import {
   useState,
 } from "react";
 import { COURSE_PALETTE } from "~/core/color";
-import { type FitContext, sectionToAdd } from "~/core/fit";
+import type { FitContext } from "~/core/fit";
 import type { NotOfferedMatch } from "~/core/history/offered";
-import type {
-  Course,
-  CourseCode,
-  CourseColor,
-  DeptCode,
-  SectionCode,
-  TermId,
-} from "~/core/schema";
+import type { Course, CourseColor, DeptCode, TermId } from "~/core/schema";
 // Not the ~/core/search barrel: it carries the text index, which loads
 // on its own (~/state/search-engine).
 import {
@@ -39,7 +32,6 @@ import {
 } from "~/core/search/summary";
 import { dotStyle } from "~/features/calendar/tint";
 import { openCourse } from "~/features/courses/actions";
-import { switchSection } from "~/features/schedule/actions";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { track } from "~/lib/analytics";
 import { TONE_TEXT } from "~/lib/emphasis";
@@ -72,8 +64,7 @@ import {
   filterWords,
   TOKEN_CHIP,
 } from "~/ui/filter-chips";
-import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
-import { ROW_GAP_PX, ROW_REVEAL } from "~/ui/list-row";
+import { ROW_GAP_PX, RowList } from "~/ui/list-row";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
 import { PHRASE_LINE_PX, PhraseLine } from "~/ui/phrase-line";
 import { RADIUS } from "~/ui/radius";
@@ -281,7 +272,7 @@ export function SearchPanel() {
           >
             <span
               data-testid="result-count"
-              className="tnum min-w-0 flex-1 overflow-hidden py-1 max-md:py-2"
+              className="tnum min-w-0 flex-1 overflow-hidden py-1.5 max-md:py-2.5"
             >
               <PhraseLine
                 phrases={[
@@ -295,7 +286,7 @@ export function SearchPanel() {
               <WithTooltip label="Turn every filter off">
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   className="text-muted"
                   aria-label="Clear filters"
                   onClick={() => setFilters(termId, NO_FILTERS)}
@@ -401,7 +392,7 @@ function SortMenu({
           type="button"
           aria-label={`Sort: ${SORT_NAMES[sort]}`}
           className={cn(
-            buttonVariants({ variant: "ghost", size: "xs" }),
+            buttonVariants({ variant: "ghost", size: "sm" }),
             // Its chevron ends on the panel's edge.
             "-mr-2 whitespace-nowrap px-2 text-muted",
           )}
@@ -498,7 +489,6 @@ function ResultList({
   const fit = useFitContext();
   const current = useCurrentPlan();
   const plan = current?.plan;
-  const canAdd = current !== null && !current.readOnly && fit !== null;
   const planetTerp = usePlanetTerp();
   const seats = useTermCatalog(useActiveTerm().termId)?.seats?.seats ?? null;
   /** Sorted by rating or seats, each row says its number. */
@@ -638,13 +628,7 @@ function ResultList({
       }
       onPointerLeave={() => setHoverCourse(null)}
     >
-      <div
-        style={{ height: tops[total] }}
-        className={GLIDE_GROUP}
-        data-divided=""
-      >
-        {/* Hover glides from result to result (~/ui/glide). */}
-        <GlideFill />
+      <RowList divided style={{ height: tops[total] }}>
         {courses.slice(first, last).map((course, i) => {
           const index = first + i;
           return (
@@ -654,11 +638,6 @@ function ResultList({
               top={tops[index] ?? 0}
               course={course}
               fit={fit}
-              add={
-                canAdd && !inPlan.get(course.code)
-                  ? (sectionToAdd(fit, course, seats)?.code ?? null)
-                  : null
-              }
               inPlan={inPlan.get(course.code) ?? null}
               color={colors?.[course.code] ?? COURSE_PALETTE[0]}
               sortNote={sortNote(course)}
@@ -693,7 +672,7 @@ function ResultList({
               />
             );
           })}
-      </div>
+      </RowList>
     </div>
   );
 }
@@ -706,7 +685,6 @@ function ResultRow({
   top,
   course,
   fit,
-  add,
   inPlan,
   color,
   sortNote,
@@ -719,8 +697,6 @@ function ResultRow({
   top: number;
   course: Course;
   fit: FitContext | null;
-  /** The section its plus adds; null where there's none to add. */
-  add: SectionCode | null;
   inPlan: "placed" | "bookmarked" | null;
   /** The schedule's color for it, once it's placed. */
   color: CourseColor;
@@ -733,6 +709,8 @@ function ResultRow({
   const genEds = [
     ...new Set(course.genEds.flatMap((g) => g.map((o) => o.code))),
   ];
+  // Nothing here adds it: you add a section, never a course, from its rows
+  // (docs/decisions.md, "Add sections, bookmark courses").
   // No tooltip: hovering a result shows its sections on the calendar, which
   // one would cover.
   return (
@@ -772,17 +750,12 @@ function ResultRow({
       className="absolute inset-x-0 cursor-pointer"
       style={{ top, minHeight: ROW_HEIGHT }}
       trail={
-        // Always as wide, so nothing in the row moves as its plus shows.
-        <span className="flex size-5 items-center justify-center text-muted">
-          {inPlan === "bookmarked" ? (
-            <>
-              <Bookmark size={14} fill="currentColor" aria-hidden="true" />
-              <span className="sr-only">Bookmarked</span>
-            </>
-          ) : add ? (
-            <QuickAdd course={course.code} section={add} />
-          ) : null}
-        </span>
+        inPlan === "bookmarked" ? (
+          <span className="flex size-5 items-center justify-center text-muted">
+            <Bookmark size={14} fill="currentColor" aria-hidden="true" />
+            <span className="sr-only">Bookmarked</span>
+          </span>
+        ) : undefined
       }
     />
   );
@@ -802,39 +775,6 @@ function OnSchedule({ color }: { color: CourseColor }) {
       />
       On your schedule
     </span>
-  );
-}
-
-/**
- * Under the mouse, a result's plus: adds the section that fits without
- * opening the course. An option in a listbox holds no buttons, so this is
- * the mouse's shortcut only: ↵ opens the course, whose first button adds it.
- */
-function QuickAdd({
-  course,
-  section,
-}: {
-  course: CourseCode;
-  section: SectionCode;
-}) {
-  return (
-    <WithTooltip label={`Add ${section}, which fits`} side="left">
-      <span
-        aria-hidden="true"
-        data-quick-add={course}
-        onClick={(e) => {
-          e.stopPropagation();
-          switchSection(course, section, "list");
-        }}
-        className={cn(
-          "flex size-6 shrink-0 items-center justify-center hover:text-fg pointer-coarse:hidden",
-          ROW_REVEAL,
-          RADIUS.control,
-        )}
-      >
-        <Plus size={16} />
-      </span>
-    </WithTooltip>
   );
 }
 
@@ -906,7 +846,9 @@ function summaryPhrases(
     case "some":
       return sectionCountWords(summary.sections, summary.fit).split(" · ");
     case "one": {
-      const words = summary.fit ? resultFitWords(summary.fit) : null;
+      const fits = summary.fit ? resultFitWords(summary.fit) : null;
+      // After a "·", as "none fit" is: no capital.
+      const words = fits && fits.charAt(0).toLowerCase() + fits.slice(1);
       const when = summary.when.split(" · ");
       if (!words || !summary.fit) return when;
       return [

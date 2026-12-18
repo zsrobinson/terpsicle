@@ -80,6 +80,15 @@ describe("Register tab", () => {
     expect(screen.getByTestId("checklist-ECON200-0101")).toHaveTextContent(
       /Backup 0201\s*·\s*Daniel Novak/,
     );
+    // The separator goes with the name, so a line that breaks between them
+    // never ends on it.
+    expect(
+      [
+        ...screen
+          .getByTestId("checklist-ECON200-0101")
+          .querySelectorAll("[data-phrase]"),
+      ].map((p) => p.textContent?.trim()),
+    ).toEqual(["Backup 0201", "· Daniel Novak"]);
     expect(
       screen.getByText(/Backups also fit your schedule\./),
     ).toBeInTheDocument();

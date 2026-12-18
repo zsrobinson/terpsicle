@@ -184,7 +184,11 @@ test("every control in course details' and Search's header bands has one size, a
     "[data-testid=sections] [data-section-header], [data-testid=sections] [data-glide-skip]",
   );
   expect(details.map((c) => c.role)).toContain("toggle");
-  expect(details.filter((c) => c.role !== "toggle").length).toBeGreaterThan(0);
+  // Its one jump, by name: the reviews under each instructor are words in
+  // their line, not a control in the band.
+  expect(
+    details.filter((c) => c.role !== "toggle").map((c) => c.words),
+  ).toEqual(["Grades ↓"]);
   check("CMSC131's sections", details);
 
   await page.goto("/schedule/search?demo=1&q=cmsc&openSeats=1");
@@ -198,6 +202,10 @@ test("every control in course details' and Search's header bands has one size, a
   const search = await headerControls(page, "[data-results-bar]");
   expect(search.length, "Clear filters and Sort").toBe(2);
   check("Search's results bar", search);
+  // Its jump and its menu look like course details' ones.
+  const jumps = [...details, ...search].filter((c) => c.role !== "toggle");
+  expect(jumps).toHaveLength(3);
+  check("jumps and menus across both", jumps);
 
   expect(found).toEqual([]);
 });

@@ -128,19 +128,19 @@ As built in `v3/hybrid-schedule-sheets`: the drawer is the courses sheet. Its st
 
 ### Search (page)
 - [x] **Search text with typed chips; `/`** — desktop: field, `/` — phone: the strip's Search, and the Tools menu — `search-panel.tsx:144` (390 ✓ 360 ✓)
-- [x] **Filter chips: GenEds, Credits, Level, Fits my plan, Open seats; Clear; drop one or all filters** — both — `filter-chips.tsx`, `search-panel.tsx:216, 762` (390 ✓ 360 ✓)
+- [x] **Filters: Fits my schedule and Gen-eds as chips; Open seats, Credits and Level in the Filters menu; Clear; drop one or all filters** — both (menus are sheets on a phone) — `filter-chips.tsx`, `search-panel.tsx` (390 ✓ 360 ✓)
 - [ ] **Sort** — both (sheet on a phone) — `search-panel.tsx:251`
-- [x] **Example queries; open a result; In plan / Bookmarked; sort note** — both — `search-panel.tsx:404-733` (390 ✓ 360 ✓)
+- [x] **What the box takes, before a search; open a result; On your schedule; sort note** — both — `search-panel.tsx` (390 ✓ 360 ✓)
 
 ### Course page (`/schedule/course/$code`)
 - [x] **Back** — both — `sidebar.tsx:124` (390 ✓ 360 ✓)
-- [ ] **Color dot; More about this course; cross-listed links; Usually offered (a Terpsicle estimate)** — both — `header.tsx`, `about.tsx`, `offering.tsx`
-- [ ] **Bookmark, Remove, Bookmark instead** — both — `header.tsx:177`
-- [ ] **Course chat ("Join CMSC351 chat")** — both: the header's chat button and the row — `header.tsx:146`
+- [ ] **Color dot; Show more of the description; cross-listed links; Offered (a Terpsicle estimate)** — both — `header.tsx`, `description.tsx`, `facts.tsx`, `offering.tsx`
+- [ ] **Bookmark, Remove, Bookmark instead** — both — `schedule-course.tsx`
+- [ ] **Course chat ("Join CMSC351 chat")** — both, under the course's actions, on a shared schedule too — `schedule-course.tsx`, `chat/course-entry.tsx`
 - [ ] **Sections: Testudo's fields verbatim, seats as of the fetch time, Only fits, Show every section, instructor groups** — both — `sections.tsx`
 - [ ] **Add, Switch, Remove a section** — both — `sections.tsx:575`
 - [ ] **Section summary and seat detail** — desktop: tooltip — phone: in the row's words (seats as Testudo prints them) — `sections.tsx:497`
-- [ ] **Watch for a seat / stop; signed-out sign-in** — both — `seat-bell.tsx`
+- [ ] **Watch for a seat / stop; signed-out sign-in; Copy section number** — desktop: on the row, on hover or focus — phone: a tap on the row opens them — `sections.tsx`, `section-sheet.tsx`, `seat-bell.tsx`
 - [ ] **Reviews: per instructor, labelled "From PlanetTerp, not UMD", Reviews page or PlanetTerp ↗** — both — `course-details/reviews.tsx`, `reviews-preview-sheet.tsx`
 - [ ] **Grades: whose grades, bars, Shades; segment counts** — desktop: tooltip — phone: in the bar's text alternative and a tap — `grades.tsx`
 - [ ] **Deep links `?tab=`** — both — `course-details.tsx:96`

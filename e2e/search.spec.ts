@@ -63,7 +63,10 @@ const chipFits = (page: Page) =>
       const box = chip.getBoundingClientRect();
       const range = document.createRange();
       if (face) range.selectNodeContents(face);
-      const contents = face ? range.getBoundingClientRect() : null;
+      // Filters at rest is its icon alone.
+      const contents = face
+        ? range.getBoundingClientRect()
+        : chip.querySelector(":scope > svg")?.getBoundingClientRect();
       const inner = [
         style.paddingLeft,
         style.paddingRight,
@@ -383,7 +386,8 @@ test.describe("desktop", () => {
     await page.keyboard.press("/");
     await searchBox(page).fill("cmsc");
     await expect(results(page)).toBeVisible();
-    const before = (await chipFits(page)).slice(0, 2);
+    const before = await chipFits(page);
+    expect(before).toHaveLength(3);
     // Only the pixels medium words take over regular ones, in the page's
     // font (Geist's 3px; more in the fallback a first visit can draw).
     for (const chip of before)
@@ -398,7 +402,7 @@ test.describe("desktop", () => {
     await expect(picked.locator(":scope > :not([aria-hidden])")).toHaveText(
       "DSSP",
     );
-    for (const chip of (await chipFits(page)).slice(0, 2))
+    for (const chip of await chipFits(page))
       expect(chip.slack, chip.name).toBeLessThanOrEqual(chip.medium + 1);
   });
 
@@ -419,6 +423,9 @@ test.describe("desktop", () => {
         return {
           row: Math.round(row.getBoundingClientRect().height),
           results: Math.round(count.getBoundingClientRect().top),
+          first: Math.round(
+            document.querySelector("#search-results [role='option']")
+              .getBoundingClientRect().top),
           genEds: Math.round(chips[1].getBoundingClientRect().width),
         };
       })()`);
@@ -445,21 +452,34 @@ test.describe("desktop", () => {
       .toBe(true);
   });
 
-  // The count's line can wrap beside Sort, and a pick can take a line off
-  // it: the bar keeps its height until the menu closes.
-  test("the results don't move under the open Filters menu", async ({
+  // At the 320px sidebar "75 courses · 3 not offered this term" takes two
+  // lines beside Sort, and "2 credits" brings it to one: the bar keeps its
+  // height until the menu closes, so the first result never rises beside
+  // the open menu.
+  test("the results don't move under the open Filters menu when the count loses a line", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.getByRole("separator", { name: "Sidebar width" }).focus();
+    await page.keyboard.press("Home");
     await page.keyboard.press("/");
     await searchBox(page).fill("CMSC");
     await expect(results(page)).toBeVisible();
+    const count = page.getByTestId("result-count");
     const first = results(page).getByRole("option").first();
     const top = async () => Math.round((await first.boundingBox())?.y ?? -1);
-    const before = await top();
+    const lines = async () =>
+      // Its 6px above and below, then 16px lines.
+      Math.round((((await count.boundingBox())?.height ?? 0) - 12) / 16);
+    const before = { top: await top(), lines: await lines() };
+    expect(before.lines, "the count takes two lines to begin with").toBe(2);
     await page.getByRole("button", { name: "Filters" }).click();
     await page.getByRole("menuitemcheckbox", { name: "2 credits" }).click();
-    await expect(page.getByTestId("result-count")).toContainText("2 credits");
-    expect(await top(), "the first result, menu open").toBe(before);
+    await expect(count).toHaveText(/^\d+ courses?\s*· 2 credits$/);
+    expect(await top(), "the first result, menu open").toBe(before.top);
+    await page.keyboard.press("Escape");
+    // Closed, the bar takes the count's one line.
+    await expect.poll(top).toBeLessThan(before.top);
   });
 
   // Sort and Clear filters keep to the count's line at every width. Where
