@@ -4,7 +4,6 @@ import { cn } from "cn";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppBar } from "~/components/app-bar";
-import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { SidebarResizeHandle } from "~/components/workbench/sidebar-resize";
 import {
@@ -43,7 +42,6 @@ import {
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
 import { CourseFinder } from "./course-finder";
-import { JoinButton } from "./join-button";
 import { useLiveList } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import {
@@ -378,7 +376,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           {noClasses ? (
             <div className="m-auto px-4 py-8">
-              <NoClasses onFind={findCourse} />
+              <NoClasses />
             </div>
           ) : failed ? (
             <ClassesFailed />
@@ -395,26 +393,28 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
 /**
  * Chat's first visit, with no classes in a main plan this term yet
  * (docs/PRODUCT-MODEL.md §3, `/chat`): your rooms come from your schedule,
- * so that's the filled way in, and finding any course's room is the outline
- * one beside it.
+ * so that's the filled way in. On a phone, finding any course's room is the
+ * outline one under it; a desktop has the finder on screen in the list.
  */
-function NoClasses({ onFind }: { onFind: () => void }) {
+function NoClasses({ onFind }: { onFind?: () => void }) {
   return (
     <EmptyState
       mark={<Mark id="chat" size={40} />}
       title="Your rooms come from your schedule"
       line="Add classes to a schedule in Schedule, or find any course to open its room."
       primary={{
-        label: <IntegrationLabel product="schedule" />,
+        label: "Open Schedule",
         hint: "Add classes to a schedule",
         to: SCHEDULE_PATH,
       }}
-      secondary={{
-        label: "Find a course",
-        icon: <Search aria-hidden="true" />,
-        hint: "Search every course this term",
-        onClick: onFind,
-      }}
+      secondary={
+        onFind && {
+          label: "Find a course",
+          icon: <Search aria-hidden="true" />,
+          hint: "Search every course this term",
+          onClick: onFind,
+        }
+      }
     />
   );
 }
@@ -551,7 +551,6 @@ function CourseRoom({
         roomState={roomState}
         compact={mobile}
         back={backToList}
-        join={<JoinButton courseCode={courseCode} />}
         onMessageShown={onMessageShown}
         onSeen={onSeen}
         onReconnect={onReconnect}

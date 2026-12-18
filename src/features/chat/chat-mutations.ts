@@ -15,6 +15,7 @@ import {
   updateUnread,
   useChatHome,
 } from "./chat-home";
+import { chatKeys } from "./queries";
 import { chatUnreadQuery } from "./unread-query";
 
 // Joining, leaving and muting from Chat (V2.md §8.6), as mutations over
@@ -139,8 +140,11 @@ export function unfollowMutation() {
           ),
         ]);
     },
-    onSettled: (_data, _error, { termId }, _context, { client }) =>
-      settleUnread(client, termId, followKey),
+    onSettled: (_data, _error, { termId }, _context, { client }) => {
+      // A room's joins say you're in it (`useJoined`): they're asked again.
+      void client.invalidateQueries({ queryKey: chatKeys.joins });
+      settleUnread(client, termId, followKey);
+    },
   });
 }
 

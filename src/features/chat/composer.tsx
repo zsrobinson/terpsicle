@@ -71,6 +71,7 @@ export function Composer({
   typing = "",
   replyingTo = null,
   onCancelReply,
+  focusFirst = false,
 }: {
   placeholder: string;
   /** The field's accessible name: "Message CMSC351 · everyone". */
@@ -95,6 +96,8 @@ export function Composer({
   replyingTo?: { id: string; name: string } | null;
   /** × or Esc on "Replying to": the next send answers nothing. */
   onCancelReply?: () => void;
+  /** Starts in the field: you've just joined, to write. */
+  focusFirst?: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const [caret, setCaret] = useState(0);
@@ -125,6 +128,10 @@ export function Composer({
   useEffect(() => {
     if (replyId) field.current?.focus();
   }, [replyId]);
+
+  useEffect(() => {
+    if (focusFirst) field.current?.focus();
+  }, [focusFirst]);
 
   if (disabledReason)
     return (

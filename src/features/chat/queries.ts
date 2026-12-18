@@ -26,6 +26,8 @@ import { chatUnreadQuery } from "./unread-query";
  * unread counts are ./unread-query's, which Home reads too.
  */
 export const chatKeys = {
+  /** Every room's joins. */
+  joins: ["chat", "joins"] as const,
   latest: (termId: TermId, courseCode: CourseCode) =>
     ["chat", "latest", termId, courseCode] as const,
   synced: ["chat", "synced"] as const,
@@ -152,7 +154,7 @@ export function chatSyncedQuery() {
 /** A room's joins, for its timeline's grouped lines. Asked again as you come back to the tab. */
 export function roomJoinsQuery(room: Room) {
   return queryOptions({
-    queryKey: ["chat", "joins", room.id],
+    queryKey: [...chatKeys.joins, room.id],
     queryFn: async (): Promise<readonly Join[]> => {
       const result = await chatApi.joins({
         termId: room.termId,

@@ -59,8 +59,9 @@ import { Skeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { isMuted, useChatHome, useChatUnread } from "./chat-home";
-import { Composer, ComposerSkeleton } from "./composer";
+import { Allowed, Composer, ComposerSkeleton } from "./composer";
 import { announceHelpLineOnce } from "./help-line";
+import { JoinBar, useJoined } from "./join-bar";
 import { type MessageActions, MessageRow } from "./message-row";
 import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
@@ -164,7 +165,6 @@ export function RoomView({
   roomState,
   compact,
   back,
-  join,
   onMessageShown,
   onSeen,
   onReconnect,
@@ -181,8 +181,6 @@ export function RoomView({
   compact: boolean;
   /** On a phone, back from the room to the list. */
   back: BackTo;
-  /** Join, for a course you opened but haven't joined (it renders nothing otherwise). */
-  join?: ReactNode;
   /** The link's message was shown (or couldn't be): it can leave the address. */
   onMessageShown: () => void;
   /** You've seen the room's newest message. */
@@ -224,6 +222,13 @@ export function RoomView({
   const [cards, setCards] = useState<HTMLDivElement | null>(null);
   // Who joined, as grouped lines between the messages (the owner, 2026-09-29).
   const joins = useQuery({ ...roomJoinsQuery(room), enabled: readable });
+  const joined = useJoined(
+    courseCode,
+    joins,
+    conversation?.you?.directoryId ?? null,
+  );
+  // Joining puts you in the field, where the bar was.
+  const [justJoined, setJustJoined] = useState(false);
   const queryClient = useQueryClient();
 
   // The list's second line follows the room while it's open.
@@ -379,14 +384,11 @@ export function RoomView({
           )
         }
         actions={
-          <>
-            {join}
-            <RoomMenu
-              courseCode={courseCode}
-              room={room}
-              onAllowed={() => setAllowedOpen(true)}
-            />
-          </>
+          <RoomMenu
+            courseCode={courseCode}
+            room={room}
+            onAllowed={() => setAllowedOpen(true)}
+          />
         }
       />
 
@@ -416,7 +418,8 @@ export function RoomView({
           helpFor={helpFor}
           now={now}
           joins={joins.data ?? []}
-          writable={roomState.writable}
+          writable={roomState.writable && joined === true}
+          reading={joined === false}
           actions={actions}
           onLoadOlder={() => session?.loadOlder(room.id)}
           onSeen={onSeen}
@@ -439,42 +442,59 @@ export function RoomView({
             {drawn && rulesSeen.seen === false && !disabledReason ? (
               <PostingHere onClose={rulesSeen.markSeen} />
             ) : null}
-            <PushAskCard moment="chat-post" className="mx-4 mb-2" />
+            {joined ? (
+              <PushAskCard moment="chat-post" className="mx-4 mb-2" />
+            ) : null}
           </div>
           <div className={cn("shrink-0", COLUMN)}>
-            <Composer
-              key={room.id}
-              label={`Message ${room.label}`}
-              // A phone's header names the course: the room's own name is
-              // enough, and stays one line at large text.
-              placeholder={`Message ${compact ? room.name : room.label}`}
-              replyingTo={replyingTo}
-              onCancelReply={() => setReplying(null)}
-              disabledReason={disabledReason}
-              typing={typingWords(typists.map((t) => t.name))}
-              onTyping={() => session?.typing(room.id)}
-              allowedOpen={allowedOpen}
-              onAllowedOpenChange={setAllowedOpen}
-              toastsAbove={cards}
-              loadMembers={() =>
-                mentionable(queryClient, room, conversation?.you?.directoryId)
-              }
-              onSend={(text) => {
-                // Sending clears "Replying to".
-                setReplying(null);
-                void session
-                  ?.send(room.id, text, replyingTo?.id ?? null)
-                  .then((result) => {
-                    if (!result.ok && result.code === "old-client")
-                      noteToast(chatErrorWords(result.code), { reload: true });
-                    // You've posted here: the note has done its job, like "Got it".
-                    if (result.ok && rulesSeen.seen === false)
-                      rulesSeen.markSeen();
-                    if (result.ok && result.message)
-                      setAskWhenUp(result.message.id);
-                  });
-              }}
-            />
+            {joined === null ? (
+              <ComposerSkeleton />
+            ) : !joined ? (
+              <JoinBar
+                courseCode={courseCode}
+                label={room.label}
+                onJoin={() => setJustJoined(true)}
+              >
+                <Allowed open={allowedOpen} onOpenChange={setAllowedOpen} />
+              </JoinBar>
+            ) : (
+              <Composer
+                key={room.id}
+                focusFirst={justJoined}
+                label={`Message ${room.label}`}
+                // A phone's header names the course: the room's own name is
+                // enough, and stays one line at large text.
+                placeholder={`Message ${compact ? room.name : room.label}`}
+                replyingTo={replyingTo}
+                onCancelReply={() => setReplying(null)}
+                disabledReason={disabledReason}
+                typing={typingWords(typists.map((t) => t.name))}
+                onTyping={() => session?.typing(room.id)}
+                allowedOpen={allowedOpen}
+                onAllowedOpenChange={setAllowedOpen}
+                toastsAbove={cards}
+                loadMembers={() =>
+                  mentionable(queryClient, room, conversation?.you?.directoryId)
+                }
+                onSend={(text) => {
+                  // Sending clears "Replying to".
+                  setReplying(null);
+                  void session
+                    ?.send(room.id, text, replyingTo?.id ?? null)
+                    .then((result) => {
+                      if (!result.ok && result.code === "old-client")
+                        noteToast(chatErrorWords(result.code), {
+                          reload: true,
+                        });
+                      // You've posted here: the note has done its job, like "Got it".
+                      if (result.ok && rulesSeen.seen === false)
+                        rulesSeen.markSeen();
+                      if (result.ok && result.message)
+                        setAskWhenUp(result.message.id);
+                    });
+                }}
+              />
+            )}
           </div>
         </>
       ) : null}
@@ -549,7 +569,7 @@ function PostingHere({ onClose }: { onClose: () => void }) {
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="text-balance">{first}</p>
+        <p>{first}</p>
         {rest.map((rule) => (
           <p key={rule} className="text-pretty text-muted text-xs">
             {rule}
@@ -675,6 +695,7 @@ function Messages({
   now,
   joins,
   writable,
+  reading,
   actions,
   onLoadOlder,
   onSeen,
@@ -693,7 +714,10 @@ function Messages({
   now: number;
   /** Who joined the room, placed between its messages. */
   joins: Parameters<typeof joinGroups>[0];
+  /** You can write here: react, reply and edit. */
   writable: boolean;
+  /** You haven't joined: you can only read. */
+  reading: boolean;
   actions: MessageActions;
   onLoadOlder: () => void;
   onSeen: () => void;
@@ -866,7 +890,17 @@ function Messages({
           {!loaded ? (
             <MessagesSkeleton />
           ) : rows.length === 0 ? (
-            <NoMessages joins={joins} you={youId} writable={writable} />
+            <NoMessages
+              joins={joins}
+              you={youId}
+              next={
+                writable
+                  ? "Ask the first question, or just say hi."
+                  : reading
+                    ? "Join to ask the first question."
+                    : null
+              }
+            />
           ) : (
             rows.map((item, i) => {
               const prev = rows[i - 1];
@@ -1001,11 +1035,12 @@ function useHelpLineAnnouncement(id: ChatMessageId | null): string {
 function NoMessages({
   joins,
   you,
-  writable,
+  next,
 }: {
   joins: Parameters<typeof joinGroups>[0];
   you: string | null;
-  writable: boolean;
+  /** What you can do about it, if anything. */
+  next: string | null;
 }) {
   const people = joins.map((j) => j.author);
   return (
@@ -1024,7 +1059,7 @@ function NoMessages({
               {". "}
             </>
           ) : null}
-          {writable ? "Ask the first question, or just say hi." : null}
+          {next}
         </>
       }
     />

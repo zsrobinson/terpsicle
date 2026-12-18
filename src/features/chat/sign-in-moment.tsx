@@ -1,4 +1,3 @@
-import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { SCHEDULE_PATH } from "~/core/routing";
 import type { CourseCode } from "~/core/schema";
@@ -52,7 +51,7 @@ export function ChatClosed() {
         title="Chat isn't open yet"
         line="When it is, you'll talk with the people in your classes here, in rooms for each course and section."
         primary={{
-          label: <IntegrationLabel product="schedule" />,
+          label: "Open Schedule",
           hint: "Plan your classes",
           to: SCHEDULE_PATH,
         }}
