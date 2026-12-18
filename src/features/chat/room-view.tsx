@@ -878,7 +878,7 @@ function Messages({
             COLUMN,
           )}
         >
-          {more ? (
+          {loaded && more ? (
             <div className="flex justify-center py-2">
               <WithTooltip label="Show earlier messages">
                 <Button variant="ghost" size="sm" onClick={onLoadOlder}>
@@ -966,7 +966,7 @@ function Messages({
               );
             })
           )}
-          {rows.length > 0
+          {loaded && rows.length > 0
             ? (joinsBefore.get(null) ?? []).map((g) => (
                 <JoinLine key={g.at} group={g} you={youId} nowIso={nowIso} />
               ))
