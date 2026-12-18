@@ -137,16 +137,25 @@ const HOME_GLIDE_ITEMS = "[data-glide-item][data-row-target]";
  */
 export function HomeList({
   label,
+  divided = true,
   children,
 }: {
   label: string;
+  /** False for Today's classes, whose walks join two rows a hairline would part. */
+  divided?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={GLIDE_GROUP}>
       <GlideFill items={HOME_GLIDE_ITEMS} />
       {/* The group's own fill, which skips what isn't a target, not the list's. */}
-      <RowList as="ul" aria-label={label} edge="column" divided glide={false}>
+      <RowList
+        as="ul"
+        aria-label={label}
+        edge="column"
+        divided={divided}
+        glide={false}
+      >
         {children}
       </RowList>
     </div>

@@ -219,7 +219,9 @@ function ClassList({
   titles: Titles;
 }) {
   return (
-    <HomeList label={label}>
+    // Undivided: a walk sits between the two classes it joins, and
+    // hairlines on either side of it read as three things, not one day.
+    <HomeList label={label} divided={false}>
       {classes.map((c, i) => {
         const status = statusOf(c, i, classes);
         const walkFirst =
