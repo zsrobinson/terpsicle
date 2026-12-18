@@ -136,7 +136,7 @@ On a phone's hardware keyboard the same; the drawer opens to half. The shortcut 
 
 ### 2.5 Account and settings
 
-**One account control, last in the bar, at every size.** Signed in: your initials in a circle. Signed out: a labeled "Sign in" button (outline, never filled) that goes to `/signin`, with a "More" (⋯) menu beside it for the rest, as today where sign-in is off.
+**One account control, last in the bar, at every size.** Signed in: your initials in a circle. Signed out: a labeled "Sign in" button (outline, never filled; its icon alone under 431px, quiet like the bar's other icons) that goes to `/signin`, with a "More" (⋯) menu beside it for the rest, as today where sign-in is off.
 
 **The account menu** (the kit's `ActionMenu`: a menu from `md`, a sheet below), top to bottom:
 
