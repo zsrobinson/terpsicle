@@ -136,6 +136,8 @@ test.describe("old-style URLs redirect to their routes, replacing the entry", ()
   test("/schedule/travel and /schedule/blocks go where they moved, params kept", async ({
     page,
   }) => {
+    // Two cold loads of the scheduler in one test.
+    test.setTimeout(60_000);
     await page.goto("/privacy");
     for (const [old, now] of [
       ["travel", "problems"],
