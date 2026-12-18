@@ -211,8 +211,14 @@ export function WeekFrame({
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
   const measured = useOverlayRoom(overlayBox);
-  const held = holdOverlayRoom ? Math.max(measured, ONE_LINE_ROOM) : measured;
-  const reserved = held > 0 ? Math.max(0, held - HEADER_GROWTH) : 0;
+  // The hint floats over the grid's foot and holds no room above it: the
+  // week starts right under the day names, hint or none (owner, 2026-12-09:
+  // "why did fixing the jumping with the status bar mean that instead we
+  // have permanent whitespace above the schedule"). Its room is at the end
+  // of what scrolls instead, so the last hour can scroll clear of it.
+  void holdOverlayRoom;
+  const reserved = 0;
+  const overlayRoom = measured;
   // Fitted to the plan's hours, never to a ghost's beyond them.
   const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
@@ -386,8 +392,12 @@ export function WeekFrame({
               </div>
             ) : null}
           </div>
-          {bottomInset > 0 ? (
-            <div aria-hidden="true" style={{ height: bottomInset }} />
+          {bottomInset + overlayRoom > 0 ? (
+            <div
+              aria-hidden="true"
+              data-overlay-room=""
+              style={{ height: bottomInset + overlayRoom }}
+            />
           ) : null}
           {/* The strip's room at the end of what scrolls, so the last hour
               can scroll clear of it: an unseen copy, its own height. */}
@@ -417,9 +427,9 @@ export function WeekFrame({
             ref={setOverlayBox}
             className="pointer-events-none absolute inset-x-2 z-20 flex justify-center"
             style={{
-              // Over the day row's bottom (z-20 over its z-10), by the
-              // 14px the row grew: the hint sits where it always did.
-              top: DAY_HEADER_HEIGHT - HEADER_GROWTH + OVERLAY_GAP,
+              // Over the grid's foot, above a bottom strip or a phone's
+              // drawer.
+              bottom: OVERLAY_GAP + bottomTaken + bottomInset,
               paddingLeft: GUTTER_WIDTH,
             }}
           >

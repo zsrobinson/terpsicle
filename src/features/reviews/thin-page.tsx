@@ -123,8 +123,8 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
   }, []);
   const most = data.mostReviewed.slice(0, MOST_SHOWN);
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg">
-      <div className="sticky top-0 z-20 bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
+      <div className="sticky top-0 z-20 bg-bg md:bg-chrome">
         <SiteHeader />
       </div>
       <ProductPage width="reading" className="gap-6">

@@ -26,7 +26,7 @@ import {
  * (that's the save dot), so it keeps its glyph and word.
  */
 export const SYNC_SLOT_CLASS =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-2xl px-2.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-muted text-xs transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
 
 /**
  * What the slot shows: a 15px glyph, then its word from 1280px. Narrower,
@@ -375,7 +375,7 @@ export function ProblemsStatus({
             // The count's own box, its glyph's place: as wide as its slot,
             // which holds the width of the count it stands for (the frame
             // snapshot's), so the count lands where this was.
-            className="flex h-7 w-full min-w-0 max-w-full items-center gap-1.5 rounded-2xl px-2.5 outline-hidden [grid-area:1/1] hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 max-[400px]:gap-1 max-[400px]:px-2"
+            className="flex h-7 w-full min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2.5 outline-hidden [grid-area:1/1] hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 max-[400px]:gap-1 max-[400px]:px-2"
           >
             {/* Its room held empty, no shimmer: the count arrives in one
                 frame, drawn with its fill (review round 13). */}

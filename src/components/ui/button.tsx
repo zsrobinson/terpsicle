@@ -11,7 +11,7 @@ import { HapticTap } from "./haptic";
 // is Rhea's `muted` surface (here `muted` is the gray text color), and
 // `text-sm` is a control's size (the type scale in styles.css).
 const buttonVariants = cva(
-  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-2xl border border-transparent bg-clip-padding text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {

@@ -204,7 +204,7 @@ export function AppBar({
         // A pixel over the rule at its foot, so its 28px controls sit on
         // whole pixels, 10px from its top (review round 9: 9.5px, and
         // blurred edges).
-        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center overflow-x-clip border-hairline border-b pt-[calc(var(--safe-top)+1px)]",
+        "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center overflow-x-clip border-hairline border-b pt-[calc(var(--safe-top)+1px)] md:border-b-transparent",
         borderOnScroll && !scrolled && "border-b-transparent",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",

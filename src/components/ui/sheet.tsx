@@ -250,7 +250,7 @@ function Grabber({
         aria-label={label}
         data-slot="sheet-grabber"
         onClick={onStep}
-        className="relative mx-auto flex h-6 w-28 shrink-0 items-center justify-center rounded-2xl"
+        className="relative mx-auto flex h-6 w-28 shrink-0 items-center justify-center rounded-lg"
       >
         {bar}
         {/* A tap that steps a detent ticks; the drag that ends on one can't. */}

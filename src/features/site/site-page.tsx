@@ -30,7 +30,7 @@ export function SitePage({
   notFound?: boolean;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg">
+    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
       <SiteHeader notFound={notFound} />
       <ProductPage width={layout}>{children}</ProductPage>
     </div>

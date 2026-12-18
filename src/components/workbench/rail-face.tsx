@@ -102,7 +102,7 @@ export function CountBadge({
     <span
       aria-hidden="true"
       className={cn(
-        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-2xl px-1 text-center font-mono text-2xs leading-[15px]",
+        "tnum absolute top-1 right-1.5 min-w-[15px] rounded-md px-1 text-center font-mono text-2xs leading-[15px]",
         COUNT_TONE[tone],
         className,
       )}

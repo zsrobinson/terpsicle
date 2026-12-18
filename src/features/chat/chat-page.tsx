@@ -102,7 +102,7 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
       // or rubber-bands, only its panes do (styles.css).
       data-app-shell={fitted ? "" : undefined}
       className={cn(
-        "flex flex-col bg-bg text-fg",
+        "flex flex-col bg-bg text-fg md:bg-chrome",
         // The app's panes scroll inside; the front door scrolls as a page.
         fitted ? "h-dvh" : "min-h-dvh",
       )}

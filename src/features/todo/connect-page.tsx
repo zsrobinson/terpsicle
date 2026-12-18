@@ -211,7 +211,7 @@ export function ConnectPage() {
   // rule 12), and sign-in comes back here.
   if (status === "signed-out")
     return (
-      <div className="flex min-h-dvh flex-col bg-bg text-fg">
+      <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
         <SiteHeader />
         <SignedOutPage
           product="todo"

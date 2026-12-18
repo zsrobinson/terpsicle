@@ -17,7 +17,7 @@ export const RADIUS = {
    * control the kit's components can't draw: a calendar's resize grip, a
    * map's label. A real button is the kit's `Button`.
    */
-  control: "rounded-2xl",
+  control: "rounded-lg",
   /**
    * R2: every row of a list and every item of a menu or select, one line or
    * several: 10px (`rounded-lg`). One corner for all of them, so lists side

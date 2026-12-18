@@ -61,6 +61,8 @@
     "Geist Mono Fallback Liberation", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-bg: var(--bg);
+  /* The frame behind the sheet: the bar and the rail sit on it (DESIGN §7). */
+  --color-chrome: var(--chrome);
   --color-panel: var(--panel);
   --color-band: var(--band);
   --color-band-soft: var(--band-soft);
@@ -279,22 +281,25 @@
 }
 
 /*
- * Rhea's corners: one base radius (10px) and steps around it, as the shell's
- * base-rhea components use them. Controls are `rounded-2xl` or pills, cards
- * `rounded-[min(var(--radius-4xl),24px)]`, small chips `rounded-md`.
+ * Corners (docs/DESIGN.md §7, "Shape"): a 4px ladder. What a corner is comes
+ * from its role (src/components/ui/radius.ts), never from taste:
+ * 4 marks, 6 blocks and tags, 8 controls and rows, 12 cards and popups,
+ * 16 dialogs and sheets. A container is its rows' corner plus its padding
+ * (8 + 4 = 12). Only what is round by nature (avatars, dots, switches) is
+ * `rounded-full`.
  */
 @theme {
-  --radius-xs: calc(var(--radius) * 0.4);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.5rem;
 }
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
 }
 
 /*
@@ -352,6 +357,7 @@
    * do; panels and bands are a gray step down.
    */
   --bg: #fffcf0; /* paper */
+  --chrome: #f2f0e5; /* base-50 */
   --panel: #f2f0e5; /* base-50 */
   /*
    * The section band in the workbench sidebars (SECTION_BAND): panel's step
@@ -502,6 +508,7 @@
 .dark {
   color-scheme: dark;
   --bg: #100f0f; /* black */
+  --chrome: #1c1b1a; /* base-950: the frame is a step up from the sheet's black */
   --panel: #1c1b1a; /* base-950 */
   /*
    * A step past panel and raised (both base-950 here), so the band shows in
@@ -629,33 +636,33 @@
  *   green   green + cyan (60/40)    pink    magenta
  */
 :root {
-  --course-orange-bg: #ffd1bb;
-  --course-orange-ring: #f4ae8c;
+  --course-orange-bg: #fee1d3;
+  --course-orange-ring: #fac5ac;
   --course-orange-fg: #40200d;
   --course-orange-border: #cb6120;
   --course-orange-dot: #cb6120;
-  --course-amber-bg: #eedc9c;
-  --course-amber-ring: #d4c178;
+  --course-amber-bg: #f2e8c3;
+  --course-amber-ring: #e1d39e;
   --course-amber-fg: #2e2604; /* past 900, so a 70% line clears 4.5:1 */
   --course-amber-border: #ad9112;
   --course-amber-dot: #ad9112;
-  --course-green-bg: #beebb6;
-  --course-green-ring: #a0d197;
+  --course-green-bg: #d7f1d2;
+  --course-green-ring: #badfb4;
   --course-green-fg: #1e2e1a;
   --course-green-border: #609257;
   --course-green-dot: #609257;
-  --course-blue-bg: #ade6ff;
-  --course-blue-ring: #7acef0;
+  --course-blue-bg: #caefff;
+  --course-blue-ring: #a1ddf6;
   --course-blue-fg: #122a35;
   --course-blue-border: #2f83a2;
   --course-blue-dot: #2f83a2;
-  --course-violet-bg: #dad7ff;
-  --course-violet-ring: #beb7fb;
+  --course-violet-bg: #e6e5fe;
+  --course-violet-ring: #d0ccff;
   --course-violet-fg: #241d39;
   --course-violet-border: #6e60b5;
   --course-violet-dot: #6e60b5;
-  --course-pink-bg: #ffcbe3;
-  --course-pink-ring: #f0a8ca;
+  --course-pink-bg: #ffddec;
+  --course-pink-ring: #f7c0d9;
   --course-pink-fg: #39172b;
   --course-pink-border: #b74583;
   --course-pink-dot: #b74583;

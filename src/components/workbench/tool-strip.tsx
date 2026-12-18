@@ -124,7 +124,7 @@ function useInView(current: boolean) {
 }
 
 const ITEM =
-  "group relative flex min-h-11 min-w-11 shrink-0 select-none items-center justify-center rounded-2xl outline-offset-[-2px] [-webkit-tap-highlight-color:transparent]";
+  "group relative flex min-h-11 min-w-11 shrink-0 select-none items-center justify-center rounded-full outline-offset-[-2px] [-webkit-tap-highlight-color:transparent]";
 
 export function ToolStripItem({
   icon: Icon,

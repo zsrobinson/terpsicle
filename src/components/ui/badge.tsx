@@ -12,7 +12,7 @@ export function Badge({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="badge"
       className={cn(
-        "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-2xl border border-transparent bg-hover px-2 py-0.5 font-medium text-xs [&>svg]:pointer-events-none [&>svg]:size-3!",
+        "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-md border border-transparent bg-hover px-2 py-0.5 font-medium text-xs [&>svg]:pointer-events-none [&>svg]:size-3!",
         className,
       )}
       {...props}

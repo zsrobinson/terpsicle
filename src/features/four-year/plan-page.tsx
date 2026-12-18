@@ -244,7 +244,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           <Shortcuts nav={nav} />
           {/* A reading page (docs/PRODUCT-MODEL.md §3): its steps, one
               column, and no canvas until they're done. */}
-          <div className="flex min-h-dvh flex-col bg-bg text-fg">
+          <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
             <SiteHeader />
             <ProductPage width="reading">{view}</ProductPage>
           </div>
@@ -436,7 +436,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
         // The first visit, and the moment before the plans are read, are
         // a page like Todo's front door: the app's width, for the example
         // plan under the two ways in, and the site's footer.
-        <div className="flex min-h-dvh flex-col bg-bg text-fg">
+        <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
           <SiteHeader />
           {/* The footer once it's known to stay: drawn while the plans
               were read, it sat at the window's bottom, then went as the

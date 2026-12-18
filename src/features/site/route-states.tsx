@@ -102,7 +102,7 @@ function Frame({
 }) {
   return (
     <TooltipProvider>
-      <div className="flex min-h-dvh flex-col bg-bg text-fg">
+      <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
         {placeholder ? (
           <>
             <div inert aria-hidden="true" data-slot="bar-placeholder">
