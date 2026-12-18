@@ -1114,6 +1114,9 @@ export function watchFocus(): void {
     if (!el || el === document.body || seen.has(el))
       return { left, done: true };
     seen.add(el);
+    // A dialog's edge (Base UI's), which hands focus on round its inside.
+    if (el.hasAttribute("data-base-ui-focus-guard"))
+      return { left, done: false };
     const row = el instanceof HTMLElement ? rowOf(el) : null;
     const reads: Read[] = [];
     const read = (on: Where, of: Element) => {
@@ -1129,9 +1132,14 @@ export function watchFocus(): void {
     for (const part of el.querySelectorAll("*")) read("inside", part);
     // A field drawn by what's beside it (a file's drop area).
     if (el.nextElementSibling) read("around", el.nextElementSibling);
-    const box = el.getBoundingClientRect();
+    // A file field is drawn by its label, the box you press.
+    const face =
+      el instanceof HTMLInputElement && el.type === "file"
+        ? (el.labels?.[0] ?? el)
+        : el;
+    const box = face.getBoundingClientRect();
     let opacity = 1;
-    for (let up: Element | null = el; up; up = up.parentElement)
+    for (let up: Element | null = face; up; up = up.parentElement)
       opacity *= Number.parseFloat(getComputedStyle(up).opacity);
     last = {
       el,

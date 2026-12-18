@@ -204,10 +204,9 @@ test("every phone bar leads with a title, at rest", async ({
   }
 });
 
-test("a phone's Reviews bar says the page's name once its title is out of sight", async ({
-  page,
-  isMobile,
-}) => {
+test("a phone's Reviews bar says the page's name once its title is out of sight", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only");
   await page.goto("/reviews/cmsc131");
   await pageHydrated(page);
