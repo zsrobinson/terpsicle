@@ -205,6 +205,15 @@ export function columnCredits({
   return creditsMax > credits ? `${credits}–${creditsMax} cr` : `${credits} cr`;
 }
 
+/** "14 credits", "1 credit", "13–16 credits": a semester's header. */
+export function columnCreditsLabel({
+  credits,
+  creditsMax,
+}: Pick<ColumnSummary, "credits" | "creditsMax">): string {
+  if (creditsMax > credits) return `${credits}–${creditsMax} credits`;
+  return `${credits} ${credits === 1 ? "credit" : "credits"}`;
+}
+
 /** "5 courses · 15 cr", "1 course · 3 cr". */
 export function columnLabel(summary: ColumnSummary): string {
   const { entries } = summary;

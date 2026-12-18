@@ -9,18 +9,16 @@ import {
   Hash,
   Info,
   MoreHorizontal,
-  Palette,
   Search,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import type { DragEvent, ReactElement } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { messageToText } from "~/components/message-text";
 import { wildcardDetail, wildcardLabel } from "~/core/catalog/wildcard";
 import { isUnknownCourse } from "~/core/four-year/course-lookup";
 import { columnCredits, entryCredits } from "~/core/four-year/credits";
-import { entryDepartment } from "~/core/four-year/department-colors";
 import { displayTitle } from "~/core/four-year/display-title";
 import {
   betweenTerms,
@@ -30,7 +28,6 @@ import {
 import { courseSlug } from "~/core/reviews/slugs";
 import { GEN_ED_LABELS, planetTerpCourseUrl, type TermId } from "~/core/schema";
 import {
-  type FourYearCourseEntry,
   type FourYearEntry,
   type FourYearProblem,
   type FourYearTerm,
@@ -66,34 +63,17 @@ import {
   setGrade,
 } from "./actions";
 import { creditKind } from "./credit-panel";
-import {
-  DepartmentColorItems,
-  DepartmentDot,
-  dotStyle,
-  useEntryColor,
-} from "./department-colors";
+import { dragHandlers } from "./drag";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
+import { REVEALED, YIELDS } from "./reveal";
 import { focusSearch } from "./search-panel";
 
 // A block: one course, placeholder or transfer credit in a semester (V3
-// §2.13), as one line of a list: its department's dot, the code, the title
-// cut to fit, the grade once taken and the credits. Its GenEds are on its
-// course panel. Drag it to another semester, or use its menu ("Move to…"),
-// which is also the keyboard's and touch's way. A problem shows as a small
-// warning mark, never a red outline or a stripe down its edge (DESIGN §5;
-// decisions.md, "No accent bars"); the Problems tab says what it is.
-
-/** The drag's payload type: an entry id, only between Plan's own columns. */
-export const ENTRY_DRAG_TYPE = "application/x-terpsicle-four-year-entry";
-
-// The block being dragged: a drag's data can't be read until the drop, and
-// the drop line has to leave the dragged row out of its count.
-let dragging: string | null = null;
-
-/** The id of the block being dragged, while a drag is on. */
-export function draggingEntryId(): string | null {
-  return dragging;
-}
+// §2.13), one row of its card: the code (or the words that stand for one),
+// the title cut to fit, then, against the right edge, a problem's mark, the
+// grade and the credits. The whole row opens it; its ⋯ shows over the
+// credits while the row is pointed at or has the keyboard, and beside them
+// on touch. A problem is a small mark, never a red outline (DESIGN §5).
 
 /** Focuses a block's ⋯ button once it's drawn (after a move), for a few frames. */
 function focusBlockMenu(entryId: string, frames = 30): void {
@@ -160,7 +140,7 @@ function focusAddButton(term: FourYearTerm, frames = 30): void {
 }
 
 /** The terms a block can move to: every column, then the summers and winters between. */
-function moveTargets(
+export function moveTargets(
   columns: readonly FourYearTerm[],
   entry: FourYearEntry,
 ): { columns: FourYearTerm[]; extra: TermId[] } {
@@ -189,7 +169,7 @@ function BlockMenu({ entry }: { entry: FourYearEntry }) {
           size="icon-sm"
           aria-label={`${name} options`}
           data-block-menu=""
-          className="size-6 shrink-0"
+          className="size-6"
         >
           <MoreHorizontal aria-hidden="true" />
         </Button>
@@ -226,8 +206,6 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           .filter(({ group }) => group.length > 1)
       : [];
   const picks = genEds.picks.get(entry.id) ?? [];
-  // Every CMSC row's color, from any one of them.
-  const dept = entryDepartment(entry);
   // Moved to another semester, the block is drawn again there: focus goes
   // with it, so the keyboard doesn't start over at the top of the page
   // (the toast says where it went). On a phone it's in a semester that
@@ -448,15 +426,6 @@ function BlockMenuItems({ entry }: { entry: FourYearEntry }) {
           </ActionMenuRadioGroup>
         </ActionMenuSub>
       ) : null}
-      {dept ? (
-        <ActionMenuSub
-          label={`Color for ${dept}`}
-          icon={<Palette aria-hidden="true" />}
-          className="w-[200px]"
-        >
-          <DepartmentColorItems dept={dept} />
-        </ActionMenuSub>
-      ) : null}
       <ActionMenuSeparator />
       <ActionMenuItem
         icon={<Trash2 aria-hidden="true" />}
@@ -492,75 +461,123 @@ function CountsAs({ code }: { code: string | null }) {
   );
 }
 
-/** The muted middle of a course's line: the catalog's title, or what we know instead. */
-function CourseTitle({ entry }: { entry: FourYearCourseEntry }) {
+/** A course's title: the catalog's, or what we know instead; null while it loads. */
+function useCourseTitle(entry: FourYearEntry): ReactNode {
   const { lookup, deptsFailed } = useModel();
+  if (entry.kind !== "course") return null;
   const { code } = entry;
-  const failed = deptsFailed.has(code.slice(0, 4));
   const course = lookup.courses.get(code);
-  if (course) return <>{course.title}</>;
+  if (course) return course.title;
   if (isUnknownCourse(lookup, code)) {
     // The person's title, then the transcript's, then what's missing.
     const raw = entry.details?.title ?? entry.transcript?.title ?? null;
-    const title = raw === null ? null : displayTitle(raw);
     return (
       <>
-        {title ?? "Not in Testudo's course list"}
+        {raw === null ? "Not in Testudo's course list" : displayTitle(raw)}
         <CountsAs code={entry.details?.countsAs ?? null} />
       </>
     );
   }
-  if (failed) return <>Couldn't load its title</>;
-  return <Skeleton className="inline-block h-3 w-3/4 align-middle" />;
+  if (deptsFailed.has(code.slice(0, 4))) return "Couldn't load its title";
+  return null;
+}
+
+/** What identifies the row: a course's code, or a placeholder's or credit's words. */
+function RowName({ entry }: { entry: FourYearEntry }) {
+  if (entry.kind === "course")
+    return (
+      // As wide as the longest code (CMSC250H), so a card's titles line up.
+      <span className="ident min-w-[8ch] shrink-0 font-medium">
+        {entry.code}
+      </span>
+    );
+  return (
+    <span className="max-w-[70%] shrink-0 truncate font-medium">
+      {entry.kind === "wildcard"
+        ? wildcardLabel(entry.wildcard)
+        : displayTitle(entry.title)}
+    </span>
+  );
+}
+
+/** The muted middle of the row, cut to fit. */
+function RowTitle({ entry }: { entry: FourYearEntry }) {
+  const title = useCourseTitle(entry);
+  if (entry.kind === "course")
+    return (
+      title ?? <Skeleton className="inline-block h-3 w-2/3 align-middle" />
+    );
+  if (entry.kind === "wildcard") return wildcardDetail(entry.wildcard);
+  return (
+    <>
+      {creditKind(entry)}
+      {entry.equivalentPattern ? (
+        <>
+          {" · "}
+          <span className="ident">{entry.equivalentPattern}</span>
+        </>
+      ) : null}
+      <CountsAs code={entry.countsAs ?? null} />
+    </>
+  );
 }
 
 /**
- * The problem's quiet mark: a warning glyph, or for a note, an outline one
- * in the department's color, so the row keeps its color in the dot's place.
+ * The row's credits: "4", a variable course's "1–3" until you pick, "–" when
+ * nobody can say, and a bar in the same cell while its department loads.
  */
-function ProblemMark({
-  problems,
-  entry,
-}: {
-  problems: readonly FourYearProblem[];
-  entry: FourYearEntry;
-}) {
-  const color = useEntryColor(entry);
-  const serious = problems.some((p) => p.severity !== "info");
-  const Icon = serious ? TriangleAlert : Info;
+function RowCredits({ entry }: { entry: FourYearEntry }) {
+  const { lookup, deptsFailed } = useModel();
+  const course =
+    entry.kind === "course" ? lookup.courses.get(entry.code) : undefined;
+  if (entry.kind === "course" && !course && entry.credits === null) {
+    const settled =
+      isUnknownCourse(lookup, entry.code) ||
+      deptsFailed.has(entry.code.slice(0, 4));
+    return settled ? (
+      "–"
+    ) : (
+      <Skeleton className="inline-block h-3 w-2 align-middle" />
+    );
+  }
+  const range =
+    entry.kind === "course" && entry.credits === null
+      ? course?.credits
+      : undefined;
   return (
-    <Icon
-      aria-hidden="true"
-      data-dept-color={color}
-      className={cn("size-3.5 shrink-0", serious ? "text-warn" : "text-muted")}
-      style={
-        !serious && color
-          ? { color: dotStyle(color).backgroundColor }
-          : undefined
-      }
-    />
+    <>
+      {range && range.min !== range.max
+        ? `${range.min}–${range.max}`
+        : entryCredits(entry, lookup)}
+      <span className="sr-only"> credits</span>
+    </>
   );
 }
+
+const ROW =
+  "flex h-8 min-w-0 flex-1 items-center gap-3 px-2 text-left text-sm max-md:h-11";
 
 export function EntryBlock({
   entry,
   status,
+  style,
+  className,
 }: {
   entry: FourYearEntry;
   status: FourYearTermStatus;
+  /** Where the row stands while something's dragged over its semester. */
+  style?: CSSProperties;
+  className?: string;
 }) {
-  const { doc, lookup, problemsByEntry, deptsFailed } = useModel();
+  const { doc, problemsByEntry } = useModel();
   const nav = usePlanNav();
   const readOnly = usePlanReadOnly();
+  const title = useCourseTitle(entry);
   // A shared plan's reader has no Problems view to say what a mark means.
   const problems = readOnly ? [] : (problemsByEntry.get(entry.id) ?? []);
-  const credits = entryCredits(entry, lookup);
-  const known =
-    entry.kind !== "course" ||
-    lookup.courses.has(entry.code) ||
-    entry.credits !== null;
+  const serious = problems.some((p) => p.severity !== "info");
   // A grade once the semester's under way or over; a planned one's what-if
-  // grade is in its menu and the projected GPA, not on the line. A shared
+  // grade is in its menu and the projected GPA, not on the row. A shared
   // plan never carries grades; this keeps it so if one ever did.
   const grade =
     entry.kind === "course" && !readOnly && status !== "planned"
@@ -570,224 +587,127 @@ export function EntryBlock({
     entry.kind === "course"
       ? nav.search.course === entry.code
       : entry.kind === "credit" && nav.search.credit === entry.id;
-  const done = status === "done";
 
-  const onDragStart = (event: DragEvent) => {
-    event.dataTransfer.setData(ENTRY_DRAG_TYPE, entry.id);
-    event.dataTransfer.effectAllowed = "move";
-    dragging = entry.id;
-  };
-
-  // A variable-credit course says its range until you pick (Testudo's
-  // "Credits: 1 - 3"); it counts the least until then.
-  const range =
-    entry.kind === "course" && entry.credits === null
-      ? lookup.courses.get(entry.code)?.credits
-      : undefined;
-  // Unknown for good (a course Testudo doesn't list, or its department
-  // failed to load): "– cr". Unknown for now: a placeholder, never a guess.
-  const settled =
-    entry.kind !== "course" ||
-    isUnknownCourse(lookup, entry.code) ||
-    deptsFailed.has(entry.code.slice(0, 4));
-  const creditsText = !known ? (
-    settled ? (
-      "– cr"
-    ) : (
-      // As wide as the one-digit count it most likely turns into ("4 cr"),
-      // so the title beside it keeps its width (review round 18: a 32px
-      // bar, then "4 cr" at 22px, 10px moving at 1s). On the line's
-      // baseline, its unseen words', as the count's own: middle-aligned it
-      // stood a pixel taller than the words, and every row of a semester
-      // waiting on the catalog lost it when the credits came, "Add a course"
-      // moving up 4px (review round 19).
-      <span className="inline-grid *:[grid-area:1/1]">
-        <span aria-hidden="true" className="invisible">
-          0 cr
-        </span>
-        <Skeleton className="h-3 w-full self-center" />
-      </span>
-    )
-  ) : range && range.min !== range.max ? (
-    `${range.min}–${range.max} cr`
-  ) : (
-    `${credits} cr`
-  );
-
-  // One line: the department's dot, the code (or what stands for it), the
-  // title muted and cut to fit, the grade, and the credits at the end.
   const line = (
     <>
-      {/* A problem is a small glyph before the code, never a tint on the
-          row (docs/PRODUCT-MODEL.md §3, the four-year grid): in the
-          department's dot's place, one slot as wide as the glyph, so one
-          coming with the catalog moves nothing (review round 17: MATH140
-          slid 22px right at 0.7s). */}
-      <span
-        data-lead-slot=""
-        className="flex w-3.5 shrink-0 items-center justify-center self-center"
-      >
-        {problems.length > 0 ? (
-          <ProblemMark problems={problems} entry={entry} />
-        ) : (
-          <DepartmentDot entry={entry} />
-        )}
-      </span>
-      {entry.kind === "course" ? (
-        <span className="ident shrink-0 font-medium">{entry.code}</span>
-      ) : entry.kind === "wildcard" ? (
-        <span className="max-w-[60%] shrink-0 truncate font-medium">
-          {entry.wildcard.kind === "pattern" ? (
-            <span className="ident">{entry.wildcard.pattern}</span>
-          ) : (
-            <>
-              Any <span className="ident">{entry.wildcard.code}</span> course
-            </>
-          )}
-        </span>
-      ) : (
-        <span className="min-w-0 max-w-[60%] shrink-0 truncate font-medium">
-          {displayTitle(entry.title)}
-        </span>
-      )}
+      <RowName entry={entry} />
       <span
         className={cn(
           "min-w-0 flex-1 truncate",
-          // The open course reads as current: its title in ink, medium.
-          open ? "font-medium text-fg" : "text-muted",
+          open ? "text-fg" : "text-muted",
         )}
       >
-        {entry.kind === "course" ? (
-          <CourseTitle entry={entry} />
-        ) : entry.kind === "wildcard" ? (
-          entry.wildcard.kind === "pattern" ? (
-            wildcardLabel(entry.wildcard)
-          ) : (
-            (wildcardDetail(entry.wildcard) ?? "Any course with that GenEd")
-          )
-        ) : (
-          <>
-            {creditKind(entry)}
-            {entry.equivalentPattern ? (
-              <>
-                {" · "}
-                <span className="ident">{entry.equivalentPattern}</span>
-              </>
-            ) : null}
-            <CountsAs code={entry.countsAs ?? null} />
-          </>
-        )}
+        <RowTitle entry={entry} />
       </span>
+      {problems.length > 0 ? (
+        serious ? (
+          <TriangleAlert
+            aria-hidden="true"
+            className="size-4 shrink-0 text-warn"
+          />
+        ) : (
+          <Info aria-hidden="true" className="size-4 shrink-0 text-muted" />
+        )
+      ) : null}
       {grade ? (
-        <span data-private="" className="shrink-0 font-medium">
+        <span data-private="" className="min-w-[2ch] shrink-0 font-medium">
           {grade}
         </span>
       ) : null}
-      <span className="tnum shrink-0 text-muted">{creditsText}</span>
+      <span
+        className={cn(
+          "tnum min-w-6 shrink-0 text-right text-muted",
+          !readOnly && YIELDS,
+        )}
+      >
+        <RowCredits entry={entry} />
+      </span>
     </>
   );
-  const lineClass =
-    "flex min-w-0 flex-1 items-baseline gap-2 px-2 py-1.5 text-left text-xs max-md:min-h-11 max-md:items-center";
 
   if (readOnly)
     return (
-      <li
-        data-entry-id={entry.id}
-        className={cn("flex", ROW_GAP, done && "text-muted")}
-      >
-        <span className={lineClass}>{line}</span>
+      <li data-entry-id={entry.id} className={cn("flex", ROW_GAP)}>
+        <span className={ROW}>{line}</span>
       </li>
     );
 
-  // The row's own words say what it is, so it has no tooltip of its own
-  // (docs/RULES.md, K3): one that named the row again ("Pick a course for
-  // Any DSHS course") sat over the row above. A row with a problem says
-  // which, the one thing it doesn't show ("CMSC452 is usually spring
-  // only"), to its right, clear of its neighbours.
-  const first = problems[0];
+  const select = () => {
+    if (entry.kind === "wildcard") {
+      nav.go({
+        tab: "search",
+        wildcard: entry.id,
+        gened: undefined,
+        credits: undefined,
+        level: undefined,
+        semester: entry.term,
+        ...CLOSE_DRILL,
+        q: undefined,
+      });
+      focusSearch();
+    } else if (open) nav.back(CLOSE_DRILL);
+    else
+      nav.go(
+        entry.kind === "course"
+          ? { course: entry.code, credit: undefined }
+          : { credit: entry.id, course: undefined },
+        { drill: true },
+      );
+  };
 
+  // The tooltip says what the row can't: which problem, or the whole of a
+  // title that's cut short (docs/RULES.md, K3).
+  const [first] = problems;
   return (
     <ActionContextMenu
       title={entryName(entry)}
       target={
         <li
           data-entry-id={entry.id}
-          draggable
-          onDragStart={onDragStart}
-          onDragEnd={() => {
-            dragging = null;
-          }}
-          // The semester's gliding fill goes to the whole row (~/ui/glide),
-          // and slides on under the open course, standing in for its own
-          // fill while it's there (data-glide-covered).
+          {...dragHandlers(entry)}
           data-glide-item=""
           data-state={open ? "current" : undefined}
+          style={style}
           className={cn(
-            "group/block flex items-center",
+            "group/row relative flex items-center max-md:pr-10 pointer-coarse:pr-10",
             RADIUS.row,
-            // The kit's 4px between rows, as in every list (RULES R2).
             ROW_GAP,
-            // The open course and a row whose ⋯ menu is open: the hover's
-            // own fill, as under the pointer (RULES C3); the open course's
-            // title is medium.
+            // A row whose menu is open wears the hover's own fill, as the
+            // open course does.
             "menu-open:bg-hover-weak",
             open && "bg-hover-weak",
-            // A click opens the course, so the row shows the pointer, edge
-            // to edge (its button's overlay, C5), never `grab`: there's no
-            // handle, and dragging shows the browser's own (review r10,
-            // docs/RULES.md P1).
-            "relative",
+            className,
           )}
         >
-          <MaybeTooltip label={first ? messageToText(first.title) : null}>
+          <WithTooltip
+            label={first ? messageToText(first.title) : (title ?? "")}
+            side="right"
+            wordless={!first}
+            disabled={!first && title === null}
+          >
             <button
               type="button"
-              // Which problem, not just that there is one: the tooltip that
-              // says it is hover-only, and a phone has no hover. A description
-              // (ProblemDescriptions, outside every semester), not more of its
-              // name, which would say the course's own words twice.
+              // Which problem, for the phone and the screen reader: a
+              // description outside every semester (`ProblemDescriptions`).
               aria-describedby={
-                problems.length > 0 ? problemDescriptionId(entry.id) : undefined
+                first ? problemDescriptionId(entry.id) : undefined
               }
-              onClick={() => {
-                if (entry.kind !== "wildcard") {
-                  if (open) nav.back(CLOSE_DRILL);
-                  else
-                    nav.go(
-                      entry.kind === "course"
-                        ? { course: entry.code, credit: undefined }
-                        : { credit: entry.id, course: undefined },
-                      { drill: true },
-                    );
-                  return;
-                }
-                nav.go({
-                  tab: "search",
-                  wildcard: entry.id,
-                  gened: undefined,
-                  credits: undefined,
-                  level: undefined,
-                  semester: entry.term,
-                  ...CLOSE_DRILL,
-                  q: undefined,
-                });
-                focusSearch();
-              }}
+              onClick={select}
               className={cn(
-                lineClass,
+                ROW,
                 RADIUS.row,
                 // The whole row opens it: the ⋯ sits above.
                 "after:absolute after:inset-0",
                 RADIUS.rowAfter,
-                done && "text-muted",
               )}
             >
               {line}
             </button>
-          </MaybeTooltip>
-          {/* Only the ⋯ itself is above the row's overlay: the room
-              round it opens the course, as the rest of the row does. */}
-          <div className="pointer-events-none relative z-10 shrink-0 pr-0.5 [&_button]:pointer-events-auto">
+          </WithTooltip>
+          <div
+            data-row-menu=""
+            className={cn("absolute right-1 z-10", REVEALED)}
+          >
             <BlockMenu entry={entry} />
           </div>
         </li>
@@ -795,23 +715,5 @@ export function EntryBlock({
     >
       <BlockMenuItems entry={entry} />
     </ActionContextMenu>
-  );
-}
-
-/** A tooltip at the row's right when there's something to say, else none. */
-function MaybeTooltip({
-  label,
-  children,
-}: {
-  label: string | null;
-  children: ReactElement;
-}) {
-  // Always the tooltip's wrapper, off while there's nothing to say: the
-  // row's button never remounts as its first problem arrives (it lost focus,
-  // and a test's found node, when the wrapper came and went).
-  return (
-    <WithTooltip label={label ?? ""} side="right" disabled={label === null}>
-      {children}
-    </WithTooltip>
   );
 }

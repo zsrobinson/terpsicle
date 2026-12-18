@@ -14,8 +14,7 @@ import { useProblemCounts } from "./model";
 // Plan's places (docs/PRODUCT-MODEL.md §2.1, §3). Three tools on its rail
 // and its phone drawer's strip, in this order, matching Schedule's first
 // three in role and icon (what's in it, find, check): Progress, Search,
-// Problems. Samples is a panel view opened from the first visit and the
-// plan's menu, with Back; Import is a reading page. Each is a route
+// Problems. Import is a reading page. Each is a route
 // (~/core/routing/plan-location); a tool's panel fills the sidebar under a
 // panel header, as the scheduler's tabs do.
 
@@ -99,6 +98,17 @@ export function ProblemsBadge({ className }: { className?: string }) {
   );
 }
 
+/** What a view says with nothing to list: a sentence in the middle of it. */
+export function ViewEmpty({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-40 flex-1 items-center justify-center px-6 py-8">
+      <p className="emph-secondary max-w-72 text-balance text-center text-sm">
+        {children}
+      </p>
+    </div>
+  );
+}
+
 /**
  * A view's panel: its header (with a Back before it, off the rail), then its
  * body, the one scroll area, then an optional pinned `footer`. The body
@@ -129,7 +139,11 @@ export function PlanView({
         sub={status}
         lead={lead}
       />
-      <PanelBody focusable labelledBy={titleId}>
+      <PanelBody
+        focusable
+        labelledBy={titleId}
+        className="flex flex-col *:shrink-0"
+      >
         {children}
       </PanelBody>
       {footer}

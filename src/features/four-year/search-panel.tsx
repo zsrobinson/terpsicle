@@ -61,8 +61,9 @@ import {
 } from "./actions";
 import { useCourseSearch, useFourYearFacts } from "./data";
 import { useModel, usePlanNav } from "./model";
+import { REVEALED } from "./reveal";
 import { showPlanNote } from "./toasts";
-import { PlanView } from "./views";
+import { PlanView, ViewEmpty } from "./views";
 import { showAdded } from "./workbench-store";
 
 // The Search tool (V3 §2.9, docs/PRODUCT-MODEL.md §3): every course in
@@ -151,7 +152,7 @@ function ResultRow({
       // line keeps its height while the history loads.
       meta={history ? <RowOffering code={code} history={history} /> : "\u00a0"}
       state={active ? "previewed" : undefined}
-      className="relative hover:bg-hover"
+      className="group/row relative hover:bg-hover"
       action={
         addedTo ? (
           <WithTooltip label={`Already in ${fourYearTermLabel(addedTo)}`}>
@@ -171,7 +172,7 @@ function ResultRow({
               size="row"
               aria-label={actionLabel}
               // Above the row's About button, which covers the whole row.
-              className="relative z-10"
+              className={cn("relative z-10", active ? undefined : REVEALED)}
               onClick={onAct}
             >
               {action}
@@ -371,7 +372,7 @@ export function SearchPanel() {
         );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-1 flex-col">
       <div className="space-y-2 border-hairline border-b px-4 py-3">
         <CourseSearchField
           inputRef={input}
@@ -531,17 +532,17 @@ export function SearchPanel() {
       ) : !result ? (
         <RowSkeleton rows={4} label="Loading the course list" />
       ) : result.total === 0 ? (
-        <PanelNote>
-          {query.trim() === "" && !resolving && !isFiltering(filters)
-            ? "Type a course code or words from its title. CMSC4XX lists a department's 400-levels, and a GenEd like DSHS, a level like 400s or credits like 3cr turns into its filter."
-            : resolving
+        offer || unlisted ? null : (
+          <ViewEmpty>
+            {resolving
               ? `Nothing in Testudo matches ${entryName(resolving)}${query.trim() ? ` and "${query.trim()}"` : ""}.`
-              : offer || unlisted
-                ? null
-                : query.trim()
-                  ? `Nothing matches "${query.trim()}".`
-                  : "Nothing matches these filters. Turn one off to see more."}
-        </PanelNote>
+              : query.trim()
+                ? `Nothing matches "${query.trim()}".`
+                : isFiltering(filters)
+                  ? "Nothing matches these filters. Turn one off to see more."
+                  : "Find any course in Testudo by its code or title, or add a placeholder like CMSC4XX."}
+          </ViewEmpty>
+        )
       ) : (
         <>
           <div className="flex h-7 items-center gap-2 border-hairline border-b px-4 text-muted text-xs">
@@ -764,7 +765,7 @@ function describeRow(
 /** The Search view, on its route (`/plan/search`). */
 export function SearchView() {
   return (
-    <PlanView tab="search" status="Every course Testudo lists, any semester">
+    <PlanView tab="search">
       <SearchPanel />
     </PlanView>
   );

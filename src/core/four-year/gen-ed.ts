@@ -396,27 +396,19 @@ export function genEdTallyLine({
 }
 
 /**
- * A category's line in words: "Needs 2 courses", "1 planned, needs 1 more",
- * "1 done, 1 planned", "Done", and "Done · 1 more planned" when courses
- * you've finished already meet it (a placeholder you may not need). In-progress
- * courses count as planned. (QA P2: "1 planned · of 1" read as a sum, not a
- * status.)
+ * A category's state in a few words: "Done", "1 planned", "1 done, 1
+ * planned", "Needed", and "1 planned, 1 needed" for one of two. Courses in
+ * progress count as planned; what's planned past a met category isn't said.
  */
-export function genEdProgressLabel(p: GenEdProgress): string {
+export function genEdState(p: GenEdProgress): string {
+  if (p.done >= p.requirement.needed) return "Done";
   const planned = p.inProgress + p.planned;
-  const parts: string[] = [];
-  if (p.done > 0) parts.push(`${p.done} done`);
-  if (planned > 0) parts.push(`${planned} planned`);
-  if (p.short === 0) {
-    if (p.done >= p.requirement.needed)
-      return planned === 0 ? "Done" : `Done · ${planned} more planned`;
-    return parts.join(", ");
-  }
-  const { atLeast } = p.requirement;
-  const which = atLeast ? `, at least ${atLeast.count} ${atLeast.code}` : "";
-  if (parts.length === 0) {
-    const n = p.requirement.needed;
-    return `Needs ${n} ${n === 1 ? "course" : "courses"}${which}`;
-  }
-  return `${parts.join(", ")}, needs ${p.short} more${which}`;
+  if (p.done + planned === 0 && p.requirement.needed === 1) return "Needed";
+  return [
+    p.done > 0 ? `${p.done} done` : null,
+    planned > 0 ? `${planned} planned` : null,
+    p.short > 0 ? `${p.short} needed` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
 }

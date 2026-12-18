@@ -2,6 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef } from "react";
+import { termTagOf } from "~/core/catalog/term-tag";
+import { columnCreditsLabel } from "~/core/four-year/credits";
 import { displayTitle } from "~/core/four-year/display-title";
 import { detectFourYearProblems } from "~/core/four-year/problems";
 import { fourYearTermLabel, latestTermOf } from "~/core/four-year/terms";
@@ -31,16 +33,19 @@ import { track } from "~/lib/analytics";
 import { modKey } from "~/lib/shortcuts";
 import { newLocalId } from "~/state/ids";
 import { Button } from "~/ui/button";
+import { DENSE_CARD_SURFACE } from "~/ui/card";
 import { Checkbox } from "~/ui/checkbox";
 import { InlineError } from "~/ui/inline-error";
 import { Input, Textarea } from "~/ui/input";
-import { GroupHeader } from "~/ui/list-row";
+import { ROW_GAP } from "~/ui/list-row";
+import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
-import { RADIUS } from "~/ui/radius";
 import { SegmentedControl } from "~/ui/segmented-control";
+import { TermTag } from "~/ui/term-tag";
 import { WithTooltip } from "~/ui/tooltip";
 import { importTranscript } from "./actions";
+import { creditKind } from "./credit-panel";
 import { loadCourseLookup, loadCourseSearch, useCourseSearch } from "./data";
 import {
   chooseGenEd,
@@ -68,6 +73,8 @@ const IMPORT_INPUT_ID = "plan-import-paste";
 
 /** The paste step's heading, which names the field under it. */
 const IMPORT_LABEL_ID = "plan-import-paste-label";
+
+const TESTUDO_URL = "https://app.testudo.umd.edu";
 
 /** How long a paste sits still before `transcript_parsed` counts it. */
 const PARSED_EVENT_MS = 1500;
@@ -242,75 +249,49 @@ function Row({
   const name = line.code ?? title;
   const catalog = line.code ? search?.get(line.code) : undefined;
   const unknown = line.code !== null && search !== null && !catalog;
-  const catalogTitle = catalog?.[1] ?? null;
   const grade = line.grade;
   const groups = line.genEds
     .map((g, i) => (g.length > 1 ? i : -1))
     .filter((i) => i !== -1);
-  const kind =
-    line.via === "ap"
-      ? "AP"
-      : line.via === "exam"
-        ? "Exam"
-        : line.via === "transfer"
-          ? "Transfer"
-          : null;
+  const kind = line.via === null ? null : creditKind({ via: line.via });
   return (
-    <li
-      className={cn(
-        "flex gap-2 border-hairline border-b px-4 py-2 last:border-b-0",
-      )}
-    >
-      <Checkbox
-        tooltip={included ? `Leave ${name} out` : `Import ${name}`}
-        checked={included}
-        onChange={onToggle}
-        aria-label={`Import ${name}`}
-        // 44px to hit on a phone, the box still by the first line: the
-        // target hangs over the row's padding rather than pushing the text.
-        className="-my-3 -ml-3 -mr-2 size-11 self-start md:m-0 md:mt-1 md:size-auto"
-      />
-      <div className={cn("min-w-0 flex-1", !included && "text-muted")}>
-        <p className="flex items-baseline gap-2">
-          <span
-            className={cn(
-              "min-w-0 truncate font-semibold",
-              line.code !== null && "ident",
-            )}
-          >
-            {line.code ?? title}
+    <li className={cn("px-2", ROW_GAP)}>
+      {/* The board's own row, its checkbox first. */}
+      <div className="flex h-8 items-center gap-3 text-sm max-md:h-11">
+        <Checkbox
+          tooltip={included ? `Leave ${name} out` : `Import ${name}`}
+          checked={included}
+          onChange={onToggle}
+          aria-label={`Import ${name}`}
+          // 44px to hit on a phone, hanging over the row's padding rather
+          // than pushing its words.
+          className="max-md:-mx-3 max-md:size-11"
+        />
+        <span
+          className={cn(
+            "shrink-0 font-medium",
+            line.code === null ? "max-w-[60%] truncate" : "ident min-w-[8ch]",
+            !included && "text-muted",
+          )}
+        >
+          {line.code ?? title}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-muted">
+          {line.code === null ? kind : (catalog?.[1] ?? title)}
+          {line.code !== null && kind ? ` · ${kind}` : null}
+        </span>
+        {grade ? (
+          <span data-private className="min-w-[2ch] shrink-0 font-medium">
+            {grade}
           </span>
-          {kind ? (
-            <span
-              className={cn(
-                "shrink-0 border border-hairline px-1 text-2xs text-muted",
-                RADIUS.control,
-              )}
-            >
-              {kind}
-            </span>
-          ) : null}
-          <span className="ml-auto flex shrink-0 items-baseline gap-1.5 text-xs">
-            {grade ? (
-              <span data-private className="font-semibold">
-                {grade}
-              </span>
-            ) : null}
-            <span className="tnum text-muted">{cr(line.credits)}</span>
-          </span>
-        </p>
-        {line.code !== null ? (
-          <>
-            <p className="truncate text-muted text-xs">
-              {catalogTitle ?? title}
-            </p>
-            {/* The transcript's own words, when they say something else. */}
-            {catalogTitle &&
-            catalogTitle.toLowerCase() !== title.toLowerCase() ? (
-              <p className="truncate text-faint text-xs">{title}</p>
-            ) : null}
-          </>
         ) : null}
+        <span className="tnum min-w-6 shrink-0 text-right text-muted">
+          {line.credits}
+          <span className="sr-only"> credits</span>
+        </span>
+      </div>
+      {/* What it needs from you, under its name. */}
+      <div className="space-y-2 pl-7 *:last:pb-2">
         {row.skipped ? (
           <p className="text-muted text-xs">
             {included
@@ -321,8 +302,7 @@ function Row({
         {/* Only for what's going in: "left out" then "it imports anyway"
             said two opposite things about a dropped course. */}
         {unknown && included ? (
-          <p className="flex items-center gap-1.5 text-muted text-xs">
-            <span aria-hidden="true" className="size-1.5 shrink-0 bg-warn" />
+          <p className="text-muted text-xs">
             {line.genEds.length > 0
               ? "Not in Testudo's course list anymore. It imports with the GenEds your transcript lists."
               : "Not in Testudo's course list. It imports anyway, and you can add its course info."}
@@ -353,6 +333,7 @@ function Row({
   );
 }
 
+/** A semester as the transcript read it, drawn as the board's card. */
 function TermGroup({
   term,
   rows,
@@ -362,25 +343,23 @@ function TermGroup({
   rows: readonly TranscriptRow[];
   children: React.ReactNode;
 }) {
+  const { tags } = useModel();
   const name = fourYearTermLabel(term);
-  const read = rows.filter((r) => r.skipped === null);
-  const credits = read.reduce((n, r) => n + r.line.credits, 0);
-  const inProgress = rows.some((r) => r.line.inProgress);
+  const credits = rows
+    .filter((r) => r.skipped === null)
+    .reduce((n, r) => n + r.line.credits, 0);
   return (
-    // Named for what it is, a semester as the transcript read it: on a
-    // phone the board's own semester cards are on the page too.
-    <section aria-label={`${name}, from your transcript`}>
-      <GroupHeader
-        headingLevel={3}
-        title={name}
-        meta={inProgress ? "In progress" : undefined}
-        right={
-          <span className="tnum">
-            {read.length} {read.length === 1 ? "course" : "courses"} ·{" "}
-            {cr(credits)}
-          </span>
-        }
-      />
+    <section
+      aria-label={`${name}, from your transcript`}
+      className={cn("p-1", DENSE_CARD_SURFACE)}
+    >
+      <div className="flex h-10 items-center gap-2 px-2 max-md:h-11">
+        <h3 className="emph-heading min-w-0 truncate text-base">{name}</h3>
+        {term === "before" ? null : <TermTag tag={termTagOf(term, tags)} />}
+        <span className="emph-secondary tnum ml-auto shrink-0 text-sm">
+          {columnCreditsLabel({ credits, creditsMax: credits })}
+        </span>
+      </div>
       <ul>{children}</ul>
     </section>
   );
@@ -408,8 +387,7 @@ function ImportCheck() {
   const search = useSearchRows();
   const terms = [...new Set(rows.map((r) => r.line.term))];
   return (
-    // The rows' own 16px inset lines their words up with the page's.
-    <div className="-mx-4">
+    <div className="space-y-3">
       {terms.map((term) => {
         const termRows = rows.filter((r) => r.line.term === term);
         return (
@@ -431,20 +409,17 @@ function ImportCheck() {
       })}
       {unreadable.length > 0 ? (
         <section aria-label="Lines we couldn't read">
-          <GroupHeader
-            headingLevel={3}
-            title={
-              unreadable.length === 1
-                ? "One line we couldn't read"
-                : `${unreadable.length} lines we couldn't read`
-            }
-          />
-          <p className="px-4 pt-2 text-muted text-xs">
+          <h3 className="emph-heading text-sm">
+            {unreadable.length === 1
+              ? "One line we couldn't read"
+              : `${unreadable.length} lines we couldn't read`}
+          </h3>
+          <p className="text-muted text-xs">
             {unreadable.length === 1
               ? "It's left out. Add it from Search if you need it."
               : "They're left out. Add them from Search if you need them."}
           </p>
-          <ul className="space-y-0.5 px-4 pt-1 pb-2">
+          <ul className="space-y-0.5 pt-1">
             {unreadable.map((raw, i) => (
               <li
                 // By position: a key made of pasted text could reach a console warning.
@@ -606,13 +581,23 @@ function ImportSteps() {
 
   return (
     <>
-      <PageSection title="Copy your unofficial transcript">
+      <PageSection title="1. Copy your unofficial transcript">
         <p className="text-sm">
           In Testudo, open Unofficial Transcript, select everything on the page
           ({modKey("A")}) and copy it.
         </p>
+        {/* The filled action is the step you're on: this one's, until a
+            paste reads. */}
+        <Button
+          variant={recognized ? "outline" : "default"}
+          className="w-fit"
+          render={<a href={TESTUDO_URL} {...OUTSIDE_TAB} />}
+        >
+          Open Testudo
+          <OutsideArrow />
+        </Button>
       </PageSection>
-      <PageSection title={<span id={IMPORT_LABEL_ID}>Paste it here</span>}>
+      <PageSection title={<span id={IMPORT_LABEL_ID}>2. Paste it here</span>}>
         <div className="space-y-1">
           <WithTooltip label="Paste the whole Unofficial Transcript page">
             <Textarea
@@ -656,10 +641,10 @@ function ImportSteps() {
       </PageSection>
       {recognized ? (
         <PageSection
-          title="Check what will be added"
+          title="3. Check what will be added"
           aside={<span role="status">{importScope(included)} to add</span>}
         >
-          <p className="text-muted text-xs">
+          <p className="emph-secondary text-sm">
             Untick anything you'd rather leave out.
           </p>
           <ImportCheck />
