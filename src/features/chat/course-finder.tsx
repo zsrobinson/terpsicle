@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { PanelNote } from "~/components/panel";
-import { EVERYONE_NAME, roomPlace } from "~/core/chat/room-paths";
 import { matchCourses } from "~/core/reviews/find";
 import { type CourseCode, courseRoomId } from "~/core/schema";
 import { searchKeyWords } from "~/lib/shortcuts";
@@ -134,7 +133,7 @@ export function CourseFinder({
       </div>
       {typed !== "" && results.length > 0 ? (
         <RowList as="ul" aria-label="Courses">
-          {results.map(([code, title], i) => (
+          {results.map(([code, title]) => (
             <ListRow
               key={code}
               as="li"
@@ -144,23 +143,18 @@ export function CourseFinder({
                 opening !== null && "opacity-60",
               )}
             >
-              <WithTooltip
-                label={`Open ${roomPlace(code, EVERYONE_NAME)}`}
-                shortcut={i === 0 ? "↵" : undefined}
+              <button
+                type="button"
+                disabled={opening !== null}
+                onClick={() => void open(code)}
+                className={cn(
+                  ROW_LINK,
+                  "flex w-full min-w-0 items-baseline gap-2 text-left text-sm",
+                )}
               >
-                <button
-                  type="button"
-                  disabled={opening !== null}
-                  onClick={() => void open(code)}
-                  className={cn(
-                    ROW_LINK,
-                    "block w-full truncate text-left text-sm",
-                  )}
-                >
-                  <span className="ident font-medium">{code}</span>
-                  <span className="ml-2 text-muted">{title}</span>
-                </button>
-              </WithTooltip>
+                <span className="ident shrink-0 font-medium">{code}</span>
+                <span className="min-w-0 text-muted">{title}</span>
+              </button>
             </ListRow>
           ))}
         </RowList>

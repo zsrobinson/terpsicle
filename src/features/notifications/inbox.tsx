@@ -202,19 +202,17 @@ function InboxRow({
       data-unread={unread ? "" : undefined}
       className={cn("hover:bg-hover", unread && "bg-panel")}
     >
-      <WithTooltip label={unread ? "Open it and mark it read" : "Open it"}>
-        <a
-          href={item.url}
-          onClick={(event) => onOpen(event, item)}
-          className={cn(
-            "block text-sm after:absolute after:inset-0",
-            unread ? "font-semibold" : "text-muted",
-          )}
-        >
-          {item.title}
-          {unread ? <span className="sr-only">, unread</span> : null}
-        </a>
-      </WithTooltip>
+      <a
+        href={item.url}
+        onClick={(event) => onOpen(event, item)}
+        className={cn(
+          "block text-sm after:absolute after:inset-0",
+          unread ? "font-semibold" : "text-muted",
+        )}
+      >
+        {item.title}
+        {unread ? <span className="sr-only">, unread</span> : null}
+      </a>
       {/* Read rows are their title and when, as in the design: the words
           were seen. Text people wrote stays text (CLAUDE.md). */}
       {unread && item.body ? (

@@ -4,7 +4,6 @@ import { useAccount } from "~/features/auth/account-store";
 import { listedProducts, productLink } from "~/lib/products";
 import { ListRow, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
-import { WithTooltip } from "~/ui/tooltip";
 import { Mark } from "./brand/mark";
 
 // The products as a page's list: the product menu (./product-menu) laid
@@ -45,21 +44,19 @@ export function ProductList() {
               lead={<Mark id={product.id} size={30} className="size-7.5" />}
               secondary={link.outside ? link.hint : product.hint}
             >
-              <WithTooltip label={link.outside ? link.tooltip : product.hint}>
-                {link.outside ? (
-                  <a
-                    href={link.href}
-                    {...OUTSIDE_TAB}
-                    className={cn(ROW_LINK, "emph-label")}
-                  >
-                    {words}
-                  </a>
-                ) : (
-                  <Link to={link.href} className={cn(ROW_LINK, "emph-label")}>
-                    {words}
-                  </Link>
-                )}
-              </WithTooltip>
+              {link.outside ? (
+                <a
+                  href={link.href}
+                  {...OUTSIDE_TAB}
+                  className={cn(ROW_LINK, "emph-label")}
+                >
+                  {words}
+                </a>
+              ) : (
+                <Link to={link.href} className={cn(ROW_LINK, "emph-label")}>
+                  {words}
+                </Link>
+              )}
             </ListRow>
           );
         })}

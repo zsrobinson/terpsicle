@@ -1,5 +1,11 @@
 import "fake-indexeddb/auto";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plansInTerm } from "~/core/plans";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
@@ -1005,6 +1011,18 @@ describe("Generate", () => {
     const fills = list.querySelectorAll("[data-glide-fill]");
     expect(fills).toHaveLength(1);
     expect(fills[0]).toHaveAttribute("data-shown", "true");
+    // The pointer, in and out again, leaves its row picked and marked.
+    const other = within(list).getAllByRole("option")[1] as HTMLElement;
+    await user.pointer({ target: other });
+    expect(other).toHaveAttribute("aria-selected", "true");
+    await user.pointer({ target: document.body });
+    expect(fills[0]).toHaveAttribute("data-shown", "true");
+    // An arrow takes it, and the pointer moving on its own row takes it back.
+    await user.keyboard("{ArrowUp}");
+    expect(first).toHaveAttribute("aria-selected", "true");
+    fireEvent.pointerMove(other, { pointerType: "mouse" });
+    expect(other).toHaveAttribute("aria-selected", "true");
+    fireEvent.pointerMove(first as HTMLElement, { pointerType: "mouse" });
     await user.keyboard("{Enter}");
     const cmsc4xx = { kind: "pattern", pattern: "CMSC4XX" };
     expect(draft()?.items).toEqual([

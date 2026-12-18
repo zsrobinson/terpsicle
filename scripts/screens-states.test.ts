@@ -176,6 +176,7 @@ describe("wrongCursors", () => {
       { element: 'li "CMSC351"', cursor: "auto", off: false },
       { element: 'button "Save"', cursor: "not-allowed", off: true },
       { element: 'button "Send"', cursor: "pointer", off: true },
+      { element: 'button "Join"', cursor: "auto", off: true },
       // Picked on purpose: a drag's grab, the sidebar's edge, a block drawn.
       { element: 'li "MATH140"', cursor: "grab", off: false },
       { element: 'div "Sidebar width"', cursor: "col-resize", off: false },
@@ -184,6 +185,7 @@ describe("wrongCursors", () => {
     expect(found.map((f) => f.element)).toEqual([
       'li "CMSC351"',
       'button "Send"',
+      'button "Join"',
     ]);
     expect(found[0]).toMatchObject({ check: "cursor" });
   });

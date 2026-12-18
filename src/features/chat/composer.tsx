@@ -20,6 +20,7 @@ import { CHAT_TEXT_MAX } from "~/core/schema";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { Button } from "~/ui/button";
+import { GlideFill } from "~/ui/glide";
 import { FIELD_BOX, FIELD_BOX_TEXT } from "~/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { POPUP_CARD } from "~/ui/popup";
@@ -223,10 +224,11 @@ export function Composer({
           role="listbox"
           aria-label="Mention someone in this room"
           className={cn(
-            "absolute right-4 bottom-full left-4 z-20 mb-1 max-w-80 overflow-hidden p-1",
+            "absolute right-4 bottom-full left-4 isolate z-20 mb-1 max-w-80 overflow-hidden p-1",
             POPUP_CARD,
           )}
         >
+          <GlideFill />
           {mentions.matches.map((who, i) => (
             <div
               key={who.directoryId}
@@ -234,9 +236,14 @@ export function Composer({
               role="option"
               tabIndex={-1}
               aria-selected={i === mentions.active}
+              data-glide-item=""
+              data-state={i === mentions.active ? "previewed" : undefined}
               // Before the field's blur, so the pick lands in the draft.
               onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => mentions.setActive(i)}
+              // A pointer that moves: who it's on is who Enter picks.
+              onPointerMove={(e) => {
+                if (e.pointerType === "mouse") mentions.setActive(i);
+              }}
               onClick={() => pick(who)}
               onKeyDown={() => {}}
               // Classmates' names: boxed out of feedback screenshots.
@@ -244,7 +251,6 @@ export function Composer({
               className={cn(
                 "truncate px-2 py-1.5 text-sm max-md:py-3",
                 RADIUS.row,
-                i === mentions.active && "bg-hover",
               )}
             >
               {who.name}

@@ -164,7 +164,10 @@ export function CountsAsField({
               meta={searchRowCredits(row)}
               state={i === active ? "previewed" : undefined}
               className="hover:bg-hover"
-              onMouseEnter={() => setActive(i)}
+              // A pointer that moves: what it's on is what Enter picks.
+              onPointerMove={(e) => {
+                if (e.pointerType === "mouse") setActive(i);
+              }}
               onClick={() => pick(row[0])}
             />
           ))}

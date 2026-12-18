@@ -146,6 +146,9 @@ describe("Composer", () => {
       ]);
       expect(options[0]).toHaveAttribute("aria-selected", "true");
       expect(field).toHaveAttribute("aria-activedescendant", options[0]?.id);
+      // One fill marks who Enter picks, and follows the arrows and the pointer.
+      expect(list.querySelectorAll("[data-glide-fill]")).toHaveLength(1);
+      expect(options[0]).toHaveAttribute("data-state", "previewed");
       // Enter picks rather than sends.
       await user.keyboard("{ArrowDown}{Enter}");
       expect(onSend).not.toHaveBeenCalled();

@@ -326,14 +326,18 @@ describe("Notifications", () => {
     ).toHaveAttribute("href", "/settings/notifications");
   });
 
-  it("gives every control a tooltip", async () => {
+  it("gives a control with no words a tooltip, and a row none over its neighbours", async () => {
+    // docs/RULES.md §7: a row already says what opening it opens.
     await open();
     const controls = [
       ...document.querySelectorAll<HTMLElement>("button, a[href]"),
     ];
     expect(controls.length).toBeGreaterThan(4);
+    const rows = controls.filter((el) => el.closest("[data-glide-item]"));
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) expect(row.closest("[data-tooltip]")).toBeNull();
     const untipped = controls
-      .filter((el) => !el.closest("[data-tooltip]"))
+      .filter((el) => !rows.includes(el) && !el.closest("[data-tooltip]"))
       .map((el) => el.textContent);
     expect(untipped).toEqual([]);
   });

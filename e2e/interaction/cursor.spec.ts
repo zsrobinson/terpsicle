@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { inspectCursors } from "../screens/checks";
 
 // The pointer cursor on everything you can press (docs/RULES.md §7), on
 // every product's first page, signed out, on `pnpm dev:mock`: every
@@ -300,4 +301,44 @@ test("Plan's course rows show the pointer, never grab", async ({
     }),
   );
   expect(off).toEqual([]);
+});
+
+// The Screens gate also looks for words you can press that aren't a control,
+// by the click handler React keeps on them (e2e/screens/checks.ts). That's
+// React's own private key: here it finds one of each kind, so a change of it
+// fails rather than finding nothing to check.
+test("the Screens check sees a handler on plain words, and skips what only hears its items", async ({
+  page,
+}) => {
+  await page.goto("/schedule/courses?demo=1");
+  await expect(page.getByRole("region", { name: "Week calendar" })).toBeVisible(
+    { timeout: 20_000 },
+  );
+  await page.evaluate(() => {
+    const key = Object.keys(document.querySelector("main") ?? {}).find((k) =>
+      k.startsWith("__reactProps$"),
+    );
+    if (!key) throw new Error("React keeps its props under another key");
+    const add = (name: string, attributes: Record<string, string>) => {
+      const el = document.createElement("div");
+      el.textContent = name;
+      for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, v);
+      Object.assign(el, { [key]: { onClick: () => undefined } });
+      document.body.append(el);
+    };
+    add("Plain words", {});
+    add("A menu", { role: "menu" });
+    add("Only a tooltip", { "data-slot": "tooltip-trigger" });
+    add("Pressed, with a tooltip", {
+      "data-slot": "tooltip-trigger",
+      "data-presses": "",
+    });
+  });
+  const seen = (await page.evaluate(inspectCursors))
+    .filter((shown) => shown.handler)
+    .map((shown) => shown.element);
+  expect(seen).toContain('div "Plain words"');
+  expect(seen).toContain('div "Pressed, with a tooltip"');
+  expect(seen).not.toContain('div "A menu"');
+  expect(seen).not.toContain('div "Only a tooltip"');
 });

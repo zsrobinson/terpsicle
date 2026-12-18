@@ -126,10 +126,10 @@ export function TaskFace({
         CARD,
         roomy && "grid-cols-[1rem_minmax(0,1fr)_auto]",
         !meta && "items-center",
-        "transition-colors",
-        done
-          ? "not-hover:bg-hover-weak ring-transparent"
-          : "bg-bg ring-hairline",
+        // A finger's press fades out. Under a pointer the paper goes at
+        // once: fading, it hid the list's fill arriving beneath it.
+        "pointer-coarse:transition-colors",
+        done ? "bg-hover-weak ring-transparent" : "bg-bg ring-hairline",
         className,
       )}
     >
@@ -306,8 +306,7 @@ export function TaskCard({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "-z-10 absolute inset-0",
-                      done ? "bg-hover" : "bg-hover-weak",
+                      "-z-10 absolute inset-0 bg-hover-weak",
                       RADIUS.control,
                     )}
                   />

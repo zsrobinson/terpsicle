@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -136,7 +136,17 @@ describe("CreditPanel", () => {
     const user = open([chem], <CreditPanel entryId="entry_chem" />);
     const field = screen.getByLabelText("Counts as");
     await user.type(field, "calc");
-    await screen.findByRole("option", { name: /MATH241/ });
+    const top = await screen.findByRole("option", { name: /MATH241/ });
+    // The pointer moving over a row picks it, and it stays marked (the
+    // list's one fill) once the pointer has gone.
+    fireEvent.pointerMove(top, { pointerType: "mouse" });
+    expect(top).toHaveAttribute("aria-selected", "true");
+    const list = screen.getByRole("listbox");
+    fireEvent.pointerLeave(list, { pointerType: "mouse" });
+    expect(list.querySelector("[data-glide-fill]")).toHaveAttribute(
+      "data-shown",
+      "true",
+    );
     await user.keyboard("{Enter}");
     expect(screen.getByText("MATH241", { exact: true })).toBeInTheDocument();
     expect(openEntry("entry_chem")).not.toHaveProperty("countsAs");

@@ -392,7 +392,7 @@ Motion shows a relationship from the model, or it isn't there. Navigation betwee
 | `--ease-spring` | a `linear()` spring, about 4% overshoot | switch thumb |
 | `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | sheets, drawer, panel (unchanged) |
 
-Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights open with `grid-template-rows: 0fr → 1fr`; never `transition: all`; exits are faster than entrances; every value is a token (*tokens test: a raw duration or bezier fails*).
+Rules: only `transform`, `opacity` and a small `filter: blur` animate; heights open with `grid-template-rows: 0fr → 1fr`, or, where the shut state still shows some of it (a clamped description), from one measured `height` to the other (`useGrow`); never `transition: all`; exits are faster than entrances; every value is a token (*tokens test: a raw duration or bezier fails*).
 
 ### What moves
 

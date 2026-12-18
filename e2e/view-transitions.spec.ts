@@ -121,10 +121,28 @@ test("on a desktop the scheduler moves without one, so the calendar takes a clic
   test.skip(isMobile, "the desktop layout");
   await openSearch(page);
   const start = (await types(page)).length;
+  // Every animation a panel starts, however short: it's simply there.
+  await page.evaluate(() => {
+    const moves: string[] = [];
+    Object.assign(window, { __panelMoves: moves });
+    document.addEventListener(
+      "animationstart",
+      (e) => {
+        if (e.target instanceof Element && e.target.matches("[data-layer]"))
+          moves.push(e.animationName);
+      },
+      true,
+    );
+  });
   await result(page, "CMSC131").click();
   await expect(page.locator(OPEN_VIEW)).toHaveText("CMSC131");
   await page.goBack();
   await expect(page.locator(OPEN_VIEW)).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __panelMoves: string[] }).__panelMoves,
+    ),
+  ).toEqual([]);
   // Right away, a point on the calendar is the calendar's: while a
   // transition plays, every point would be <html>'s instead.
   const hit = await page

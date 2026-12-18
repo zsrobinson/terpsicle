@@ -49,7 +49,11 @@ export function Description({
     const measure = () => setLong(p.scrollHeight > p.clientHeight + 1);
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
+    const watch = new ResizeObserver(() => {
+      // Part way through its fold it's taller than its clamp, which says
+      // nothing of its words: the button would go, and focus with it.
+      if ((p.getAnimations?.() ?? []).length === 0) measure();
+    });
     watch.observe(p);
     return () => watch.disconnect();
   }, [open, text]);

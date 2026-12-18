@@ -1043,51 +1043,48 @@ export function Ghost({
             const status = seatStatus(seatCounts(seats, key));
             const when = entry.sameTimes ? null : entry.when[sectionCode];
             return (
-              <WithTooltip key={sectionCode} label={`Switch to ${sectionCode}`}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    switchSection(parsed.courseCode, sectionCode, "ghost")
-                  }
-                  // The calendar shows the row's section while it's pointed
-                  // at, by a pointer that moved there (see `show`, above).
-                  onPointerMove={() => {
-                    if (useUi.getState().previewSection !== key)
-                      setPreview(key);
-                  }}
-                  onPointerLeave={() => {
-                    if (useUi.getState().previewSection === key)
-                      setPreview(null);
-                  }}
-                  className={cn(
-                    "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
-                    RADIUS.rowMulti,
-                  )}
-                >
-                  <span className="flex w-full items-baseline gap-2">
-                    <span className="ident font-medium text-sm">
-                      {sectionCode}
-                    </span>
-                    <span
-                      className={cn(
-                        "tnum ml-auto text-xs",
-                        status.level === "full"
-                          ? "text-error"
-                          : status.level === "low"
-                            ? "text-warn"
-                            : "text-muted",
-                      )}
-                    >
-                      {status.words}
-                    </span>
+              <button
+                key={sectionCode}
+                type="button"
+                onClick={() =>
+                  switchSection(parsed.courseCode, sectionCode, "ghost")
+                }
+                // The calendar shows the row's section while it's pointed
+                // at, by a pointer that moved there (see `show`, above).
+                onPointerMove={() => {
+                  if (useUi.getState().previewSection !== key) setPreview(key);
+                }}
+                onPointerLeave={() => {
+                  if (useUi.getState().previewSection === key) setPreview(null);
+                }}
+                className={cn(
+                  "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
+                  RADIUS.rowMulti,
+                )}
+              >
+                <span className="flex w-full items-baseline gap-2">
+                  <span className="ident font-medium text-sm">
+                    {sectionCode}
                   </span>
-                  {when ? (
-                    <span className="tnum w-full truncate text-muted text-xs">
-                      {when}
-                    </span>
-                  ) : null}
-                </button>
-              </WithTooltip>
+                  <span
+                    className={cn(
+                      "tnum ml-auto text-xs",
+                      status.level === "full"
+                        ? "text-error"
+                        : status.level === "low"
+                          ? "text-warn"
+                          : "text-muted",
+                    )}
+                  >
+                    {status.words}
+                  </span>
+                </span>
+                {when ? (
+                  <span className="tnum w-full truncate text-muted text-xs">
+                    {when}
+                  </span>
+                ) : null}
+              </button>
             );
           })}
         </div>

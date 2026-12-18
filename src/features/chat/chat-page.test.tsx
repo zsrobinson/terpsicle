@@ -15,6 +15,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_POLICY } from "~/core/moderation";
 import {
@@ -158,6 +159,12 @@ function fakeClient(
 /** The page under a router (its header links to the products). */
 async function page(view: ChatView = {}) {
   const go = vi.fn();
+  let show: (next: ChatView) => void = () => undefined;
+  function At() {
+    const [at, setAt] = useState(view);
+    show = setAt;
+    return <ChatPage view={at} go={go} />;
+  }
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
@@ -169,7 +176,7 @@ async function page(view: ChatView = {}) {
   const chat = createRoute({
     getParentRoute: () => root,
     path: "$",
-    component: () => <ChatPage view={view} go={go} />,
+    component: At,
   });
   const router = createRouter({
     routeTree: root.addChildren([chat]),
@@ -177,7 +184,12 @@ async function page(view: ChatView = {}) {
   });
   await router.load();
   render(<RouterProvider router={router} />);
-  return { go, user: userEvent.setup() };
+  return {
+    go,
+    user: userEvent.setup(),
+    /** Goes to another of Chat's views, as a link would. */
+    show: (next: ChatView) => act(() => show(next)),
+  };
 }
 
 beforeEach(() => {
@@ -203,6 +215,11 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+const EVERYONE: ChatView = {
+  course: "CMSC351" as NonNullable<ChatView["course"]>,
+  room: "everyone",
+};
 
 function onAPhone() {
   vi.spyOn(window, "matchMedia").mockImplementation(
@@ -535,6 +552,31 @@ describe("ChatPage", () => {
     localStorage.removeItem("terpsicle:chat-last-room");
   });
 
+  it("on a phone, slides between the list and a room, never as the page first paints", async () => {
+    // docs/RULES.md §10: nothing animates on first paint.
+    onAPhone();
+    quietSockets();
+    signedIn();
+    const { show } = await page();
+    const list = await screen.findByRole("navigation", { name: "Rooms" });
+    await screen.findByRole("button", { name: "Find a course" });
+    expect(list).not.toHaveClass("animate-in");
+    show(EVERYONE);
+    const back = await screen.findByRole("link", { name: /Your classes/ });
+    expect(back.closest("section")).toHaveClass("animate-in");
+    show({});
+    expect(list).toHaveClass("animate-in");
+  });
+
+  it("on a phone, opens a room's link with the room already there", async () => {
+    onAPhone();
+    quietSockets();
+    signedIn();
+    await page(EVERYONE);
+    const back = await screen.findByRole("link", { name: /Your classes/ });
+    expect(back.closest("section")).not.toHaveClass("animate-in");
+  });
+
   it("on a phone, says what Chat is first, and Find a course brings the finder", async () => {
     onAPhone();
     signedIn();
@@ -713,12 +755,8 @@ describe("ChatPage", () => {
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual(["CMSC351Algorithms", "CMSC352Algorithms II"]);
-    await user.hover(within(results).getAllByRole("button")[0] as HTMLElement);
-    expect(
-      await screen.findByRole("tooltip", {
-        name: "Open CMSC351 · Everyone ↵",
-      }),
-    ).toBeInTheDocument();
+    // Its words are the row's whole: no tooltip says them over the next one.
+    expect(results.querySelector("[data-tooltip]")).toBeNull();
 
     await user.type(box, "{Enter}");
     await vi.waitFor(() =>

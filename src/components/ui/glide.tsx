@@ -7,7 +7,7 @@ import {
   glideStep,
   nearBox,
 } from "~/core/glide";
-import { durationToken, easeToken, reducedMotion } from "./motion";
+import { DUR_MS, durationToken, easeToken, reducedMotion } from "./motion";
 
 // The hover of every list (docs/RULES.md §8, §10): one soft fill per group.
 // It appears under the pointer at once, slides between neighbours, and goes
@@ -55,7 +55,14 @@ const SAME_AS_FILL = [
  * How long a slide takes: `--dur-glide`, here for the timers that wait for
  * it. Its curve is the `ease-out` token's: most of the way in two frames.
  */
-export const SLIDE_MS = 140;
+export const SLIDE_MS = DUR_MS["--dur-glide"];
+
+/**
+ * An item lit without focus: a menu's active one, or the row a search
+ * field's Enter picks. Nothing but the fill marks it (styles.css), so the
+ * fill is there whenever the pointer isn't on another.
+ */
+const LIT = "[data-highlighted], [data-state='previewed']";
 
 /** The attributes that say an item is selected, or isn't any more. */
 const SELECTION = [
@@ -228,19 +235,19 @@ export function GlideFill({
               group.clientWidth + group.scrollLeft - to.x,
             ),
           );
-        const drawn = (at: typeof to) => ({
+        const boxStyle = (at: typeof to) => ({
           transform: `translate(${at.x}px, ${at.y}px)`,
           width: `${at.width}px`,
           height: `${at.height}px`,
         });
-        Object.assign(fill.style, drawn(to));
+        Object.assign(fill.style, boxStyle(to));
         fill.style.borderRadius = getComputedStyle(item).borderRadius;
         placed = rect(item);
         if (slide && fill.animate && !reducedMotion())
           sliding = fill.animate(
-            [drawn(glideFrom(inGroup(now), to)), drawn(to)],
+            [boxStyle(glideFrom(inGroup(now), to)), boxStyle(to)],
             {
-              duration: durationToken(fill, "--dur-glide", SLIDE_MS),
+              duration: durationToken(fill, "--dur-glide"),
               easing: easeToken(fill, "--ease-out"),
             },
           );
@@ -295,12 +302,30 @@ export function GlideFill({
         return item;
       };
 
+      const litItem = (lit = LIT): Element | null => {
+        for (const el of group.querySelectorAll(lit)) {
+          const item = itemOf(el);
+          if (item) return item;
+        }
+        return null;
+      };
+      /** The pointer, or focus, has let go: back to the lit item, or gone. */
+      const letGo = () => {
+        const item = litItem();
+        if (item) show(item);
+        else hide();
+      };
+
       const onMove = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
         pointerIn = true;
         const target = e.target;
         if (!(target instanceof Element)) return;
-        const item = itemOf(target);
+        // Rows drawn or scrolled under a pointer at rest don't take the fill
+        // from the one Enter picks; the pointer does when it moves.
+        const item =
+          (e.type === "pointerover" && litItem("[data-state='previewed']")) ||
+          itemOf(target);
         if (item) show(item);
         // In the gap beside the item it's on, it waits for the next one.
         else if (
@@ -313,7 +338,7 @@ export function GlideFill({
             GLIDE_GAP,
           )
         )
-          hide();
+          letGo();
       };
       const onLeave = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
@@ -324,7 +349,7 @@ export function GlideFill({
           ? itemOf(focused)
           : null;
         if (item) show(item);
-        else hide();
+        else letGo();
       };
       // The keyboard moves the fill wherever the pointer rests: an arrow
       // key's focus is where the person is looking now.
@@ -377,31 +402,26 @@ export function GlideFill({
         if (pointerIn) return;
         if (e.relatedTarget instanceof Node && group.contains(e.relatedTarget))
           return;
-        hide();
+        letGo();
       };
 
       // An item highlighted without focus moving (a menu's active item, a
       // listbox's option under the arrow keys) takes the fill.
-      const DRAWN_LIT = "[data-highlighted], [data-state='previewed']";
       const HIGHLIGHT =
         "[data-highlighted], [aria-selected='true'], [data-state='previewed']";
-      /** The item highlighted as the list is drawn (a search's first match). */
-      const drawn = () => {
-        if (pointerIn) return;
-        const el = group.querySelector(DRAWN_LIT);
-        const item = el ? itemOf(el) : null;
-        if (item) show(item);
-      };
-      drawn();
+      // One lit as the list is drawn: a search's first match.
+      const first = litItem();
+      if (first) show(first);
       const highlights =
         typeof MutationObserver === "undefined"
           ? null
           : new MutationObserver((records) => {
               // New rows under the same words: their first one is already
-              // lit, so no attribute of it changes.
+              // lit, so no attribute of it changes. Rows put in another
+              // order resize nothing, and take the fill with them.
               if (records.some((r) => r.type === "childList")) {
-                if (shown && !shown.isConnected) hide();
-                if (!shown) drawn();
+                if (!shown?.isConnected) letGo();
+                else if (rect(shown) !== placed) place(shown, false);
                 if (records.every((r) => r.type === "childList")) return;
               }
               // The element that just lit, not one lit all along (a
@@ -434,7 +454,7 @@ export function GlideFill({
               if (
                 !pointerIn &&
                 shown &&
-                !shown.matches(DRAWN_LIT) &&
+                !shown.matches(LIT) &&
                 !group.querySelector(":focus-visible")
               )
                 hide();

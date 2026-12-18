@@ -8,6 +8,7 @@ import {
   snapHeights,
   TAB_BAR_HEIGHT,
 } from "~/lib/drawer-heights";
+import { DUR_MS } from "~/ui/motion";
 import { PAGE_TITLE } from "~/ui/page-header";
 import { PAGE_SECTION_TITLE } from "~/ui/page-section";
 
@@ -24,10 +25,67 @@ const SOURCES = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
-const STYLESHEETS = import.meta.glob<string>(
-  ["/src/styles.css", "/src/styles/*.css"],
-  { query: "?raw", import: "default", eager: true },
-);
+const STYLESHEETS = import.meta.glob<string>(["/src/**/*.css"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** A time other than 0, or a curve by keyword or function. `var()`s are out. */
+const RAW_TIME = /(?<![\w.-])(?!0*\.?0+m?s\b)[\d.]+m?s\b/;
+const RAW_CURVE =
+  /\b(?:cubic-bezier|linear|steps)\(|(?<![\w-])(?:ease(?:-in|-out|-in-out)?|linear)(?![\w(-])/;
+
+/**
+ * Every declaration of motion in a stylesheet that names a duration or a
+ * curve itself: in `transition`, `animation` and their longhands, and in a
+ * variable made to hold one. The tokens' own definitions (`--dur-*`,
+ * `--ease-*`) and `0s`, which is no motion, pass.
+ */
+function rawMotion(css: string): string[] {
+  const found: string[] = [];
+  for (const [, name = "", value = ""] of strip(css).matchAll(
+    /(?<=[{;]\s*)(--[\w-]+|(?:transition|animation)[a-z-]*)\s*:\s*([^;{}]*)/g,
+  )) {
+    if (/^--(?:dur|ease)-/.test(name) || name === "transition-property")
+      continue;
+    const parts = value.split(/,(?![^()]*\))/).map((p) => p.trim());
+    const raw = parts.some((part) => {
+      const rest = part.replace(/var\([^()]*\)/g, "");
+      if (RAW_TIME.test(rest)) return true;
+      if (name.startsWith("--")) return /\b(?:cubic-bezier|steps)\(/.test(rest);
+      // A curve over no time is moot (`visibility 0s linear`), and one with
+      // no time at all follows the scroll.
+      const still = /(?<![\w.])0s\b/.test(rest);
+      const scrolls = name === "animation" && !/--dur-/.test(part);
+      return !still && !scrolls && RAW_CURVE.test(rest);
+    });
+    if (raw) found.push(`${name}: ${value.replace(/\s+/g, " ").trim()}`);
+  }
+  return found;
+}
+
+/** The arguments of every `.animate(…)` in a source, as written. */
+function animateCalls(source: string): string[] {
+  return [...source.matchAll(/\.animate\(/g)].map((call) => {
+    const from = call.index + call[0].length;
+    let depth = 1;
+    let at = from;
+    while (depth > 0 && at < source.length) {
+      const c = source[at++] ?? "";
+      if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c)) depth--;
+    }
+    return source.slice(from, at - 1);
+  });
+}
+/** A duration or a curve written in the call: `{ duration: 200 }`, `…, 200)`. */
+const rawAnimate = (args: string) =>
+  /\b(?:duration|delay):\s*[\d.]|\beasing:\s*["'`]|[\])\w]\s*,\s*[\d.]+\s*,?\s*$/.test(
+    args,
+  );
 
 interface Rule {
   pattern: RegExp;
@@ -737,13 +795,42 @@ describe("the UI", () => {
 
   it("moves only on the motion tokens, never a raw duration or curve", () => {
     expect(scan(SOURCES, RULES.motionValue)).toEqual([]);
-    // The stylesheets too, but for a press, which is there at once.
-    expect(
-      Object.values(STYLESHEETS)
-        .join("\n")
-        .match(/^\s*(?:transition|animation)[a-z-]*:[^;]*\b[\d.]+m?s\b/gm)
-        ?.filter((line) => !/\b0s\b/.test(line)) ?? [],
-    ).toEqual([]);
+    // The stylesheets too, whichever feature keeps one. Vitest hands back a
+    // stylesheet its config doesn't include as an empty one.
+    expect(STYLESHEETS).toHaveProperty([
+      "/src/features/marketing/marketing.css",
+    ]);
+    for (const [file, css] of Object.entries(STYLESHEETS))
+      expect(css.length, file).toBeGreaterThan(0);
+    const raw = Object.entries(STYLESHEETS).flatMap(([file, css]) =>
+      rawMotion(css).map((line) => `${file} ${line}`),
+    );
+    // Marketing's headline coming into register, once, as its page opens.
+    expect(raw).toEqual([
+      "/src/features/marketing/marketing.css animation: mk-mis-settle 1s var(--ease-out) 0.15s both",
+    ]);
+  });
+
+  it("finds a raw duration or curve wherever a stylesheet hides one", () => {
+    for (const css of [
+      "a { transition: transform 300ms var(--ease-out), visibility 0s; }",
+      "a { transition: opacity var(--dur-quick) ease; }",
+      "a { animation: pop var(--dur-quick) cubic-bezier(0, 0, 1, 1); }",
+      "a { transition-delay: .2s }",
+      "a { --spring: cubic-bezier(0.2, 0.8, 0.2, 1); }",
+    ])
+      expect(rawMotion(css), css).toHaveLength(1);
+    for (const css of [
+      "a { transition: opacity var(--dur-quick) var(--ease-out), visibility 0s; }",
+      "a { transition-duration: 0s; transition-property: scale; }",
+      ":root { --dur-quick: 120ms; --ease-out: cubic-bezier(0, 0, 1, 1); }",
+      "/* transition: all 2s */ a { color: red }",
+    ])
+      expect(rawMotion(css), css).toEqual([]);
+    expect(rawAnimate("frames, 200")).toBe(true);
+    expect(rawAnimate("[{ scale: 0 }], { duration: 200 }")).toBe(true);
+    expect(rawAnimate("frames, { duration: ms, easing: 'ease' }")).toBe(true);
+    expect(rawAnimate("frames, { duration: ms, easing }")).toBe(false);
   });
 
   it("gives an unnamed duration and curve the tokens, not Tailwind's", () => {
@@ -757,13 +844,18 @@ describe("the UI", () => {
 
   it("animates from a script on the tokens too", () => {
     const raw = Object.entries(SOURCES).flatMap(([file, source]) =>
-      [...source.matchAll(/\.animate\(([\s\S]*?)\n\s*\);/g)]
-        .filter((call) => /\bduration:\s*\d/.test(call[1] ?? ""))
+      animateCalls(source)
+        .filter(rawAnimate)
         .map(() => file),
     );
     // Reduce Motion's stand-in for confetti: a slow flash of color, seen
     // rather than waited for, with no moment of its own in the table.
     expect(raw).toEqual(["/src/components/ui/confetti.ts"]);
+  });
+
+  it("knows the tokens a script plays by their values in the stylesheet", () => {
+    for (const [token, ms] of Object.entries(DUR_MS))
+      expect(STYLESHEETS["/src/styles.css"]).toContain(`${token}: ${ms}ms;`);
   });
 
   it("colors only with tokens (bg-panel, text-muted, …), never raw values", () => {

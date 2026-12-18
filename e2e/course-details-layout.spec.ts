@@ -373,11 +373,13 @@ test("the description opens and closes without moving or restyling a line", asyn
   ]);
   expect(await looks(description)).toEqual(look);
   expect(await height()).toBeGreaterThan(was);
-  await less.click();
+  await less.press("Enter");
   await expect(page.getByRole("button", { name: "Show more" })).toBeVisible();
   expect({ ...(await looks(description)), height: await height() }).toEqual(
     closed,
   );
+  // The same button, still focused: the next Tab goes on from here.
+  await expect(page.getByRole("button", { name: "Show more" })).toBeFocused();
 });
 
 // A Mac with a mouse draws classic scrollbars, which take their width out of

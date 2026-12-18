@@ -152,12 +152,20 @@ export const MessageRow = memo(function MessageRow({
   const nowIso = new Date(now).toISOString();
   const when = whenWords(item.createdAt, nowIso);
   const canReply = writable && visible;
+  const [pointed, setPointed] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   const menu = !item.local && !item.deleted && mode === "read";
   const article = (
     <article
       aria-label={`${item.author.name}, ${when}`}
       data-message-id={item.id}
+      onPointerEnter={(e) => setPointed(e.pointerType !== "touch")}
+      onPointerLeave={() => setPointed(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) =>
+        setFocused(e.currentTarget.contains(e.relatedTarget as Node | null))
+      }
       onPointerUp={(e) => {
         // A tap on a phone shows the message's actions; so does a long press.
         // A mouse hovers for them, except in a window as narrow as a phone.
@@ -290,6 +298,7 @@ export const MessageRow = memo(function MessageRow({
           writable={writable}
           canReply={canReply}
           shown={selected}
+          near={pointed || focused}
           you={you}
           actions={actions}
           onEdit={() => setMode("edit")}
@@ -857,6 +866,7 @@ function Toolbar({
   writable,
   canReply,
   shown,
+  near,
   you,
   actions,
   onEdit,
@@ -867,6 +877,8 @@ function Toolbar({
   writable: boolean;
   canReply: boolean;
   shown: boolean;
+  /** The pointer or focus is in its message, which is when it shows. */
+  near: boolean;
   you: ChatAuthor | null;
   actions: MessageActions;
   onEdit: () => void;
@@ -896,7 +908,8 @@ function Toolbar({
             "hidden group-has-focus-visible:flex md:group-focus-within:flex md:group-hover:flex",
       )}
     >
-      <GlideFill />
+      {/* One for the message you're at, not one listening in every message. */}
+      {near || shown || menuOpen || pickerOpen ? <GlideFill /> : null}
       {writable && visible ? (
         <ReactionPicker
           item={item}

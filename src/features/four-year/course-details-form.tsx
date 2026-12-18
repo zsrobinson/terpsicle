@@ -142,29 +142,23 @@ function GenEdToggles({
           const on = value.includes(c);
           const label = GEN_ED_LABELS[c] ?? c;
           return (
-            <WithTooltip
+            <Switch
               key={c}
-              label={on ? `Doesn't count as ${label}` : `Counts as ${label}`}
+              data-glide-item=""
+              checked={on}
+              onCheckedChange={() => toggle(c)}
+              className={cn(
+                "min-h-8 px-2 text-xs hover:bg-hover max-md:min-h-11",
+                RADIUS.row,
+              )}
             >
-              <Switch
-                data-glide-item=""
-                checked={on}
-                onCheckedChange={() => toggle(c)}
-                className={cn(
-                  "min-h-8 px-2 text-xs hover:bg-hover max-md:min-h-11",
-                  RADIUS.row,
-                )}
-              >
-                <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                  <span className="ident shrink-0">{c}</span>
-                  <span
-                    className={cn("min-w-0 truncate", on ? "" : "text-muted")}
-                  >
-                    {label}
-                  </span>
+              <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                <span className="ident shrink-0">{c}</span>
+                <span className={cn("min-w-0", on ? "" : "text-muted")}>
+                  {label}
                 </span>
-              </Switch>
-            </WithTooltip>
+              </span>
+            </Switch>
           );
         })}
       </div>

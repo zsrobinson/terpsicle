@@ -910,7 +910,13 @@ export function inspectPanels(
 }
 
 /** An element you can press, or a disabled one, and its computed cursor. */
-export type ShownCursor = { element: string; cursor: string; off: boolean };
+export type ShownCursor = {
+  element: string;
+  cursor: string;
+  off: boolean;
+  /** Found by its click handler: not a control by its tag or role. */
+  handler?: boolean;
+};
 
 /**
  * Cursors a control picks on purpose: a drag's grab, a resize edge's
@@ -919,21 +925,21 @@ export type ShownCursor = { element: string; cursor: string; off: boolean };
 const DELIBERATE_CURSOR = /^(?:grab|grabbing|move|crosshair|.*-resize)$/;
 
 /**
- * Everything you can press shows the pointer, and nothing disabled does
- * (docs/RULES.md §7). One rule in styles.css's base layer gives it.
+ * Everything you can press shows the pointer, and everything disabled shows
+ * not-allowed (docs/RULES.md §7). One rule in styles.css's base layer gives it.
  */
 export function wrongCursors(shown: readonly ShownCursor[]): Finding[] {
   return shown
     .filter(({ cursor, off }) =>
       off
-        ? cursor === "pointer"
+        ? cursor !== "not-allowed"
         : cursor !== "pointer" && !DELIBERATE_CURSOR.test(cursor),
     )
     .map(({ element, cursor, off }) => ({
       check: "cursor",
       element,
       detail: off
-        ? "it's disabled and shows the pointer"
+        ? `it's disabled and shows the \`${cursor}\` cursor, not not-allowed`
         : `you can press it and it shows the \`${cursor}\` cursor`,
     }));
 }
@@ -941,11 +947,18 @@ export function wrongCursors(shown: readonly ShownCursor[]): Finding[] {
 /**
  * The visible controls by tag and role, and anything else with a click
  * handler of React's own (a row clickable without a button), read in the
- * page. A tooltip's wrapper has handlers too and isn't pressable.
+ * page. Two kinds have a handler and aren't pressable: a container by its
+ * role (a menu, a dialog, a toolbar), which hears its items' clicks on their
+ * way up, and a tooltip's trigger with no press of its own
+ * (`data-presses`, ~/ui/tooltip).
  */
 export function inspectCursors(): ShownCursor[] {
   const CONTROLS =
     "button, a[href], select, summary, label:has(input[type=checkbox], input[type=radio]), input[type=checkbox], input[type=radio], [role=button], [role=tab], [role^=menuitem], [role=option], [role=radio], [role=checkbox], [role=switch], [role=link]";
+  const CONTAINERS =
+    "[role=menu], [role=menubar], [role=listbox], [role=dialog], [role=alertdialog], [role=presentation], [role=none], [role=group], [role=radiogroup], [role=tablist], [role=toolbar], [role=tree], [role=grid], form";
+  const FIELDS = "input, textarea, [contenteditable=true]";
+  const ONLY_TOOLTIP = "[data-slot=tooltip-trigger]:not([data-presses])";
   const OFF = ":disabled, [aria-disabled=true], [data-disabled]";
   const clicks = (el: Element): boolean => {
     const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
@@ -961,9 +974,7 @@ export function inspectCursors(): ShownCursor[] {
         !el.closest("[inert], svg") &&
         (el.matches(CONTROLS) ||
           (clicks(el) &&
-            !el.matches(
-              "input, textarea, [contenteditable=true], [data-slot=tooltip-trigger], [role=presentation], [role=dialog]",
-            ))),
+            !el.matches(`${FIELDS}, ${CONTAINERS}, ${ONLY_TOOLTIP}`))),
     )
     .map((el) => ({
       element: `${el.tagName.toLowerCase()} "${(
@@ -976,6 +987,7 @@ export function inspectCursors(): ShownCursor[] {
         .slice(0, 60)}"`,
       cursor: getComputedStyle(el).cursor,
       off: el.closest(OFF) !== null,
+      handler: !el.matches(CONTROLS),
     }));
 }
 

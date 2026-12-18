@@ -976,14 +976,16 @@
 /*
  * Inside a gliding group (~/ui/glide), the group's one fill is the hover:
  * an item's own `hover:bg-hover` would paint a second one, a beat ahead of
- * the slide. A current or selected item keeps its fill, above the glide's.
+ * the slide. An item that wears that fill already (the current one, a
+ * selected one, a done task) keeps it, and the glide's rests there.
  */
 @layer utilities {
   [data-glide]
     [data-glide-item]:not(
       [data-state="current"],
       [aria-current],
-      [aria-selected="true"]
+      [aria-selected="true"],
+      .bg-hover-weak
     ):hover,
   /* An item the keyboard highlights (a listbox's active option) is the
      glide's too: one layer, never its own fill on top. */
@@ -1647,12 +1649,22 @@
  * 400ms `ease`. It takes a closed one out of the page after 200ms, so on its
  * own timing a toast went half way and vanished; --dur-quick fits inside.
  */
-[data-sonner-toaster] [data-sonner-toast] {
+[data-sonner-toaster] [data-sonner-toast],
+[data-sonner-toaster] [data-sonner-toast] > * {
   transition-duration: var(--dur-slow);
   transition-timing-function: var(--ease-out);
 }
-[data-sonner-toaster] [data-sonner-toast][data-removed="true"] {
+/* The second and third, one behind the front toast as it goes: sonner slows
+   it to 500ms, with five attributes to outrank; and one swiped away. */
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"],
+[data-sonner-toaster]
+  [data-sonner-toast][data-removed="true"][data-front][data-swipe-out][data-expanded],
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"] > * {
   transition-duration: var(--dur-quick);
+  transition-timing-function: var(--ease-out);
+}
+[data-sonner-toaster] [data-sonner-toast][data-swipe-out="true"] {
+  animation-duration: var(--dur-quick);
 }
 
 /*

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type Ref, useId, useMemo, useState } from "react";
+import { type PointerEvent, type Ref, useId, useMemo, useState } from "react";
 import {
   type CatalogIndex,
   noMatchesMessage,
@@ -219,7 +219,11 @@ export function CourseField({
               "aria-selected": i === active,
               onMouseDown: (e: { preventDefault: () => void }) =>
                 e.preventDefault(),
-              onMouseEnter: () => setActive(i),
+              // A pointer that moves, not one the list opened under: what
+              // it's on is what Enter adds.
+              onPointerMove: (e: PointerEvent) => {
+                if (e.pointerType === "mouse") setActive(i);
+              },
               onClick: () => add(s),
               onKeyDown: () => {},
               state: i === active ? ("previewed" as const) : undefined,

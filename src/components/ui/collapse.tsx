@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { durationToken, easeToken, reducedMotion } from "./motion";
+import { DUR_MS, durationToken, easeToken, reducedMotion } from "./motion";
 
 // Making room (docs/PRODUCT-MODEL.md §5, rows 2 and 10): a block that opens
 // and shuts by its rows, `grid-template-rows` 0fr to 1fr, so the things
@@ -27,7 +27,7 @@ const SPEED = {
 // Longer than `--dur-slow`, so the close has played before its content goes,
 // and short enough that a closed body never lingers (Reduce Motion fires no
 // transitionend).
-const LET_GO_MS = 320;
+const LET_GO_MS = DUR_MS["--dur-slow"] + 40;
 
 export function Collapse({
   open,
@@ -81,21 +81,27 @@ export function useGrow(
   open: boolean,
 ): () => void {
   const before = useRef<number | null>(null);
+  const playing = useRef<Animation | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: plays as it opens or shuts
   useLayoutEffect(() => {
     const el = ref.current;
     const from = before.current;
     before.current = null;
+    // One pressed again part way: its own height is measured, not the fold's.
+    playing.current?.cancel();
+    playing.current = null;
     if (!el || from === null || !el.animate || reducedMotion()) return;
     const to = el.offsetHeight;
     if (from === to) return;
-    el.animate(
+    // On the clamped block itself, not a wrapper: taller than its clamp, it
+    // still draws the lines past it, so they leave with its edge.
+    playing.current = el.animate(
       [
         { height: `${from}px`, overflow: "clip" },
         { height: `${to}px`, overflow: "clip" },
       ],
       {
-        duration: durationToken(el, "--dur-slow", 280),
+        duration: durationToken(el, "--dur-slow"),
         easing: easeToken(el, "--ease-out"),
       },
     );
