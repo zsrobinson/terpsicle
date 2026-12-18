@@ -53,6 +53,7 @@ import {
   type ReadPriority,
   readParsed,
 } from "../data-source";
+import { lastResult } from "../last-result";
 import {
   noteNewer,
   publishedBinary,
@@ -402,21 +403,24 @@ export function routesQuery(
  * The campus map from its files; `EMPTY_CAMPUS` with neither. Never
  * throws: it runs in render. The routes query has already checked the
  * bytes decode (`RoutesFileSchema`); should they somehow not, that's no
- * routes, which travel shows as unknown.
+ * routes, which travel shows as unknown. One map per files, shared: what's
+ * worked out from it (fit, walks, problems) is cached by it.
  */
-export function campusFrom(
-  buildings: Parameters<typeof campusMap>[1] | undefined,
-  routes: ArrayBuffer | undefined,
-): CampusMap {
-  if (!buildings && !routes) return EMPTY_CAMPUS;
-  let table: ReturnType<typeof decodeRoutes> | null = null;
-  try {
-    table = routes ? decodeRoutes(routes) : null;
-  } catch {
-    table = null;
-  }
-  return campusMap(table, buildings ?? null);
-}
+export const campusFrom = lastResult(
+  (
+    buildings: Parameters<typeof campusMap>[1] | undefined,
+    routes: ArrayBuffer | undefined,
+  ): CampusMap => {
+    if (!buildings && !routes) return EMPTY_CAMPUS;
+    let table: ReturnType<typeof decodeRoutes> | null = null;
+    try {
+      table = routes ? decodeRoutes(routes) : null;
+    } catch {
+      table = null;
+    }
+    return campusMap(table, buildings ?? null);
+  },
+);
 
 /** The campus map as far as it's loaded, without loading more; outside React. */
 export function loadedCampus(

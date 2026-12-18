@@ -7,7 +7,7 @@ import { bootSidebarOpen } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCampus, useCatalogPolling } from "~/state/data-hooks";
-import { useActiveTerm, useCurrentPlan } from "~/state/hooks";
+import { useActiveTerm, useCurrentPlan, useTermSettled } from "~/state/hooks";
 import { saveSharedCopy, useShare } from "~/state/share-store";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
@@ -83,10 +83,7 @@ function FollowsTheView() {
   // Once the week's own data is in, the code of what a tap can open next: a
   // finger gives no hover to start it on, and a view whose code isn't here
   // shows its skeleton for a third of a second, however fast the rest is.
-  const { termId } = useActiveTerm();
-  const settled = useCatalog((s) =>
-    termId ? (s.byTerm[termId]?.settled ?? false) : false,
-  );
+  const settled = useTermSettled();
   useEffect(() => {
     if (settled) preloadViews();
   }, [settled]);

@@ -43,6 +43,7 @@ import { sharedViewPlan } from "~/core/share";
 import { type CampusMap, planConnections } from "~/core/travel";
 import { type TermCatalog, useCatalog } from "./catalog-store";
 import { useAcademicCalendars, useCampus } from "./data-hooks";
+import { lastResult } from "./last-result";
 import { activePlanId, plansInTerm } from "./plan-ops";
 import { useWatchedSections } from "./query/seat-watches";
 import { type SharedView, sharedPlanColors, useShare } from "./share-store";
@@ -172,27 +173,6 @@ export type CurrentPlan = {
   /** Colors by course; in the shared view, the sharer's first. */
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
 };
-
-/**
- * One cached result per input set, shared by every component: core asks for
- * contexts built once per plan state, not once per render (core/README.md).
- */
-function lastResult<A extends readonly unknown[], R>(
-  compute: (...args: A) => R,
-): (...args: A) => R {
-  let lastArgs: A | null = null;
-  let last: R;
-  return (...args: A) => {
-    if (
-      lastArgs?.length === args.length &&
-      lastArgs.every((a, i) => a === args[i])
-    )
-      return last;
-    last = compute(...args);
-    lastArgs = args;
-    return last;
-  };
-}
 
 const EPOCH = new Date(0).toISOString();
 
@@ -325,6 +305,14 @@ const deptSet = lastResult(
   (joined: string): ReadonlySet<DeptCode> =>
     new Set(joined ? joined.split(",") : []),
 );
+
+/** Whether the whole catalog of the term on screen is in (`TermCatalog.settled`). */
+export function useTermSettled(): boolean {
+  const { termId } = useActiveTerm();
+  return useCatalog((s) =>
+    termId ? (s.byTerm[termId]?.settled ?? false) : false,
+  );
+}
 
 /** The current plan's placed sections as they are in the catalog, in plan order. */
 export function usePlacedSections(): readonly SectionRef[] {

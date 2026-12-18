@@ -1,6 +1,7 @@
 import { type AnyRoute, useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
+  Activity,
   type ComponentType,
   lazy,
   memo,
@@ -30,11 +31,12 @@ import type { RailTab } from "~/core/schema";
 import { ScheduleHistoryStateSchema } from "~/core/schema/schedule-url";
 import { useShortcut } from "~/lib/shortcuts";
 import type { DrillEntry, DrillKind } from "~/state/drill";
+import { useTermSettled } from "~/state/hooks";
 import { goBack } from "./actions";
 import { DrillEntryProvider } from "./drill-entry";
 import { drillMono, drillName, useEntryState } from "./schedule-view";
 import { useSidebarStack } from "./sidebar-stack";
-import { tabById } from "./tabs";
+import { TABS, tabById } from "./tabs";
 
 // One panel at a time, with drill-in views stacked over it (SPEC §2). Each
 // tab and drill-in is a route; the sidebar shows its route's component (the
@@ -142,7 +144,7 @@ export function SidebarContent() {
     return goBack();
   });
 
-  const shownTabs = visited.includes(tab) ? visited : [...visited, tab];
+  const settled = useTermSettled();
   const containerRef = useRef<HTMLDivElement>(null);
   useDrillFocus(containerRef, stack);
 
@@ -154,11 +156,22 @@ export function SidebarContent() {
       data-workbench-panel=""
       className="relative min-h-0 flex-1"
     >
-      {shownTabs.map((t) => (
-        <Layer key={t} active={t === tab && stack.length === 0}>
-          <TabPanel tab={t} />
-        </Layer>
-      ))}
+      {TABS.map(({ id }) => {
+        const opened = id === tab || visited.includes(id);
+        // Until the term is in, only what's been opened: drawing the others
+        // would take the first load's time, and draw them empty.
+        if (!opened && !settled) return null;
+        return (
+          <Layer key={id} active={id === tab && stack.length === 0}>
+            {/* A tool not opened yet is drawn ahead, when the browser has
+                nothing else to do, and none of its effects run until it's
+                opened: a first tap shows it as fast as a second. */}
+            <Activity mode={opened ? "visible" : "hidden"}>
+              <TabPanel tab={id} />
+            </Activity>
+          </Layer>
+        );
+      })}
       {stack.map((entry, depth) => (
         <Layer
           // The path to this level: a view keeps its state while the levels
@@ -311,8 +324,8 @@ const TAB_SKELETONS: Partial<Record<RailTab, () => ReactNode>> = {
 
 /**
  * Memoized: every tool visited stays mounted, and a switch changes which one
- * shows, not what any of them draws. (Not React's `<Activity>`: hiding with
- * it is `display: none`, which loses each list's scroll position.)
+ * shows, not what any of them draws. (Hidden by its layer, not again by
+ * `<Activity>`: that's `display: none`, which loses a list's scroll position.)
  */
 const TabPanel = memo(function TabPanel({ tab }: { tab: RailTab }) {
   const Panel = useRouteComponent(TAB_PATHS[tab]);
