@@ -68,17 +68,11 @@ export interface WeekFrameProps {
    */
   bottom?: ReactNode;
   /**
-   * Floats over the top of the hour grid, under the day names: the hint of
-   * the moment (`CanvasHint`). The grid starts below it, so it never covers
-   * the first hour's classes, and the hours still fit the height.
+   * Floats over the foot of the hour grid: the hint of the moment
+   * (`CanvasHint`). One coming or going never moves the grid or changes the
+   * hours' height.
    */
   overlay?: ReactNode;
-  /**
-   * Keeps a one-line hint's room at the top of the grid even while there's
-   * no hint, so one appearing (a course opened, a result hovered) never
-   * moves the grid or changes the hours' height.
-   */
-  holdOverlayRoom?: boolean;
   /**
    * What the week is of, as a key (the plan's own sections): when it
    * changes, or the fitted hours or the view's height do, the hours fit
@@ -122,11 +116,11 @@ export function hourLabel(minute: number): string {
   return `${h}${hour < 12 ? "am" : "pm"}`;
 }
 
-/** The space between the day names and the hint, and the hint and the grid. */
+/** The space under and over the floating hint. */
 const OVERLAY_GAP = 8;
 
 /**
- * The room the floating hint takes at the top of the grid: its height and a
+ * The room the floating hint takes past the grid's end: its height and a
  * gap above and below it, or 0 while there's none. Measured, since a
  * hint that isn't the calendar's own (Todo's) can take more than a line.
  */
@@ -167,7 +161,6 @@ export function WeekFrame({
   top,
   bottom,
   overlay,
-  holdOverlayRoom = false,
   fitKey = "",
   bottomHold = 0,
   center,
@@ -193,15 +186,12 @@ export function WeekFrame({
     return () => observer.disconnect();
   }, []);
   const [overlayBox, setOverlayBox] = useState<HTMLDivElement | null>(null);
-  const measured = useOverlayRoom(overlayBox);
+  const overlayRoom = useOverlayRoom(overlayBox);
   // The hint floats over the grid's foot and holds no room above it: the
   // week starts right under the day names, hint or none (owner, 2026-12-09:
   // "why did fixing the jumping with the status bar mean that instead we
   // have permanent whitespace above the schedule"). Its room is at the end
   // of what scrolls instead, so the last hour can scroll clear of it.
-  void holdOverlayRoom;
-  const reserved = 0;
-  const overlayRoom = measured;
   // Fitted to the plan's hours, never to a ghost's beyond them.
   const fitStart = Math.max(start, Math.floor(fitStartMinute / 60) * 60);
   const fitEnd = Math.min(end, Math.ceil(fitEndMinute / 60) * 60);
@@ -213,10 +203,7 @@ export function WeekFrame({
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
   const bottomTaken = Math.max(bottomRoom, bottomHold);
-  const available = Math.max(
-    0,
-    viewport - DAY_HEADER_HEIGHT - reserved - bottomTaken,
-  );
+  const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - bottomTaken);
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
@@ -232,7 +219,6 @@ export function WeekFrame({
   covers.current = {
     bottom:
       DAY_HEADER_HEIGHT +
-      reserved +
       ((Math.min(end, fitEndMinute) - start) / 60) * hourHeight,
     room: bottomTaken,
   };
@@ -293,7 +279,7 @@ export function WeekFrame({
           // Something focused on the grid scrolls clear of the sticky day
           // names and of a phone's drawer (WCAG 2.4.11).
           style={{
-            scrollPaddingTop: DAY_HEADER_HEIGHT + Math.max(reserved, 8),
+            scrollPaddingTop: DAY_HEADER_HEIGHT + 8,
             scrollPaddingBottom: bottomInset + 8,
           }}
         >
@@ -316,14 +302,6 @@ export function WeekFrame({
               </div>
             ))}
           </div>
-          {/* The hint's room: at the top, the grid starts below the card. */}
-          {reserved > 0 ? (
-            <div
-              aria-hidden="true"
-              data-overlay-room=""
-              style={{ height: reserved }}
-            />
-          ) : null}
           <div
             className="relative grid"
             style={{ gridTemplateColumns: columns, height: layout.height }}

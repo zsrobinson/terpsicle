@@ -604,57 +604,56 @@
 /*
  * Course tints, one set per COURSE_PALETTE color (~/core/color), named as
  * `courseColorTokens()` names them; the four retired ids paint with their
- * stand-in's tokens (`RETIRED_COURSE_COLORS`). A soft tint with a readable
- * ink and a bar (docs/design/hybrid.md §1):
- *   -bg      the fill: oklch(0.895 0.085 h) (dark: oklch(0.295 0.09 h)),
+ * stand-in's tokens (`RETIRED_COURSE_COLORS`). A soft tint, a ring a step
+ * deeper and a readable ink (docs/RULES.md §5):
+ *   -bg      the fill: oklch(0.918 0.065 h) (dark: oklch(0.295 0.09 h)),
  *            h the hue of the course's -border, sRGB-clipped. One
- *            lightness for all six, so every course weighs the same; light
- *            enough to stand 1.25:1 off the page under 4.5:1 words, with
- *            the chroma that keeps every two fills deltaEOK 0.06 apart
+ *            lightness for all six, so every course weighs the same: 1.2:1
+ *            off the page, and every two deltaEOK 0.045 apart
  *            (src/features/calendar/tint-palette.test.ts)
- *   -ring    a placed block's 1px ring: oklch(0.81 0.095 h) (dark:
+ *   -ring    a placed block's 1px ring: oklch(0.862 0.08 h) (dark:
  *            oklch(0.43 0.1 h)), louder than the grid's hairlines, every
  *            two 0.07 apart
  *   -fg      the code and words on it: 900 (dark: 100), 10:1 or better
- *   -border  the bar beside a course, a ghost's dashed edge: 500 (dark:
+ *   -border  a ghost's dashed edge, and what marks a course small: 500 (dark:
  *            400), every two 0.10 apart
- *   -dot     the course dot in lists: the bar's color
+ *   -dot     the course dot in lists: the same color
  * Six hues, not more: at a fill's lightness sRGB has too little chroma
- * round blue, violet, pink and orange for a seventh to stay 0.06 from its
- * neighbours (review r9). Red means an error here; the rest are Flexoki's,
+ * round blue, violet, pink and orange for a seventh to stay apart from its
+ * neighbours. Red means an error here; the rest are Flexoki's,
  * four of them oklab mixes nudged to even out the gaps:
  *   orange  orange                  blue    cyan + blue (45/55)
  *   amber   yellow + green (75/25)  violet  purple + blue (90/10)
  *   green   green + cyan (60/40)    pink    magenta
  */
 :root {
-  --course-orange-bg: #fee1d3;
-  --course-orange-ring: #fac5ac;
+  --course-orange-bg: #ffdccb;
+  --course-orange-ring: #fdc3a6;
   --course-orange-fg: #40200d;
   --course-orange-border: #cb6120;
   --course-orange-dot: #cb6120;
-  --course-amber-bg: #f2e8c3;
-  --course-amber-ring: #e1d39e;
+  --course-amber-bg: #f0e5b4;
+  --course-amber-ring: #e5d484;
   --course-amber-fg: #2e2604; /* past 900, so a 70% line clears 4.5:1 */
   --course-amber-border: #ad9112;
   --course-amber-dot: #ad9112;
-  --course-green-bg: #d7f1d2;
-  --course-green-ring: #badfb4;
+  --course-green-bg: #cbf0c8;
+  --course-green-ring: #b3e0b0;
   --course-green-fg: #1e2e1a;
   --course-green-border: #609257;
   --course-green-dot: #609257;
-  --course-blue-bg: #caefff;
-  --course-blue-ring: #a1ddf6;
+  --course-blue-bg: #beecff;
+  --course-blue-ring: #9fdcf4;
   --course-blue-fg: #122a35;
   --course-blue-border: #2f83a2;
   --course-blue-dot: #2f83a2;
-  --course-violet-bg: #e6e5fe;
-  --course-violet-ring: #d0ccff;
+  --course-violet-bg: #e1e0ff;
+  --course-violet-ring: #cecbfe;
   --course-violet-fg: #241d39;
   --course-violet-border: #6e60b5;
   --course-violet-dot: #6e60b5;
-  --course-pink-bg: #ffddec;
-  --course-pink-ring: #f7c0d9;
+  --course-pink-bg: #ffd7e8;
+  --course-pink-ring: #f9bed8;
   --course-pink-fg: #39172b;
   --course-pink-border: #b74583;
   --course-pink-dot: #b74583;

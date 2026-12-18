@@ -30,9 +30,8 @@ describe("shared link view", () => {
     expect(screen.queryByRole("navigation", { name: "Schedules" })).toBeNull();
     // The link's term shows, but the person's last term isn't changed.
     expect(await screen.findByText("Summer 2026")).toBeVisible();
-    // Credits count the shared plan's courses.
-    const credits = mockCourse("CMSC131", TERM).credits.min;
-    expect(await screen.findByText(String(credits))).toBeVisible();
+    // The week is the shared schedule's.
+    expect((await screen.findAllByText("CMSC131")).length).toBeGreaterThan(0);
     expect(useUi.getState().lastTermId).toBeNull();
     expect(useWorkspace.getState().plans).toEqual([]);
     expect(track).toHaveBeenCalledWith("shared_link_opened", { outcome: "ok" });

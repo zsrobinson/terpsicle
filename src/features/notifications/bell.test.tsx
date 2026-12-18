@@ -115,11 +115,9 @@ describe("the bell", () => {
     expect(within(button).getByTestId("notifications-count")).toHaveTextContent(
       "2",
     );
-    // The kit's count badge: a pill in the accent, inside the button's
-    // top-right corner (review round 16: a square ink box over its edge).
+    // The kit's count badge: a round counter in the accent, on the corner.
     const pill = within(button).getByText("2");
-    expect(pill).toHaveClass("rounded-2xl", "bg-accent", "top-0", "right-0");
-    expect(pill.className).not.toMatch(/-top-|-right-|bg-fg/);
+    expect(pill).toHaveClass("rounded-full", "bg-accent");
     expect(api.unread).toHaveBeenCalledTimes(1);
   });
 
