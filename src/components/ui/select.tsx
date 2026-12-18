@@ -113,7 +113,7 @@ function SelectTrigger({
         "flex w-fit min-w-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-bg text-fg outline-hidden transition-[color,background-color,box-shadow,border-color]",
         "hover:border-hairline-strong hover:bg-hover-weak focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-hover-weak disabled:pointer-events-none disabled:opacity-50 data-placeholder:text-muted",
         // The heights of the Input and Button beside it: 32px, and 28px small.
-        "data-[size=default]:h-8 data-[size=default]:px-2.5 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm data-[size=xs]:h-6 data-[size=xs]:gap-1 data-[size=xs]:pr-1 data-[size=xs]:pl-2 data-[size=xs]:text-xs",
+        "data-[size=default]:h-8 data-[size=default]:px-2.5 data-[size=default]:text-sm data-[size=sm]:h-7 data-[size=sm]:px-2.5 data-[size=sm]:text-sm data-[size=xs]:h-6 data-[size=xs]:gap-0.5 data-[size=xs]:pr-1 data-[size=xs]:pl-1.5 data-[size=xs]:text-xs",
         // On phones, 44px, and small is 36px with a 44px hit area, like the
         // Button sizes beside it. Scoped by size like the heights above, so
         // it outranks them.
@@ -126,7 +126,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon className="flex shrink-0">
         <ChevronDownIcon
-          className={cn("text-muted", size === "xs" ? "size-3.5" : "size-4")}
+          className={cn("text-muted", size === "xs" ? "size-3" : "size-4")}
         />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>

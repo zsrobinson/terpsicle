@@ -698,7 +698,7 @@ function CopyNumber({
         // Its 24px on the row's second line, its mark under the number's
         // first digit.
         className={cn(
-          "-mb-1.5 -ml-1.5 relative z-10 block! max-md:size-6 text-muted [&_svg]:mx-auto",
+          "-mb-1.5 -ml-1.5 relative z-10 block! max-md:mt-2 max-md:size-6 text-muted [&_svg]:mx-auto",
           ROW_REVEAL,
         )}
       >

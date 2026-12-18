@@ -340,7 +340,7 @@ function RoleSelect({
         <SelectTrigger
           size="xs"
           aria-label={`${name}: ${required ? "required" : "optional"}`}
-          className="w-21"
+          className="w-19"
         >
           <span>{required ? "Required" : "Optional"}</span>
         </SelectTrigger>
@@ -418,7 +418,13 @@ function Row({
         <span className="flex h-5 w-3 items-center justify-center">{mark}</span>
       }
       trail={
-        <span data-row-actions="" className="-my-0.5 -mr-1.5 flex items-center">
+        <span
+          data-row-actions=""
+          className={cn(
+            "-my-0.5 -ml-1.5 flex items-center",
+            !children && "-mr-1.5",
+          )}
+        >
           <span className={cn("flex", ROW_REVEAL)}>{remove}</span>
           {children}
         </span>

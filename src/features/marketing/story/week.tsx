@@ -191,15 +191,10 @@ export function Week({
                         <span className="mk-time-range">
                           {clockRange(e.start, e.end)}
                         </span>
-                        {/* Beside a walk's badge in a narrow block, the
-                            start alone, as the scheduler gives way: the
-                            range ran 3px under the badge at 1024px (review
-                            round 15; marketing.css). */}
-                        {badged ? (
-                          <span className="mk-time-start">
-                            {clock(e.start)}
-                          </span>
-                        ) : null}
+                        {/* In a block too narrow for the range, or with a
+                            walk's badge beside it, the start alone, whole,
+                            as the scheduler gives way (marketing.css). */}
+                        <span className="mk-time-start">{clock(e.start)}</span>
                       </span>
                     )}
                     <span className="mk-block-line mk-block-place truncate opacity-80">

@@ -22,7 +22,6 @@ import { usePlanProblems } from "~/state/hooks";
 import { Button } from "~/ui/button";
 import { Checkbox } from "~/ui/checkbox";
 import { ListRow, ROW_REVEAL, RowList } from "~/ui/list-row";
-import { PhraseLine } from "~/ui/phrase-line";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyCode, setRegistered } from "./actions";
@@ -188,16 +187,10 @@ function Row({
             // "No backup fits" would read as a scheduling problem.
             "The only section"
           ) : backup ? (
-            <span className="block overflow-hidden">
-              <PhraseLine
-                phrases={[
-                  <span key="backup">
-                    Backup <span className="ident">{backup.code}</span>
-                  </span>,
-                  <Names key="names" of={backup} />,
-                ]}
-              />
-            </span>
+            <>
+              Backup <span className="ident">{backup.code}</span> ·{" "}
+              <Names of={backup} />
+            </>
           ) : fit ? (
             "No backup fits"
           ) : (
@@ -220,11 +213,14 @@ function Row({
   );
 }
 
-/** A section's instructors, breaking between two of them and never inside one. */
+/**
+ * A section's instructors, on a line of their own where they don't fit the
+ * one they're on, breaking between two of them and never inside one.
+ */
 function Names({ of }: { of: Section }) {
   const names = instructorsLabel(of).split(", ");
   return (
-    <span className="whitespace-normal">
+    <span className="inline-block align-top">
       {names.map((name, i) => (
         <Fragment key={name}>
           {i > 0 ? " " : null}
