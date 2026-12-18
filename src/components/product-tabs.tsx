@@ -1,6 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { type FocusEvent, type PointerEvent, useState } from "react";
+import {
+  type FocusEvent,
+  type PointerEvent,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { openNames } from "~/core/products";
 import { useAccount } from "~/features/auth/account-store";
 import {
@@ -22,8 +29,9 @@ import { Mark } from "./brand/mark";
 //
 // The tab under the pointer never moves: only tabs to the right of a name
 // shift, so a name already open to the left stays until the pointer leaves
-// the tabs. And nothing outside them moves either: the row keeps its resting
-// width (`Rest`) and an open name slides over what's beside it. No tooltip:
+// the tabs. And nothing outside them moves either (docs/RULES.md §1): the
+// row keeps its resting width (`Rest`) and an open name lies over the page's
+// context, which is masked out under it (`useContextCovered`). No tooltip:
 // the name that opens is what one would say (docs/RULES.md §7).
 
 const ORDER: readonly ProductId[] = PRODUCTS.map((p) => p.id);
@@ -40,9 +48,13 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
   const listed = new Set(listedProducts(flags, current).map((p) => p.id));
   const [open, setOpen] = useState<readonly ProductId[]>([]);
   const show = (id: ProductId) => setOpen((was) => openNames(ORDER, was, id));
+  const nav = useRef<HTMLElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  useContextCovered(nav, tabs);
 
   return (
     <nav
+      ref={nav}
       aria-label="Products"
       onPointerLeave={() => setOpen([])}
       onBlur={(event) => {
@@ -52,14 +64,9 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
     >
       <Rest current={current} listed={listed} />
       <div
+        ref={tabs}
         data-product-tabs=""
-        data-open={open.length > 0 ? "" : undefined}
-        className={cn(
-          "absolute top-0 left-0 z-10 flex w-max items-center gap-1 bg-chrome",
-          // An open name's far edge fades into what it slides over.
-          "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-chrome after:to-transparent after:opacity-0 after:transition-opacity after:duration-(--dur-base) data-open:after:opacity-100",
-          "isolate",
-        )}
+        className="absolute top-0 left-0 isolate z-10 flex w-max items-center gap-1"
       >
         <GlideFill />
         {PRODUCTS.map((p) => {
@@ -116,6 +123,41 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
       </div>
     </nav>
   );
+}
+
+/**
+ * Tells the bar's context (./app-bar's `CONTEXT_COVERED`) how far the open
+ * names reach over it. Read each frame of the names' reveal, after layout
+ * and before paint, so the mask's edge is the tabs' own, whatever the
+ * pointer does halfway.
+ */
+function useContextCovered(
+  nav: RefObject<HTMLElement | null>,
+  tabs: RefObject<HTMLElement | null>,
+) {
+  useLayoutEffect(() => {
+    const row = tabs.current;
+    const rest = nav.current;
+    const context = rest
+      ?.closest("[data-bar-start]")
+      ?.querySelector<HTMLElement>("[data-bar-context]");
+    if (!row || !rest || !context || typeof ResizeObserver === "undefined")
+      return;
+    const observer = new ResizeObserver(() => {
+      const open =
+        row.getBoundingClientRect().width - rest.getBoundingClientRect().width;
+      context.toggleAttribute("data-covered", open > 0.1);
+      context.style.setProperty("--names-open", `${Math.max(0, open)}`);
+    });
+    observer.observe(row);
+    observer.observe(rest);
+    return () => {
+      observer.disconnect();
+      // The tabs can go alone (a narrow scheduler's bar), with a name open.
+      context.removeAttribute("data-covered");
+      context.style.removeProperty("--names-open");
+    };
+  }, [nav, tabs]);
 }
 
 /** The tabs at rest, unseen: the room the bar keeps for them. */

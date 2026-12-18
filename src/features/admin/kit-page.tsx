@@ -846,6 +846,18 @@ function ListParts() {
             />
           </Demo>
         </Pair>
+        <Pair>
+          <Demo
+            className="flex h-48 flex-col"
+            caption="Standing for a whole pane: in the middle of it (centered)."
+          >
+            <InlineError
+              message="This course's chat isn't reachable right now."
+              onRetry={() => undefined}
+              centered
+            />
+          </Demo>
+        </Pair>
       </PageSection>
     </>
   );

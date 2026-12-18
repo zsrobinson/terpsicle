@@ -46,10 +46,10 @@ Frame chrome:
 ## 4. Cards and boxes
 
 - **Keyline + offset shadow** (`border-keyline … shadow-offset`):
-  - Chat message hover toolbar (`message-row.tsx:419`)
   - Marketing `Sample` (`marketing/samples/sample.tsx:40`)
   - Outline and default Buttons (`button.tsx:19-20`)
-- **Keyline + `shadow-pop`**: popover, menus, select, context menu (`components/ui/*`), sonner toasts (`sonner.tsx:18`), skip links, and the hand-rolled listboxes (`chat/composer.tsx:137`, `generate/course-field.tsx:213`).
+- **Hairline ring + offset shadow**: Chat's message hover toolbar (`message-row.tsx`), a 12px container around 8px buttons.
+- **Keyline + `shadow-pop`**: popover, menus, select, context menu (`components/ui/*`), sonner toasts (`sonner.tsx:18`), skip links, and the hand-rolled listbox (`generate/course-field.tsx:213`; Chat's mention list uses the kit's `POPUP_CARD` now).
 - **Hairline + `shadow-pop` (the odd one)**:
   - `Dialog` (`components/ui/dialog.tsx:34`, `rounded-lg border-hairline`). Every other overlay uses keyline.
   - `course-field.tsx:264` hint popup.

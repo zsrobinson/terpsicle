@@ -1,10 +1,22 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RADIUS } from "~/ui/radius";
 import { Toaster } from "~/ui/sonner";
-import { dismissToast, noteToast, UNDO_MS, undoToast } from "~/ui/toast";
+import {
+  dismissToast,
+  NOTE_MS,
+  noteToast,
+  UNDO_MS,
+  undoToast,
+} from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
 
 function renderToaster() {
@@ -239,5 +251,42 @@ describe("Toaster's shape", () => {
     );
     expect(corners).toEqual([RADIUS.containerForced]);
     expect(RADIUS.containerForced).toBe(`${RADIUS.container}!`);
+  });
+});
+
+describe("a toast under the pointer", () => {
+  const at = { clientX: 200, clientY: 700 };
+  const toastEl = () => {
+    const el = document.querySelector("[data-sonner-toast]");
+    if (!el) throw new Error("no toast");
+    return el;
+  };
+  /** The pointer, at rest at `at`, and a note arriving under it. */
+  async function noteUnderPointer() {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderToaster();
+    fireEvent.mouseMove(document.body, at);
+    act(() => noteToast("Back in the queue"));
+    await screen.findByText("Back in the queue");
+    // What a browser says when something appears under a pointer at rest.
+    fireEvent.mouseOut(document.body, { ...at, relatedTarget: toastEl() });
+    fireEvent.mouseOver(toastEl(), { ...at, relatedTarget: document.body });
+    fireEvent.mouseMove(toastEl(), at);
+  }
+
+  it("leaves on time when it came to a pointer at rest", async () => {
+    await noteUnderPointer();
+    await act(() => vi.advanceTimersByTimeAsync(NOTE_MS + 1000));
+    expect(screen.queryByText("Back in the queue")).toBeNull();
+  });
+
+  it("stays while the pointer has moved over it, until it leaves", async () => {
+    await noteUnderPointer();
+    fireEvent.mouseMove(toastEl(), { ...at, clientX: at.clientX + 1 });
+    await act(() => vi.advanceTimersByTimeAsync(NOTE_MS * 2));
+    expect(screen.getByText("Back in the queue")).toBeInTheDocument();
+    fireEvent.mouseOut(toastEl(), { ...at, relatedTarget: document.body });
+    await act(() => vi.advanceTimersByTimeAsync(NOTE_MS + 1000));
+    expect(screen.queryByText("Back in the queue")).toBeNull();
   });
 });

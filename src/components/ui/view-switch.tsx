@@ -1,5 +1,6 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { cn } from "cn";
+import { useLayoutEffect, useRef } from "react";
 import { GLIDE_GROUP, GlideFill } from "./glide";
 import { HapticTap } from "./haptic";
 import {
@@ -31,7 +32,9 @@ export interface View {
 /**
  * Two to seven views of one thing, in the page header's right (or under a
  * panel header). The current one carries `aria-current="page"`. With
- * `haptic` (the default), a finger switching views ticks on iPhone.
+ * `haptic` (the default), a finger switching views ticks on iPhone. Where
+ * they don't fit (admin's five on a phone), the row scrolls sideways to the
+ * current one.
  */
 export function ViewSwitch({
   views,
@@ -47,30 +50,47 @@ export function ViewSwitch({
   haptic?: boolean;
   className?: string;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again when the current view changes
+  useLayoutEffect(() => {
+    const row = scroller.current;
+    const here = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !here || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
+  }, [current]);
   return (
-    <nav aria-label={label} className={cn(SEGMENTS, GLIDE_GROUP, className)}>
-      {/* The track's one hover, sliding (docs/RULES.md). */}
-      <GlideFill className={SEGMENT_HOVER} />
-      {views.map((view) => (
-        <Hinted key={view.id} hint={view.hint} shortcut={view.shortcut}>
-          <Link
-            to={view.to}
-            search={view.search}
-            params={view.params}
-            // The router marks a link active on its own, and a view with no
-            // search ("By day") would match every other view's URL. `current`
-            // decides instead, and exact matching keeps the router from
-            // adding a second, wrong aria-current.
-            activeOptions={{ exact: true, includeSearch: true }}
-            aria-current={view.id === current ? "page" : undefined}
-            className={GLIDING_SEGMENT}
-          >
-            {view.label}
-            {/* Tapping the current view goes nowhere: no tick. */}
-            {haptic && view.id !== current ? <HapticTap /> : null}
-          </Link>
-        </Hinted>
-      ))}
-    </nav>
+    // 4px let out round the track, so a focus ring isn't clipped.
+    <div
+      ref={scroller}
+      className="scroll-fade-x -m-1 min-w-0 max-w-[calc(100%+var(--spacing)*2)] p-1 md:shrink-0"
+    >
+      <nav
+        aria-label={label}
+        className={cn(SEGMENTS, "w-max max-w-none", GLIDE_GROUP, className)}
+      >
+        {/* The track's one hover, sliding (docs/RULES.md). */}
+        <GlideFill className={SEGMENT_HOVER} />
+        {views.map((view) => (
+          <Hinted key={view.id} hint={view.hint} shortcut={view.shortcut}>
+            <Link
+              to={view.to}
+              search={view.search}
+              params={view.params}
+              // The router marks a link active on its own, and a view with no
+              // search ("By day") would match every other view's URL. `current`
+              // decides instead, and exact matching keeps the router from
+              // adding a second, wrong aria-current.
+              activeOptions={{ exact: true, includeSearch: true }}
+              aria-current={view.id === current ? "page" : undefined}
+              className={GLIDING_SEGMENT}
+            >
+              {view.label}
+              {/* Tapping the current view goes nowhere: no tick. */}
+              {haptic && view.id !== current ? <HapticTap /> : null}
+            </Link>
+          </Hinted>
+        ))}
+      </nav>
+    </div>
   );
 }

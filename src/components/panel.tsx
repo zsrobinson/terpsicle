@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -168,8 +169,12 @@ export function SectionHeader({
         description === undefined && className,
       )}
     >
-      <Heading className="font-medium text-muted text-xs">{title}</Heading>
-      {count !== undefined ? <span className="emph-meta">{count}</span> : null}
+      <Heading className="min-w-0 truncate font-medium text-muted text-xs">
+        {title}
+      </Heading>
+      {count !== undefined ? (
+        <span className="emph-meta shrink-0">{count}</span>
+      ) : null}
       {right ? (
         <div className="ml-auto flex min-w-0 items-center gap-3">{right}</div>
       ) : null}
@@ -237,6 +242,7 @@ export function PanelFooter({
 }) {
   return (
     <div
+      ref={toastsAboveFooter}
       className={cn(
         "flex shrink-0 items-center gap-2 border-hairline border-t bg-bg px-4 py-2",
         className,

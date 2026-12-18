@@ -45,8 +45,9 @@ import { currentPath } from "./sign-in-panel";
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 const SIGN_IN_CLASS = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  // Its icon alone, a square, only on a phone too narrow for its words.
-  "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:px-0",
+  // On a phone too narrow for its words, its icon alone, as quiet as the
+  // bar's other icon buttons (`BAR_ICON_BUTTON`).
+  "w-whole max-md:min-h-7 max-[430px]:w-7 max-[430px]:border-transparent max-[430px]:bg-transparent max-[430px]:px-0 max-[430px]:text-muted",
 );
 
 export function AccountButton({
@@ -403,7 +404,11 @@ function AccountItems({
 function SignInFace() {
   return (
     <>
-      <LogIn aria-hidden="true" className="hidden max-[430px]:block" />
+      <LogIn
+        strokeWidth={1.75}
+        aria-hidden="true"
+        className="hidden max-[430px]:block"
+      />
       <span className="max-[430px]:sr-only">Sign in</span>
     </>
   );

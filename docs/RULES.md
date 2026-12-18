@@ -87,7 +87,7 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 - One row component (`ListRow`). A row that opens something is a single click target across its width, its hover fill inset 8px from the panel's edges.
 - **Dividers**: rows of two or more lines are separated by a hairline, inset to the text's left edge. Single-line rows (menus, settings, simple lists) have no lines between them. Sections are separated by 24px and a section label; a full-width hairline is only for frame edges (a header's bottom, a footer's top, a panel's edge).
 - **Hover** is one soft fill that follows the pointer from row to row; **selected** is the same fill plus medium weight (and a check where it's a choice). Selected never uses a hue.
-- **Row actions**: at most one always-visible control per row. The rest live in a ⋯ menu that shows on hover or focus (always on touch) and in the right-click menu, which holds the same items.
+- **Row actions**: at most one always-visible control per row. The rest live in a ⋯ menu that shows on hover or focus (always on touch, unless tapping the row opens the same actions) and in the right-click menu, which holds the same items.
 - Rows in a list needn't be one height. Don't pad a row with "No problems" to match its neighbours.
 
 ## 9. States every screen has

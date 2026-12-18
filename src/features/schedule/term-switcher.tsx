@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
@@ -26,6 +26,7 @@ import {
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
   ActionMenuSeparator,
+  NO_ICON,
 } from "~/ui/action-menu";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import { switchTerm } from "./actions";
@@ -290,9 +291,8 @@ function TermItem({
   return (
     <ActionMenuRadioItem
       value={term.id}
-      // An icon on every item, so the four-year plan's mark below stands
-      // in the same column (docs/RULES.md).
-      icon={<CalendarDays aria-hidden="true" className="text-muted" />}
+      // The four-year plan's mark, below, is the menu's one icon.
+      icon={NO_ICON}
       hint={
         <span className="flex items-center gap-1.5">
           {marked ? <MainPlanMark className="size-1.5" /> : null}

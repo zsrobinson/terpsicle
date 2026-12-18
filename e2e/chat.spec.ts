@@ -42,11 +42,15 @@ test.afterEach(() => {
  * job, not built yet), so either project's course is in whichever plan is
  * someone's chat plan. The newest plan goes first in tab order.
  */
-async function syncPlan(page: Page, who: string) {
+async function syncPlan(
+  page: Page,
+  who: string,
+  codes: readonly string[] = ["CMSC351", "CMSC330"],
+) {
   const now = new Date().toISOString();
   // Chat reads rooms from the catalog; the snapshot only has to be valid.
   const snapshot = { instructors: [], delivery: "f2f", meetings: [] };
-  const courses = ["CMSC351", "CMSC330"].map((courseCode) => ({
+  const courses = codes.map((courseCode) => ({
     courseCode,
     sectionCode: "0101",
     snapshot,
@@ -163,8 +167,9 @@ test("signed out, Chat says what it keeps and what classmates see", async ({
   ).toBeVisible();
 });
 
-test("with no classes yet, find any course and open its room", async ({
+test("with no classes yet, find any course, read its room and join it", async ({
   page,
+  isMobile,
 }) => {
   // Someone new: no synced plans, so no rooms of their own.
   await page.goto("/privacy");
@@ -185,9 +190,12 @@ test("with no classes yet, find any course and open its room", async ({
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "View schedule" })).toBeVisible();
   // The finder: already in the list on a desktop, and brought in on a phone.
-  await page.getByRole("button", { name: "Find a course" }).click();
   const box = page.getByRole("searchbox", { name: "Find a course's chat" });
-  await expect(box).toBeFocused();
+  const find = page.getByRole("button", { name: "Find a course" });
+  if (isMobile) {
+    await find.click();
+    await expect(box).toBeFocused();
+  } else await expect(find).toHaveCount(0);
   await box.fill("cmsc131");
   await expect(
     page.getByRole("list", { name: "Courses" }).getByRole("button").first(),
@@ -197,9 +205,18 @@ test("with no classes yet, find any course and open its room", async ({
   await expect(page).toHaveURL(
     (url) => url.pathname === "/chat/CMSC131/everyone",
   );
-  await expect(
-    page.getByRole("textbox", { name: /^Message CMSC131/ }),
-  ).toBeVisible();
+  // Not yours yet: one bar says so where you'd write, and Join swaps it for
+  // the field, in the same place.
+  const bar = page.getByRole("region", { name: "Join this room" });
+  await expect(bar).toContainText("You're reading CMSC131 · Everyone");
+  const field = page.getByRole("textbox", { name: /^Message CMSC131/ });
+  await expect(field).toHaveCount(0);
+  const before = await bar.boundingBox();
+  await bar.getByRole("button", { name: "Join" }).click();
+  await expect(field).toBeFocused();
+  await expect(bar).toHaveCount(0);
+  const after = await field.locator("xpath=ancestor::div[2]").boundingBox();
+  expect(after).toEqual(before);
 });
 
 test(
@@ -339,19 +356,20 @@ test(
     await expect(message(classmate.page, edited)).toHaveCount(0);
     await expect(tombstone(page)).toContainText("Message deleted by author");
 
-    // The room's one button, Options: muting flips it (local runs may find
-    // it muted already), with no dialogs anywhere.
-    const options = page.getByRole("button", { name: /^(Options|Muted)$/ });
-    const wasMuted = (await options.textContent())?.includes("Muted") ?? false;
-    await options.click();
+    // Muting is in the room's Options, and its header says so (local runs
+    // may find it muted already), with no dialogs anywhere.
+    const inRoom = page.getByRole("region", {
+      name: `${course} · Section ${section}`,
+    });
+    const saysMuted = inRoom.getByText(/ · Muted$/);
+    const wasMuted = await saysMuted.isVisible();
+    await inRoom.getByRole("button", { name: "Options" }).click();
     await page
       .getByRole("menuitem", {
         name: wasMuted ? "Unmute this room" : "Mute this room",
       })
       .click();
-    await expect(
-      page.getByRole("button", { name: wasMuted ? "Options" : "Muted" }),
-    ).toBeVisible();
+    await expect(saysMuted).toHaveCount(wasMuted ? 0 : 1);
     // And the list marks a muted room with its bell.
     if (!isMobile)
       await expect(
@@ -776,16 +794,18 @@ test("the list resizes like the other workbenches' sidebars, and keeps its width
 test("a room whose newest message came back as nothing is one line from the list's first frame", async ({
   page,
   isMobile,
-}, info) => {
+}) => {
   // Review round 18: a preview's rooms start empty over a shared database,
   // so the unread counts say a room has messages and its newest comes back
   // as nothing: its row kept a second line of nothing, 54px, not 36.
   test.skip(isMobile, "the list beside the room");
   test.slow();
-  const { course, section } = courseFor(info);
-  const room = `${TERM}:${course}:${section}`;
+  // A course no test here posts in: the open room's socket would bring a
+  // message of theirs, and its row a second line.
+  const course = "GEOL204";
+  const room = `${TERM}:${course}:0101`;
   await signInNewUser(page, "/chat");
-  await syncPlan(page, "tstudent");
+  await syncPlan(page, "tstudent", [course]);
   await page.route("**/api/chat/unread", (route) =>
     route.fulfill({
       json: {

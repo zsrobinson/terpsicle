@@ -54,6 +54,11 @@ function renderRoutes(path: string) {
     },
     component: () => <p>Inner</p>,
   });
+  const planLayout = page("/plan", {
+    component: () => <Outlet />,
+    staticData: { pending: "plan" },
+    loader: () => slow.wait,
+  });
   const router = createRouter({
     routeTree: root.addChildren([
       page("/flaky", {
@@ -90,6 +95,14 @@ function renderRoutes(path: string) {
         loader: () => slow.wait,
         staticData: { pending: "none" },
       }),
+      planLayout.addChildren([
+        createRoute({
+          getParentRoute: () => planLayout,
+          path: "/import",
+          staticData: { pending: "reading" },
+          component: () => <p>Import</p>,
+        }),
+      ]),
       layout.addChildren([nested]),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -230,6 +243,14 @@ describe("RoutePending", () => {
     open();
     expect(await screen.findByText("Loaded /sched")).toBeInTheDocument();
     expect(placeholder()).toBeNull();
+  });
+
+  it("loads as the deepest page asks, not its layout", async () => {
+    const { open } = renderRoutes("/plan/import");
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+    expect(skeleton()).not.toBeNull();
+    open();
+    expect(await screen.findByText("Import")).toBeInTheDocument();
   });
 
   it("shows nothing for a page with a frame of its own", async () => {

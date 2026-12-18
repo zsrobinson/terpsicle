@@ -238,7 +238,7 @@ Keeping a signed-in person's plans and four-year plans the same on every device.
 _Avoid_: sync slot, sync status (for the dot); the cloud (for Todo's sync)
 
 **Frame snapshot**:
-What this browser last drew in the frame (your initials, the scheduler's term, whether its sidebar was closed), kept in localStorage so the head script draws the bar at its final widths before the page's code runs. Code says `rememberFrame` (`src/lib/boot-hints.ts`).
+What this browser last drew in the frame (your initials, the scheduler's term, whether its sidebar was closed, whether this browser has a four-year plan), kept in localStorage so the head script draws the bar at its final widths before the page's code runs. Code says `rememberFrame` (`src/lib/boot-hints.ts`).
 
 **Data file**:
 The JSON file Settings' "Your data" downloads: your plans, four-year plans with grades, settings and, signed in, what only your account holds (Todo tasks, seat watches, notification settings, class chats and your messages, reviews). "Add a data file" brings one back without replacing anything. In copy: "Download your data", "Add a data file".
@@ -503,7 +503,7 @@ The room for everyone in a course, named **Everyone** under the course's code ("
 The room for one professor's sections, only when a course has more than one professor, named by their last name: **Sadeghian's Sections**. Its link is `/chat/CMSC131/pedram-sadeghian`.
 
 **Section room**:
-The room for one section, named **Section 0303**; when and where it meets is under its name in the room's header. Only courses with two or more sections have them. Its link is `/chat/CMSC131/0303`.
+The room for one section, named **Section 0303**; when and where it meets is at the top of its Options. Only courses with two or more sections have them. Its link is `/chat/CMSC131/0303`.
 _Avoid_: lecture room; a section's meetings as its name
 
 **Room path**:
@@ -517,7 +517,7 @@ What's left of a message its author deleted after the room saw it: "Message dele
 _Avoid_: "This message was removed" (that's moderation's, and only its author sees it)
 
 **Options**:
-A room's one button in its header (icon and label): mute or unmute the room, leave a course you joined, and What's allowed. It replaced room info.
+A room's one button in its header (icon and label; the icon alone on a phone): what the room is, mute or unmute it, leave a course you joined, and What's allowed. It replaced room info.
 _Avoid_: room info, settings
 
 **Your rooms**:
@@ -528,12 +528,16 @@ _Avoid_: locked rooms, a course's room tree
 The chat list keeping every row current as messages land, not only the open room's: each course in it keeps its course's socket open for your rooms there. Its fallback, while a socket is down, is the minute-long poll. Code says `useLiveList`, `listLive`.
 
 **Rooms from**:
-The chat list's line naming the plan a term's rooms come from: its main plan ("Rooms from Plan A, your main plan ▾"; with one plan, "Rooms from Plan A, your Fall 2026 plan"). Picking another plan there makes it main everywhere, with Undo. Signed out, Chat says "the classes you add in Schedule", never "sync".
+The picker in the chat list's header naming the plan a term's rooms come from, its main plan, with Schedule's mark ("Plan A ▾"; "Rooms from Plan A, your main plan" to a screen reader). Picking another plan there makes it main everywhere, with Undo. With one plan there's nothing to pick, so it doesn't show. Signed out, Chat says "the classes you add in Schedule", never "sync".
 _Avoid_: chat plan (it's the main plan, since 2026-09-28)
 
 **Join**:
-Keeping a course room in your chat list when the course isn't in your main plan. "Leave" undoes it; "Join CMSC351 chat" in course details does it, for a course in Chat's term only.
+What makes a course room yours when the course isn't in your main plan: it stays in your chat list, and you can write in it. Until then you read. "Leave" undoes it; "Join CMSC351 chat" in course details does it, for a course in Chat's term only.
 _Avoid_: follow, subscribe (in the UI; the API calls it `chat/follow`)
+
+**Reading bar**:
+What sits where you'd write in a course room you haven't joined: "You're reading CMSC351 · Everyone", with Join. Joining puts the composer in its place. Code says `JoinBar`.
+_Avoid_: read-only (that's a room nobody can write in anymore), preview
 
 **Posting here**:
 The two plain lines over the composer the first time you open a course's chat (until "Got it" or your first post there): your name is on everything you post, so posting answers to graded work is a bad idea; Report is in each message's menu. Neutral, never a lecture, and never "a bot checks your messages". Code calls them the room rules.

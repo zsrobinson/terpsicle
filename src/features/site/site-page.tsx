@@ -57,6 +57,7 @@ export function SiteHeader({
   wideContext,
   save,
   status,
+  heading = false,
 }: {
   notFound?: boolean;
   /** Reviews' public pages: the bar's rule shows once the page scrolls. */
@@ -69,6 +70,8 @@ export function SiteHeader({
   save?: (phone: boolean) => ReactNode;
   /** Its controls at the bar's end, before the account cluster. */
   status?: ReactNode;
+  /** The bar holds the page's `h1`: a page still loading, with no title yet. */
+  heading?: boolean;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   // The Worker renders a 404 at its own path (NOT_FOUND_PATH) and the page
@@ -92,6 +95,7 @@ export function SiteHeader({
       }
       save={save}
       status={status}
+      heading={heading}
       borderOnScroll={borderOnScroll}
       phoneTitle={notFound ? undefined : phoneTitle(path)}
     />

@@ -1292,6 +1292,54 @@
     var(--popover);
 }
 
+/*
+ * A row too long for its place (a view switch on a phone): it scrolls
+ * sideways, and an edge with more past it fades over 24px, as the bar's
+ * does. The fades follow the scroll itself, so a row that fits has none and
+ * nothing listens. Where a browser has no scroll timelines, it only scrolls.
+ */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-start {
+  to {
+    --fade-start: 24px;
+  }
+}
+@keyframes fade-end {
+  from {
+    --fade-end: 24px;
+  }
+}
+@utility scroll-fade-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent
+    );
+    animation:
+      fade-start linear both,
+      fade-end linear both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range:
+      0 24px,
+      calc(100% - 24px) 100%;
+  }
+}
+
 /* Blocks on the calendar: neutral diagonal hatching (the prototype's "stripes"). */
 @utility stripes {
   background-image: repeating-linear-gradient(
@@ -1537,8 +1585,8 @@
  * next row's button (Problems' fixes) for the whole Undo window. Half is
  * half the screen (snapHeights), or all of it under 480px. At full the
  * drawer is the panel alone and the tab bar has stepped aside: toasts rest
- * near the bottom, as on a page without the bar, not where the resting row
- * would be.
+ * near the bottom, as on a page without the bar, above the panel's pinned
+ * footer where it has one (src/lib/toasts-above-footer.ts measures it).
  */
 :root:has([data-workbench-drawer]) {
   --toast-lift: calc(3.5rem + 8px + var(--tab-bar-height) + var(--safe-bottom));
@@ -1549,7 +1597,11 @@
   }
 }
 :root:has([data-workbench-drawer][data-snap="full"]) {
-  --toast-lift: calc(var(--safe-bottom) + 16px);
+  --toast-lift: calc(
+    var(--panel-footer-height, 0px) +
+    var(--safe-bottom) +
+    16px
+  );
 }
 
 /*
@@ -1572,9 +1624,12 @@
   }
 }
 
-/* Reduced motion must beat any component animation, hence !important. */
+/*
+ * Reduced motion must beat any component animation, hence !important. Not a
+ * scrolling row's fades: they say where it's scrolled to, and don't play.
+ */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  :not(.scroll-fade-x),
   ::before,
   ::after {
     /* biome-ignore lint/complexity/noImportantStyles: see above */

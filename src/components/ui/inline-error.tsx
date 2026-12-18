@@ -6,7 +6,8 @@ import { WithTooltip } from "./tooltip";
 // A failure, in place of what didn't load (docs/COHESION.md §3, Phase 2):
 // one sentence that says what happened and what's next, and Try again where
 // retrying can help. Never a banner, never red, never "reload" without a
-// Reload button beside it (`reload`).
+// Reload button beside it (`reload`). Where it stands for a whole pane or
+// canvas, it sits in the middle of it (`centered`, docs/RULES.md §9).
 
 export function InlineError({
   message,
@@ -14,6 +15,7 @@ export function InlineError({
   retryTooltip,
   retrying = false,
   reload = false,
+  centered = false,
   className,
 }: {
   /** "ELMS didn't answer. We'll try again in 20 minutes." */
@@ -28,15 +30,26 @@ export function InlineError({
    * loads the page again (`onRetry` is ignored).
    */
   reload?: boolean;
+  /**
+   * In the middle of its region, for a pane or canvas with nothing else in
+   * it. The region is a flex column, as an `EmptyState`'s is.
+   */
+  centered?: boolean;
   className?: string;
 }) {
   const action = reload ? () => reloadPage() : onRetry;
   return (
     <div
       role="status"
-      className={cn("flex flex-col items-start gap-2 py-3", className)}
+      className={cn(
+        "flex flex-col gap-2",
+        centered
+          ? "m-auto max-w-sm items-center px-4 py-8 text-center"
+          : "items-start py-3",
+        className,
+      )}
     >
-      <p className="text-fg">{message}</p>
+      <p className={cn("text-fg", centered && "text-balance")}>{message}</p>
       {action ? (
         <WithTooltip
           label={retryTooltip ?? (reload ? RELOAD_TOOLTIP : "Load this again")}
