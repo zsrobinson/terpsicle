@@ -556,7 +556,10 @@ function PageParts() {
         </Demo>
       </PageSection>
 
-      <PageSection title="Footer" aside="PageFooter, on note, text and wide pages">
+      <PageSection
+        title="Footer"
+        aside="PageFooter, on note, text and wide pages"
+      >
         <Demo
           className={PAGE_WIDTH.text}
           caption="A 40px muted line under a page of words. Feedback isn't here: it's in the bar."

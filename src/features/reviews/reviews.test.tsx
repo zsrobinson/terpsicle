@@ -702,7 +702,8 @@ describe("a course's page", () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();
     const page = await loadReviewsPage("cmsc351", undefined);
-    if (page.kind !== "course") throw new Error("the loader didn't find CMSC351");
+    if (page.kind !== "course")
+      throw new Error("the loader didn't find CMSC351");
     renderPage(
       <CoursePage
         data={{ ...page.course, title: "Algorithms" }}
