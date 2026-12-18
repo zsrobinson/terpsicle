@@ -878,7 +878,7 @@ function Toolbar({
         // Floats over the message's corner on a desktop. A phone's tap opens
         // it under the message instead, where it covers nothing (the name
         // and time would sit under it on a narrow screen).
-        "z-10 w-fit items-center bg-popover p-1 shadow-offset ring-1 ring-hairline max-md:mt-1 max-md:ml-auto md:absolute md:-top-4 md:right-2",
+        "z-10 w-fit items-center bg-popover p-1 shadow-offset ring-1 ring-hairline max-md:mt-1 max-md:ml-auto md:absolute md:-top-3.5 md:right-2",
         RADIUS.container,
         shown || menuOpen || pickerOpen
           ? "flex"

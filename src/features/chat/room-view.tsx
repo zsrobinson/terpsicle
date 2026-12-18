@@ -68,6 +68,7 @@ import { mentionable, roomJoinsQuery } from "./queries";
 import { ROOM_RULES, RoomMenu } from "./room-menu";
 import type { CourseChatSession, SessionSnapshot } from "./session";
 import { dismissUndo, showNote, showUndo, useNow } from "./undo";
+import { useDrawn } from "./use-drawn";
 
 // A room's conversation (V2.md §8.6): messages oldest to newest, replies
 // among them under a quote of what they answer, with day dividers and a
@@ -540,24 +541,6 @@ function useQuotes(
 }
 
 /**
- * Whether the room has what it draws at once (`rest`, beside its loaded
- * messages), or has waited long enough for it. Once drawn, it stays.
- */
-const REST_WAIT_MS = 2000;
-
-function useDrawn(roomId: string, loaded: boolean, rest: boolean): boolean {
-  const [drawnFor, setDrawnFor] = useState<string | null>(null);
-  const ready = loaded && rest;
-  if (ready && drawnFor !== roomId) setDrawnFor(roomId);
-  useEffect(() => {
-    if (!loaded || ready) return;
-    const timer = setTimeout(() => setDrawnFor(roomId), REST_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, [loaded, ready, roomId]);
-  return loaded && (ready || drawnFor === roomId);
-}
-
-/**
  * The posting note, the first time you open a room: over the composer, where
  * you'd post. "Got it" or a first post closes it on every device (a synced
  * pref); What's allowed says the same from then on.
@@ -981,7 +964,7 @@ function Messages({
         // phone a toast is the screen's width, so it rises over one. The
         // place is the wrapper's: a phone's button is `relative` for its
         // touch area.
-        <div className="absolute right-4 bottom-3 z-10 max-md:in-[:root:has([data-sonner-toast])]:bottom-18">
+        <div className="absolute right-4 bottom-3 z-10 max-md:in-[:root:has([data-sonner-toast])]:bottom-20">
           <WithTooltip label="Go to the newest message">
             <Button
               variant="outline"

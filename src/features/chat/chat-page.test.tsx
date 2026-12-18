@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MODERATION_POLICY } from "~/core/moderation";
 import {
   type ChatLatestMessage,
   type ChatUnreadRoom,
@@ -202,6 +203,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function onAPhone() {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
+}
 
 /** Sockets that never open: a room stays "connecting", in its loading shape. */
 function quietSockets() {
@@ -468,11 +481,13 @@ describe("ChatPage", () => {
     expect(
       await screen.findByText(`Schedule B is your main schedule for ${term}`),
     ).toBeInTheDocument();
+    const from = screen.getByRole("button", {
+      name: "Rooms from Schedule B, your main schedule",
+    });
+    // Schedule's name in Chat wears Schedule's mark (docs/DESIGN.md §7.9).
     expect(
-      screen.getByRole("button", {
-        name: "Rooms from Schedule B, your main schedule",
-      }),
-    ).toBeInTheDocument();
+      from.querySelector('[data-integration="schedule"]'),
+    ).toHaveTextContent("Schedule B");
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(client.sync.push).toHaveBeenCalledTimes(2));
     const undone = client.sync.push.mock.calls[1]?.[0] as {
@@ -521,15 +536,7 @@ describe("ChatPage", () => {
   });
 
   it("on a phone, says what Chat is first, and Find a course brings the finder", async () => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === MOBILE_QUERY,
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    onAPhone();
     signedIn();
     const client = fakeClient();
     client.sync.pull.mockResolvedValue({
@@ -553,6 +560,55 @@ describe("ChatPage", () => {
     expect(
       screen.getByRole("searchbox", { name: "Find a course's chat" }),
     ).toHaveFocus();
+  });
+
+  it("shows and hides the finder from the list's own button, and says which", async () => {
+    signedIn();
+    fakeClient();
+    const { user } = await page();
+    const find = await screen.findByRole("button", { name: "Find a course" });
+    expect(find).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await user.click(find);
+    expect(
+      await screen.findByRole("searchbox", { name: "Find a course's chat" }),
+    ).toHaveFocus();
+    expect(find).toHaveAttribute("aria-expanded", "true");
+    await user.click(find);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(find).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("on a phone, opens What's allowed as a sheet, from the composer or from Options", async () => {
+    onAPhone();
+    quietSockets();
+    signedIn();
+    fakeClient();
+    const { user } = await page({ course: "CMSC351", room: "0101" });
+    const allowed = await screen.findByRole("button", {
+      name: "What's allowed",
+    });
+    expect(allowed).toHaveAttribute("aria-expanded", "false");
+    await user.click(allowed);
+    const sheet = await screen.findByRole("dialog", { name: "What's allowed" });
+    expect(
+      within(sheet).getByText(MODERATION_POLICY.chat.intro),
+    ).toBeInTheDocument();
+    expect(allowed).toHaveAttribute("aria-expanded", "true");
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(allowed).toHaveAttribute("aria-expanded", "false"),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /^What's allowed/ }),
+    );
+    const again = await screen.findByRole("dialog", { name: "What's allowed" });
+    expect(
+      within(again).getByText(MODERATION_POLICY.chat.intro),
+    ).toBeInTheDocument();
   });
 
   it("opens a room beside the list, which stays the one sidebar and lists only your rooms", async () => {
@@ -589,15 +645,7 @@ describe("ChatPage", () => {
 
   it("on a phone, the room covers the list, which stays underneath for Back", async () => {
     quietSockets();
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === MOBILE_QUERY,
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    onAPhone();
     signedIn();
     fakeClient();
     await page({ course: "CMSC351", room: "0101" });
@@ -776,7 +824,10 @@ describe("ChatPage", () => {
       expect(screen.getByRole("textbox", { name: /^Message/ })).toHaveFocus(),
     );
     expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
-    // The room's one button: Options, as a menu.
+    // The room's one button: Options, with its label, as a menu.
+    expect(screen.getByRole("button", { name: "Options" })).toHaveTextContent(
+      "Options",
+    );
     await user.click(screen.getByRole("button", { name: "Options" }));
     await user.click(
       await screen.findByRole("menuitem", { name: "Leave CMSC351 chat" }),
@@ -789,6 +840,11 @@ describe("ChatPage", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(client.chat.follow).toHaveBeenCalledTimes(2);
+    // You're back, but a toast's press isn't a wish to write: the field
+    // doesn't take focus (a phone's keyboard would come up).
+    expect(
+      await screen.findByRole("textbox", { name: /^Message/ }),
+    ).not.toHaveFocus();
   });
 
   it("lets you write in a course you joined on another device", async () => {
