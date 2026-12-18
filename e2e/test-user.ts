@@ -1,4 +1,9 @@
-import { expect, type Page } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  expect,
+  type Page,
+} from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
 
 /** A separate server-side identity for every test, including retries. */
@@ -36,4 +41,34 @@ export async function signInNewUser(
   ).toBeVisible();
   await pageHydrated(page);
   return userId;
+}
+
+/**
+ * Signs a whole context in as someone new, in any browser, before it opens a
+ * page. WebKit keeps no `Secure` cookie on http://localhost, so the session
+ * goes on the app's API calls here, outside the browser, instead of in its
+ * cookie jar. Those calls alone: WebKit fails a module script that goes
+ * through a route. And no page is opened to sign in from: leaving one while
+ * its scripts still load makes WebKit report them as failed. A socket can't
+ * be given the session this way, so in WebKit a chat room has no messages.
+ */
+export async function signInContext(
+  context: BrowserContext,
+  request: APIRequestContext,
+  baseURL: string,
+): Promise<void> {
+  const response = await request.post(`${baseURL}/api/auth/test-sign-in`, {
+    headers: { Origin: new URL(baseURL).origin },
+    data: { userId: newTestUserId(), return: "/" },
+  });
+  expect(response.ok(), `Test sign-in: ${response.status()}`).toBe(true);
+  const cookie = response
+    .headersArray()
+    .filter((h) => h.name.toLowerCase() === "set-cookie")
+    .map((h) => h.value.split(";")[0])
+    .join("; ");
+  await context.route("**/api/**", async (route) => {
+    const headers = { ...(await route.request().allHeaders()), cookie };
+    await route.fulfill({ response: await route.fetch({ headers }) });
+  });
 }

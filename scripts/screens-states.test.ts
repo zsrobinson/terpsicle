@@ -5,6 +5,7 @@ import {
   frameChanges,
   repeatedFigures,
   undersizedFields,
+  wrongCursors,
 } from "../e2e/screens/checks";
 import {
   SCREENS,
@@ -165,6 +166,28 @@ describe("repeatedFigures", () => {
     expect(found[0]).toMatchObject({ check: "repeat" });
     expect(found[0]?.detail).toContain("Credits shows 2 times");
     expect(found[0]?.element).toContain('"104 of 120 credits"');
+  });
+});
+
+describe("wrongCursors", () => {
+  it("names what you can press without the pointer, and what's off with it", () => {
+    const found = wrongCursors([
+      { element: 'button "Add"', cursor: "pointer", off: false },
+      { element: 'li "CMSC351"', cursor: "auto", off: false },
+      { element: 'button "Save"', cursor: "not-allowed", off: true },
+      { element: 'button "Send"', cursor: "pointer", off: true },
+      { element: 'button "Join"', cursor: "auto", off: true },
+      // Picked on purpose: a drag's grab, the sidebar's edge, a block drawn.
+      { element: 'li "MATH140"', cursor: "grab", off: false },
+      { element: 'div "Sidebar width"', cursor: "col-resize", off: false },
+      { element: 'div "Calendar"', cursor: "crosshair", off: false },
+    ]);
+    expect(found.map((f) => f.element)).toEqual([
+      'li "CMSC351"',
+      'button "Send"',
+      'button "Join"',
+    ]);
+    expect(found[0]).toMatchObject({ check: "cursor" });
   });
 });
 

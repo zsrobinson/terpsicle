@@ -164,7 +164,7 @@ export function ProgressBar({
         data-testid="progress-fill"
         style={fill}
         className={cn(
-          "h-full transition-[width] duration-(--dur-sheet) ease-sheet motion-reduce:transition-none",
+          "h-full transition-[width] duration-(--dur-slow) ease-out motion-reduce:transition-none",
           !tokens && (color === null ? "bg-control-line" : "bg-product-todo"),
         )}
       />

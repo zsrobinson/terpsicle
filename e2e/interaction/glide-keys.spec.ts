@@ -197,3 +197,61 @@ test("the menu's Theme row is a row to Up and Down, and a radio group to Left an
   await page.keyboard.press("ArrowUp");
   await expect(menu.getByRole("menuitem", { name: above })).toBeFocused();
 });
+
+// Generate's suggestions: what Enter adds is marked by the list's fill
+// alone, so the two are never on different rows, wherever the pointer goes.
+test("the fill is always on the suggestion Enter adds", async ({ page }) => {
+  await page.goto("/schedule/generate?demo=1");
+  const field = page.getByRole("combobox").first();
+  const list = page.getByRole("listbox", { name: "Suggested courses" });
+  const options = list.getByRole("option");
+  const picked = () => list.locator("[aria-selected=true]");
+  const offer = async () => {
+    await field.fill("CMSC3");
+    await expect(options.nth(2)).toBeVisible({ timeout: LOAD });
+  };
+  /** The fill is shown, and over the option that's picked: which one. */
+  const marked = () =>
+    list.evaluate((el) => {
+      const fill = el.querySelector<HTMLElement>("[data-glide-fill]");
+      const at = [...el.querySelectorAll("[role=option]")].findIndex(
+        (o) => o.getAttribute("aria-selected") === "true",
+      );
+      const row = el.querySelectorAll("[role=option]")[at];
+      if (!fill || !row || fill.dataset.shown !== "true") return "unmarked";
+      const apart =
+        fill.getBoundingClientRect().top - row.getBoundingClientRect().top;
+      return Math.abs(apart) <= 1 ? at : `${at}, marked ${apart}px off`;
+    });
+  const point = async (i: number, dx = 0) => {
+    const box = await options.nth(i).boundingBox();
+    if (!box) throw new Error("not drawn");
+    await page.mouse.move(box.x + 40 + dx, box.y + box.height / 2);
+  };
+  const added = async () => {
+    const code = await picked().locator(".ident").innerText();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: `Remove ${code}`, exact: true }),
+    ).toBeVisible();
+  };
+
+  await offer();
+  await expect.poll(marked).toBe(0);
+  // In, and out again: the row it was on stays picked, and marked.
+  await point(2);
+  await expect.poll(marked).toBe(2);
+  await page.mouse.move(2, 300);
+  await expect.poll(marked).toBe(2);
+  await added();
+
+  // An arrow moves it on; the pointer, moving where it was, takes it back.
+  await offer();
+  await point(1);
+  await expect.poll(marked).toBe(1);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(marked).toBe(2);
+  await point(1, 3);
+  await expect.poll(marked).toBe(1);
+  await added();
+});

@@ -286,7 +286,10 @@ function Layer({
         "absolute inset-0 flex flex-col bg-bg outline-none",
         !active && "invisible",
         animate &&
-          "fade-in-0 slide-in-from-left-2 animate-in duration-(--dur-base) ease-out",
+          // A desktop's is simply there. A phone's slides in: the push draws
+          // it (src/styles/transitions.css), and this stands in for it in
+          // browsers without typed view transitions.
+          "max-md:slide-in-from-right-8 max-md:animate-in max-md:duration-(--dur-push) max-md:ease-sheet",
       )}
       inert={!active}
       aria-hidden={!active}

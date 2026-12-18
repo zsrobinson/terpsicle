@@ -16,6 +16,7 @@ import type {
   FourYearCreditEntry,
 } from "~/core/schema/four-year";
 import { Button } from "~/ui/button";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { Input } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { Switch } from "~/ui/switch";
@@ -135,33 +136,29 @@ function GenEdToggles({
       <p className="text-muted text-xs">{note}</p>
       {/* On or off, each one: the kit's Switch, as Settings' are, so on
           reads as ink and off as the outline, not as two grays. */}
-      <div className="-mx-2 flex flex-col pt-1">
+      <div className={cn("-mx-2 mt-1 flex flex-col", GLIDE_GROUP)}>
+        <GlideFill />
         {GEN_ED_CODES.map((c) => {
           const on = value.includes(c);
           const label = GEN_ED_LABELS[c] ?? c;
           return (
-            <WithTooltip
+            <Switch
               key={c}
-              label={on ? `Doesn't count as ${label}` : `Counts as ${label}`}
+              data-glide-item=""
+              checked={on}
+              onCheckedChange={() => toggle(c)}
+              className={cn(
+                "min-h-8 px-2 py-1 text-xs hover:bg-hover max-md:min-h-11",
+                RADIUS.row,
+              )}
             >
-              <Switch
-                checked={on}
-                onCheckedChange={() => toggle(c)}
-                className={cn(
-                  "min-h-8 px-2 text-xs hover:bg-hover max-md:min-h-11",
-                  RADIUS.row,
-                )}
-              >
-                <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                  <span className="ident shrink-0">{c}</span>
-                  <span
-                    className={cn("min-w-0 truncate", on ? "" : "text-muted")}
-                  >
-                    {label}
-                  </span>
+              <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                <span className="ident shrink-0">{c}</span>
+                <span className={cn("min-w-0", on ? "" : "text-muted")}>
+                  {label}
                 </span>
-              </Switch>
-            </WithTooltip>
+              </span>
+            </Switch>
           );
         })}
       </div>

@@ -7,6 +7,7 @@ import { newTestUserId } from "../test-user";
 import {
   ACROSS_PRODUCTS_PROPS,
   type CaptureRecord,
+  cursors,
   type Finding,
   FRAME,
   FRAME_REGIONS,
@@ -260,6 +261,7 @@ for (const screen of SCREENS)
         ["panel", () => panelAnatomy(page)],
         ["figures", () => figureRepeats(page)],
         ["fields", () => smallFields(page, viewport)],
+        ["cursors", () => cursors(page)],
         ["layout shifts", () => layoutShifts(page)],
         ["frame", () => frameSame(page, loaded)],
         ["axe", () => axe(page)],

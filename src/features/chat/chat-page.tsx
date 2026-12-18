@@ -300,6 +300,14 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
   // On a phone the open room covers the list, which stays mounted (hidden)
   // so its scroll and loaded rooms are there when you come back.
   const listHidden = mobile && room !== null;
+  // Nothing slides as the page first paints, list or room: only once you've
+  // gone from one to the other.
+  const [firstRoom, setFirstRoom] = useState<RoomId | null>();
+  const [moved, setMoved] = useState(false);
+  if (firstRoom === undefined) {
+    // A room's link names no room until the term is known.
+    if (termId !== null) setFirstRoom(room);
+  } else if (!moved && room !== firstRoom) setMoved(true);
 
   // Chat's search (⌘K, or the list header's magnifier): the course finder,
   // focused. With no classes it's the list's own; with classes it comes in
@@ -346,14 +354,18 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
         data-sheet-side={mobile ? undefined : ""}
         aria-label="Rooms"
         hidden={listHidden}
-        // Its fade back in is for browsers without typed view transitions;
+        // Its slide back in is for browsers without typed view transitions;
         // elsewhere the pop draws it (src/styles/transitions.css).
         data-vt-fallback={mobile ? "" : undefined}
         className={cn(
           // min-w-0: a long newest message truncates, never widens the list.
           "flex min-h-0 min-w-0 flex-col",
           mobile
-            ? "flex-1 animate-in fade-in-0 duration-(--dur-base) motion-reduce:animate-none"
+            ? cn(
+                "flex-1",
+                moved &&
+                  "slide-in-from-left-8 animate-in duration-(--dur-pop-back) ease-sheet",
+              )
             : "relative w-sidebar shrink-0 border-hairline border-r",
         )}
       >
@@ -383,6 +395,7 @@ function ChatApp({ view, go }: { view: ChatView; go: ChatGo }) {
           view={view}
           go={go}
           mobile={mobile}
+          slides={moved}
           onReconnect={() => setAttempt((n) => n + 1)}
         />
       ) : mobile ? null : (
@@ -440,6 +453,7 @@ function CourseRoom({
   view,
   go,
   mobile,
+  slides,
   onReconnect,
 }: {
   termId: string;
@@ -448,6 +462,8 @@ function CourseRoom({
   view: ChatView;
   go: ChatGo;
   mobile: boolean;
+  /** You came to it from the list, rather than by its link. */
+  slides: boolean;
   onReconnect: () => void;
 }) {
   const course = useChatHome((s) => s.courses.get(courseCode) ?? null);
@@ -507,7 +523,8 @@ function CourseRoom({
   const pane = cn(
     "flex min-w-0 flex-1 flex-col",
     mobile &&
-      "animate-in slide-in-from-right-8 fade-in-0 duration-(--dur-base) ease-out motion-reduce:animate-none",
+      slides &&
+      "slide-in-from-right-8 animate-in duration-(--dur-push) ease-sheet",
   );
   const fallback = mobile ? "" : undefined;
   const backToList: BackTo = { label: "Your classes", to: "/chat" };

@@ -57,11 +57,10 @@ html:active-view-transition-type(pop):has(#sidebar-panel) {
   pointer-events: none;
 }
 
-/* The scheduler's drill-ins and Chat's room keep their own small slide for
-   browsers without typed view transitions (~/lib/view-transition turns them
-   off there); where the push runs, it replaces that slide rather than
-   doubling it. On a desktop the scheduler never runs one (a click on the
-   calendar mid-transition would be lost), so its slide stays. */
+/* A phone's scheduler drill-ins and Chat's panes keep a small slide of their
+   own for browsers without typed view transitions (~/lib/view-transition
+   turns them off there); where the push and pop run, they replace that slide
+   rather than doubling it. A desktop has neither. */
 @supports selector(:active-view-transition-type(a)) {
   [data-vt-fallback] {
     animation: none;

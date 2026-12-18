@@ -80,7 +80,7 @@ export default defineConfig({
           environment: "happy-dom",
           // Vitest blanks CSS imports; the design-token test reads the
           // palette from styles.css as text (`?raw`).
-          css: { include: [/styles\.css\?raw/] },
+          css: { include: [/\.css\?raw/] },
           include: [
             "src/{features,components,hooks,lib,state,routes,worker}/**/*.test.{ts,tsx}",
             // The router's own wiring (its query client): src/router.tsx.

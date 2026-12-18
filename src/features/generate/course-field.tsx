@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type Ref, useId, useMemo, useState } from "react";
+import { type PointerEvent, type Ref, useId, useMemo, useState } from "react";
 import {
   type CatalogIndex,
   noMatchesMessage,
@@ -21,8 +21,14 @@ import {
   type WildcardSearchInfo,
   wildcardSearchInfo,
 } from "~/core/search";
-import { CourseResultRow, CourseSearchField } from "~/ui/course-search";
+import {
+  CourseResultRow,
+  CourseSearchField,
+  enterRow,
+} from "~/ui/course-search";
+import { GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
+import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 
 // Type a code or title words, pick from the suggestions: the kit's course
@@ -98,7 +104,7 @@ export function CourseField({
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  const [pointed, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const listId = useId();
   const takesWildcards = wildcards !== undefined;
@@ -160,6 +166,9 @@ export function CourseField({
     };
   }, [index, query, exclude, takesWildcards, complete, termName]);
 
+  // What Enter adds is always the marked row, and the fill is on it.
+  const active = enterRow(pointed, suggestions.length);
+
   const add = (s: Suggestion | undefined): boolean => {
     if (!s) return false;
     if (s.kind === "course") onAdd(s.course.code);
@@ -205,10 +214,11 @@ export function CourseField({
           role="listbox"
           aria-label="Suggested courses"
           className={cn(
-            "absolute inset-x-0 top-full z-20 mt-1 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
+            "absolute inset-x-0 top-full isolate z-20 mt-1 overflow-hidden border border-keyline bg-raised py-1 shadow-pop",
             RADIUS.denseContainer,
           )}
         >
+          <GlideFill />
           {suggestions.map((s, i) => {
             const shared = {
               id: `${listId}-${i}`,
@@ -217,7 +227,11 @@ export function CourseField({
               "aria-selected": i === active,
               onMouseDown: (e: { preventDefault: () => void }) =>
                 e.preventDefault(),
-              onMouseEnter: () => setActive(i),
+              // A pointer that moves, not one the list opened under: what
+              // it's on is what Enter adds.
+              onPointerMove: (e: PointerEvent) => {
+                if (pointerMoved(e.nativeEvent)) setActive(i);
+              },
               onClick: () => add(s),
               onKeyDown: () => {},
               state: i === active ? ("previewed" as const) : undefined,

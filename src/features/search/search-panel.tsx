@@ -67,6 +67,7 @@ import {
 } from "~/ui/filter-chips";
 import { ROW_GAP_PX, RowList } from "~/ui/list-row";
 import { PHRASE_LINE_PX, PhraseLine } from "~/ui/phrase-line";
+import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
@@ -735,12 +736,12 @@ function ResultRow({
       onKeyDown={(e) => {
         if (e.key === "Enter") onOpen();
       }}
-      // Only a mouse that moves previews: a finger's tap would preview on
+      // Only a pointer that moves previews: a finger's tap would preview on
       // touch down, and iOS Safari drops the click of a tap that content
       // appears under; and results appearing under a resting pointer would
       // take the cursor from the top one.
       onPointerMove={(e) => {
-        if (e.pointerType === "mouse" && !active) onHover();
+        if (!active && pointerMoved(e.nativeEvent)) onHover();
       }}
       state={active ? "previewed" : undefined}
       data-row-key={course.code}
@@ -817,7 +818,7 @@ function NotOfferedRow({
           if (e.key === "Enter") onOpen();
         }}
         onPointerMove={(e) => {
-          if (e.pointerType === "mouse" && !active) onHover();
+          if (!active && pointerMoved(e.nativeEvent)) onHover();
         }}
         state={active ? "previewed" : undefined}
         data-row-key={notOfferedKey(match.code)}

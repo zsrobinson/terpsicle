@@ -16,6 +16,7 @@ import { meetingKindWords } from "~/features/course-details/words";
 import { switchSection } from "~/features/schedule/actions";
 import { modKey } from "~/lib/shortcuts";
 import { useUi } from "~/state/ui-store";
+import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -784,39 +785,42 @@ export function MoreBlock({
         side="right"
         aria-label="Classes at this time"
       >
-        {entry.items.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() =>
-              item.kind === "class"
-                ? onOpenCourse(item.courseCode)
-                : openBlock(item.blockId)
-            }
-            data-private={item.kind === "block" ? "" : undefined}
-            className={cn(
-              "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
-              RADIUS.rowMulti,
-            )}
-          >
-            <span
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
+          {entry.items.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() =>
+                item.kind === "class"
+                  ? onOpenCourse(item.courseCode)
+                  : openBlock(item.blockId)
+              }
+              data-private={item.kind === "block" ? "" : undefined}
               className={cn(
-                "text-sm",
-                item.kind === "class" ? "ident font-medium" : "font-medium",
+                "flex min-h-8 w-full flex-col justify-center px-2 py-1 text-left hover:bg-hover",
+                RADIUS.rowMulti,
               )}
             >
-              {item.kind === "class"
-                ? `${item.courseCode} ${item.sectionCode}`
-                : item.label}
-            </span>
-            <span className="tnum w-full truncate text-muted text-xs">
-              {(item.kind === "class" ? classLabel(item) : blockLabel(item))
-                .split(", ")
-                .slice(1)
-                .join(", ")}
-            </span>
-          </button>
-        ))}
+              <span
+                className={cn(
+                  "text-sm",
+                  item.kind === "class" ? "ident font-medium" : "font-medium",
+                )}
+              >
+                {item.kind === "class"
+                  ? `${item.courseCode} ${item.sectionCode}`
+                  : item.label}
+              </span>
+              <span className="tnum w-full truncate text-muted text-xs">
+                {(item.kind === "class" ? classLabel(item) : blockLabel(item))
+                  .split(", ")
+                  .slice(1)
+                  .join(", ")}
+              </span>
+            </button>
+          ))}
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -1032,13 +1036,15 @@ export function Ghost({
             ? "Same times · pick a section"
             : "Pick a section · each one's times"}
         </div>
-        {entry.sectionCodes.map((sectionCode) => {
-          const key = sectionKey(parsed.courseCode, sectionCode);
-          const status = seatStatus(seatCounts(seats, key));
-          const when = entry.sameTimes ? null : entry.when[sectionCode];
-          return (
-            <WithTooltip key={sectionCode} label={`Switch to ${sectionCode}`}>
+        <div className={GLIDE_GROUP}>
+          <GlideFill />
+          {entry.sectionCodes.map((sectionCode) => {
+            const key = sectionKey(parsed.courseCode, sectionCode);
+            const status = seatStatus(seatCounts(seats, key));
+            const when = entry.sameTimes ? null : entry.when[sectionCode];
+            return (
               <button
+                key={sectionCode}
                 type="button"
                 onClick={() =>
                   switchSection(parsed.courseCode, sectionCode, "ghost")
@@ -1079,9 +1085,9 @@ export function Ghost({
                   </span>
                 ) : null}
               </button>
-            </WithTooltip>
-          );
-        })}
+            );
+          })}
+        </div>
       </PopoverContent>
     </Popover>
   );

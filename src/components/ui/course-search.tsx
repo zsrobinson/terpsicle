@@ -57,6 +57,14 @@ export const COURSE_SEARCH_TIP = {
     "Search by course code or title. CMSC4XX lists a level; a GenEd like DSNS, 400s or 3cr becomes a filter",
 } as const;
 
+/**
+ * The row Enter takes: the highlighted one, else the first. A list that marks
+ * a row marks this one, so the mark never says another than Enter does.
+ */
+export function enterRow(active: number, count: number): number {
+  return active >= 0 && active < count ? active : 0;
+}
+
 export function CourseSearchField({
   query,
   onQueryChange,
@@ -173,7 +181,7 @@ export function CourseSearchField({
         }
         if (count === 0) return;
         event.preventDefault();
-        onPick(active >= 0 && active < count ? active : 0);
+        onPick(enterRow(active, count));
         return;
       }
       case "Escape": {

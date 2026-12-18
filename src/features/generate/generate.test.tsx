@@ -1,5 +1,11 @@
 import "fake-indexeddb/auto";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plansInTerm } from "~/core/plans";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
@@ -996,6 +1002,28 @@ describe("Generate", () => {
     const first = within(list).getAllByRole("option")[0];
     expect(first).toHaveTextContent("Any CMSC 400-level");
     expect(first).toHaveTextContent(/\d+ courses/);
+    // Enter's pick wears the list's one sliding fill before you point at
+    // anything (docs/RULES.md §8).
+    const fills = list.querySelectorAll("[data-glide-fill]");
+    expect(fills).toHaveLength(1);
+    expect(fills[0]).toHaveAttribute("data-shown", "true");
+    // The pointer, in and out again, leaves its row picked and marked.
+    const other = within(list).getAllByRole("option")[1] as HTMLElement;
+    await user.pointer({ target: other, coords: { x: 10, y: 50 } });
+    expect(other).toHaveAttribute("aria-selected", "true");
+    await user.pointer({ target: document.body, coords: { x: 10, y: 500 } });
+    expect(fills[0]).toHaveAttribute("data-shown", "true");
+    // An arrow takes it, and the pointer moving on its own row takes it back.
+    await user.keyboard("{ArrowUp}");
+    expect(first).toHaveAttribute("aria-selected", "true");
+    // A pen held over it is a pointer too (its fill follows one).
+    fireEvent.pointerMove(other, { pointerType: "pen", clientY: 51 });
+    expect(other).toHaveAttribute("aria-selected", "true");
+    // Typing on starts again at the top, whatever it points at.
+    await user.keyboard("{Backspace}");
+    await user.keyboard("x");
+    expect(first).toHaveAttribute("data-state", "previewed");
+    expect(list.querySelectorAll("[data-state=previewed]")).toHaveLength(1);
     await user.keyboard("{Enter}");
     const cmsc4xx = { kind: "pattern", pattern: "CMSC4XX" };
     expect(draft()?.items).toEqual([

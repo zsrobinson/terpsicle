@@ -202,7 +202,7 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc 351");
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
-    await user.hover(row);
+    await user.pointer({ target: row, coords: { x: 10, y: 90 } });
     expect(useUi.getState().hoverCourse).toBe("CMSC351");
     await user.unhover(row);
     expect(useUi.getState().hoverCourse).toBeNull();
@@ -214,7 +214,11 @@ describe("Search tab", () => {
     const { user, box } = await renderSearch();
     await user.type(box, "cmsc 351");
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
-    fireEvent.pointerEnter(row, { pointerType: "mouse" });
+    const at = { pointerType: "mouse", clientX: 10, clientY: 120 };
+    fireEvent.pointerMove(box, at);
+    fireEvent.pointerEnter(row, at);
+    // Nor when the browser sends the row a move of its own.
+    fireEvent.pointerMove(row, at);
     expect(useUi.getState().hoverCourse).toBeNull();
     expect(row).toHaveAttribute("aria-selected", "false");
   });
@@ -235,7 +239,7 @@ describe("Search tab", () => {
     const row = await screen.findByRole("option", { name: /^CMSC351/ });
     // The pointer rests on the row while the person keeps typing: the row
     // goes away without a pointerleave.
-    await user.hover(row);
+    await user.pointer({ target: row, coords: { x: 10, y: 91 } });
     expect(useUi.getState().hoverCourse).toBe("CMSC351");
     await user.type(box, "330", { skipClick: true });
     await waitFor(() => expect(results()).not.toContain("CMSC351"));
