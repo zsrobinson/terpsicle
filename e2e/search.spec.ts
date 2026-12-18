@@ -135,7 +135,7 @@ test.describe("desktop, from the demo's arrival", () => {
     await searchBox(page).fill("cmsc 351");
     const result = page.locator('[data-course-result="CMSC351"]');
     await result.hover();
-    await expect(result).toContainText("4 sections · 1 fit");
+    await expect(result).toContainText("On your schedule");
     await expect(
       page.getByText("Showing every section of CMSC351. Open it to pick one."),
     ).toBeVisible();
