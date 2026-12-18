@@ -400,8 +400,9 @@ function PageParts() {
         <div id="kit-widths" className="flex flex-col gap-2">
           {(
             [
-              ["note", 560, "Settings, Notifications, sign-in, not found"],
-              ["reading", 720, "Reviews, Privacy"],
+              ["note", 560, "Sign-in, a shared plan"],
+              ["text", 720, "Settings, Reviews' pages, Privacy, Terms"],
+              ["wide", 1120, "Home, Reviews' landing and course pages"],
               ["app", 1120, "Todo"],
               ["full", 1440, "Chat's split, and the workbenches"],
             ] as const satisfies readonly (readonly [
@@ -548,10 +549,13 @@ function PageParts() {
         </Demo>
       </PageSection>
 
-      <PageSection title="Footer" aside="PageFooter, on note and reading pages">
+      <PageSection
+        title="Footer"
+        aside="PageFooter, on note, text and wide pages"
+      >
         <Demo
-          className={PAGE_WIDTH.reading}
-          caption="A 40px muted line under a reading column. Feedback isn't here: it's in the bar."
+          className={PAGE_WIDTH.text}
+          caption="A 40px muted line under a page of words. Feedback isn't here: it's in the bar."
         >
           <PageFooter />
         </Demo>

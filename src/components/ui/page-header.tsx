@@ -105,8 +105,15 @@ export function BackButton({
  */
 export const PAGE_TITLE = {
   page: "emph-title text-lg",
-  display: "emph-title text-balance text-3xl",
+  reading: "emph-title text-xl",
 } as const;
+
+/**
+ * A reading page's one meta line over its title (`PageHeader` `eyebrow`,
+ * or a block inside the title when it names the page, as a course's code
+ * does): 12px, muted.
+ */
+export const PAGE_EYEBROW = "emph-meta block";
 
 /**
  * Every panel header's height, in px: a tool's, a drill-in's Back bar. The
@@ -173,9 +180,12 @@ function HeaderFacts({
  *   product: an `h2` at 16px, its 12px status after it, actions at the right
  *   and level with them, and a view switch under it all. A status in words
  *   is cut before the title; of its `facts`, the first is never cut.
- * - `display`: a public reading page's (Reviews): a small label over an
- *   `h1` at 32/38, a 16px status line, the actions beside it, and no rule
- *   under it, so the page reads as one piece. The views go under it all.
+ * - `reading`: a reading page's (`ProductPage` width `text` or `wide`): an
+ *   optional 12px meta line, the `h1` at 20/28 semibold with the actions
+ *   centred on its line at the right, one muted 14px line under it, and no
+ *   rule. Back sits in the page's top padding from a tablet up, so a
+ *   sub-page's title is on the same line as every other page's; on a
+ *   phone it's over the title.
  *
  * At most one filled button in `actions`; the rest ghost.
  */
@@ -207,8 +217,8 @@ export function PageHeader({
   /** A `ViewSwitch`. */
   views?: ReactNode;
   actions?: ReactNode;
-  size?: "page" | "panel" | "display";
-  /** `display` only: what the page is ("Instructor"), over the title. */
+  size?: "page" | "panel" | "reading";
+  /** `reading`: what the page is ("Instructor"), over the title. */
   eyebrow?: ReactNode;
   /**
    * `panel` only: a `BackButton` before the title, for a view of the panel
@@ -217,29 +227,32 @@ export function PageHeader({
   lead?: ReactNode;
   className?: string;
 }) {
-  if (size === "display")
+  if (size === "reading")
     return (
       <header
         data-slot="page-header"
-        className={cn("flex shrink-0 flex-col gap-4 pt-4 md:pt-8", className)}
+        className={cn("relative flex shrink-0 flex-col gap-3", className)}
       >
-        {back ? <BackLink {...back} className="mb-1" /> : null}
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex min-w-0 flex-col gap-2">
-            {eyebrow ? (
-              <div className="font-medium text-product-reviews-text text-xs">
-                {eyebrow}
-              </div>
-            ) : null}
-            <h1 className={PAGE_TITLE.display}>{title}</h1>
-            {status ? (
-              <div className="emph-secondary flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
-                {status}
-              </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          {back ? (
+            <BackLink
+              {...back}
+              className="mb-1 md:absolute md:bottom-full md:mb-1.5"
+            />
+          ) : null}
+          {eyebrow ? <div className={PAGE_EYEBROW}>{eyebrow}</div> : null}
+          {/* The actions on the title's own line, centred on it, at the
+              frame's right edge. */}
+          <div className="flex min-w-0 items-center gap-4">
+            <h1 className={cn(PAGE_TITLE.reading, "min-w-0 flex-1")}>
+              {title}
+            </h1>
+            {actions ? (
+              <div className="flex shrink-0 items-center gap-2">{actions}</div>
             ) : null}
           </div>
-          {actions ? (
-            <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          {status ? (
+            <div className="emph-secondary text-pretty text-sm">{status}</div>
           ) : null}
         </div>
         {views ? <div className="min-w-0">{views}</div> : null}

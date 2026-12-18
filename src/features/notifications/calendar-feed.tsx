@@ -74,7 +74,7 @@ export function CalendarFeedSection() {
   };
 
   return (
-    <PageSection title="Calendar feed">
+    <PageSection size="reading" title="Calendar feed">
       {/* Rows, as the rest of Settings: what it is on the left, its one
           control on the right. Autocapture never sees these links' hrefs
           (scrubUrl drops the token too, as a backstop). */}

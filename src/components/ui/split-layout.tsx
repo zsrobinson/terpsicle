@@ -24,9 +24,9 @@ import type { ComponentProps, ReactNode } from "react";
 // wide screen reads them.
 
 const FIRST_RULE = {
+  // A reading page's parts stand apart by space alone (docs/RULES.md §8).
+  reading: undefined,
   page: "max-lg:[&>section:first-child]:border-t max-lg:[&>section:first-child]:pt-3",
-  display:
-    "max-lg:[&>section:first-child]:border-t max-lg:[&>section:first-child]:pt-6",
 } as const;
 
 export function SplitLayout({
@@ -48,17 +48,17 @@ export function SplitLayout({
   /** With `top`: the narrow column's end, after the wide column on a phone. */
   after?: ReactNode;
   /** The sections' size, for the gaps and the rule over the narrow column. */
-  size?: "page" | "display";
+  size?: "page" | "reading";
   /** `data-*` and the like, for the wide column. */
   mainProps?: ComponentProps<"div">;
   /** `data-*`, `aria-label`, for the narrow one. */
   sideProps?: ComponentProps<"div">;
   className?: string;
 }) {
-  const gap = size === "display" ? "gap-8" : "gap-6";
+  const gap = size === "page" ? "gap-6" : "gap-8";
   const grid = cn(
     "grid grid-cols-1 gap-x-8 lg:grid-cols-3",
-    size === "display" ? "gap-y-8" : "gap-y-6",
+    size === "page" ? "gap-y-6" : "gap-y-8",
     className,
   );
 

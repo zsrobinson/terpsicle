@@ -169,8 +169,7 @@ export interface AnalyticsEvents {
       | "reviews"
       | "chat"
       | "todo"
-      | "seat-watch"
-      | "home";
+      | "seat-watch";
   };
   signin_completed: { firstOnDevice: boolean };
   signin_failed: { reason: SignInError };

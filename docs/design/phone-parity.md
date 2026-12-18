@@ -25,7 +25,7 @@ New phone layout: one bottom tab bar, Home, Schedule, Chat, Plan, Todo, in color
 
 As built in the frame PR (`v3/hybrid-frame`): the five-tab bar, Reviews through Home, the marks without offsets, and the scheduler's bar and the drawers' tabs at 200% text. Pushed pages for Schedule's and Plan's tools come with those products' phone layouts; the desktop's Rhea sidebar is its own PR (`hybrid.md` §6).
 
-- [x] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's Reviews part (`features/home/reviews-entry.tsx`, or Home's own Reviews part once you have plans), a course's reviews and Plan's ⋯ → View reviews; Reviews' pages keep the bar with no tab current — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx` (390 ✓ 360 ✓)
+- [x] **Switch product** — desktop: family bar tabs (≥1100px) or the product menu (768–1100px) — phone: tab bar; Reviews through Home's To review, always there (its "View reviews" link, and with nobody left one quiet line), a course's reviews and Plan's ⋯ → View reviews; Reviews' pages keep the bar with no tab current — `components/product-tabs.tsx`, `product-menu.tsx`, `tab-bar.tsx` (390 ✓ 360 ✓)
 - [x] **Reviews' own pages while they're off in production (link out to PlanetTerp)** — desktop: product tab with an outside arrow — phone: Home's Reviews part, "PlanetTerp" with the same arrow (checked by `e2e/reviews-link-out.spec.ts`) — `lib/products.ts:88` (390 ✓ 360 ✓)
 - [x] **Go Home** — desktop: wordmark / product menu — phone: Home tab — `app-bar.tsx:111` (390 ✓ 360 ✓)
 - [ ] **Tap the current tab to scroll to the top** — phone: kept — `tab-bar.tsx:86`
@@ -73,8 +73,8 @@ New phone layout: the mock's Home. A date line and greeting; Today (the next cla
 - [ ] **Chat: unread rooms** — both — `chat-section.tsx`
 - [ ] **Next term's Schedule: plan, credits, problems → `/schedule/problems`; open seats on watched sections** — both — `schedule-section.tsx`, `seat-watches.tsx`
 - [ ] **Four-year plan: credits, progress** — both — `plan-section.tsx`
-- [ ] **Review your instructors (Reviews page or PlanetTerp ↗); Dismiss with Undo** — both — `reviews-section.tsx`
-- [ ] **Callouts: Connect ELMS, Open Chat, Start a plan, Start a four-year plan, Sign in; Don't show this again with Undo** — both — `callouts.tsx`
+- [ ] **To review: your instructors (Reviews page or PlanetTerp ↗), Dismiss with Undo; always there, one quiet line with nobody left** — both — `reviews-section.tsx`
+- [ ] **Set up: a row each for Sign in, Connect ELMS, your class chats, the next term's schedule and a four-year plan, what you'd get under each; Don't show this again with Undo** — both — `callouts.tsx`
 
 ## Reviews (pages on in mock data only)
 - [ ] **Front door: search (autocomplete, `?q=` results), Write a review, stats, recent, most taken, review your classes, your reviews, grades across UMD, most reviewed, where this comes from** — both — `features/reviews/home-page.tsx`, `to-review.tsx`
@@ -82,7 +82,7 @@ New phone layout: the mock's Home. A date line and greeting; Today (the next cla
 - [x] **Course page: offered in, teaching now, write / pick who taught you / edit yours, instructor filter, rating summary, grades, who taught it** — both — `course-page.tsx` (390 ✓ 360 ✓)
 - [ ] **Instructor page: course filter, taught, write, grades by course, rating** — both — `instructor-page.tsx`
 - [ ] **Taught-only page; not found with Did you mean** — both — `taught-only-page.tsx`, `not-found.tsx`
-- [x] **Sort; Show more; PlanetTerp chip; rating math** (desktop: tooltip; phone: a standalone badge opens its math in a sheet, a badge inside a row link stays plain and the row leads to it) — both — `reviews-section.tsx`, `rating.tsx` (390 ✓ 360 ✓)
+- [x] **Sort; Show more; PlanetTerp chip (an outside link, with its arrow); rating math** (desktop: tooltip; phone: a standalone badge opens its math in a sheet, a badge inside a row link stays plain and the row leads to it) — both — `reviews-section.tsx`, `rating.tsx` (390 ✓ 360 ✓)
 - [ ] **Write or edit; delete with Undo; report; sign-in prompt** — both — `composer.tsx`, `review-card.tsx`, `report-button.tsx`
 - [ ] **`/reviews/mine`, `/reviews/policy`** — both — `mine-page.tsx`, `policy-page.tsx`
 

@@ -1,13 +1,59 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { GroupHeader, ListRow, ROW_GAP } from "./list-row";
+import { Dialog, DialogContent } from "./dialog";
+import { GroupHeader, ListRow, ROW_GAP, RowSize } from "./list-row";
+import { ProductPage } from "./product-page";
+import { renderInRouter } from "./test-utils";
 import { TooltipProvider } from "./tooltip";
 
 // The kit's row and group bar. src/components/panel.test.tsx covers what the
 // scheduler's panels rely on (it imports them through ~/components/panel).
 
 describe("ListRow", () => {
+  // One row size per place (docs/RULES.md §4): a page of words reads at
+  // 16 over 14, a workbench's panel scans at 14 over 12, and a popup on a
+  // page is a panel again.
+  it("takes the reading size on a page of words, and the panel's in a popup on it", async () => {
+    renderInRouter(
+      <ProductPage width="text">
+        <ListRow secondary="Signed in with Google">Account</ListRow>
+        <Dialog open>
+          <DialogContent>
+            <ListRow secondary="12 of 40 open">CMSC351-0101</ListRow>
+          </DialogContent>
+        </Dialog>
+      </ProductPage>,
+    );
+    const page = (await screen.findByText("Signed in with Google")).closest(
+      "[data-row-size]",
+    );
+    expect(page).toHaveAttribute("data-row-size", "reading");
+    expect(screen.getByText("Signed in with Google")).toHaveClass("text-sm");
+    expect(
+      screen.getByText("12 of 40 open").closest("[data-row-size]"),
+    ).toHaveAttribute("data-row-size", "panel");
+    expect(screen.getByText("12 of 40 open")).toHaveClass("text-xs");
+  });
+
+  it("keeps the panel's size outside a page, and a size it's given anywhere", () => {
+    render(
+      <>
+        <ListRow>Schedule A</ListRow>
+        <RowSize size="reading">
+          <ListRow size="panel">Walk</ListRow>
+        </RowSize>
+      </>,
+    );
+    expect(
+      screen.getByText("Schedule A").closest("[data-row-size]"),
+    ).toHaveAttribute("data-row-size", "panel");
+    expect(screen.getByText("Walk").closest("[data-row-size]")).toHaveAttribute(
+      "data-row-size",
+      "panel",
+    );
+  });
+
   it("puts the secondary line under the primary one and lines the columns up at the top", () => {
     render(
       <ListRow

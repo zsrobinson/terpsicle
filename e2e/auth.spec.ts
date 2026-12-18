@@ -105,16 +105,17 @@ test("sign in as a test person, see the account menu, and sign out", {
   await expect(signInButton(page)).toBeVisible();
 });
 
-// Settings says its name once: the bar's crumb, with the page's h1 for a
-// screen reader; a title under the crumb said it twice (review round 12).
+// Settings says its name once on its page: its visible h1, as every page
+// of words has (docs/decisions.md, "Settings is a list of sections",
+// changed 2026-12-18); the bar's crumb is the frame's.
 test("settings shows its title once", async ({ page }) => {
   await open(page, "/settings");
   await expect(page.getByRole("link", { name: /^Account/ })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Settings", level: 1 }),
-  ).toHaveCount(1);
+  ).toBeVisible();
   const drawn =
-    await page.evaluate(`[...document.querySelectorAll("body *")].filter((el) =>
+    await page.evaluate(`[...document.querySelectorAll("main *")].filter((el) =>
     el.textContent.trim() === "Settings" &&
     ![...el.children].some((c) => c.textContent.trim() === "Settings") &&
     el.checkVisibility() &&
@@ -182,8 +183,10 @@ test("settings shows the profile read-only; the test admin gets Admin", async ({
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   // The list says who's signed in under Account, which opens its page.
-  const accountRow = page.getByRole("link", { name: /^Account/ });
-  await expect(accountRow).toContainText("tadmin@terpmail.umd.edu");
+  const accountRow = page.getByRole("link", { name: "Account", exact: true });
+  await expect(accountRow).toHaveAccessibleDescription(
+    /tadmin@terpmail\.umd\.edu/,
+  );
   await accountRow.click();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();

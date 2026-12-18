@@ -154,7 +154,7 @@ test("the sidebar names every product, and folded, its marks still do", async ({
       .click();
     await expect(
       page.getByRole("heading", {
-        name: "Terpsicle Reviews",
+        name: "Reviews",
         level: 1,
       }),
     ).toBeVisible();
@@ -173,18 +173,14 @@ test("the sidebar names every product, and folded, its marks still do", async ({
   await tabs.getByRole("link", { name: "Reviews" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Terpsicle Reviews",
+      name: "Reviews",
       level: 1,
     }),
   ).toBeVisible();
 });
 
 for (const [path, heading, title] of [
-  [
-    "/reviews",
-    "Terpsicle Reviews",
-    "UMD course and instructor reviews · Terpsicle",
-  ],
+  ["/reviews", "Reviews", "UMD course and instructor reviews · Terpsicle"],
   ["/chat", "Chat rooms for your classes", "Chat · Terpsicle"],
   ["/privacy", "Privacy", "Privacy · Terpsicle"],
   ["/terms", "Terms", "Terms · Terpsicle"],

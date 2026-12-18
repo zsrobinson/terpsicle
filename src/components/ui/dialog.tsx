@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { RowSize } from "./list-row";
 import { DIALOG_MOTION } from "./popup";
 import { focusQuietly } from "./popup-focus";
 
@@ -44,7 +45,7 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <RowSize size="panel">{children}</RowSize>
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   );

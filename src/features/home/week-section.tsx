@@ -17,7 +17,7 @@ import {
   HOME_ROW,
   HomeCourseLink,
   HomeError,
-  HomeNote,
+  HomeList,
   HomeSection,
   HomeSkeleton,
   homeLinkClicked,
@@ -60,9 +60,11 @@ export function WeekSection({
   );
   const check = useCheckOff(todo.done);
   const ready = todo.phase === "ready";
-  // A note stands in a row's place: one row's height.
-  useRememberRows("week", ready ? Math.max(1, rows.length) : null);
+  // Nothing due: the next visit leaves the part out from its first paint.
+  useRememberRows("week", ready && todo.connected ? rows.length : null);
 
+  // Nothing due is nothing to show: the part isn't there (review round 2).
+  if (ready && todo.connected && rows.length === 0) return null;
   return (
     <HomeSection
       product="todo"
@@ -81,14 +83,8 @@ export function WeekSection({
           rows={reservedRows(snapshot, "week")}
           label="Loading your deadlines"
         />
-      ) : !todo.connected ? (
-        <HomeNote>
-          Connect your ELMS calendar in Todo to see what's due in each class.
-        </HomeNote>
-      ) : rows.length === 0 ? (
-        <HomeNote>Nothing's due this week.</HomeNote>
       ) : (
-        <ul aria-label="This week, by class">
+        <HomeList label="This week, by class">
           {rows.map((row) => (
             <ClassWeekRow
               key={row.key}
@@ -99,7 +95,7 @@ export function WeekSection({
               onCheck={check}
             />
           ))}
-        </ul>
+        </HomeList>
       )}
     </HomeSection>
   );
@@ -133,11 +129,12 @@ function ClassWeekRow({
             title={next.title}
             done={false}
             onToggle={() => onCheck(next)}
-            className="-my-3 -mr-2 -ml-3 md:-my-1.5 md:-mr-1.5 md:-ml-2"
+            // Its box on the main line's middle (12px down its 24px).
+            className="-my-3 -mr-2 -ml-3 translate-y-0.5 md:-my-1.5 md:-mr-1.5 md:-ml-2"
           />
         ) : (
           // Where the box would be: this class's week is done.
-          <span className="-my-3 -mr-2 -ml-3 flex size-11 items-center justify-center text-muted md:-my-1.5 md:-mr-1.5 md:-ml-2 md:size-8">
+          <span className="-my-3 -mr-2 -ml-3 flex size-11 translate-y-0.5 items-center justify-center text-muted md:-my-1.5 md:-mr-1.5 md:-ml-2 md:size-8">
             <Check size={14} aria-hidden="true" />
           </span>
         )
@@ -154,7 +151,7 @@ function ClassWeekRow({
         />
       }
     >
-      <p className="flex min-w-0 items-center gap-2">
+      <p className="flex min-w-0 items-start gap-2">
         {row.code ? (
           <span className="flex shrink-0">
             <HomeCourseLink
@@ -165,8 +162,8 @@ function ClassWeekRow({
             />
           </span>
         ) : (
-          <span className="flex min-w-0 max-w-[40%] items-center gap-2">
-            <CourseDot color={null} />
+          <span className="flex min-w-0 max-w-[40%] items-start gap-2">
+            <CourseDot color={null} className="mt-2" />
             <span data-private="" className="truncate font-semibold text-fg">
               {name}
             </span>
@@ -181,7 +178,8 @@ function ClassWeekRow({
               search={next.dueDate ? { date: next.dueDate } : {}}
               onClick={() => homeLinkClicked("todo")}
               data-private=""
-              className="min-w-0 truncate text-fg hover:underline"
+              // A phone wraps it to two lines rather than cut it short.
+              className="min-w-0 text-fg hover:underline max-md:line-clamp-2 md:truncate"
             >
               {next.title}
             </Link>

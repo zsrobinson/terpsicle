@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { OutsideLink } from "~/ui/outside-link";
-import { PageSection } from "~/ui/page-section";
+import { PAGE_PROSE, PageSection } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
 
 // The pieces `/privacy` and `/terms` share: a section of prose, links in
@@ -25,9 +25,10 @@ export function LegalSection({
   children: ReactNode;
 }) {
   return (
-    <PageSection title={title} className="text-fg">
-      {/* The prose is what these pages are for: ink, not muted. */}
-      <div className="flex flex-col gap-3 leading-relaxed">{children}</div>
+    <PageSection size="prose" title={title}>
+      {/* The prose is what these pages are for: ink, not muted, at the
+          long-form step (docs/RULES.md §4). */}
+      <div className={`flex flex-col gap-4 ${PAGE_PROSE}`}>{children}</div>
     </PageSection>
   );
 }

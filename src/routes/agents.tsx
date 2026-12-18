@@ -3,6 +3,7 @@ import { AgentsPage } from "~/features/site/agents-page";
 
 // Terpsicle's MCP server, for people who use AI agents (docs/MCP.md).
 export const Route = createFileRoute("/agents")({
+  staticData: { column: "text" },
   head: () => ({
     meta: [
       { title: "AI agents · Terpsicle" },
