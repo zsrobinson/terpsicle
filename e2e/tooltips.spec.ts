@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openFeedback } from "./account";
 import { openScheduleTool } from "./sidebar";
 
 // Tooltips where they add something (docs/RULES.md §7): every control with
@@ -126,6 +127,13 @@ async function untipped(page: Page): Promise<string[]> {
       const labels = (el as HTMLInputElement).labels;
       if (labels && [...labels].some((l) => l.closest("[data-tooltip]")))
         continue;
+      // Or a label in words beside it (Feedback's checks), drawn, not one
+      // for screen readers alone.
+      if (
+        labels &&
+        [...labels].some((l) => l.innerText.trim() !== "" && l.offsetWidth > 1)
+      )
+        continue;
       const name = (
         el.getAttribute("aria-label") ??
         el.textContent ??
@@ -176,6 +184,11 @@ test("every icon in the scheduler has a tooltip and none repeats its control, on
     for (const control of await untipped(page))
       missing.push(`${tab}: ${control}`);
   }
+  // Feedback's checks have their words beside them.
+  await openFeedback(page);
+  await expect(page.getByTestId("feedback-context")).toBeVisible();
+  for (const control of await untipped(page))
+    missing.push(`Feedback: ${control}`);
   expect(missing, "icons without a tooltip, or tooltips that repeat").toEqual(
     [],
   );

@@ -108,7 +108,7 @@ test("a bug goes with its screenshot, labels blacked out, and Undo takes it back
     .getByLabel(/What did you expect\?/)
     .fill("A map");
   const sent = page.waitForResponse("**/api/feedback/send");
-  await sheet(page).getByRole("button", { name: "Send" }).click();
+  await sheet(page).getByRole("button", { name: "Send feedback" }).click();
   const response = await sent;
   expect(response.status()).toBe(200);
   const body = response.request().postDataJSON() as {

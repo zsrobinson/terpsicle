@@ -11,7 +11,6 @@ export function LegalMenuItems({ icons = false }: { icons?: boolean }) {
     <>
       <ActionMenuLinkItem
         href="/privacy"
-        tooltip="What Terpsicle keeps about you, and why"
         icon={
           icons ? (
             <LockKeyhole aria-hidden="true" className="text-muted" />
@@ -22,7 +21,6 @@ export function LegalMenuItems({ icons = false }: { icons?: boolean }) {
       </ActionMenuLinkItem>
       <ActionMenuLinkItem
         href="/terms"
-        tooltip="How Terpsicle works, in plain words"
         icon={
           icons ? (
             <ScrollText aria-hidden="true" className="text-muted" />

@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 import { encodeShare } from "../src/core/share";
-import { signInNewUser } from "./test-user";
+import { signInContext, signInNewUser } from "./test-user";
 
 // The top bar (docs/RULES.md §2; docs/decisions.md, "The top bar has one
 // form per width"): everything in it fits on one line at every width, a
@@ -611,6 +611,130 @@ for (const width of [1440, 320])
     expect(reached).toBeGreaterThan(width === 320 ? 2 : 10);
     expect([...rings], JSON.stringify([...rings])).toHaveLength(1);
     expect([...rings.keys()][0]).toContain("outline none");
+  });
+
+/**
+ * Opens the demo signed in, with every sync call answered by `sync`: the
+ * save dot, its box, and the sizes the box has had since `watch()`.
+ */
+async function openSaveDot(
+  page: Page,
+  baseURL: string | undefined,
+  sync: (route: Route) => Promise<void>,
+) {
+  await signInContext(page.context(), page.request, baseURL ?? "");
+  await page.route("**/api/sync/**", sync);
+  await page.goto("/schedule?demo=1");
+  const box = page.getByRole("dialog", { name: "Where your changes are" });
+  return {
+    dot: bar(page).locator("[data-save-shape]:visible"),
+    box,
+    watch: () =>
+      box.evaluate((el) => {
+        const seen: string[] = [];
+        new ResizeObserver(() => {
+          const { offsetWidth: w, offsetHeight: h } = el as HTMLElement;
+          if (seen.at(-1) !== `${w}×${h}`) seen.push(`${w}×${h}`);
+        }).observe(el);
+        (window as unknown as { __sizes: string[] }).__sizes = seen;
+      }),
+    sizes: () =>
+      page.evaluate(() => (window as unknown as { __sizes: string[] }).__sizes),
+  };
+}
+
+for (const [where, tag] of [
+  ["desktop", "@critical"],
+  ["phone", "@phone"],
+] as const)
+  test.describe(`the save dot's box, on a ${where}`, { tag }, () => {
+    test.skip(
+      ({ isMobile }) => isMobile !== (where === "phone"),
+      `a ${where}'s bar`,
+    );
+
+    test("holds still as a retry saves, and is as wide as its sentence", async ({
+      page,
+      baseURL,
+    }) => {
+      let down = true;
+      const { dot, box, watch, sizes } = await openSaveDot(
+        page,
+        baseURL,
+        (route) =>
+          down ? route.fulfill({ status: 500, body: "{}" }) : route.fallback(),
+      );
+      await expect(dot).toHaveAttribute("data-sync-status", "error", {
+        timeout: LOAD,
+      });
+      await dot.click();
+      await expect(box).toContainText("Couldn't save to your account.");
+      await watch();
+      down = false;
+      await box.getByRole("button", { name: "Try again" }).click();
+      await expect(box).toContainText("Saved to your account", {
+        timeout: LOAD,
+      });
+      expect(await sizes()).toHaveLength(1);
+
+      // Opened on the short sentence, the box is that and its own padding
+      // (it was 288px for every state).
+      await page.keyboard.press("Escape");
+      await expect(box).toBeHidden();
+      await dot.click();
+      await expect(box).toContainText("Saved to your account");
+      // Polled: the popover grows into place, from 96%.
+      await expect
+        .poll(() =>
+          box.evaluate((el) => {
+            const words = document.createRange();
+            words.selectNodeContents(el.querySelector("p") ?? el);
+            const style = getComputedStyle(el);
+            const around = [
+              style.paddingLeft,
+              style.paddingRight,
+              style.borderLeftWidth,
+              style.borderRightWidth,
+            ].reduce((sum, px) => sum + Number.parseFloat(px), 0);
+            const spare =
+              el.getBoundingClientRect().width -
+              around -
+              words.getBoundingClientRect().width;
+            return Math.round(spare);
+          }),
+        )
+        .toBe(0);
+    });
+
+    test("has the room a save on its way will need", async ({
+      page,
+      baseURL,
+    }) => {
+      let answer = () => {};
+      const held = new Promise<void>((done) => {
+        answer = done;
+      });
+      const { dot, box, watch, sizes } = await openSaveDot(
+        page,
+        baseURL,
+        async (route) => {
+          await held;
+          await route.fallback();
+        },
+      );
+      await expect(dot).toHaveAttribute("data-save-shape", "saving", {
+        timeout: LOAD,
+      });
+      await dot.click();
+      await expect(box).toContainText("Saving to your account");
+      await watch();
+      answer();
+      await expect(box.locator("p").first()).toContainText(
+        "Saved to your account",
+        { timeout: LOAD },
+      );
+      expect(await sizes()).toHaveLength(1);
+    });
   });
 
 test("a phone's bar cuts a long schedule name with an ellipsis before it drops it", {

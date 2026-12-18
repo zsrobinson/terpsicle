@@ -14,6 +14,7 @@ import {
   relaxDraft,
   removeWildcard,
   requestItems,
+  sameEntries,
   withFourYearColumn,
 } from "./draft";
 
@@ -229,6 +230,45 @@ describe("withFourYearColumn", () => {
         placeholders: [dshs],
       }),
     ).toEqual(next);
+  });
+});
+
+describe("sameEntries", () => {
+  const list = withFourYearColumn(
+    [
+      { kind: "course", courseCode: "CMSC351", required: true },
+      { kind: "course", courseCode: "MUSC130", required: false },
+    ],
+    { courses: [], placeholders: [{ kind: "pattern", pattern: "CMSC4XX" }] },
+  );
+
+  it("is the courses listed, whatever their order or what each asks", () => {
+    expect(sameEntries(list, [...list].reverse())).toBe(true);
+    expect(
+      sameEntries(
+        list,
+        list.map((i) =>
+          i.kind === "pick" ? i : { ...i, required: !i.required },
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("isn't a list with one more, one fewer, or another in its place", () => {
+    expect(sameEntries(list, list.slice(1))).toBe(false);
+    expect(sameEntries(list.slice(0, 2), list)).toBe(false);
+    expect(
+      sameEntries(list, [
+        ...list.slice(1),
+        { kind: "course", courseCode: "CMSC330", required: true },
+      ]),
+    ).toBe(false);
+    expect(
+      sameEntries(list, [
+        ...list,
+        { kind: "pick", id: "a", count: 1, courses: [] },
+      ]),
+    ).toBe(false);
   });
 });
 

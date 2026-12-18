@@ -148,7 +148,7 @@ describe("Generate", () => {
           name: `${c.courseCode}: ${c.sectionCode !== null ? "required" : "optional"}`,
         }),
       ).toBeVisible();
-    expect(screen.getByText("from Schedule A")).toBeVisible();
+    expect(screen.getByText("From Schedule A.")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Generate schedules" }),
     ).toBeEnabled();
@@ -159,7 +159,7 @@ describe("Generate", () => {
     expect(draft()?.items).toEqual(
       planItems.filter((i) => i.courseCode !== "MUSC130"),
     );
-    expect(screen.queryByText("from Schedule A")).toBeNull();
+    expect(screen.queryByText("From Schedule A.")).toBeNull();
     // Add from offers back what's missing.
     await user.click(await addFrom(user, /Schedule A's courses/));
     expect(draft()?.items).toEqual([
@@ -172,6 +172,29 @@ describe("Generate", () => {
     ).toBeNull();
   });
 
+  it("keeps saying where the list came from until a course is added or removed", async () => {
+    const { user } = await renderGenerate();
+    // A filter, then a Required: the courses are still Schedule A's, and
+    // the words going would pull Filters up under the pointer.
+    await user.click(
+      screen.getByRole("combobox", { name: /^No classes before/ }),
+    );
+    await user.click(await screen.findByRole("option", { name: "10am" }));
+    expect(draft()?.mustHaves.earliestStart).not.toBeNull();
+    expect(screen.getByText("From Schedule A.")).toBeVisible();
+    await user.click(
+      screen.getByRole("combobox", { name: "CMSC351: required" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Optional" }));
+    expect(
+      screen.getByRole("combobox", { name: "CMSC351: optional" }),
+    ).toBeVisible();
+    expect(screen.getByText("From Schedule A.")).toBeVisible();
+    await addCourse(user, "CMSC132");
+    expect(screen.getByTestId("gen-course-CMSC132")).toBeVisible();
+    expect(screen.queryByText("From Schedule A.")).toBeNull();
+  });
+
   it("never replaces a list someone built, even an emptied one", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC132"));
@@ -181,7 +204,7 @@ describe("Generate", () => {
     expect(
       screen.queryByRole("combobox", { name: "CMSC351: required" }),
     ).toBeNull();
-    expect(screen.queryByText("from Schedule A")).toBeNull();
+    expect(screen.queryByText("From Schedule A.")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Remove CMSC132" }));
     expect(draft()?.items).toEqual([]);
@@ -278,7 +301,7 @@ describe("Generate", () => {
     );
     const { user } = await renderGenerate();
     expect(
-      await screen.findByText("from Schedule A and your four-year plan"),
+      await screen.findByText("From Schedule A and your four-year plan."),
     ).toBeVisible();
     // Schedule A's courses, then what the semester adds; nothing twice.
     expect(screen.getByTestId("gen-course-MATH240")).toBeVisible();
@@ -800,10 +823,15 @@ describe("Generate", () => {
       }
   });
 
-  it("says what optional means only when a course is optional", async () => {
+  it("says what optional means under the courses, before and after one is", async () => {
     const { user } = await renderGenerate();
-    act(() => setCourses("ENGL101", "CMSC351"));
+    emptyForm();
     expect(screen.queryByText(/join when they fit/)).toBeNull();
+    act(() => setCourses("ENGL101", "CMSC351"));
+    // There already, so picking Optional moves nothing under it.
+    expect(
+      screen.getByText("Optional courses join when they fit."),
+    ).toBeInTheDocument();
     await user.click(
       screen.getByRole("combobox", { name: "ENGL101: required" }),
     );

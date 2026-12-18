@@ -67,6 +67,7 @@ export function CourseList({
   termName,
   colors,
   needsCourse = false,
+  from = null,
   inputRef,
 }: {
   items: readonly GenerateDraftItem[];
@@ -78,6 +79,8 @@ export function CourseList({
   colors: Readonly<Partial<Record<CourseCode, CourseColor>>>;
   /** Generate plans was pressed with nothing to fit: say what's missing. */
   needsCourse?: boolean;
+  /** Where the courses listed came from, while they're the ones it brought: "Schedule A and your four-year plan". */
+  from?: string | null;
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const listed = useMemo(() => new Set(draftCourseCodes(items)), [items]);
@@ -98,7 +101,6 @@ export function CourseList({
     missing: complete && index !== undefined && !index.courses.has(code),
   });
   const rows = items.filter((i) => i.kind !== "pick");
-  const anyOptional = rows.some((x) => !x.required);
 
   return (
     <div className="flex flex-col gap-2 px-4">
@@ -213,9 +215,16 @@ export function CourseList({
           />
         ) : null,
       )}
-      {anyOptional ? (
+      {from || rows.length > 0 ? (
+        // At the list's end, and only a course added or removed, which moves
+        // the rows anyway, changes it: what Optional means is said whether
+        // or not a course is, so picking it doesn't move Filters.
         <p className="text-muted text-xs">
-          Optional courses join when they fit.
+          {from ? <span>From {from}.</span> : null}
+          {from && rows.length > 0 ? " " : null}
+          {rows.length > 0 ? (
+            <span>Optional courses join when they fit.</span>
+          ) : null}
         </p>
       ) : null}
     </div>

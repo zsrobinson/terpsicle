@@ -189,7 +189,7 @@ Nobody should have to touch the app when a new semester appears.
 ### 3.9 Generate (first-class, no sparkles)
 Generating **creates plans**; it doesn't edit one. Entry points: the Generate tab, `+` → Generate plans…, and the first-visit guide.
 - **Courses:** type or pick courses. Each is **Required** or **Optional**, with a "pick N of these" group for things like "any 1 DSHU from this list".
-  - Until you change the list, it starts with the open plan's courses ("from Schedule A"): placed ones required, bookmarked ones optional. A list you've changed, even emptied, is never replaced.
+  - Until you change the list, it starts with the open plan's courses: placed ones required, bookmarked ones optional. Under the last row it says where they came from ("From Schedule A.") until a course is added or removed; changing a filter, Prefer or a Required keeps the words, so nothing moves. A list you've changed, even emptied, is never replaced.
 - **Wildcards (owner request, 2026-09-26):** for "some upper-level, not sure which". The course field takes a pattern or a gen-ed code as well as a course, and suggests it first: `CMSC4XX` is "Any CMSC 400-level", `CMSC42X` "Any CMSC 420–429", `ARTTXXX` "Any ARTT course", and `DSHS` "Any DSHS course". Typing a department ("CMSC", "CMSC4") offers its pattern after the courses.
   - A wildcard is one course picked from its set; the generator tries each and ranks them with everything else. Adding the same wildcard again asks for one more course from it ("Any CMSC 400-level ×2"); ✕ takes one away. It's Required or Optional like a course.
   - X only fills the end of the number, in all three places: `CMSC4X` and `CMSC4X1` aren't patterns, and the field says how to fix them. `BUSI758X` is a course (X as its suffix letter).
