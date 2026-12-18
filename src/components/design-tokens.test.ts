@@ -1203,7 +1203,10 @@ describe("the palette", () => {
       /:root:has\(\[data-workbench-drawer\]\[data-snap="full"\]\) \{\s*--toast-lift:\s*([^;]+);/.exec(
         STYLES,
       );
-    expect(full?.[1]).toBe("calc(var(--safe-bottom) + 16px)");
+    // Over the panel's pinned footer, where it has one.
+    expect(full?.[1]?.replace(/\s+/g, " ")).toBe(
+      "calc( var(--panel-footer-height, 0px) + var(--safe-bottom) + 16px )",
+    );
     // After the resting and half rules, so it wins over them.
     const at = (needle: string) => STYLES.indexOf(needle);
     expect(at('[data-snap="full"]) {\n  --toast-lift')).toBeGreaterThan(

@@ -16,6 +16,7 @@ import {
   Workbench,
   WorkbenchSidebar,
 } from "~/components/workbench/layout";
+import { PendingSheet } from "~/components/workbench/pending-sheet";
 import {
   RailButton,
   railHint,
@@ -32,6 +33,7 @@ import { claimAccountSync } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
+import { rememberFourYear } from "~/lib/boot-hints";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
 import { PANEL_HEADER_ROW } from "~/ui/page-header";
@@ -411,6 +413,23 @@ function useArrivalWithoutPlan(
   }, [ready, hasPlan, tab, today, demo, nav]);
 }
 
+/** Before the plans are read: an empty sheet, or a phone's skeleton. */
+function PlansLoading({ importing }: { importing: boolean }) {
+  return (
+    <>
+      <PendingSheet rail={importing ? false : "planned"} />
+      <p role="status" className="sr-only max-md:hidden">
+        Loading your four-year plans
+      </p>
+      <div className="flex flex-1 flex-col md:hidden">
+        <ProductPage width="app" className="gap-8 pt-6">
+          <PageSkeleton label="Loading your four-year plans" />
+        </ProductPage>
+      </div>
+    </>
+  );
+}
+
 export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   const phase = useFourYear((s) => s.phase);
   const doc = useActiveFourYear();
@@ -428,8 +447,12 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
       cancelled = true;
     };
   }, []);
+  const hasPlan = doc !== null;
+  useEffect(() => {
+    if (loaded && phase === "ready") rememberFourYear(hasPlan);
+  }, [loaded, phase, hasPlan]);
   usePlanSync(loaded && phase === "ready");
-  useArrivalWithoutPlan(loaded && phase === "ready", doc !== null, nav, today);
+  useArrivalWithoutPlan(loaded && phase === "ready", hasPlan, nav, today);
   // The toasts stay put as the page changes under them (Delete, then Undo).
   return (
     <>
@@ -437,25 +460,23 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
       {doc && phase !== "loading" ? (
         <Workspace nav={nav} view={view} />
       ) : (
-        // The first visit, and the moment before the plans are read.
+        // The first visit is a page like Todo's front door: the app's
+        // width, for the example plan under the two ways in, and the
+        // site's footer. The moment before the plans are read is the
+        // route's loading frame still, past the rail where there's a plan.
         <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-          <SiteHeader />
-          {/* The footer once it's known to stay: a plan's page has none. */}
-          <ProductPage
-            width="app"
-            footer={phase !== "loading"}
-            className="gap-8 pt-6"
-          >
-            {phase === "loading" ? (
-              <PageSkeleton label="Loading your four-year plans" />
-            ) : (
+          <SiteHeader heading={phase === "loading"} />
+          {phase === "loading" ? (
+            <PlansLoading importing={nav.search.tab === "import"} />
+          ) : (
+            <ProductPage width="app" footer className="gap-8 pt-6">
               <Suspense
                 fallback={<PageSkeleton label="Loading your four-year plans" />}
               >
                 <PlanFirstVisit today={today} nav={nav} />
               </Suspense>
-            )}
-          </ProductPage>
+            </ProductPage>
+          )}
         </div>
       )}
     </>

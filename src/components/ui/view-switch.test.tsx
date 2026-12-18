@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { TooltipProvider } from "./tooltip";
 import { type View, ViewSwitch } from "./view-switch";
@@ -114,5 +114,30 @@ describe("ViewSwitch", () => {
     expect(
       await screen.findByRole("tooltip", { name: "What's due each day" }),
     ).toBeInTheDocument();
+  });
+
+  it("opens on the current page where the row is too long to show it", async () => {
+    // jsdom lays nothing out: a 200px row of 130px links, as on a phone.
+    const size = (key: string, of: (el: HTMLElement) => number) =>
+      vi
+        .spyOn(HTMLElement.prototype, key as "offsetLeft", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return of(this);
+        });
+    const links = (el: HTMLElement) => [
+      ...(el.closest("nav")?.querySelectorAll("a") ?? []),
+    ];
+    size(
+      "offsetLeft",
+      (el) => links(el).indexOf(el as HTMLAnchorElement) * 130,
+    );
+    size("offsetWidth", () => 130);
+    size("clientWidth", () => 200);
+    size("scrollWidth", () => 390);
+    renderTodo("/todo?view=week");
+    const nav = await screen.findByRole("navigation", { name: "Todo views" });
+    // The third link, in the middle of the row.
+    expect(nav.parentElement?.scrollLeft).toBe(260 - (200 - 130) / 2);
+    vi.restoreAllMocks();
   });
 });

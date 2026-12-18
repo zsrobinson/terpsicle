@@ -7,6 +7,7 @@ import {
   FRAME_KEY,
   frameSnapshotOf,
   readFrame,
+  rememberFourYear,
   rememberFrame,
   SIGNED_IN_KEY,
 } from "./boot-hints";
@@ -114,6 +115,17 @@ describe("the head script", () => {
       '"Spring ’27"',
     );
     expect(bootSidebarOpen()).toBe(false);
+  });
+
+  it("marks a browser with a four-year plan, and only while it has one", () => {
+    rememberFourYear(true);
+    expect(readFrame().fourYear).toBe(true);
+    root().removeAttribute(BOOT_ATTRS.fourYear);
+    runHeadScript();
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(true);
+    rememberFourYear(false);
+    expect(readFrame()).toEqual({});
+    expect(root().hasAttribute(BOOT_ATTRS.fourYear)).toBe(false);
   });
 
   it("paints the term picked, with its tag, or none (review round 9)", () => {

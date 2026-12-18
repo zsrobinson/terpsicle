@@ -12,7 +12,8 @@ import { WithTooltip } from "./tooltip";
 // `lead` is a dot, a checkbox, a code or nothing; the children are the
 // primary line, with `secondary` muted at 12px under it; `trail` is
 // right-aligned tabular facts; `menu` is the row's ⋯, shown on hover and
-// focus and always on touch; `action` is the one control that always shows.
+// focus, and on touch unless tapping the row opens the same actions; `action`
+// is the one control that always shows.
 //
 // A list is a `RowList`: it gives its rows the one gliding hover, and, where
 // they run to two lines or more, hairlines between them (`divided`). The
@@ -34,7 +35,10 @@ export const SECTION_BAND =
  */
 export const ROW_GAP = "mb-1";
 
-/** What shows on its row's hover or focus, and always on touch. */
+/**
+ * What shows on its row's hover or focus, and always on touch. A row whose
+ * tap opens the same actions leaves its ⋯ out on touch instead.
+ */
 export const ROW_REVEAL =
   "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:has-data-popup-open:opacity-100";
 
@@ -113,7 +117,8 @@ export function ListRow({
   action?: ReactNode;
   /**
    * The row's other actions, a ⋯ button: shown on hover, on focus and while
-   * its menu is open, and always on touch. Its room is always there, so
+   * its menu is open, and on touch, unless tapping the row opens the same
+   * actions (leave it out there). Its room is always there, so
    * nothing moves as it shows.
    */
   menu?: ReactNode;

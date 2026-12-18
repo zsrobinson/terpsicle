@@ -87,5 +87,9 @@ export function LazyFrame() {
     [afresh],
   );
   if (!place) return null;
-  return frame;
+  // A box of its own, which hydrates with the root. A phone's drawer can open
+  // before the tab bar's code is here, and Base UI marks what's outside it
+  // (`data-base-ui-inert`): on the bar's own element, the server's HTML no
+  // longer matched when it hydrated.
+  return <div>{frame}</div>;
 }
