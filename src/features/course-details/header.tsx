@@ -90,9 +90,7 @@ export function DetailsHeader({
           <span className="ident font-medium">{course.code}</span>
           <span className="tnum text-muted text-xs">{creditWords(course)}</span>
         </div>
-        <h2 className="mt-1 text-balance font-semibold text-xl tracking-tight">
-          {course.title}
-        </h2>
+        <h2 className="emph-title mt-1 text-balance text-xl">{course.title}</h2>
       </div>
       {action}
       {aside}

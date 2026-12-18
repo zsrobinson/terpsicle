@@ -626,7 +626,7 @@ const SectionRow = memo(function SectionRow({
             // always does.
             <span
               className={cn(
-                "-mt-0.75 -mb-1.25 relative z-10 shrink-0 transition-opacity duration-(--dur-quick)",
+                "-mt-0.5 -mb-1.5 relative z-10 shrink-0 transition-opacity duration-(--dur-quick)",
                 !watching && ROW_REVEAL,
               )}
             >
@@ -756,7 +756,7 @@ function RowAction({
           size="icon-xs"
           aria-label={`Remove ${code} from ${planName}`}
           data-row-action="remove"
-          className="group/action -mt-0.75 -mb-0.25 [&_svg]:size-4"
+          className="group/action -my-0.5 [&_svg]:size-4"
           onClick={() => removeCourse(course.code, "details")}
         >
           <Check
@@ -790,7 +790,7 @@ function RowAction({
         // Positioned by the row, and with no press nudge, which would shrink
         // the cover to the icon mid-click and lose the click.
         className={cn(
-          "-mt-0.75 -mb-0.25 static! text-muted before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none [&_svg]:size-4",
+          "-my-0.5 static! text-muted before:absolute before:inset-0 hover:bg-transparent active:not-aria-[haspopup]:translate-none [&_svg]:size-4",
           !previewed && ROW_REVEAL,
         )}
         onClick={() => switchSection(course.code, code, "list")}

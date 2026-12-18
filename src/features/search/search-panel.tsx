@@ -244,7 +244,7 @@ export function SearchPanel() {
       {results.status === "idle" ? (
         <EmptyState
           headingLevel={3}
-          className="px-4 pb-16"
+          className="px-4 pb-8"
           title="Find a course"
           line={
             <>
@@ -944,7 +944,7 @@ function NoResults({
     <div role="status" className="flex min-h-0 flex-1 flex-col">
       <EmptyState
         headingLevel={3}
-        className="px-4 pb-16"
+        className="px-4 pb-8"
         title={q ? `No courses match "${q}"` : "No courses match"}
         line={
           only

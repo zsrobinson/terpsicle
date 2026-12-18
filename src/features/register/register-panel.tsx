@@ -103,7 +103,7 @@ export function RegisterPanel() {
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="-mr-2.5 whitespace-nowrap text-muted"
+                    className="-mr-2 whitespace-nowrap px-2 text-muted"
                     onClick={() => void copySectionCodes(plan)}
                   >
                     Copy all

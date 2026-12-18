@@ -70,7 +70,7 @@ export function Description({
           aria-controls={id}
           onClick={() => onOpenChange(!open)}
           // Its words on the text's left edge.
-          className="-ml-2.5 mt-1 text-muted"
+          className="-ml-2 mt-1 px-2 text-muted"
         >
           {open ? "Show less" : "Show more"}
         </Button>

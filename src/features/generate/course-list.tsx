@@ -261,7 +261,7 @@ export function AddFrom({
   const add = (more: readonly GenerateDraftItem[]) =>
     update((d) => ({ ...d, items: [...d.items, ...more] }));
   return (
-    <div className="-mr-2.5 flex" data-testid="add-from">
+    <div className="-mr-2 flex" data-testid="add-from">
       <ActionMenu
         title="Add courses from"
         tooltip="Add courses from a schedule or your four-year plan, or a group to pick from"
@@ -270,7 +270,7 @@ export function AddFrom({
           <Button
             variant="ghost"
             size="xs"
-            className="whitespace-nowrap text-muted"
+            className="whitespace-nowrap px-2 text-muted"
           >
             Add from…
           </Button>
