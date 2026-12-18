@@ -1,5 +1,4 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Settings, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppBar } from "~/components/app-bar";
 import { feedbackProduct } from "~/core/feedback/path";
@@ -109,39 +108,24 @@ function phoneTitle(path: string): ReactNode | undefined {
  * where you are.
  */
 function pageContext(path: string): ReactNode {
-  const page = path.startsWith("/settings")
-    ? { icon: Settings, label: "Settings" }
+  const label = path.startsWith("/settings")
+    ? "Settings"
     : isAdminPath(path)
-      ? { icon: ShieldCheck, label: "Admin" }
+      ? "Admin"
       : null;
-  if (!page) return null;
-  return (
-    <span className="emph-heading flex items-center gap-1.5 text-sm">
-      <page.icon size={15} aria-hidden="true" className="text-muted" />
-      {page.label}
-    </span>
-  );
+  return label ? <span className="emph-label text-sm">{label}</span> : null;
 }
 
 /**
  * The bar's context a signed-in browser's page will draw, as empty room of
  * its size, for the bar drawn before that page's code arrives (a route's
- * loading bar): Todo's week (its title and status line, BarTitle's two
- * lines) and Chat's term (a control's 28px). `AppBar`'s `bootContext`.
+ * loading bar): Todo's week and Chat's term, a control's 28px. `AppBar`'s
+ * `bootContext`.
  */
 function bootContextFor(path: string): ReactNode {
-  if (path.startsWith("/todo"))
-    return (
-      <div
-        aria-hidden="true"
-        className="invisible flex min-w-0 flex-col justify-center"
-      >
-        <span className="emph-title text-sm leading-tight">Week</span>
-        <span className="emph-meta">ELMS</span>
-      </div>
-    );
-  if (path.startsWith("/chat")) return <span aria-hidden="true" />;
-  return undefined;
+  return path.startsWith("/todo") || path.startsWith("/chat") ? (
+    <span aria-hidden="true" />
+  ) : undefined;
 }
 
 /** The one call to action off the scheduler: View schedule. */

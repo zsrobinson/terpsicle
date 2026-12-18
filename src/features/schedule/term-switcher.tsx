@@ -8,13 +8,7 @@ import { shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
-import {
-  BAR_TERM_ATTR,
-  crowdLevel,
-  rememberFrame,
-  rememberWidth,
-  termWidthKey,
-} from "~/lib/boot-hints";
+import { rememberFrame, rememberWidth, termWidthKey } from "~/lib/boot-hints";
 import { crossLinkClicked } from "~/lib/cross-link";
 import { useCatalog } from "~/state/catalog-store";
 import {
@@ -156,12 +150,9 @@ function useTriggerWidth() {
         (name) => name.scrollWidth > name.clientWidth,
       );
       if (width === 0 || cut) return;
-      const fold = crowdLevel(
-        document.documentElement.getAttribute(BAR_TERM_ATTR),
-      );
       // Whole pixels up, as the picker draws itself (`w-whole`), so the
       // slot it holds on the next first paint puts nothing on a half pixel.
-      rememberWidth(termWidthKey(fold), Math.ceil(width - 0.01));
+      rememberWidth(termWidthKey(window.innerWidth), Math.ceil(width - 0.01));
     });
     observer.observe(button);
     // Its parts too: where the box is the slot's, the tag giving way
@@ -319,11 +310,8 @@ function TermItem({
 
 /**
  * What the term picker draws, and a shared plan's read-only term: its name,
- * in full or short, and its Now or Next tag, as the term's fold has them
- * (./bar-room: "Spring 2027 Next", "Spring ’27 Next", "Spring ’27", never
- * less as the window grows; short below 1024px, where
- * only a shared link draws it), and the chevron, at every width. Read-only, no
- * chevron and no room for one: its slot fits it (./term-slot).
+ * short below 1280px, its Now or Next tag, and the chevron, which a
+ * read-only one doesn't have.
  */
 function TermFace({
   term,
@@ -346,34 +334,27 @@ function TermFace({
           <span
             aria-hidden="true"
             data-words={term.name}
-            className="inline max-lg:hidden [:root[data-bar-term]_&]:hidden min-w-0 truncate whitespace-nowrap before:content-[attr(data-words)]"
+            className="min-w-0 max-xl:hidden truncate whitespace-nowrap before:content-[attr(data-words)]"
           />
         </>
       ) : (
-        <span className="inline max-lg:hidden [:root[data-bar-term]_&]:hidden min-w-0 truncate">
-          {term.name}
-        </span>
+        <span className="min-w-0 max-xl:hidden truncate">{term.name}</span>
       )}
       <span
         aria-hidden="true"
-        className="hidden max-lg:inline [:root[data-bar-term]_&]:inline min-w-0 truncate whitespace-nowrap"
+        className="min-w-0 truncate whitespace-nowrap xl:hidden"
       >
         {shortTermName(term.name)}
       </span>
       {tag ? (
         <span
           data-term-tag=""
-          // And below 1024px on a shared link, for the shared pill's room
-          // (./shared-pill).
-          className="flex [:root[data-bar-term~='2']_&]:hidden max-lg:[:root[data-boot-shared]_&]:hidden"
+          // With the bar's words, from 1280px: the menu tags every term.
+          className="flex max-xl:hidden"
         >
           <TermTag tag={tag} />
         </span>
       ) : null}
-      {/* At every width: it's a menu, and one rule for the term at every
-          width (review round 12: none at 1280, one at 1680). Read-only,
-          none, and no room for one: a hidden chevron's room was a 34px
-          hole before the slash (the owner, review round 13). */}
       {readOnly ? null : (
         <ChevronDown data-icon="inline-end" aria-hidden="true" />
       )}

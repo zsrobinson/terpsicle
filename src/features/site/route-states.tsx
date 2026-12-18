@@ -5,18 +5,11 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
 import { AppBar } from "~/components/app-bar";
 import { isChunkLoadError } from "~/components/panel-load-boundary";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
-import {
-  CreditsPlaceholder,
-  CreditsSlot,
-  ProblemsPlaceholder,
-  ProblemsSizer,
-  ProblemsSlot,
-} from "~/components/workbench/status";
+import { ProblemsSlot } from "~/components/workbench/status";
 import { SCHEDULE_PATH } from "~/core/routing";
 import {
   PlanTabsPlaceholder,
@@ -53,9 +46,8 @@ declare module "@tanstack/react-router" {
      *   under it lays out its own column, so nothing jumps sideways.
      * - `reading`: the bar over a reading-width skeleton, for pages whose
      *   loader can be slow on a client-side visit (Reviews).
-     * - `schedule`: the scheduler's own bar (the term and plans on their
-     *   way, Feedback as an icon, no chip below 1536px), so a straight load
-     *   of a tab doesn't draw the family bar and then change its shape.
+     * - `schedule`: the scheduler's own bar, its term and schedules on
+     *   their way, so a straight load doesn't change the bar's shape.
      * - `none`: nothing, for a page with a frame of its own (none today:
      *   admin had one until it moved under the family bar).
      */
@@ -151,33 +143,12 @@ function ScheduleBarPlaceholder() {
           <TermSlot className={TERM_HERE}>
             <TermPlaceholder />
           </TermSlot>
-          <span aria-hidden="true" className={cn("text-faint", TERM_HERE)}>
-            /
-          </span>
           <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden">
             <PlanTabsPlaceholder />
           </div>
         </>
       }
-      status={
-        <>
-          {/* At the widths the frame snapshot kept, and gone where the
-              scheduler's tabs need the room (data-bar-crowd), as the
-              scheduler's own slots are. */}
-          <CreditsSlot
-            fill="loading"
-            className="max-md:hidden [:root[data-bar-crowd~='1']_&]:hidden [:root[data-boot-shared]:not([data-boot-credits])_&]:hidden"
-          >
-            <CreditsPlaceholder />
-          </CreditsSlot>
-        </>
-      }
-      arriving={
-        <ProblemsSlot fill="loading">
-          <ProblemsSizer compact={false} wordsFrom="fold" />
-          <ProblemsPlaceholder />
-        </ProblemsSlot>
-      }
+      status={<ProblemsSlot />}
       share={
         <>
           {/* The save dot's slot, Share's neighbour from md, as AppBar

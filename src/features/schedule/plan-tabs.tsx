@@ -8,7 +8,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
 import { rememberWidth } from "~/lib/boot-hints";
@@ -27,9 +27,8 @@ import {
   ActionMenuItem,
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
-  ActionMenuSeparator,
 } from "~/ui/action-menu";
-import { buttonVariants } from "~/ui/button";
+import { BAR_PICKER, buttonVariants } from "~/ui/button";
 import { FIELD_CLASS } from "~/ui/input";
 import { RADIUS } from "~/ui/radius";
 import { MainPlanMark } from "~/ui/term-tag";
@@ -47,32 +46,22 @@ import { useStripLayout } from "./bar-room";
 import { PLAN_TAB_OPEN, planTabWords } from "./plan-tab-face";
 import { PlanTabsPlaceholder } from "./term-slot";
 
-// Plan tabs in the top bar (SPEC §2, §3.1): one … after the tabs acts on
-// the open schedule (Rename, Duplicate, Make main plan, Delete), and a
-// right click on a tab opens the same menu for that tab; double-click
-// renames in place, tabs past the room the bar has go into a "N more"
-// menu, and `+` offers Empty / Copy / Generate. With two or more plans,
-// the main plan's tab carries a small red square (V2 §5.5); the others
-// are drafts.
+// The schedules in the top bar (SPEC §2, §3.1): a tab each, the open one on
+// the hover's fill; what doesn't fit in one "N more" picker; then the open
+// schedule's ⋯ (Rename, Duplicate, Make main, Delete, also a tab's right
+// click) and + (Empty, Copy, Generate). A chevron is only on a picker, and
+// options are always the ⋯ (the owner: two arrows that did different things
+// "doesn't feel congruent"). Double-click renames in place. With two or more
+// schedules the main one carries a small red square (V2 §5.5).
 //
-// Opening a tab never resizes it (docs/RULES.md, R-A and R-C), as a
-// browser's tab strip: every tab keeps the room its name takes in medium
-// (the open tab's weight, C3), and nothing else. Tabs fill the tab area
-// from the left, each its whole name; one that doesn't fit whole is in "N
-// more", and opened from there it takes the last tab's place, which goes
-// into "N more" (the owner, review round 15). The …, "N more" and + sit
-// right after the last tab, 4px on (the owner, review round 16): where some
-// are in "N more", the last tab's place is as wide as the widest name that
-// can stand in it (the tabs behind "N more" and the one they'd displace),
-// so no switch moves them; with none behind it, no wider than its name.
-// How many tabs show is the window's width and the schedules' alone
-// (./bar-room), whichever is open.
+// Opening a tab never resizes it: every tab keeps the room its name takes in
+// the open tab's medium weight. How many show is the window's width and the
+// schedules' alone (./bar-room), whichever is open.
 
 /**
  * Which plans get a tab: the first `maxVisible`, whichever is open. The
- * open schedule, where it's past them, is named by the overflow control at
- * the strip's end instead, so opening it moves no tab, …, or + (review
- * round 17: the place held for it made a 234px pill around 71px of name).
+ * open schedule, where it's past them, is named by the overflow picker
+ * instead, so opening it moves no tab.
  */
 export function splitTabs(
   plans: readonly Plan[],
@@ -102,8 +91,6 @@ export function PlanTabs({ termId }: { termId: TermId }) {
   const held = editing !== null || !hydrated;
   const nav = useRef<HTMLElement>(null);
   const measure = useRef<HTMLDivElement>(null);
-  // How many tabs show and each slot's width, from the window's width and
-  // the schedules alone (./bar-room): every tab whole, the rest in "N more".
   const layout = useStripLayout(
     nav,
     measure,
@@ -122,19 +109,14 @@ export function PlanTabs({ termId }: { termId: TermId }) {
     active !== undefined &&
     editing?.id === active.id &&
     overflow.includes(active);
-  const renamingFromMenu = useRef(false);
 
   return (
     // A list of buttons, not an ARIA tablist: the open plan's … menu button
     // sits after the tabs, and a tablist may hold nothing but tabs. The open
-    // plan is `aria-current`. Its hover is the bar's start's one gliding
-    // fill (~/components/app-bar), which slides here from the term.
+    // plan is `aria-current`.
     <nav
       ref={nav}
       aria-label="Schedules"
-      // The whole of the tab area: the tabs from the left, the open
-      // schedule's …, "N more" and + right after them (the owner, review
-      // round 16).
       className="relative flex min-w-0 flex-1 items-center gap-1"
     >
       {hydrated ? (
@@ -153,7 +135,7 @@ export function PlanTabs({ termId }: { termId: TermId }) {
                 data-measure-tab={plan.id}
                 className="flex shrink-0"
               >
-                <span className={tabButtonClass(plan.id === marked, true)}>
+                <span className={tabButtonClass(true)}>
                   {plan.id === marked ? <MainPlanMark /> : null}
                   <span className="whitespace-nowrap">{plan.name}</span>
                 </span>
@@ -162,7 +144,7 @@ export function PlanTabs({ termId }: { termId: TermId }) {
             <span data-measure-more="" className="flex shrink-0">
               <span className={MORE_CLASS}>
                 0 more
-                <ChevronDown size={12} aria-hidden="true" />
+                <ChevronDown data-icon="inline-end" aria-hidden="true" />
               </span>
             </span>
             {/* The overflow control naming each schedule, as it does the
@@ -173,10 +155,10 @@ export function PlanTabs({ termId }: { termId: TermId }) {
                 data-measure-pill={plan.id}
                 className="flex shrink-0"
               >
-                <span className={OPEN_OVER_CLASS}>
+                <span className={MORE_CLASS}>
                   {plan.id === marked ? <MainPlanMark /> : null}
                   <span className={PILL_NAME}>{plan.name}</span>
-                  <ChevronDown size={12} aria-hidden="true" />
+                  <ChevronDown data-icon="inline-end" aria-hidden="true" />
                 </span>
               </span>
             ))}
@@ -188,53 +170,31 @@ export function PlanTabs({ termId }: { termId: TermId }) {
             <PlanTabsPlaceholder />
           ) : (
             <ul ref={tabsWidth} className="flex min-w-0 items-center gap-1">
-              {visible.map((plan, place) => {
-                // Its place's width: its own name's, or the last place's,
-                // the widest that can stand in it (./bar-room).
-                const own =
-                  layout?.slots[place] ?? layout?.widths[plans.indexOf(plan)];
-                return (
-                  <PlanTab
-                    key={plan.id}
-                    plan={plan}
-                    active={plan.id === activeId}
-                    main={plan.id === marked}
-                    mainNote={mainNote}
-                    drafts={marked !== undefined}
-                    width={own}
-                    renaming={editing?.id === plan.id}
-                    onOpen={() => openPlan(termId, plan.id)}
-                    onRename={(via) => rename(plan.id, via)}
-                    onRenamed={(name) => {
-                      if (name !== null && editing)
-                        renamePlan(plan.id, name, editing.via);
-                      // A new name lays the strip out again (./bar-room).
-                      setEditing(null);
-                    }}
-                  />
-                );
-              })}
+              {visible.map((plan) => (
+                <PlanTab
+                  key={plan.id}
+                  plan={plan}
+                  active={plan.id === activeId}
+                  main={plan.id === marked}
+                  mainNote={mainNote}
+                  drafts={marked !== undefined}
+                  width={layout?.widths[plans.indexOf(plan)]}
+                  renaming={editing?.id === plan.id}
+                  onOpen={() => openPlan(termId, plan.id)}
+                  onRename={(via) => rename(plan.id, via)}
+                  onRenamed={(name) => {
+                    if (name !== null && editing)
+                      renamePlan(plan.id, name, editing.via);
+                    // A new name lays the strip out again (./bar-room).
+                    setEditing(null);
+                  }}
+                />
+              ))}
             </ul>
           )}
-          {/* One … for the open schedule, right after the tabs (the owner,
-              review round 13), where every tab shows: no tab holds room
-              for one of its own. Where some are behind the overflow
-              control, that one control holds the open schedule's actions
-              too (review round 20: a … after Plan A's tab, for a schedule
-              behind it, read as Plan A's), whichever is open (R-A). */}
-          {active && overflow.length === 0 ? (
-            <ScheduleMenu
-              plan={active}
-              main={active.id === marked}
-              drafts={marked !== undefined}
-              onRename={() => rename(active.id, "menu")}
-            />
-          ) : null}
-          <NewPlanMenu termId={termId} current={active} />
-          {/* Last, so what it says changing moves nothing in the strip.
-              Renaming the open schedule where it's behind it, the field
-              stands in its place, as a tab's does in the tab's. */}
-          {overflow.length > 0 && pillRenaming && active ? (
+          {/* Renaming the open schedule where it's behind the picker, the
+              field stands in its place, as a tab's does in the tab's. */}
+          {pillRenaming && active ? (
             <RenameInput
               plan={active}
               onDone={(name) => {
@@ -243,36 +203,23 @@ export function PlanTabs({ termId }: { termId: TermId }) {
                 setEditing(null);
               }}
             />
-          ) : null}
-          {overflow.length > 0 ? (
+          ) : overflow.length > 0 ? (
             <OverflowMenu
               plans={overflow}
               open={active && overflow.includes(active) ? active : undefined}
-              hidden={pillRenaming}
-              actions={
-                active ? (
-                  <ScheduleActions
-                    plan={active}
-                    main={active.id === marked}
-                    drafts={marked !== undefined}
-                    onRename={() => {
-                      renamingFromMenu.current = true;
-                      rename(active.id, "menu");
-                    }}
-                  />
-                ) : null
-              }
-              // The rename field takes focus instead of the menu's button.
-              finalFocus={() => {
-                const sent = renamingFromMenu.current;
-                renamingFromMenu.current = false;
-                return sent ? false : null;
-              }}
-              current={active?.name}
               mainId={marked}
               onOpen={(id) => openPlan(termId, id)}
             />
           ) : null}
+          {active ? (
+            <ScheduleMenu
+              plan={active}
+              main={active.id === marked}
+              drafts={marked !== undefined}
+              onRename={() => rename(active.id, "menu")}
+            />
+          ) : null}
+          <NewPlanMenu termId={termId} current={active} />
           {/* What the main plan's tab is, for its aria-describedby. */}
           <span id={mainNote} hidden>
             Your main schedule
@@ -286,39 +233,21 @@ export function PlanTabs({ termId }: { termId: TermId }) {
 }
 
 /**
- * A tab's words and padding, the same on the tab and its unseen measure:
- * the main schedule's mark first, a little less room before it, and its
- * name's padding and nothing more (the open schedule's … is after the
- * tabs, review round 13). `medium`: in the open tab's weight, the room
- * every tab keeps (R-C).
+ * A tab's words and padding, the same on the tab and its unseen measure.
+ * `medium`: in the open tab's weight, the room every tab keeps.
  */
-function tabButtonClass(main: boolean, medium: boolean) {
+function tabButtonClass(medium: boolean) {
   return cn(
-    "flex h-7 min-w-11 items-center gap-1 text-sm",
-    main ? "pl-2" : "pl-2.5",
-    "pr-2.5",
+    "flex h-7 min-w-11 items-center gap-1.5 px-2.5 text-sm",
     medium && "font-medium",
   );
 }
 
-/** "N more"'s look, on the button and its measure. */
-const MORE_CLASS = cn(
-  buttonVariants({ variant: "ghost", size: "sm" }),
-  "tnum h-7 text-muted max-md:min-h-7",
-);
-
-/**
- * The overflow control where it names the open schedule: the open tab's
- * look (raised, its name medium), with the chevron its menu has.
- */
-const OPEN_OVER_CLASS = cn(
-  tabButtonClass(false, true),
-  "gap-1 pr-2",
-  RADIUS.control,
-);
+/** The overflow picker's look, "N more" or the open schedule's name. */
+const MORE_CLASS = cn(BAR_PICKER, "tnum px-2.5 text-muted hover:text-fg");
 
 /** The count of the others behind it, beside the open schedule's name. */
-const PLUS_CLASS = "tnum text-muted text-sm";
+const PLUS_CLASS = "tnum font-normal text-muted text-sm";
 
 /**
  * Keeps the tabs' width in the frame snapshot (~/lib/boot-hints,
@@ -387,18 +316,10 @@ function PlanTab({
         // Its whole name's width, on a whole pixel, as measured (L6).
         width,
       }}
-      // The open tab, raised: the bar's fill slides on under it rather than
-      // fading out beside it (docs/RULES.md, M1), hidden by its paper.
       data-state={active ? "current" : undefined}
       className={cn(
-        // Rhea's toggle at the bar's one height, a 28px pill (docs/RULES.md,
-        // R1 and L6). As wide as its name, on whole pixels (L6).
-        "relative flex h-7 w-whole shrink-0 items-center transition-colors",
+        "relative flex h-7 w-whole shrink-0 items-center transition-colors hover:bg-hover-weak",
         RADIUS.control,
-        // The open plan: Rhea's active trigger, raised onto paper with a
-        // small shadow (in dark, the field's edge), its name medium; the
-        // others plain, with the weak gliding hover (docs/RULES.md, C4).
-        // The landing page's demo draws the same (./plan-tab-face).
         active && PLAN_TAB_OPEN,
       )}
     >
@@ -419,10 +340,7 @@ function PlanTab({
           onClick={onOpen}
           onDoubleClick={() => onRename("double-click")}
           className={cn(
-            // Never narrower than a thumb. It fills its tab (P1). Its name
-            // is whole: a tab that doesn't fit whole is in "N more" (the
-            // owner, review round 15).
-            tabButtonClass(main, false),
+            tabButtonClass(false),
             "grow outline-offset-[-2px]",
             RADIUS.control,
             planTabWords(active),
@@ -458,11 +376,7 @@ function PlanTab({
   );
 }
 
-/**
- * The open schedule's … (the owner, review round 13): one button right
- * after the tabs, the kit's ghost icon button at the bar's 28px, with what
- * a right click on a tab offers for that tab.
- */
+/** The open schedule's ⋯: what a right click on its tab offers too. */
 function ScheduleMenu({
   plan,
   main,
@@ -497,18 +411,10 @@ function ScheduleMenu({
             "shrink-0 text-muted max-md:size-7",
           )}
         >
-          {/* An ellipsis, not a chevron: the term beside the tabs has the
-              bar's one chevron, which switches, and this is the plan's own
-              options (the owner, 2026-12-07: two chevrons that did
-              different things "doesn't feel congruent"). */}
-          <Ellipsis size={14} aria-hidden="true" />
+          <Ellipsis size={16} aria-hidden="true" />
         </button>
       }
     >
-      {/* Headed by the schedule's name, as the right click's menu is: the
-          … sits apart from its tab, so the menu says which schedule it's
-          for (the owner, review round 14: a hidden name read as nothing).
-          On a phone the sheet's title says it. */}
       <ActionMenuGroup label={plan.name}>
         <ScheduleActions
           plan={plan}
@@ -634,44 +540,20 @@ export function RenameInput({
 }
 
 /**
- * The open schedule's name in the overflow control, where its tab has no
- * room: cut at 8rem with "…" (the coordinator, review rounds 19 and 20). The
- * control holds the room of the widest it can say, so a switch moves
- * nothing (R-A); held at any name's whole width, it left a 200px hole
- * beside a problem count folded to its glyph. Its label, its tooltip and
- * the menu say the name whole: the one place a name is cut (docs/RULES.md,
- * R-A).
+ * The open schedule's name in the overflow picker, where its tab has no
+ * room: cut at 8rem, and whole in the picker's tooltip and menu.
  */
-const PILL_NAME = "max-w-32 truncate whitespace-nowrap";
+const PILL_NAME = "min-w-0 max-w-32 truncate whitespace-nowrap";
 
+/** The schedules with no room for a tab: "2 more", or the open one's name. */
 function OverflowMenu({
   plans,
   open,
-  hidden,
-  actions,
-  finalFocus,
-  current,
   mainId,
   onOpen,
 }: {
   plans: readonly Plan[];
-  /** Its button unseen, while the rename field stands in its place. */
-  hidden: boolean;
-  /** Where focus goes as the menu closes (`ActionMenu`'s). */
-  finalFocus: () => false | null;
-  /**
-   * What can be done with the open schedule (`ScheduleActions`): the
-   * strip's one control for it where some schedules are behind this one,
-   * headed by its name.
-   */
-  actions: ReactNode;
-  /** The open schedule's name, for the actions' heading. */
-  current: string | undefined;
-  /**
-   * The open schedule, where even its tab has no room in the bar: the
-   * button names it, so a screen reader still hears which one is open
-   * (the owner, review round 15).
-   */
+  /** The open schedule, where it's one of these: the picker names it. */
   open?: Plan;
   /** The marked main plan, when it's one of these. */
   mainId: string | undefined;
@@ -682,15 +564,7 @@ function OverflowMenu({
   return (
     <ActionMenu
       title="More schedules"
-      finalFocus={finalFocus}
-      // Its name whole where the pill cuts it (`PILL_NAME`).
-      tooltip={
-        open
-          ? `${open.name}: options and more schedules`
-          : current
-            ? `${current} options · more schedules`
-            : "More schedules"
-      }
+      tooltip={open ? `${open.name} · more schedules` : "More schedules"}
       trigger={
         <button
           type="button"
@@ -699,10 +573,8 @@ function OverflowMenu({
           data-glide-item=""
           data-state={open ? "current" : undefined}
           className={cn(
-            open
-              ? cn(OPEN_OVER_CLASS, PLAN_TAB_OPEN, planTabWords(true))
-              : MORE_CLASS,
-            hidden && "hidden",
+            MORE_CLASS,
+            open && cn(PLAN_TAB_OPEN, planTabWords(true)),
           )}
         >
           {open ? (
@@ -718,21 +590,10 @@ function OverflowMenu({
           ) : (
             <>{plans.length} more</>
           )}
-          <ChevronDown size={12} aria-hidden="true" />
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </button>
       }
     >
-      {/* The open schedule's actions first, headed by its name, as its …
-          menu is where every tab shows. */}
-      {actions && current ? (
-        <>
-          <ActionMenuGroup label={current}>{actions}</ActionMenuGroup>
-          <ActionMenuSeparator />
-        </>
-      ) : null}
-      {/* A pick-one list: the open schedule, where it's one of these,
-          checked and in medium, as every menu marks what's picked (C3;
-          review round 18: nothing said which was open). */}
       <ActionMenuRadioGroup value={open?.id ?? ""} onValueChange={onOpen}>
         {plans.map((p) => (
           <ActionMenuRadioItem
@@ -788,7 +649,7 @@ function NewPlanMenu({
             "text-muted max-md:size-7",
           )}
         >
-          <Plus size={15} aria-hidden="true" />
+          <Plus size={16} aria-hidden="true" />
         </button>
       }
     >

@@ -135,4 +135,12 @@ const BAR_BUTTON = cn(
   "w-whole px-2 text-muted max-md:min-h-7",
 );
 
-export { BAR_BUTTON, BAR_ICON_BUTTON, Button, buttonVariants };
+/**
+ * A picker in a bar (the term, a plan's name, "2 more"): a ghost control in
+ * ink whose chevron (`data-icon="inline-end"`) says it opens choices. A
+ * button that isn't a picker never has one; options are a ⋯.
+ */
+const BAR_PICKER =
+  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 font-medium text-sm text-fg outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 has-data-[icon=inline-end]:pr-1.5 data-popup-open:bg-hover [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted";
+
+export { BAR_BUTTON, BAR_ICON_BUTTON, BAR_PICKER, Button, buttonVariants };

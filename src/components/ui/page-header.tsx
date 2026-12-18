@@ -264,10 +264,10 @@ export function PageHeader({
 }
 
 /**
- * A page's title and status line where the page has no header of its own,
- * in the family bar's context (Todo's week, docs/decisions.md "One bar at
- * the top"): the page's one `h1` (Title), the status line under it (Meta,
- * docs/DESIGN.md §7.8), both cut short rather than wrapped.
+ * A page's title where the page has no header of its own, in the bar's
+ * context (Todo's week): the page's one `h1` and its meta after it, on the
+ * bar's one line. A phone's bar has no room beside the title, so there the
+ * meta goes under it.
  */
 export function BarTitle({
   title,
@@ -279,10 +279,17 @@ export function BarTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col justify-center", className)}>
-      <h1 className="emph-title truncate text-sm leading-tight">{title}</h1>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col justify-center md:flex-row md:items-baseline md:justify-start md:gap-2",
+        className,
+      )}
+    >
+      <h1 className="emph-label truncate text-sm max-md:leading-tight md:shrink-0">
+        {title}
+      </h1>
       {status ? (
-        <div className="emph-meta flex min-w-0 items-center gap-1 truncate">
+        <div className="emph-meta flex min-w-0 items-center gap-1 truncate md:flex-1">
           {status}
         </div>
       ) : null}

@@ -18,6 +18,8 @@ export const RADIUS = {
    * map's label. A real button is the kit's `Button`.
    */
   control: "rounded-lg",
+  /** A tag or a badge: 20px tall and under. */
+  tag: "rounded-md",
   /**
    * R2: every row of a list and every item of a menu or select, one line or
    * several: 10px (`rounded-lg`). One corner for all of them, so lists side

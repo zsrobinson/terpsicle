@@ -16,12 +16,9 @@ export const PROBLEMS_TONE_CLASS = {
   none: "",
 } as const;
 
-/**
- * The bar's problem chip: a 28px pill as wide as what it says, on whole
- * pixels (docs/RULES.md, L6), with the kit's focus ring.
- */
+/** The bar's problem chip: a 28px control as wide as what it says. */
 export const PROBLEMS_CHIP_CLASS =
-  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 max-[400px]:gap-1 max-[400px]:px-2";
+  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 font-medium text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/30 max-[400px]:gap-1 max-[400px]:px-1.5";
 
 /** A count's tone and glyph, the same in the bar and wherever it's quoted. */
 export function problemsLook(counts: Record<Severity, number>) {

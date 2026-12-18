@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { BAR_PICKER } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 
@@ -9,25 +10,12 @@ import { Skeleton } from "~/ui/skeleton";
 // route-states) draws the same slot without the scheduler's stores.
 
 /**
- * The term switcher's place: its size from the first paint (its skeleton,
- * or the frame snapshot's term, sits inside it), so the plans beside it
- * never move as the terms arrive (docs/PRODUCT-MODEL.md §2.2). Where the
- * snapshot kept the picker's width (~/lib/boot-hints, `data-boot-term-w`),
- * that, and once the picker is in (`filled`) the picker's own, so there's
- * no hole beside it and it gives its tag's room back when the schedule
- * tabs need it (./bar-room). On a first visit, with no snapshot, at least
- * the width of the default term as the picker draws it, set in the page's
- * own font (`TermSizer`, unseen, in the same grid cell as what the slot
- * holds), for the whole visit: so it never shrinks under the plans when a
- * narrower term comes (a shared link's read-only term) or nothing does
- * (the catalog failed), and a wider one is still whole (review rounds 10
- * and 11: a fixed 161px, measured in Geist, cut "Spring 2027" in the
- * fallback font; sized by the placeholder alone, the slot collapsed 127px
- * when the catalog failed). A shared link's visit (`data-boot-shared`)
- * sizes it to the default term read-only, with no chevron, and only until
- * the term is in, which then fits it, so no hole is left before the slash
- * (review round 13). It gives way only when the bar runs out of room: it
- * truncates rather than run under the status after it.
+ * The term switcher's place, its size from the first paint, so the
+ * schedules beside it never move as the terms arrive: the width the frame
+ * snapshot kept (~/lib/boot-hints, `data-boot-term-w`), or on a first visit
+ * the default term's as the picker draws it (`TermSizer`), then the
+ * picker's own once it's in (`filled`). It truncates when the bar runs out
+ * of room, rather than run under the status.
  */
 export function TermSlot({
   className,
@@ -67,8 +55,8 @@ export function TermSlot({
 
 /**
  * A first visit's: the default term as the picker draws it, unseen, so its
- * slot is at least that wide in this page's font (TermSlot). Its words
- * are `DEFAULT_TERM`'s, in the term's fold, as the picker's.
+ * slot is at least that wide in this page's font. A shared link's term is
+ * read-only, with no chevron, and sizes the slot only until it's in.
  */
 function TermSizer() {
   return (
@@ -78,28 +66,24 @@ function TermSizer() {
       className={cn(
         TERM_TRIGGER,
         "invisible hidden [grid-area:1/1] [:root:not([data-boot-term-w]):not([data-boot-shared])_&]:flex",
-        // A shared link's: the read-only term's shape (no chevron, the
-        // padding the same each side), and only until the term is in,
-        // which then fits its slot exactly, so there's no hole beside it
-        // (review round 13: 34px before the slash).
-        "[:root:not([data-boot-term-w])_[data-term-slot]:not([data-filled])_&]:flex [:root[data-boot-shared]_&]:pr-2.5",
+        "[:root:not([data-boot-term-w])_[data-term-slot]:not([data-filled])_&]:flex [:root[data-boot-shared]_&]:pr-2",
       )}
     >
       {/* Its words drawn by CSS, as the snapshot's term is: no text in
           the page to find or read twice. */}
       <span
         data-words={DEFAULT_TERM.short}
-        className="hidden max-lg:inline [:root[data-bar-term]_&]:inline whitespace-nowrap before:content-[attr(data-words)]"
+        className="whitespace-nowrap xl:hidden before:content-[attr(data-words)]"
       />
       <span
         data-words={DEFAULT_TERM.name}
-        className="inline max-lg:hidden [:root[data-bar-term]_&]:hidden whitespace-nowrap before:content-[attr(data-words)]"
+        className="whitespace-nowrap max-xl:hidden before:content-[attr(data-words)]"
       />
       <span
         data-words={DEFAULT_TERM.tag}
         className={cn(
-          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none before:content-[attr(data-words)] [:root[data-bar-term~='2']_&]:hidden",
-          RADIUS.control,
+          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none max-xl:hidden before:content-[attr(data-words)]",
+          RADIUS.tag,
         )}
       />
       <ChevronDown
@@ -111,14 +95,10 @@ function TermSizer() {
   );
 }
 
-/**
- * The switcher's look (./term-switcher): Rhea's toggle at `sm` (a 28px
- * pill, `px-2.5`, `pr-1.5` beside its chevron; docs/RULES.md, R1), with
- * the kit's focus ring, at most its slot's width.
- */
+/** The term picker, which fills its slot on a first visit. */
 export const TERM_TRIGGER = cn(
-  "flex h-7 w-whole min-w-0 max-w-full items-center gap-1 px-2.5 [:root:not([data-boot-term-w])_[data-term-slot]_&]:w-full has-data-[icon=inline-end]:pr-1.5 font-medium text-sm text-muted outline-hidden transition-colors hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover data-popup-open:text-fg [&_svg:not([class*='size-'])]:size-4",
-  RADIUS.control,
+  BAR_PICKER,
+  "[:root:not([data-boot-term-w])_[data-term-slot]_&]:w-full",
 );
 
 /**
@@ -156,26 +136,23 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
           "pointer-events-none hidden [:root[data-boot-term]:not([data-boot-shared])_&]:flex",
         )}
       >
-        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term) max-lg:before:content-(--boot-term-short) [:root[data-bar-term]_&]:before:content-(--boot-term-short)" />
-        {/* TermTag's look, its word from the snapshot; gone at the term's
-            second fold, as the switcher's (./bar-room). */}
+        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term) max-xl:before:content-(--boot-term-short)" />
+        {/* TermTag's look, its word from the snapshot. */}
         <span
           className={cn(
             "hidden h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs leading-none",
-            RADIUS.control,
-            "[:root[data-boot-term-tag]:not([data-bar-term~='2'])_&]:inline-flex",
-            "[:root[data-boot-term-tag=now]_&]:border-fg [:root[data-boot-term-tag=now]_&]:text-fg",
+            RADIUS.tag,
+            "xl:[:root[data-boot-term-tag]_&]:inline-flex",
+            "[:root[data-boot-term-tag=now]_&]:text-fg",
             "[:root[data-boot-term-tag=now]_&]:before:content-['Now'] [:root[data-boot-term-tag=next]_&]:before:content-['Next']",
           )}
         />
         {/* Its chevron at every width, as the switcher's. */}
         <ChevronDown data-icon="inline-end" aria-hidden="true" />
       </span>
-      {/* A first visit's: a skeleton where the picker's words will be,
-          at its padding, over its slot's sizer (TermSlot). */}
-      {/* On a shared link's, it takes no room of its own: the slot is its
+      {/* A first visit's: a skeleton where the picker's words will be. On a shared link's, it takes no room of its own: the slot is its
           sizer's, the read-only term's, which can be narrower. */}
-      <span className="flex items-center overflow-hidden px-2.5 [:root[data-boot-shared]_&]:w-0 [:root[data-boot-shared]_&]:min-w-full [:root[data-boot-term]:not([data-boot-shared])_&]:hidden">
+      <span className="flex items-center overflow-hidden px-2 [:root[data-boot-shared]_&]:w-0 [:root[data-boot-shared]_&]:min-w-full [:root[data-boot-term]:not([data-boot-shared])_&]:hidden">
         <Skeleton className="h-4 w-20 shrink" />
       </span>
     </>

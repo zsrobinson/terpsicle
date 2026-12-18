@@ -11,23 +11,7 @@ import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import type { Plan, TermId } from "~/core/schema";
-import { withFloor } from "~/lib/bar-folds";
-import {
-  BAR_CROWD_ATTR,
-  BAR_PARTS,
-  bandFloor,
-  barPageHere,
-  crowdFolds,
-  crowdLevel,
-  FIRST_BAR,
-  floorThresholds,
-  readFrame,
-  rememberBar,
-  rememberWidth,
-  setCrowd,
-  setTermFold,
-  TERM_FOLDS,
-} from "~/lib/boot-hints";
+import { rememberWidth } from "~/lib/boot-hints";
 import {
   useActivePlanId,
   useActiveTerm,
@@ -45,7 +29,7 @@ import {
   ActionMenuRadioItem,
   ActionMenuSeparator,
 } from "~/ui/action-menu";
-import { RADIUS } from "~/ui/radius";
+import { BAR_PICKER } from "~/ui/button";
 import { Skeleton } from "~/ui/skeleton";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import {
@@ -57,7 +41,6 @@ import {
   openPlan,
   renamePlan,
 } from "./actions";
-import type { BarCrowd } from "./bar-room";
 import { RenameInput } from "./plan-tabs";
 import { TermItems, ViewFourYearItem } from "./term-switcher";
 
@@ -136,31 +119,20 @@ export function PlansMenu({ termId }: { termId: TermId }) {
               ? `${term.name}, ${active?.name ?? "no schedule yet"}`
               : term.name
           }
-          // One control of the bar's one height, 28px, on one line
-          // (docs/RULES.md, L6; review round 9: two lines made it 36px
-          // beside 28px controls). Nothing in it is cut but the name: what
-          // doesn't fit gives way whole, in the bar's one order
-          // (`useFolds`), the term shortening before the schedule's name is
-          // cut short, then goes; the term and the chevron always stay (the
-          // owner, review rounds 15 and 16; the coordinator, round 19).
-          // Its container is the bar's plans slot (./top-bar). As wide as
-          // its words, on whole pixels (L6).
+          // Nothing in it is cut but the name: what doesn't fit gives way
+          // whole (`useFolds`). Its container is the bar's plans slot
+          // (./top-bar).
           className={cn(
-            "flex h-7 w-whole min-w-0 max-w-full items-center gap-2 overflow-hidden whitespace-nowrap px-2 text-left outline-hidden transition-colors hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-hover",
-            // Below 400px, 4px apart inside it (L6: one group), so a phone's
-            // name fits beside its term and the problem count (review round 17).
+            BAR_PICKER,
+            "gap-2 overflow-hidden whitespace-nowrap text-left",
+            // Below 400px, 4px apart inside it, so a phone's name fits
+            // beside its term and the problem count.
             "max-[400px]:gap-1 max-[400px]:px-1",
-            RADIUS.control,
           )}
         >
           {hydrated ? (
             <span
               data-plan-name-part=""
-              // At fold 5 the name gives way by its end ("Copy of Sch…"),
-              // never below 3rem, before it goes (fold 4): a phone's bar
-              // says which schedule is open wherever a few letters of it
-              // fit (the coordinator, review round 19), 8px from the term
-              // below 400px too, so its "…" never runs into it.
               className="flex shrink-0 items-center gap-1 [[data-fold~='4']_&]:hidden [[data-fold~='5']_&]:min-w-12 [[data-fold~='5']_&]:shrink max-[400px]:[[data-fold~='5']_&]:mr-1"
             >
               {active && active.id === marked ? (
@@ -349,175 +321,34 @@ function useRememberedNameWidth(
 }
 
 /**
- * The bar's one order from 768 to 1023px, each step folding all the one
- * before it did, so a wider window never shows less (the owner, review
- * round 16): the bar's levels and the plans control's own folds, 1
- * dropping the term's tag (before "Sign in"'s word, the owner's call), 2
- * shortening it again ("Sp ’27"), 3 the main schedule's mark, 5 the
- * schedule's name cut short to fit (never below 3rem), 4 dropping it. The
- * term is never more than "Spring ’27 Next" here, so it shows no more
- * than the term switcher from 1024px.
+ * What the plans control gives up as its room shrinks, each step with the
+ * ones before it: the term's tag (1), a shorter term (2), the main
+ * schedule's mark (3), the name cut short to fit, never below 3rem (5),
+ * then the name (4).
  */
-export const PLANS_LADDER: readonly (readonly [BarCrowd, string])[] = [
-  [0, ""],
-  [1, ""],
-  [2, ""],
-  [3, ""],
-  [4, ""],
-  // The term's tag before "Sign in"'s word: for someone signed out, the
-  // way to sign in matters more than "Next" (the owner, review round 16).
-  [4, "1"],
-  [6, "1"],
-  [7, "1"],
-  [7, "1 2"],
-  [7, "1 2 3"],
-  [7, "1 2 3 5"],
-  [7, "1 2 4"],
-];
+export const PLANS_FOLDS = ["", "1", "1 2", "1 2 3", "1 2 3 5", "1 2 4"];
 
-/**
- * The window width below which a tablet's bar drops the term's tag
- * (`PLANS_LADDER`), as this browser last saw it, or a first visit's.
- */
-function tagFrom(): number {
-  const page = barPageHere();
-  const key = `${page}:t`;
-  return (
-    (readFrame().bar?.[key] ??
-      FIRST_BAR[key] ??
-      FIRST_BAR[`${page.replace(/\.in$/, "")}:t`])?.[7] ?? 0
-  );
-}
-
-/**
- * A phone's: "Sign in"'s word first (level 6, the one part of its bar a
- * level folds), then the plans control's own.
- */
-const PHONE_LADDER: readonly (readonly [BarCrowd, string])[] = [
-  [0, ""],
-  [6, ""],
-  [6, "1"],
-  [6, "1 2"],
-  // The main schedule's mark before its name (review round 17).
-  [6, "1 2 3"],
-  [6, "1 2 3 5"],
-  [6, "1 2 4"],
-];
-
-/**
- * The first step of `PLANS_LADDER` at which the plans control shows whole,
- * decided whenever the room or what it says changes, before the paint,
- * each step tried on the control as it is, so what shows is a function of
- * the window's width and the words alone; kept for the next first paint.
- */
+/** Puts the first of `PLANS_FOLDS` that fits on the control, before the paint. */
 function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: decided again when what it says changes
   useLayoutEffect(() => {
     const el = button.current;
     const room = el?.parentElement;
     if (!el || !room) return;
-    const set = (fold: string) => {
-      if (fold === "") el.removeAttribute("data-fold");
-      else el.setAttribute("data-fold", fold);
-    };
     const foldToRoom = () => {
-      const width = window.innerWidth;
-      // The plan tabs stand from 1024px (./bar-room decides there).
-      if (width >= 1024 || !el.checkVisibility()) return;
-      // A phone's never shows the term's tag where a tablet's bar at 768px
-      // drops it (that bar's kept width for its tag, `tagFrom`), or a
-      // wider window would show less (the owner, review round 16).
-      const all =
-        width >= 768
-          ? PLANS_LADDER
-          : tagFrom() > 768
-            ? PHONE_LADDER.filter(([, fold]) => fold.includes("1"))
-            : PHONE_LADDER;
-      // While the page's face is coming, the bar's level stands (./bar-room).
-      const was = crowdLevel(
-        document.documentElement.getAttribute(BAR_CROWD_ATTR),
-      );
-      const ladder =
-        document.fonts?.status === "loading"
-          ? all.filter(([level]) => level === was)
-          : all;
-      // At least what the next band folds where it starts: the bar's at
-      // 1024px for a tablet's, its tag too where that's gone there, a
-      // tablet's at 768 for a phone's (review round 20: the wordmark, Next
-      // and Feedback's word at 1001px, and not at 1024).
-      const page = barPageHere();
-      const floor = bandFloor(page, width);
-      const dropsTag = width >= 768 && floor.term >= 2;
-      const step = ([level, fold]: readonly [BarCrowd, string]) => ({
-        parts: withFloor(
-          Array.from({ length: level }, (_, i) => i + 1),
-          floor.parts,
-        ),
-        fold:
-          dropsTag && !fold.split(" ").includes("1")
-            ? ["1", ...fold.split(" ").filter(Boolean)].sort().join(" ")
-            : fold,
-      });
-      setTermFold(0);
-      // How far short each step falls (below 0, its room to spare).
-      const short = ladder.map((rung) => {
-        const { parts, fold } = step(rung);
-        setCrowd(parts);
-        set(fold);
-        return el.scrollWidth - room.clientWidth;
-      });
-      const fits = short.findIndex((n) => n <= 0.5);
-      const rung = ladder[fits < 0 ? ladder.length - 1 : fits];
-      const { parts, fold } = rung
-        ? step(rung)
-        : { parts: crowdFolds(), fold: "" };
-      setCrowd(parts);
-      set(fold);
-      // As the head script draws it, from the tag's width kept below.
-      setTermFold(width >= 768 && fold.includes("1") ? 1 : 0);
-      if (ladder !== all) return;
-      const at = [
-        ...Array.from({ length: BAR_PARTS }, (_, i) => {
-          const first = ladder.findIndex(([l]) => l > i);
-          const before = short[first - 1];
-          return before === undefined
-            ? 0
-            : Math.round((width + before - 0.5) * 100) / 100;
-        }),
-        // The window width below which the term's tag gives way here.
-        ...Array.from({ length: TERM_FOLDS }, (_, i) => {
-          if (i > 0) return 0;
-          const first = ladder.findIndex(([, f]) => f.includes("1"));
-          const before = short[first - 1];
-          return before === undefined
-            ? 0
-            : Math.round((width + before - 0.5) * 100) / 100;
-        }),
-      ];
-      // The floor across the band, for the head script and a phone's.
-      rememberBar(
-        page,
-        width,
-        floorThresholds(at, {
-          ...floor,
-          term: width >= 768 ? (dropsTag ? 1 : 0) : 0,
-        }),
-      );
+      if (!el.checkVisibility()) return;
+      for (const fold of PLANS_FOLDS) {
+        el.setAttribute("data-fold", fold);
+        if (el.scrollWidth - room.clientWidth <= 0.5) return;
+      }
     };
     foldToRoom();
     if (typeof ResizeObserver === "undefined") return;
-    let last = room.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (Math.abs(room.clientWidth - last) < 0.5) return;
-      last = room.clientWidth;
-      foldToRoom();
-    });
+    const observer = new ResizeObserver(foldToRoom);
     observer.observe(room);
-    window.addEventListener("resize", foldToRoom);
     document.fonts?.addEventListener("loadingdone", foldToRoom);
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", foldToRoom);
       document.fonts?.removeEventListener("loadingdone", foldToRoom);
     };
   }, [key]);
