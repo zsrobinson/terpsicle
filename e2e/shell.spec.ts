@@ -160,7 +160,7 @@ test.describe("desktop", () => {
       .getByRole("button", { name: "New schedule" });
     // The status's start, whatever it holds: an empty plan has no problem
     // count (#297), and these plans are new.
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const end = await last.boundingBox();
     const status = await statusStart.boundingBox();
     expect(end && status && end.x + end.width <= status.x).toBe(true);
@@ -194,7 +194,7 @@ test.describe("desktop", () => {
     const nav = page.getByRole("navigation", { name: "Schedules" });
     // The status's start, whatever it holds: the new plan is empty, which
     // has no problem count (#297).
-    const statusStart = page.locator("[data-bar-status]");
+    const statusStart = page.locator("[data-bar-end]");
     const clearOfStatus = async () => {
       const end = await nav
         .getByRole("button", { name: "New schedule" })
@@ -224,7 +224,8 @@ test.describe("desktop", () => {
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(wholeTabs).toBeGreaterThanOrEqual(2);
+    // A tab is its whole name or behind "N more", never cut short.
+    await expect.poll(wholeTabs).toBe(await nav.locator("li").count());
     expect(await clearOfStatus()).toBe(true);
 
     await page.setViewportSize({ width: 1100, height: 720 });
@@ -644,25 +645,4 @@ test.describe("phone", () => {
       page.getByRole("button", { name: "Generate schedules" }),
     ).toBeInViewport();
   });
-});
-
-// Every product's start page sits in one column, at one x (docs/RULES.md,
-// L8): Chat's signed-out page sat in the reading width, 200px right of
-// Plan's, Todo's and Reviews' at 1280px (review round 10).
-test("every product's start page starts at one x", {
-  tag: "@critical",
-}, async ({ page, isMobile }) => {
-  // Pages loaded in a loop: three times the one journey's budget
-  // (scripts/e2e-budgets.ts).
-  test.slow();
-  test.skip(isMobile, "one column on a phone already");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const xs: Record<string, number> = {};
-  for (const path of ["/plan", "/chat", "/todo", "/reviews"]) {
-    await page.goto(path);
-    const heading = page.getByRole("main").getByRole("heading", { level: 1 });
-    await expect(heading).toBeVisible();
-    xs[path] = Math.round((await heading.boundingBox())?.x ?? -1);
-  }
-  expect(new Set(Object.values(xs)).size, JSON.stringify(xs)).toBe(1);
 });

@@ -169,7 +169,7 @@ const RULES = {
   /**
    * rounded-md, max-md:rounded-2xl: a corner written by hand. Features and
    * routes take theirs by role from the kit, `RADIUS.row` and the rest
-   * (~/ui/radius), or from a kit component (docs/RULES.md, R1–R3).
+   * (~/ui/radius), or from a kit component (docs/RULES.md §3).
    */
   radiusByHand: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded(?:-[^\s"'`]*)?(?=$|[\s"'`])/g,
@@ -177,9 +177,9 @@ const RULES = {
     comments: false,
   },
   /**
-   * rounded-full: round is for an avatar, a status dot, the switch, a
-   * scroll thumb, a drawer's handle (R4). Outside the kit files that draw
-   * those, it's `RADIUS.dot`, which says which of them it is.
+   * rounded-full: only what's round by nature (docs/RULES.md §3): avatars,
+   * dots, switches, counters, drawer handles, the phone tab bar's capsule.
+   * Outside the kit files that draw those, it's `RADIUS.dot`.
    */
   roundFull: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded-full(?=$|[\s"'`])/g,
@@ -187,18 +187,17 @@ const RULES = {
   },
   /**
    * bg-product-chat-soft, aria-[current=page]:bg-product-plan-soft: a
-   * product's tint as a fill. Selected has two looks only (docs/RULES.md,
-   * C3, the owner, review round 13): navigation's current item is the
-   * hover's own fill and medium words; a tab inside a page or a segment is
-   * Rhea's raised pill. A tint is neither, so it marks nothing selected; it
-   * may only paint a surface of its own (TINT_SURFACE_FILES).
+   * product's tint as a fill. Selected has two looks only (docs/RULES.md
+   * §5, §8): the hover's own fill with medium words, or a segment lifted
+   * onto paper. A tint is neither, so it marks nothing selected; it may
+   * only paint a surface of its own (TINT_SURFACE_FILES).
    */
   tintFill: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*bg-product-[a-z]+-soft(?=$|[\s"'`])/g,
     tsxOnly: true,
     comments: false,
   },
-  /** rounded-[7px]: an arbitrary corner is off the scale (R5). */
+  /** rounded-[7px]: an arbitrary corner is off the ladder. */
   radiusArbitrary: {
     pattern: /(?<=^|[\s"'`:])(?:[\w-]+:)*rounded(?:-[a-z]+)?-\[[^\]]*\]/g,
     comments: false,
@@ -206,23 +205,32 @@ const RULES = {
 } satisfies Record<string, Rule>;
 
 /**
- * The kit files that may write `rounded-full` (R4): the corners by role,
- * the switch's track and thumb, the sheet's handle, a dot's skeleton, and
- * Google's button, which Google's own guidelines draw as a pill.
+ * The kit files that may write `rounded-full`: the corners by role, the
+ * switch's track and thumb, the sheet's handle, a dot's skeleton, and the
+ * phone's current-tab capsule (the tab bar's and the drawer strip's, one
+ * `SlidingPill`).
  */
 const ROUND_FULL_FILES = new Set([
   "/src/components/ui/radius.ts",
   "/src/components/ui/switch.tsx",
   "/src/components/ui/sheet.tsx",
   "/src/components/ui/skeleton.tsx",
-  "/src/components/ui/google-button.tsx",
+  "/src/components/ui/sliding-pill.tsx",
+  "/src/components/ui/tab-bar-item.tsx",
+  "/src/components/workbench/tool-strip.tsx",
 ]);
+
+/**
+ * The section label (docs/RULES.md §4), medium and muted: the one thing
+ * that looks like it.
+ */
+const SECTION_LABEL_FILE = "/src/components/panel.tsx";
 
 /**
  * Where a product's tint paints a surface or a mark, never a selection:
  * the marketing story's Plan card, a gen-ed's planned
  * pip, Todo's today mark and a date the composer read. Never add a selected
- * or current item here (docs/RULES.md, C3).
+ * or current item here.
  */
 const TINT_SURFACE_FILES = new Set([
   "/src/features/marketing/story/pieces.tsx",
@@ -663,12 +671,12 @@ describe("the UI", () => {
     expect(headingsOffTheLadder(SOURCES)).toEqual([]);
   });
 
-  // docs/RULES.md, R1–R3: corners by role, from the kit.
+  // docs/RULES.md §3: corners by role, from the kit.
   it("takes every corner in features and routes from the kit (RADIUS)", () => {
     expect(scan(PAGES_AND_FEATURES(SOURCES), RULES.radiusByHand)).toEqual([]);
   });
 
-  // R4: round is for a few things, each named.
+  // Round is for a few things, each named.
   it("writes rounded-full only in the kit files that draw round things", () => {
     const elsewhere = Object.fromEntries(
       Object.entries(SOURCES).filter(([file]) => !ROUND_FULL_FILES.has(file)),
@@ -678,7 +686,7 @@ describe("the UI", () => {
       expect(SOURCES[file], `${file} is gone: delete it`).toBeDefined();
   });
 
-  // R5: the scale, not a corner of its own.
+  // The ladder, not a corner of its own.
   it("writes no arbitrary corner outside the kit", () => {
     const outside = Object.fromEntries(
       Object.entries(SOURCES).filter(
@@ -764,8 +772,12 @@ describe("the UI", () => {
     }
   });
 
-  it("never sets a label bold but light (font-medium text-muted)", () => {
-    expect(scan(SOURCES, RULES.lightBold)).toEqual([]);
+  it("keeps medium, muted words for the one section label", () => {
+    const { [SECTION_LABEL_FILE]: label = "", ...rest } = SOURCES;
+    expect(scan(rest, RULES.lightBold)).toEqual([]);
+    expect(scan({ [SECTION_LABEL_FILE]: label }, RULES.lightBold)).toHaveLength(
+      1,
+    );
   });
 
   it("keeps the list of pages with their own h1 honest", () => {
@@ -1113,7 +1125,7 @@ describe("the palette", () => {
 
   // A checkbox's or a radio's outline is the control itself, so it's held
   // to 3:1 (WCAG 1.4.11) wherever one sits, hovered rows too. A card's or a
-  // menu's ring (`keyline`) only draws an edge, as Rhea's do.
+  // menu's ring (`keyline`) only draws an edge.
   it("outlines controls at 3:1 on every surface, and the umbrella's tile off the page", () => {
     expect(
       lowContrast(

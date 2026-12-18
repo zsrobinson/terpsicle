@@ -627,8 +627,8 @@ export function classBlockText(
   const stacked = width !== null && width < fitsCode(entry.courseCode);
   const tight = stacked && width !== null && width < 40;
   // The narrowest lane (a three-way split at 768px) gives its padding to
-  // the code.
-  const bare = tight && width !== null && width < 24;
+  // the code, wherever the code's four letters would need it.
+  const bare = tight && width !== null && width - 6 < 4 * CODE_CHAR;
   // Whole lines only (docs/RULES.md, T8): the code first, then its time,
   // then its place, each drawn only where the block's height holds it.
   const rows = blockRows(height, 1, line);
@@ -868,6 +868,8 @@ export function Ghost({
   const merged = entry.sectionCodes.length > 1;
   const label = ghostLabel(entry, width);
   const narrow = width !== null && width < 44;
+  // As a class's narrowest lane: the code takes the padding.
+  const bare = width !== null && width - 7 < 4 * CODE_CHAR;
   // Name what it overlaps where there's room: the ghost covers its label.
   const overlapWords =
     entry.overlapsWith &&
@@ -944,7 +946,7 @@ export function Ghost({
   const className = cn(
     "absolute z-10 flex flex-col justify-start overflow-hidden border-[1.5px] py-1 text-left",
     RADIUS.block,
-    narrow ? "px-0.5" : "px-1.5",
+    bare ? "px-0" : narrow ? "px-0.5" : "px-1.5",
     "fade-in-0 animate-in duration-(--dur-base) ease-out",
     entry.previewed ? "z-20 border-solid shadow-md" : "border-dashed",
   );

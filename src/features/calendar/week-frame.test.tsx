@@ -57,60 +57,31 @@ describe("WeekFrame", () => {
     expect(screen.queryByText("6pm")).toBeNull();
   });
 
-  it("starts the grid below a floating hint, so it never covers the first hour", () => {
+  it("floats its hint over the grid's foot: the grid never moves, and the last hour scrolls clear", () => {
     const height = vi
       .spyOn(HTMLElement.prototype, "offsetHeight", "get")
       .mockReturnValue(30);
-    const { rerender } = render(
+    const week = (hint?: string) => (
       <WeekFrame
         days={["M"]}
         startMinute={8 * 60}
         endMinute={17 * 60}
-        overlay={<div>Hover a result to see its sections here.</div>}
-      />,
+        overlay={hint ? <div>{hint}</div> : undefined}
+      />
     );
-    // The card's 30px and 8px above and below it, less the 14px the day
-    // row grew by: the card rides up over the row's bottom.
-    expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
-      height: "32px",
-    });
-    rerender(
-      <WeekFrame days={["M"]} startMinute={8 * 60} endMinute={17 * 60} />,
-    );
+    const { rerender } = render(week());
+    const grid = () =>
+      document.querySelector<HTMLElement>("[data-hour-height]");
+    const before = grid()?.style.height;
     expect(document.querySelector("[data-overlay-room]")).toBeNull();
-    height.mockRestore();
-  });
-
-  it("holds a one-line hint's room, so a hint appearing never moves the grid", () => {
-    const height = vi
-      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
-      .mockReturnValue(34);
-    const { rerender } = render(
-      <WeekFrame
-        days={["M"]}
-        startMinute={8 * 60}
-        endMinute={17 * 60}
-        holdOverlayRoom
-      />,
+    rerender(week("Hover a result to see its sections here."));
+    expect(grid()?.style.height).toBe(before);
+    const room = document.querySelector("[data-overlay-room]");
+    // The card's 30px with 8px over and under it, after the hours.
+    expect(room).toHaveStyle({ height: "46px" });
+    expect(grid()?.compareDocumentPosition(room as Node) ?? 0).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    // No hint yet: the room is already there (a line's 50px, less the
-    // day row's 14px).
-    expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
-      height: "36px",
-    });
-    rerender(
-      <WeekFrame
-        days={["M"]}
-        startMinute={8 * 60}
-        endMinute={17 * 60}
-        holdOverlayRoom
-        overlay={<div>CMSC351 has no other sections.</div>}
-      />,
-    );
-    // A one-line hint fits the room it held: nothing moved.
-    expect(document.querySelector("[data-overlay-room]")).toHaveStyle({
-      height: "36px",
-    });
     height.mockRestore();
   });
 });

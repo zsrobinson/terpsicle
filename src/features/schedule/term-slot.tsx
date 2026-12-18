@@ -73,16 +73,16 @@ function TermSizer() {
           the page to find or read twice. */}
       <span
         data-words={DEFAULT_TERM.short}
-        className="whitespace-nowrap xl:hidden before:content-[attr(data-words)]"
+        className="whitespace-nowrap min-[1360px]:hidden before:content-[attr(data-words)]"
       />
       <span
         data-words={DEFAULT_TERM.name}
-        className="whitespace-nowrap max-xl:hidden before:content-[attr(data-words)]"
+        className="whitespace-nowrap max-[1360px]:hidden before:content-[attr(data-words)]"
       />
       <span
         data-words={DEFAULT_TERM.tag}
         className={cn(
-          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none max-xl:hidden before:content-[attr(data-words)]",
+          "inline-flex h-[18px] shrink-0 items-center border px-1.5 font-normal text-xs leading-none max-[1360px]:hidden before:content-[attr(data-words)]",
           RADIUS.tag,
         )}
       />
@@ -136,13 +136,13 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
           "pointer-events-none hidden [:root[data-boot-term]:not([data-boot-shared])_&]:flex",
         )}
       >
-        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term) max-xl:before:content-(--boot-term-short)" />
+        <span className="min-w-0 truncate whitespace-nowrap before:content-(--boot-term) max-[1360px]:before:content-(--boot-term-short)" />
         {/* TermTag's look, its word from the snapshot. */}
         <span
           className={cn(
             "hidden h-[18px] shrink-0 items-center border border-hairline-strong px-1.5 font-normal text-muted text-xs leading-none",
             RADIUS.tag,
-            "xl:[:root[data-boot-term-tag]_&]:inline-flex",
+            "min-[1360px]:[:root[data-boot-term-tag]_&]:inline-flex",
             "[:root[data-boot-term-tag=now]_&]:text-fg",
             "[:root[data-boot-term-tag=now]_&]:before:content-['Now'] [:root[data-boot-term-tag=next]_&]:before:content-['Next']",
           )}

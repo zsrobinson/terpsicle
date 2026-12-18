@@ -5,7 +5,6 @@ import { frameHydrated } from "../account";
 import { axeViolations } from "../axe";
 import { newTestUserId } from "../test-user";
 import {
-  ACROSS_FRAME_REGIONS,
   ACROSS_PRODUCTS_PROPS,
   type CaptureRecord,
   type Finding,
@@ -348,10 +347,7 @@ for (const signedIn of [false, true])
       for (const where of ACROSS_PRODUCTS) {
         await page.goto(where);
         findings.push(...(await settle(page)));
-        const { boxes } = await page.evaluate(
-          measureFrame,
-          ACROSS_FRAME_REGIONS,
-        );
+        const { boxes } = await page.evaluate(measureFrame, FRAME_REGIONS);
         const here = frameBoxes(boxes);
         if (first === null) first = { path: where, boxes: here };
         else

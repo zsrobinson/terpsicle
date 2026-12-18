@@ -9,8 +9,8 @@ import {
   chipClass,
 } from "./chip";
 
-// One chip, one size, one selected look: Rhea's toggle (sm), the hover
-// surface and a check when on, never a darker fill (docs/RULES.md, C1).
+// One chip, one size, one selected look: the hover surface and a check when
+// on, never a darker fill (docs/RULES.md §7).
 
 const SOURCES = import.meta.glob<string>(
   ["/src/{features,components,routes}/**/*.tsx", "!/src/**/*.test.tsx"],
@@ -49,14 +49,14 @@ describe("chipClass", () => {
     for (const c of CHIP_SELECTED.split(" ")) expect(on).toContain(c);
   });
 
-  it("is Rhea's toggle at sm either way: 28px, its padding, its radius", () => {
+  it("is one 28px control with a control's corner either way", () => {
     for (const selected of [true, false]) {
       const classes = chipClass(selected).split(" ");
-      for (const c of ["h-7", "rounded-2xl", "text-sm"])
+      for (const c of ["h-7", "rounded-lg", "text-sm"])
         expect(classes).toContain(c);
       expect(classes).not.toContain("rounded-full");
     }
-    // Rhea's `has-data-[icon=inline-start]:pl-1.5`: the check's side.
+    // Tighter on the check's side.
     expect(chipClass(true).split(" ")).toContain("pl-1.5");
     expect(chipClass(false).split(" ")).toContain("px-2.5");
     expect(chipClass(false).split(" ")).toContain("border-hairline");
@@ -121,7 +121,7 @@ describe("Chip's width", () => {
 
 describe("Chip's one size", () => {
   // The owner, 2026-12: Search's 24px chips with 12px words were too tiny.
-  // Every chip is Rhea's toggle sm: 28px, text-sm.
+  // Every chip is 28px, text-sm.
   it("is 28px with text-sm, on or off, and takes no size", () => {
     for (const on of [true, false]) {
       const { getByRole, unmount } = render(<Chip on={on}>Level</Chip>);

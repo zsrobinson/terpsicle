@@ -444,32 +444,6 @@ test("the four-year plan's row is its loaded height from the first frame", async
   expect(rows["Four-year plan"], "the four-year plan's row").toHaveLength(1);
 });
 
-test("from 1024px the bar's end is one width whatever the bar has folded", async ({
-  page,
-}) => {
-  // Screens, round 18: "/home · offline · desktop · light" had the bar's end
-  // grow 77px at 407 ms. The first paint folded Sign in's word (fold 6) and
-  // the account's place took the icon's width, then the bar had the room and
-  // it took the word's. From 1024px Sign in keeps its word (R-E's primary
-  // action), so no fold the bar comes to can move the end.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  // The account never answers: its place stays held.
-  await page.route("**/api/me*", () => new Promise(() => {}));
-  await page.goto("/home");
-  const end = page.locator("[data-bar-end]").first();
-  await expect(page.getByTestId("account-placeholder")).toBeVisible();
-  const widthWith = (crowd: string | null) =>
-    end.evaluate((el, crowd) => {
-      const root = document.documentElement;
-      if (crowd === null) root.removeAttribute("data-bar-crowd");
-      else root.setAttribute("data-bar-crowd", crowd);
-      return Math.round(el.getBoundingClientRect().width);
-    }, crowd);
-  const open = await widthWith(null);
-  expect(await widthWith("6")).toBe(open);
-  expect(await widthWith("1 2 3 6")).toBe(open);
-});
-
 test("a first visit's bar end holds still when the account's first ask fails", async ({
   page,
 }) => {

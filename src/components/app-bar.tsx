@@ -23,8 +23,9 @@ import { ProductTabs } from "./product-tabs";
 // group, 12px between groups, every control 28px tall.
 //
 // It has one form per width, all in CSS, so the first paint is the last:
-// words from 1280px ("Feedback", "5 problems", "Spring 2027"), icons and
-// short names below it, and the umbrella without its wordmark below 1024px.
+// words from 1280px ("Feedback", "5 problems"; the term's whole name waits
+// until 1360px, so two schedules keep their tabs), icons and short names
+// below it, and the umbrella without its wordmark below 1024px.
 // Only the scheduler's tabs are fitted by script (~/features/schedule/
 // bar-room). On a phone the tab bar moves between products, so the bar is
 // the product's context and the account; a page with no tab bar (sign-in,
