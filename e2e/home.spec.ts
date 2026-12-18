@@ -756,9 +756,10 @@ test("this week's rows draw at their loaded place from the first frame", async (
   page,
 }) => {
   // Review round 20: signed in at 1280, each Todo row's course code was
-  // 59px in the system mono, then 56px once Geist Mono came (it swaps in,
-  // unpreloaded), and the title beside it moved 3px left at 0.83s. The
-  // stand-in takes Geist Mono's room (src/styles/fonts.css).
+  // one width in the stand-in mono and another once Geist Mono came (it
+  // swaps in, unpreloaded), and the title beside it moved 3px at 0.83s. The
+  // stand-in takes Geist Mono's room: 58.8px for seven letters at 14px
+  // (src/styles/fonts.css).
   test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page);

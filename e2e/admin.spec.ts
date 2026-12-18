@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accountArea, pageHydrated } from "./account";
 import { scan } from "./axe";
 
 // The owner's admin panel (docs/V2.md §10) in test mode: `pnpm dev:mock`
@@ -69,6 +70,14 @@ test("anyone else signed in gets the plain 404, and the API refuses them", {
         level: 1,
       }),
     ).toBeVisible();
+    // Until React has the page: leaving as the server's HTML showed is how
+    // this passed while the browser threw that HTML away and drew it again.
+    await pageHydrated(page);
+    await expect(
+      accountArea(page).getByRole("button", { name: /^Account: / }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByText("Moderation queue")).toHaveCount(0);
   }
   const api = await page.request.post("/api/admin/moderation/queue", {

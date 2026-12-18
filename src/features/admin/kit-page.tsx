@@ -47,7 +47,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "~/ui/dialog";
-import { EmptyExample } from "~/ui/empty-example";
 import { EmptyState } from "~/ui/empty-state";
 import { FilterChips } from "~/ui/filter-chips";
 import { InlineError } from "~/ui/inline-error";
@@ -68,6 +67,7 @@ import {
 } from "~/ui/select";
 import { Sheet, SheetTitle } from "~/ui/sheet";
 import { PageSkeleton, RowSkeleton } from "~/ui/skeleton";
+import { StartPage } from "~/ui/start-page";
 import { Switch } from "~/ui/switch";
 import { WithTooltip } from "~/ui/tooltip";
 import { type View, ViewSwitch } from "~/ui/view-switch";
@@ -458,35 +458,28 @@ function PageParts() {
             />
           </Demo>
           <Demo
-            className="min-h-72 p-4 lg:col-span-2"
-            caption="A question every path needs goes between the sentence and the actions; an example goes below, under its label."
+            className="flex lg:col-span-2"
+            caption="A start page, a product's whole page before you can use it: a question every path needs goes between the sentence and the actions; an example goes 32px below, under its label, in the kit's frame."
           >
-            <div className="flex flex-col gap-8">
-              <EmptyState
-                mark={<Mark id="plan" size={40} />}
-                title="Start your four-year plan"
-                line="Start an empty plan, or import your transcript to fill in what you've taken."
-                primary={{ label: "Start from a sample", to: "/plan" }}
-                secondary={{ label: "Import your transcript", to: "/plan" }}
-              >
-                <StartedIn />
-              </EmptyState>
-              <EmptyExample>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {["Fall 2026", "Spring 2027"].map((term) => (
-                    <div
-                      key={term}
-                      className={cn(
-                        "emph-heading border border-hairline bg-panel p-2",
-                        RADIUS.block,
-                      )}
-                    >
-                      {term}
-                    </div>
+            <StartPage
+              inCanvas
+              headingLevel={3}
+              mark={<Mark id="plan" size={40} />}
+              title="Start your four-year plan"
+              line="Lay out your semesters, or import the ones you've finished."
+              question={<StartedIn />}
+              primary={{ label: "Start your plan", to: "/plan" }}
+              secondary={{ label: "Import your transcript", to: "/plan" }}
+              example={
+                <div className="grid grid-cols-2 divide-x divide-hairline">
+                  {["Mon", "Tue"].map((day) => (
+                    <p key={day} className="emph-label min-h-16 p-3 text-xs">
+                      {day}
+                    </p>
                   ))}
                 </div>
-              </EmptyExample>
-            </div>
+              }
+            />
           </Demo>
         </div>
         <Demo

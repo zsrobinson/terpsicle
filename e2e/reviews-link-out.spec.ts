@@ -77,19 +77,22 @@ test("the purple tab opens the thin Reviews page, whose rows lead to PlanetTerp"
     most.getByRole("listitem").first().locator("[data-outside-arrow]"),
   ).toBeVisible();
 
-  // A page without the sidebar keeps the bar's product menu where its tabs
-  // don't fit; its Reviews stays in the app too.
+  // Narrower, and off the products (the legal pages), the bar's mark for it
+  // is the same way in: Reviews' page, in the same tab, with no arrow out.
   await page.setViewportSize({ width: 900, height: 800 });
   await page.goto("/privacy");
   await pageHydrated(page);
-  await page
+  const mark = page
     .getByRole("banner")
-    .getByRole("button", { name: /^Terpsicle/ })
-    .first()
-    .click();
-  const item = page.getByRole("menuitem", { name: /^Reviews/ });
-  await expect(item).toHaveAttribute("href", "/reviews");
-  await expect(item).not.toContainText("On PlanetTerp");
+    .getByRole("link", { name: "Reviews", exact: true });
+  await expect(mark).toHaveAttribute("href", "/reviews");
+  await expect(mark).not.toHaveAttribute("target");
+  await expect(mark.locator("[data-outside-arrow]")).toHaveCount(0);
+  await mark.click();
+  await expect(page).toHaveURL(/\/reviews$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Reviews" }),
+  ).toBeVisible();
 });
 
 test("a phone reaches PlanetTerp's reviews from Home", {

@@ -45,14 +45,16 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 | --- | --- | --- |
 | `text-xs` | 12/16 | meta: counts, timestamps, captions, section labels, tags |
 | `text-sm` | 14/20 | the default: a workbench row's primary line, body, controls; a page of words' row facts and fine print |
-| `text-base` | 16/24 | a panel's or drill-in's title, a workbench page's section title; on a page of words, a row's primary line and long-form body |
+| `text-base` | 16/24 | a panel's or drill-in's title, a workbench page's section title, and a message's words; on a page of words, a row's primary line and long-form body |
 | `text-lg` | 18/24 | a workbench page's title; on a page of words, a section's title (Home's parts, Settings' groups, Reviews' sections, a long-form page's) |
 | `text-xl` | 20/28 | a page of words' title, an empty state's headline, a figure that leads its page (an instructor's rating) |
 | `text-2xs` | 10/13 | only a rail label, a counter badge, and a calendar block too small for 12px |
 
 - **A row's size is its place's.** In a workbench (a panel, a popup, a bar) a row's primary line is `text-sm` in ink and its secondary lines `text-xs` in muted. On a page of words (Home, Settings, Reviews, the legal pages, sign-in) every row is a step up, `text-base` over `text-sm`: those pages take their hierarchy from larger text (owner, "Two design languages"), and at 14 over 12 they read too small. A popup on a page of words is a workbench again. The kit sets the size by place (`RowSize`); a row never picks its own. If a row needs more than three lines, it is carrying too much: cut or move something.
+- **A message's words are the reading size**, `text-base`: Chat's messages, their sender's name, the composer and the edit box, since reading them is what the page is for. Their times, "3 people joined" and the note under the composer stay `text-xs`. Rows that list rooms or preview a message are workbench rows, at `text-sm` and `text-xs`.
 - **One ladder.** On a page of words nothing is set larger than `text-xl`, and every size keeps the table's leading: no display sizes, no `text-2xl` and up, no off-ladder leading (`leading-5.5`). A long-form page's words (Privacy, Terms, the review policy, AI agents, a review's body) are `text-base`.
-- Weights: 400 body, 500 for names, labels and controls, 600 for titles. Never bold for emphasis inside a sentence.
+- A text field's words are at least 16px on a phone (`src/styles.css` sets them all): under that, iOS zooms the page in.
+- Weights: 400 body, 500 for names, labels and controls, 600 for titles and for a message's sender, who heads the message as a title does. Never bold for emphasis inside a sentence.
 - Titles are sentence case. Numbers that change or line up use tabular figures.
 - A **section label** (the kit's `SectionHeader`) is `text-xs`, medium, muted, sentence case; one style everywhere. It is the only thing that looks like it.
 - A text's size and line height never change between collapsed and expanded. Text truncates only where wrapping would move a neighbour, and then its full words are in a tooltip.
@@ -93,6 +95,12 @@ Geist for everything; Geist Mono only for codes a person might copy or scan in a
 ## 9. States every screen has
 
 Empty, loading, error, offline, signed out, full. Each uses the kit's one component (`EmptyState`, skeleton rows in the real rows' geometry, `InlineError`) in the place the content would be, centered in its region. An empty state is one mark, one headline, one sentence, at most one filled and one outline button. Never a banner, and never a blank pane with words in a corner.
+
+**A start page** is a product's whole page before you can use it: its first visit (Plan), signed out (Todo, Chat), or not open yet. It is the kit's `StartPage`, the same in every product:
+
+- It starts at a fixed place, the mark 64px below the sheet's top (32px on a phone), never centered in the height left over, so it holds still from one product to the next and at any window height. Centering is for a region inside a workbench: an empty canvas, a room, a panel.
+- In order: the mark at 40px, the title (the page's `<h1>`), one sentence, one small question if every action needs its answer (Plan's "I started at UMD in"), the actions. What's below starts 32px after them: words at the reading width (720px), an example at the page's (1120px). Then the footer. While it loads, the kit's `StartPageSkeleton` stands in the same place.
+- **An example** has one look, the kit's `EmptyExample`: the word "Example" over one hairline frame with a container's corner. Nothing in it can be pressed, and all of it, its label too, is hidden from screen readers: the title and the sentence already say what the page is for.
 
 ## 10. Motion
 

@@ -62,6 +62,94 @@ test("the head runs the app edge to edge, in the app's colors", {
   await expect(page.locator('meta[name="theme-color"][media]')).toHaveCount(2);
 });
 
+/** Each place the page's mark is drawn, frame by frame, from its first byte. */
+function recordMark() {
+  const w = window as unknown as { __marks: string[] };
+  w.__marks = [];
+  const frame = () => {
+    const mark = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="empty-state-mark"]',
+      ),
+    ].find((el) => el.checkVisibility());
+    if (mark) {
+      const loading = mark.closest('[data-slot="start-page-skeleton"]');
+      const at = `${loading ? "loading" : "page"} ${Math.round(mark.getBoundingClientRect().top)}`;
+      if (w.__marks.at(-1) !== at) w.__marks.push(at);
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+// A first visit and a signed-out page are one composition (the kit's
+// `StartPage`, docs/RULES.md §9): Plan's was centered in the height left
+// over, so its mark sat 150px below Todo's and Chat's, and moved with the
+// window.
+test("every product's start page begins at one place, whatever the window's height", {
+  tag: ["@critical", "@phone"],
+}, async ({ page }) => {
+  // Three cold loads.
+  test.slow();
+  const size = page.viewportSize() ?? { width: 1440, height: 900 };
+  const offset = size.width < 768 ? 32 : 64;
+  for (const [path, title] of [
+    ["/plan", "Start your four-year plan"],
+    ["/todo", "See what's due"],
+    ["/chat", "Chat rooms for your classes"],
+  ] as const) {
+    await page.setViewportSize(size);
+    await page.goto(path);
+    const start = page.locator('[data-slot="empty-state"]');
+    const heading = start.getByRole("heading", { level: 1, name: title });
+    await expect(heading).toBeVisible({ timeout: 20_000 });
+    // From the top of the page's own place: the sheet's, under the bar.
+    const tops = async () => {
+      const boxes = {
+        main: await page.getByRole("main").boundingBox(),
+        mark: await start
+          .locator('[data-slot="empty-state-mark"]')
+          .boundingBox(),
+        title: await heading.boundingBox(),
+      };
+      if (!boxes.main || !boxes.mark || !boxes.title)
+        throw new Error(`${path}: not drawn: ${JSON.stringify(boxes)}`);
+      return {
+        mark: Math.round(boxes.mark.y - boxes.main.y),
+        title: Math.round(boxes.title.y - boxes.main.y),
+      };
+    };
+    // The title: past the mark's 40px and the 16px gap.
+    const place = { mark: offset, title: offset + 56 };
+    expect(await tops(), path).toEqual(place);
+    await page.setViewportSize({ ...size, height: size.height + 300 });
+    expect(await tops(), `${path}, 300px taller`).toEqual(place);
+  }
+});
+
+test("Plan's first visit is drawn at its place from its loading frame", {
+  tag: ["@critical", "@phone"],
+}, async ({ page }) => {
+  // Its loading frames stood 24px, then 16px down, and the page 32px.
+  await page.route(/four-year\/first-visit/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(recordMark);
+  await page.goto("/plan");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Start your four-year plan" }),
+  ).toBeVisible({ timeout: 20_000 });
+  const marks = await page.evaluate(
+    () => (window as unknown as { __marks: string[] }).__marks,
+  );
+  expect(marks.some((mark) => mark.startsWith("loading"))).toBe(true);
+  expect(
+    new Set(marks.map((mark) => mark.split(" ")[1])).size,
+    marks.join(", "),
+  ).toBe(1);
+});
+
 test("the toolbar color follows a picked theme, and the system on System", {
   tag: "@critical",
 }, async ({ page }) => {

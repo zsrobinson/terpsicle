@@ -219,6 +219,29 @@ test("with no classes yet, find any course, read its room and join it", async ({
   expect(after).toEqual(before);
 });
 
+test("six lines of a draft show whole on a phone, and a seventh scrolls", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // The sixth was cut by 4px: the field's height left out its phone padding.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInNewUser(page, "/chat/CMSC131/everyone");
+  await page.goto("/chat/CMSC131/everyone");
+  const join = page
+    .getByRole("region", { name: "Join this room" })
+    .getByRole("button", { name: "Join" });
+  // The room's first load on a cold dev server.
+  await join.click({ timeout: 15_000 });
+  const field = page.getByRole("textbox", { name: /^Message/ });
+  const hidden = () =>
+    field.evaluate((el) => Math.max(0, el.scrollHeight - el.clientHeight));
+  const lines = (n: number) =>
+    Array.from({ length: n }, (_, i) => `line ${i + 1}`).join("\n");
+  await field.fill(lines(6));
+  expect(await hidden()).toBe(0);
+  await field.fill(lines(7));
+  expect(await hidden()).toBe(24);
+});
+
 test(
   "two classmates talk in their section's room",
   {
@@ -262,6 +285,18 @@ test(
     const first = `Anyone want to study for the midterm? ${tag}`;
     await send(page, first);
     await expect(message(page, first)).toBeVisible();
+    // Messages are what this page is for, so they're the reading size, not
+    // a row's 14px: the words, who wrote them, and what you write back.
+    const item = message(page, first);
+    for (const text of [
+      item.locator("[data-message-body]"),
+      item.getByText(/^E2E/).first(),
+      page.getByRole("textbox", { name: /^Message/ }),
+    ]) {
+      await expect(text).toHaveCSS("font-size", "16px");
+      await expect(text).toHaveCSS("line-height", "24px");
+    }
+    await expect(item.locator("time")).toHaveCSS("font-size", "12px");
     // Nothing says it's being checked: it just looks sent.
     await expect(message(page, first).getByTestId("held-note")).toHaveCount(0);
     await expect(message(page, first).getByText(/checking/i)).toHaveCount(0);
@@ -323,10 +358,12 @@ test(
     await messageAction(mine, "More", isMobile);
     await page.getByRole("menuitem", { name: "Edit" }).click();
     const edited = `Anyone want to study for the final? ${tag}`;
-    await page.getByRole("textbox", { name: "Edit your message" }).fill(edited);
-    await page
-      .getByRole("textbox", { name: "Edit your message" })
-      .press("Enter");
+    const editing = page.getByRole("textbox", { name: "Edit your message" });
+    // Editing doesn't resize the words.
+    await expect(editing).toHaveCSS("font-size", "16px");
+    await expect(editing).toHaveCSS("line-height", "24px");
+    await editing.fill(edited);
+    await editing.press("Enter");
     await expect(message(page, edited).getByText("(edited)")).toBeVisible();
     await expect(message(classmate.page, edited)).toBeVisible();
 

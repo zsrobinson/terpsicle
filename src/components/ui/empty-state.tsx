@@ -9,8 +9,9 @@ import { WithTooltip } from "./tooltip";
 // the product's mark, a headline naming what's empty, one sentence saying
 // what to do, then one filled action and at most one outline beside it. It
 // sits centered in its region (a canvas, a pane, a page's column) with
-// nothing behind it. An example, where one helps, goes below it
-// (`EmptyExample`, ./empty-example.tsx).
+// nothing behind it. Where it's the whole page, a product's first visit or
+// signed out, it's `StartPage` (./start-page.tsx), which holds it a fixed way
+// down and puts an example below it.
 //
 // A list's one-line "nothing here" note is `PanelNote` in src/components/panel.tsx.
 
@@ -109,11 +110,16 @@ export function EmptyState({
       )}
     >
       {mark ? (
-        <div className="flex size-10 items-center justify-center">{mark}</div>
+        <div
+          data-slot="empty-state-mark"
+          className="flex size-10 items-center justify-center"
+        >
+          {mark}
+        </div>
       ) : null}
       <div className="flex flex-col gap-1">
         <Heading className="emph-title text-balance text-xl">{title}</Heading>
-        <p className="emph-secondary text-pretty text-sm">{line}</p>
+        <p className="emph-secondary text-balance text-sm">{line}</p>
       </div>
       {children}
       {primary || secondary ? (
