@@ -31,7 +31,7 @@ export function AccountPage({
         )}
       >
         <div className="flex flex-col items-start gap-4">
-          <Mark id="umbrella" size={32} />
+          <Mark id="umbrella" size={40} />
           <PageHeader size="reading" title={title} />
         </div>
         <div

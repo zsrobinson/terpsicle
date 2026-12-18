@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ComponentProps, useMemo } from "react";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -321,7 +322,7 @@ function HomeEmpty({
                 onClick={() => homeLinkClicked(p.id)}
                 className="hit flex items-center gap-2 text-muted text-sm transition-colors hover:text-fg"
               >
-                <Mark id={p.id} size={16} />
+                <IntegrationLabel product={p.id} iconOnly />
                 {p.label}
               </Link>
             </WithTooltip>

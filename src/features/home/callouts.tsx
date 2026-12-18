@@ -1,7 +1,7 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronRight, X } from "lucide-react";
 import { useCallback, useId } from "react";
-import { Mark } from "~/components/brand/mark";
+import { IntegrationLabel } from "~/components/brand/integration-label";
 import { SectionHeader } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -171,7 +171,7 @@ function SetupRow({
       data-home-callout={id}
       {...HOME_ROW_TARGET}
       className="group/setup relative mx-0 min-h-10"
-      lead={<Mark id={words.mark} size={20} />}
+      lead={<IntegrationLabel product={words.mark} iconOnly />}
       trail={
         <span className="flex items-center gap-1">
           <WithTooltip label="Don't show this again">
