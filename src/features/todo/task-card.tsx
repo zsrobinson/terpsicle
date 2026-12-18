@@ -152,9 +152,17 @@ export function TaskFace({
           <span className="col-start-2 flex min-w-0 flex-wrap gap-x-1">
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
-              <span className={cn("tnum", overdue && "text-warn")}>
-                {/* Said, not only colored; a countdown says "ago" itself. */}
-                {overdue && exact === null ? "Overdue · " : null}
+              // Overdue is said, not only colored (a countdown says "ago"
+              // itself): its own word, as the code and the time are, no dot
+              // to leave behind. With the time it's one piece, which takes
+              // a line of its own before it breaks in two.
+              <span
+                className={cn(
+                  "tnum flex min-w-0 flex-wrap gap-x-1",
+                  overdue && "text-warn",
+                )}
+              >
+                {overdue && exact === null ? <span>Overdue</span> : null}
                 {exact === null ? (
                   <span className="whitespace-nowrap">{time}</span>
                 ) : (

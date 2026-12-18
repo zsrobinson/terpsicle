@@ -27,9 +27,12 @@ export function ItemFacts({
         inLine ? "flex-wrap items-center gap-x-1" : "flex-col gap-1",
       )}
     >
-      <span className={cn("tnum", overdue && "text-warn")}>
-        {overdue ? "Overdue · " : null}
-        {dueWords(item, props.today, { eastern })}
+      {/* The card's words: "Overdue", then the time, a space between. */}
+      <span
+        className={cn("tnum flex flex-wrap gap-x-1", overdue && "text-warn")}
+      >
+        {overdue ? <span>Overdue</span> : null}
+        <span>{dueWords(item, props.today, { eastern })}</span>
       </span>
       {inLine ? <span aria-hidden="true">·</span> : null}
       <span className="flex min-w-0 items-center gap-1.5">
