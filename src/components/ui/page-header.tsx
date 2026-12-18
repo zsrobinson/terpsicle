@@ -161,8 +161,9 @@ export function PageHeader({
    */
   lead?: ReactNode;
   /**
-   * `panel` only: the status after the title on its line, not under it. The
-   * title keeps its room and the status is cut first.
+   * `panel` only: a one-line header, for a product with no tools to switch
+   * (Chat, in all of its panels, so their titles share a line). The status
+   * comes after the title and is cut first, and no room is kept under them.
    */
   inline?: boolean;
   className?: string;
@@ -212,12 +213,12 @@ export function PageHeader({
           {back ? <BackLink {...back} iconOnPhone /> : null}
           {lead}
           {/* The title over its status line's room (20 + 16px), held with a
-              status or without, or with one beside it: the title sits on one
-              line in every panel, so switching tools never moves it. */}
+              status or without: the title sits on one line in every panel,
+              so switching tools never moves it. */}
           <div
             className={cn(
-              "min-h-9 min-w-0 flex-1",
-              inline && "flex items-baseline gap-2",
+              "min-w-0 flex-1",
+              inline ? "flex items-baseline gap-2" : "min-h-9",
             )}
           >
             <h2

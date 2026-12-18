@@ -118,4 +118,13 @@ describe("PageHeader at panel size", () => {
     const h2 = await screen.findByRole("heading", { level: 2 });
     expect(h2.parentElement).toHaveClass("min-h-9");
   });
+
+  it("is one line when inline, with no room kept under the title", async () => {
+    renderInRouter(
+      <PageHeader size="panel" inline title="Everyone" status="CMSC351" />,
+    );
+    const h2 = await screen.findByRole("heading", { level: 2 });
+    expect(h2.parentElement).not.toHaveClass("min-h-9");
+    expect(h2.parentElement).toContainElement(screen.getByText("CMSC351"));
+  });
 });

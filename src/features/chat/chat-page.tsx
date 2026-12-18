@@ -128,7 +128,7 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
           {bootSignedIn() ? (
             <>
               <div className="flex min-w-0 flex-col max-md:flex-1 md:w-sidebar md:shrink-0 md:border-hairline md:border-r">
-                <PageHeader size="panel" title="Your classes" />
+                <PageHeader size="panel" inline title="Your classes" />
                 <RoomListSkeleton />
               </div>
               <div className="flex min-w-0 flex-1 flex-col max-md:hidden">
@@ -513,6 +513,7 @@ function CourseRoom({
           <>
             <PageHeader
               size="panel"
+              inline
               back={mobile ? backToList : undefined}
               title={<span className="ident">{courseCode}</span>}
             />
