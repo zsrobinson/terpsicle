@@ -124,17 +124,17 @@ function BlockRow({ block, readOnly }: { block: Block; readOnly: boolean }) {
       {readOnly ? (
         main
       ) : (
-        <WithTooltip label={`Edit "${block.label}"`}>
-          <button
-            type="button"
-            aria-label={`Edit ${block.label}`}
-            data-private=""
-            onClick={() => openBlock(block.id)}
-            className="block w-full text-left after:absolute after:inset-0"
-          >
-            {main}
-          </button>
-        </WithTooltip>
+        // No tooltip: the row already shows the block's name, and a row
+        // that opens what it names needs no hint.
+        <button
+          type="button"
+          aria-label={`Edit ${block.label}`}
+          data-private=""
+          onClick={() => openBlock(block.id)}
+          className="block w-full text-left after:absolute after:inset-0"
+        >
+          {main}
+        </button>
       )}
     </ListRow>
   );
