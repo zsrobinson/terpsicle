@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { ListRow, MetaSep, PanelNote } from "~/components/panel";
+import { ListRow, PanelNote } from "~/components/panel";
 import type { ConnectionFix } from "~/core/problems";
 import type { CourseCode, SectionKey } from "~/core/schema";
 import { instructorsLabel } from "~/features/courses/section-words";
 import { Button } from "~/ui/button";
+import { RowList } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { applyConnectionFix, previewFix } from "./actions";
 import { meetingTimes } from "./words";
 
-// "Sections that fix this" (SPEC §3.7): hairline rows like every list
-// (docs/UX-REVIEW.md §2.4). Hovering or focusing one previews it on the
+// "Sections that fix this" (SPEC §3.7). Hovering or focusing one previews it on the
 // calendar; Switch puts it in the plan (undoable, like every switch).
 
 /** Enough to choose from without burying the rest of the details. */
@@ -46,7 +46,7 @@ export function FixList({
   const shown = all ? fixes : fixes.slice(0, SHOWN);
   return (
     <>
-      <ul>
+      <RowList as="ul" divided>
         {shown.map((fix) => (
           <ListRow
             as="li"
@@ -57,7 +57,7 @@ export function FixList({
             onFocus={() => preview(fix.key)}
             onBlur={() => preview(null)}
             data-testid={`fix-${fix.key}`}
-            action={
+            trail={
               readOnly ? undefined : (
                 <WithTooltip
                   label={`Switch ${fix.courseCode} to ${fix.section.code}. You can undo this.`}
@@ -68,7 +68,6 @@ export function FixList({
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-14 px-0"
                     onClick={() => applyConnectionFix(fix.key)}
                     aria-label={`Switch ${fix.courseCode} to ${fix.section.code}`}
                   >
@@ -78,20 +77,20 @@ export function FixList({
               )
             }
           >
-            <div className="truncate text-sm">
-              <span className="ident font-semibold">{fix.courseCode}</span>{" "}
-              <span className="ident text-muted">{fix.section.code}</span>
-              <MetaSep />
-              <span className="text-muted text-xs">
+            <div className="flex items-baseline gap-2 text-sm">
+              <span className="ident font-medium">
+                {fix.courseCode} {fix.section.code}
+              </span>
+              <span className="min-w-0 truncate text-muted text-xs">
                 {instructorsLabel(fix.section)}
               </span>
             </div>
-            <div className="tnum truncate text-muted text-xs">
+            <div className="tnum mt-0.5 truncate text-muted text-xs">
               {meetingTimes(fix.section)}
             </div>
           </ListRow>
         ))}
-      </ul>
+      </RowList>
       {fixes.length > SHOWN ? (
         // No tooltip: "Show 3 more" says it (docs/RULES.md, K3).
         <button

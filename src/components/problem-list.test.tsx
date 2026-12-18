@@ -80,7 +80,7 @@ describe("ProblemList", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("leaves out a severity with nothing in it", () => {
+  it("labels no groups when there's only one: the title already names it", () => {
     render(
       <ProblemList
         problems={items.filter((i) => i.severity === "info")}
@@ -97,6 +97,7 @@ describe("ProblemList", () => {
     );
     expect(screen.getAllByRole("region")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Good to know" })).toBeVisible();
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 });
 
@@ -142,9 +143,15 @@ describe("ProblemRow", () => {
 });
 
 describe("ProblemsClear", () => {
-  it("says so calmly, with a check", () => {
-    render(<ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>);
-    const note = screen.getByText("Nothing to fix. This schedule works.");
-    expect(note.parentElement?.querySelector("svg")).toHaveClass("text-ok");
+  it("says so calmly, with a check and nothing to press", () => {
+    const { container } = render(
+      <ProblemsClear>Nothing to fix. This schedule works.</ProblemsClear>,
+    );
+    expect(screen.getByRole("heading", { name: "No problems" })).toBeVisible();
+    expect(
+      screen.getByText("Nothing to fix. This schedule works."),
+    ).toBeVisible();
+    expect(container.querySelector("svg")).toHaveClass("text-ok");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

@@ -136,7 +136,7 @@ describe("travel problems", () => {
       [
         "error",
         "not-enough-time",
-        "Not enough time to get from CMSC330 to CMSC351",
+        "Not enough time: CMSC330 to CMSC351",
         "Switch CMSC351 to 0401",
       ],
     ]);
@@ -147,9 +147,7 @@ describe("travel problems", () => {
       { kind: "section", sectionKey: "CMSC351-0201" },
       { kind: "section", sectionKey: "CMSC330-0101" },
     ]);
-    expect(words(p?.detail ?? [])).toBe(
-      "12 min to get there, 5 min between classes · M, W, F",
-    );
+    expect(words(p?.detail ?? [])).toBe("12 min walk, 5 min between · MWF");
     expect(p?.fix).toEqual({
       kind: "switch",
       sectionKey: "CMSC351-0401",
@@ -170,9 +168,7 @@ describe("travel problems", () => {
       kind: "tight-connection",
       id: "tight-connection:CMSC330-0101>CMSC351-0301",
     });
-    expect(words(p?.title ?? [])).toBe(
-      "Tight connection from CMSC330 to CMSC351",
-    );
+    expect(words(p?.title ?? [])).toBe("Tight connection: CMSC330 to CMSC351");
   });
 
   it("stays quiet until routes load", () => {
@@ -226,7 +222,7 @@ describe("overlaps", () => {
       ],
     ]);
     expect(ps[0]?.id).toBe("overlap:CMSC330-0101,MATH240-0101");
-    expect(words(ps[0]?.detail ?? [])).toBe("M, W, F 630–650");
+    expect(words(ps[0]?.detail ?? [])).toBe("MWF 630–650");
   });
 
   it("lists overlaps with blocks, but not between blocks", () => {
@@ -254,7 +250,7 @@ describe("overlaps", () => {
       ps.map((p) => [words(p.title), words(p.detail), p.fix?.label]),
     ).toEqual([
       ["MATH240 overlaps Work", "Tu 800–855", "Switch to 0101"],
-      ["MATH240 overlaps Gym", "Tu, Th 840–855", "Switch to 0101"],
+      ["MATH240 overlaps Gym", "TuTh 840–855", "Switch to 0101"],
     ]);
     expect(ps[0]?.subjects[1]).toEqual({
       kind: "block",
@@ -545,7 +541,7 @@ describe("catalog changes", () => {
       },
     });
     expect(words(p?.detail ?? [])).toBe(
-      "Now Tu, Th 660–735 in IRB 1116; was M, W, F 600–650 in IRB 0324.",
+      "Now TuTh 660–735 in IRB 1116; was MWF 600–650 in IRB 0324.",
     );
   });
 
@@ -580,7 +576,7 @@ describe("catalog changes", () => {
     });
     const [p] = planProblems(input([after], plan));
     expect(words(p?.detail ?? [])).toBe(
-      "Now M, W, F 600–650 online; no set times; was M, W, F 600–650 in IRB 0324.",
+      "Now MWF 600–650 online; no set times; was MWF 600–650 in IRB 0324.",
     );
     const bare = aPlan({
       termId: TERM,

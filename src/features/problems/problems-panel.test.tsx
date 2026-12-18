@@ -98,7 +98,7 @@ describe("Problems tab", () => {
     const { user } = await renderPlanTab([panels], "problems");
     await user.click(
       await screen.findByRole("button", {
-        name: "Tight connection from STAT400 to CMSC351",
+        name: "Tight connection: STAT400 to CMSC351",
       }),
     );
     expect(currentView().drill?.kind).toBe("connection");
@@ -108,7 +108,10 @@ describe("Problems tab", () => {
     const { user } = await renderPlanTab([panels], "problems");
     const overlap = await screen.findByTestId("problem-overlap");
     const fix = within(overlap).getByRole("button", { name: /^Switch / });
-    const label = fix.textContent ?? "";
+    // The overlap is between two courses, so its words say which one moves;
+    // its name, and its tooltip, say where to.
+    expect(fix).toHaveTextContent(/^Switch ENGL393$/);
+    const label = fix.getAttribute("aria-label") ?? "";
     // Its tooltip says when the section it switches to meets.
     await user.hover(fix);
     expect(
@@ -207,10 +210,7 @@ describe("Problems tab", () => {
   it("says so when there's nothing to fix", async () => {
     await renderPlanTab([panels], "problems", { demo: false });
     expect(await screen.findByText(/Nothing to check yet/)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Add classes to see how long it takes to get between them.",
-      ),
-    ).toBeInTheDocument();
+    // With no classes there are no walks to speak of either.
+    expect(screen.queryByRole("region", { name: "Walks" })).toBeNull();
   });
 });

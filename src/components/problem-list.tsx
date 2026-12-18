@@ -1,43 +1,53 @@
+import { cn } from "cn";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 // The schema's own module, not the barrel: Plan reads this without the
 // scheduler's problem detection.
 import { SEVERITY_ORDER, type Severity } from "~/core/schema/problems";
 import { Button } from "~/ui/button";
+import { EmptyState } from "~/ui/empty-state";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { ListRow } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
-import { PanelNote, SectionHeader } from "./panel";
+import { SectionHeader } from "./panel";
 
 // One problem list for Schedule's Problems tab and Plan's Problems view
 // (docs/COHESION.md, "same job, same look, same place, same word"). Most
-// serious first, under the same three bands. Each row has its severity's
+// serious first, under the same three labels. Each row has its severity's
 // mark, then its title, which opens what it's about. Under the title are the
-// detail, anything the product adds (Plan's offering strip) and one line of
-// row buttons: the fix first, then any other way to act. Calm on purpose:
+// detail and anything the product adds (Plan's offering strip), and at its
+// end the row's buttons: the fix first, then any other way to act. Calm on purpose:
 // no banners and no red boxes (DESIGN §5). Errors and warnings are problems;
 // info items are notes ("2 problems · 1 note", `problemCountWords`).
 
-/** The bands' words, in both products: CONTEXT.md, "Problem". */
+/** The labels' words, in both products: CONTEXT.md, "Problem". */
 export const PROBLEM_GROUP_LABEL: Record<Severity, string> = {
   error: "Won't work as planned",
   warning: "Worth a look",
   info: "Good to know",
 };
 
-const MARK = {
-  error: (
-    <CircleX size={15} className="mt-px shrink-0 text-error" aria-hidden />
-  ),
-  warning: (
-    <TriangleAlert size={15} className="mt-px shrink-0 text-warn" aria-hidden />
-  ),
-  info: <Info size={15} className="mt-px shrink-0 text-muted" aria-hidden />,
-} as const satisfies Record<Severity, ReactNode>;
+const ICON = { error: CircleX, warning: TriangleAlert, info: Info } as const;
+
+const TONE = {
+  error: "text-error",
+  warning: "text-warn",
+  info: "text-muted",
+} as const satisfies Record<Severity, string>;
+
+/** A row's severity, in the 16px column every row's mark has. */
+function Mark({ severity }: { severity: Severity }) {
+  const Icon = ICON[severity];
+  return (
+    <span className="flex h-5 items-center">
+      <Icon aria-hidden="true" className={cn("size-4", TONE[severity])} />
+    </span>
+  );
+}
 
 /**
- * The problems grouped by severity, a band over each group with its count.
- * `row` draws one problem as a `ProblemRow`.
+ * The problems by severity, the most serious first, a label over each group
+ * where there's more than one. `row` draws one problem as a `ProblemRow`.
  */
 export function ProblemList<P extends { id: string; severity: Severity }>({
   problems,
@@ -46,25 +56,26 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
   problems: readonly P[];
   row: (problem: P) => ReactNode;
 }) {
+  const groups = SEVERITY_ORDER.map((severity) => ({
+    severity,
+    list: problems.filter((p) => p.severity === severity),
+  })).filter((g) => g.list.length > 0);
   return (
-    // One list, bands and all: hover glides from problem to problem
-    // (~/ui/glide), waiting over a band.
+    // One list, labels and all: hover glides from problem to problem
+    // (~/ui/glide), waiting over a label.
     <div className={GLIDE_GROUP}>
       <GlideFill />
-      {SEVERITY_ORDER.map((severity) => {
-        const group = problems.filter((p) => p.severity === severity);
-        if (group.length === 0) return null;
-        return (
-          <section key={severity} aria-label={PROBLEM_GROUP_LABEL[severity]}>
+      {groups.map(({ severity, list }) => (
+        <section key={severity} aria-label={PROBLEM_GROUP_LABEL[severity]}>
+          {groups.length > 1 ? (
             <SectionHeader
-              sticky
               title={PROBLEM_GROUP_LABEL[severity]}
-              count={group.length}
+              count={list.length}
             />
-            <ul>{group.map(row)}</ul>
-          </section>
-        );
-      })}
+          ) : null}
+          <ul data-divided="">{list.map(row)}</ul>
+        </section>
+      ))}
     </div>
   );
 }
@@ -102,29 +113,37 @@ export function ProblemRow({
     <ListRow
       as="li"
       align="start"
-      // The list's gliding fill is its hover.
-      className="relative py-3"
       data-testid={testId}
-      lead={MARK[severity]}
+      lead={<Mark severity={severity} />}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="block text-left font-medium text-sm after:absolute after:inset-0"
-      >
-        {title}
-      </button>
-      {detail ? (
-        <div className="emph-secondary mt-0.5 text-xs">{detail}</div>
-      ) : null}
-      {/* Each control sits above the row's cover, not the line it's on:
-          the space beside them still opens the problem (RULES C5). */}
-      {extra ? <div className="mt-1.5 *:relative *:z-10">{extra}</div> : null}
-      {actions ? (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 *:relative *:z-10">
-          {actions}
+      {/* The words and the buttons side by side where there's room for
+          both, else the buttons under them: every row of a list alike. */}
+      <div className="@container">
+        <div className="flex flex-col gap-2 @sm:flex-row @sm:items-center @sm:gap-3">
+          <div className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="block text-left font-medium text-sm after:absolute after:inset-0"
+            >
+              {title}
+            </button>
+            {detail ? (
+              <div className="emph-secondary mt-0.5 text-xs">{detail}</div>
+            ) : null}
+            {/* Each control sits above the row's cover, not the line it's
+                on: the space beside them still opens the problem. */}
+            {extra ? (
+              <div className="mt-1.5 *:relative *:z-10">{extra}</div>
+            ) : null}
+          </div>
+          {actions ? (
+            <div className="flex shrink-0 flex-wrap gap-1.5 *:relative *:z-10 max-md:*:flex-1">
+              {actions}
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </ListRow>
   );
 }
@@ -147,10 +166,13 @@ export function ProblemFixButton({
 /** Another way to act on a problem: "Add course info". */
 export function ProblemAction({
   tooltip,
+  name,
   onClick,
   children,
 }: {
   tooltip: string;
+  /** Its whole name, where its words are the short of it. */
+  name?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -158,21 +180,22 @@ export function ProblemAction({
     // Beside the button, inside its own row: over it, it would cover the
     // problem's title; under, the next problem.
     <WithTooltip label={tooltip} side="right">
-      <Button variant="outline" size="sm" onClick={onClick}>
+      <Button variant="outline" size="sm" aria-label={name} onClick={onClick}>
         {children}
       </Button>
     </WithTooltip>
   );
 }
 
-/** What the list says with nothing in it: a check, and a line or two. */
+/** What the list says with nothing in it: what it checked, in a sentence. */
 export function ProblemsClear({ children }: { children: ReactNode }) {
   return (
-    <PanelNote className="py-6">
-      <span className="flex items-start gap-2">
-        <CircleCheck size={15} className="mt-px shrink-0 text-ok" aria-hidden />
-        <span>{children}</span>
-      </span>
-    </PanelNote>
+    <EmptyState
+      headingLevel={3}
+      className="px-4 py-8"
+      mark={<CircleCheck aria-hidden="true" className="size-6 text-ok" />}
+      title="No problems"
+      line={children}
+    />
   );
 }

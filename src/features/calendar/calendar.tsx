@@ -23,7 +23,7 @@ import {
   MIN_CALENDAR_END,
   MIN_CALENDAR_START,
 } from "~/core/time";
-import { CourseContextMenu } from "~/features/courses/courses-panel";
+import { CourseContextMenu } from "~/features/courses/course-menu";
 import { FirstVisit } from "~/features/courses/first-visit";
 import { switchSection, undo } from "~/features/schedule/actions";
 import {

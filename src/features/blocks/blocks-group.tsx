@@ -1,9 +1,11 @@
 import { cn } from "cn";
-import { Plus, X } from "lucide-react";
-import { ListRow, PanelNote, SectionHeader } from "~/components/panel";
+import { X } from "lucide-react";
+import { ListRow, SectionHeader } from "~/components/panel";
 import type { Block } from "~/core/schema";
-import { DAY_SHORT_NAMES, formatTimeRange, sortDays } from "~/core/time";
-import { Button, buttonVariants } from "~/ui/button";
+import { formatDays } from "~/core/time";
+import { compactTimeRange } from "~/features/course-details/words";
+import { AddRow, ROW_COVER, RowMark } from "~/features/courses/course-rows";
+import { buttonVariants } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -27,78 +29,60 @@ export function BlocksGroup({
   );
   const hours = weeklyHours(blocks);
   return (
-    <section aria-label="Blocks" className="pb-6">
+    <section aria-label="Blocks" className={GLIDE_GROUP}>
+      <GlideFill />
       <SectionHeader
         title="Blocks"
         count={blocks.length > 0 ? blocks.length : undefined}
-        right={
-          hours ? <span className="text-muted text-xs">{hours}</span> : null
-        }
+        right={hours ? <span className="emph-meta">{hours}</span> : null}
       />
       {blocks.length > 0 ? (
-        <div className={GLIDE_GROUP}>
-          <GlideFill />
-          <ul aria-label="Blocks">
-            {sorted.map((block) => (
-              <BlockRow key={block.id} block={block} readOnly={readOnly} />
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <PanelNote className="pt-0 pb-2 text-faint">
-          Time you want to keep free, like work or practice.
-        </PanelNote>
-      )}
+        <ul aria-label="Blocks">
+          {sorted.map((block) => (
+            <BlockRow key={block.id} block={block} readOnly={readOnly} />
+          ))}
+        </ul>
+      ) : null}
       {readOnly ? null : (
-        <div className="px-4 pt-1">
-          <Button
-            variant="outline"
-            className="h-7 px-2.5 text-xs"
-            onClick={() => openBlock(null)}
-          >
-            <Plus size={13} aria-hidden="true" />
-            Add a block
-          </Button>
-        </div>
+        <AddRow onAdd={() => openBlock(null)}>Add a block</AddRow>
       )}
     </section>
   );
 }
 
-/** "Mon, Wed · 12pm–1pm" */
+/** "MWF 12–1pm" */
 export function blockWhen(
   block: Pick<Block, "days" | "start" | "end">,
 ): string {
-  const days = sortDays(block.days)
-    .map((d) => DAY_SHORT_NAMES[d])
-    .join(", ");
-  return `${days} · ${formatTimeRange(block.start, block.end)}`;
+  return `${formatDays(block.days)} ${compactTimeRange(block.start, block.end)}`;
 }
 
 function BlockRow({ block, readOnly }: { block: Block; readOnly: boolean }) {
   const main = (
     <>
       {/* The person's own words (docs/ANALYTICS.md "Privacy"). */}
-      <span data-private="" className="block truncate font-medium text-sm">
+      <span data-private="" className="min-w-0 truncate text-sm">
         {block.label}
       </span>
-      <span className="tnum block text-muted text-xs">{blockWhen(block)}</span>
+      <span className="emph-meta shrink-0">{blockWhen(block)}</span>
     </>
   );
   return (
     <ListRow
       as="li"
-      className="relative hover:bg-hover"
+      density="compact"
       lead={
-        <span
-          aria-hidden="true"
-          className={cn(
-            "stripes block size-4 border border-hairline-strong bg-panel",
-            RADIUS.mark,
-          )}
-        />
+        <RowMark>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "stripes size-3 border border-hairline-strong bg-panel",
+              RADIUS.mark,
+            )}
+          />
+        </RowMark>
       }
-      action={
+      menu={
         readOnly ? undefined : (
           <WithTooltip label={`Remove "${block.label}". You can undo this.`}>
             <button
@@ -108,30 +92,30 @@ function BlockRow({ block, readOnly }: { block: Block; readOnly: boolean }) {
               // (docs/ANALYTICS.md "Privacy").
               data-private=""
               onClick={() => removeBlock(block.id)}
-              // Above the row's edit button, which covers the whole row.
-              // The row's ⋯: the kit's ghost icon button at Rhea's xs.
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-xs" }),
+                // Above the row's edit button, which covers the whole row.
                 "relative z-10 text-muted",
               )}
             >
-              <X size={14} aria-hidden />
+              <X className="size-4" aria-hidden />
             </button>
           </WithTooltip>
         )
       }
     >
       {readOnly ? (
-        main
+        <span className="flex items-baseline gap-2">{main}</span>
       ) : (
-        // No tooltip: the row already shows the block's name, and a row
-        // that opens what it names needs no hint.
         <button
           type="button"
           aria-label={`Edit ${block.label}`}
           data-private=""
           onClick={() => openBlock(block.id)}
-          className="block w-full text-left after:absolute after:inset-0"
+          className={cn(
+            "flex w-full items-baseline gap-2 text-left",
+            ROW_COVER,
+          )}
         >
           {main}
         </button>

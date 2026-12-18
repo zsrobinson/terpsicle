@@ -8,7 +8,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
 import { rememberWidth } from "~/lib/boot-hints";
@@ -430,17 +430,22 @@ function ScheduleMenu({
   );
 }
 
-/** What can be done with one schedule: its … menu's and its tab's right click's. */
-function ScheduleActions({
+/**
+ * What can be done with one schedule: its … menu's, its tab's right click's
+ * and the Courses header's, which adds its own before Delete.
+ */
+export function ScheduleActions({
   plan,
   main,
   drafts,
   onRename,
+  children,
 }: {
   plan: Plan;
   main: boolean;
   drafts: boolean;
   onRename: () => void;
+  children?: ReactNode;
 }) {
   const term = termLabel(plan.termId);
   return (
@@ -481,6 +486,7 @@ function ScheduleActions({
           Make main schedule
         </ActionMenuItem>
       ) : null}
+      {children}
       <ActionMenuItem
         icon={<Trash2 aria-hidden="true" />}
         variant="destructive"

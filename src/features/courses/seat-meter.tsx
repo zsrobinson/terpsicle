@@ -41,7 +41,7 @@ export function SeatMeter({
   meter?: boolean;
   /** Words over the meter, right-aligned: a list row's trail column. */
   stacked?: boolean;
-  /** One of a list's seat lines, laid out alike (`data-seat-line`, R-E). */
+  /** A row's own line, the words whole: a narrow panel takes from the meter. */
   line?: boolean;
   className?: string;
 }) {
@@ -49,12 +49,11 @@ export function SeatMeter({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0",
+        line ? "flex min-w-0" : "inline-flex shrink-0",
         stacked ? "flex-col-reverse items-end gap-1" : "items-center gap-2",
         className,
       )}
       data-seat-level={status.level}
-      data-seat-line={line ? "" : undefined}
     >
       {meter && status.filled !== null ? (
         <span
@@ -62,7 +61,7 @@ export function SeatMeter({
           className={cn(
             // The track is a hairline's gray, not the hover's: on a hovered
             // or current row (bg-hover) it would vanish and the bar shrink.
-            "forced-track h-1.5 w-12 overflow-hidden bg-hairline-strong",
+            "forced-track h-1 w-12 min-w-6 overflow-hidden bg-hairline-strong",
             RADIUS.mark,
           )}
         >
@@ -75,18 +74,24 @@ export function SeatMeter({
             style={{ width: `${Math.round(status.filled * 100)}%` }}
           />
         </span>
-      ) : meter ? (
-        // The bar's place while the seats load (or say nothing), so the words
-        // beside it never jump 56px right as it comes (review round 16).
+      ) : meter && seats === null ? (
+        // The bar's place while the seats load, so the words beside it never
+        // jump right as it comes.
         <span
           aria-hidden="true"
           data-seat-bar-room=""
-          className="invisible h-1.5 w-12 shrink-0"
+          className="invisible h-1 w-12 min-w-6"
         />
       ) : null}
-      <span className={cn("tnum text-xs", WORDS[status.level])}>
+      <span
+        className={cn(
+          "tnum text-xs",
+          line && "shrink-0 whitespace-nowrap",
+          WORDS[status.level],
+        )}
+      >
         {/* Each " · " held to the count before it, so where the words wrap
-            (a narrow Courses row) no line starts with one. */}
+            no line starts with one. */}
         {status.words.replaceAll(" · ", "\u00a0· ")}
       </span>
     </span>

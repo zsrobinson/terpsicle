@@ -28,6 +28,7 @@ import {
   sectionFits,
   sectionMask,
   sectionSparseMask,
+  sectionToAdd,
 } from "./fit";
 
 /** A plan course placed in one of `course`'s sections, snapshotted as it is now. */
@@ -287,5 +288,45 @@ describe("counts and the search filter", () => {
     expect(courseFitsPlan(ctx, cmsc351)).toBe(true);
     expect(ctx.memo.courseFits.get(cmsc351)).toBe(true);
     expect(courseFitsPlan(ctx, cmsc351)).toBe(true);
+  });
+});
+
+describe("sectionToAdd", () => {
+  const course = aCourse({
+    code: "CMSC351",
+    sections: ["0301", "0101", "0201"].map((code, i) =>
+      aSection({
+        code,
+        meetings: [
+          aMeeting({ days: ["Tu"], start: 600 + i * 60, end: 650 + i * 60 }),
+        ],
+      }),
+    ),
+  });
+
+  it("is the first section, in code order, with an open seat", () => {
+    expect(sectionToAdd(null, course, null)?.code).toBe("0101");
+    expect(
+      sectionToAdd(null, course, {
+        "CMSC351-0101": [0, 30, 4, null],
+        "CMSC351-0201": [2, 30, 0, null],
+      })?.code,
+    ).toBe("0201");
+  });
+
+  it("is a full one when nothing else is left", () => {
+    expect(
+      sectionToAdd(null, course, {
+        "CMSC351-0101": [0, 30, 4, null],
+        "CMSC351-0201": [0, 30, 0, null],
+        "CMSC351-0301": [0, 30, 0, null],
+      })?.code,
+    ).toBe("0101");
+  });
+
+  it("is nothing when no section fits", () => {
+    const busy = aBlock({ days: ["Tu"], start: 540, end: 900 });
+    const ctx = buildFitContext({ ...input([course]), blocks: [busy] });
+    expect(sectionToAdd(ctx, course, null)).toBeNull();
   });
 });

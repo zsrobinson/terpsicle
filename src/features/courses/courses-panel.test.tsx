@@ -29,27 +29,23 @@ describe("Courses tab", () => {
     expect(
       await screen.findByRole("heading", { name: /^Schedule A/ }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText("5 courses · 16 credits"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("5 courses")).toBeVisible();
+    expect(screen.getByText("16 credits")).toBeVisible();
     // Its seat counts say when Testudo gave them.
     expect(await screen.findByText(/^Seats as of /)).toBeInTheDocument();
     const row = await screen.findByTestId("course-row-CMSC351");
     expect(row).toHaveTextContent("CMSC351");
     expect(row).toHaveTextContent("0301");
     expect(row).toHaveTextContent("Algorithms");
-    expect(row).toHaveTextContent("Keiko Ashdown · MWF");
-    // Seats sit in the row's trail column, outside the button.
-    const item = row.closest("li");
-    if (!item) throw new Error("no list item");
-    expect(item).toHaveTextContent(/Seats \d+ · Open 3\b/);
+    expect(row).toHaveTextContent("Keiko Ashdown · MWF 11–11:50am");
+    expect(row).toHaveTextContent(/Seats \d+ · Open 3\b/);
     // CMSC351 is low on seats and tight after STAT400: flagged calmly, and
     // the row says what's wrong in words, not just an icon. "Open 3" is the
     // seat words' job, so it isn't repeated.
-    await waitFor(() => expect(row).toHaveTextContent("2 problems"));
-    expect(within(row).getByText(/^Tight connection from/)).toHaveTextContent(
-      "Tight connection from STAT400",
-    );
+    expect(
+      await within(row).findByText(/^Tight connection from/),
+    ).toHaveTextContent("Tight connection from STAT400");
+    expect(row).not.toHaveTextContent(/seats left/);
     expect(within(row).getByText(/^Tight connection from/)).toHaveClass(
       "text-warn",
     );
@@ -77,7 +73,7 @@ describe("Courses tab", () => {
     ).toBeInTheDocument();
     const line = screen.getByTestId("draft-line");
     expect(line).toHaveTextContent(
-      /^Your main schedule for Spring 2027 is Schedule A\. Chat, Plan, Todo and your calendar use that one\./,
+      /^Your main schedule for Spring 2027 is Schedule A\. Make main schedule$/,
     );
     await user.click(
       within(line).getByRole("button", { name: "Make main schedule" }),
@@ -131,17 +127,16 @@ describe("Courses tab", () => {
     expect(row).not.toHaveAttribute("data-tooltip");
   });
 
-  it("gives every placed row its problems line, so the rows are one height", async () => {
+  it("gives only a row with a problem the line for it", async () => {
     await renderPlanTab([panels], "courses");
     const list = await screen.findByRole("list", { name: /^Courses in/ });
     await within(list).findByText(/^Tight connection to/);
-    const rows = within(list).getAllByRole("listitem");
-    for (const row of rows)
-      expect(row.querySelectorAll("[data-problem-line]")).toHaveLength(1);
-    // A row with none says so, rather than going without the line.
-    expect(
-      within(screen.getByTestId("course-row-ECON200")).getByText("No problems"),
-    ).toBeInTheDocument();
+    const withLine = within(list)
+      .getAllByRole("listitem")
+      .filter((row) => row.querySelector("[data-problem-line]"))
+      .map((row) => row.querySelector("[data-vt-course]"))
+      .map((button) => button?.getAttribute("data-vt-course"));
+    expect(withLine).toEqual(["CMSC351", "CMSC330", "STAT400", "ENGL393"]);
   });
 
   it("lists bookmarked courses; clicking one opens its details", async () => {
@@ -154,6 +149,37 @@ describe("Courses tab", () => {
       kind: "course",
       courseCode: "MUSC130",
     });
+  });
+
+  it("adds a bookmarked course from its row, in a section that fits", async () => {
+    const { user } = await renderPlanTab([panels], "courses");
+    const saved = await screen.findByRole("list", { name: "Bookmarked" });
+    await user.click(
+      await within(saved).findByRole("button", {
+        name: "Add MUSC130 to schedule",
+      }),
+    );
+    expect(await screen.findByTestId("course-row-MUSC130")).toBeVisible();
+    const added = openPlanNow()?.courses.find(
+      (c) => c.courseCode === "MUSC130",
+    );
+    expect(added?.sectionCode).not.toBeNull();
+  });
+
+  it("renames the schedule in its heading, from the header's menu", async () => {
+    const { user, sidebar } = await renderPlanTab([panels], "courses");
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Schedule A" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const field = await within(sidebar).findByRole("textbox");
+    await waitFor(() => expect(field).toHaveFocus());
+    await user.clear(field);
+    await user.type(field, "Light week{Enter}");
+    expect(openPlanNow()?.name).toBe("Light week");
+    expect(
+      await within(sidebar).findByRole("heading", { name: /^Light week/ }),
+    ).toBeVisible();
   });
 
   it("says Watching, with a filled bell, on a section with a seat watch", async () => {
@@ -289,12 +315,13 @@ describe("Courses tab", () => {
       // The panel says only that, in words, not "0 courses · 0 credits".
       expect(within(sidebar).getByText("No courses yet")).toBeInTheDocument();
       expect(within(sidebar).queryByTestId("first-visit")).toBeNull();
-      // Neither way in twice: the panel's only button is its Blocks group's.
+      // Neither way in twice, as a button that looks like one: the panel has
+      // its quiet rows for adding, and none of the canvas's words.
+      for (const name of ["Search for a course", "Generate schedules"])
+        expect(within(sidebar).queryByRole("button", { name })).toBeNull();
       expect(
-        within(sidebar)
-          .getAllByRole("button")
-          .map((b) => b.textContent),
-      ).toEqual(["Add a block"]);
+        within(sidebar).getByRole("button", { name: "Add a course" }),
+      ).toBeVisible();
       // One filled, one outline: equally reachable, not equally loud.
       const searchButton = within(guide).getByRole("button", {
         name: "Search for a course",
