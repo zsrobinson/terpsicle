@@ -43,6 +43,15 @@ describe("Problems tab", () => {
     ).toBeNull();
   });
 
+  it("marks each problem with its kind's icon, as its course's row does", async () => {
+    await renderPlanTab([panels], "problems");
+    const icon = async (id: string) =>
+      (await screen.findAllByTestId(id))[0]?.querySelector("svg");
+    expect(await icon("problem-overlap")).toHaveClass("lucide-blend");
+    expect(await icon("problem-tight-connection")).toHaveClass("lucide-timer");
+    expect(await icon("problem-full")).toHaveClass("lucide-armchair");
+  });
+
   it("puts errors first (cancelled and changed sections in Schedule B)", async () => {
     await renderPlanTab([panels], "problems");
     act(() =>

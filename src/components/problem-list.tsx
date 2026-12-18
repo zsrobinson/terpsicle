@@ -1,5 +1,11 @@
 import { cn } from "cn";
-import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+import {
+  CircleCheck,
+  CircleX,
+  Info,
+  type LucideIcon,
+  TriangleAlert,
+} from "lucide-react";
 import type { ReactNode } from "react";
 // The schema's own module, not the barrel: Plan reads this without the
 // scheduler's problem detection.
@@ -13,8 +19,9 @@ import { SectionHeader } from "./panel";
 
 // One problem list for Schedule's Problems tab and Plan's Problems view
 // (docs/COHESION.md, "same job, same look, same place, same word"). Most
-// serious first, under the same three labels. Each row has its severity's
-// mark, then its title, which opens what it's about. Under the title are the
+// serious first, under the same three labels. Each row has its mark (its
+// kind's icon in Schedule, its severity's in Plan) in its severity's color,
+// then its title, which opens what it's about. Under the title are the
 // detail and anything the product adds (Plan's offering strip), and at its
 // end the row's buttons: the fix first, then any other way to act. Calm on purpose:
 // no banners and no red boxes (DESIGN §5). Errors and warnings are problems;
@@ -35,9 +42,14 @@ const TONE = {
   info: "text-muted",
 } as const satisfies Record<Severity, string>;
 
-/** A row's severity, in the 16px column every row's mark has. */
-function Mark({ severity }: { severity: Severity }) {
-  const Icon = ICON[severity];
+/** A row's mark, in the 16px column every row's mark has. */
+function Mark({
+  severity,
+  icon: Icon = ICON[severity],
+}: {
+  severity: Severity;
+  icon?: LucideIcon;
+}) {
   return (
     <span className="flex h-5 items-center">
       <Icon aria-hidden="true" className={cn("size-4", TONE[severity])} />
@@ -86,6 +98,7 @@ export function ProblemList<P extends { id: string; severity: Severity }>({
  */
 export function ProblemRow({
   severity,
+  icon,
   title,
   onOpen,
   detail,
@@ -94,6 +107,8 @@ export function ProblemRow({
   testId,
 }: {
   severity: Severity;
+  /** Its kind's icon (./problem-icons), if not its severity's. */
+  icon?: LucideIcon;
   /** Its title, as plain text (`MessageText`): it's inside a button. */
   title: ReactNode;
   /**
@@ -114,7 +129,7 @@ export function ProblemRow({
       as="li"
       align="start"
       data-testid={testId}
-      lead={<Mark severity={severity} />}
+      lead={<Mark severity={severity} icon={icon} />}
     >
       {/* The words and the buttons side by side where there's room for
           both, else the buttons under them: every row of a list alike. */}

@@ -100,6 +100,9 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
     await page.getByRole("button", { name: "Raise the panel" }).tap();
     await expect(drawer).toHaveAttribute("data-snap", "half");
   }
+  // A block's tap opens its form, which removes it: no × of its own here.
+  await expect(page.getByRole("button", { name: "Edit Work" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Work" })).toBeHidden();
   await page.getByRole("button", { name: "Actions for STAT400" }).tap();
   const sheet = page.getByRole("dialog", { name: "STAT400" });
   await expect(sheet).toHaveAttribute("data-slot", "action-sheet");

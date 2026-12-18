@@ -1,12 +1,5 @@
 import { cn } from "cn";
-import {
-  Bell,
-  Bookmark,
-  CircleX,
-  type LucideIcon,
-  Plus,
-  TriangleAlert,
-} from "lucide-react";
+import { Bell, Bookmark, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CatalogIndex } from "~/core/catalog";
 import { type FitContext, sectionToAdd } from "~/core/fit";
@@ -22,7 +15,6 @@ import { sectionKey } from "~/core/schema";
 import type { SeatsMap } from "~/core/seats";
 import { useSeatWatch } from "~/features/alerts/seat-watches";
 import { switchSection } from "~/features/schedule/actions";
-import { TONE_TEXT } from "~/lib/emphasis";
 import { buttonVariants } from "~/ui/button";
 import { ListRow, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
@@ -30,7 +22,7 @@ import { openCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
 import { CourseMenu, WithCourseMenu } from "./course-menu";
 import { ProblemLine } from "./problem-line";
-import { mostSevere, problemWords, severityTone } from "./problem-words";
+import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
 import {
   instructorsLabel,
@@ -87,7 +79,7 @@ export function PlacedRow({
   // here.
   const said = problems.flatMap((p) => {
     const words = problemWords(p, courseCode);
-    return words ? [{ words, severity: p.severity }] : [];
+    return words ? [{ words, severity: p.severity, kind: p.kind }] : [];
   });
 
   const row = (
@@ -193,16 +185,9 @@ function RowProblems({
 }) {
   const worst = mostSevere(phrases);
   if (!worst) return null;
-  const Icon: LucideIcon = worst === "error" ? CircleX : TriangleAlert;
   return (
-    <span className="mt-0.5 flex items-center gap-1">
-      <Icon
-        aria-hidden="true"
-        className={cn("size-3 shrink-0", TONE_TEXT[severityTone(worst)])}
-      />
-      <span className="min-w-0 flex-1">
-        <ProblemLine phrases={phrases} worst={worst} checking={false} />
-      </span>
+    <span className="mt-0.5 block">
+      <ProblemLine phrases={phrases} worst={worst} checking={false} />
     </span>
   );
 }
@@ -277,7 +262,11 @@ export function BookmarkRow({
                 </button>
               </WithTooltip>
             ) : null}
-            <CourseMenu courseCode={courseCode} placed={null} />
+            {/* Not on touch: a tap opens the course, which picks a section
+                and drops the bookmark. */}
+            <span className="flex pointer-coarse:hidden">
+              <CourseMenu courseCode={courseCode} placed={null} />
+            </span>
           </>
         )
       }

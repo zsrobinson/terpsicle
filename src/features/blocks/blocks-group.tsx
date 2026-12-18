@@ -94,8 +94,9 @@ function BlockRow({ block, readOnly }: { block: Block; readOnly: boolean }) {
               onClick={() => removeBlock(block.id)}
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-xs" }),
-                // Above the row's edit button, which covers the whole row.
-                "relative z-10 text-muted",
+                // Above the row's edit button, which covers the whole row. Not
+                // on touch: a tap opens the block, which has Remove.
+                "relative z-10 text-muted pointer-coarse:hidden",
               )}
             >
               <X className="size-4" aria-hidden />

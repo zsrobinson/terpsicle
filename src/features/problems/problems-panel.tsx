@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { MessageText } from "~/components/message-text";
 import { ListRow, PanelBody, PanelHeader, PanelNote } from "~/components/panel";
+import { PROBLEM_ICON } from "~/components/problem-icons";
 import {
   ProblemAction,
   ProblemList,
@@ -133,6 +134,7 @@ function Row({
   return (
     <ProblemRow
       severity={problem.severity}
+      icon={PROBLEM_ICON[problem.kind]}
       testId={`problem-${problem.kind}`}
       title={<MessageText message={problem.title} />}
       onOpen={() => openProblem(problem)}

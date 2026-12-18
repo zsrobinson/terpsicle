@@ -1,13 +1,5 @@
 import { cn } from "cn";
-import {
-  CalendarDays,
-  CircleX,
-  Footprints,
-  List,
-  MapPin,
-  TriangleAlert,
-  Undo2,
-} from "lucide-react";
+import { CalendarDays, List, MapPin, Undo2 } from "lucide-react";
 import {
   type ReactNode,
   useEffect,
@@ -15,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PROBLEM_ICON } from "~/components/problem-icons";
 import { DayAgendaSkeleton } from "~/components/workbench/day-agenda-skeleton";
 import {
   type Connection,
@@ -49,7 +42,9 @@ export { DayAgendaSkeleton };
 import { badgeLabel, classLabel } from "./labels";
 import type { BlockEntry, CalendarModel, ClassEntry, Pill } from "./layout";
 import { removedStyle, tintStyle } from "./tint";
-import { WalkBadgeFace } from "./walk-face";
+import { VERDICT_ICON, WalkBadgeFace } from "./walk-face";
+
+const OverlapIcon = PROBLEM_ICON.overlap;
 
 // A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
 // one day, in time order, with the walk between back-to-back classes. The
@@ -545,7 +540,7 @@ function ClassCard({
               data-overlaps=""
               className="flex items-start gap-1 font-medium text-xs"
             >
-              <TriangleAlert
+              <OverlapIcon
                 size={12}
                 aria-hidden="true"
                 className="mt-0.5 shrink-0"
@@ -648,11 +643,7 @@ function WalkLine({
 }) {
   const worry = c.verdict === "tight" || c.verdict === "insufficient";
   const verdict = worry ? VERDICT_WORDS[c.verdict] : null;
-  const Icon = !worry
-    ? Footprints
-    : c.verdict === "insufficient"
-      ? CircleX
-      : TriangleAlert;
+  const Icon = VERDICT_ICON[c.verdict];
   const walk = c.walkMinutes;
   const about = (
     <>

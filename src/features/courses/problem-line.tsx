@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { useLayoutEffect, useRef, useState } from "react";
 import { MessageText } from "~/components/message-text";
-import type { Message, Severity } from "~/core/schema";
+import { PROBLEM_ICON } from "~/components/problem-icons";
+import type { Message, ProblemKind, Severity } from "~/core/schema";
 import { TONE_TEXT } from "~/lib/emphasis";
 import { Skeleton } from "~/ui/skeleton";
 import { severityTone } from "./problem-words";
@@ -15,6 +16,8 @@ import { severityTone } from "./problem-words";
 export interface Phrase {
   words: Message;
   severity: Severity;
+  /** Draws its kind's icon before the words. */
+  kind?: ProblemKind;
 }
 
 export function ProblemLine({
@@ -98,22 +101,31 @@ export function ProblemLine({
       )}
       style={{ paddingRight: room }}
     >
-      {phrases.map(({ words, severity }, i) => (
-        <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: problems keep their order
-          key={i}
-          data-phrase=""
-          // Whole: its separator leads it, so a line never ends on one.
-          className={cn("whitespace-nowrap", i > 0 && "ml-1")}
-        >
-          {i > 0 ? "· " : null}
+      {phrases.map(({ words, severity, kind }, i) => {
+        const Icon = kind && PROBLEM_ICON[kind];
+        return (
           <span
-            className={quiet ? undefined : TONE_TEXT[severityTone(severity)]}
+            // biome-ignore lint/suspicious/noArrayIndexKey: problems keep their order
+            key={i}
+            data-phrase=""
+            // Whole: its separator leads it, so a line never ends on one.
+            className={cn("whitespace-nowrap", i > 0 && "ml-1")}
           >
-            <MessageText message={words} />
+            {i > 0 ? "· " : null}
+            <span
+              className={quiet ? undefined : TONE_TEXT[severityTone(severity)]}
+            >
+              {Icon ? (
+                <Icon
+                  aria-hidden="true"
+                  className="mr-1 inline-block size-3 align-[-2px]"
+                />
+              ) : null}
+              <MessageText message={words} />
+            </span>
           </span>
-        </span>
-      ))}
+        );
+      })}
       <span
         ref={moreRef}
         aria-hidden="true"
