@@ -170,53 +170,62 @@ export function AppBar({
           </div>
         )}
         {named}
-        {compact ? null : (
-          <>
-            {context || trail || wideContext ? <Divider /> : null}
-            {bootContext && !context ? <Divider boot /> : null}
-            <Crumb trail={trail} />
-          </>
-        )}
-        {context ? (
-          <div
-            className={cn(
-              "flex min-h-7 min-w-0 flex-1 items-center gap-2 md:gap-3",
-              GLIDE_GROUP,
-              // Leading the bar, it lines up with the page's text below.
-              tabbed && "max-md:pl-1",
-              // A page's trail says it from md; this is the phone's.
-              trail && "md:hidden",
-            )}
-          >
-            <GlideFill deep />
-            {context}
-          </div>
-        ) : null}
-        {bootContext && !context ? (
-          <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
-            {bootContext}
-          </div>
-        ) : null}
-        {wideContext ? (
-          <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 md:flex">
-            {wideContext}
-          </div>
-        ) : null}
-        {titled ? (
-          <div
-            className={cn(
-              "flex min-w-0 flex-1 items-center md:hidden",
-              // Where a signed-in browser's context stands in its place.
-              bootContext && "[:root[data-boot-account=in]_&]:hidden",
-            )}
-          >
-            <PhoneTitle
-              current={current}
-              home={pathname === HOME_PATH}
-              title={phoneTitle}
-            />
-          </div>
-        ) : null}
+        <div
+          data-bar-context=""
+          className={cn(
+            "flex min-w-0 flex-1 items-center",
+            compact ? "gap-1" : "gap-2 md:gap-3",
+            CONTEXT_COVERED,
+          )}
+        >
+          {compact ? null : (
+            <>
+              {context || trail || wideContext ? <Divider /> : null}
+              {bootContext && !context ? <Divider boot /> : null}
+              <Crumb trail={trail} />
+            </>
+          )}
+          {context ? (
+            <div
+              className={cn(
+                "flex min-h-7 min-w-0 flex-1 items-center gap-2 md:gap-3",
+                GLIDE_GROUP,
+                // Leading the bar, it lines up with the page's text below.
+                tabbed && "max-md:pl-1",
+                // A page's trail says it from md; this is the phone's.
+                trail && "md:hidden",
+              )}
+            >
+              <GlideFill deep />
+              {context}
+            </div>
+          ) : null}
+          {bootContext && !context ? (
+            <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
+              {bootContext}
+            </div>
+          ) : null}
+          {wideContext ? (
+            <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 md:flex">
+              {wideContext}
+            </div>
+          ) : null}
+          {titled ? (
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 items-center md:hidden",
+                // Where a signed-in browser's context stands in its place.
+                bootContext && "[:root[data-boot-account=in]_&]:hidden",
+              )}
+            >
+              <PhoneTitle
+                current={current}
+                home={pathname === HOME_PATH}
+                title={phoneTitle}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
       <div
         data-bar-end=""
@@ -254,6 +263,16 @@ export function AppBar({
     </header>
   );
 }
+
+/**
+ * What's after the products, from the divider on. It never moves: an open
+ * product's name lies over its start, and what's under the tabs is masked
+ * out (the divider with it), fading in over the 24px past them, so words
+ * are never drawn over words. `--names-open` is the width the open names
+ * add, in px (./product-tabs), and the bar's gap is what they cross first.
+ */
+const CONTEXT_COVERED =
+  "data-covered:[mask-image:linear-gradient(to_right,transparent_calc(var(--names-open)*1px-var(--spacing)*3),#000_calc(var(--names-open)*1px-var(--spacing)*3+min(24px,var(--names-open)*2px)))]";
 
 /** The bar's one rule: between the products and the context. */
 function Divider({ boot = false }: { boot?: boolean }) {

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { toastsAboveFooter } from "~/lib/toasts-above-footer";
 import { SECTION_BAND } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -241,6 +242,7 @@ export function PanelFooter({
 }) {
   return (
     <div
+      ref={toastsAboveFooter}
       className={cn(
         "flex shrink-0 items-center gap-2 border-hairline border-t bg-bg px-4 py-2",
         className,

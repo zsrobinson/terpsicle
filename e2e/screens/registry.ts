@@ -1368,6 +1368,35 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
+  // The plans not read yet, in a browser that has one: the sheet is already
+  // past the rail, where the plan's will be.
+  {
+    route: "/plan",
+    state: "plans loading",
+    kind: "loading",
+    path: "/plan",
+    clock: PLAN_CLOCK,
+    setup: async (page) => {
+      await samplePlan(page);
+      await page.addInitScript(() => {
+        // A database that never opens: the plans stay unread. A bare object,
+        // since a real request's handlers can't be set on a made-up one.
+        IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
+      });
+    },
+    ready: async (page, viewport) => {
+      await expect(
+        page.getByRole("status").filter({ visible: true }).first(),
+      ).toBeAttached(LOAD);
+      if (viewport === "desktop")
+        await expect
+          .poll(async () => {
+            const sheet = page.locator("[data-sheet]:visible").first();
+            return (await sheet.boundingBox())?.x;
+          }, LOAD)
+          .toBe(56);
+    },
+  },
   // The course list's departments held back, then failing, with nothing
   // saved to fall back on: the semesters' titles wait, then say so.
   {
