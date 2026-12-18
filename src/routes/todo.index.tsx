@@ -1,6 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  retainSearchParams,
+  type SearchMiddleware,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
-import { TodoSearchSchema } from "~/core/schema/todo-url";
+import { type TodoSearch, TodoSearchSchema } from "~/core/schema/todo-url";
 import { todoHead } from "~/core/seo/products";
 import { useReadDayNotifications } from "~/features/notifications/read-here";
 import { TodoPage } from "~/features/todo";
@@ -13,9 +17,29 @@ import { routeHead } from "~/lib/route-head";
 // due-tomorrow push links there); `?course=` narrows the week to one course.
 // The month and the list are gone: an old link's `?view=` is dropped and
 // opens the week. Signed in only, so it renders in the browser.
+
+/**
+ * A link to a day ("Due tomorrow", from the bell) is about everything due
+ * on it, so the week opens on every course.
+ */
+const everyCourseOnANewDay: SearchMiddleware<TodoSearch> = ({
+  search,
+  next,
+}) => {
+  const to = next(search);
+  return to.day !== undefined && to.day !== search.day
+    ? { ...to, course: undefined }
+    : to;
+};
+
 export const Route = createFileRoute("/todo/")({
   ssr: false,
   validateSearch: TodoSearchSchema,
+  // The course stays as the week moves, whatever link moves it. A link that
+  // means every course says `course: undefined`, as the product tabs do.
+  search: {
+    middlewares: [everyCourseOnANewDay, retainSearchParams(["course"])],
+  },
   // Rendered on the server though the page isn't; every week is /todo.
   head: () => routeHead(todoHead()),
   component: TodoRoute,

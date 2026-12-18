@@ -623,6 +623,59 @@ test.describe("the sidebar", () => {
   });
 });
 
+test("on the board, a card's course keeps clear of its dot, and the panel's title is on its ⋯'s line", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "The board is a desktop's");
+  await signInNewUser(page, "/todo");
+  expect(
+    await post(page, "todo/connect", {
+      url: testFeedLink(TEST_FEED_TOKENS.calendar),
+    }),
+  ).toBe(200);
+  // A laptop, then the narrowest board: less room than "CMSC216 11:59pm" needs.
+  for (const width of [1440, 1290]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/todo?date=${shift(today(), 1)}`);
+    await expect(
+      page.getByRole("checkbox", { name: "Done: Project 2" }),
+    ).toBeVisible();
+    const cards = await page.getByTestId("todo-chip").evaluateAll((chips) =>
+      chips.flatMap((chip) => {
+        const code = chip.querySelector("p .ident");
+        const dot = chip.querySelector("p > .size-2");
+        const time = chip.querySelector("p .tnum");
+        if (!code || !dot || !time) return [];
+        const card = chip.getBoundingClientRect();
+        return [
+          {
+            gap: Math.round(
+              code.getBoundingClientRect().left -
+                dot.getBoundingClientRect().right,
+            ),
+            whole:
+              time.getBoundingClientRect().right <= card.right &&
+              time.getBoundingClientRect().bottom <= card.bottom,
+          },
+        ];
+      }),
+    );
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card).toEqual({ gap: 10, whole: true });
+  }
+  const header = page
+    .getByRole("complementary", { name: "Sidebar" })
+    .locator("[data-panel-header]");
+  const middle = async (role: "heading" | "button") => {
+    const box = await header.getByRole(role).boundingBox();
+    return box ? box.y + box.height / 2 : Number.NaN;
+  };
+  expect(
+    Math.abs((await middle("heading")) - (await middle("button"))),
+  ).toBeLessThanOrEqual(1);
+});
+
 test("on a phone, every control on the week is thumb-sized", async ({
   page,
   isMobile,

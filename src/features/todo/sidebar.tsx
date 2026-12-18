@@ -631,6 +631,7 @@ export function TodoSidebar({
       <PageHeader
         size="panel"
         title="Your tasks"
+        lone
         actions={<PanelMenu schedule={schedule} />}
       />
       <PanelBody>

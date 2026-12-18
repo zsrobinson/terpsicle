@@ -90,7 +90,6 @@ import {
   useWeekNavInBar,
   WEEK_NAV_REM,
   WeekNav,
-  weekSearch,
 } from "./todo-bar";
 import type { CheckedVia, ViewProps } from "./todo-lists";
 import {
@@ -180,9 +179,8 @@ function Shortcuts({ anchor }: { anchor: IsoDate }) {
     const key = event.key.toLowerCase();
     void navigate({
       to: TODO_PATH,
-      search: weekSearch(
-        key === "t" ? undefined : shiftWeek(anchor, key === "p" ? -1 : 1),
-      ),
+      search:
+        key === "t" ? {} : { date: shiftWeek(anchor, key === "p" ? -1 : 1) },
     });
     return true;
   });

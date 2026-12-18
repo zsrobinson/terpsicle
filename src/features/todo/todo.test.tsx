@@ -7,7 +7,9 @@ import {
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
+  Link,
   RouterProvider,
   stringifySearchWith,
   useRouterState,
@@ -56,7 +58,9 @@ import {
 } from "~/state/sidebar-width-pref";
 import { burstConfetti, flashDone } from "~/ui/confetti";
 import { Toaster } from "~/ui/sonner";
+import { TabBarItem } from "~/ui/tab-bar-item";
 import { TooltipProvider } from "~/ui/tooltip";
+import { Route as TodoRoute } from "../../routes/todo.index";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
@@ -170,10 +174,22 @@ function fakeClient(list: Partial<TodoListResult> = {}) {
 /** The page's query client: a fresh one for each test. */
 let queries: QueryClient;
 
-/** The page in a one-route router (its frame links to the other products). */
+/**
+ * The page in a small router (its frame links to the other products), with
+ * /todo's own rules for what a link to it keeps.
+ */
 function wrap(node: ReactNode, at = "/todo") {
+  const root = createRootRoute({ component: () => node });
+  const { validateSearch, search } = TodoRoute.options;
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => node }),
+    routeTree: root.addChildren([
+      createRoute({
+        getParentRoute: () => root,
+        path: "/todo",
+        validateSearch,
+        search,
+      }),
+    ]),
     history: createMemoryHistory({ initialEntries: [at] }),
     // As src/router.tsx writes search params (`term=202608`, not quoted).
     stringifySearch: stringifySearchWith(JSON.stringify),
@@ -1513,6 +1529,71 @@ describe("the week's progress in the sidebar", () => {
     );
   });
 
+  it("keeps the course on any link that moves the week, but not on one to a day or from another page", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    const router = wrap(
+      <>
+        <TodoAtUrl />
+        <Link to="/todo" search={{ date: "2026-10-05" }}>
+          Some week
+        </Link>
+        <Link to="/todo" search={{ day: "2026-09-29" }}>
+          Some day
+        </Link>
+        <TabBarItem
+          to="/todo"
+          label="Tab"
+          tooltip="View todos"
+          icon={null}
+          current={false}
+        />
+      </>,
+      "/todo?course=MATH240",
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("link", { name: "Some week" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        date: "2026-10-05",
+        course: "MATH240",
+      }),
+    );
+    // What's due on a day is every course's, by a link or the bell's way.
+    await user.click(screen.getByRole("link", { name: "Some day" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ day: "2026-09-29" }),
+    );
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.search).toHaveProperty("course", "MATH240"),
+    );
+    await act(() => router.navigate({ href: "/todo?day=2026-09-29" }));
+    expect(router.state.location.search).toEqual({ day: "2026-09-29" });
+    // Narrowing the week a day's link opened.
+    await user.click(await screen.findByRole("button", { name: "MATH240" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        day: "2026-09-29",
+        course: "MATH240",
+      }),
+    );
+    // A product's tab opens Todo afresh, here and from a page with a
+    // `course` of its own (an instructor's reviews).
+    for (const at of [null, "/reviews/goldman-aaron?course=MATH240"]) {
+      if (at) await act(async () => router.history.push(at));
+      expect(screen.getByRole("link", { name: "Tab" })).toHaveAttribute(
+        "href",
+        "/todo",
+      );
+      for (const tab of document.querySelectorAll("[data-product-tab=todo]"))
+        expect(tab).toHaveAttribute("href", "/todo");
+    }
+    expect(
+      document.querySelectorAll("[data-product-tab=todo]").length,
+    ).toBeGreaterThan(0);
+  });
+
   it("opens on the course a link names, and ignores one it doesn't know", async () => {
     fakeClient({ items: week });
     signedIn();
@@ -2186,7 +2267,12 @@ describe("on a phone", () => {
     await user.keyboard("Buy a lab coat{Enter}");
     expect(await within(main).findByText("Buy a lab coat")).toBeInTheDocument();
     expect(drawer).toHaveAttribute("data-snap", "peek");
-    // A day's + starts a task there.
+    // A day is named by its heading; its + starts a task there.
+    expect(
+      within(main).getByRole("region", {
+        name: "Tomorrow, Tue, Sep 29: 2 due",
+      }),
+    ).toBeInTheDocument();
     await user.click(
       within(main).getByRole("button", { name: "Add a task on Tue, Sep 29" }),
     );

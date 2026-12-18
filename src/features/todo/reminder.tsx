@@ -19,7 +19,6 @@ import {
 } from "~/features/notifications/this-device";
 import { Button } from "~/ui/button";
 import { Switch } from "~/ui/switch";
-import { WithTooltip } from "~/ui/tooltip";
 import { useNow } from "./todo-bar";
 import { useElmsSync } from "./use-todo";
 
@@ -175,17 +174,15 @@ export function Reminder() {
         </p>
       ) : null}
       {offerHere && publicKey ? (
-        <WithTooltip label="Your browser asks you to allow notifications">
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-2"
-            disabled={working}
-            onClick={() => void change(true)}
-          >
-            {working ? "Turning on…" : "Turn on here"}
-          </Button>
-        </WithTooltip>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-2"
+          disabled={working}
+          onClick={() => void change(true)}
+        >
+          {working ? "Turning on…" : "Turn on here"}
+        </Button>
       ) : null}
     </div>
   );

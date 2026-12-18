@@ -165,9 +165,10 @@ describe("turning it on here", () => {
       </TooltipProvider>,
     );
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Turn on here" }),
-    );
+    // Its words say what it does: no tooltip over them (docs/RULES.md §7).
+    const here = await screen.findByRole("button", { name: "Turn on here" });
+    expect(here).not.toHaveAttribute("data-tooltip");
+    await user.click(here);
     expect(turnOnHere).toHaveBeenCalledWith("key");
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Turn on here" })).toBeNull(),

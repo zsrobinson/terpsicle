@@ -266,20 +266,21 @@ export function AgendaDay({
   id,
   labelledBy,
   head,
+  end,
   children,
 }: {
   id?: string;
   labelledBy?: string;
   head: ReactNode;
+  /** A control at the end of the name's line, and no part of the name. */
+  end?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} aria-labelledby={labelledBy} className="pb-3">
-      <div
-        id={labelledBy}
-        className="sticky top-0 z-20 flex h-10 items-center bg-bg"
-      >
-        {head}
+      <div className="sticky top-0 z-20 flex h-10 items-center bg-bg">
+        <div id={labelledBy}>{head}</div>
+        {end}
       </div>
       {children}
     </section>
@@ -326,17 +327,15 @@ export function WeekAgenda({
         id={`day-${date}`}
         labelledBy={`todo-day-${date}`}
         head={
-          <>
-            <DayHead
-              date={date}
-              today={today}
-              count={items.length}
-              knowsDue={props.knowsDue}
-              long
-            />
-            <AddOnDayButton date={date} />
-          </>
+          <DayHead
+            date={date}
+            today={today}
+            count={items.length}
+            knowsDue={props.knowsDue}
+            long
+          />
         }
+        end={<AddOnDayButton date={date} />}
       >
         {items.length > 0 ? (
           <CardList>
