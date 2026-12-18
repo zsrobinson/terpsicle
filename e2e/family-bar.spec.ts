@@ -136,14 +136,15 @@ test("Sign in says what it is in a tooltip where its words don't fit", async ({
   // A desktop at 400% zoom has a pointer and a phone's width.
   const signIn = accountArea(page).getByRole("link", { name: "Sign in" });
   const tooltip = page.getByRole("tooltip", { name: "Sign in" });
+  await page.goto("/privacy");
+  await hydrated(page);
   for (const [width, said] of [
     [400, 1],
     [1280, 0],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/privacy");
-    await hydrated(page);
     await page.mouse.move(5, 400);
+    await expect(tooltip).toHaveCount(0);
     await signIn.hover();
     // Past the tooltip's own wait.
     await page.waitForTimeout(900);

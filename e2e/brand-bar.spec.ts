@@ -224,34 +224,48 @@ test("a phone's bar says the page's name once its title is out of sight", {
   expect(await mark.boundingBox()).toEqual(at);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(name).toHaveText("");
+});
 
-  // Off the products too: after the wordmark, or a section's way back up.
-  // Short enough that each scrolls.
-  await page.setViewportSize({ width: 360, height: 300 });
-  const titleAt: (number | undefined)[] = [];
-  for (const [path, said, leads] of [
-    ["/privacy", "Privacy", "[data-bar-menu] button"],
-    ["/settings/connected-apps", "Connected apps", "[data-crumb] a"],
-  ] as const) {
+// Off the products too: after the wordmark, or a section's way back up.
+for (const [path, said, leads] of [
+  ["/privacy", "Privacy", "[data-bar-menu] button"],
+  ["/settings/connected-apps", "Connected apps", "[data-crumb] a"],
+] as const)
+  test(`a phone's bar says ${said} once its title is out of sight`, {
+    tag: "@phone",
+  }, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phones only");
+    // Short enough that the page scrolls.
+    await page.setViewportSize({ width: 360, height: 300 });
     await page.goto(path);
     await pageHydrated(page);
+    const title = page.getByRole("heading", { level: 1 });
     const start = bar(page).locator(leads);
-    await expect(start, path).toBeVisible();
+    await expect(start).toBeVisible();
     const rest = await start.boundingBox();
-    titleAt.push((await title.boundingBox())?.y);
     const pageName = bar(page).locator("[data-page-name]");
-    await expect(pageName, path).toHaveCount(0);
+    await expect(pageName).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 300));
-    await expect(title, path).not.toBeInViewport();
-    await expect(pageName, path).toHaveText(said);
-    expect(await start.boundingBox(), path).toEqual(rest);
+    await expect(title).not.toBeInViewport();
+    await expect(pageName).toHaveText(said);
+    expect(await start.boundingBox()).toEqual(rest);
     // Both whole: the name has the room the way back leaves.
     for (const words of [start, pageName])
       expect(
         await words.evaluate((el) => el.scrollWidth - el.clientWidth),
-        path,
       ).toBeLessThanOrEqual(0);
-  }
-  // No gap over a section's title, where its way back isn't.
-  expect(titleAt[1]).toBe(titleAt[0]);
+  });
+
+test("a section's title starts where every page's does on a phone, with no gap for a way back", {
+  tag: "@phone",
+}, async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  const title = page.getByRole("heading", { level: 1 });
+  await page.goto("/privacy");
+  await pageHydrated(page);
+  const at = (await title.boundingBox())?.y;
+  await page.goto("/settings/connected-apps");
+  await pageHydrated(page);
+  await expect(title).toHaveText("Connected apps");
+  expect((await title.boundingBox())?.y).toBe(at);
 });
