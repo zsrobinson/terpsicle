@@ -58,14 +58,6 @@ async function semester(page: Page, isMobile: boolean, name: string) {
   // low on the screen, its Add would sit under the drawer's resting strip.
   if (isMobile)
     await region.evaluate((el) => el.scrollIntoView({ block: "start" }));
-  // Before UMD folds to one line once it has credit: open it, as a person
-  // would to see what's in it.
-  const fold = region.getByRole("button", { name: /^Before UMD/ });
-  if (
-    (await fold.count()) > 0 &&
-    (await fold.getAttribute("aria-expanded")) === "false"
-  )
-    await fold.click();
   return region;
 }
 
@@ -88,9 +80,9 @@ test("imports transfer and exam credit, and says what unmatched credit counts as
   const before = page.getByRole("region", {
     name: "Before UMD, from your transcript",
   });
-  await expect(before.getByText("Exam", { exact: true })).toBeVisible();
+  await expect(before.getByText(/Exam credit/)).toBeVisible();
   await expect(
-    before.getByText("Introduction to Global Issues", { exact: true }),
+    before.getByText(/^Introduction to Global Issues/),
   ).toBeVisible();
   await expect(
     before.getByText(/UMD hasn't finished evaluating it/),

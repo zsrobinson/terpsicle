@@ -13,7 +13,7 @@ import {
 } from "./course-lookup";
 import {
   CREDITS_GOAL_TOOLTIP,
-  columnLabel,
+  columnCreditsLabel,
   columnSummary,
   countedEntries,
   creditsHeadline,
@@ -226,10 +226,8 @@ describe("columns", () => {
     });
     const summary = columnSummary(doc, "202701", lookup);
     expect(summary).toEqual({ entries: 3, credits: 10, creditsMax: 10 });
-    expect(columnLabel(summary)).toBe("3 courses · 10 cr");
-    expect(columnLabel({ entries: 1, credits: 3, creditsMax: 3 })).toBe(
-      "1 course · 3 cr",
-    );
+    expect(columnCreditsLabel(summary)).toBe("10 credits");
+    expect(columnCreditsLabel({ credits: 1, creditsMax: 1 })).toBe("1 credit");
   });
 
   it("says a range while a variable-credit course has no credits picked", () => {
@@ -242,15 +240,15 @@ describe("columns", () => {
     });
     const summary = columnSummary(unset, "202701", lookup);
     expect(summary).toEqual({ entries: 2, credits: 5, creditsMax: 7 });
-    expect(columnLabel(summary)).toBe("2 courses · 5–7 cr");
+    expect(columnCreditsLabel(summary)).toBe("5–7 credits");
     const picked = aFourYear({
       entries: [
         aFourYearEntry({ id: "entry_131", code: "CMSC131" }),
         aFourYearEntry({ id: "entry_389", code: "CMSC389T", credits: 2 }),
       ],
     });
-    expect(columnLabel(columnSummary(picked, "202701", lookup))).toBe(
-      "2 courses · 6 cr",
+    expect(columnCreditsLabel(columnSummary(picked, "202701", lookup))).toBe(
+      "6 credits",
     );
   });
 });

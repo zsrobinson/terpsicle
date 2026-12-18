@@ -130,7 +130,7 @@ export function academicYearLabel(year: number): string {
  * The winters and summers a plan can add between its semesters: the one
  * after each fall or spring but the last, that isn't a column yet: a fall
  * is followed by the winter that starts its year, a spring by its summer.
- * What a year's ⋯ menu offers, and what "Move to…" lists after the columns.
+ * What a year's buttons offer, and what "Move to…" lists after the columns.
  */
 export function betweenTerms(columns: readonly FourYearTerm[]): TermId[] {
   const semesters = columns.filter(isSemester);

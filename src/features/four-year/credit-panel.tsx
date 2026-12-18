@@ -5,6 +5,7 @@ import { displayTitle } from "~/core/four-year/display-title";
 import type { LocalId } from "~/core/schema";
 import type { FourYearCreditEntry } from "~/core/schema/four-year";
 import { CreditInfoForm } from "./course-details-form";
+import { OrderButtons } from "./entry-controls";
 import { useModel } from "./model";
 
 // AP, exam or transfer credit with no UMD course, open in the sidebar
@@ -52,11 +53,14 @@ export function CreditPanel({ entryId }: { entryId: LocalId }) {
   const credits = `${entry.credits} ${entry.credits === 1 ? "credit" : "credits"}`;
   return (
     <div className="space-y-3 px-4 py-3">
-      <div>
-        <h2 className="emph-title text-base">{displayTitle(entry.title)}</h2>
-        <p className="text-muted text-xs">
-          {creditKind(entry)} · {credits}
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="emph-title text-base">{displayTitle(entry.title)}</h2>
+          <p className="text-muted text-xs">
+            {creditKind(entry)} · {credits}
+          </p>
+        </div>
+        <OrderButtons entry={entry} />
       </div>
       <dl className="space-y-3">
         <Fact label="On your transcript">

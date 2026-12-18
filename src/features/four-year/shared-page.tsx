@@ -31,6 +31,7 @@ import {
   usePlanModel,
 } from "./model";
 import { useFourYear, whenSaved } from "./store";
+import { PlanSummary } from "./summary";
 
 // `/plan/shared?plan=1.…` (docs/V3.md §2.14): a four-year plan someone
 // shared, read from the URL. Anyone can read it, signed in or not: its
@@ -138,6 +139,7 @@ function Shared({ share }: { share: FourYearShare }) {
               actions={<SaveCopy share={share} ready={ready} />}
             />
             <PageSection title="Semesters">
+              <PlanSummary className="mb-4" />
               <Board />
             </PageSection>
             {/* No count beside it: the summary line over the semesters has it. */}

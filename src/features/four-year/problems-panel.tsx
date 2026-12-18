@@ -8,7 +8,7 @@ import {
   ProblemsClear,
 } from "~/components/problem-list";
 import { offeringRecord, offeringStrip } from "~/core/history/offering-pattern";
-import { problemCountWords } from "~/core/problems/count-words";
+import { problemCountFacts } from "~/core/problems/count-words";
 import type { FourYearProblem } from "~/core/schema/four-year";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
@@ -192,10 +192,7 @@ export function ProblemsPanel() {
   if (problems.length === 0)
     return (
       <ProblemsClear>
-        Prerequisites out of order, light semesters, repeated courses, GenEd
-        placeholders you no longer need, courses Testudo hasn't offered lately
-        or in a semester they usually aren't, and transfer credit it didn't
-        match show up here.
+        Courses out of order, repeats and light semesters show up here.
       </ProblemsClear>
     );
   return (
@@ -209,15 +206,11 @@ export function ProblemsPanel() {
   );
 }
 
-/** "1 problem · 2 notes", for the view's header: the bar's words. */
-function ProblemsStatusLine() {
-  return <>{problemCountWords(useProblemCounts())}</>;
-}
-
 /** The Problems view, on its route (`/plan/problems`). */
 export function ProblemsView() {
+  const facts = problemCountFacts(useProblemCounts());
   return (
-    <PlanView tab="problems" status={<ProblemsStatusLine />}>
+    <PlanView tab="problems" facts={facts.length > 0 ? facts : undefined}>
       <ProblemsPanel />
     </PlanView>
   );
