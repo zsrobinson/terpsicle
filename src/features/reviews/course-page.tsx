@@ -311,15 +311,14 @@ export function CoursePage({
                   "Not offered this term"
                 )
               }
-              views={
-                term && teaching.length > 0 ? (
-                  // A phone's way to who teaches it: the full list comes after the reviews there.
-                  <div className="lg:hidden">
-                    <TeachingNow term={term.name} code={code} rows={teaching} />
-                  </div>
-                ) : undefined
-              }
             />
+            {term && teaching.length > 0 ? (
+              // A phone's way to who teaches it: the full list comes after
+              // the reviews there. Hidden, it takes no room in the column.
+              <div className="lg:hidden">
+                <TeachingNow term={term.name} code={code} rows={teaching} />
+              </div>
+            ) : null}
             {box}
           </>
         }

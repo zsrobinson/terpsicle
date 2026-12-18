@@ -450,7 +450,9 @@ export function RatingSummary({ combined }: { combined: CombinedRating }) {
   const words = combinedRatingWords(combined);
   const count = combined.reviewCount;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    // Beside the header from `lg`: down by the meta line over the title, so
+    // the big number sits on the title's baseline (within a pixel).
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-3">
       {combined.rating === null ? (
         <p className="emph-secondary text-sm">No reviews yet.</p>
       ) : (

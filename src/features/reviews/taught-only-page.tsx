@@ -126,6 +126,7 @@ export function TaughtOnlyPage({
           <>
             <PageHeader
               size="reading"
+              eyebrow="Instructor"
               title={name}
               status={<TaughtCourses courses={courses} />}
             />
